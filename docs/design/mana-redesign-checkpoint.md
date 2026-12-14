@@ -630,6 +630,16 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   Mixed-binary pooled CPU ratio 1.07131. Cyclone's later game recovers at
   d8/b0; six Alchemist later games still require recovery verdicts. Strict adoption
   bar still fails on the two pooled worse decks.
+- **Current-i137-only pooled analysis (2026-12-14 ~08:45 UTC):**
+  `fresh1049`, `fresh1051`, `fresh1055`, `fresh1057`, `fresh1059` all pin
+  source tree `af72a96e` and binary SHA `9a0abbc0`. Their 5,000 paired
+  seeds per deck pool to 8 better / 59 tie / 2 worse decks: Jumbo +2,
+  Cyclone +1, Elves −81, EDF −21, AA −11. A/original in-game thread CPU
+  is 1.068410 (531,151.460 s / 497,141.953 s); the extra is 34,009.508 s
+  across 345,000 paired games. The script checks every archived population
+  source/binary, per-deck delta and CPU ratio; unwon `wt=-1` scores as turn
+  9. Exact script, JSON and report:
+  `logs/mana-proto-a/fresh1059-complete/pooled-i137-five*`.
 - **Fresh1059 Alchemist d8/b0 memory cap and retry (2026-12-14 ~07:38 UTC):**
   `S8/recover1019-f1059b/` submitted both arms of six later seeds on frozen
   i137 at depth 8/unlimited. The first pair stayed in flight for two hours;

@@ -1,6 +1,43 @@
 # Mana prototype A: Codex continuation — 2026-12-14 04:27 UTC
 
-## Current update — 2026-12-14 06:59 UTC
+## Current update — 2026-12-14 08:46 UTC
+
+Prototype A remains unadopted. The private prototype branch is pushed and
+clean, source tree still `af72a96edba169359c4d9b0ca5653be1109c6c9a`.
+No shared defaults, ground truth, clean-deck ledger or references changed.
+The 06:59 and older sections below are history; this section owns the live
+job and next action.
+
+- The frozen-i137 five-population cohort covers 5,000 held-out paired seeds
+  per deck. It pools to 8 better / 59 tied / 2 worse decks, with Jumbo +2
+  and Cyclone +1. A/original in-game thread CPU is 1.068410 across 345,000
+  paired games. Script, exact per-deck sums and report:
+  `logs/mana-proto-a/fresh1059-complete/pooled-i137-five*`.
+- Cyclone 1523884's A T5→T6 play loss persists at 20, 40, 80 and 160 ms;
+  A reaches T5 at 320 ms, using 879,016 versus 146,592 units at 20 ms.
+  The ten-job controlled sweep is archived at
+  `logs/mana-proto-a/cyclone-budget1061/`. It does not justify a default
+  budget change; the shipped pooled Cyclone deficit remains +1.
+- The A-only, one-worker, 30 GiB depth-8/unlimited retry of six later
+  AccomplishedAlchemist seeds is live in `S8/recover1019-f1059b-trial30/`.
+  At 08:46 UTC engine PID 478485 was CPU active on its first seed 1523401,
+  about 1 h 14 m elapsed and 7.8 GiB RSS, with no completed game row.
+  Do not cancel or restart. The pinned script, targets and failed 16 GiB
+  attempt are under `logs/mana-proto-a/fresh1059-complete/recover/`.
+- Composite candidate source commit `1a63140c1` is pushed separately on
+  `origin/wip/mana-proto-a-bpcomp-20261214`, but the measured Gods T7→T8
+  regression and added work make it unsuitable to cherry-pick. No source
+  changes were made in this continuation.
+
+**Next:** watch PID 478485 and streamed receipts. For each completed A job,
+compare its depth-8 win turn with the target in `f1059b-trial30-prep.md`.
+When terminal, verify exit, six CLI banners, six `.wins`/`.units`, FD lines,
+archive the exact receipts, update the validation memo and checkpoint,
+commit and push. If the 30 GiB cap aborts, record the incomplete verdicts
+as inconclusive and investigate a result-neutral memory-bound retry. Keep
+the recommendation **hold adoption** while either strict gate fails.
+
+## Historical update — 2026-12-14 06:59 UTC
 
 The private prototype branch is the only branch changed; its source tree is
 still `af72a96edba169359c4d9b0ca5653be1109c6c9a`. No shared defaults,

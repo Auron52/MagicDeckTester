@@ -18,6 +18,13 @@ pooled. Both Jumbo later games recover with identical play at depth
 8/unlimited, so they are finite-budget effects, but **+2 is still worse, not
 neutral** under the user's bar. Across these mixed i134/i135/i137 runs, A uses
 1.0713 times original thread CPU.
+The [current-i137-only cohort](../../logs/mana-proto-a/fresh1059-complete/pooled-i137-five-report.md)
+comprises five populations, 5,000 paired seeds per deck. It independently
+recomputes 8 better / 59 tied / 2 worse decks and a 1.06841 A/original
+in-game thread CPU ratio. The two worse decks remain JumboCactuar +2 and
+UnpredictableCyclone +1. This estimate uses only the frozen source being
+validated; its exact per-deck CPU and turn sums are in
+`pooled-i137-five.json`.
 The [handoff](handoff-mana-redesign-to-codex-2026-12-14.md) and each published
 `logs/mana-proto-a/fresh*-complete/` directory retain the per-population receipts.
 

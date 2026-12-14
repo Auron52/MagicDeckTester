@@ -1,0 +1,466 @@
+{
+  "populations": [
+    "fresh1049",
+    "fresh1051",
+    "fresh1055",
+    "fresh1057",
+    "fresh1059"
+  ],
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "seeds_per_arm_per_deck": 5000,
+  "deck_counts": {
+    "better": 8,
+    "tie": 59,
+    "worse": 2
+  },
+  "summed_turn_delta_by_deck": {
+    "1DropBurn": 0,
+    "AccomplishedAlchemist": -11,
+    "Angels": 0,
+    "AntiLifegain": 0,
+    "Auras": 0,
+    "Beasts": 0,
+    "BlackDrain": 0,
+    "BloodSun": 0,
+    "Boars": 0,
+    "BreachingDragonstorm": 0,
+    "Bruna": -8,
+    "Burn": 0,
+    "Clerics": 0,
+    "ColossusHammer": 0,
+    "CreatureBurn": 0,
+    "CreatureGiving": 0,
+    "CritterLifegain": 0,
+    "Dragons": 0,
+    "Dragonstorm": 0,
+    "EldraziDisplacerFlicker": -21,
+    "Elves": -81,
+    "FiveColour": 0,
+    "Fluctuator": 0,
+    "Fungus": -2,
+    "Galadriel": 0,
+    "Giants": 0,
+    "Goblins": 0,
+    "Gods": 0,
+    "Hinata": 0,
+    "Hydras": 0,
+    "JumboCactuar": 2,
+    "Kithkin": 0,
+    "KittyEquipment": 0,
+    "Knights": 0,
+    "Landfall": 0,
+    "LandfallElementals": 0,
+    "LifegainHeliodCombo": 0,
+    "MartyrLifegain": 0,
+    "MazesEnd": -1,
+    "MeliraPod": 0,
+    "Merfolk": 0,
+    "MerfolkTurns": 0,
+    "MidrangeBurn": 0,
+    "Mill": 0,
+    "Minotaur": 0,
+    "MirrorwingDragon": 0,
+    "ModernRWBurn": 0,
+    "Morph": 0,
+    "NivMizzetCombo": -1,
+    "Pirates": 0,
+    "PreventDamage": 0,
+    "RedElementals": 0,
+    "SeaCreatures": 0,
+    "SelesnyaLifegain": 0,
+    "ShadowbornApostle": 0,
+    "Slivers": 0,
+    "Snow": 0,
+    "Soldiers": 0,
+    "Spirits": 0,
+    "StompySurprise": 0,
+    "StorageLands": 0,
+    "StuffyDoll": 0,
+    "TreasureHunt": -1,
+    "Treefolk": 0,
+    "UnpredictableCyclone": 1,
+    "Vampires": 0,
+    "WhiteKnights": 0,
+    "Worldfire": 0,
+    "Zombies": 0
+  },
+  "thread_cpu_by_deck_ns": {
+    "1DropBurn": {
+      "old": 659909864229,
+      "trial": 679598116382,
+      "ratio": 1.0298347595940283
+    },
+    "AccomplishedAlchemist": {
+      "old": 8129767339924,
+      "trial": 11865959919155,
+      "ratio": 1.4595694345252845
+    },
+    "Angels": {
+      "old": 306689929547,
+      "trial": 337826081419,
+      "ratio": 1.1015232287476475
+    },
+    "AntiLifegain": {
+      "old": 869426062825,
+      "trial": 969014199921,
+      "ratio": 1.1145446879892364
+    },
+    "Auras": {
+      "old": 602670649946,
+      "trial": 663721296053,
+      "ratio": 1.1013001813054446
+    },
+    "Beasts": {
+      "old": 7351262742830,
+      "trial": 7854779984680,
+      "ratio": 1.068493979805184
+    },
+    "BlackDrain": {
+      "old": 799437006391,
+      "trial": 873613067763,
+      "ratio": 1.0927853736804884
+    },
+    "BloodSun": {
+      "old": 154161327438149,
+      "trial": 156135707298456,
+      "ratio": 1.0128072318338017
+    },
+    "Boars": {
+      "old": 2143317206019,
+      "trial": 2302755439411,
+      "ratio": 1.0743885379841376
+    },
+    "BreachingDragonstorm": {
+      "old": 19244237138,
+      "trial": 26879795031,
+      "ratio": 1.3967711392374549
+    },
+    "Bruna": {
+      "old": 4707477079770,
+      "trial": 5707400572921,
+      "ratio": 1.2124117603138398
+    },
+    "Burn": {
+      "old": 422274556724,
+      "trial": 454830322991,
+      "ratio": 1.0770962061260976
+    },
+    "Clerics": {
+      "old": 1201936274487,
+      "trial": 1275331673769,
+      "ratio": 1.0610643016938033
+    },
+    "ColossusHammer": {
+      "old": 542095691836,
+      "trial": 581312217242,
+      "ratio": 1.0723424406365956
+    },
+    "CreatureBurn": {
+      "old": 2064178532044,
+      "trial": 2136508144878,
+      "ratio": 1.0350403861444957
+    },
+    "CreatureGiving": {
+      "old": 4015116498919,
+      "trial": 4353334880502,
+      "ratio": 1.084236256077267
+    },
+    "CritterLifegain": {
+      "old": 273681962334,
+      "trial": 290934505422,
+      "ratio": 1.0630386560402731
+    },
+    "Dragons": {
+      "old": 524018344912,
+      "trial": 560673090535,
+      "ratio": 1.0699493557408863
+    },
+    "Dragonstorm": {
+      "old": 1030704908466,
+      "trial": 1195730566837,
+      "ratio": 1.160109510506366
+    },
+    "EldraziDisplacerFlicker": {
+      "old": 10592104726479,
+      "trial": 14236382083413,
+      "ratio": 1.3440560163480768
+    },
+    "Elves": {
+      "old": 537967698411,
+      "trial": 691625841585,
+      "ratio": 1.2856270806367398
+    },
+    "FiveColour": {
+      "old": 11133453565328,
+      "trial": 12141644719224,
+      "ratio": 1.09055511373719
+    },
+    "Fluctuator": {
+      "old": 865973439618,
+      "trial": 923807338359,
+      "ratio": 1.0667848413070404
+    },
+    "Fungus": {
+      "old": 1435232073020,
+      "trial": 1548430085817,
+      "ratio": 1.078870877347947
+    },
+    "Galadriel": {
+      "old": 1041290623730,
+      "trial": 1101860699490,
+      "ratio": 1.058168271546547
+    },
+    "Giants": {
+      "old": 781992039123,
+      "trial": 836615700930,
+      "ratio": 1.069851941035436
+    },
+    "Goblins": {
+      "old": 2605233368386,
+      "trial": 3308540164704,
+      "ratio": 1.2699592308514436
+    },
+    "Gods": {
+      "old": 51875844577063,
+      "trial": 54828111184906,
+      "ratio": 1.05691023696891
+    },
+    "Hinata": {
+      "old": 39175636400435,
+      "trial": 40155154629305,
+      "ratio": 1.02500324994999
+    },
+    "Hydras": {
+      "old": 5548980871346,
+      "trial": 5983478672628,
+      "ratio": 1.0783022705170373
+    },
+    "JumboCactuar": {
+      "old": 1499134975423,
+      "trial": 1864522925856,
+      "ratio": 1.2437325233706198
+    },
+    "Kithkin": {
+      "old": 451774075168,
+      "trial": 534655719545,
+      "ratio": 1.1834581684355816
+    },
+    "KittyEquipment": {
+      "old": 3450617958619,
+      "trial": 3711429905385,
+      "ratio": 1.0755841272182973
+    },
+    "Knights": {
+      "old": 269048437884,
+      "trial": 318542053874,
+      "ratio": 1.1839580128368525
+    },
+    "Landfall": {
+      "old": 13240147599922,
+      "trial": 14444153742192,
+      "ratio": 1.0909360060515558
+    },
+    "LandfallElementals": {
+      "old": 7633462102488,
+      "trial": 8355347149261,
+      "ratio": 1.0945684981573058
+    },
+    "LifegainHeliodCombo": {
+      "old": 598969785365,
+      "trial": 628222064787,
+      "ratio": 1.0488376544806417
+    },
+    "MartyrLifegain": {
+      "old": 5240945015949,
+      "trial": 5317482418406,
+      "ratio": 1.0146037407803525
+    },
+    "MazesEnd": {
+      "old": 9736168175546,
+      "trial": 9991945274129,
+      "ratio": 1.0262708176328985
+    },
+    "MeliraPod": {
+      "old": 19808215410544,
+      "trial": 21389276008338,
+      "ratio": 1.079818427103352
+    },
+    "Merfolk": {
+      "old": 973968142372,
+      "trial": 1306565277348,
+      "ratio": 1.3414866672805064
+    },
+    "MerfolkTurns": {
+      "old": 7840374294714,
+      "trial": 8073677963660,
+      "ratio": 1.029756700404379
+    },
+    "MidrangeBurn": {
+      "old": 2359493200051,
+      "trial": 2762381134278,
+      "ratio": 1.1707518946095252
+    },
+    "Mill": {
+      "old": 5089693947451,
+      "trial": 5145387525533,
+      "ratio": 1.0109424218149488
+    },
+    "Minotaur": {
+      "old": 633945182486,
+      "trial": 730764933070,
+      "ratio": 1.152725745472698
+    },
+    "MirrorwingDragon": {
+      "old": 1252541881512,
+      "trial": 1517562865292,
+      "ratio": 1.2115865247236932
+    },
+    "ModernRWBurn": {
+      "old": 1667817718209,
+      "trial": 1721344536441,
+      "ratio": 1.0320939258814688
+    },
+    "Morph": {
+      "old": 1086058335041,
+      "trial": 1215901346575,
+      "ratio": 1.1195543621780668
+    },
+    "NivMizzetCombo": {
+      "old": 9965880914517,
+      "trial": 10892244488659,
+      "ratio": 1.0929535062768605
+    },
+    "Pirates": {
+      "old": 1212551330177,
+      "trial": 1458679272665,
+      "ratio": 1.2029835243775386
+    },
+    "PreventDamage": {
+      "old": 8835483242694,
+      "trial": 9530958055021,
+      "ratio": 1.0787138397780431
+    },
+    "RedElementals": {
+      "old": 740921169631,
+      "trial": 821929034551,
+      "ratio": 1.1093339861787783
+    },
+    "SeaCreatures": {
+      "old": 5219149042054,
+      "trial": 5519732615011,
+      "ratio": 1.0575924486032124
+    },
+    "SelesnyaLifegain": {
+      "old": 1153395707246,
+      "trial": 1261487020930,
+      "ratio": 1.0937157239314623
+    },
+    "ShadowbornApostle": {
+      "old": 8840935088263,
+      "trial": 8929457892937,
+      "ratio": 1.0100128327818536
+    },
+    "Slivers": {
+      "old": 304740563961,
+      "trial": 376842453438,
+      "ratio": 1.23660089270632
+    },
+    "Snow": {
+      "old": 24839411758200,
+      "trial": 27154301217140,
+      "ratio": 1.0931942141574995
+    },
+    "Soldiers": {
+      "old": 520495426849,
+      "trial": 588473727706,
+      "ratio": 1.1306030703641918
+    },
+    "Spirits": {
+      "old": 1672442253347,
+      "trial": 1925183652379,
+      "ratio": 1.1511211514335982
+    },
+    "StompySurprise": {
+      "old": 1035163365252,
+      "trial": 1112443131375,
+      "ratio": 1.074654657146012
+    },
+    "StorageLands": {
+      "old": 3512593837296,
+      "trial": 3636228037409,
+      "ratio": 1.035197408479249
+    },
+    "StuffyDoll": {
+      "old": 2289157808891,
+      "trial": 2493926372975,
+      "ratio": 1.0894514844230865
+    },
+    "TreasureHunt": {
+      "old": 1286799276935,
+      "trial": 1391385339441,
+      "ratio": 1.0812761278162288
+    },
+    "Treefolk": {
+      "old": 2061123267657,
+      "trial": 2076037470337,
+      "ratio": 1.0072359586221904
+    },
+    "UnpredictableCyclone": {
+      "old": 16850536350968,
+      "trial": 19653844180672,
+      "ratio": 1.1663631217022337
+    },
+    "Vampires": {
+      "old": 1436400388622,
+      "trial": 1689471565370,
+      "ratio": 1.176184285908459
+    },
+    "WhiteKnights": {
+      "old": 103274925778,
+      "trial": 114487021710,
+      "ratio": 1.1085655191474215
+    },
+    "Worldfire": {
+      "old": 6626121895794,
+      "trial": 7075927743296,
+      "ratio": 1.0678837266467311
+    },
+    "Zombies": {
+      "old": 384753256535,
+      "trial": 397694962201,
+      "ratio": 1.0336363772006767
+    }
+  },
+  "thread_cpu_old_ns": 497141952818840,
+  "thread_cpu_trial_ns": 531151460392922,
+  "thread_cpu_ratio": 1.0684100534691248,
+  "per_population": {
+    "fresh1049": {
+      "thread_cpu_old_ns": 88631585668913,
+      "thread_cpu_trial_ns": 94508292232535,
+      "thread_cpu_ratio": 1.0663048790030079
+    },
+    "fresh1051": {
+      "thread_cpu_old_ns": 92583360857500,
+      "thread_cpu_trial_ns": 98987444481656,
+      "thread_cpu_ratio": 1.0691709996790122
+    },
+    "fresh1055": {
+      "thread_cpu_old_ns": 110582399467634,
+      "thread_cpu_trial_ns": 117637313178703,
+      "thread_cpu_ratio": 1.0637977991527836
+    },
+    "fresh1057": {
+      "thread_cpu_old_ns": 105814854566424,
+      "thread_cpu_trial_ns": 112987754727378,
+      "thread_cpu_ratio": 1.0677872704200646
+    },
+    "fresh1059": {
+      "thread_cpu_old_ns": 99529752258369,
+      "thread_cpu_trial_ns": 107030655772650,
+      "thread_cpu_ratio": 1.0753634299702608
+    }
+  },
+  "generated_utc": "2026-12-14T08:45:26.570175+00:00"
+}
