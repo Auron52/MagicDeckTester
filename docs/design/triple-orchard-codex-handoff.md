@@ -175,6 +175,16 @@ Root is clean/pushed at `21f5259d7`; lazy run-order code is the separate
 `logs/orchard-recover/handoff12-codex.md` at `336ebc59e`; it owns implementing
 the common conservative proof repair while CG's attached build remains frozen.
 
+USER answered the memory question at about 03:21 UTC: "I give you authority to
+do what is most appropriate here." Root now has explicit authority to stop/restart
+this inherited Triple/Hinata cost batch if memory pressure warrants it. Current
+RAM headroom is about 13.5 GiB and the batch has progressed, so root preserves the
+existing run rather than discard it. If restarting becomes necessary, retain its
+logs and record the new concurrency derived from the measured ~33-GiB combined
+RAM/swap peak across 12 workers. The original launch did not request `--resume`,
+so per-game partial persistence was not enabled; do not claim a lossless resume.
+This supersedes the unanswered-question notes above; no second permission is needed.
+
 Read-only attribution confirms s8's 139 probe roots are London-bottoming trial
 games, chiefly the 21 candidate pairs for a five-card keep, not repeated real
 decisions. Default keep policy itself is static; absent-profile bottoming trials
