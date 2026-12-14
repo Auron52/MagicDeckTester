@@ -139399,12 +139399,21 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
         g_fsl_leafless_miss_depth = miss_prev;
         g_fsl_emul_heuristic_commit = emul_prev;
         const bool held_verified = ln.win_turn <= max_turns && ln.win_turn <= state.turn_number + com - 1;
-        const bool take = l2.win_turn < cd_defer.win1 && !(held_verified && ln.win_turn <= l2.win_turn);
+        // Comparison-only lever. A finite budget can leave pass 2 at a shallower committed depth than pass 1;
+        // its beyond-horizon forecast is then less searched than the held one. Keep the held line in that case,
+        // while still allowing a verified pass-2 win and leaving unlimited-budget completeness unchanged.
+        static const bool s_depth_guard = EnvOn("MTG_DVS_DEFER_DEPTH_GUARD");   // DEFAULT OFF; experiment only
+        const bool second_verified = l2.win_turn <= max_turns && l2.win_turn <= state.turn_number + c2 - 1;
+        const bool short_unverified = s_depth_guard && budget != nullptr && !budget->Unlimited()
+                                   && c2 < cd_defer.c1 && !second_verified;
+        const bool take = l2.win_turn < cd_defer.win1 && !(held_verified && ln.win_turn <= l2.win_turn)
+                       && !short_unverified;
         if (p17::On())
         {
             std::fprintf(stderr,
-                         "[p17-cd] T%d first=%d held=%d/c%d second=%d/c%d take=%d budget=%lld/%lld over=%d\n",
+                         "[p17-cd] T%d first=%d held=%d/c%d second=%d/c%d take=%d guard=%d budget=%lld/%lld over=%d\n",
                          state.turn_number, cd_defer.win1, ln.win_turn, com, l2.win_turn, c2, take ? 1 : 0,
+                         short_unverified ? 1 : 0,
                          budget != nullptr ? budget->Used() : 0LL,
                          budget != nullptr ? budget->Limit() : 0LL,
                          budget != nullptr && budget->Overrun() ? 1 : 0);
