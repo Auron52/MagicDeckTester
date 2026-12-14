@@ -51,3 +51,12 @@ asserted before/after build. Build only mtg, then3scenarios+DOM+strict3Coinrefer
 replay, immutablemtg SHA saved. Do not restart PRIMARY until fullresult and
 reviewable queue landing. Queue status only: staleBuybackP4 head; not joined.
 Root ownership fire12:13:28 checked and receipt persisted12:20:39; backup informed.
+
+12:31 checkpoint: official Release engine build PASS, immutable engine
+1c4f15b575f36e3c440a48eef1a8990c5e87a48132a2809119017c03af9ea953.
+First scenario stopped at setup: Grizzly Bears is absent from this card database.
+Failed receipt preserved at scratch coin-viewer-controls-20261214/validation.json;
+no engine assertion was reached. Fixtures now use supported Elvish Mystic as the
+sole opponent creature. Source unchanged. New test-only attempt required before
+landing; cell87 completed. Feature Windows/Linux CI49284696763 is running,
+watch session62061/observercell113 uses the required60second polling.
