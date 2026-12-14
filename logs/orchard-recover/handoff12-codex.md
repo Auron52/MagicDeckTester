@@ -47,8 +47,8 @@ CURRENT LIVE STATE (06:52 UTC; supersedes all historical IDs below):
   actually fired30m05:02/05:32/06:02/06:32 and separate2h06:32:56. Old observer89988
   is secondary/stale, not primary. Tool timers6/9 also secondary.
 - Shared same-type standby /root/continuity_backup acknowledged ownership/access;
-  now detached timer4095203, actual06:48:59 selftest/heartbeat; observer211/
-  session89020. Prior118 retired after replacement verification. Next ownership
+  now detached timer4095203, actual06:48:59 selftest/heartbeat; observer212/
+  session63998 (old211 completed after observer replacement). Prior118 retired after replacement verification. Next ownership
   check07:13:57, separate status07:07. Last manual all4ownership verified06:48.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
@@ -63,7 +63,8 @@ CURRENT LIVE STATE (06:52 UTC; supersedes all historical IDs below):
 - Prepared census preflight found old job names lacked __old suffix and would
   make comparator drop their __gN game suffix. Corrected30unstarted old names
   ONLY, no physical settings/matrix change; S/codex23-census-preflight.json records
-  exact rename audit. Verified30physicalgames x4arms have identical settings
+  exact rename audit. Census runner now checks arm suffix/full physical geometry
+  before taking BIG, py_compile PASS. Verified30physicalgames x4arms have identical settings
   excluding name/flags; heldout10groups x5arms likewise PASS. Model-less omitted
   depth intentionally resolves builtin d5; old/new deck/profile inputs identical.
 - Global reference scan PASS209; safe obsolete orchard-verify cleanup DONErc0.
