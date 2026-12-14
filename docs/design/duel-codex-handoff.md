@@ -1724,3 +1724,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   or modified reference is on origin or the autosave branch. The original integration build's old
   `build.DONE=rc=1` predates its `ExportJsonOf` fix; the corrected `build2.log` is live and reached
   264/497 objects at 18:48 UTC. Do not treat the old marker as a fresh failure.
+
+## 92. Codex continuation (2026-12-14 18:54 UTC)
+
+* **The ten remaining revealed-hand K4 model/oracle gaps are traced to private information.**
+  `build/scratch/duel/tpland2/candidate/ag/review_known.py` enumerates the exact ten informative TP probes
+  with `rev=1, hm=0, kt=0, mo=0` and checks their corresponding duel traces. Five have main-phase
+  Enchantress's Presence draws before the different choice; two have Ponder/Brainsurge draws, one
+  Silvergill Adept's draw, one Unpredictable Cyclone's private-library reveal, and one the active
+  player's private London-mulligan bottom. The script passed and wrote `known_review.txt` (SHA256
+  `3b26e376187765b6589870b371429f7f41404ed388cf5ad2b2e7a3dbd47407dc`). This closes
+  the specific ten-case information review; it does not make the K4 cold oracle a perfect replay.
+* The final K4 numbers and limitations are now in `docs/design/duel-nc.md` section 7.8.2 on pushed
+  `wip/duel-telepathy-land2` commit **`da1467c3d`**. The design table distinguishes model/real,
+  model/oracle, and oracle/real agreement: K4 oracle/real whole-turn agreement is 180/213 TP and
+  190/230 NO, and the report flags 29 TP `engine:other` model/real discrepancies for separate
+  diagnosis. The Telepathy information test is positive and its 36-job completeness gate passed;
+  the viewer integration and landing-tree build/identity/smoke/parity gates must still pass before
+  landing. Transplant the 7.8.2 design section to the prepared landing tree **after** its pinned
+  build/gates finish; do not edit the source-pinned landing worktree while its watchers are live.
