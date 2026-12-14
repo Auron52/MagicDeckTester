@@ -1293,3 +1293,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   must distinguish a changed Ponder disposition or hidden state from merely different logging. At this checkpoint
   the Telepathy agreement remained 18 TP / 16 NO, K4 had reached 965/1199, K8 1198/1199, and the combined-tree
   Telepathy build 136/521. These are not terminal verdicts.
+
+## 71. Codex continuation (2026-12-14 15:21 UTC)
+
+* A read-only **16-pair interim Telepathy report** used only the NO jobs with completed `.wins`, their matched TP
+  jobs, and the agreement parser's informative probe rows. It found first-action agreement TP **159/189** versus
+  NO **48/206** (mean of paired game-rate differences +61.2 percentage points, descriptive normal 95% interval
+  +54.4 to +68.0), whole-turn agreement TP **131/189** versus NO **13/206** (+63.9 points, +54.4 to +73.4),
+  and oracle-to-real sequence agreement TP **158/189** versus NO **168/206** (+1.6 points, -5.1 to +8.3).
+  The two unfinished NO games are `NO__giants__e003_g02` and `NO__creature_giving__e003_g04n`.
+  **This is a completion-order subset, not a landing verdict.** Wait for all 36 jobs, the strict completeness gate,
+  the queued 18-pair report and the combined-tree units.
+* `duel-stack-priority.md` section 4 requires **300** byte-identical duel games for the final play-neutral S1
+  package. The queued 63-duel census identity checks the hook migration, but does **not** discharge that final
+  D gate for the growing S1 child branch. Its U and SP/I gates also remain outstanding. Do not land the child
+  stack points on the strength of their queued unit gates alone.
+* The session-close reference safety scan passed at 15:21 UTC across **113** checkouts/worktrees, including the
+  new clean cast-trigger worktree. Every untracked or modified reference is protected by origin or the autosave
+  branch. At this checkpoint the K run was live (K4 985/1199, K8 1198/1199, K1 0), Telepathy agreement was
+  18 TP / 16 NO, and the combined-tree Telepathy Release build had reached 161/521 objects.
