@@ -1867,3 +1867,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `py_compile` and partial mode passed on **2,402** completed jobs, including 1,180 matched
   K8/K4 pairs; a deliberately altered `.wins` digest was rejected. This is a verifier
   correction, not a K verdict. Reporter watcher **660966** and the K batch remain live.
+
+## 100. Codex continuation (2026-12-14 19:54 UTC)
+
+* **The split export needs a card-identifier privacy audit before calling the viewer route leak-safe.**
+  In both current primary and the prepared combined viewer tree, `FcDiagMembers.inc` includes
+  `Player::first_draw_card_number_this_turn` among the scalar members. `HandEntry.h` sets it
+  to the actual drawn card's `m_number`; `DuelSplit.inc::ExportJsonOf` adds the scalar patch
+  to the public export even when `reveal_hand=false`, and `LocalPeer::ScratchX` applies it
+  to the responder's sampled active-state import. The card number is usually private after
+  a draw. The current non-hash play check reads only zero/nonzero, but `TurnSolver` also
+  folds the exact number into a state key. This proves exposure of the identifier on the
+  split wire; it does **not** by itself prove a changed decision or explain seed 21's
+  divergent real-state digest. Before claiming the split viewer meets the USER's hidden-hand
+  rule, replace or justify this exported identity with a parity-tested public abstraction,
+  and audit other scalar members that encode private card numbers. The source-pinned viewer
+  builds/diagnostic were left untouched while they run. This does not change the already
+  validated Telepathy information test or its separately queued landing gate.
