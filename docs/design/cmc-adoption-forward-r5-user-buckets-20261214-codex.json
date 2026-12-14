@@ -1,0 +1,25 @@
+{
+  "prepared": "2026-12-14T23:23:14.023274+00:00",
+  "owner": "/root",
+  "engine_launched": false,
+  "actual_adoption_unrun": true,
+  "host_base": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214",
+  "generation_receipt": "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r5-user-buckets/CMC_Burn/generate/receipt.json",
+  "policy_sha256": "c213d2494ba45aed8dfeea3dc05eb56fa27bf9b1d931920458628f5745c3d58d",
+  "expected_K": 17,
+  "checks": [
+    "AST pass; three scripts",
+    "25 original GT snapshot bytes checked against preserved R3 snapshot",
+    "PREPARED_NOT_LAUNCHED: requires reviewed generation, committed enlarged cases, explicit current --test-tree, and sole engine admission",
+    "PREPARED_NOT_LAUNCHED: requires reviewed generation, committed enlarged cases, explicit current --test-tree, and sole engine admission"
+  ],
+  "old_snapshot_modified": false,
+  "expected_cases": 25,
+  "additional_physical_games": 525,
+  "paths": {
+    "run_tiers.py": "b167fa0d6d78b5404f182ed9658a85b4e8f544a06136f9cc3862c0062f3d1c29",
+    "audit_coverage_extension.py": "eefb1fb4dbaa7bd4efb3c93ed1a05e38d1237bf3c660e8e0a3f4a34f85d5d83a",
+    "audit_coverage_selftest.py": "32803d2a6542ae6b042cebbaa599bde41a1870f1d8d0559afb7b1d460c57ca94",
+    "original-gt-index.json": "7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0"
+  }
+}

@@ -1,0 +1,47 @@
+--- /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r3-disk-guard/CMC_Burn/adoption-preparation/run_tiers.py	2026-12-14 19:10:35.662333969 +0000
++++ /workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214/run_tiers.py	2026-12-14 23:23:11.883236300 +0000
+@@ -79,9 +79,10 @@
+ OUT = BASE / args.phase
+ OUT.mkdir(exist_ok=True)
+ assert not (OUT / 'receipt.json').exists(), 'Immutable attempt; preserve failure and review a forward recipe'
+-# Forward recipe consumes the actual R3 generation receipt, never the R2 preparation.
+-generation_receipt = BASE.parent / 'generate/receipt.json'
+-assert 'codex-artifacts-20261214-r3-disk-guard' in str(generation_receipt)
++# Forward recipe consumes actual user-directed R5 generation; old attempts remain preserved.
++generation_receipt = Path('/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r5-user-buckets/CMC_Burn/generate/receipt.json')
++POLICY_SHA = 'c213d2494ba45aed8dfeea3dc05eb56fa27bf9b1d931920458628f5745c3d58d'
++assert BASE.stat().st_dev == ROOT.stat().st_dev, 'Adoption results/snapshots stay on host drive'
+ review_path = BASE / 'generation-reviewed.json'
+ review = json.loads(review_path.read_text())
+ assert review['hard_ab_and_artifact_review_passed'] is True
+@@ -92,6 +93,12 @@
+ assert generation['source'] == SOURCE and generation['test'] == BUILD_TEST and generation['returncode'] == 0
+ assert generation['host_disk_reserve_bytes'] == DISK_RESERVE
+ assert generation['journal_location'] == 'canonical host-drive deck folder'
++assert generation['policy_sha256'] == POLICY_SHA and generation['expected_K'] == 17
++assert review['policy_sha256'] == POLICY_SHA
++settings_path = generation_receipt.parent.parent / 'settings/receipt.json'
++settings = json.loads(settings_path.read_text())
++assert settings['stage'] == 'COMPLETE_SETTINGS' and settings['returncode'] == 0
++assert settings['measured_contract'] == {'expected_buckets': 17, 'mull_gen_depth': 1, 'mull_gen_budget_ms': 3}
+ pgo = json.loads((PGO / 'receipt.json').read_text())
+ assert pgo['stage'] == 'COMPLETE_FROZEN_PGO' and pgo['source'] == SOURCE and pgo['test'] == BUILD_TEST
+ binary = ROOT / 'build/PGO/mtg'
+@@ -102,6 +109,8 @@
+ spec.loader.exec_module(guard)
+ deck_dir = ROOT / 'decks/CMC Burn'
+ assert not (deck_dir / 'CMC Burn.value.json').exists()
++assert sha(deck_dir / 'CMC Burn.buckets.json') == POLICY_SHA
++assert json.loads((deck_dir / 'CMC Burn.profile.json').read_text())['value_play']['expected_buckets'] == 17
+ rows = [tuple(line.split()) for line in re.findall(r'^\s*"(cmcburn(?:2hg)?\s+[^"\n]+)"\s*$',
+                                                   (ROOT / 'test/regression_cases.sh').read_text(), re.M)]
+ required = [('cmcburn2hg', '5', '2002', '75', '20')]
+@@ -114,7 +123,7 @@
+     assert baseline_review['existing_games_exact'] is True
+     assert baseline_review['new_physical_games'] == 525
+     assert baseline_review['current_test_tree'] == args.test_tree
+-paths = [Path(__file__), HELPER, review_path, generation_receipt, binary,
++paths = [Path(__file__), HELPER, review_path, generation_receipt, settings_path, binary,
+          ROOT / 'src/cards/data/cards.json', *[p for p in deck_dir.iterdir() if p.is_file()]]
+ if args.phase == 'table-on':
+     paths.append(baseline_review_path)
