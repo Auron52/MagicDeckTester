@@ -779,3 +779,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   passed. K A/B is incomplete: at 10:27 K8 had 1192/1199 and K4 276/1199; K1 has not started. The first 276 common
   pairs are deck-biased and cannot decide K. Keep the full exact 1,199-per-arm report and broad K32 convergence
   probe as the decision gates.
+
+## 36. Codex continuation (2026-12-14 10:38 UTC)
+
+* The M1 rank-4 Force design WIP is now `wip/duel-m1-aria` at `5fd398593`. Its note specifies one chronological
+  owner-payment ledger for generic-menu and older Force casts, interleaved with Wave exiles; the current separate
+  `fov_cast` replay must become metadata only. It also pins live Force-card/pitch/mana availability, candidate scoring,
+  and split/in-process replay parity. This is still design only; rank-4 code and its A/B have not started. The note
+  passes `git diff --check` and is pushed.
+* The Utvara rollout's direct attack-land-search probe was checked: it receives the already-declared state, so the
+  declaration trigger must not be re-fired there. Its build and follow-up gates remain queued. At 10:37 the M1 BOC
+  build reached 488/518 objects, Telepathy agreement remained 7/36, the split viewer seed-21 and matched CPU seed-11
+  replays were live, and K had K8 1195/1199, K4 290/1199, K1 0. These are live jobs, not verdicts.
