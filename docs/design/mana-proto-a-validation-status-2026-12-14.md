@@ -71,6 +71,14 @@ T6→T7 at 40 ms before returning to T6 at 80 ms. This is a diagnostic of
 budget-sensitive search, not a play-setting fix; the shipped 20 ms pooled
 bar still fails for both decks.
 
+A [Cyclone budget sweep](../../logs/mana-proto-a/cyclone-budget1061/report.md)
+on its held-out later seed 1523884 confirms original T5/A T6 at 20, 40,
+80 and 160 ms. A reaches T5 only at 320 ms, spending 879,016 units versus
+146,592 at 20 ms. All ten jobs are complete, their 20 ms controls match
+fresh1059 exactly, and none has a forecast divergence. Raising the global
+budget to repair this one game would be a substantial cost change without
+a full-deck quality result. The shipped Cyclone pooled deficit remains +1.
+
 ## Composite breakpoint candidate
 
 EDF 1519700 is the one known i137 later game that does not recover at

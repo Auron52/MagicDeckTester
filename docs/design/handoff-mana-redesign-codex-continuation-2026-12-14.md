@@ -35,6 +35,11 @@ live-job lists and next actions.
   deck's excess CPU; 97% of ordinary-payment probes complete. Per-game
   counters and a second independent outlier are archived at
   `logs/mana-proto-a/fresh1059-aa-c81-cpu/`.
+- Cyclone seed 1523884 was replayed at profile depth 6 and explicit
+  20/40/80/160/320 ms. Original stays T5; A remains T6 through 160 ms
+  and reaches T5 only at 320 ms, using 879,016 versus 146,592 units at
+  20 ms. Ten jobs complete, controls match fresh1059 and no FD appears.
+  The exact receipts are `logs/mana-proto-a/cyclone-budget1061/`.
 - The composite breakpoint candidate still has Gods 1519162's T7→T8
   play-settings regression, and q1 deterministic work rises 7.4% per arm.
   Its measured CPU comparison is provisional. Do not cherry-pick bpc1;

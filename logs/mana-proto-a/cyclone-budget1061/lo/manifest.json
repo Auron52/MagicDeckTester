@@ -1,0 +1,128 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__UnpredictableCyclone_1523884_b20",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 1,
+      "seed": 1523884,
+      "game_index": 1523884,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "trial__UnpredictableCyclone_1523884_b20",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 1,
+      "seed": 1523884,
+      "game_index": 1523884,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "old__UnpredictableCyclone_1523884_b40",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 1,
+      "seed": 1523884,
+      "game_index": 1523884,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 40
+    },
+    {
+      "name": "trial__UnpredictableCyclone_1523884_b40",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 1,
+      "seed": 1523884,
+      "game_index": 1523884,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 40
+    },
+    {
+      "name": "old__UnpredictableCyclone_1523884_b80",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 1,
+      "seed": 1523884,
+      "game_index": 1523884,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 80
+    },
+    {
+      "name": "trial__UnpredictableCyclone_1523884_b80",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 1,
+      "seed": 1523884,
+      "game_index": 1523884,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 80
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__UnpredictableCyclone_1523884_b80: played=1 avg=5.0000 digest=4539acd8d01aeac0 ms=17068 units=319919 cpu=15815 free_avg=0.0000 extra_avg=2.0000
+old__UnpredictableCyclone_1523884_b40: played=1 avg=5.0000 digest=4539acd8d01aeac0 ms=8895 units=175925 cpu=8275 free_avg=0.0000 extra_avg=2.0000
+trial__UnpredictableCyclone_1523884_b80: played=1 avg=6.0000 digest=c078d52bed566e28 ms=29601 units=333992 cpu=27467 free_avg=0.0000 extra_avg=1.0000
+old__UnpredictableCyclone_1523884_b20: played=1 avg=5.0000 digest=4539acd8d01aeac0 ms=4304 units=116522 cpu=3975 free_avg=0.0000 extra_avg=2.0000
+trial__UnpredictableCyclone_1523884_b20: played=1 avg=6.0000 digest=4e36b690a148fa42 ms=9033 units=146592 cpu=8347 free_avg=1.0000 extra_avg=1.0000
+trial__UnpredictableCyclone_1523884_b40: played=1 avg=6.0000 digest=4e36b690a148fa42 ms=18110 units=224040 cpu=16750 free_avg=1.0000 extra_avg=1.0000
+=== BATCH done (6 jobs, 6 games) ===

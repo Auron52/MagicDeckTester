@@ -1,0 +1,52 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T08:30:08.961767+00:00",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "jobs": [
+    "old__UnpredictableCyclone_1523884_b20",
+    "trial__UnpredictableCyclone_1523884_b20",
+    "old__UnpredictableCyclone_1523884_b40",
+    "trial__UnpredictableCyclone_1523884_b40",
+    "old__UnpredictableCyclone_1523884_b80",
+    "trial__UnpredictableCyclone_1523884_b80"
+  ],
+  "threads": 2,
+  "rss_cap_gb": 16,
+  "scope": "Cyclone 1523884 matched play-budget sensitivity, frozen i137",
+  "engine_own_exit": 0,
+  "results": {
+    "old__UnpredictableCyclone_1523884_b20": {
+      "wt": 5,
+      "digest": "b8f729e7b52785a7",
+      "units": 116522
+    },
+    "trial__UnpredictableCyclone_1523884_b20": {
+      "wt": 6,
+      "digest": "81f75dace3b8a877",
+      "units": 146592
+    },
+    "old__UnpredictableCyclone_1523884_b40": {
+      "wt": 5,
+      "digest": "b8f729e7b52785a7",
+      "units": 175925
+    },
+    "trial__UnpredictableCyclone_1523884_b40": {
+      "wt": 6,
+      "digest": "81f75dace3b8a877",
+      "units": 224040
+    },
+    "old__UnpredictableCyclone_1523884_b80": {
+      "wt": 5,
+      "digest": "b8f729e7b52785a7",
+      "units": 319919
+    },
+    "trial__UnpredictableCyclone_1523884_b80": {
+      "wt": 6,
+      "digest": "79a870cbf80664a9",
+      "units": 333992
+    }
+  },
+  "cli_banners": 6,
+  "completed_utc": "2026-12-14T08:30:51.257869+00:00"
+}

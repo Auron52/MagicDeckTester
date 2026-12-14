@@ -565,6 +565,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   pairs are 4/4, 3/3, 6/6, 4/4 respectively. Niv 1521226's original arm
   is nonmonotone (T6→T7→T6); merely raising the shipped 20 ms play budget is
   not a validated quality fix. Receipts and report: `logs/mana-proto-a/loss-budget1060/`.
+- **Cyclone play-budget sweep (2026-12-14 ~08:34 UTC):** frozen i137,
+  held-out seed 1523884, both arms, explicit 20/40/80/160/320 ms at
+  profile depth 6. Ten jobs/CLI banners/win/unit pairs complete, engine
+  exits 0, no FD. The 20 ms pair exactly matches fresh1059. Original
+  stays T5 at every budget; A stays T6 through 160 ms and reaches T5 at
+  320 ms, using 879,016 units versus 146,592 at 20 ms. This is a
+  finite-budget effect but not a cheap budget-only fix for the pooled
+  Cyclone +1. Exact receipts: `logs/mana-proto-a/cyclone-budget1061/`.
 - **Fresh1059 provisional later-game recovery (2026-12-14 ~05:45 UTC):**
   Cyclone 1523884 changes original/A T5/T6 at play settings to T5/T5 at
   depth 8/unlimited on frozen i137; the two replay digests differ. Engine

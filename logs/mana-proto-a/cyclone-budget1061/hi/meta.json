@@ -1,0 +1,40 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T08:31:58.324938+00:00",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "jobs": [
+    "old__UnpredictableCyclone_1523884_b160",
+    "trial__UnpredictableCyclone_1523884_b160",
+    "old__UnpredictableCyclone_1523884_b320",
+    "trial__UnpredictableCyclone_1523884_b320"
+  ],
+  "threads": 2,
+  "rss_cap_gb": 16,
+  "scope": "Cyclone 1523884 matched 160/320 ms play-budget sensitivity, frozen i137",
+  "engine_own_exit": 0,
+  "results": {
+    "old__UnpredictableCyclone_1523884_b160": {
+      "wt": 5,
+      "digest": "b8f729e7b52785a7",
+      "units": 578216
+    },
+    "trial__UnpredictableCyclone_1523884_b160": {
+      "wt": 6,
+      "digest": "79a870cbf80664a9",
+      "units": 619406
+    },
+    "old__UnpredictableCyclone_1523884_b320": {
+      "wt": 5,
+      "digest": "b8f729e7b52785a7",
+      "units": 730964
+    },
+    "trial__UnpredictableCyclone_1523884_b320": {
+      "wt": 5,
+      "digest": "0664d07505a0fa3c",
+      "units": 879016
+    }
+  },
+  "cli_banners": 4,
+  "completed_utc": "2026-12-14T08:33:45.009390+00:00"
+}

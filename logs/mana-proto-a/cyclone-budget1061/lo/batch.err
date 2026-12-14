@@ -1,0 +1,28 @@
+box_lane: 08:30 running on 2 slot(s), MTG_RSS_CAP_GB=16: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/cyclone-budget1061/manifest.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/cyclone-budget1061/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__UnpredictableCyclone_1523884_b20 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Cyclone
+[play] trial__UnpredictableCyclone_1523884_b20 depth=6 budget=20ms source=value_play(depth)+cli(budget) provider=Cyclone
+[play] old__UnpredictableCyclone_1523884_b40 depth=6 budget=40ms source=value_play(depth)+cli(budget) provider=Cyclone
+[play] trial__UnpredictableCyclone_1523884_b40 depth=6 budget=40ms source=value_play(depth)+cli(budget) provider=Cyclone
+[play] old__UnpredictableCyclone_1523884_b80 depth=6 budget=80ms source=value_play(depth)+cli(budget) provider=Cyclone
+[play] trial__UnpredictableCyclone_1523884_b80 depth=6 budget=80ms source=value_play(depth)+cli(budget) provider=Cyclone
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=16.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__UnpredictableCyclone_1523884_b80 gi=0 seed=1523884 lever=2 binds=210 reads=12971168 game_ns=27467349098 ggi=1523884 wt=6 fp=15813863446558941590 gate=6094651/3493/4331512/1759646/1735740/2318742522 rgate=0/3479/194/0/0/126303/0/4228935/0 tgate=0/50121414/3587723/0/0/1043854609/0/293039575/928139201 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=6094651/4228935/214278/29706 pc=23/23/2/0/21/5516289/0/0 repair=5892/5869/745923244 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=trial__UnpredictableCyclone_1523884_b20 gi=0 seed=1523884 lever=2 binds=358 reads=4225453 game_ns=8347063389 ggi=1523884 wt=6 fp=10705596549566768999 gate=1771285/599/1306181/464505/450692/658131176 rgate=0/824/62/0/0/38563/0/1281144/0 tgate=0/11605701/1051651/0/0/321724995/0/77748764/246000065 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=1771285/1281144/53168/2517 pc=0/0/0/0/0/0/0/0 repair=1310/1310/159954961 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[free-turn] job=trial__UnpredictableCyclone_1523884_b20 gi=1523884 wt=6 free=1 raw=7 opp_slot=34 trait=1
+[mana-play] job=trial__UnpredictableCyclone_1523884_b40 gi=0 seed=1523884 lever=2 binds=239 reads=8710505 game_ns=16750471292 ggi=1523884 wt=6 fp=10705596549566768999 gate=3831376/2392/2756276/1072708/1068766/1367591661 rgate=0/1850/94/0/0/71317/0/2689349/0 tgate=0/25154950/1570686/0/0/572233048/0/181175828/587457149 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=3831376/2689349/117246/20925 pc=2/2/0/0/2/312481/0/0 repair=3812/3810/491356449 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[free-turn] job=trial__UnpredictableCyclone_1523884_b40 gi=1523884 wt=6 free=1 raw=7 opp_slot=34 trait=1
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/253M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=1342 widened=100 full_refusals=0
+[game-line-cache] win_hits=4 nowin_hits=1092 stores=1722 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=243 cur_hits=0 prev_hits=2
+[rollout-game-cache] lookups=418 hits=0 win_hits=0 stores=0 full_refusals=0
+[enum-memo] hits=0 misses=1828 clears=0
+[solve-memo] hits=6360 misses=25781 clears=0
+[pb-xbase] F5 groups=29 folded=25 | verify ok=0 MISMATCH=0
+[pb-fold-x] tables=1182 | F3 mirror: groups=0 folded=0 verify ok=0 MISMATCH=0 | F4 strand: groups=0 folded=0 verify same=0 payment-only=0 MISMATCH=0 unmatched=0
+[pb-exact-width] exact_fans=174847 (of them tight-bound 174847) bound_fans=32315 exact_ranks=174847 (upper bound would emit 0) | verify resolutions=0 MISMATCH=0 (of them emitted > real: 0)
+[leaf-eval] published=3786 ties=3431 flips=8 life-equal-ties=3379
+[pb-lazy-cands] lazy_lists=44589 clones_not_materialised=321833 materialised_on_demand=76 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=30891 entries_not_materialised=256173 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
