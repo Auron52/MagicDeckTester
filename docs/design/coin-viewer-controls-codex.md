@@ -195,3 +195,15 @@ all10forcedhandsmatch,0shortfalls,8equal/2faster(seeds1:5→3,4:7→4), mean4.4v
 Companiontrackedcoin-reference-benchmark-20261214-codex.{md,json} preserves all
 inputhashes/command/physicalrows. Runtimebenchcacheuntouchedduringlandingfreeze.
 Observer305deliveredcompletionanddrained; nocurrentbenchengine. Noartifactadoption.
+
+13:27 continuity/ownership: readonlyfallbackauditgoalcompleted; sameCodexagent
+artifact_fallback_readiness nowowns boundedMerfolkdiagnostic, exclusivelytemporary
+triple-triad-codex/src/ai/TurnSolver.cpp andnewmerfolk-top-familydoc. Rootdoesnotedit
+that treeuntilhandoff. ItmustfreshbuildNO_TOPcontrol+one-linegroupcounterfactual
+becauseUpkeepPriority.hchangedafterold6fbcontrol; sourcebackup/restorefinally,
+one smallslot, noBIG/adoption/fullquality. Sharedstandbyacknowledged. Thisusesfree
+smallcapacityduringread-onlylanding scan, preservesviewerpriority.
+H/S4conditionalR4approvalrecorded onlyafter landing2 passedcontains full_smoke;
+actualprerequisiteobserver47/waiter83149 read-only, noqueue/launchbeforethatpass.
+Rootreviewednormal4/4matchingproof andguarded4workerresume/postrunfreezeconditions.
+Globalreference scan79316stilladvancesgitls-tree/gitstatuschildrenat13:26; nofailure.
