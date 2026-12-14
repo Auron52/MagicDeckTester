@@ -1,3 +1,34 @@
+## Active owner checkpoint — 2026-12-14 16:19 UTC
+
+Root goal ACTIVE, current turn retained. Sole active BIG is fallback PGO:
+`python3 /workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r4-fallback-big/run.py --launch`
+SHA4daf4ee851b29f683d967f16090b1516fc68c22307c29aca6eeb46f97dae597f,
+driver177467/officialchildSID177601/start71576428. Actual sourcec9/test0d3/env
+verified, training32/full32affinity, compile1 memory exception, own14GiB/host4GiB/
+SwapFree10GiB. Official namedCMC/Donate2jobs96games training active; instrumented
+objects reused. Completion662/session68423 READY+actualPID notification delivered.
+No PGO terminal/stamp/binary success claim yet. Source/card/deck inputs frozen.
+
+Roottimer4019788 unchanged, verified direct-log observer644, separate2h18:00,
+nextownership16:34; sharedCodexbackup4095203/observer173777/cell39 next16:23:57.
+Oldroot161021/587 retired after replacementREADY+SELFTEST+backupack; actual16:00
+and16:05fires manually audited. Closed-host/conversation wakeup unavailable.
+
+H/S6 final handoff3012d276d released lane16:18:03 after root coverageack; own
+138594/95+160224 timers/observer retired, no H/Sengine/queue. Its goal honestly
+remainsACTIVE/unachieved; root owns remaining strategy. Diagnostic29/246proofs,
+35PAYaliases only,217physical/229aliasesunproved, nullpass/incomplete. Independent
+Hinata+13turns, censuscandidategrowth/no-exercisedfold failures remain; noadoption.
+
+Next actual normalPGO/stamp/binary verification → ALONE-box CMC settings:
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/run.py 'CMC Burn' settings --launch`.
+WrapperSHA514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd.
+Then inspect measured generation keys/K, commit contract, explicit separate scout,
+inspect actual duration/slow cells, canonical fast generation/adoption evidence.
+Donate follows as warranted. Coin full8 forwardrecipeR5 SHA5fbf63ab is prepared,
+NOT LAUNCHED; runtime/overnight/5c2 gates remain. OldR3-bound recipes disabled.
+Root owns allwrites/launches here; other-agent source/GT/references untouched.
+
 ## Current priority and dependency — 2026-12-14 16:16 UTC
 
 Root goal ACTIVE, current turn retained. Original R3-small PGO instrumented37/37
