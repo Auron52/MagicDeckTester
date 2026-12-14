@@ -1721,7 +1721,12 @@ namespace dupdiff
 inline bool On() { static const bool on = EnvOn("MTG_DUP_DIFF"); return on; }
 inline std::mutex g_mu;
 inline std::map<std::string, long long> g_cls;
-inline std::atomic<long long> g_n{0};
+inline std::map<std::string, long long> g_literal_cls;
+inline std::atomic<long long> g_n{0}, g_literal_equal{0};
+// Read-only coverage of the actual completed lists returned to callers (not post-apply pairs).
+inline std::atomic<long long> g_served_lists{0}, g_served_entries{0}, g_served_complete{0},
+    g_served_complete_entries{0}, g_served_lazy{0}, g_served_oversize{0}, g_served_partial{0},
+    g_served_comparisons{0}, g_served_duplicates{0}, g_served_duplicate_lists{0}, g_served_examples{0};
 // [pinned][dup]: post-COMBAT state duplicates in the la_cand loop (see the recording site).
 inline std::atomic<long long> g_pc[2][2];
 inline std::string NameOf(const GameState& s, int id)
@@ -1840,9 +1845,14 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
             cls += "}";
         }
     }
+    // Literal identity is measured independently of the deliberately incomplete class label.
+    // This is a read-only diagnostic: no ignored fields or additional Apply calls.
+    const bool literal_equal = first == dup;
     g_n.fetch_add(1, std::memory_order_relaxed);
+    if (literal_equal) { g_literal_equal.fetch_add(1, std::memory_order_relaxed); }
     std::lock_guard<std::mutex> lk(g_mu);
     const long long seen_n = ++g_cls[cls];
+    if (literal_equal) { ++g_literal_cls[cls]; }
     // MTG_DUP_DIFF_EX=<n> (print-only): the first n pairs of each class, with ids and the Orchard route.
     static const int s_ex = EnvInt("MTG_DUP_DIFF_EX", 0);
     if (seen_n <= s_ex)
@@ -1856,7 +1866,8 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
             o += " bp=" + std::to_string(p.bp_choice);
             return o;
         };
-        std::fprintf(stderr, "[dup-ex] t%d %s\n   FIRST %s\n   DUP   %s\n", s.turn_number, cls.c_str(),
+        std::fprintf(stderr, "[dup-ex] t%d %s literal_plan_equal=%d\n   FIRST %s\n   DUP   %s\n",
+                     s.turn_number, cls.c_str(), literal_equal ? 1 : 0,
                      show(first).c_str(), show(dup).c_str());
     }
 }
@@ -1936,16 +1947,28 @@ struct Printer
     {
         for (const auto& kv : g_pin_cls)
         { std::fprintf(stderr, "[pin-class] %-70s unique=%lld dup=%lld\n", kv.first.c_str(), kv.second[0], kv.second[1]); }
+        if (g_served_lists.load() != 0)
+        {
+            std::fprintf(stderr, "[dup-served] lists=%lld entries=%lld complete=%lld complete_entries=%lld "
+                         "lazy_declined=%lld oversize_declined=%lld partial=%lld comparisons=%lld "
+                         "literal_duplicates=%lld duplicate_lists=%lld\n",
+                         g_served_lists.load(), g_served_entries.load(), g_served_complete.load(),
+                         g_served_complete_entries.load(), g_served_lazy.load(), g_served_oversize.load(),
+                         g_served_partial.load(), g_served_comparisons.load(), g_served_duplicates.load(),
+                         g_served_duplicate_lists.load());
+        }
         if (g_n.load() == 0) { return; }
         std::vector<std::pair<long long, std::string>> v;
         for (const auto& kv : g_cls) { v.push_back({ kv.second, kv.first }); }
         std::sort(v.begin(), v.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
-        std::fprintf(stderr, "[dup-diff] duplicates=%lld classes=%zu\n", g_n.load(), v.size());
+        std::fprintf(stderr, "[dup-diff] duplicates=%lld classes=%zu literal_plan_equal=%lld\n",
+                     g_n.load(), v.size(), g_literal_equal.load());
         std::fprintf(stderr, "[dup-diff] POST-COMBAT unpinned: n=%lld dup=%lld | pinned: n=%lld dup=%lld\n",
                      g_pc[0][0].load() + g_pc[0][1].load(), g_pc[0][1].load(),
                      g_pc[1][0].load() + g_pc[1][1].load(), g_pc[1][1].load());
         for (std::size_t i = 0; i < v.size() && i < 60; ++i)
-        { std::fprintf(stderr, "[dup-diff] %8lld  %s\n", v[i].first, v[i].second.c_str()); }
+        { std::fprintf(stderr, "[dup-diff] %8lld  %s literal_plan_equal=%lld\n",
+                       v[i].first, v[i].second.c_str(), g_literal_cls[v[i].second]); }
     }
 };
 inline Printer g_printer;
@@ -123408,6 +123431,68 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandMemoBody(const GameSt
     return plans;
 }
 
+// MTG_DUP_DIFF only: inspect completed served copies without changing a plan, index, cache or
+// lazy representation. Value-only coarse buckets cannot separate literally equal plans; full
+// Plan::operator== is the sole equality witness. Bounds are reported, never treated as coverage.
+static void RecordServedLiteralPlans(const GameState& state, const char* host,
+                                     const std::vector<TurnSolver::Plan>& plans, const PbLazyLayout* lazy)
+{
+    if (!dupdiff::On()) { return; }
+    dupdiff::g_served_lists.fetch_add(1, std::memory_order_relaxed);
+    dupdiff::g_served_entries.fetch_add(plans.size(), std::memory_order_relaxed);
+    if (lazy && lazy->active)
+    { dupdiff::g_served_lazy.fetch_add(1, std::memory_order_relaxed); return; }
+    if (plans.size() > 16384)
+    { dupdiff::g_served_oversize.fetch_add(1, std::memory_order_relaxed); return; }
+    std::unordered_map<uint64_t, std::vector<std::size_t>> buckets;
+    long long comparisons = 0, duplicates = 0;
+    bool partial = false;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const auto& p = plans[i];
+        uint64_t h = 1469598103934665603ull;
+        auto fold = [&h](uint64_t x) { h ^= x; h *= 1099511628211ull; };
+        fold(p.actions.size());
+        fold(std::hash<std::string>{}(p.land_to_play));
+        for (const auto& a : p.actions)
+        {
+            fold(static_cast<uint64_t>(a.kind));
+            fold(std::hash<std::string>{}(a.card_name.str()));
+            fold(static_cast<uint64_t>(a.hand_index));
+            fold(static_cast<uint64_t>(a.sac_source_id));
+        }
+        auto& bucket = buckets[h];
+        bool equal = false;
+        for (std::size_t first : bucket)
+        {
+            if (comparisons == 100000) { partial = true; break; }
+            ++comparisons;
+            if (!(plans[first] == p)) { continue; }
+            equal = true;
+            ++duplicates;
+            if (dupdiff::g_served_examples.fetch_add(1, std::memory_order_relaxed) < 5)
+            {
+                std::fprintf(stderr, "[dup-served-ex] t%d host=%s size=%zu first=%zu dup=%zu "
+                             "literal_plan_equal=1 actions=%zu owned=%d bp=%d value=%d\n",
+                             state.turn_number, host, plans.size(), first, i, p.actions.size(),
+                             p.orchard_collection_prefix ? 1 : 0, p.bp_choice, p.value);
+            }
+            break;
+        }
+        if (partial) { break; }
+        if (!equal) { bucket.push_back(i); }
+    }
+    dupdiff::g_served_comparisons.fetch_add(comparisons, std::memory_order_relaxed);
+    dupdiff::g_served_duplicates.fetch_add(duplicates, std::memory_order_relaxed);
+    if (duplicates != 0) { dupdiff::g_served_duplicate_lists.fetch_add(1, std::memory_order_relaxed); }
+    if (partial) { dupdiff::g_served_partial.fetch_add(1, std::memory_order_relaxed); }
+    else
+    {
+        dupdiff::g_served_complete.fetch_add(1, std::memory_order_relaxed);
+        dupdiff::g_served_complete_entries.fetch_add(plans.size(), std::memory_order_relaxed);
+    }
+}
+
 // Cache only the unfolded completed family. Proof eligibility belongs to the CURRENT caller's
 // observer/request context, so a cached folded list must never cross that boundary. Every delivery
 // pays its actual proof work; raw cache recomputation/verification still sees exactly the same list.
@@ -123416,6 +123501,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
 {
     auto plans = EnumeratePlansWithLandMemoBody(state, is_pre_combat, pb_lazy);
     DropCompletedOrchardIdentityPlans(state, is_pre_combat, plans, pb_lazy);
+    RecordServedLiteralPlans(state, is_pre_combat ? "M1" : "M1-postcombat", plans, pb_lazy);
     return plans;
 }
 
@@ -123624,6 +123710,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& s
 {
     auto plans = EnumeratePlansM2MemoizedBody(state);
     DropCompletedOrchardIdentityPlans(state, false, plans, nullptr);
+    RecordServedLiteralPlans(state, "M2", plans, nullptr);
     return plans;
 }
 
