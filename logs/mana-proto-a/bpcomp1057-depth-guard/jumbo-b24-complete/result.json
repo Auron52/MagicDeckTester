@@ -1,0 +1,40 @@
+{
+  "status": "COMPLETE",
+  "scope": "candidate guard-on Jumbo, seeds 1519000\u20131523999, 5000 per arm, budget 24 ms",
+  "jobs": 1000,
+  "games": 10000,
+  "cli_banners": 1000,
+  "fd_lines": [],
+  "earlier": 0,
+  "later": 0,
+  "same_turn": 5000,
+  "recovered": 0,
+  "lost": 0,
+  "paired_turn_delta_sum": 0,
+  "paired_mean_delta": 0.0,
+  "mean_old": 4.0528,
+  "mean_trial": 4.0528,
+  "cpu_ms": {
+    "old": 737234,
+    "trial": 916303
+  },
+  "trial_over_old_cpu_ratio": 1.2428930298928156,
+  "units": {
+    "old": 40112848,
+    "trial": 42958412
+  },
+  "vs_b20_changes": {
+    "old": {
+      "wt": 3,
+      "digest": 8,
+      "units": 734
+    },
+    "trial": {
+      "wt": 5,
+      "digest": 10,
+      "units": 796
+    }
+  },
+  "turn_changes": [],
+  "trial_over_old_units_ratio": 1.070938966986338
+}

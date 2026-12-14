@@ -751,6 +751,22 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   `S8/bpcomp1057dg-jumbo-b24/` (runner PID 712544, engine PID 712562),
   beside the b40 comparison. No shipped profile was changed. The per-game
   net and any new later games must be checked at completion.
+- **Comparison-only Jumbo b24 complete (2026-12-14 ~19:19 UTC):**
+  all 1,000 jobs / 10,000 games exited 0 with exact play-depth-6/24 ms
+  banners and no forecast divergence. **All 5,000 paired seeds tie on win
+  turn**, original/A means 4.0528/4.0528, net 0, no earlier/later/recovered/
+  lost games. Against the candidate b20 sample, original changes 3 win
+  turns and A changes 5; the two extra changes are the known A-later games
+  recovering. A/original within-run CPU is 1.2429 and units 1.0709.
+  Deterministic work versus b20 rises 12.46% original / 12.26% A, much less
+  than b40's 46.61% / 45.41%. Cross-run CPU time is strongly load-confounded
+  (the b24 run reports less CPU than b20 despite more work) and is not a
+  causal budget-cost estimate. Every win/digest/unit row, 2,000 win/unit
+  files, manifest, streams, report and SHA receipts were verified and
+  archived under `logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-b24-complete/`.
+  This shows a **comparison-only** deck-specific 24 ms mitigation for the
+  matched Jumbo sample; shipped b20 still fails the user's strict bar.
+  No play profile, source default, GT, ledger or adoption state changed.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

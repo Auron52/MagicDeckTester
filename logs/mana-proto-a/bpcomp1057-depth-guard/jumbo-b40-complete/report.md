@@ -15,5 +15,4 @@ or adoption state changed. It does not waive the existing 20 ms per-deck quality
 
 ## Paired turn changes
 
-| Seed | Original | A | Delta | At 20 ms original/A |
-|---:|---:|---:|---:|---:|
+None.

@@ -161,9 +161,13 @@ def main():
              f'Against candidate 20 ms: old changed {changed["old"]}; A changed {changed["trial"]}.', '',
              'This is a comparison-only deck budget experiment. No shipped profile, source default, ground truth',
              'or adoption state changed. It does not waive the existing 20 ms per-deck quality failure.', '',
-             '## Paired turn changes', '', '| Seed | Original | A | Delta | At 20 ms original/A |', '|---:|---:|---:|---:|---:|']
-    lines += [f'| {x["seed"]} | {x["old_wt"]} | {x["trial_wt"]} | {x["delta"]:+d} | '
-              f'{x["b20_old_wt"]}/{x["b20_trial_wt"]} |' for x in turn_changes]
+             '## Paired turn changes', '']
+    if turn_changes:
+        lines += ['| Seed | Original | A | Delta | At 20 ms original/A |', '|---:|---:|---:|---:|---:|']
+        lines += [f'| {x["seed"]} | {x["old_wt"]} | {x["trial_wt"]} | {x["delta"]:+d} | '
+                  f'{x["b20_old_wt"]}/{x["b20_trial_wt"]} |' for x in turn_changes]
+    else:
+        lines.append('None.')
     (stage / 'report.md').write_text('\n'.join(lines) + '\n')
     (stage / 'receipt.json').write_text(json.dumps(
         {str(p.relative_to(stage)): sha256(p) for p in sorted(stage.rglob('*')) if p.is_file()}, indent=2) + '\n')
