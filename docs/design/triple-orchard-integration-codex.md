@@ -1,5 +1,26 @@
 # Triple Triad and Orchard combined-source candidate
 
+Current combined verification COMPLETE15:19:13 UTC on frozen source
+48810c4a53ccfcabf893449153a734f6bbc02730 / test24871fdc39bc1c66919d5c32596dc871a4dc845c.
+Corrected official defaultRelease and explicit mtg-test builds both normal0;
+focused203cases/9207assertions and full5223cases/3882939assertions all pass.
+Completioncell537/session44434 drained0. Immutable binary SHA256:
+- mtg b107deb87dc2e7d7cc0191ca5aa7cefad719bebdd613ba6b7e5a5948f2b27988
+- mtg-analyze 65812f3ccdc86dd0fc6063049592d2ba5616037749037ed7f0e38fecaffb6236
+- mtg-test 7338eb7f0075f40823b7512de518f9bcc2944efc0cac1eef4afb910f963dcad3
+
+Evidence is rb/combined-source-20261214/revised-top-family-r2/status.json and
+four normal stage logs. Correct SID guard observed the compiler's distinctPGID;
+peak owned session4747464704bytes below8GiB; full units901660672bytes below3GiB.
+All source/test/input/monitor pins verified after each stage. Prior failed PGID
+attempt remains preserved. This completes current combined build/units only;
+combined gameplay/held-out quality/cost/adoption and generation are still pending.
+Next dependent work: frozen combined gameplay checks with sound folds and all
+slower recovery/quality requirements. H/S owner6 separately launched its approved
+all264-alias/246-job d8 diagnostic15:20:27, launcher156917/engine157167; no recovery
+result yet, and existing Hinata quality/census failures remain explicit.
+Root remains active with timer4019788, observer418 and shared continuity backup.
+
 Replacement r2 ACTUALLY launched15:12:29 UTC, driver154372/current official build
 childSID154468. Same frozen src48810/test24871, HEADebb9ce7c5 at launch. Exact
 completioncell537/session44434 READY verified; ownSID members are being observed
