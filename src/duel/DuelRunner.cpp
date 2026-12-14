@@ -4307,6 +4307,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck_ctx.f.push_back(fc ? &*fc : nullptr);
                 for (Forecast& f : fck) { nck_ctx.f.push_back(&f); }
                 nck::t_k = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+                nck::t_job = cfg.job;
                 nck::t_sample = &InstallNcKSample;
                 nck::t_sample_ctx = &nck_ctx;
                 // WP-S0 PRIORITY-POINT CENSUS (duel/DuelCensus.h; MTG_DUEL_CENSUS=1, default off). LOGGING ONLY: it
@@ -4327,6 +4328,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     X.census_tally.EndTurn();
                 }
                 nck::t_k = 1;
+                nck::t_job = nullptr;
                 nck::t_sample = nullptr;
                 nck::t_sample_ctx = nullptr;
                 duelhook::t_devil = duelhook::DevilDefender{};

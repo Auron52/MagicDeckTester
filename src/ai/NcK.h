@@ -19,6 +19,8 @@ namespace nck
 // The side's K on this thread (1 = one sample). Set by the duel runner on the side's own thread for its real turn only
 // (never on a forecast, window or mulligan thread), so a model of the side inside a forecast decides with one sample.
 inline thread_local int t_k = 1;
+// Diagnostic provenance for the optional same-state convergence probe. Valid only during a real duel turn.
+inline thread_local const char* t_job = nullptr;
 // Installs joint sample k's duel-side inputs on this thread (the other side's forecast made on determinisation k) and
 // clears the per-game search caches that were filled under another sample's forecast. Sample 0 is the K = 1 sample;
 // the caller re-installs 0 when it is done. Null outside a duel turn: then only the own library is sampled.
