@@ -212,6 +212,15 @@ enum class Keyword
     // VERBATIM (see Jump's note).
     Multikicker,
     Squad,
+    // Internal tags on a duel projection only. The projected card has no definition, so its
+    // printed protection must travel in the card mask (which the duel wire and state keys carry).
+    DuelProtEverything,
+    DuelProtColoredSpells,
+    DuelProtWhite,
+    DuelProtBlue,
+    DuelProtBlack,
+    DuelProtRed,
+    DuelProtGreen,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };

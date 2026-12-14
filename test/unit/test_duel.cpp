@@ -114,6 +114,41 @@ TEST_CASE("Duel channel: a projection carries the owner's public characteristics
     CHECK(n == 1);
 }
 
+TEST_CASE("Duel channel: projected printed protection constrains cast-trigger targets")
+{
+    EnsureCardsLoaded();
+    GameState owner = Fresh(), viewer = Fresh();
+    const std::vector<std::string> names = {
+        "Progenitus", "Auriok Champion", "Goblin Piledriver", "Emrakul, the Aeons Torn" };
+    for (int i = 0; i < static_cast<int>(names.size()); ++i)
+    {
+        const CardDefinition* def = CardDatabase::Instance().Lookup(names[static_cast<std::size_t>(i)]);
+        REQUIRE(def != nullptr);
+        Permanent p;
+        p.card = def->card;
+        p.card.m_number = 10 + i;
+        owner.battlefield.push_back(p);
+    }
+    duel::Project(viewer, duel::Snapshot(owner));
+    REQUIRE(viewer.battlefield.size() == names.size());
+    for (int i = 0; i < static_cast<int>(names.size()); ++i)
+    { REQUIRE(Find(viewer, duel::kProjBase + 10 + i) >= 0); }
+    const Permanent& all = viewer.battlefield[static_cast<std::size_t>(Find(viewer, duel::kProjBase + 10))];
+    const Permanent& champion = viewer.battlefield[static_cast<std::size_t>(Find(viewer, duel::kProjBase + 11))];
+    const Permanent& piledriver = viewer.battlefield[static_cast<std::size_t>(Find(viewer, duel::kProjBase + 12))];
+    const Permanent& emrakul = viewer.battlefield[static_cast<std::size_t>(Find(viewer, duel::kProjBase + 13))];
+    CHECK(all.def_absent);
+    CHECK(ProtectedFromSource(all, 0, false));
+    CHECK(ProtectedFromSource(champion, Card::Bit(Color::Black), false));
+    CHECK(ProtectedFromSource(champion, Card::Bit(Color::Red), true));
+    CHECK_FALSE(ProtectedFromSource(champion, Card::Bit(Color::Green), false));
+    CHECK(ProtectedFromSource(piledriver, Card::Bit(Color::Blue), false));
+    CHECK_FALSE(ProtectedFromSource(piledriver, Card::Bit(Color::Red), false));
+    CHECK(ProtectedFromSource(emrakul, Card::Bit(Color::White), true));
+    CHECK_FALSE(ProtectedFromSource(emrakul, Card::Bit(Color::White), false));
+    CHECK_FALSE(ProtectedFromSource(emrakul, 0, true));
+}
+
 TEST_CASE("Duel channel: destroy, bounce, exile, tap and life cross to the owner")
 {
     EnsureCardsLoaded();

@@ -260,7 +260,7 @@ struct CardParams
     // of that colour). `protection_from_colors`: a Card::Bit(Color) mask (Auriok Champion: black and red; Goblin
     // Piledriver: blue). `protection_from_colored_spells`: "protection from spells that are one or more colors" (Emrakul,
     // the Aeons Torn) -- spells only, so an ability (Parallax Wave) still targets it. Inert against the goldfish (it never
-    // targets); read by ProtectedFromSource (SpellEffects.h) at the duel's targeting of a side's own real permanents.
+    // targets); read by ProtectedFromSource (SpellEffects.h) on real permanents and baked into duel projections.
     // The combat halves of protection (blocking, damage prevention) are NOT modelled (no opposing colour in a duel
     // matchup reaches them yet).
     std::uint32_t protection_from_colors = 0;

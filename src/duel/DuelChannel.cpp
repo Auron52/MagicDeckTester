@@ -276,6 +276,20 @@ PublicView Snapshot(const GameState& s)
         // replay's precedent (ControlInject: GroveShroudHolds writes Grove's shroud as hexproof). Before this the
         // projection was targetable. (duel-fov-audit.md, defect C.)
         if (PermanentHasShroud(p, s)) { q.card.AddKeyword(Keyword::Hexproof); }
+        // A vanilla projection has no definition for ProtectedFromSource to consult. Bake only
+        // the owner's printed protection; the internal mask bits survive the wire and state keys.
+        const CardDefinition* protection = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        if (protection != nullptr)
+        {
+            const CardParams& pp = protection->params;
+            if (pp.protection_from_everything) { q.card.AddKeyword(Keyword::DuelProtEverything); }
+            if (pp.protection_from_colored_spells) { q.card.AddKeyword(Keyword::DuelProtColoredSpells); }
+            if ((pp.protection_from_colors & Card::Bit(Color::White)) != 0) { q.card.AddKeyword(Keyword::DuelProtWhite); }
+            if ((pp.protection_from_colors & Card::Bit(Color::Blue)) != 0) { q.card.AddKeyword(Keyword::DuelProtBlue); }
+            if ((pp.protection_from_colors & Card::Bit(Color::Black)) != 0) { q.card.AddKeyword(Keyword::DuelProtBlack); }
+            if ((pp.protection_from_colors & Card::Bit(Color::Red)) != 0) { q.card.AddKeyword(Keyword::DuelProtRed); }
+            if ((pp.protection_from_colors & Card::Bit(Color::Green)) != 0) { q.card.AddKeyword(Keyword::DuelProtGreen); }
+        }
         // WP6 (R2-29): a Phantasmal Image copy keeps its printed name, so its "becomes the target -> sacrifice"
         // exception fires when the other side targets the projection (SacrificeTargetedImageCopy).
         q.copy_printed_name = p.copy_printed_name;

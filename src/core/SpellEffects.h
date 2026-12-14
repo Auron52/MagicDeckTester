@@ -7529,12 +7529,23 @@ inline bool OpposingUntargetable(const GameState& state, const Permanent& q, int
 }
 
 // PROTECTION FROM A SOURCE'S COLOURS (duel R2-4; CR 702.16b): can a spell (`is_spell`) or ability of colours
-// `src_colors` (a Card::Bit(Color) mask) NOT target `q`? Reads `q`'s own definition, so it sees a REAL permanent only (a
-// duel projection has none): the duel's two sites that target a side's own real permanents read it (SearchFov,
-// WaveTargetable). Protection from everything counts too (CR 702.16j).
+// `src_colors` (a Card::Bit(Color) mask) NOT target `q`? Real permanents use their definition;
+// vanilla duel projections use the owner's protection baked into internal card-mask tags by Snapshot.
+// Protection from everything counts too (CR 702.16j).
 inline bool ProtectedFromSource(const Permanent& q, std::uint32_t src_colors, bool is_spell)
 {
-    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    if (q.def_absent)
+    {
+        const Card& c = q.card;
+        if (c.HasKeyword(Keyword::DuelProtEverything)) { return true; }
+        if (is_spell && src_colors != 0 && c.HasKeyword(Keyword::DuelProtColoredSpells)) { return true; }
+        return ((src_colors & Card::Bit(Color::White)) != 0 && c.HasKeyword(Keyword::DuelProtWhite))
+            || ((src_colors & Card::Bit(Color::Blue)) != 0 && c.HasKeyword(Keyword::DuelProtBlue))
+            || ((src_colors & Card::Bit(Color::Black)) != 0 && c.HasKeyword(Keyword::DuelProtBlack))
+            || ((src_colors & Card::Bit(Color::Red)) != 0 && c.HasKeyword(Keyword::DuelProtRed))
+            || ((src_colors & Card::Bit(Color::Green)) != 0 && c.HasKeyword(Keyword::DuelProtGreen));
+    }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
     if (d == nullptr) { return false; }
     if (d->params.protection_from_everything) { return true; }
     if ((d->params.protection_from_colors & src_colors) != 0) { return true; }
