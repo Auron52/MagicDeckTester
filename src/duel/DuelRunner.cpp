@@ -2900,6 +2900,14 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
     return fc;
 }
 
+// Defined in DuelSplit.inc. Both duel routes must forecast the opponent from the same public export: a copy of the
+// opponent's real hidden zones lets the in-process route use cards that the acting side has not seen.
+wire::json ExportJsonOf(const Side& s);
+void ScratchForecast(std::optional<Forecast>& fc, const wire::json& exp, const SideConfig& model, const Side& X,
+                     const PublicView& pv, const PublicView& xv, int base_turn, int turns, std::uint64_t fseed,
+                     const DuelConfig& cfg, long long& fcpu, long long* dev_cpu, const Side* real_y,
+                     int fc_diag, std::vector<Forecast>* fck, int nk);
+
 // THE FORCE OF VIGOR WINDOW SCORER, WHOLE POSITION (DuelChannel.h FovScore; duel-fov-audit.md section 7.2). Called on
 // X's thread inside X's real turn with X's state `probe` after the candidate (targets destroyed, the window's
 // continuation run, X's hidden zones determinised by the caller). Both sides are played forward on two scratch threads
@@ -3825,6 +3833,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // hand and library order as in its cached game (the spec's pairing contract, 2.6). The duel state is
             // prepared only after the mulligan.
             x.st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
+            x.universe.clear();
+            for (const Card& h : x.st.players[0].hand) { x.universe.push_back(h.m_number); }
+            for (const Card& h : x.st.players[0].library) { x.universe.push_back(h.m_number); }
+            for (const Card& h : x.st.players[0].sideboard) { x.universe.push_back(h.m_number); }
             GoldFishRunner::PopulateOpponentSpawns(x.st, sgi);
             if (force_play >= 0) { x.st.on_the_play = force_play != 0; }
             if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: the duel provider, before the mulligan
@@ -4177,19 +4189,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 PublicView xv;
                 X.thread.Run([&] { xv = Snapshot(X.st); });
                 xv.life = ViewLife(X);
-                fc.emplace(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
-                                        gi, X.cfg->develop_alt, fcpu, &X.dev_cpu_us));
-                ++X.dev_n;
+                wire::json exp;
+                Y.thread.Run([&] { exp = ExportJsonOf(Y); });
+                const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+                ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed,
+                                cfg, fcpu, &X.dev_cpu_us, nullptr, 0, &fck, nk);
+                X.dev_n += nk;
                 X.dev_cpu_us += fcpu;
-                // K JOINT SAMPLES (NcK.h): one forecast per joint sample, the same seed, determinisation k (stratified hands).
-                for (int k = 1; X.cfg->nc && X.cfg->human == nullptr && k < X.cfg->nc_k; ++k)
-                {
-                    long long kcpu = 0;
-                    fck.push_back(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
-                                               gi, X.cfg->develop_alt, kcpu, &X.dev_cpu_us, k));
-                    ++X.dev_n;
-                    X.dev_cpu_us += kcpu;
-                }
                 if (cfg.log)
                 {
                     std::string fl;
