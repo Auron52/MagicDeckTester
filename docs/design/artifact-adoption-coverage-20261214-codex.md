@@ -3,7 +3,8 @@
 Read-only planning against source c9 / test 0d3. No matrix or GT change is applied.
 The [companion JSON](artifact-adoption-coverage-20261214-codex.json) enumerates
 physical seed/count changes from the authoritative case arrays. The floor applies
-to existing play rows in each tier/format; this does not invent missing 2HG tiers.
+to existing positive-budget production play rows in each tier/format. Unlimited
+backstop samples are excluded from both the reference floor and the proposed changes; this does not invent missing 2HG tiers.
 
 | Deck | Existing rows that need larger samples | Added physical games |
 | --- | --- | ---: |
