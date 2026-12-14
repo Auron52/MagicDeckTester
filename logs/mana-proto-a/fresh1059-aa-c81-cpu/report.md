@@ -20,6 +20,10 @@ original, 86,467,921 augment gate asks, and 116,645 payment-repair probes.
 The repair timer alone records 1,050.7 seconds, about 79% of A's game CPU and
 82% of the arm-to-arm difference. Those counters come from
 `src/ai/manasolve/Play.cpp`; `cpu=` is per-job thread CPU in `BatchRunner`.
+The ordinary-payment probe completes 110,870 of its 116,645 calls (95.0%);
+each such call verifies the ordinary whole apply on a copy before the search
+applies the plan itself. This identifies repeated successful probes as the
+costly path, without proving that a different repair schedule is safe.
 
 This is a **cost attribution**, not a quality regression on c81 or a proven
 root cause of the repeated repairs. The other nine games and all per-game
@@ -36,6 +40,7 @@ complete fresh1051 population, using the same frozen i137 binary and seeds
 A thread CPU (11.96×), while units rise 294,559→329,942 (1.12×). On seed
 1520223, both arms win turn 5 with the same terminal fingerprint; A's
 per-game line records 275.3 seconds in 31,056 payment-repair probes, against
-287.1 seconds total game CPU. Thus the repair-heavy tail is not unique to
+287.1 seconds total game CPU; 30,922 probes complete ordinarily (99.6%).
+Thus the repair-heavy tail is not unique to
 fresh1059 c81. The c22 chunk has a separate A later game; its cost example
 does not establish a quality result for that seed.
