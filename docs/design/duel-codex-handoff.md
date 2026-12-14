@@ -1062,3 +1062,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and candidate `cards.json` hashes match (`548e7442...`). `compare.py` now reads only these matched arms, requires
   all 60 `.wins`/`[duel]` pairs and writes `result.txt` and `pairs.csv`. Scripts passed `bash -n`/`py_compile`;
   final-mode preflight correctly refused the absent candidate batch. No A/B outcome is available yet.
+
+## 56. Codex continuation (2026-12-14 13:19 UTC)
+
+* The M1 Force candidate now has a **paired split/in-process replay gate** queued as PID 680112 at
+  `m1forcesurvival/parity/after_candidate.sh`. Its manifest copies the same ten fixed K4 Anti-Lifegain seeds as the
+  traced M1 replay into ten `inproc`/`split` pairs, with `same_seed_inflight=1`. After the 60-game candidate batch
+  succeeds, it checks the pinned `b6ef0b369` source and binary tree `de6cce9...`, runs 20 games with two small-lane
+  slots, and runs `verify.py`. The verifier requires exact 20 `.wins` and `[duel]` coverage, byte-equal paired
+  `.wins`, equal winner/round/life/digest/message/block/parity fields and forecast lines, and exactly ten split rows
+  with zero gaps. It writes `parity/result.txt`, `verify.DONE` and `ALL.DONE` on success, or `STOPPED` on failure.
+  The manifest generator and verifier passed `py_compile`, the watcher passed `bash -n`, and the verifier correctly
+  refused a pre-run final check. No parity result exists yet.
