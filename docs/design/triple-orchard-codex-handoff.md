@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Shared two-hour audit and disk observation — 2026-12-14 21:10 UTC
+
+Actual shared TWOHOUR21:07:01.208985 audited21:07:26 by backup and21:08:04
+by root; goal ACTIVE verified same call. All five current identities live,
+observers fresh, PRIMARY HTTP200/refclean, native c9/0d3/cc85 frozen/clean.
+Gen memory5,257,666,560bytes, host15,046,696,960/freehostdisk9,845,456,896,
+no guard, rolling backup present. Actual7201s monitor smaller-hand minimum
+pass411,802/844,866 (48.7%), roll7 all2,454,776, idle0%, still overall floor.
+Read-only1042 completed normally on actual shared timer transition; current
+progress1048 READY21:10:05, actual completion944 active. Next root21:24:28/
+separate22:00:28; shared21:23:57/separate23:07. Root sole active owner.
+
+Host free space fell about0.56GB near21:07. Read-only sizes showed generator
+journal146.7MB, backups145.3/125.1MB and probe179.7MB (~0.6GB total), not
+enough growth to explain most of the drop. Cause unestablished; disk guard4GiB
+retained, available space still above reserve. A metadata-only201-checkout
+scan found two real host build directories, primary build-instr/build-tsan
+~1.2GB combined; they include dependency sources/.git, not merely binaries.
+No relocation/deletion/cleanup attempted and no files moved off host. No
+competing engine/compiler or source/test/script/GT change. No artifact accepted.
+
 ## Current owner checkpoint — 2026-12-14 20:56 UTC
 
 Actual root STATUS20:55:28.355284 audited20:55:56.633610; goal ACTIVE
