@@ -476,3 +476,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   by the aggregate census log; retain the per-point precheck. Wait for 63/63 before publishing final rates or landing.
 * Telepathy candidate's first 10 completed non-Telepathy duel `.wins` files match their set3 counterparts byte for
   byte. Its full batch remains live; the 23 identity jobs, four parity pairs and agreement batch are still ahead.
+
+## 18. Codex continuation (2026-12-14 05:55 UTC)
+
+* Viewer WIP `wip/duel-viewer-c15` now has pushed commit `41a05ec71`: default-off
+  `MTG_DUEL_VIEWER_CPU=1` prints each route's A/B helper CPU, search units, fresh/live/skip costs, development,
+  setup and block costs after a human duel. This is print-only diagnosis for the seed-11 split slowdown; it does not
+  change the duel result or viewer frame. `viewer_c16/cpu_build.sh` is queued for a one-target `mtg` build, and
+  `cpu_s11.sh` waits for it before running matched in-process/split Giants replays with the flag. Inspect
+  `viewer_c16/cpu_build.DONE`, `cpu_s11/{inproc,split}/stderr.txt`, `cpu_s11/result.txt` and `cpu_s11/ALL.DONE`.
+  The s21/s31 viewer replay remains ahead in the small-lane queue. Do not flip the POSIX split default from this
+  diagnostic alone.
+* At 05:55 UTC Telepathy's full batch had 12/52 `.wins`, S0 had 34/63, and K A/B had K8 1086/1199, K4 260/1199,
+  K1 0. No final gate had completed. K probe, viewer s21/s31, M1, and the new viewer CPU build remain queued in that
+  order behind the two running two-slot batches. The reference scan is running again for the session close.
