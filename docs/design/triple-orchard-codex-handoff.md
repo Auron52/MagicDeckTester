@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Owner checkpoint — 2026-12-14 18:31 UTC
+
+Actual shared18:29:00 fire audited18:29:41; rootSTATUS18:30:28 audited18:30:54.
+All five expected PID/starttimes live, observer750/shared58 heartbeats fresh,
+PRIMARY HTTP200/referencesclean, native sourcec9/test0d3/scriptscc85 clean.
+Scout185272/185328 alone, last2,416,640initialfloor tasks, memory5,117,128,704bytes/
+host15,191,752,704/no guard. Goal remains ACTIVE (tool18:29:41), completion710
+active. Next root18:59:28/separate20:00:28; shared18:53:57/separate19:07.
+Full audit evidence appended `rb/codex-root-ownership-checks.jsonl`.
+
+No completed projection or generation yet. Preserve floor and inspect actual
+terminal/probe. Canonical `mullgen.sh run ... fast` also sets its established
+unit ceiling `MTG_DECISION_WORK_X=1000`; direct recommend had it unset. Inspect
+actual new rollout digest and PROBE-CARRY output rather than assuming reuse from
+depth/budget alone. Leave native canonical defaults intact; do not force foreign
+carry or reduce samples. Source's own identity/config gates decide reuse.
+
+Private leaf repair fadbe7821+8b7f311f3 is pushed/tested, isolated from native;
+carry it only after frozen CMCgen, before leaf. Orchard R3 diagnostic remains
+unapplied; H/S retired/no restart. No closed-host/conversation wake guarantee;
+root retains this active turn and current backup.
+
 ## Private leaf repair ready — 2026-12-14 18:16 UTC
 
 Separate checkout `leaf-contract-codex`, branchwip/leaf-contract-codex now pushed
