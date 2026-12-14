@@ -67,3 +67,15 @@ unsupported line token `activate=` (ignored as empty line); corrected to documen
 variants including stack1 and stack512. Failed attempt2 logs remain preserved.
 New clean validation attempt includes the broader viewer client suite as well as
 focused DOM, all3scenarios and strict3reference replay before queue join.
+
+12:36 live checkpoint: attempt3 launcher42524 / driver42538, waiter42702
+cell136/session58017 acknowledged READY. Official build and all3 engine scenarios
+PASS at unchanged source5da7/test7b8452004d4e9c44e4141b7f5fadae3c616382f4.
+Exact Gambit milestone labels1/2/3/10 and all Efreet512..1 verified. Broader
+viewer-client suite is running, then strict Coin reference replay. New fourth
+reference s4gi3 committed/pushed immediately in PRIMARY3f45599f5 and copied by
+cherry-pick26515bfec here, before strict replay starts; original remains intact.
+Queue not joined yet; stale BuybackP4 head remains. Prepared but NOT launched
+scratch landing.py performs global safety, actual scope, default Release build,
+full smoke under common BIG lock, GT consistency and Coin replay under queue hold.
+Only one ready viewer batch, no unvalidated broad Triple/Orchard code included.
