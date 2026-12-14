@@ -184,6 +184,20 @@ one-slot arms after root approval, preserving all completed 17/17 d8 recovery
 results. That prevents an impossible two-slot head from idling the sole free slot;
 worker ledger owns census launcher 4043555 and exact manifests/provenance.
 
+**Ownership/queue check (05:04 UTC):** root remains active on the same objective.
+Detached timer 4019788 actually emitted STATUS_CHECK at **04:58:29.182837 UTC**;
+standby independently verified it and all four agents. Cost7 PID 3962919 is live,
+with about 13 GiB available memory and 16.5 GiB free swap; no restart is needed.
+Exact-order verifier engine **4044673** has finished three of five first-arm games
+(s1_g3, s2_g1, s8_g7); OFF/ON comparison and permutation coverage verdict remain
+pending. Root queued native-fold comparison **4048435**, one slot/cap6,
+`rb/codex-verify-nativefold.py`, log `rb/codex-nativefold-paired.launch.log`.
+Completion waiter **446 / session 23081** is verified live. This queued diagnostic
+does not duplicate a running comparison; it waits behind existing lane arrivals.
+Protocol 4044863 and CG census 4043555 remain queued. Browser dependencies remain
+unavailable through npm, npm mirror, jsDelivr and unpkg; GitHub is reachable.
+No package version or lockfile was changed, and browser runtime remains unverified.
+
 Combined-proof audit also includes `Plan::main_preparation`,
 `Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
 `rec_main_preparation`, `land_exile_number`, `cast_card_number`,
