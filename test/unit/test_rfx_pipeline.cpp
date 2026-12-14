@@ -5376,3 +5376,31 @@ TEST_CASE("CG Orchard: real end step taps every unused Orchard before passing th
     CrossManaBoundary(bank, bank.active_player_index);
     CHECK(bank.floating_mana.colorless == 1);
 }
+
+TEST_CASE("CG Orchard: every Reclamation permits one new real tap before the final end-step sweep")
+{
+    for (int copies : {1, 2})
+    {
+        INFO("Reclamation copies: " << copies);
+        GameState initial = CgOrchardBoard();
+        for (int i = 0; i < copies; ++i) { PutRfx(initial, "Wilderness Reclamation", 23200 + i); }
+        initial.players[1].life = copies + 1;  // the early lethal-only shortcut declines
+        const int next_token = initial.next_token_number;
+        GameState actual = initial, rollout = initial;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+        GameEngine engine(ai);
+        MtgTestSeam::GeEndStep(engine, actual);
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(rollout));
+        for (const GameState* g : {&actual, &rollout})
+        {
+            CHECK(OpponentHasLost(*g));
+            CHECK(g->turn_number == 4);
+            CHECK(g->next_token_number == next_token + copies + 1);
+            REQUIRE(Find(*g, 23001) != nullptr);
+            CHECK(Find(*g, 23001)->tapped);
+        }
+        // No intervening untap: the old backstop must not add another Spirit.
+        PerformOrchardLastPriorityTaps(actual);
+        CHECK(actual.next_token_number == next_token + copies + 1);
+    }
+}
