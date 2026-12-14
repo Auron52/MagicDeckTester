@@ -57,6 +57,14 @@ s10 also under `references/suboptimal/Creatureless_Burn/`.
 - Session cron (2-hourly at :17, session-only) + a PID waiter (110-min cap, re-arm) watch it; both die with the
   session -- a new session must re-arm a waiter on the PID and recreate the 2-hourly timer.
 
+## Follower (added 2026-12-14 01:37 UTC)
+
+`logs/creaturelessburn_gen/follow.sh` (detached, PID in `follow.pid`) waits for the chain to exit, then
+gzips the keep table (`gzip -kn`) and COMMITS the deck artifacts LOCALLY (profile.json, value(.DISABLED).json,
+keepmodel profile/raw `.json.gz`). It never pushes. Its lines go to the same `STATUS` file ("follower: ...").
+So if the owning session runs out of budget, the remaining work is only: land through `push_queue.py join`
+(full smoke `MTG_PGO=0` under the lease), then watch Windows CI.
+
 ## Next steps
 
 1. When the chain is DONE: commit the adopted mulligan / value-leaf artifacts locally, report verdicts.
