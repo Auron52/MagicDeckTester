@@ -552,3 +552,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * At 06:24 UTC S0 was 39/63 with 39/39 completed duel identities, Telepathy had 17/52 completed smoke games with
   17/17 `.wins` byte-identical to set3, and K A/B had K8 1100/1199, K4 260/1199, K1 0. These are live partial counts;
   none closes its full gate.
+
+## 23. Codex continuation (2026-12-14 06:45 UTC)
+
+* Removed the c16-only human attribution test and environment hooks from `test_duel_human.cpp` on
+  `wip/duel-viewer-c15`, pushed as `1c4b317bf`. The ordinary split human parity test and viewer behavior remain.
+  The primary/viewer merge still has one test-file conflict because both branches appended tests nearby; resolve it
+  when landing. The Telepathy/viewer merge has conflicts only in `DuelChannel.h` and `DuelSplit.inc`.
+* New pushed `wip/duel-tpviewer-int` at `e3ed49978` is a **non-landing integration branch** based on Telepathy
+  `38ee8b538` with the viewer branch squashed in. It preserves both `CarryProjectedLibrary` and Telepathy's hand
+  reveal helpers, both `start_perms` and `human` in side serialization, and the split's `export` and `mirror` routes.
+  The human mirror asks B to export its hand when A's current board reveals it, including at the initial bind before
+  B has A's projection. Its display-only import enables public-card knowledge on the driver thread, where the duel
+  side's thread-local settings are absent. A focused unit compares the bound B hand against the in-process route with
+  A starting with Telepathy. `git diff --check` passes; compilation and the new unit are **queued, not yet passed**.
+  Build queue: `build/scratch/duel/tpviewer_int/build.sh`, PID 449087, then inspect `build.DONE` and `build.log`.
+  Do not land this branch before Telepathy's full gate and the viewer parity/performance gates; the POSIX viewer split
+  default is still off.
+* At 06:43 UTC S0 had 42/63 completed census duels, Telepathy 23/52 full jobs, and K A/B K8 1108/1199,
+  K4 260/1199, K1 0. The K-probe build, viewer s21/s31 replay, M1 build/gate, viewer CPU build, and new integration
+  build remain queued behind the two running two-slot batches. The required reference safety scan was started again.
