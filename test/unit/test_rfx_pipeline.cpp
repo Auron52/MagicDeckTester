@@ -4142,7 +4142,7 @@ TEST_CASE("CG Orchard twin diagnostic reports guarded coverage and preserves rec
     CHECK(foreign[5] == 0);
     CHECK(foreign[6] == 0);
     CHECK(foreign[7] == 0);
-    HandRfx(initial, "Opt", 24003);
+    HandRfx(initial, "Ponder", 24003);
     for (int i = 0; i < 4; ++i)
     { Card c = DefRfx("Mountain").card; c.m_number = 24010 + i; initial.players[0].library.push_back(c); }
     const auto breakpoint = OrchardTwinDiagnosticForTest(initial, false);
@@ -4252,7 +4252,7 @@ TEST_CASE("CG Orchard completed identity folds preserve each fully pinned outcom
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
     PutRfx(initial, "Forbidden Orchard", 23901);
-    PutRfx(initial, "Ornithopter", 23902);
+    PutRfx(initial, "Soul Warden", 23902);
     HandRfx(initial, "Loran's Escape", 23903);
     for (int i = 0; i < 6; ++i)
     { Card card = DefRfx("Mountain").card; card.m_number = 23910 + i; initial.players[0].library.push_back(card); }
@@ -4316,7 +4316,7 @@ TEST_CASE("CG Orchard served folds keep complete families in both memo hosts")
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
     PutRfx(initial, "Forbidden Orchard", 23901);
-    PutRfx(initial, "Ornithopter", 23902);
+    PutRfx(initial, "Soul Warden", 23902);
     HandRfx(initial, "Loran's Escape", 23903);
     for (int i = 0; i < 6; ++i)
     { Card card = DefRfx("Mountain").card; card.m_number = 23910 + i; initial.players[0].library.push_back(card); }
