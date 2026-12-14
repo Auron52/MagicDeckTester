@@ -1,5 +1,57 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~08:39 UTC)
 
+## Priority correction and obsolete cost-run retirement (2026-12-14 09:16 UTC)
+
+The user now prioritizes preparing Coin Flip and Triple Triad for generation and
+reference capture, with CMC Burn or Donate as fallbacks. They also expressed concern
+that Orchard is still ongoing. Orchard is **unfinished algorithmic/performance work**,
+not just validation waiting to finish. Do not describe it as almost complete.
+
+- H/S current isolated source passes focused 11 cases / 1,043 assertions and full
+  4,913 cases / 3,861,832 assertions. No new correctness reproducer is currently
+  demonstrated. Fresh held-out, branch census, all-slower d8 recovery and combined
+  integration checks remain required; the old b17 run cannot substitute for them.
+- CG current isolated source passes focused 44 cases / 2,364 assertions and full
+  4,918 cases / 3,862,031 assertions. Prior residual d8 recovery is 17/17, but fresh
+  validation is pending. **Its current source cannot meet the known no-extra-branches
+  target:** sampled decision units remain 5.316x / 4.892x / 3.012x MAIN. The retained
+  guard hoist saves overhead, not those branches. A future validation PASS does not
+  erase this failure. No speculative prefix/continuation sharing is proved or adopted.
+- Both owners have been instructed to stop opening speculative optimization
+  investigations and preserve their explicit existing validation stages. Root is
+  checking which deck work can proceed independently of Orchard recovery.
+
+Using the user's existing authority to manage the cost batch ("I give you authority
+to do what is most appropriate here"), root intentionally retired obsolete cost7 at
+09:15:35 UTC. PID 3962919 was checked against its exact executable and manifest, and
+signalled through a pidfd with SIGTERM. The wrapper recorded `COST7_DONE rc=143` at
+09:15:37. This is intentional retirement, **not an engine failure or cost verdict**.
+
+All inputs, executable SHA, process identity, log snapshots and 77 unique completed
+stderr receipts are preserved in
+`build/scratch/claude-triple-fold/rb/cost7/retired-20261214T091535Z/retirement.json`
+and `rb/cost7/intentional-retirement.json` (under the same scratch root). Counts are
+25 Triple d5/s2002, 28 Triple d5/s3003 and 24 Triple d3/s2002; no Hinata games or job
+aggregates completed. **Cost gate UNDETERMINED; no lossless resume.** The binary
+predates current native-fold/meter/collector fixes, so completion could only supply
+historical evidence, while its BIG lock blocked current validation for nearly seven
+hours. One current immutable pooled Triple/Hinata comparison with the same matrix
+and <=3x bar is still required before Triple suite admission and generation.
+
+Original CG queue PID 3949367 has now acquired BIG and entered
+`final_source_batch_pgo.sh CGF20`; its owner is verifying admission/provenance.
+Original root attribution 3951161 and H/S PGO 4092991 remain queued. Protected old
+H/S d8 PID 3596487 and root current hard-case probe 4120073 were not touched.
+
+Readiness checks: `suite_gate.py --require` PASS for Coin Flip, CMC Burn and Donate;
+Triple returns 3 (not admitted). Coin Flip/CMC Burn/Donate have baseline profiles;
+Triple does not. No mulligan/value generation or viewer server has been started.
+Primary remains at af3038fa6 with its unrelated dirty files preserved. It must be
+updated safely before presenting the current landed Coin Flip implementation for
+reference capture; the earlier blanket claim that primary was already ready was
+too strong. Root goal remains ACTIVE; ownership timer 4019788 and backup 4095203
+are live. A closed-host continuation guarantee remains unavailable.
+
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
