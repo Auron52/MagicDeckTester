@@ -60,3 +60,10 @@ no engine assertion was reached. Fixtures now use supported Elvish Mystic as the
 sole opponent creature. Source unchanged. New test-only attempt required before
 landing; cell87 completed. Feature Windows/Linux CI49284696763 is running,
 watch session62061/observercell113 uses the required60second polling.
+
+12:33 attempt2: Gambit tiers3 and Chance1/2/3/10 PASS. Efreet fixture used
+unsupported line token `activate=` (ignored as empty line); corrected to documented
+`act=`. Bounded diagnostic on the unchanged immutable engine now PASSes all512
+variants including stack1 and stack512. Failed attempt2 logs remain preserved.
+New clean validation attempt includes the broader viewer client suite as well as
+focused DOM, all3scenarios and strict3reference replay before queue join.

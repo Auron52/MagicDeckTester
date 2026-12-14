@@ -15,7 +15,7 @@
     }
   ],
   "hand": [],
-  "validate_line": "activate=Frenetic Efreet",
+  "validate_line": "act=Frenetic Efreet",
   "expect_verdict": "choose",
   "expect_variants": 512,
   "expect_variants_all_contain": "stack"
