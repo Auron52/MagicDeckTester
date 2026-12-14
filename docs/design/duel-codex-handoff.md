@@ -1104,3 +1104,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   a Wave + Opalescence begin-combat sweep over 32 creatures; no later line for that job appeared at this review.
   The big process is live and the K4 arm continues to finish jobs, so this is a monitored long tail, not a terminal
   job result. K4 had reached 727/1199 and K1 remained unstarted.
+
+## 59. Codex continuation (2026-12-14 13:45 UTC)
+
+* The full 36-job Telepathy agreement now has a **strict paired game-level report queued**. The 18 TP/18 NO
+  manifest jobs have matched seeds and configurations except the TP arm's starting Telepathy permanent.
+  `tpland2/candidate/ag/pair_report.py` requires both batch `DONE` and `strict.DONE=rc=0`, verifies all 18
+  manifest pairs, and computes each game's informative draw-step probe rates for first action, whole turn, oracle
+  whole turn and model=oracle. It reports pooled counts plus the mean TP-minus-NO paired game-rate difference and
+  descriptive 95% normal interval, overall and by opponent deck, with `paired_games.csv` detail. Probe positions
+  can differ after play diverges, which the report states explicitly. `pair_after.sh` is live as PID 698944 waiting
+  on the strict verifier PID 642630; it writes `paired_report.txt` and `paired_report.DONE` after completion.
+  `py_compile`/`bash -n` passed, and final-mode preflight correctly refused the unfinished batch. This is a queued
+  analysis, **not a TP-vs-NO verdict**.
+* At this checkpoint K4 had 744/1199 `.wins`, K8 1198/1199, K1 0; TP had 18/18 and NO 7/18. All major landing
+  gates remain open.
