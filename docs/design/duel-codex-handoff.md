@@ -1145,3 +1145,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The 1,199-job K comparison was still live with K8 1,198 and K4 784 completed `.wins`; K1 had not begun. The
   Telepathy agreement was still live with all 18 TP and 9 NO completed jobs. These partial counts change no landing
   or sampling decision.
+
+## 62. Codex continuation (2026-12-14 14:10 UTC)
+
+* **S1's first structural step is now a pushed WIP, with a source-pinned gate queued.** A new persistent worktree
+  `.claude/worktrees/duel-s1-priority` holds `wip/duel-s1-priority` at `a772b5c32`. Its 11-file diff changes
+  `WindowSite` to `PrioritySite`, `WindowFn` to `PriorityFn`, and the exact `t_window` hook to `t_priority` through
+  engine, duel in-process/split paths and WP10 units. A reverse-transform check proved every changed file differs
+  from the primary tree **only** by those identifiers; `rg` found no remaining whole-word old symbols and
+  `git diff --check` passed. This is the byte-intended migration of existing points, **not** the rest of WP-S1's new
+  priority points or a tested identity result. `s1priority/gate.sh` is live as PID 718173 and pins that commit and
+  clean `src`/`test`; it queues Release `mtg`/`mtg-test` build and full units through the small-job lane, writing
+  `{build,units}.DONE`, `ALL.DONE` or `STOPPED`.
+* An 11-seed **interim** matched Telepathy/NO subset (the NO jobs completed by this checkpoint) had informative
+  first-action agreement 112/138 TP versus 28/144 NO and whole-turn agreement 85/138 TP versus 7/144 NO. The
+  completion-order subset is not the 18-pair report or a landing verdict. The full batch and strict verifier remain
+  live. K4 was 831/1199, K8 1198/1199, K1 unstarted; the K big process had 24 running worker threads at 14:04 UTC.
+* The reference safety scan started before the new worktree was added and passed on its then-current 109 checkouts;
+  re-run it for 110 before closing. Primary unrelated `test/ref_bench.json` and scratch text files remain untouched.
