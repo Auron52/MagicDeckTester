@@ -129,6 +129,11 @@ restores Gods T7 at 20 ms with the game line cache disabled, while disabling
 the in-window cache alone retains T8. Cache toggles change finite-budget
 search scheduling; this is a lead for candidate repair, not a validated
 global cache setting or proof of a cache bug.
+A [game-line-cache verification pair](../../logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/glc-verify/report.md)
+also restores T7 with the verifier on and finds no material disagreement
+among 798 verified hits in the composite-on game. It does not verify 1,965
+early returns, so it leaves the candidate's cache-sensitive scheduling
+unresolved. The candidate remains on hold.
 
 ## CPU and decision path
 

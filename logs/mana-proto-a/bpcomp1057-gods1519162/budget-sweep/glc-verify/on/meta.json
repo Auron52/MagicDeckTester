@@ -1,0 +1,18 @@
+{
+  "status": "COMPLETE",
+  "exit": 0,
+  "completed_utc": "2026-12-14T10:00:07.348447+00:00",
+  "binary_sha256": "7b9a54c5571f1154517ce05ada0b71111dcadb6e6f4ee8af71eaf4459f356cc0",
+  "source_tree": "52a5f8bed028212baecd3a60f60c2d49c474fca4",
+  "result": {
+    "seed": 1519162,
+    "wt": 7,
+    "digest": "acc05fecc262009e",
+    "units": 75682
+  },
+  "cli_banners": 1,
+  "fd_lines": [],
+  "glc_lines": [
+    "[game-line-cache] win_hits=34 nowin_hits=2729 stores=1043 full_refusals=0 leafless_reads=0 verified=798 DISAGREE=213 unverified(early return)=1965 kinds(cut/win-lost/earlier/later/win-found)=5/0/0/0/208 MATERIAL=0"
+  ]
+}

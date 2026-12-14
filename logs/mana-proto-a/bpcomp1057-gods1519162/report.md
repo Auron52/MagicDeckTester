@@ -134,3 +134,9 @@ Disabling the game line cache restores the candidate-on T7 at 20 ms and
 commits depth 4; disabling only the in-window cache retains T8 and depth 3.
 These toggles alter finite-budget scheduling and are a diagnostic lead, not
 a validated default change or proof of a cache defect. See its `report.md`.
+
+`budget-sweep/glc-verify/` reruns the frozen candidate's off/on original-arm
+Gods seed with `MTG_GAME_LINE_CACHE_VERIFY=1`. Both win T7. The composite-on
+job reports zero material disagreements among 798 verified cache hits;
+1,965 early returns are not verified. This supports a scheduling sensitivity
+without proving cache soundness or a repair. See its `report.md`.

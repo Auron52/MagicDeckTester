@@ -560,6 +560,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   commits depth 3 (H4 16,042). With both off, both composite modes win T7.
   These settings shift finite-budget work and are not a safe default fix.
   Receipts: `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/cache/`.
+- **Gods game-line-cache verification (2026-12-14 ~10:01 UTC):** frozen bpc1
+  original-arm off/on jobs at 20 ms, with `MTG_GAME_LINE_CACHE_VERIFY=1`.
+  Both win T7 with the same digest. The on job recomputed 798 cache hits:
+  213 answers disagreed beyond the queried cutoff, **zero were material**;
+  1,965 early returns were not verified. The off job likewise has zero
+  material disagreements among 620 verified hits. This is consistent with
+  cache-sensitive finite-budget scheduling, not proof of a cache defect or
+  safe setting. Exact receipts and coverage caveat:
+  `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/glc-verify/`.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains
