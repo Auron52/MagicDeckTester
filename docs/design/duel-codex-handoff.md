@@ -1631,3 +1631,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * Telepathy's source-pinned agreement advanced to **35/36** `.wins`; only
   `NO__creature_giving__e003_g04n` remained at this checkpoint. The Telepathy/viewer integration Release build
   was still live. No verdict from either has changed the landing order.
+
+## 87. Codex continuation (2026-12-14 18:18 UTC)
+
+* **The current-primary Telepathy/viewer landing tree is prepared, not landed.** Read-only `git merge-tree` found
+  two conflicts between `feature/control-mode` and `wip/duel-tpviewer-int`: adjacent insertions in
+  `src/cards/CardDatabase.cpp` (S0 census classifier versus Telepathy's revealed-hand registry), and adjacent tests
+  in `test/unit/test_duel_human.cpp`. New branch/worktree `wip/duel-tpviewer-landing` at pushed commit `fc67fc860`
+  applies the integration branch's result as a **single-parent commit** on primary `58a198475`, preserving both
+  sides of each conflict. The source diff passes `git diff --check`; this is a prepared linear integration, not a
+  test verdict. The source-pinned Release `mtg`/`mtg-test` build and full units are queued in the small lane at
+  `build/scratch/duel/tpviewer_landing/gate.sh` (PID **880194**), recording `build.DONE`, `units.DONE`, `ALL.DONE`
+  or `STOPPED`. Its source tree is `da483f48fac65a02801132c855145d62a1978814`.
+* The original `wip/duel-tpviewer-int` build remains pinned and live; do not edit it. The prepared landing tree
+  does not replace the outstanding viewer seed-21 diagnostic, split/in-process route parity, the Telepathy agreement
+  verdict, or its duel A/B and full unit gates. At this checkpoint the agreement had 35/36 `.wins`, K4 1137/1199,
+  K8 1198/1199 and K1 unstarted. The earlier 119-worktree reference safety scan passed at 18:11 UTC; a scan after
+  adding this landing worktree is still required before the session ends.
