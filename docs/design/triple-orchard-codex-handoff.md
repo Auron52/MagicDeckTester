@@ -1511,3 +1511,19 @@ H/S4 owns unchanged Orchard tree, d6401f9f3/handoff16, verified own timers/stand
 Existing libc diagnostic/guard/chain untouched; noquality/BIG queue. Roottimer4019788
 observer49402/cell170, sharedbackupcontinuity_backup; no closed-host guarantee.
 Broad combined-unit PASS5223 remains; no broader quality/adoption/readiness claims.
+
+### 2026-12-14 13:04 UTC — explicit overnight authorization
+
+User finished10Coinrefs and authorized autonomous overnight continuation, evaluation
+versusrefs and eventual Coin mulligan generation after readiness; other mentioned
+decks may go first. CMC Burn and Donate mulligan generation are authorized fallbacks
+if existing work runs out. Preserve play->mulligan->value order, frozenPGO and suite/
+cost/correctness gates; no authorization to waive a gate. Read applicable authoritative
+mulligan-profile/analyze-deck workflows. Root remains active; existing <=30m and
+separate2h timers/backup verified. Explicitly disclosed no closed-conversation host
+wake guarantee; no promise detached job wakes a finalized session.
+Bounded readonly artifact_fallback_readiness Codex audit assigned, shared standby
+acknowledged. No fallback build/gen/BIG launched. Coin all10refsPRIMARYcb1fe77db
+pushed immediately, copied5f497f25e in viewer tree. Search reference benchmark follows
+viewerfixvalidation using exact forced hands, samephysicalseed/index, committedplay
+settings. No unmeasured evaluation/adoption/generation claim.
