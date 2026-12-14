@@ -87,3 +87,15 @@ requires exact original indices/results/digests and only525 specified new games.
 Synthetic exact-prefix success and changed-old-game rejection both passed. Its
 result alone cannot establish a normal engine terminal, tableOFF environment,
 artifact validity or GT acceptance; inspect those independent receipts as well.
+
+Post-generation tier runner prepared17:35, not launched:
+`adoption-preparation/run_tiers.py` SHA256
+`2401f271b7f28228140c9ddba2e85626665865c4b5c70dcd65414041c15cfdb2`.
+It requires a generation-review receipt, preserved original regression evidence,
+explicit committed current test-tree pin and the five exact enlarged rows.
+`baseline-off` pools allthree tiers with the table disabled; `table-on` additionally
+requires the reviewed/accepted expanded baseline's new test pin. It keeps the
+original source-c9 PGO build-test0d3 provenance separate from current consumer
+test pins, preserves tier evidence and never accepts GT. Same whole-SID14GiB /
+host4GiB /SwapFree10GiB guards and sole-engine admission. Both no-launch modes
+and Python AST parsing passed; actual engine execution remains un-run.

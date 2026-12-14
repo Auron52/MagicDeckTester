@@ -119,5 +119,35 @@
     }
   ],
   "case_floor_changes_applied": false,
-  "post_gate_tier_plan": "After normal generation and reviewed hard A/Bs, preserve original regression evidence and resize only counts. First run canonical pooled smoke+regression+overnight for cmcburn,cmcburn2hg with MTG_EXHAUSTIVE_PROFILE=none: require exact reproduction of every old index, complete new coverage, inspect and accept only the expanded old-side baseline. Preserve evidence. Then run the same pooled tiers with table active, per-key attribution against expanded GT before each artifact accept. Fresh reviewed test pins after each transition; source-c9 PGO remains valid."
+  "post_gate_tier_plan": "After normal generation and reviewed hard A/Bs, preserve original regression evidence and resize only counts. First run canonical pooled smoke+regression+overnight for cmcburn,cmcburn2hg with MTG_EXHAUSTIVE_PROFILE=none: require exact reproduction of every old index, complete new coverage, inspect and accept only the expanded old-side baseline. Preserve evidence. Then run the same pooled tiers with table active, per-key attribution against expanded GT before each artifact accept. Fresh reviewed test pins after each transition; source-c9 PGO remains valid.",
+  "prepared_adoption_recipe": {
+    "prepared": "2026-12-14T17:35:15.837306+00:00",
+    "not_launched": true,
+    "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+    "pgo_build_test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+    "future_test_tree_requires_explicit_review": true,
+    "files": {
+      "audit_coverage_extension.py": "9e0fb28025d506cb0f6942c959751f4c4d7a91b39c2213777117d82ae4c3f82c",
+      "run_tiers.py": "2401f271b7f28228140c9ddba2e85626665865c4b5c70dcd65414041c15cfdb2"
+    },
+    "guards": [
+      "generation hard A/B and artifact review",
+      "original canonical regression preserved",
+      "committed new test tree",
+      "five exact case-floor rows",
+      "table-on requires accepted expanded OFF baseline",
+      "whole owned session RSS+swap cap14GiB",
+      "host4GiB and swap10GiB reserve",
+      "foreign engine exclusion",
+      "immutable phase receipts and tier snapshots",
+      "never accepts GT or claims artifact adoption"
+    ]
+  },
+  "original_gt_snapshot": {
+    "index_sha256": "7ad2cdec6f49c87e7157a43f98faa80dd480220ad916085288f3b8c0779784f0",
+    "files": 25,
+    "games": 13800,
+    "location": "/workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r2/CMC_Burn/adoption-preparation/original-gt",
+    "new_physical_games_required": 525
+  }
 }
