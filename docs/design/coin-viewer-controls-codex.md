@@ -93,3 +93,18 @@ Actual root ownership12:42:28 checked and recorded; daemon4019788 unchanged, new
 observer49402/cell170/session68783 actually delivered READY/selftest12:43:01.
 Old observercell3 ended. Next root13:11:29/separate14:00:29; shared backup actual
 12:38:58 checked12:39:21, next13:03:57/separate13:07.
+
+12:46 queue-head checkpoint: wait automatically reaped stale BuybackP4 lease;
+our head began12:44:36. Fetched shared77806ca0c (new Buyback/provider and
+search-default work) and cleanly rebased, so old pre-rebase binary is NOT the
+deployment candidate. New frozen source dff04a5dbf89e83600e52da9a6e5b8bb8cc6c34a,
+test f180376edf3ad7b8f48fd6a52df00d3704af57bb, tools a731c7cbc2f9464e00d9256e901aa2c312122cb0.
+Lease keepalive50516 / validation driver50517 runs scratch landing.py; completion
+waiter cell188 exists and will report READY_TO_LAND or FAILED_REQUEUE_BEFORE_DEBUG.
+Required order: all-checkout reference safety, computed scope(full), default
+Release mtg+mtg-analyze via two-slot lane, full smoke under common BIG lock, all
+GT consistency, strict sixCoin replay and focused DOM. No full unit or PGO under
+lease. On failure requeue before debugging. On success inspect results then land.
+PRIMARY still old source/engine/server14086/8081; six original refs intact. New
+shared server.js adds optional cantrip advice, so account for loaded server code
+when deploying; preserve the user's unfinished game's old pinned engine.
