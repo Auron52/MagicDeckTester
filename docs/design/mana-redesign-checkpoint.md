@@ -392,6 +392,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   These populations span i134, i135 and i137 binaries, so the pooled CPU ratio is historical
   cost evidence, not an i137-only estimate. JumboCactuar's +2 fails the user's strict per-deck
   net <= 0 adoption bar even though both later games recover at d8/b0.
+- **recover1019-f1055a COMPLETE 2026-12-14 03:27 UTC**
+  (`logs/mana-proto-a/fresh1055-complete/recover/`): all four later games among the 68 finished
+  fresh1055 decks recover at d8/b0, with no `[fd-diverge]`. AccomplishedAlchemist 1521109 is 4/4
+  with the same digest; 1521764 is 5/5 with different digests (A spends 2,540,195 units vs
+  original 177,091). NivMizzetCombo 1521310 is 4/4 with the same digest; 1521226 is 6/6
+  with the same digest (A spends 1,609,757 units vs original 1,512,330). The latter A replay
+  took 2,148,589 ms wall / 1,971,609 ms thread CPU, so it is expensive but completed normally.
+  This closes all known later games in fresh1055; the two Hinata jobs are still pending.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation

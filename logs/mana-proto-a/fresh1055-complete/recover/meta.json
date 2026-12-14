@@ -1,0 +1,52 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T02:44:27.637985+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "targets": [
+    "AccomplishedAlchemist:1521109",
+    "AccomplishedAlchemist:1521764",
+    "NivMizzetCombo:1521226",
+    "NivMizzetCombo:1521310"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1521109_d8b0": {
+      "wt": 4,
+      "digest": "51c76827ce955e77"
+    },
+    "trial__AccomplishedAlchemist_1521109_d8b0": {
+      "wt": 4,
+      "digest": "51c76827ce955e77"
+    },
+    "old__AccomplishedAlchemist_1521764_d8b0": {
+      "wt": 5,
+      "digest": "01b23475014122d1"
+    },
+    "trial__AccomplishedAlchemist_1521764_d8b0": {
+      "wt": 5,
+      "digest": "73d0bfd038e38f2d"
+    },
+    "old__NivMizzetCombo_1521226_d8b0": {
+      "wt": 6,
+      "digest": "10a272877f68af98"
+    },
+    "trial__NivMizzetCombo_1521226_d8b0": {
+      "wt": 6,
+      "digest": "10a272877f68af98"
+    },
+    "old__NivMizzetCombo_1521310_d8b0": {
+      "wt": 4,
+      "digest": "96ee75ff54729025"
+    },
+    "trial__NivMizzetCombo_1521310_d8b0": {
+      "wt": 4,
+      "digest": "96ee75ff54729025"
+    }
+  },
+  "cli_banners": 8,
+  "completed_utc": "2026-12-14T03:27:22.518194+00:00"
+}
