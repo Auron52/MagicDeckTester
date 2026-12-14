@@ -28,7 +28,11 @@ CURRENT LIVE STATE (06:38 UTC; supersedes historical IDs/hold claims below):
   subcase; second subcase taps bird19003/pool19004 so remaining RR MUST use the
   second Orchard, requiring completion and extra target/exile. Replay checks kept.
   New test SHA256815c172ad583c00844d411dd71d115651d6dcbcff9b2e369ac5f4ca9a25a0a92.
-  Next official incremental one-slot unit build/focused/full: codex23-unit.
+  Official incremental one-slot cap3GiB unit/focused/full codex23-unit4090508
+  launched, PPID1/selfSID/selfPGID verified; completion4090566/session86353 live.
+  S/codex23-unit.sh/status/build.out/focused.out/all.out; immutable target
+  S/mtg-test-codex23. Source/test freeze S/codex23-freeze.json; commit5a2af9f48.
+  No PGO queued until fresh UNIT_PASS.
 - OldHO3974924 remains queued BIG; NEVER duplicate. Old build3974925 RETIRED
   before work, not the current build. Old waiters20/32 monitor oldHO only now.
 - Inherited b17 d8 engine3596487 still active; DO NOT cancel/duplicate.
