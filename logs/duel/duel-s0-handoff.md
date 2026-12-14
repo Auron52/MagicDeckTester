@@ -1,5 +1,20 @@
 # duel-s0 (WP-S0 census) handoff -- 2026-12-13
 
+## UPDATE 2026-12-14 00:27 UTC (successor #2) -- READ THIS FIRST
+* Commit **dfc00707b** (pushed to origin/wip/duel-s0): fixed the build error (test missing `core/DuelResponseHooks.h`);
+  PARAMS-FIRST census traits (`ApplyCensusParams` in CardDatabase.cpp, run right after `ClassifyCensusOracle`: flash from
+  the parsed keyword, `cycling_cost`/`channel_cost` -> HandAbility + hand_cost, `firebreathing_cost`/`team_pump_cost` ->
+  Ability, no {T}); unit pinning that no play path reads `CardDefinition::census` (static scan of src/ for
+  `(\.|->)census\b`, allowed only in duel/DuelCensus.cpp, cards/CardDatabase.{h,cpp}); `Side::census` renamed
+  `census_tally` so the scan is exact. Build rc=0 (bin/HEAD.txt).
+* GATES SO FAR: **U** pass, 4694/4694 test cases, 0 failed. **I** 23/23 .wins identical (parent set3 bin vs S0 bin
+  with MTG_DUEL_CENSUS=1).
+* RUNNING: chain.sh (PID 186220, setsid) is in its last stage: `cen/` = 63 census duels, started 2026-12-14 00:26 UTC,
+  ~4.5 h on 2 lane slots. Markers: `build/scratch/duel/s0/cen/DONE` (rc), then `RESULT.txt` + `ALL.DONE` (gates.py:
+  I and D lines, census line count = 2 per duel expected). Log `chain.log`.
+* REMAINING: steps 3-5 below (census_report.py on cen/batch.err; write the tables into duel-stack-priority.md 1.6 / 3.9;
+  commit; push wip/duel-s0; report U / I 23/23 / D identical count / tables / mixed-turns verdict).
+
 ## Done
 * Branch `wip/duel-s0` (worktree `/workspaces/MagicDeckTester/.claude/worktrees/duel-s0`, from origin/feature/control-mode
   269f9cc3e). Commit **ef843fdde** (WIP, NOT YET COMPILED):
