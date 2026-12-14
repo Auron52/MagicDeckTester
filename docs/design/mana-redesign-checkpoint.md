@@ -903,7 +903,8 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   repeat win/unit identity. The existing q1 cross-run CPU comparison is
   confounded by very different concurrent loads. This focused replay has
   **not launched**: its preflight requires both first-seed Alchemist d8
-  jobs to be terminal and at least 16 GiB available. It will estimate
+  jobs and the 69-deck b24 batch to be terminal, plus at least 16 GiB
+  available, so it cannot overlap the heavy population. It will estimate
   candidate-vs-i137 cost on 800 matched play-setting games per run, not
   all-deck CPU or the adoption gate. `check-cpu-match.py` is prepared to
   verify every terminal per-game row against the published q1 archives and
