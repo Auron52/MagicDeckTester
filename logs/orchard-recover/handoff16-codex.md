@@ -109,3 +109,11 @@ Goal usage164,710 at13:09, objective ACTIVE/unfinished. Root must arrange fresh
 same-type continuation near250K, finishing a concrete step; no premature150K
 rotation and no400K overrun. Libc finalgi24 remains pending at13:09:25 with
 3,153,244KiB RSS+swap/swap0, healthy host reserves. Completion observer19 is live.
+
+Root reviewed current R4 strategy/runner and found the fourworker/fullaffinity,
+14GiBcombinedguard/reserves, exactpidfd/failclosed, immutable56jobmanifest and
+firstlaunch297resumeacceptance bounds appropriate, PENDING actual normal4/4
+comparison and rootviewer BIGsmoke. Root requested exactly one additional
+provenance invariant: verify(audit) again after normal child end. Added that call
+before normal result evidence, with POSTRUN_FROZEN_INPUTS_VERIFIED status; syntax
+and boundary selftests pass. No other guard expansion. Still NO queue or launch.

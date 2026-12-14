@@ -86,6 +86,8 @@ def launch():
      rc=p.wait()
      assert maps_verified,'No verified allocator maps; decline normal evidence'
      assert resume_verified,'No authoritative engine resume acceptance; decline normal evidence'
+     if rc==0:
+      verify(audit);mark('POSTRUN_FROZEN_INPUTS_VERIFIED')
     except BaseException as error:
      # A monitor failure must not orphan an unguarded engine.
      if p.poll() is None:
