@@ -629,3 +629,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `src/cards/CardDatabase.cpp` conflict: Telepathy registers `revealed_hands` from `parameters`, and S0 adds its
   oracle classifier at file end. Preserve both additions when S0 lands. No S0 source was changed while its census
   runs. At 07:25 S0 remained 53/63, K8 was 1128/1199, and the K-probe build was at 16/111 objects.
+
+## 28. Codex continuation (2026-12-14 07:38 UTC)
+
+* Added a scratch completeness verifier at `build/scratch/duel/tpland2/candidate/verify_ag.py` for the fresh
+  Telepathy agreement batch. The existing `duel_agree_report.py` exits successfully even on zero records. The verifier
+  requires the exact 36 manifest jobs (18 TP, 18 NO) in nonempty `.wins`, one parity-ok/forced `[duel]` line per job,
+  every raw `[agree]` line parsed, probes from every job, and informative probes in both arms. It prints the model and
+  oracle sequence counts and disagreement classes, flagging `info:other` / `engine:other` for human review. It passes
+  on the earlier 36-job `agreeT3` fixture: 251 TP and 245 NO records; the three TP `info:other` cases match the
+  private-library root causes documented in `duel-nc.md` section 7.8.1. A fresh-run invocation correctly fails while
+  `candidate/ag/DONE` is absent. Run it after that marker appears:
+  `python3 build/scratch/duel/tpland2/candidate/verify_ag.py build/scratch/duel/tpland2/m/agree.json build/scratch/duel/tpland2/candidate/ag .claude/worktrees/duel-telepathy-land/scripts/duel_agree_report.py --require-done`.
+* At 07:38 UTC the K-probe build reached 72/111 objects. S0 remained 53/63 census duels, fresh Telepathy agreement
+  0/36, K A/B K8 1131/1199 and K4 260/1199; no final gate marker appeared. The active processes and lane waiters are
+  still live. Do not infer a final outcome from these partial counts.
