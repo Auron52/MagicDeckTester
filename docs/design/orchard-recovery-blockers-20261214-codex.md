@@ -74,3 +74,17 @@ actual comparison summaries, fold receipts, partial-proof classification and SHA
 of every source evidence file. Detailed historical mechanisms remain in the
 Orchard branch's `docs/design/orchard-deck-slowdown-recovery.md` and
 `logs/orchard-recover/handoff20-codex.md`.
+
+## Diagnostic preparation under root ownership
+
+Root is preparing an unapplied diagnostic-only patch in
+`build/scratch/orchard-fold-path-preparation-20261214/` against source407fe5c3.
+It will count completed-list eligibility, foreign/observed context rejection,
+route/hand/key/full-plan matching, and the same-state matching path under the
+existing census flags. It must leave the proof guards, candidate decisions and
+existing census formats unchanged. No engine/compiler may run beside CMC's ALONE
+phase. Preparation is not a tested source change or an attributed explanation.
+Before eventual use: apply on a private forward branch, build via build.sh under
+whole-session protection, compare diagnostic OFF/ON win turns/digests/units on
+representative frozen physical games, then inspect path counts. Do not restart the
+retired optional d8 proof or repeat a large unchanged quality batch as a substitute.
