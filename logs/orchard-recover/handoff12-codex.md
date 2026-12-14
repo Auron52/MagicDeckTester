@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (11:44 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (11:50 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -89,12 +89,17 @@ CURRENT LIVE STATE (11:44 UTC; supersedes all historical IDs below):
   protectedPIDs unchanged. Receipt next-review/guard-selftest.json. NO engine
   was used for that probe; source407 unchanged.
 - Authorized detached recoveryR3 wrapper15371/selfSID launched11:42:21;
-  completion15430/session40228 verified LIVE. Currently WAITING_MEMORY/no engine,
-  repeatedavailable15-16GiB below16GiBadmission; BIG released each wait. Exact
-  58jobs23,170game manifest and4completed375game archive pins checked at startup.
-  Timer config now b17/waiter/observer plusR3wrapper/waiter. Next: admission,
-  verify--resume partial persistence/hash/guard, actual10min memory/utilisation,
-  strict62jobunion before heldout/tier verdict. Census/d8 unlaunched.
+  completion15430/session40228 verified LIVE. Admitted11:48:06 after memorywait,
+  engine17654 RUNNING8workers/full32CPUaffinity. Admissionavailable17,392,004KiB/
+  swapfree18,666,152KiB; actualargv includes --resume fromfirstlaunch. Immutable
+  source/binary/58jobmanifest and375game archive pins verified. At11:48:36 one
+  checksum partialfile already held57records (provisional count, not a verdict);
+  processRSS3,010,840KiB/swap0. Guard samples every2s, logs r3/memory.jsonl;
+  r3/guard-provenance.json pins actualscript/selftest hashes. Timer tracks engine
+  along withR3wrapper/waiter/b17/waiter/observer (six live jobs). Next actual10min
+  memory/utilisation11:58:06, owner12:02:56. Strict62jobunion before heldout/tier
+  verdict; census/d8 unlaunched. Partial records persist turn/digest/units/ms,
+  NOT CPU or providerdiagnostics: no fullCPU/census proof from prefills alone.
 - Bounded source audit found concrete retained-list paths, not heap attribution:
   function-local thread_local BpEnumEntry scratch153152 reset only before a new
   derivation/repopulated uncached153623; it survives cachehits/game boundaries
