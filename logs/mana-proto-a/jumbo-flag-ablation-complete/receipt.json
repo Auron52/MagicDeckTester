@@ -1,0 +1,11 @@
+{
+  "scratch": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/jumbo-flag-ablation-1072",
+  "files": {
+    "batch.err": "153027c3006ba095b60ea287ce1c93a64ef1a03f52f4c61b8e06155a3292f17c",
+    "batch.out": "f213b906a492def17758fb722da2620c0da3f22bb36f848f5d40e478b437b161",
+    "manifest.json": "0c206ae306282d2c8252af93077104dcec6b59567b34e698703facb33de2994b",
+    "meta.json": "0362121bfa4e8adca119b8a7755a26896afab96279c64d6df4059e0888492619",
+    "wins.tar.gz": "e5de0eb07634e382f702cc0f6726d3889f4e1703c4573eed9890b1f89de6b4ce"
+  },
+  "win_unit_pairs": 18
+}

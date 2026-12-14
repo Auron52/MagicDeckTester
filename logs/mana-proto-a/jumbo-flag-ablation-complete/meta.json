@@ -1,0 +1,108 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T17:48:23.288368+00:00",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_manifests": {
+    "fresh1049": "dd7694ca100631ddef47bcfa32ccfcd8b62aed4dc9b246b0d83115982a4282cb",
+    "fresh1051": "ac479c4104bead77d7345479394a4d9a233b6c4b6cfdf661a322ca6e4af12a0e"
+  },
+  "available_gb_at_start": 14.51312255859375,
+  "jobs": 18,
+  "scope": "two known Jumbo budget losses, single-flag ablations",
+  "engine_exit": 0,
+  "completed_utc": "2026-12-14T17:48:37.348515+00:00",
+  "results": {
+    "old__JumboCactuar_1519021": {
+      "wt": 4,
+      "digest": "90cf746ab4ecdd8e",
+      "units": 6283
+    },
+    "full__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "minus_MANA_SOLVER_AUGMENT__JumboCactuar_1519021": {
+      "wt": 4,
+      "digest": "90cf746ab4ecdd8e",
+      "units": 6283
+    },
+    "minus_MANA_PLAN_CERT__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "minus_MANA_IDEAL_ORDER__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "minus_MANA_NATIVE_TAIL__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39052
+    },
+    "minus_AUGMENT_NONBINDING_BOUND__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "minus_AUGMENT_NO_PLAN_PRICE__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "minus_AUGMENT_LAZY_CAND_RESET__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "old__JumboCactuar_1520125": {
+      "wt": 3,
+      "digest": "2333d66a88653ee8",
+      "units": 37489
+    },
+    "full__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    },
+    "minus_MANA_SOLVER_AUGMENT__JumboCactuar_1520125": {
+      "wt": 3,
+      "digest": "2333d66a88653ee8",
+      "units": 37489
+    },
+    "minus_MANA_PLAN_CERT__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    },
+    "minus_MANA_IDEAL_ORDER__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    },
+    "minus_MANA_NATIVE_TAIL__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    },
+    "minus_AUGMENT_NONBINDING_BOUND__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    },
+    "minus_AUGMENT_NO_PLAN_PRICE__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40388
+    },
+    "minus_AUGMENT_LAZY_CAND_RESET__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    }
+  },
+  "fd_lines": []
+}

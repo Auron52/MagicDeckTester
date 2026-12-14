@@ -723,6 +723,17 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   jobs to be terminal and at least 16 GiB available. It will estimate
   candidate-vs-i137 cost on 800 matched play-setting games per run, not
   all-deck CPU or the adoption gate.
+- **Jumbo single-flag diagnosis (2026-12-14 ~17:48 UTC):** 18 frozen-i137
+  one-game jobs on the two exact later seeds, original/full-A controls and
+  seven single-flag A ablations per seed. Exit 0, all win/unit pairs,
+  controls exact to published play, no FD. Disabling core
+  `MTG_MANA_SOLVER_AUGMENT` restores original T4/T3, digests and units on
+  both seeds; disabling each of the other six enabled prototype flags
+  separately leaves A T5/T4 and its digest. Thus the single supporting
+  levers are not the repair; preserve the core's useful lines while
+  reducing or scheduling its work. Focused evidence only, not an
+  all-deck quality result. Receipt and report:
+  `logs/mana-proto-a/jumbo-flag-ablation-complete/`.
 - **Composite on older Alchemist later seeds (2026-12-14 ~16:43 UTC):**
   candidate both-arm play replays of fresh1059 AA 1523401, 1523453,
   1523669, 1523850, 1523885 and 1523948 all preserve the frozen-i137

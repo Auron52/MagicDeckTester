@@ -1,0 +1,20 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__JumboCactuar_1519021: played=1 avg=4.0000 digest=2733289010569a27 ms=122 units=6283 cpu=121
+full__JumboCactuar_1519021: played=1 avg=5.0000 digest=35b201a3ad8edada ms=204 units=39034 cpu=203
+minus_MANA_SOLVER_AUGMENT__JumboCactuar_1519021: played=1 avg=4.0000 digest=2733289010569a27 ms=119 units=6283 cpu=118
+minus_MANA_PLAN_CERT__JumboCactuar_1519021: played=1 avg=5.0000 digest=35b201a3ad8edada ms=194 units=39034 cpu=193
+minus_MANA_IDEAL_ORDER__JumboCactuar_1519021: played=1 avg=5.0000 digest=35b201a3ad8edada ms=198 units=39034 cpu=197
+minus_MANA_NATIVE_TAIL__JumboCactuar_1519021: played=1 avg=5.0000 digest=35b201a3ad8edada ms=204 units=39052 cpu=203
+minus_AUGMENT_NONBINDING_BOUND__JumboCactuar_1519021: played=1 avg=5.0000 digest=35b201a3ad8edada ms=195 units=39034 cpu=194
+minus_AUGMENT_NO_PLAN_PRICE__JumboCactuar_1519021: played=1 avg=5.0000 digest=35b201a3ad8edada ms=191 units=39034 cpu=190
+minus_AUGMENT_LAZY_CAND_RESET__JumboCactuar_1519021: played=1 avg=5.0000 digest=35b201a3ad8edada ms=194 units=39034 cpu=193
+old__JumboCactuar_1520125: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=290 units=37489 cpu=288
+full__JumboCactuar_1520125: played=1 avg=4.0000 digest=2a6540db10d33940 ms=517 units=40406 cpu=514
+minus_MANA_SOLVER_AUGMENT__JumboCactuar_1520125: played=1 avg=3.0000 digest=824aa8bfc1124596 ms=283 units=37489 cpu=281
+minus_MANA_PLAN_CERT__JumboCactuar_1520125: played=1 avg=4.0000 digest=2a6540db10d33940 ms=499 units=40406 cpu=495
+minus_MANA_IDEAL_ORDER__JumboCactuar_1520125: played=1 avg=4.0000 digest=2a6540db10d33940 ms=510 units=40406 cpu=507
+minus_MANA_NATIVE_TAIL__JumboCactuar_1520125: played=1 avg=4.0000 digest=2a6540db10d33940 ms=529 units=40406 cpu=525
+minus_AUGMENT_NONBINDING_BOUND__JumboCactuar_1520125: played=1 avg=4.0000 digest=2a6540db10d33940 ms=502 units=40406 cpu=499
+minus_AUGMENT_NO_PLAN_PRICE__JumboCactuar_1520125: played=1 avg=4.0000 digest=2a6540db10d33940 ms=501 units=40388 cpu=497
+minus_AUGMENT_LAZY_CAND_RESET__JumboCactuar_1520125: played=1 avg=4.0000 digest=2a6540db10d33940 ms=505 units=40406 cpu=502
+=== BATCH done (18 jobs, 18 games) ===
