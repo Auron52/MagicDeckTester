@@ -1,5 +1,5 @@
 {
- "utc": "2026-12-14T15:49:18.491439+00:00",
+ "utc": "2026-12-14T16:00:22.552723+00:00",
  "status": "READ_ONLY_PRIORITY_ASSESSMENT_NO_RUN_CHANGE",
  "banked": 20,
  "required_jobs": 246,
@@ -215,7 +215,7 @@
      "searched": true
     }
    ],
-   "heartbeat_duration": "0.33 h  gi=106  d8all_0001_hinata_s7113_g106  [RUNNING]"
+   "heartbeat_duration": "0.50 h  gi=106  d8all_0001_hinata_s7113_g106  [RUNNING]"
   },
   {
    "job": "d8all_0012_hinata_s9275_g266",
@@ -246,7 +246,7 @@
      "searched": false
     }
    ],
-   "heartbeat_duration": "0.18 h  gi=266  d8all_0012_hinata_s9275_g266  [RUNNING]"
+   "heartbeat_duration": "0.34 h  gi=266  d8all_0012_hinata_s9275_g266  [RUNNING]"
   },
   {
    "job": "d8all_0022_hinata_s7047_g40",
@@ -277,10 +277,10 @@
      "searched": false
     }
    ],
-   "heartbeat_duration": "0.11 h  gi=40  d8all_0022_hinata_s7047_g40  [RUNNING]"
+   "heartbeat_duration": "0.27 h  gi=40  d8all_0022_hinata_s7047_g40  [RUNNING]"
   }
  ],
- "heartbeat_mtime_utc": "2026-12-14T15:40:36.678077+00:00",
+ "heartbeat_mtime_utc": "2026-12-14T15:50:36.636451+00:00",
  "current_thread_cpu_observation_2_seconds": {
   "157167": {
    "before": {
@@ -297,14 +297,14 @@
   "157169": {
    "before": {
     "state": "S",
-    "cpu_ticks": 8
+    "cpu_ticks": 12
    },
    "after": {
     "state": "S",
-    "cpu_ticks": 8
+    "cpu_ticks": 12
    },
    "cpu_seconds_delta": 0.0,
-   "total_cpu_seconds": 0.08
+   "total_cpu_seconds": 0.12
   },
   "157178": {
    "before": {
@@ -321,48 +321,48 @@
   "157179": {
    "before": {
     "state": "R",
-    "cpu_ticks": 171968
+    "cpu_ticks": 238374
    },
    "after": {
     "state": "R",
-    "cpu_ticks": 172168
+    "cpu_ticks": 238573
    },
-   "cpu_seconds_delta": 2.0,
-   "total_cpu_seconds": 1721.68
+   "cpu_seconds_delta": 1.99,
+   "total_cpu_seconds": 2385.73
   },
   "157180": {
    "before": {
     "state": "R",
-    "cpu_ticks": 171971
+    "cpu_ticks": 238376
    },
    "after": {
     "state": "R",
-    "cpu_ticks": 172171
+    "cpu_ticks": 238575
    },
-   "cpu_seconds_delta": 2.0,
-   "total_cpu_seconds": 1721.71
+   "cpu_seconds_delta": 1.99,
+   "total_cpu_seconds": 2385.75
   },
   "157181": {
    "before": {
     "state": "R",
-    "cpu_ticks": 171964
+    "cpu_ticks": 238365
    },
    "after": {
     "state": "R",
-    "cpu_ticks": 172164
+    "cpu_ticks": 238565
    },
    "cpu_seconds_delta": 2.0,
-   "total_cpu_seconds": 1721.64
+   "total_cpu_seconds": 2385.65
   }
  },
  "live_memory": {
-  "utc": "2026-12-14T15:49:18.235644+00:00",
+  "utc": "2026-12-14T16:00:22.441951+00:00",
   "pid": 157167,
-  "rss_kib": 1568032,
+  "rss_kib": 1585248,
   "swap_kib": 0,
-  "committed_kib": 1568032,
-  "host_available_kib": 14746748,
-  "host_swap_free_kib": 24619600
+  "committed_kib": 1585248,
+  "host_available_kib": 17140944,
+  "host_swap_free_kib": 24619640
  },
  "limits": "No d8 time/work caps, no automatic stop/retry, process/source unchanged; early rows cannot bound remainder",
  "assessment": "Three workers actively consume CPU; no hang/starvation inferred. D8 remains a recovery diagnostic and cannot repair heldout+13 or zero folded duplicates/positive branching. Digest-only proof supplies recovery outcome rather than full action-line diagnosis. If artifact priority supersedes this still-incomplete diagnostic after root PGO, intentional retirement can preserve all banked prefix/indices as INCOMPLETE rather than failure; no stop authorized/performed by this audit."

@@ -1,0 +1,12 @@
+{
+ "utc": "2026-12-14T16:01:07.905176+00:00",
+ "status": "NORMAL_RC0_REFERENCE_SAFETY_VERIFIED",
+ "waiter": 166684,
+ "checker": 166685,
+ "session": 95079,
+ "cell": 124,
+ "output": "scanned 210 checkout(s)/worktree(s) for unprotected reference games\nOK: every untracked/modified reference is on origin or on the autosave branch.\n",
+ "output_sha256": "c258ae8c0a0552980ba845b003abfc06d1c2bdd1fd49299ceef8bc10f4f824e3",
+ "originals": "1125 global referencefiles/originals preserved, none moved/deleted/edited",
+ "scan_scope": "210 checkout/worktrees; read-only; no engine/PGO/gen/BIG launch"
+}
