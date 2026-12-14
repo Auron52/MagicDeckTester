@@ -1,5 +1,14 @@
 # Merfolk top-cast grouping repair
 
+Current revision b77410c842 is running the pooled504 gate under
+`build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/`: launcher144780,
+runner144792, completion145037/session85652/cell457. Official default and explicit
+unit builds and focused89 cases passed; full units started14:45:31. Sourceeeb822,
+teste6090ad are frozen. Both arms use the same504 physical games, two workers,
+full inherited affinity, and fresh immutable binaries; details and exact hashes
+are in the main handoff current index. No current504 result is claimed yet.
+
+
 Owner: Codex root. Objective: preserve legal paid top-of-library casting while
 repairing an unrelated change in ordinary hand-plan enumeration order. This is
 development work on `wip/triple-triad-codex`; no shared landing or adoption yet.

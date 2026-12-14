@@ -1,45 +1,52 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner index — revised top-family repair 2026-12-14 14:37 UTC
+## Current owner index — revised grouping validation live 2026-12-14 14:47 UTC
 
 This index supersedes historical process snapshots below. Root goal ACTIVE.
 User authorizes autonomous overnight completion, Coin mulligan generation after
-readiness and CMC Burn/Donate fallback; no artifact has started.
+readiness and CMC Burn/Donate fallback; no artifact generation has started.
 
-- Coin viewer fixes LANDED09b4c75b7/LIVE PRIMARY110960 on8081. All10refs saved,
-  committed+pushed, strict replay and benchmarkPASS. Feature Windows CI49292203443
-  PASSED14:30; source matches c9aec00f. SharedCI still running. Runtimeagent narrow
-  task finished/pushed2ed26f9aa in Coinfeaturetree: corrected invariant seedcoverage
-  a615ee999; six detectorgamesPASS, source-matched smoke sanity reused. Full8
-  protocol walk is expensive/unfinished; full mismatch/overnightGT/5c2 production
-  tie-break evidence remain. Exact recipes in coin-runtime-readiness docs there.
-- Root broadtree first top-family removal519e17078 passed5195units/3879838asserts
-  and500freshpairs (499wins each/same nonwin), restoring24historicalGEN5digests.
-  BUT its fourTriplecase probe exposes unacceptable live search cost: baseline4
-  normal, candidate onlys8finished and two workers still busy at10minheartbeat.
-  Root retired only owned supersededprobe135840 at14:35:12, preservingrecords.
-  Do not adopt this one-line deletion or call4casePASS. Completion435 ended.
-- Root now has a revised generic context pre-pass in this tree: singleton top
-  action independent, multiple alternatives retain mutually-exclusive family.
-  CPPa5b3beb6...; official rebuild/units then pooled504game old/new gate NEXT.
-  See merfolk-top-family-production-20261214-codex.md and preservedJSON receipts.
-  Root owns combinedtree too, but one-line integration preflight ONLY/appliednothing.
-- H/S soleowner orchard_hinata_stuffy_6 after pushedhandoff19/20 (2ebf0c3e3,
-  7ef6472fd); source407fe frozen, R5guard122015/engine122053 unchanged3workers.
-  Own timers138594/138595, observer139050, exactwaiter138790 verified. Root redundant
-  waiter135909/session20874/cell438 live. OldHS5conversation interruptedafterrelease;
-  oldtimers retiredafter replacements. Latest audited bank925whole+256additional
-  partial=1181physicalrecords; full23545union/census/d8 stillpending. Freshglobal
-  reference scan209treesPASS14:34. No resource-guard retry or sourcechange.
-- Combined native units5223/3882939 PASS historically; CGstrict24unrecovered and
+- Coin viewer fixes LANDED09b4c75b7/LIVE PRIMARY110960 on8081. All10refs committed
+  and pushed; strict replay and benchmarkPASS. Coin feature WindowsCI49292203443
+  PASSED14:30, sourcec9aec00f. Runtimeagent completed narrow task at2ed26f9aa:
+  invariant seedcoverage correctiona615ee999, six detector gamesPASS; full8walk,
+  full mismatch/overnightGT/5c2 production tie-break remain. Exact recipes are in
+  coin-runtime-readiness-20261214-codex docs in coin-viewer-controls-codex tree.
+- Root revised grouping is committed/pushed b77410c842, src eeb8221622e8b8b0903d66d4429f55d28f8f027e,
+  test e6090ad77b85b47cf98d0ea9407ea9639cd43fcb. Singleton top action independent;
+  multiple alternatives retain mutually exclusive grouping, using one pre-pass.
+  Do not edit frozen src/test while validation is live.
+- Revised driver launched14:40:07: launcher144780/runner144792, small lane2/cap4:
+  `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/run.py`.
+  Driver SHA77f85eae52182df65563860b9bdb3695b4619d75a7b697874453d52e62523d1e.
+  Exact completion waiter145037/session85652/functions cell457 READY14:40:39.
+  Official default Release and explicit current mtg-test builds PASS; focused89
+  casesPASS, full units began14:45:31. Immutable current mtg f1f7ae3e3676cf0350a51606793c11cff4cd9b74a8f89fdd365e682cdff92c4f,
+  analyzer2f262827c20a2c5ec811fc2aa6a934bf1ab5f154e8da8df5476e25ec69a375f4,
+  test4d9810daab02987833932c50a8b25e1c948e80a986f02c6d32df76c4796e7901.
+  Next driver pools500Merfolk+4Triple cases per baseline/candidate arm, strictly
+  checks physical indices/provenance and negative nonwins. Bounded Release
+  development only: no cost-admission/adoption/generation claim. Review terminal
+  status/comparison independently before integrating revised grouping.
+- Earlier complete top-family deletion519e17078 passed5195units/3879838asserts
+  and500pairs, restored24historicalGEN5digests, but fourTriple probe had severe
+  live slowdown. Root retired ONLY superseded owned probe135840 at14:35:12,
+  preserving all artifacts. Baseline4/candidate1 is NOT fourcasePASS. No adoption.
+  Combinedtree still original grouping: obsolete one-line patch NOT applied.
+- H/S soleowner orchard_hinata_stuffy_6, pushed7ef6472fd/handoff20. Frozen407fe
+  R5guard122015/engine122053 unchanged3workers. Own timers138594/138595,
+  observer139050, exactwaiter138790 verified. Root redundant135909/session20874/
+  cell438 watches same guard. Bank audited925whole+256additional=1181; strict
+  23545union/census/d8 pending. Global refscan209treesPASS14:34. No automatic retry.
+- Combined native units5223/3882939 historicalPASS; CG24strict unrecovered and
   branch/costUNMET remain. Triple profile absent/notadmitted. No broad adoption.
-- Root timer4019788/observer126165/session28025/cell418, sharedcontinuity_backup
-  active; nextownership14:38/separate16:00. RootCIquietwatch138859/session64127/
-  cell442 watches remaining runs with60s polling and terminal-onlynotifications;
-  old243/366/405 toolwatchers retired AFTERnewREADY (remoteCI nevercancelled).
-  Cumulative goalusage is NOT currentcontextsize: corrected erroneous proxy;
-  follow actual250Kcontext/subagent_tokens rule, record unavailablemetric honestly.
-  No closed-host wake guarantee is available; keep active turn/watchers.
+- Root timer4019788/observer126165/session28025/cell418; actual14:38 fire checked
+  14:40, next15:07/separate16:00. Shared backup actual14:43:58 checked14:44,
+  next15:08:57/separate15:07. QuietCI138859/session64127/cell442 watches shared
+  49299899632 and old broad49304894418, terminal-only. Currentb774CI49311345628
+  quiet supervisor146425/child146426/session52419/cell465 READY14:47:17.
+  No remoteCI cancelled. Cumulative goalusage is NOT context size; actual context
+  metric unavailable. No closed-host continuation guarantee; keep turn active.
 
 ## User priority: Coin Flip viewer controls (12:30 UTC)
 
