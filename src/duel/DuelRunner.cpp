@@ -200,10 +200,7 @@ struct RespCtx
     std::vector<std::pair<int, int>> wave_all;   // the same for EVERY Wave of Y's, a spent one (0 counters) included:
                                                  // the leaf's Wave returns (WP14a, DuelChannel.h t_leaf_waves)
     std::vector<int> fov;              // Force of Vigor card numbers in Y's hand
-    std::shared_ptr<const GameState> pre;   // Y's state before X's turn (only while a Force of Vigor is in hand)
     ManaCost fov_cost;                 // one Force of Vigor's mana cost
-    bool fov_mana_used = false;        // a Force of Vigor of this window paid its mana cost (see CycleResponse)
-    std::vector<std::pair<int, int>> green;   // (mana value, number) of Y's green nonland hand cards
     std::vector<int> ee_proj;          // the projection numbers of Y's Enchanted Evenings (layer-4 "all permanents are
                                        // enchantments": SearchFov's targets, duel-fov-audit.md defect A)
     // FORCE OF VIGOR WINDOWS (DuelChannel.h SearchFovTargets; duel-fov-audit.md section 7): the scorer plays X forward
@@ -260,7 +257,6 @@ struct RespCtx
     std::function<void(GameState&)> x_hand;
     bool x_hand_known = false;
     int x_unsplit = 0;   // changes to the active state the patch record cannot carry (the split counts them as gaps)
-    int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
     // pitched = the alternative cost (ApplyResponses chooses); window = 0 a cycle, 1 declare attackers, 2 end step.
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
     std::vector<Fov> fov_cast;
@@ -823,6 +819,8 @@ int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands);
 std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands);
 long long PitchRes(const GameState& g);
 RespCtx::OwnerPay FovCostOp(RespCtx& r, int card, bool pitched);
+std::vector<int> PitchCandidates(const GameState& st, const std::vector<int>& exclude);
+GameState PaidOwnerState(RespCtx& r);
 
 const char* const kFovWindowName[3] = { "a cycle", "declare attackers", "the end step" };
 
@@ -833,17 +831,21 @@ const char* const kFovWindowName[3] = { "a cycle", "declare attackers", "the end
 // X's turn (ApplyResponses -> SearchPitch): X's turn cannot observe it (Y's hand and exile are not in X's view until
 // Y's state is applied), and the search reads Y's state as of before X's turn, so it uses no information Y did not
 // have at the cast.
-bool FovPayable(const RespCtx& r, bool& pitched)
+bool FovPayable(RespCtx& r, bool& pitched)
 {
+    if (r.owner == nullptr || r.real == nullptr) { return false; }
+    // The initial hand list is only an identity/order cache. A generic response may have spent a
+    // Force or a green pitch since then; replay all earlier costs before testing this window.
+    GameState paid = PaidOwnerState(r);
+    r.fov.erase(std::remove_if(r.fov.begin(), r.fov.end(), [&](int num)
+                { return std::none_of(paid.players[0].hand.begin(), paid.players[0].hand.end(),
+                                      [num](const Card& c) { return c.m_number == num; }); }), r.fov.end());
     if (r.fov.empty()) { return false; }
     const int card = r.fov.back();
     pitched = false;
-    // WP2: use sources still present and untapped at this window, after X's earlier actions.
-    if (!r.fov_mana_used && r.pre != nullptr && r.real != nullptr && LiveCanPay(*r.real, *r.pre, r.fov_cost))
-    { return true; }
-    int other = 0;
-    for (const auto& g : r.green) { if (g.second != card) { ++other; } }
-    if (other <= r.pending_pitch) { return false; }
+    // LiveCanPay also removes sources X has destroyed or tapped on its side of the channel.
+    if (LiveCanPay(*r.real, paid, r.fov_cost)) { return true; }
+    if (PitchCandidates(paid, { card }).empty()) { return false; }
     pitched = true;
     return true;
 }
@@ -953,10 +955,6 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
         if (r.log) { r.lines.push_back("force of vigor on " + names + " countered by " + answer->label); }
     }
     r.fov.pop_back();
-    if (pitched) { ++r.pending_pitch; }
-    else { r.fov_mana_used = true; }
-    r.green.erase(std::remove_if(r.green.begin(), r.green.end(),
-                                 [&](const std::pair<int, int>& g) { return g.second == card; }), r.green.end());
     r.fov_cast.push_back(RespCtx::Fov{ card, pitched, window });
     if (r.log)
     {
@@ -1045,17 +1043,16 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
     cc.window = as_window;
     cc.active = &s;
     cc.answering = &fo;
-    cc.responder = r.owner;
+    GameState paid = PaidOwnerState(r);
+    cc.responder = &paid;
     // Y's mana left after the Force: the Force's own mana (unless pitched) plus n more, from Y's sources still untapped.
-    const RespCtx* rp = &r;
-    cc.payer_can_pay = [rp, pitched](int n)
+    cc.payer_can_pay = [&r, &paid, pitched](int n)
     {
-        if (rp->pre == nullptr || rp->real == nullptr) { return false; }
+        if (r.real == nullptr) { return false; }
         ManaCost c;
-        if (!pitched) { c = rp->fov_cost; }
-        else if (rp->fov_mana_used) { return false; }
+        if (!pitched) { c = r.fov_cost; }
         c.generic += n;
-        return LiveCanPay(*rp->real, *rp->pre, c);
+        return LiveCanPay(*r.real, paid, c);
     };
     // NC, the RESPONDER's side (SideConfig::nc of Y), and always against a HUMAN active side: Y's cast-or-hold choice is
     // searched on Y's MODEL of X (NcModelOf: X's hidden zones sampled, pins cleared) with the answers that model holds,
@@ -1744,14 +1741,8 @@ void ReadResources(const GameState& st, RespCtx& r)
             r.fov.push_back(c.m_number);
             if (fov_def == nullptr) { fov_def = d; }
         }
-        if (!d->card.IsLand() && d->card.HasColor(Color::Green))
-        { r.green.emplace_back(d->card.m_mana_cost.ManaValue(), c.m_number); }
     }
-    if (fov_def != nullptr)
-    {
-        r.pre = std::make_shared<const GameState>(st);
-        r.fov_cost = fov_def->card.m_mana_cost;
-    }
+    if (fov_def != nullptr) { r.fov_cost = fov_def->card.m_mana_cost; }
 }
 
 // The distinct green nonland cards of Y's hand that may pay a Force of Vigor's alternative cost: one card number per
@@ -1869,6 +1860,15 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
         changed = true;
     }
     return changed;
+}
+
+GameState PaidOwnerState(RespCtx& r)
+{
+    GameState own = *r.owner;
+    RevealLogPause pause;   // reconstructing resources is not a real draw, payment or reveal
+    (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c)
+                         { return FovPitch(r, g, c); });
+    return own;
 }
 
 // THE STATE-BASED-ACTION CHECK AFTER A TAKEN RESPONSE (CR 704.3, 704.5a, 704.5b; USER ruling for WP10a: a player at 0
@@ -2076,10 +2076,13 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         for (std::size_t k = 0; k < e.targets.size() && k < tgt_nums.size(); ++k)
         {
             if (tgt_nums[k] == 0) { continue; }
+            bool found = false;
             for (std::size_t i = 0; i < g.battlefield.size(); ++i)
             {
-                if (g.battlefield[i].card.m_number == tgt_nums[k]) { e.targets[k].permanent_index = static_cast<int>(i); break; }
+                if (g.battlefield[i].card.m_number == tgt_nums[k])
+                { e.targets[k].permanent_index = static_cast<int>(i); found = true; break; }
             }
+            if (!found) { e.targets[k].permanent_index = -1; }   // the response destroyed this target (CR 608.2b)
         }
     };
     // The pair (y, x) on state g (y, x 1-based; 0 = pass). Returns whether the window's spell is countered.
@@ -2962,7 +2965,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     if (cast)
     {
         bool pitched = false;
-        (void)FovPayable(r, pitched);
+        if (!FovPayable(r, pitched)) { FovScore impossible; impossible.outcome = -1; return impossible; }
         const int card = r.fov.back();
         pay.fov_cast.push_back(RespCtx::Fov{ card, pitched, 0 });
         pay.owner_ops.push_back(FovCostOp(r, card, pitched));
