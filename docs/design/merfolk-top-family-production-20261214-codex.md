@@ -41,3 +41,11 @@ Production attempt directory:
 Root goal remains active. Root timer4019788/observer378 and the shared same-type
 continuity backup remain armed. A completion waiter will watch the exact
 launcher PID; no closed-host wake guarantee is available.
+
+Actual launch14:06:20 UTC: launcher123618, runner123631, completion
+waiter123826/session76146/cell401 (exact pidfd READY verified). Command:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/merfolk-top-family-production-20261214/run.py`.
+Frozen source commit519e1707872678e58fbc4f372023782050875b34,
+`HEAD:src`5c000e888092809cdd72deaafe8e355305f6d5d5. Current stage official
+default Release; subsequent explicit unit build and both pooled500-game arms
+are in the same watched driver. Windows CI49304894418 watched in cell405.
