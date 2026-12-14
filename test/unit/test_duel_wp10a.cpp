@@ -101,6 +101,7 @@ struct Seen
 };
 std::vector<Seen> g_seen;
 int g_upkeep_seen = 0;
+std::vector<bool> g_damage_steps;
 const GameState* g_real = nullptr;   // the windows open on the REAL state only (the driver's hook checks the same)
 bool Record(GameState& s, duelhook::PrioritySite& site)
 {
@@ -109,6 +110,12 @@ bool Record(GameState& s, duelhook::PrioritySite& site)
     {
         CHECK(s.step == Step::Upkeep);
         ++g_upkeep_seen;
+        return false;
+    }
+    if (site.kind == duelhook::PrioritySite::Kind::CombatDamage)
+    {
+        CHECK(s.step == Step::CombatDamage);
+        g_damage_steps.push_back(site.first_strike_step);
         return false;
     }
     Seen e{ site.window, s.turn_number, site.atk_idx != nullptr ? static_cast<int>(site.atk_idx->size()) : -1,
@@ -146,6 +153,34 @@ std::string Sig(const GameState& s)
     return out;
 }
 }  // namespace
+
+TEST_CASE("Duel S1: combat damage opens one empty point per damage step")
+{
+    Load();
+    for (bool first_strike : { false, true })
+    {
+        GameState s = Fresh();
+        s.step = Step::CombatDamage;
+        Body(s, "Attacker", 1, 2, 2);
+        if (first_strike) { s.battlefield[0].card.AddKeyword(Keyword::FirstStrike); }
+        Body(s, "Regular", 2, 3, 3);
+        const std::vector<int> attackers{ 0, 1 };
+        GameState plain = s;
+        ResolveCombatDamage(plain, attackers, 0, false, 2);
+        g_real = &s;
+        g_damage_steps.clear();
+        duelhook::t_priority = &Record;
+        const CombatDamageResult result = ResolveCombatDamage(s, attackers, 0, false, 2);
+        duelhook::t_priority = nullptr;
+        g_real = nullptr;
+        CHECK_FALSE(result.priority_changed);
+        CHECK(s.players[1].life == plain.players[1].life);
+        CHECK(s.players[1].life == 15);
+        CHECK(Sig(s) == Sig(plain));
+        const std::vector<bool> expected = first_strike ? std::vector<bool>{ true, false } : std::vector<bool>{ false };
+        CHECK(g_damage_steps == expected);
+    }
+}
 
 TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the end step and after each cast; an inert "
           "hook leaves the game unchanged")

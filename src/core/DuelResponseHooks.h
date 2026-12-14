@@ -87,9 +87,10 @@ inline const char* WindowName(Window w)
 struct PrioritySite
 {
     // New S1 points use this discriminator. The existing window bitmask applies only to Window.
-    enum class Kind : std::uint8_t { Window, Upkeep };
+    enum class Kind : std::uint8_t { Window, Upkeep, CombatDamage };
     Kind kind = Kind::Window;
     Window window = Window::EndStep;
+    bool first_strike_step = false;              // CombatDamage: true after first-strike damage, false after regular
     const std::vector<int>* atk_idx = nullptr;   // AfterAttackers / AfterBlockers: the attackers (battlefield indices)
     int declared_n = 0;                          // ...the first declared_n of them were declared (the rest put attacking)
     int exalted_bonus = 0;                       // ...and the combat's exalted bonus (ResolveCombatDamage's argument)

@@ -479,7 +479,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
     // copy of atk_idx), since a first-step combat-damage hook can remove a permanent (a Lackey put's enter cascade);
     // their names are kept for the viewer line, which reads an attacker that may since have left. Forced on for a
     // combat with blocks, whose deaths remove permanents between the steps.
-    const bool stable = CombatStableSourcesOn() || bc != nullptr;
+    const bool stable = CombatStableSourcesOn() || bc != nullptr || duelhook::t_priority != nullptr;
     std::vector<int> atk(atk_idx);
     std::vector<int> atk_id;
     std::vector<InternedName> atk_name;
@@ -687,8 +687,24 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         if (state.reflect_armed) { dmgrx::CombatDamageDealt(state, rfx_num, rfx_pw); }
     };
     deal_step(/*first_step=*/true);
+    // S1: after first-strike damage and its inline triggers, both sides receive priority before
+    // the regular damage step. The new point has an empty menu until the priority exchange lands.
+    if (duelhook::t_priority != nullptr)
+    {
+        duelhook::PrioritySite site;
+        site.kind = duelhook::PrioritySite::Kind::CombatDamage;
+        site.first_strike_step = true;
+        out.priority_changed |= duelhook::t_priority(state, site);
+        if (duelhook::TurnOver()) { return out; }
+    }
     if (stable) { RefindCombatSources(state, active, atk, atk_id); }   // the first step's hooks can remove
     deal_step(/*first_step=*/false);
+    if (duelhook::t_priority != nullptr)
+    {
+        duelhook::PrioritySite site;
+        site.kind = duelhook::PrioritySite::Kind::CombatDamage;
+        out.priority_changed |= duelhook::t_priority(state, site);
+    }
 
     if (collect_descs)
     {
@@ -1010,6 +1026,12 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     { ResolveProphetsCombatDamage(state, active, prophets); }
     // Guilty Conscience on a connector (armed decks only; last, after every positional hook).
     if (state.reflect_armed) { dmgrx::CombatDamageDealt(state, rfx_num, rfx_pw); }
+    if (duelhook::t_priority != nullptr)
+    {
+        duelhook::PrioritySite site;
+        site.kind = duelhook::PrioritySite::Kind::CombatDamage;
+        out.priority_changed |= duelhook::t_priority(state, site);
+    }
     return out;
 }
 

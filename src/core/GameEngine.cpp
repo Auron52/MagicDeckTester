@@ -1705,6 +1705,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     ctrlblock::DuelForceScope duel_blocks(state, atk_idx, exalted_bonus, declared_n);
     const CombatDamageResult combat =
         ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);
+    if (combat.priority_changed) { m_ai.DropCommittedLineForCtrlInject(); }
     if (duelhook::TurnOver()) { return; }   // an after-blockers response ended the game (CR 704.5a)
     // Walking Ballista's post-combat-damage lethal finish (shared; rollout twin: SimulateOneCombat). Runs
     // AFTER the damage and its lifelink gains, BEFORE the history line below reads total_combat_dmg.

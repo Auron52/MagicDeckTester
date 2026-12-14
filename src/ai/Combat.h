@@ -42,6 +42,7 @@ struct CombatDamageResult
 {
     int total_damage      = 0;   // combat damage + attack-trigger life loss (the attack-log total)
     int trigger_life_loss = 0;
+    bool priority_changed = false;  // a duel damage-step priority point changed the real state
     // "<name> (<power>)" per attacker that dealt damage; filled only when collect_descs is set
     // (the executor's play-viewer history). Empty in the rollout.
     std::vector<std::string> attacker_descs;
