@@ -453,6 +453,12 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   same digest, no `[fd-diverge]`, original/A 56,956/65,645 units. Replay manifest, meta and
   batch output are archived at `logs/mana-proto-a/fresh1057-complete/recover/f1057a/`.
   fresh1057 is still running; inspect later paired games again before final publication.
+- **04:22 UTC status check:** fresh1055 has 13,798/13,800 chunk results and two active Hinata
+  c69 workers; its slowest game is trial seed 1521692 at 3.40 h, with heartbeat RSS 6.7 GB
+  and an active plan cache. fresh1057 has 9,905/13,800 chunk results, all 28 workers busy,
+  RSS 8.6 GB at heartbeat; 49,690 paired games so far have one later A win, already replayed.
+  bpcomp1057 q1 has 758/880 chunk results, both small-lane workers busy, RSS 0.8 GB at
+  heartbeat. All three captured engine PIDs remain live. No run was cancelled or restarted.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
