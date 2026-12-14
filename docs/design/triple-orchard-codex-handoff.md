@@ -34,7 +34,8 @@ comparison so testing can advance beside the measured long cost tail.
 
 - Independent small-lane launcher PID **4002953**, PPID=1, SID/PGID=PID:
   `bash scripts/box_lane.sh --slots 1 --cap-gb 5 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/codex-build-only.py`
-  with `CODEX_BUILD_LANE_SLOTS=1`. It is queued behind existing lane work; no
+  with `CODEX_BUILD_LANE_SLOTS=1`. It started at **03:59 UTC**, child Python
+  **4018826**; no
   started build was cancelled. Adaptive RAM checks remain, capped to its one
   reserved slot. Log/status/PID: `rb/codex-build-only.{log,status,pid}`.
   Completion waiter **exec cell 254 / shell session 13246**, verified live.
@@ -54,6 +55,11 @@ comparison so testing can advance beside the measured long cost tail.
 No inherited simulation, CG build, or old H/S tail was cancelled/restarted.
 Do not launch another root source build. The comparator remains big-lane only;
 its full-affinity worker count must never run in the one-slot lane.
+CG's inherited build finished all 426 actions rc=0 at 03:59:15; its focused/full
+unit chain and near18 game follow under the worker's ownership. Root attribution
+compilation is now active (initial TurnSolver compiler PID 4019119); **C++ SOURCE
+IS FROZEN** until launcher 4002953 ends and its restoration guard is inspected.
+Transient changes to TurnSolver during the diagnostic are owned by that script.
 
 Additional prepared diagnostic (03:53 UTC, NOT launched):
 `rb/codex-verify-nativefold.py` supersedes the single-arm census as the next
