@@ -9,7 +9,10 @@ ran 69 decks, original and A, 1,000 seeds per arm per deck on the unused
 and `batch-terminal.txt` records 13,800 jobs / 138,000 games. The archived
 `all-games.json.gz` has exactly 1,000 matching seed keys in each arm of every
 deck. `main69-table.md`, manifest, metadata, result and wall receipt are
-preserved beside it.
+preserved beside it. `driver.log` retains the parameterized helper's
+historical `fresh1017` print label; its final line records `rc=0` for both
+driver and engine, while the manifest and metadata identify this population
+as fresh1059.
 
 | Fresh1059 | Result |
 |---|---:|

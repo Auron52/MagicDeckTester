@@ -1,0 +1,4 @@
+fresh1017 engine own0; analysis owed
+fresh rc=0
+fresh1017 analysed: {'tie': 62, 'worse': 2, 'better': 5} {'same_turn_digest_changed': 466, 'earlier': 28, 'later': 7, 'recovered': 1} thread-CPU ratio 1.0754 FD 18
+final rc=0 (engine 0)
