@@ -1648,3 +1648,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   verdict, or its duel A/B and full unit gates. At this checkpoint the agreement had 35/36 `.wins`, K4 1137/1199,
   K8 1198/1199 and K1 unstarted. The earlier 119-worktree reference safety scan passed at 18:11 UTC; a scan after
   adding this landing worktree is still required before the session ends.
+
+## 88. Codex continuation (2026-12-14 18:29 UTC)
+
+* **S1 attack-trigger declaration batch is specified at the helper boundary.** A read-only audit of
+  `GameEngine::CombatPhase` and the shared attack helpers found 27 named pre-damage helpers plus
+  `FireUtvaraAttackTokens`, which is still fired inside `ResolveCombatDamage` although it triggers at declaration.
+  The expanded section 3.3 of `docs/design/duel-stack-priority.md` inventories the helper groups and requires one
+  immutable declaration-time ledger before the first attack-trigger priority point. It must include nonattacker
+  watcher sources (Beastmaster Ascension, Militia's Pride, Raggadragga, Harbin, Adeline, attached Adaptive Omnitool,
+  and Utvara Hellkite), not only attacker cards. The descriptor migration must preserve a fired trigger when its
+  source later leaves, re-check resolution targets, and move Utvara's token resolution before `AfterAttackers` in a
+  separate behavior-changing commit with a goldfish/rollout digest audit. Cross-helper and watcher-removal tests
+  are explicit. No attack-hook source was changed; the unsafe `wip/duel-s1-attack-damage` remains stopped.
+* The prepared Telepathy/viewer landing build remains queued, the source-pinned viewer diagnostic and S1 children
+  remain queued, Telepathy agreement is still on its 36th game, and K A/B remains live. The required reference
+  safety scan after adding the 120th worktree passed at 18:25 UTC: every modified or untracked reference is
+  protected on origin or the autosave branch.

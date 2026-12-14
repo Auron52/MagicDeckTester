@@ -596,6 +596,44 @@ in response to Beastmaster Ascension must not erase the Titan's damage trigger, 
 response to Titan must not erase the Giant's modal trigger. Test such cross-helper removals before landing an
 attack-trigger priority point.
 
+#### Declaration batch required before the first attack-trigger point
+
+`GameEngine::CombatPhase` currently calls the attack helpers in resolution order from
+`ApplyAttackQuestCounters` through `FireAttackSacFling`, then opens `AfterAttackers`. The first S1 point cannot be
+inserted into that sequence until the entire trigger batch is captured immediately after `NoteAttacksDeclared`.
+The capture must use the declared attackers and the battlefield **as they were at declaration**, before quest
+counters or any other trigger resolves. Store stable card numbers and trigger kinds, controller, event count, and
+any mode/target chosen as an object goes on the stack; never store battlefield indices, pointers, or a reference to
+the mutable `atk_idx`. A source leaving combat or the battlefield later does not erase its trigger. At resolution,
+re-find only objects the effect actually needs and re-check target legality (`CanStillResolve`).
+
+The capture inventory spans these existing helper groups (the grouping is for implementation review, not a change
+to their current resolution order):
+
+| Trigger source at declaration | Existing resolution helpers that must consume the captured batch |
+|---|---|
+| Nonattacker permanents watching an attack | `ApplyAttackQuestCounters` (Beastmaster Ascension), `FireMilitiaPrideTokens`, `AttackUntapManaAttackers` (Raggadragga's grant), `ApplyAttackThresholdTeamPump` (Harbin), the player-scoped Adeline branch of `FireAttackCreateTokens`, and `FireAttackEquipDigHand` (the attached Adaptive Omnitool owns the trigger) |
+| Attacker's own counter, damage, modal, search and choice triggers | `ApplyAttackHoneCounters`, `ApplyAttackTriggerDamage`, `ApplyAttackModalTriggers`, `ApplyAttackChooseOneTriggers`, `FireAttackLandSearch` |
+| Attacker's token, put, reanimate, pump and sacrifice triggers | `FireAttackOneOrMoreTokens`, `FireAttackPutFromHand`, `FireAttackReanimate`, the self-attacking branches of `FireAttackCreateTokens`, `ApplyAttackDoubleTeamCounters`, `ApplyAttackSelfPumps`, `ApplyBattleCry`, `ApplyAttackLifegainTeamPump`, `FireAttackSacFling` |
+| Attacker's denial, draw, untap, Aura and Equipment triggers | `ApplyAnnihilator`, `ApplyAttackExileDefenderTop`, `ApplyAttackDrawTriggers`, `ApplyGoblinGuideAttackTriggers`, `AttackUntapSnowFires`, `FireAttackGatherAuras`, `FireAttackAttachEquipment`, `FireAttackDigAttach` |
+
+`FireCombatLandSearchCracks`, `ApplyCombatAuraSwap`, `ApplyCombatTransforms` and `Firebreathe` are in-combat
+activations, not members of this attack-trigger batch. `FireUtvaraAttackTokens` is an attack trigger owned by an
+Utvara Hellkite that need not itself attack; it is still fired inside `ResolveCombatDamage`. S1 must capture it at
+declaration and move its resolution before the
+`AfterAttackers` point, with the rollout twin kept in lockstep. Goblin Lackey's put is a **combat-damage** trigger
+and stays in that later batch. `FireMilitiaPrideTokens` and Raggadragga show why a snapshot of attacker cards alone
+is insufficient: an enchantment or other watcher can own an already-created trigger even when it leaves before its
+helper runs.
+
+Before enabling any attack-trigger priority point, test cross-helper removal in both directions: remove Inferno
+Titan in response to Beastmaster Ascension and remove Tectonic Giant in response to Titan. Add a watcher case
+where the nonattacker source leaves after declaration, a source-removed-but-source-independent effect, a target
+that becomes illegal before resolution, and an Utvara token that arrives before blockers. Keep goldfish and rollout
+lockstep; the Utvara timing correction is a separate behavior-changing commit with its own digest audit. With the
+hook null, the descriptor scaffold itself must be byte-identical. This is a gate for the attack-trigger migration,
+not a reason to suppress individual trigger priority.
+
 Goldfish and control never see a descriptor (the hook is null). The trade-off is stated: an object resolved inline
 cannot have OTHER objects of its own controller put above it, only the other player's responses and their answers.
 Section 3.2's own-object fold shows that loses nothing in the gauntlet except the named exceptions. Those go through
