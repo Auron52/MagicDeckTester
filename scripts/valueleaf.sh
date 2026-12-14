@@ -1056,9 +1056,10 @@ phase_split() {
 }
 
 # ------------------------------------------- PHASE B: train each deck's model (no games, so no tail)
-# Merges ONLY eval_model into a COPY of the live sidecar, so value_play / the old table / the old
-# crossover survive until the new table is measured and the A/B has run. A deck that fails here is
-# skipped, not fatal -- the rest of the fleet still completes.
+# Replaces eval_model in a COPY of the live sidecar, so value_play / the old table / the old
+# crossover survive until the new table is measured and the A/B has run. Missing generation
+# metadata carries from the deck profile. A deck that fails here is skipped, not fatal -- the
+# rest of the fleet still completes.
 phase_train() {
     done_p B_train && return 0
     local key dir stem mkey base games row src staged n
