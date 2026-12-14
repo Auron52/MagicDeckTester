@@ -1,0 +1,48 @@
+{
+ "utc": "2026-12-14T16:13:44.088576+00:00",
+ "approved": true,
+ "authority": "/root",
+ "stage": "codex26-d8-all-slower",
+ "classification": "INCOMPLETE_NOT_A_RECOVERY_FAILURE",
+ "identities": {
+  "guard": {
+   "pid": 156917,
+   "start_ticks": 71239799,
+   "command": [
+    "python3",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups-d8-all-slower.py",
+    "d8",
+    "--launch"
+   ]
+  },
+  "engine": {
+   "pid": 157167,
+   "start_ticks": 71240451,
+   "command": [
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/mtg-codex23-pgo",
+    "--batch",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/manifest.json",
+    "--threads",
+    "3",
+    "--game-log-dir",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/w",
+    "--resume"
+   ]
+  }
+ },
+ "direction_basis": "AFTER_INSTRUMENTED_BUILD_TERMINAL_ROOT_PRIORITY_DIRECTION",
+ "full_pgo_completed": false,
+ "root_message": "EXPLICIT ROOT PRIORITY CHANGE16:12UTC: retire optional d8 diagnostic NOW as INCOMPLETE_NOT_A_RECOVERY_FAILURE, preserving bank, aliases, wins, frozenpostpins and original apparatus. This supersedes my earlier wait-for-full-PGO-terminal condition. Actual instrumented build finished normal37/37 at16:02; named3 training now has Coin gi4 taking370s/861124units, heartbeat2/2busy/gi1~0.11h; I will intentionally preserve/retire MY training run and launch dedicated CMC/Donate training fullnproc BIG so fallback artifacts proceed. Independent H/S quality/branch failures already block adoption; no timeout/hang/recoveryFAIL inference. Preserve original retirementhelper90cde unchanged. Create new forward explicit-only variant/authorization that truthfully records AFTER_INSTRUMENTED_BUILD_TERMINAL_ROOT_PRIORITY_DIRECTION (not fullPGOterminal), binds this exact message +instrumented actualreceipt/log, same exactpidfdengine-only scope/identity checks. Read-only preflight then retireexactengine157167, existingguard/waiterreap; run prepared prefixclassifier only, neverfullcomparator. Record no base proof: bank20/246=25PAYaliases. No new BIG/optimization/retry. Report actual terminal/pins/checksum and handoff. Root ownsPGO restart/artifact work; same-typebackup stillcoversyou. Do not assert nonexistentfullPGOcompletion.",
+ "root_message_sha256": "f9c06cace015706eaf3a4ffd3b3b05da430abbf862800bb48db2b7ee53c1ba2a",
+ "instrumented_stage_evidence": {
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-root-instrumented-build-terminal-snapshot.log": {
+   "sha256": "837385cf8d659bb7fe4c408e3ba0c215c25163a3a0b01a4877df6a946522c9fc",
+   "original_path": "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r3-small/build.log"
+  },
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-root-pgo-running-receipt-snapshot.json": {
+   "sha256": "bf05cbfa701330ffc62667f2b1e4bda35c434d582e55e328802ed895223b9e05",
+   "original_path": "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r3-small/receipt.json"
+  }
+ },
+ "original_retirement_helper_sha256": "90cde1c656034b217c373ca22dee0b8125598cd5a8f569d4f98c8d875e9b3fd0"
+}

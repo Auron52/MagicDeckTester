@@ -1,0 +1,128 @@
+{
+  "owner": "/root",
+  "pid": 163121,
+  "started": "2026-12-14T15:41:53.630444+00:00",
+  "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+  "head": "04480fc5b776e989b75fc515f8e9922bf5572484",
+  "pins": {
+    "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r3-small/run.py": "4a4c56ae06ea8bdb7d6c3a1fb924fb2599e269beb832212768dbbb0c46ba0ea9",
+    "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py": "5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c",
+    "/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session-guard-selftest.json": "a1aa82840d886088b55aab5c3ea6f8abe4f298cbe826041ee2d471b5afec445e",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/build.sh": "6d5b2247bb32c21e1653615021743a96a790418af0156aedb1611dda1afd7c2f",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/scripts/build_pgo.sh": "873ed7204f90f69ec57fb404ee3216e4dde8ab3f82813a1da2c8704542338b82",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/scripts/pgo_train_manifest.py": "b2fe57dc266d312df5b6f8c0570ca3d88127be964f5b377abfd2c9fdf6b92940",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/test/regression_cases.sh": "8ab0fcd783d36e2f509a0ce82b2a544b53972076ac93bc86fedc5d18d9c8aa09",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/src/cards/data/cards.json": "3f4052bb8d0354098b833cc1e23d4694405b4b47179dd99d6889992a02034748",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip/Coin Flip.cod": "b30f14df929fe24dda725410437b7b50103449f2ed6f3158144b5d42b51b1241",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip/Coin Flip.profile.json": "a2e51a95edd0909bc67901cac7f78baf5794974e235315f9c680630dbf69d18f",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.cod": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.profile.json": "9da22950d036112273b2b430062dd2458254f00ca1a83968e7e4368bc5c70e72",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Donate/Donate.cod": "4f0015e563a3dabd5691a03f2452c3b40d9616be7af6322a533ef533818ec9c0",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Donate/Donate.profile.json": "918e1627a34b169f19fb912229611088d78193c12a06f7c3b2d570e9fbc52c72"
+  },
+  "deck_sibling_names": {
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip": [
+      "Coin Flip.cod",
+      "Coin Flip.profile.json"
+    ],
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn": [
+      "CMC Burn.cod",
+      "CMC Burn.profile.json"
+    ],
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Donate": [
+      "Donate.cod",
+      "Donate.profile.json"
+    ]
+  },
+  "stage": "RUNNING_OFFICIAL_PGO",
+  "session_cap_bytes": 8589934592,
+  "host_available_reserve_bytes": 8589934592,
+  "host_swap_free_reserve_bytes": 10737418240,
+  "scope": "official PGO+LTO for current Coin source; named Coin/CMC/Donate training; small lane two slots, one compiler/LTO worker and two training workers for explicit memory coexistence; own8GiB cap plus host8GiB reserve to retire this job before protected H/S4GiB reserve; not timing/scout/adoption/generation proof",
+  "peak_committed_bytes": 5072781312,
+  "actual_nproc": 32,
+  "command": [
+    "./build.sh",
+    "pgo",
+    "decks/Coin Flip",
+    "decks/CMC Burn",
+    "decks/Donate"
+  ],
+  "environment": {
+    "MTG_RSS_CAP_GB": "8",
+    "MTG_BUILD_JOBS": "1",
+    "PGO_COMPILE_JOBS": "1",
+    "PGO_THREADS": "2"
+  },
+  "admitted": "2026-12-14T15:41:54.967188+00:00",
+  "child_pid": 163172,
+  "session": 163172,
+  "leader_starttime": "71368591",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "environment_verified": true,
+  "actual_environment": {
+    "MTG_RSS_CAP_GB": "8",
+    "MTG_BUILD_JOBS": "1",
+    "PGO_COMPILE_JOBS": "1",
+    "PGO_THREADS": "2"
+  },
+  "environment_verified_at": "2026-12-14T15:41:54.969204+00:00",
+  "last_observed": "2026-12-14T16:13:43.920201+00:00",
+  "members": [
+    {
+      "pid": 163172,
+      "pgid": 163172,
+      "sid": 163172,
+      "state": "S",
+      "starttime": "71368591",
+      "rss_bytes": 3735552,
+      "swap_bytes": 0
+    },
+    {
+      "pid": 174116,
+      "pgid": 163172,
+      "sid": 163172,
+      "state": "S",
+      "starttime": "71486249",
+      "rss_bytes": 756748288,
+      "swap_bytes": 0
+    }
+  ],
+  "committed_bytes": 760483840,
+  "host_available_bytes": 17351258112,
+  "host_swap_free_bytes": 25210585088
+}

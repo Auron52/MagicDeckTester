@@ -1,0 +1,320 @@
+{
+ "utc": "2026-12-14T16:15:35.797615+00:00",
+ "status": "INTENTIONAL_INCOMPLETE_PREFIX_29_PHYSICAL_RECEIPTS_35_PAY_ALIASES_VALIDATED",
+ "jobs": 29,
+ "alias_arm_counts": {
+  "pay": 35
+ },
+ "base_nr_ns_proofs": 0,
+ "checksum_rejected": 0,
+ "observed_target_failures": [],
+ "files": {
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/manifest.json": "568aeb1eefde6fb948fcc2acf2e719cc46031b12fe499c04d91458a6cbd1ac23",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/out.txt": "c42e161afff1057befdf2761e2cbd81f0de94fbb73fd65cbab00152a16f6ba7b",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/err.txt": "4127a747c41ed7373d6e5f00272e0396bc22f156361dbd016e88efeba80c593a",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/provenance.json": "02705a42f54039d8e69dd944a1943b44e21caf8229fe9f79d8b1b9ec54dacf6c",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/result.json": "36c8dd8d3233c7efcc8c24c854ccb2ca8f1ef0c436daae74520c71967b0ef401",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/status.jsonl": "cb4134c19199f55848d26afdd57600000ea050f9f77656faf26c77458de106c4"
+ },
+ "receipts": [
+  {
+   "name": "d8all_0000_hinata_s7007_g0",
+   "receipt": "d8all_0000_hinata_s7007_g0: played=1 avg=5.0000 digest=0b1cfee4167d3af6 ms=249280 units=5467323 cpu=249264",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 0,
+   "seed": 7007,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0002_hinata_s7133_g126",
+   "receipt": "d8all_0002_hinata_s7133_g126: played=1 avg=5.0000 digest=73840c928a571234 ms=154 units=2296 cpu=151",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 126,
+   "seed": 7133,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0003_hinata_s7021_g14",
+   "receipt": "d8all_0003_hinata_s7021_g14: played=1 avg=6.0000 digest=103244b87303fad4 ms=16845 units=940751 cpu=16843",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 14,
+   "seed": 7021,
+   "turn": 6
+  },
+  {
+   "name": "d8all_0004_hinata_s7021_g14",
+   "receipt": "d8all_0004_hinata_s7021_g14: played=1 avg=6.0000 digest=103244b87303fad4 ms=38992 units=1761523 cpu=38988",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 14,
+   "seed": 7021,
+   "turn": 6
+  },
+  {
+   "name": "d8all_0005_hinata_s7155_g148",
+   "receipt": "d8all_0005_hinata_s7155_g148: played=1 avg=5.0000 digest=e7924402efa2564c ms=2652 units=216439 cpu=2652",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 148,
+   "seed": 7155,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0006_hinata_s7167_g160",
+   "receipt": "d8all_0006_hinata_s7167_g160: played=1 avg=7.0000 digest=84173a134f691f60 ms=403553 units=8092088 cpu=403522",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 160,
+   "seed": 7167,
+   "turn": 7
+  },
+  {
+   "name": "d8all_0007_hinata_s9175_g166",
+   "receipt": "d8all_0007_hinata_s9175_g166: played=1 avg=5.0000 digest=b07804cb33eaa7ae ms=896 units=31641 cpu=889",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 166,
+   "seed": 9175,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0008_hinata_s9203_g194",
+   "receipt": "d8all_0008_hinata_s9203_g194: played=1 avg=5.0000 digest=1c7f4860dd7be0a5 ms=313994 units=9425256 cpu=313972",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 194,
+   "seed": 9203,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0009_hinata_s7212_g205",
+   "receipt": "d8all_0009_hinata_s7212_g205: played=1 avg=6.0000 digest=b780325f15cdc41b ms=3689 units=151840 cpu=3685",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 205,
+   "seed": 7212,
+   "turn": 6
+  },
+  {
+   "name": "d8all_0010_hinata_s7231_g224",
+   "receipt": "d8all_0010_hinata_s7231_g224: played=1 avg=5.0000 digest=7950c334cfe90f2c ms=57334 units=1717463 cpu=57332",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 224,
+   "seed": 7231,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0011_hinata_s9241_g232",
+   "receipt": "d8all_0011_hinata_s9241_g232: played=1 avg=5.0000 digest=c682e347e0d09988 ms=52996 units=1940887 cpu=52993",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 232,
+   "seed": 9241,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0013_hinata_s9285_g276",
+   "receipt": "d8all_0013_hinata_s9285_g276: played=1 avg=5.0000 digest=1fd08242c0c4a6fb ms=7620 units=213495 cpu=7607",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 276,
+   "seed": 9285,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0014_hinata_s9304_g295",
+   "receipt": "d8all_0014_hinata_s9304_g295: played=1 avg=5.0000 digest=71e421f07c86f13c ms=72490 units=2464658 cpu=72481",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 295,
+   "seed": 9304,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0015_hinata_s9347_g338",
+   "receipt": "d8all_0015_hinata_s9347_g338: played=1 avg=4.0000 digest=c8b8d6e20982dcb4 ms=27882 units=823465 cpu=27879",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 338,
+   "seed": 9347,
+   "turn": 4
+  },
+  {
+   "name": "d8all_0016_hinata_s9352_g343",
+   "receipt": "d8all_0016_hinata_s9352_g343: played=1 avg=5.0000 digest=ed445204484689c4 ms=3197 units=61444 cpu=3192",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 343,
+   "seed": 9352,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0017_hinata_s7042_g35",
+   "receipt": "d8all_0017_hinata_s7042_g35: played=1 avg=5.0000 digest=36516670dbca73cd ms=1974 units=75145 cpu=1970",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 35,
+   "seed": 7042,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0018_hinata_s7370_g363",
+   "receipt": "d8all_0018_hinata_s7370_g363: played=1 avg=6.0000 digest=373420b10abe50e0 ms=3119 units=164442 cpu=3114",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 363,
+   "seed": 7370,
+   "turn": 6
+  },
+  {
+   "name": "d8all_0019_hinata_s9046_g37",
+   "receipt": "d8all_0019_hinata_s9046_g37: played=1 avg=5.0000 digest=73c1b57cdb37e764 ms=4285 units=152469 cpu=4285",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 37,
+   "seed": 9046,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0020_hinata_s7390_g383",
+   "receipt": "d8all_0020_hinata_s7390_g383: played=1 avg=5.0000 digest=c0fbf2c405618c24 ms=55997 units=1740353 cpu=55990",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 383,
+   "seed": 7390,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0021_hinata_s9048_g39",
+   "receipt": "d8all_0021_hinata_s9048_g39: played=1 avg=5.0000 digest=5462acbef8dfae7a ms=69051 units=127253 cpu=69041",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 39,
+   "seed": 9048,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0022_hinata_s7047_g40",
+   "receipt": "d8all_0022_hinata_s7047_g40: played=1 avg=5.0000 digest=815840a76337d307 ms=1593197 units=41505268 cpu=1592996",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 40,
+   "seed": 7047,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0023_hinata_s7049_g42",
+   "receipt": "d8all_0023_hinata_s7049_g42: played=1 avg=4.0000 digest=991dc509865062e2 ms=1017 units=36950 cpu=1014",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 42,
+   "seed": 7049,
+   "turn": 4
+  },
+  {
+   "name": "d8all_0024_hinata_s7449_g442",
+   "receipt": "d8all_0024_hinata_s7449_g442: played=1 avg=5.0000 digest=4630f1ade643cedb ms=1669 units=48642 cpu=1664",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 442,
+   "seed": 7449,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0025_hinata_s7453_g446",
+   "receipt": "d8all_0025_hinata_s7453_g446: played=1 avg=5.0000 digest=9ce922a9e879f373 ms=11850 units=459368 cpu=11848",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 446,
+   "seed": 7453,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0026_hinata_s7052_g45",
+   "receipt": "d8all_0026_hinata_s7052_g45: played=1 avg=7.0000 digest=732ebfd1033758f9 ms=67007 units=1285329 cpu=67002",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 45,
+   "seed": 7052,
+   "turn": 7
+  },
+  {
+   "name": "d8all_0027_hinata_s7458_g451",
+   "receipt": "d8all_0027_hinata_s7458_g451: played=1 avg=5.0000 digest=758e28ed04735728 ms=5727 units=214848 cpu=5702",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 451,
+   "seed": 7458,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0028_hinata_s7462_g455",
+   "receipt": "d8all_0028_hinata_s7462_g455: played=1 avg=5.0000 digest=94b119b34a2f5836 ms=43511 units=1801542 cpu=43503",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 455,
+   "seed": 7462,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0029_hinata_s9470_g461",
+   "receipt": "d8all_0029_hinata_s9470_g461: played=1 avg=5.0000 digest=8ab2c6075dcd43fb ms=132213 units=7962517 cpu=132204",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 461,
+   "seed": 9470,
+   "turn": 5
+  },
+  {
+   "name": "d8all_0030_hinata_s9496_g487",
+   "receipt": "d8all_0030_hinata_s9496_g487: played=1 avg=7.0000 digest=bd0d079d0f556180 ms=183 units=7035 cpu=180",
+   "flags": {
+    "MTG_GREEDY_ORCHARD_READER_PAY_FIRST": true
+   },
+   "game_index": 487,
+   "seed": 9496,
+   "turn": 7
+  }
+ ],
+ "full_comparator": "NOT_RUN;pass_d8null;completefalse",
+ "source_runtime_candidate_OLD_allocator_archives": "FULL_FROZEN_POSTPINS_VERIFIED_BY_CLASSIFIER",
+ "result": {
+  "rc": -15,
+  "guarded": false,
+  "observed_peak_committed_kib": 1910024,
+  "maps_verified": true,
+  "environment_verified": true
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "utc": "2026-12-14T16:13:55.450735+00:00",
+ "classification": "INCOMPLETE_NOT_A_RECOVERY_FAILURE",
+ "reason": "Root-directed artifact priority; optional recovery cannot waive independent quality/branch blockers",
+ "authority_sha256": "58fd03af16c1d04251fb061f40f610ca8de9304b6a29bff146003303e9c79804",
+ "identities": {
+  "guard": {
+   "pid": 156917,
+   "start_ticks": 71239799,
+   "command": [
+    "python3",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/followups-d8-all-slower.py",
+    "d8",
+    "--launch"
+   ]
+  },
+  "engine": {
+   "pid": 157167,
+   "start_ticks": 71240451,
+   "command": [
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/mtg-codex23-pgo",
+    "--batch",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/manifest.json",
+    "--threads",
+    "3",
+    "--game-log-dir",
+    "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-d8-all-slower/w",
+    "--resume"
+   ]
+  }
+ },
+ "signal_scope": "ONLY exact engine pidfd SIGTERM; guard/waiter remain to reap and preserve",
+ "manifest_sha256": "568aeb1eefde6fb948fcc2acf2e719cc46031b12fe499c04d91458a6cbd1ac23",
+ "requirements_sha256": "3beabfac0a1f146451555369ebf2768c4cd4129e640b224f62305958d93a56b4",
+ "source": "407fe5c34a3f380e7aff756bad08d78589b62728",
+ "binary_sha256": "5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7",
+ "pass_d8": null,
+ "complete": false,
+ "automatic_retry": false,
+ "direction_basis": "AFTER_INSTRUMENTED_BUILD_TERMINAL_ROOT_PRIORITY_DIRECTION",
+ "full_pgo_completed": false,
+ "instrumented_stage_evidence": {
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-root-instrumented-build-terminal-snapshot.log": {
+   "sha256": "837385cf8d659bb7fe4c408e3ba0c215c25163a3a0b01a4877df6a946522c9fc",
+   "original_path": "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r3-small/build.log"
+  },
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex26-root-pgo-running-receipt-snapshot.json": {
+   "sha256": "bf05cbfa701330ffc62667f2b1e4bda35c434d582e55e328802ed895223b9e05",
+   "original_path": "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r3-small/receipt.json"
+  }
+ },
+ "root_message_sha256": "f9c06cace015706eaf3a4ffd3b3b05da430abbf862800bb48db2b7ee53c1ba2a"
+}

@@ -1,0 +1,30 @@
+--- preserved/intentionally-retire-d8.py
++++ forward/intentionally-retire-d8-after-instrumented.py
+@@ -22,16 +22,24 @@
+  f,actual=preflight()
+  if args.preflight:
+   print(json.dumps({'status':'INTENTIONAL_RETIREMENT_PREFLIGHT_ONLY_NO_SIGNAL','identities':actual}));raise SystemExit(0)
+- # This file is created only in response to root's actual post-PGO stop direction.
+- authpath=S/'codex26-d8-intentional-retirement-authorization.json';auth=json.loads(authpath.read_text())
++ # This file is created only in response to root's actual post-instrumented-build priority stop direction.
++ authpath=S/'codex26-d8-intentional-retirement-after-instrumented-authorization.json';auth=json.loads(authpath.read_text())
+  assert auth['approved'] is True and auth['authority']=='/root' and auth['stage']=='codex26-d8-all-slower'
+  assert auth['classification']=='INCOMPLETE_NOT_A_RECOVERY_FAILURE' and auth['identities']==actual
+- assert auth['after_pgo_terminal_direction'] is True and auth['root_message']
++ assert auth['direction_basis']=='AFTER_INSTRUMENTED_BUILD_TERMINAL_ROOT_PRIORITY_DIRECTION'
++ assert auth['full_pgo_completed'] is False and auth['root_message']
++ assert hashlib.sha256(auth['root_message'].encode()).hexdigest()==auth['root_message_sha256']
++ assert sha(Q/'intentionally-retire-d8.py')==auth['original_retirement_helper_sha256']=='90cde1c656034b217c373ca22dee0b8125598cd5a8f569d4f98c8d875e9b3fd0'
++ for path,pin in auth['instrumented_stage_evidence'].items():assert sha(Path(path))==pin['sha256']
++ log=(S/'codex26-root-instrumented-build-terminal-snapshot.log').read_text()
++ assert '[37/37] Linking CXX executable mtg-analyze' in log and 'pgo 2/3: training' in log
++ assert json.loads((S/'codex26-root-pgo-running-receipt-snapshot.json').read_text())['stage']=='RUNNING_OFFICIAL_PGO' 
+  assert not(S/'codex26-d8-intentional-retirement-decision.json').exists(),'No duplicate priority stop'
+  engine=actual['engine'];fd=os.pidfd_open(engine['pid']);poll=select.poll();poll.register(fd,select.POLLIN);assert not poll.poll(0)
+  # Recheck after acquiring the pidfd; never target a reused or different process.
+  assert identity(engine['pid'])==engine
+  decision={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'classification':'INCOMPLETE_NOT_A_RECOVERY_FAILURE','reason':'Root-directed artifact priority; optional recovery cannot waive independent quality/branch blockers','authority_sha256':sha(authpath),'identities':actual,'signal_scope':'ONLY exact engine pidfd SIGTERM; guard/waiter remain to reap and preserve','manifest_sha256':sha(D/'manifest.json'),'requirements_sha256':sha(S/'codex26-d8-all-slower-requirements.json'),'source':f.SRC,'binary_sha256':f.HASHES['candidate'],'pass_d8':None,'complete':False,'automatic_retry':False}
++ decision.update(direction_basis=auth['direction_basis'],full_pgo_completed=False,instrumented_stage_evidence=auth['instrumented_stage_evidence'],root_message_sha256=auth['root_message_sha256'])
+  f.guard.write_json(S/'codex26-d8-intentional-retirement-decision.json',decision)
+  signal.pidfd_send_signal(fd,signal.SIGTERM);os.close(fd)
+  print(json.dumps(decision));print('INTENTIONAL_ENGINE_ONLY_RETIREMENT_SIGNAL_SENT; await exact existing guard waiter, preserve bank, no full comparator on prefix')
