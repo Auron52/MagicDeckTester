@@ -67,6 +67,18 @@ src/ai/TurnSolver.cpp` returned 0. Its backup and committed candidate both hash
 `db1879b30611d3e5352251546758e631af1a5cb91455cd208b6a331067e71a51`.
 Candidate `mtg` compilation is now active. Source remains frozen through its
 `mtg-test` build and focused/full runs; no candidate unit or comparison verdict yet.
+**Latest stage override (04:18 UTC):** launcher 4002953/Python 4018826 ended.
+Candidate engine and test executable compiled and were frozen, but focused units
+FAILED: 85 cases / 84 passed, only the nonzero-fold witness failed (`new_folds=0`,
+old/new crossings both 1798). Complete-outcome-set and replay checks did not fail.
+Full units were NOT run. `codex-nativefold.status` is BUILT + FAILED, and
+`codex-build-only.status` is FAILED. Source restoration is clean; the C++ freeze
+has ended. No paired/performance run is authorized by a FULL_PASS yet. Root is
+diagnosing eligibility/identity with a fresh small-lane debugger launch of the
+immutable test (session 34504, `rb/codex-first-offer.{gdb,log}`); this does not
+attach to or change an inherited engine. Do not rebuild the attribution diagnostic
+again: its hash above is already verified. Future candidate-only builds must
+preserve these failed-run logs before using new status/artifact names.
 
 Additional prepared diagnostic (03:53 UTC, NOT launched):
 `rb/codex-verify-nativefold.py` supersedes the single-arm census as the next
