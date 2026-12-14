@@ -1,0 +1,1399 @@
+{
+  "cardNumbering": {},
+  "deckId": "trial__JumboCactuar_1522949_d8b0",
+  "gameNumber": 1522949,
+  "mulliganSequence": [
+    {
+      "attempt": 0,
+      "hand": [
+        {
+          "card": 10,
+          "cardName": "Forest"
+        },
+        {
+          "card": 45,
+          "cardName": "Tooth and Nail"
+        },
+        {
+          "card": 33,
+          "cardName": "Jumbo Cactuar"
+        },
+        {
+          "card": 11,
+          "cardName": "Forest"
+        },
+        {
+          "card": 39,
+          "cardName": "Overgrowth"
+        },
+        {
+          "card": 40,
+          "cardName": "Overgrowth"
+        },
+        {
+          "card": 34,
+          "cardName": "Jumbo Cactuar"
+        }
+      ],
+      "kept": false
+    },
+    {
+      "attempt": 1,
+      "hand": [
+        {
+          "card": 21,
+          "cardName": "Forest"
+        },
+        {
+          "card": 40,
+          "cardName": "Overgrowth"
+        },
+        {
+          "card": 30,
+          "cardName": "Green Sun's Zenith"
+        },
+        {
+          "card": 55,
+          "cardName": "Voyaging Satyr"
+        },
+        {
+          "card": 48,
+          "cardName": "Tooth and Nail"
+        },
+        {
+          "card": 31,
+          "cardName": "Green Sun's Zenith"
+        },
+        {
+          "card": 37,
+          "cardName": "Lightning Greaves"
+        }
+      ],
+      "kept": false
+    },
+    {
+      "attempt": 2,
+      "bottomed": [
+        {
+          "card": 27,
+          "cardName": "Forest"
+        },
+        {
+          "card": 15,
+          "cardName": "Forest"
+        }
+      ],
+      "hand": [
+        {
+          "card": 27,
+          "cardName": "Forest"
+        },
+        {
+          "card": 44,
+          "cardName": "Surrak and Goreclaw"
+        },
+        {
+          "card": 2,
+          "cardName": "Arbor Elf"
+        },
+        {
+          "card": 15,
+          "cardName": "Forest"
+        },
+        {
+          "card": 60,
+          "cardName": "Wild Growth"
+        },
+        {
+          "card": 57,
+          "cardName": "Wild Growth"
+        },
+        {
+          "card": 23,
+          "cardName": "Forest"
+        }
+      ],
+      "kept": true
+    }
+  ],
+  "openingHand": [
+    {
+      "card": 44,
+      "cardName": "Surrak and Goreclaw"
+    },
+    {
+      "card": 2,
+      "cardName": "Arbor Elf"
+    },
+    {
+      "card": 60,
+      "cardName": "Wild Growth"
+    },
+    {
+      "card": 57,
+      "cardName": "Wild Growth"
+    },
+    {
+      "card": 23,
+      "cardName": "Forest"
+    }
+  ],
+  "result": {
+    "turn": 4,
+    "winner": "player"
+  },
+  "runId": "",
+  "seed": 1522949,
+  "turns": [
+    {
+      "actions": [
+        {
+          "card": 29,
+          "cardName": "Green Sun's Zenith",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [],
+        "graveyard": [],
+        "hand": [
+          44,
+          2,
+          60,
+          57,
+          23,
+          29
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 23,
+          "cardName": "Forest",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 2,
+          "cardName": "Arbor Elf",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          44,
+          60,
+          57,
+          29
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          44,
+          60,
+          57,
+          29
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 1
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          44,
+          60,
+          57,
+          29
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 1
+    },
+    {
+      "actions": [
+        {
+          "card": 37,
+          "cardName": "Lightning Greaves",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          44,
+          60,
+          57,
+          29,
+          37
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 60,
+          "cardName": "Wild Growth",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 57,
+          "cardName": "Wild Growth",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          44,
+          29,
+          37
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          44,
+          29,
+          37
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 2
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          44,
+          29,
+          37
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 2
+    },
+    {
+      "actions": [
+        {
+          "card": 9,
+          "cardName": "Finale of Devastation",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [],
+        "hand": [
+          44,
+          29,
+          37,
+          9
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100038,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 37,
+          "cardName": "Lightning Greaves",
+          "manaPaid": "{2}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 9,
+          "cardName": "Finale of Devastation",
+          "chosenX": 1,
+          "manaPaid": "{1}{G}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "ability": "equip -> Arbor Elf",
+          "card": 37,
+          "cardName": "Lightning Greaves",
+          "type": "ABILITY"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 3,
+            "card": 37,
+            "cardName": "Lightning Greaves",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 3,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          9
+        ],
+        "hand": [
+          44,
+          29
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100038,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 20,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "damage": 1,
+          "oppLife": 19,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 3,
+            "card": 37,
+            "cardName": "Lightning Greaves",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 3,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          9
+        ],
+        "hand": [
+          44,
+          29
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100038,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 19,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 3,
+            "card": 37,
+            "cardName": "Lightning Greaves",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 3,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          9
+        ],
+        "hand": [
+          44,
+          29
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100038,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 19,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 1,
+          "cardName": "Arbor Elf",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 3,
+            "card": 37,
+            "cardName": "Lightning Greaves",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 3,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          9
+        ],
+        "hand": [
+          44,
+          29,
+          1
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100038,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100058,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 19,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 1,
+          "cardName": "Arbor Elf",
+          "manaPaid": "{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 29,
+          "cardName": "Green Sun's Zenith",
+          "chosenX": 7,
+          "manaPaid": "{7}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "ability": "equip -> Arbor Elf",
+          "card": 37,
+          "cardName": "Lightning Greaves",
+          "type": "ABILITY"
+        },
+        {
+          "ability": "equip -> Arbor Elf",
+          "card": 37,
+          "cardName": "Lightning Greaves",
+          "type": "ABILITY"
+        },
+        {
+          "ability": "equip -> Jumbo Cactuar",
+          "card": 37,
+          "cardName": "Lightning Greaves",
+          "type": "ABILITY"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 34,
+            "card": 37,
+            "cardName": "Lightning Greaves",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 3,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 1,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 34,
+            "cardName": "Jumbo Cactuar",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          9
+        ],
+        "hand": [
+          44
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100038,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100058,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 19,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "damage": 10000,
+          "oppLife": -9981,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 23,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 2,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "attachedTo": 23,
+            "card": 60,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 23,
+            "card": 57,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "attachedTo": 34,
+            "card": 37,
+            "cardName": "Lightning Greaves",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 3,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 1,
+            "cardName": "Arbor Elf",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 34,
+            "cardName": "Jumbo Cactuar",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          9
+        ],
+        "hand": [
+          44
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100040,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100055,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100038,
+            "cardName": "Plains",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100058,
+            "cardName": "Remote Farm",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500002,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": -9981,
+        "playerLife": 20,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 4
+    }
+  ]
+}

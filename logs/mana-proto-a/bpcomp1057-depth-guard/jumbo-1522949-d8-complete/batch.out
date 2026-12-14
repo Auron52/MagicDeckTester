@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__JumboCactuar_1522949_d8b0: played=1 avg=4.0000 digest=b90a524ca2ada391 ms=801 units=9547 cpu=806
+trial__JumboCactuar_1522949_d8b0: played=1 avg=4.0000 digest=b90a524ca2ada391 ms=784 units=9554 cpu=790
+=== BATCH done (2 jobs, 2 games) ===

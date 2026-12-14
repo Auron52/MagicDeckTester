@@ -1,0 +1,26 @@
+{
+  "status": "COMPLETE",
+  "seed": 1522949,
+  "play_b20_turns": {
+    "old": 4,
+    "trial": 4
+  },
+  "play_b24_to_b40_turns": {
+    "old": 5,
+    "trial": 5
+  },
+  "d8": {
+    "old": {
+      "wt": 4,
+      "digest": "48117ae185fa6abf",
+      "units": 9547
+    },
+    "trial": {
+      "wt": 4,
+      "digest": "48117ae185fa6abf",
+      "units": 9554
+    }
+  },
+  "cli_banners": 2,
+  "fd_lines": []
+}

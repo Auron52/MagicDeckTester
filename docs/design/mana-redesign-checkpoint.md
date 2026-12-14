@@ -831,8 +831,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   5,000-seed populations. Both arms win T4 at 20 ms and T5 at **every**
   tested budget from 24 through 40 ms. The grid, validator and receipt are
   `logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-1522949-grid-complete/`.
-  No depth-8/unlimited conclusion follows from this finite grid. No profile
-  or default changed.
+  An exact two-arm depth-8/unlimited follow-up then exited 0, with two CLI
+  banners, zero forecast divergences and both arms winning **T4** with the
+  same digest `48117ae185fa6abf`. The turn-4 line is reachable at
+  unlimited budget; the 24–40 ms regression is a finite-budget choice
+  effect on this seed. Its manifest, per-game rows, traces, streams and
+  12-file SHA receipt are under `logs/mana-proto-a/bpcomp1057-depth-guard/
+  jumbo-1522949-d8-complete/`. No profile or default changed.
 - **Matched Jumbo budget CPU replay prepared (2026-12-14 ~20:52 UTC):**
   `run-jumbo-budget-cpu.py` selects 400 exact Jumbo seeds per arm, including
   both known b20 A-later seeds, and will run one worker serially in
