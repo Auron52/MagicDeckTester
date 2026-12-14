@@ -376,6 +376,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   at 02:32 UTC after detecting a 1.90-core tail, and fresh1057 began. The bpcomp1057 candidate is still undergoing
   its own quality sample and is not ready for the 69-deck population.
   When fresh1055 finishes, publish it, classify every FD by arm, and replay every later game at d8/b0.
+- **Codex continuation 2026-12-14 03:00 UTC:** fresh1055 remains on exactly two Hinata c69 jobs
+  (old/trial, seeds 1521690-1521699; slowest game 1521692). All 68 other decks are complete:
+  3 better (Elves -0.014, EDF -0.005, Bruna -0.002), 64 tie, NivMizzetCombo worse +0.002;
+  23 earlier and 4 later games. The 9 FD seeds so far are all in both arms.
+  `S8/recover1019-f1055a/` is running on those four later games, using i137: AA 1521109
+  4/4 same digest; AA 1521764 5/5 different digests (A 2.54M d8/b0 units vs original 177k);
+  Niv 1521310 4/4 same digest. Niv 1521226 A is still running (original 6).
+  Recovery script PID 390632; fresh1055 driver PID 355413; fresh1057 driver PID 387783.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation
