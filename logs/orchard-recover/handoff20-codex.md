@@ -272,3 +272,13 @@ LaunchedONCE15:20:27 via ownexactpidfdwaiter156916/session3700/cell86 watchingla
 
 
 Normal-terminalcheckerprepared Q/audit-d8-all-slower-terminal.py: requireparent/engineDONE0, exact7eventnormalchain, frozenpreflightcandidate+OLD+allocator+archives, exactenv/fullaffinity3workers, fresh0reuse, all246singlewins/fullgi and played/avg/FNVreceipts, noabandonment. RunONLYafterNORMALexactcompletion, thenQ/compare-d8-all-slower.py. No normalclaimuntilbothauditsfinish. Privatepush e5c21ca38 confirmed.
+
+
+## Actual30m/first10m d8 check — 2026-12-14 15:31 UTC
+
+Real30mfire15:29:37 audited15:30:34; fullfrozenprerequisites+actual32affinityunchanged.12/246winsbankedatthatinstant, current/peak1449380KiB committed/swap0, no guardstop/result; do notprojectearlyheavycases. First10mactualheartbeat15:30:37 =3/3workersbusy100%; readonlystartupobserver157175/session73340/cell87completednormal. Parentordered nextBIGownerqueuedCoin/CMC/DonatePGO158947, no speculativeoptimization/BIGlaunchafterd8; Hinata+13heldout/nativefoldszeroexercised/positivebranchgrowth unresolved.
+
+Timer138594actualfirepersistedbutoldobserver139050/session90743/cell10 didnotrelaylatestfire. Visible replacementS/codex26-owner6-timer-observer.py PID160224/session36735/cell100 READY15:31:00 anddeliveredACTUAL15:29:37fire. Timers138594/138595unchanged(next15:59:37/16:29:37). Old139050retaineduntilsharedbackupackandexactcmd/startticks/pidfdretirement; noenginechange. Registryrecordsreplacement. Sharednext15:33:57/17:07. Currentcompletionwaiter156916/session3700/cell86+launcher156917/engine157167continues.
+
+
+Sharedbackupackreceived15:32; oldobserver139050exactargvpython3-u-+startticks70936966 verified, thenexactpidfdSIGTERM afternew160224actualREADY/real-fireproof. Retirementreceipttracked. CURRENTtimerobserver160224/session36735/cell100; old139050/cell10retired. Own138594/95timersunchanged15:59:37/16:29:37. No engine/guard/source change.

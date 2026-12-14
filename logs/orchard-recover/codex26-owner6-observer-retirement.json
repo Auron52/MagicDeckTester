@@ -1,0 +1,19 @@
+{
+ "utc": "2026-12-14T15:32:01.756271+00:00",
+ "retired_observer": 139050,
+ "exact_command": [
+  "python3",
+  "-u",
+  "-"
+ ],
+ "start_ticks": 70936966,
+ "method": "exact pidfd SIGTERM after visible replacement actualREADY/real-fire delivery and shared backup acknowledgment",
+ "replacement": 160224,
+ "session": 36735,
+ "cell": 100,
+ "timers_unchanged": [
+  138594,
+  138595
+ ],
+ "engine_unchanged": 157167
+}

@@ -1,0 +1,142 @@
+{
+ "utc": "2026-12-14T15:30:34.428077+00:00",
+ "status": "LIVE_TIMER_FIRE_AUDIT_NOT_TERMINAL",
+ "actual_timer_fire": "2026-12-14T15:29:37.213287+00:00",
+ "jobs_banked_wins": 12,
+ "total_jobs": 246,
+ "records": [
+  {
+   "name": "d8all_0000_hinata_s7007_g0",
+   "seed": 7007,
+   "game_index": 0,
+   "turn": 5,
+   "sha256": "c7e967bab373f558a714c6fc6281c720d07c8796e76c2e0f526716ab5b32bb08"
+  },
+  {
+   "name": "d8all_0002_hinata_s7133_g126",
+   "seed": 7133,
+   "game_index": 126,
+   "turn": 5,
+   "sha256": "bf98acfb3a9261b0062104dafe1c6050ce023f49837105e5cbccf90b5967c2f1"
+  },
+  {
+   "name": "d8all_0003_hinata_s7021_g14",
+   "seed": 7021,
+   "game_index": 14,
+   "turn": 6,
+   "sha256": "7fb8101f6d124d1812622e251f899f0b86a257c3ed49a482be231ee3c1e991bd"
+  },
+  {
+   "name": "d8all_0004_hinata_s7021_g14",
+   "seed": 7021,
+   "game_index": 14,
+   "turn": 6,
+   "sha256": "7fb8101f6d124d1812622e251f899f0b86a257c3ed49a482be231ee3c1e991bd"
+  },
+  {
+   "name": "d8all_0005_hinata_s7155_g148",
+   "seed": 7155,
+   "game_index": 148,
+   "turn": 5,
+   "sha256": "6a1b9a9443310bb8133e3f9f969b829d27e4bc67d7359a510f8d9f454118b656"
+  },
+  {
+   "name": "d8all_0006_hinata_s7167_g160",
+   "seed": 7167,
+   "game_index": 160,
+   "turn": 7,
+   "sha256": "0eadf56a1861317e364fa5390acc1c3f725d4f885a93b4cd32d76fe5fc7ed5aa"
+  },
+  {
+   "name": "d8all_0007_hinata_s9175_g166",
+   "seed": 9175,
+   "game_index": 166,
+   "turn": 5,
+   "sha256": "ed59aa45dc2c83bd9a962b9d2b7c1f21df22c8d34e69b7ce362ec40fcd6ef0e9"
+  },
+  {
+   "name": "d8all_0008_hinata_s9203_g194",
+   "seed": 9203,
+   "game_index": 194,
+   "turn": 5,
+   "sha256": "e54a8c2fdda39eaa9f1e0845e2beb2b599b67cb11ac4356c7cd348d35d8d8719"
+  },
+  {
+   "name": "d8all_0009_hinata_s7212_g205",
+   "seed": 7212,
+   "game_index": 205,
+   "turn": 6,
+   "sha256": "21fd9a050d1179601fffbec0bc628e00f1a946a9ccfd8571e9d1cd7af0d55ec4"
+  },
+  {
+   "name": "d8all_0010_hinata_s7231_g224",
+   "seed": 7231,
+   "game_index": 224,
+   "turn": 5,
+   "sha256": "7be609f7bf44e06da5801fb1459aefda0982e46ae126542ecd8e3ade29727404"
+  },
+  {
+   "name": "d8all_0011_hinata_s9241_g232",
+   "seed": 9241,
+   "game_index": 232,
+   "turn": 5,
+   "sha256": "ee7402d0e7025c026cbeb558feaa5d150e45c734df332baf56d8b9f29482a082"
+  },
+  {
+   "name": "d8all_0013_hinata_s9285_g276",
+   "seed": 9285,
+   "game_index": 276,
+   "turn": 5,
+   "sha256": "f69f8fed4794f79d258f9b2b3841669d4b8302d05297c2c47ac0c572002512d5"
+  }
+ ],
+ "current_memory": {
+  "utc": "2026-12-14T15:30:33.847171+00:00",
+  "pid": 157167,
+  "rss_kib": 1449380,
+  "swap_kib": 0,
+  "committed_kib": 1449380,
+  "host_available_kib": 17841368,
+  "host_swap_free_kib": 24619492
+ },
+ "observed_peak_committed_kib": 1449380,
+ "source_runtime_pins": "full frozen prerequisites reverified",
+ "affinity": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31
+ ],
+ "no_guard_stop": true,
+ "next_ownership_check": "2026-12-14T15:59:37.213Z",
+ "separate2h": "2026-12-14T16:29:37.213Z",
+ "quality": "prior FAIL; d8 proofs incomplete"
+}
