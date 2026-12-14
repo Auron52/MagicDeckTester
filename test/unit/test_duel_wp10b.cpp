@@ -346,6 +346,16 @@ TEST_CASE("Duel M1: Force reports a persisted target's departure, but not an ind
     CHECK(At(s, 50) != nullptr);   // persist returned it under the same card number, but it is a new object
     CHECK(At(s, 51) != nullptr);   // indestructible: the original object survived
     CHECK(departed == std::vector<int>{ 50 });
+
+    GameState image = Fresh10();
+    image.deck_has_type_statics = true;
+    Put(image, "Enchanted Evening", 70);
+    Put(image, "Kitchen Finks", 50);
+    image.battlefield[static_cast<std::size_t>(Idx(image, 50))].copy_printed_name = "Phantasmal Image";
+    RefreshTypeStatics(image);
+    departed.clear();
+    ResolveDestroyUpToArtEnch(image, 0, D10("Force of Vigor"), DestroyUpToArtEnchPin({ 50 }), &departed);
+    CHECK(departed == std::vector<int>{ 50 });   // the Image sacrificed itself when targeted
 }
 
 TEST_CASE("Duel WP10b: Sterling Grove -- its shroud is lifted by exiling it first; a targeted Grove may be sacrificed "
