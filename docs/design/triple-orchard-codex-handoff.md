@@ -185,6 +185,17 @@ RAM/swap peak across 12 workers. The original launch did not request `--resume`,
 so per-game partial persistence was not enabled; do not claim a lossless resume.
 This supersedes the unanswered-question notes above; no second permission is needed.
 
+At 03:26 UTC root completed a static viewer audit (`rb/codex-viewer-static.log`,
+`--no-sweep`, rc=0, all 24 definitions; no unmodeled Oracle choice phrase).
+The initial guard found six missing classifications, now mapped in
+`scripts/audit_viewer_decisions.py` and documented in `tools/play/DECISIONS.md`.
+Triad requires `upkeep_priority`; OWM paid/free sources are main-phase variants.
+The three no-separate-choice classifications (mandatory Emperion life lock,
+private top display, Arbor Forest filter) are provisional: batch their required
+user sign-off into Stage 6, per analyze-deck's nonblocking workflow. Do not treat
+this static pass as runtime/viewer readiness; exact source/target protocol checks
+remain pending after the cost gate/profile stages. No C++ source changed.
+
 Read-only attribution confirms s8's 139 probe roots are London-bottoming trial
 games, chiefly the 21 candidate pairs for a five-card keep, not repeated real
 decisions. Default keep policy itself is static; absent-profile bottoming trials

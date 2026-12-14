@@ -91,6 +91,18 @@ unbuilt/unverified, with no measured gain claimed. The first candidate retains t
 old ordering by default so native-fold evidence stays separate; run ordering then
 needs its own ON/OFF game digest/unit identity and timing evidence.
 
+Static viewer audit now passes for all 24 card definitions (`--no-sweep`, rc=0;
+`rb/codex-viewer-static.log`). Its initial self-guard exposed six unclassified
+parameters. Triad maps to the existing `upkeep_priority` protocol; OWM paid-top
+and per-object free-cast permissions map to explicit main-phase source/payment
+variants. Emperion's mandatory life lock, OWM's private top display and Arbor
+Elf's Forest eligibility filter create no separate choice. These three
+`INERT_PARAMS` classifications are provisional pending the Stage-6 user sign-off
+required by the audit workflow, collected without blocking. No goldfish behavior
+was dropped. Oracle-text scan reports no unmodeled choice phrase. Runtime
+protocol coverage and exact source/target completeness remain UN-RUN for current
+source; static classification is not Stage-5h completion.
+
 Trial roots must remain in the measured cost: in seed 8 gi7, 139 of 149 roots
 are mulligan-bottoming trial games. Its five-card keep considers the candidate
 pairs from seven cards; absent-profile bottoming inherits d5/b20. The default
