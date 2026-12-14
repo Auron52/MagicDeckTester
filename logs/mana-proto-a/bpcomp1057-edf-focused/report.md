@@ -24,3 +24,19 @@ adopted this candidate.
 
 The four subdirectories retain the exact manifest and the engine's stdout
 and stderr for each comparison.
+
+## Additional candidate gain: EDF 1519426
+
+The running candidate q1 sample finds T4 in both arms on seed 1519426, where
+the identical i137 fresh1049 c42 jobs found T5 in both. Per-game units at play
+settings are original/A 50,462/50,471 on i137 and 50,488/50,499 on bpc1.
+`cand-1519426-play/` preserves q1's c42 job templates, its two win/unit files
+and the i137 per-game baseline row. The complete c42 job objects are identical
+between q1 and fresh1049.
+
+At depth 8/unlimited, both i137 and bpc1 already find T4 in both arms with
+the same per-game digest `fb4a88924611ca6a` and the same original/A work units
+51,464/51,772. The two `*-1519426-d8/` directories preserve the manifests,
+engine output and metadata; neither emits `[fd-diverge]`. This is a finite
+budget gain from the candidate, not an example of a line the original misses
+at depth 8/unlimited. It does not resolve the separate Gods regression.

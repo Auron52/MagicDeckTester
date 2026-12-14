@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T04:05:47.470079+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1",
+  "binary_sha256": "7b9a54c5571f1154517ce05ada0b71111dcadb6e6f4ee8af71eaf4459f356cc0",
+  "targets": [
+    "EldraziDisplacerFlicker:1519426"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__EldraziDisplacerFlicker_1519426_d8b0": {
+      "wt": 4,
+      "digest": "fb4a88924611ca6a"
+    },
+    "trial__EldraziDisplacerFlicker_1519426_d8b0": {
+      "wt": 4,
+      "digest": "fb4a88924611ca6a"
+    }
+  },
+  "cli_banners": 2,
+  "completed_utc": "2026-12-14T04:06:00.479741+00:00"
+}

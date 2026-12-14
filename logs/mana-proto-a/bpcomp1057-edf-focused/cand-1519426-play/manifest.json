@@ -1,0 +1,44 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c42",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1519420,
+      "game_index": 1519420,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c42",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1519420,
+      "game_index": 1519420,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

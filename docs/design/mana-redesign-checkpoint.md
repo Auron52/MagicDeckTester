@@ -432,6 +432,12 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   two reverse d8/b0 cases: 1519243 original/A 6/5 and 1519309 4/3; their play outcomes
   also stay 6/5 and 4/3. This supports the candidate's targeted completeness fix,
   while the Gods quality regression and full-population cost/quality remain open.
+- **EDF 1519426 candidate q1 gain classified (2026-12-14 ~04:06 UTC):** bpc1 moves both
+  arms from T5 to T4 at play settings versus identical i137 jobs, for only 26/28 more
+  original/A units. Both i137 and bpc1 already win T4 at d8/b0, with identical digests
+  and units by arm. Thus this is a finite-budget benefit, not an original-arm d8/b0
+  missing-line example. Exact q1 play rows and two d8/b0 replays are appended to
+  `logs/mana-proto-a/bpcomp1057-edf-focused/`.
 - **fresh1055 completed-deck CPU census (2026-12-14 03:41 UTC):** the 68 fully completed decks
   account for 91,312,484 ms original and 97,961,536 ms A thread CPU, ratio 1.07282.
   Hinata's two c69 jobs are excluded, so this is not the final 69-deck ratio. Per-deck A/original
