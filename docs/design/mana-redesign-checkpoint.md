@@ -842,6 +842,22 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   preflight holds until the 69-deck b24 population and candidate Alchemist
   first-seed d8 replay are terminal; it has **not launched**. This will
   measure the budget cost on a focused matched slice, not all-deck CPU.
+- **Second full candidate population: first A-later replay
+  (2026-12-14 ~20:56 UTC):** Unpredictable Cyclone completed its entire
+  1,000-seed paired deck slice before the other decks finished. It has one
+  A-earlier game (1525042, original T5/A T4) and one A-later game
+  (1525752, original T4/A T5), net zero. The completed-deck mode of
+  `recover-full-later.py` verified all 200 Cyclone job win/unit files, the
+  pinned 13,800-job manifest, source tree and binary, then ran an exact
+  A-only depth-8/unlimited replay of 1525752. Engine exit 0, one CLI
+  depth/budget banner, no forecast divergence; A wins **T4** with digest
+  `4ab612c7214ef17f` and 4,524 units, recovering the original play turn.
+  `archive-full-b24-recovery.py` independently checked the play rows and
+  replay and published the manifest, trace, streams, win/unit rows and
+  eight-file SHA receipt in `logs/mana-proto-a/bpcomp1057-depth-guard/
+  full-b24-recover/UnpredictableCyclone-1525752/`. The rest of the 69-deck
+  population and candidate Alchemist first-seed d8 replay remain live;
+  no all-deck quality verdict follows yet.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

@@ -1,0 +1,10 @@
+{
+  "batch.err": "733fdc1936c13b7953ce3ef799215a59c39d4ee64478b859900c9d4fd465d406",
+  "batch.out": "afdb2a9c5683788823ccbfb8bf85fda361c832e88d1d516a49d3e1bf5d42cedc",
+  "manifest.json": "7c38c6bc4c4e0ebf003bbfc6b75b95ebc28b43ace88568ecf39d870996ec30ad",
+  "meta.json": "2ed0f93630fb65326d9217b9a1f94b2c6bb72f848524ac97d5b3d812b77a8144",
+  "result.json": "12251afbcc430a27a222fb768c485c5de1460bc683bcc171df5a780b6f059542",
+  "traces/trial__UnpredictableCyclone_1525752_d8b0_gi1525752.json": "48c87c499fee4bbab694dcab4de1f564a8a4ca9ff7b5e06e4866d0781cfe43e1",
+  "wins/trial__UnpredictableCyclone_1525752_d8b0.units": "ccd5ec3171347c7d7bf0a480890747c0215e65474b37e7ba715973ab6d07c991",
+  "wins/trial__UnpredictableCyclone_1525752_d8b0.wins": "051130b470e4f44fd764e4947d10c189dc40bfe844694de0fe960f9449a4ab98"
+}

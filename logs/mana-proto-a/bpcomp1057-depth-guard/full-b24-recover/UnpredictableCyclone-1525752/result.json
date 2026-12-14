@@ -1,0 +1,23 @@
+{
+  "target": "UnpredictableCyclone:1525752",
+  "play": {
+    "old": {
+      "wt": 4,
+      "digest": "0eb78f17b970f192",
+      "units": 17600
+    },
+    "trial": {
+      "wt": 5,
+      "digest": "f59fcb64e7db3f7f",
+      "units": 18007
+    }
+  },
+  "d8_replay": {
+    "wt": 4,
+    "digest": "4ab612c7214ef17f",
+    "units": 4524
+  },
+  "recovered": true,
+  "engine_exit": 0,
+  "fd_lines": []
+}

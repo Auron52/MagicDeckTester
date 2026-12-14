@@ -44,7 +44,37 @@ def sha256(path):
     return h.hexdigest()
 
 
-def preflight(deck, seed, cap_gb, population):
+def completed_deck_change(full, deck, seed, seed_base):
+    """Allow an exact d8 replay once one deck finishes before the full batch."""
+    games = {}
+    for arm in ('old', 'trial'):
+        rows = {}
+        for chunk in range(100):
+            name = f'{arm}__{deck}_fresh_c{chunk}'
+            wins = full / 'wins' / (name + '.wins')
+            units = full / 'wins' / (name + '.units')
+            assert wins.exists() and units.exists(), f'incomplete {name}'
+            win_lines = wins.read_text().splitlines()
+            unit_lines = units.read_text().splitlines()
+            assert len(win_lines) == len(unit_lines) == 10, name
+            w = {int(parts[0]): int(parts[1]) for line in win_lines
+                 if len(parts := line.split()) == 3}
+            u = {int(parts[0]): int(parts[1]) for line in unit_lines
+                 if len(parts := line.split()) == 2}
+            expected = set(range(seed_base + 10 * chunk, seed_base + 10 * chunk + 10))
+            assert set(w) == set(u) == expected, name
+            assert not set(rows).intersection(w), name
+            rows.update(w)
+        assert set(rows) == set(range(seed_base, seed_base + 1000))
+        games[arm] = rows
+    old_wt, new_wt = games['old'][seed], games['trial'][seed]
+    score = lambda wt: wt if wt > 0 else 9
+    assert score(new_wt) > score(old_wt), f'{deck}:{seed} is not A-later/lost'
+    return {'gi': seed, 'old_wt': old_wt, 'new_wt': new_wt,
+            'kind': 'lost' if new_wt <= 0 < old_wt else 'later'}
+
+
+def preflight(deck, seed, cap_gb, population, completed_deck):
     full_name, seed_base, manifest_sha = POPULATIONS[population]
     full = S8 / full_name
     assert 1 <= cap_gb <= 36
@@ -53,16 +83,22 @@ def preflight(deck, seed, cap_gb, population):
     assert source == SOURCE_TREE
     assert sha256(full / 'manifest.json') == manifest_sha
     full_meta = json.loads((full / 'meta.json').read_text())
-    assert full_meta['status'] == 'COMPLETE' and full_meta['engine_own_exit'] == 0
+    if completed_deck:
+        assert full_meta['status'] in ('RUNNING', 'ENGINE_COMPLETE', 'COMPLETE')
+    else:
+        assert full_meta['status'] == 'COMPLETE' and full_meta['engine_own_exit'] == 0
     assert full_meta['binary_sha256'] == BINARY_SHA and full_meta['source_tree'] == SOURCE_TREE
     assert full_meta['seed_base'] == seed_base and full_meta['games_per_arm'] == 1000
-    result = json.loads((full / 'result.json').read_text())
-    assert result['status'] == 'COMPLETE' and result['binary_sha256'] == BINARY_SHA
-    assert deck in result['decks']
-    changes = [c for c in result['decks'][deck]['changes'] if c['gi'] == seed and c['kind'] in ('later', 'lost')]
-    assert len(changes) == 1, f'{deck}:{seed} is not a later/lost A game'
-    change = changes[0]
     assert seed_base <= seed < seed_base + 1000
+    if completed_deck:
+        change = completed_deck_change(full, deck, seed, seed_base)
+    else:
+        result = json.loads((full / 'result.json').read_text())
+        assert result['status'] == 'COMPLETE' and result['binary_sha256'] == BINARY_SHA
+        assert deck in result['decks']
+        changes = [c for c in result['decks'][deck]['changes'] if c['gi'] == seed and c['kind'] in ('later', 'lost')]
+        assert len(changes) == 1, f'{deck}:{seed} is not a later/lost A game'
+        change = changes[0]
     job = next(j for j in json.loads((full / 'manifest.json').read_text())['jobs']
                if j['name'] == f'trial__{deck}_fresh_c{(seed - seed_base) // 10}')
     assert job['seed'] <= seed < job['seed'] + job['games']
@@ -84,11 +120,14 @@ def main():
     p.add_argument('--cap-gb', type=int, default=36,
                    help='one-worker RSS cap in GiB (default 36; smaller retries use a distinct output path)')
     p.add_argument('--population', choices=POPULATIONS, default='full-b20-1524000')
+    p.add_argument('--completed-deck', action='store_true',
+                   help='verify all paired rows for this deck before the whole population is analyzed')
     p.add_argument('target', help='deck:seed, using the deck key in result.json')
     a = p.parse_args()
     deck, seed_text = a.target.rsplit(':', 1)
     seed = int(seed_text)
-    change, job, dest, available_gb, manifest_sha = preflight(deck, seed, a.cap_gb, a.population)
+    change, job, dest, available_gb, manifest_sha = preflight(deck, seed, a.cap_gb,
+                                                              a.population, a.completed_deck)
     print(json.dumps({'target': a.target, 'play_old_wt': change['old_wt'],
                       'play_A_wt': change['new_wt'], 'output': str(dest),
                       'binary_sha256': BINARY_SHA, 'source_tree': SOURCE_TREE,
@@ -101,6 +140,7 @@ def main():
     meta = {'status': 'RUNNING', 'started_utc': utcnow(), 'target': a.target,
             'binary': str(BINARY), 'binary_sha256': BINARY_SHA,
             'source_tree': SOURCE_TREE, 'full_manifest_sha256': manifest_sha,
+            'preflight_completed_deck': a.completed_deck,
             'play_old_wt': change['old_wt'], 'play_A_wt': change['new_wt'],
             'workers': 1, 'rss_cap_gb': a.cap_gb,
             'preflight_mem_available_gb': available_gb,
