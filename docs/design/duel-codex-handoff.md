@@ -1884,3 +1884,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and audit other scalar members that encode private card numbers. The source-pinned viewer
   builds/diagnostic were left untouched while they run. This does not change the already
   validated Telepathy information test or its separately queued landing gate.
+
+## 101. Codex continuation (2026-12-14 20:02 UTC)
+
+* **The public scratch import also loses active-hand stamp contents while carrying their live stamps.**
+  In current primary and the viewer candidate, `FcDiagMembers.inc` lists
+  `m1start_hand_turn`, `m1_hand_turn`, `m1_hand_n`, and `combat_hand_turn`, but not
+  `m1start_hand_mask`; `m1_hand` and `combat_hand` are `std::array` fields and
+  `PatchPut` serializes only scalars, C arrays of arithmetic types, `ManaPool`, and
+  `PrepayWildTrue`. `ExportJsonOf` therefore sends the live turn/count fields but
+  omits the matching card-number collections. `ImportScratch` starts from a fresh
+  `SetupGame` state, determinises it, and `LocalPeer::ScratchX` applies those scalar
+  fields afterward. Thus a scratch state can have a current `m1start_hand_turn` and
+  zero held-card bits; `HeldSinceMain1` then answers false for every card, unlike a
+  model determinised from the real in-process state. The same missing-array shape
+  applies to the main-1 condemnation and combat-arrival stamps. This is a concrete
+  state-fidelity gap and a **candidate** for route differences, not an established
+  explanation for seed 21. The correction must transport only public summaries
+  (such as counts and publicly known card identities) and reconstruct stamp state
+  on the sampled hand; sending the real masks/arrays would expose private cards.
+  Add a split/in-process focused parity test that exercises these stamps before
+  claiming the viewer route is equivalent. No source-pinned branch was edited.
