@@ -118,3 +118,30 @@ No questions or decisions inferred from an unfinished measurement. Root owns
 integration with Tripleforeigncontext/nativepriority/sourcefields. Preserve all
 references in place; owner4's required alltree refsafety scan209trees PASS0 at
 13:54, origin/autosave protected. Own session-close scan still required.
+
+## Root review authorization — 2026-12-14 14:00 UTC
+
+Root read exact actual script/mechanicaldiff, verified source/binary/13runtimepins/
+300records/full32affinity and APPROVED reviewed threeworker R5 once now. Hashes
+remain4514da20(script),f3d05ff0(manifest),396ad3b0(audit), full in
+codex25-r5-root-authorization.json. BIG available subject to actual admissions;
+rootmayuse2slot smalllane for one-source Merfolk build. Own completion and first10m
+observers prepared under Q/launch_and_wait.py and startup_watch.py; actualREADY
+and exactPIDs to be appended on launch. No change to approved run_guarded.py.
+Root explicitly authorizes automatically continuing eligible quality/followup
+stages with sameprotection, and no automatic guardretry withoutforwardprogress.
+
+## Actual R5 startup — 2026-12-14 13:59:29 UTC
+
+Detached guard122015 launched13:59:25.596 by exactpidfd completionwaiter122014,
+session44704/activeobservercell28 actuallyREADY. BIG/memoryadmitted13:59:27.046;
+engine122053 started13:59:27.047629 exactapprovedcommand3workers. Actual engine
+stderr and guardstatus verified REUSED300/3 and jemallocmaps13:59:29; independent
+startup121980/session95961/observercell27 reverified full32CPUchildaffinity,
+loadedjemalloc, internal18GiBcap and noMALLOC_CONF. Firstactualbatchheartbeat
+~14:09:27 pending, no utilization claim. Timers119602/119603+observer6 alive;
+standby reacknowledged coverage. Tracked codex25-r5-actual-startup.json contains
+actual provenance/status. Owneractive registry records exactPIDs. Do not duplicate
+or modify current approvedscript/artifacts. On normalcompletion proceed strict
+union/comparators, then freshcensus/everysearchedslowerd8 with sameprotection.
+On guardstop preserve audit+forwardprogress and refer to root, no automaticretry.

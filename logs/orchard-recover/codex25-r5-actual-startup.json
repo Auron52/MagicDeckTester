@@ -1,0 +1,87 @@
+{
+ "checked_utc": "2026-12-14T14:00:25.024916+00:00",
+ "startup": {
+  "utc": "2026-12-14T13:59:29.413038+00:00",
+  "kind": "ACTUAL_STARTUP_VERIFIED",
+  "guard": 122015,
+  "engine": 122053,
+  "affinity": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31
+  ],
+  "resumed_games": 300,
+  "resumed_jobs": 3
+ },
+ "provenance": {
+  "source": "407fe5c34a3f380e7aff756bad08d78589b62728",
+  "binary_sha256": "5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7",
+  "manifest_sha256": "f3d05ff0c97083a7b62afff5e43e252d7df398a4b4f293e5d4ee7c96d7947b2d",
+  "command": [
+   "/workspaces/MagicDeckTester/build/scratch/claude-orchard/mtg-codex23-pgo",
+   "--batch",
+   "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/manifest.json",
+   "--resume",
+   "--threads",
+   "3",
+   "--game-log-dir",
+   "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-r5/w"
+  ],
+  "limits": {
+   "process_committed_kib": 14680064,
+   "host_swap_free_kib": 8388608,
+   "host_available_kib": 1048576,
+   "admission_available_kib": 16777216,
+   "admission_swap_free_kib": 10485760
+  },
+  "admission": {
+   "host_available_kib": 19732704,
+   "host_swap_free_kib": 24618844
+  }
+ },
+ "status": "2026-12-14T13:59:26.418498+00:00 WAITING_BIG pid=122015\n2026-12-14T13:59:27.046808+00:00 LOCKED threads=3 affinity=32\n2026-12-14T13:59:27.047629+00:00 ENGINE pid=122053\n2026-12-14T13:59:29.048556+00:00 RESUME_VERIFIED games=300 jobs=3\n2026-12-14T13:59:29.049144+00:00 JEMALLOC_MAPS_VERIFIED\n",
+ "completion_observer": {
+  "cell": 28,
+  "session": 44704,
+  "pid": 122014
+ },
+ "first_heartbeat_observer": {
+  "cell": 27,
+  "session": 95961,
+  "pid": 121980
+ },
+ "owner_timers": [
+  119602,
+  119603
+ ],
+ "first_heartbeat": "PENDING; do not claim until actual line"
+}

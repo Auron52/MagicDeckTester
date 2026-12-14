@@ -1,0 +1,11 @@
+{
+ "pid": 122015,
+ "waiter_pid": 122014,
+ "pidfd": 4,
+ "method": "exact guard pidfd",
+ "command": [
+  "python3",
+  "/workspaces/MagicDeckTester/build/scratch/claude-orchard/codex25-validation-review/run_guarded.py",
+  "--launch"
+ ]
+}

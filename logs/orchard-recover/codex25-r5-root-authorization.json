@@ -1,0 +1,14 @@
+{
+ "utc": "2026-12-14T13:59:07.229571+00:00",
+ "authority": "/root explicit approval of actual script/mechanical diff and hashes; launch once now",
+ "hashes": {
+  "run_guarded.py": "4514da20cb989cee979d7a0d70c572309a8c1a28cf88ffbe2b0aa9a560ecdcfa",
+  "manifest.json": "f3d05ff0c97083a7b62afff5e43e252d7df398a4b4f293e5d4ee7c96d7947b2d",
+  "coverage-audit.json": "396ad3b0cb01a66e4afb30c7ac02424ec9feb18f3d450d6f5a301654226a0eba"
+ },
+ "threads": 3,
+ "affinity_count": 32,
+ "limits_unchanged": true,
+ "no_scope_or_quality_relaxation": true,
+ "future_stages": "Continue automatically through eligible remaining quality stages with same protection; no automatic retry on guard without forward progress."
+}
