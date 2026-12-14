@@ -22,7 +22,7 @@ with CMC Burn then Donate as fallbacks. Do not mark the broad task complete.
   units and500 paired production checks are watched by launcher123618/runner123631,
   exactpidfdwaiter123826/cell401/session76146. Receipts under
   `build/scratch/claude-triple-fold/rb/merfolk-top-family-production-20261214/`.
-  Next: inspect actual full units and every paired turn/digest; validate Triple
+  Full units now PASS5195/3879838; next inspect every paired turn/digest; validate Triple
   behavior, broad quality/cost and combined source before any adoption claim.
 - H/S sole owner `/root/orchard_hinata_stuffy_5`, Orchard tree handoff18. Frozen
   source407fe5c34a; R5guard122015/engine122053 uses three workers/full32CPUaffinity,

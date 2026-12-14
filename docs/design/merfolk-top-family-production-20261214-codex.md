@@ -49,3 +49,12 @@ Frozen source commit519e1707872678e58fbc4f372023782050875b34,
 `HEAD:src`5c000e888092809cdd72deaafe8e355305f6d5d5. Current stage official
 default Release; subsequent explicit unit build and both pooled500-game arms
 are in the same watched driver. Windows CI49304894418 watched in cell405.
+
+Official current-source default Release and explicit mtg-test builds PASS.
+Focused Triad41cases/1171assertions PASS; full5195cases/3879838assertions
+PASS at14:13:38 UTC. Both tests used the newly built immutable unit executable.
+Production500-pair baseline stage follows; this unit result does not establish
+paired gameplay quality. Immutable binaries:
+- mtg: `8a28bd5fb42ddae48ae22a49400de2baac3fd714be0038b8f65a807adfd24bd2`.
+- mtg-analyze: `7225864efa99d5b1b601ca048e904728d97c5661ce85d10c0291d20dcd983597`.
+- mtg-test: `ace97a73cab6267feb959ba65d2e9ee80c31c9f29c1ee085df0dd3f743c0a61d`.
