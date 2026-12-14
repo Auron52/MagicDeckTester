@@ -588,7 +588,10 @@ TEST_CASE("midrange burn: Rift Bolt arrival deals damage, triggers Eidolon and p
     CHECK(s.players[0].graveyard.size() == 1); CHECK(s.players[0].suspended_cards.empty());
 }
 
-TEST_CASE("midrange burn: decline Rift Bolt leaves it permanently exiled without a later reprompt")
+// USER 2026-12-13: the cast off the last time counter is "a yes in essentially every situation", so a human is
+// never asked -- human play takes the provider default, exactly as autonomous play does. An installed chooser
+// that would decline is therefore never consulted and the Rift Bolt is cast.
+TEST_CASE("midrange burn: a human is not prompted for the suspend cast -- Rift Bolt is cast")
 {
     MBHooks restore;
     GameState s; s.active_player_index = 0; s.turn_number = 2;
@@ -598,10 +601,9 @@ TEST_CASE("midrange burn: decline Rift Bolt leaves it permanently exiled without
     g_play_free_cast_chooser = &decline;
     s.players[0].suspended_cards.push_back({MBCard("Rift Bolt", 3), 2});
     ProcessSuspendArrivals(s, 0);
-    REQUIRE(s.players[0].suspended_cards.size() == 1);
-    CHECK(s.players[0].suspended_cards[0].arrive_turn == -1); CHECK(s.spells_cast_this_turn == 0);
-    s.turn_number = 3; ProcessSuspendArrivals(s, 0);
-    CHECK(prompts == 1); CHECK(s.players[1].life == 20);
+    CHECK(prompts == 0);
+    CHECK(s.spells_cast_this_turn == 1); CHECK(s.players[1].life == 17);
+    CHECK(s.players[0].suspended_cards.empty()); CHECK(s.players[0].graveyard.size() == 1);
 }
 
 TEST_CASE("midrange burn: provider does not force a lethal Eidolon Rift Bolt cast")
@@ -1390,13 +1392,18 @@ TEST_CASE("midrange burn: lethal cast triggers stop free and suspended burn reso
     suspended.own_death_live = true; suspended.players[0].life = 2;
     MBPut(suspended, "Eidolon of the Great Revel", 993);
     suspended.players[0].suspended_cards.push_back({MBCard("Rift Bolt", 994), 2});
-    FreeCastChooser take = [](const GameState&, int, const std::string&, const std::vector<Card>&,
-                              int, const std::vector<std::string>&) { return 0; };
-    g_play_free_cast_chooser = &take; // human deliberately takes the lethal cast
+    int prompts = 0;
+    FreeCastChooser take = [&](const GameState&, int, const std::string&, const std::vector<Card>&,
+                               int, const std::vector<std::string>&) { ++prompts; return 0; };
+    g_play_free_cast_chooser = &take;
+    // The suspend cast is no longer offered to a human (USER 2026-12-13); the provider default applies, and it
+    // declines a cast whose own on-cast trigger (Eidolon, 3 to its controller at 2 life) would be lethal.
     ProcessSuspendArrivals(suspended, 0);
-    CHECK(suspended.spells_cast_this_turn == 1);
-    CHECK(suspended.players[0].life <= 0);
+    CHECK(prompts == 0);
+    CHECK(suspended.spells_cast_this_turn == 0);
+    CHECK(suspended.players[0].life == 2);
     CHECK(suspended.players[1].life == 20);
+    CHECK(suspended.players[0].suspended_cards.size() == 1);
 }
 
 
