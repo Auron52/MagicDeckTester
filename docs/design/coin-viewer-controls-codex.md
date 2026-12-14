@@ -175,3 +175,17 @@ separate14:00:29. Sharedbackupacknowledged. All10originalsPRIMARYprotected.
 JoinONEreadybatchnow; preparedlanding2.py(NOlaunchyet) usesnewdirectory, safety,
 computedfullscope, defaultRelease,4scenarios, commonBIGfullsmoke,GTlogs,strictrefs,
 focusedDOM+seed8counter. Do notholdleasefordebugging. NoPGO/fullunitunderlease.
+
+13:22 queueHEAD: joined13:20:57, fetched/rebased (shared77806unchanged), all frozen
+src/test/toolsidentical. hold79277 runs landing2.py; actualcompletionobservercell303
+READY+REFERENCE_SAFETY_RUNNING delivered. Global209tree scan may take5–8min; nothung
+while gitstatuschildrenadvance. No debugging underlease; requeuefirstonfailure.
+Concurrentquick10game search-reference comparison launcher79943 via2slot/cap4lane,
+refbench/run.py, actualobservercell305 READY+BENCH_RUNNING. Immutablea939/c9src,
+all10refs/cards/deck/profileinputhashes frozen, sameforcedhands/physicalindices,
+committedplaypolicy; own scratch summary only, no primary ref_bench.json mutation.
+Release quickdevelopmentcomparison, no wallcostdeliverable orPGOadoptionclaim.
+H/S4 normalallocatorcomparison4/4PASS13:20:31, equalturn/digest/units/wins, peak
+3,585,628KiBjemalloc vs3,578,880libc. Similarpeak proves allocatorisn'tsolutionto
+largeliveplans. ConditionalnextR4fourworker14GiBguardedresume followsrootBIGsmoke
+release; notqueued/launched. Source/PGOfrozen andpostruninputcheckadded.
