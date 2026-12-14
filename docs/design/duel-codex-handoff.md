@@ -1434,3 +1434,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The required reference safety scan passed again at 16:12 UTC across **114** checkouts/worktrees: every untracked
   or modified reference is protected on origin or the autosave branch. K4 reached 1052/1199 while K8 remained
   1198/1199 and K1 0; the Telepathy agreement and the source-pinned viewer watcher remained live.
+
+## 79. Codex continuation (2026-12-14 16:19 UTC)
+
+* **A paired duel A/B for the play-changing cast-trigger fix is prepared and waiting.**
+  `build/scratch/duel/castleg/ab/after_gates.sh` PID **804900** waits for the cast-legality build/units,
+  the exact-tree primary control binary, and S1's 63-duel migration identity gate. It pins WIP `c60379152`,
+  source tree `3f5d54dff0ffb52bc347569742cb1eafbb754158`, and SHA-256
+  `adac18e8eaf758c8b0f46b24427bb858c3e47cc10ae6a74ddcb272a99610a9ff` of the fixed S1 300-game manifest
+  (15 K4 games for each of 20 opponents). It copies both binaries to persistent scratch, checks Release/version/source
+  provenance, then serializes the 300-game baseline and candidate batches under `BOX.lock`. It does not run before
+  its parents pass. Shell syntax passed; the watcher was observed live with all three parents live.
+* `castleg/ab/report.py` requires exact 300 `.wins` and `[duel]` rows per arm, checks each job's seed/index and the
+  batch's combined two-side digest, then writes per-deck EE gains/losses/CPU and a JSON list of games whose result,
+  state summary or decision digest moved. It does **not** call a play change a pass: changed games need trace review
+  before landing. `py_compile` passed, an absent-batch preflight was rejected, and a synthetic 300-pair fixture with
+  one changed result produced exactly one listed move and the expected 0/1 EE gain/loss count. No real A/B batch has
+  run. At this checkpoint K4 is 1065/1199, K8 1198/1199, K1 0; Telepathy agreement 18 TP / 16 NO; the combined-tree
+  Telepathy build reached 321/521 objects.
