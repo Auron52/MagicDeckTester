@@ -48,22 +48,29 @@ def preflight():
     assert job["games"] == 1 and job["seed"] == 1523401 and job["game_index"] == 1523401
     assert job["depth"] == 8 and job["budget_ms"] == 0 and job["ignore_play_profile"] is True
     assert not DEST.exists(), f"diagnostic output already exists: {DEST}"
-    return previous["status"], job
+    prior_win = PREVIOUS / "wins" / (JOB_NAME + ".wins")
+    prior_units = PREVIOUS / "wins" / (JOB_NAME + ".units")
+    assert prior_win.exists() == prior_units.exists(), "predecessor has a partial win/unit pair"
+    completed = prior_win.exists()
+    if previous["status"] in {"COMPLETE", "FAILED"}:
+        assert completed == (JOB_NAME in previous["results"])
+    return previous["status"], completed, job
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--preflight", action="store_true")
     args = ap.parse_args()
-    status, job = preflight()
-    allowed = status in {"COMPLETE", "FAILED"}
+    status, completed, job = preflight()
+    allowed = status in {"COMPLETE", "FAILED"} and not completed
     print(json.dumps({"previous_status": status, "launch_allowed": allowed,
+                      "predecessor_seed_complete": completed,
                       "binary_sha256": BINARY_SHA, "source_tree": SOURCE_TREE,
                       "job": JOB_NAME, "output": str(DEST)}), flush=True)
     if args.preflight:
         return
     if not allowed:
-        raise SystemExit("Refusing to overlap the live 30 GiB recovery run")
+        raise SystemExit("Refusing retry: predecessor is live or seed 1523401 already completed")
 
     DEST.mkdir(exist_ok=False)
     (DEST / "manifest.json").write_text(json.dumps({"same_seed_inflight": 0, "jobs": [job]}, indent=2) + "\n")

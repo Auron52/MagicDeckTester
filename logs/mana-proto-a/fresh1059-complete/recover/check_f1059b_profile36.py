@@ -57,6 +57,7 @@ def main():
     prior = json.loads((PRIOR / "meta.json").read_text())
     assert prior["status"] in {"COMPLETE", "FAILED"}
     assert prior["binary_sha256"] == BINARY_SHA
+    assert JOB_NAME not in prior["results"], "the predecessor already completed this seed"
     job = json.loads((SOURCE / "manifest.json").read_text())["jobs"]
     old_jobs = json.loads((PRIOR / "manifest.json").read_text())["jobs"]
     assert len(job) == 1 and job[0] == next(x for x in old_jobs if x["name"] == JOB_NAME)

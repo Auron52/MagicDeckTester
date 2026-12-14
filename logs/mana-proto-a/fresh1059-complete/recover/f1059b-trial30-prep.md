@@ -27,8 +27,9 @@ an inconclusive recovery check, not an A loss.
 If the 30 GiB retry ends without completing seed 1523401, the guarded
 `f1059b-profile36-run.py` can retry that exact A job under a 36 GiB cap while
 capturing periodic jemalloc heap profiles. `--preflight` checks the frozen
-binary, source tree, template and predecessor status without launching. The
-normal invocation refuses to overlap a still-running 30 GiB retry. Profiling
+binary, source tree, template, predecessor status and absence of a completed
+win/unit pair for seed 1523401 without launching. The normal invocation
+refuses to overlap a still-running 30 GiB retry or rerun a completed seed. Profiling
 uses `lg_prof_interval:36` (64 GiB cumulative allocation per interval),
 `prof_final:true` and `prof_gdump:false`; monitor scratch disk use during the
 run. The exact same binary and profiling configuration reproduced the
