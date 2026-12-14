@@ -58,8 +58,10 @@ uses 79,930 units versus 57,019 with it off. The candidate's q1 quality sample
 is complete. A [budget sweep](../../logs/mana-proto-a/bpcomp1057-gods1519162/report.md)
 restores the exact turn-7 play digest with the lever on at 40 ms and above;
 the shipped Gods setting is 20 ms. This supports a finite-budget displacement,
-though the precise search decision remains unresolved. It is not ready to
-cherry-pick.
+and the [turn-3 pass ledger](../../logs/mana-proto-a/bpcomp1057-gods1519162/report.md)
+localizes it: the depth-4 hybrid pass costs 16,042 units with the lever on
+versus 3,281 off, and the committed depth falls from 4 to 3. The exact added
+compound work remains to be identified. It is not ready to cherry-pick.
 
 ## CPU and decision path
 

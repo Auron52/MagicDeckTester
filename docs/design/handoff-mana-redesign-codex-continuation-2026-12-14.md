@@ -27,7 +27,10 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   logging and differing concurrent load, so that CPU ratio is provisional.
   A focused Gods budget sweep shows the lever-on T8 at the shipped 20 ms
   becomes the same T7 play digest as lever-off from 40 ms onward. This supports
-  finite-budget displacement. The exact search decision remains unresolved;
+  finite-budget displacement. A print-only P16 turn-3 ledger localizes the
+  change: depth-4 hybrid pass work rises 3,281→16,042 units at 20 ms, and
+  committed depth falls from 4 to 3. The compound slot behind that added work
+  remains unidentified;
   **do not cherry-pick candidate bpc1**.
 - `fresh1059` is the only live big population, on seeds 1523000–1523999 with
   frozen i137, 28 workers, 30 GB cap. Driver PID 426108, heavy wrapper 426159,
@@ -38,8 +41,9 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
 
 Next: keep fresh1059 running, then verify terminal status, archive the same
 six artifacts plus wall, classify FDs by arm, replay every later game at d8/b0,
-and update/push the private branch. Diagnose the candidate's 20 ms Gods
-selection before any cherry-pick or full-population gate. The strict adoption
+and update/push the private branch. Trace which compound work occupies Gods'
+turn-3 H4 pass, then preserve the earlier line at 20 ms before any cherry-pick
+or full-population gate. The strict adoption
 bar still fails on NivMizzetCombo and JumboCactuar; preserve useful candidate
 lines when addressing finite-budget losses. `python3 scripts/check_references_safe.py`
 must pass at session close. The candidate worktree is separate and its q1

@@ -517,6 +517,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   This supports finite-budget displacement, not an unlimited search omission;
   the precise decision point remains unresolved, and Gods' shipped budget is
   20 ms. Candidate quality blocker remains.
+- **Gods turn-3 pass ledger (2026-12-14 ~05:11 UTC):** print-only
+  `MTG_P16_TRACE=1` receipts at `bpcomp1057-gods1519162/budget-sweep/p16/`
+  preserve the same win turns and digests. At 20 ms the top-level turn-3
+  hybrid H4 pass uses 3,281 units with composite off, 16,042 on; committed
+  depth falls 4→3. At 40 ms on, committed depth is 5 and the T7 digest
+  returns. This localizes the quality loss to turn-3 ladder budget displacement,
+  though the added H4 work's exact compound-slot origin remains to be traced.
 
 ## Current source and validation
 

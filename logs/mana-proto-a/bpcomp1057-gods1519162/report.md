@@ -61,3 +61,21 @@ finite-budget displacement of the earlier line: more budget restores it.
 The exact point in the search where the added composite work displaces that
 line remains to be located. The shipped Gods play budget is 20 ms, so the
 candidate still fails the play-settings quality check.
+
+### Turn-3 hybrid pass ledger
+
+`budget-sweep/p16/` repeats off/20, on/20 and on/40 with the print-only
+`MTG_P16_TRACE=1` flag. Win turns, digests and units match the untraced runs.
+The top-level turn-3 main-phase P16 lines show:
+
+| Lever / budget | Virtual limit | Turn-3 used | H4 pass units | Committed depth |
+|---|---:|---:|---:|---:|
+| Off / 20 ms | 18,000 | 12,753 | 3,281 | 4 |
+| On / 20 ms | 18,000 | 16,574 | 16,042 | 3 |
+| On / 40 ms | 36,000 | 15,316 | 504 | 5 |
+
+Thus the 20 ms regression is localized to the turn-3 hybrid ladder: with
+composite coverage, the depth-4 pass costs 12,761 more units and the root
+keeps its depth-3 answer. The ledger does not attribute that added work to a
+specific compound slot or explain the different H4 cost at 40 ms. That is
+the next diagnostic before changing the candidate's search scheduling.

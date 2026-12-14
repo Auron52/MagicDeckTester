@@ -1,0 +1,22 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "on__Gods_1519162_b40",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1519162,
+      "game_index": 1519162,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 40
+    }
+  ]
+}
