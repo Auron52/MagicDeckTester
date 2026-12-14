@@ -119,5 +119,5 @@
     }
   ],
   "case_floor_changes_applied": false,
-  "post_gate_tier_plan": "After normal generation and reviewed hard A/Bs, preserve original regression evidence, resize only counts, then one pooled canonical smoke+regression+overnight for cmcburn,cmcburn2hg; per-key attribution before each accept. New reviewed test pins required for subsequent wrappers, source-c9 PGO remains valid."
+  "post_gate_tier_plan": "After normal generation and reviewed hard A/Bs, preserve original regression evidence and resize only counts. First run canonical pooled smoke+regression+overnight for cmcburn,cmcburn2hg with MTG_EXHAUSTIVE_PROFILE=none: require exact reproduction of every old index, complete new coverage, inspect and accept only the expanded old-side baseline. Preserve evidence. Then run the same pooled tiers with table active, per-key attribution against expanded GT before each artifact accept. Fresh reviewed test pins after each transition; source-c9 PGO remains valid."
 }

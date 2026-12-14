@@ -37,7 +37,7 @@ is claimed by this checkpoint. After generation, inspect the actual hard keep an
 confounded-bottoming A/Bs and artifact outputs, then attribute every changed tier
 game before deliberate GT acceptance. Value-leaf work follows mulligan adoption.
 
-Continuity: root timer4019788/observer644, separate2h status and shared same-type
+Continuity: root timer4019788/observer750 (old644 retired), separate2h status and shared same-type
 standby continuity_backup remain active. Settings completion693/session38793
 actually delivered normal0 and was drained. No closed-host continuation guarantee.
 Root owns this profile/report; other-agent source, PRIMARY references and GT
@@ -54,12 +54,21 @@ smoke/solo-regression/overnight-2HG counts already meet it. Keep existing depths
 budgets and physical seed/index conventions. Do not edit the frozen test tree
 while settings/scout/generation is running.
 
-Preserve the canonical generation's original regression evidence, then run the
-final enlarged smoke/regression/overnight tiers together in one canonical pooled
-invocation, scoped to `cmcburn,cmcburn2hg`. Repeating regression is justified by
-the enlarged 2HG row. Attribute both deck keys separately for every tier, explain
+Preserve the canonical generation's original regression evidence. The new physical
+indices also need a valid old-side baseline: after resizing the counts, run the
+three tiers together canonically with `MTG_EXHAUSTIVE_PROFILE=none`, scoped to
+`cmcburn,cmcburn2hg`. Verify every existing committed index exactly reproduces its
+win turn and digest, inspect all new index coverage, then deliberately accept this
+coverage-only baseline. This changes no existing game's play; any changed old
+index blocks that baseline acceptance. Preserve the full baseline evidence.
+
+Then run the final enlarged smoke/regression/overnight tiers together in one
+canonical pooled invocation with the generated table active. Attribute both deck
+keys separately for every tier against the expanded committed baseline, explain
 any residual bottoming-method differences, and inspect before deliberate accept.
-No count or GT has changed at this checkpoint.
+The second pooled run is necessary to distinguish the artifact from the newly
+added coverage; neither the new indices nor a map-size mismatch can be called an
+explained keep decision. No count or GT has changed at this checkpoint.
 
 These count changes and later GT acceptance move `HEAD:test` without changing
 engine source. Matching source-c9 PGO stays valid; do not rebuild it solely for
