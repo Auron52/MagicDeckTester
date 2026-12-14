@@ -45,16 +45,15 @@ depth-8 runs; it is identical between guard settings and matches the prior
 candidate receipts. No new forecast-divergence line appears.
 
 This focused result repairs the known Gods regression without losing these
-three EDF witnesses. It does **not** establish a broad quality or CPU win:
-the q1 sample must be repeated with the guard, then a fresh 69-deck held-out
-population and resource measurement are needed before considering the
-candidate for adoption. The default remains off and the candidate stays on
-the private branch.
+three EDF witnesses. The [completed guard-on q1](q1-complete/report.md)
+reproduces that Gods repair over 8,800 games and has no worsened win turn
+versus frozen i137, at a 7.4% deterministic-unit increase. The full held-out
+population and resource measurement are still required before considering
+the candidate for adoption. The default remains off and the candidate stays
+on the private branch.
 
-`run-q1.py` pins the 880-job q1 manifest, guard binary and source tree for the
-matched sample started at 13:04 UTC beside the one-worker Alchemist depth-8
-long tail after a live memory preflight. `analyze-q1.py` will compare its
-per-game results, job CPU and FD lines against the archived guard-off q1.
-Its `--self-test` read all 880 archived jobs / 8,800 games and reported zero
-changes, identical units and CPU, and identical FD lines when comparing q1
-with itself.
+`run-q1.py` pinned the 880-job q1 manifest, guard binary and source tree for
+the matched sample completed at 14:15 UTC beside the one-worker Alchemist
+depth-8 long tail. `analyze-q1.py` compared every game to the archived
+guard-off q1; `assess-q1-vs-i137.py` compared it directly to frozen i137.
+Their self-tests reproduced the archived source data before the new run.

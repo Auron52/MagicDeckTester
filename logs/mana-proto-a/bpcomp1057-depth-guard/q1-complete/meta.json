@@ -1,0 +1,22 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T13:04:29.252193+00:00",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "candidate_commit": "65b01c460",
+  "manifest_sha256": "30ee35a5128312f92be8109ce9688d982c93254588c645c6f333c59655248523",
+  "guard": 1,
+  "threads": 2,
+  "rss_cap_gb": 16,
+  "scope": "guard-on q1 matched candidate sample, 880 jobs / 8800 games",
+  "engine_exit": 0,
+  "complete_jobs": 880,
+  "fd_lines": [
+    "[fd-diverge] seed=1519034 job=old__EldraziDisplacerFlicker_fresh_c3 gi=4 realized_win=4 predicted_win=3 proven_at_turn=1 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=1519034 job=trial__EldraziDisplacerFlicker_fresh_c3 gi=4 realized_win=4 predicted_win=3 proven_at_turn=1 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=1519169 job=trial__EldraziDisplacerFlicker_fresh_c16 gi=9 realized_win=6 predicted_win=5 proven_at_turn=3 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=1519169 job=old__EldraziDisplacerFlicker_fresh_c16 gi=9 realized_win=6 predicted_win=5 proven_at_turn=3 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=1519243 job=old__EldraziDisplacerFlicker_fresh_c24 gi=3 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1"
+  ],
+  "completed_utc": "2026-12-14T14:15:12.932022+00:00"
+}

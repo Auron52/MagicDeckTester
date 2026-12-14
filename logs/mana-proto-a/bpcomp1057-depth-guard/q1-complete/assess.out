@@ -1,0 +1,54 @@
+{
+  "changed_win_turns": [
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "trial",
+      "seed": 1519426,
+      "kind": "improved",
+      "baseline_wt": 5,
+      "candidate_wt": 4,
+      "baseline_units": 50471,
+      "candidate_units": 50499
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "old",
+      "seed": 1519426,
+      "kind": "improved",
+      "baseline_wt": 5,
+      "candidate_wt": 4,
+      "baseline_units": 50462,
+      "candidate_units": 50488
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "trial",
+      "seed": 1519700,
+      "kind": "improved",
+      "baseline_wt": 6,
+      "candidate_wt": 5,
+      "baseline_units": 68398,
+      "candidate_units": 68613
+    }
+  ],
+  "by_arm": {
+    "old": {
+      "candidate_job_cpu_ms": 3887076,
+      "games": 4400,
+      "i137_units": 89115346,
+      "candidate_units": 95696747,
+      "i137_game_cpu_ns": 8522882939139,
+      "same_score_digest_changed": 10,
+      "improved": 1
+    },
+    "trial": {
+      "candidate_job_cpu_ms": 4571299,
+      "games": 4400,
+      "i137_units": 89566992,
+      "candidate_units": 96218294,
+      "i137_game_cpu_ns": 9966167399769,
+      "same_score_digest_changed": 11,
+      "improved": 2
+    }
+  }
+}

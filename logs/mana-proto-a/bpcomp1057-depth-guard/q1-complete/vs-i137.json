@@ -1,0 +1,357 @@
+{
+  "status": "COMPLETE",
+  "baseline": "fresh1049 frozen i137, identical 880 q1 jobs",
+  "candidate": "guard-on q1",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "changed_win_turns": [
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "trial",
+      "seed": 1519426,
+      "kind": "improved",
+      "baseline_wt": 5,
+      "candidate_wt": 4,
+      "baseline_units": 50471,
+      "candidate_units": 50499
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "old",
+      "seed": 1519426,
+      "kind": "improved",
+      "baseline_wt": 5,
+      "candidate_wt": 4,
+      "baseline_units": 50462,
+      "candidate_units": 50488
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "trial",
+      "seed": 1519700,
+      "kind": "improved",
+      "baseline_wt": 6,
+      "candidate_wt": 5,
+      "baseline_units": 68398,
+      "candidate_units": 68613
+    }
+  ],
+  "same_turn_digest_changed": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "arm": "old",
+      "seed": 1519034
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "arm": "trial",
+      "seed": 1519034
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "arm": "trial",
+      "seed": 1519066
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "arm": "old",
+      "seed": 1519335
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "arm": "trial",
+      "seed": 1519335
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "arm": "old",
+      "seed": 1519558
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "arm": "trial",
+      "seed": 1519558
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "trial",
+      "seed": 1519083
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "old",
+      "seed": 1519083
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "old",
+      "seed": 1519279
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "trial",
+      "seed": 1519279
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "old",
+      "seed": 1519652
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "trial",
+      "seed": 1519652
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "trial",
+      "seed": 1519900
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "arm": "old",
+      "seed": 1519900
+    },
+    {
+      "deck": "Gods",
+      "arm": "trial",
+      "seed": 1519001
+    },
+    {
+      "deck": "Gods",
+      "arm": "trial",
+      "seed": 1519005
+    },
+    {
+      "deck": "Gods",
+      "arm": "old",
+      "seed": 1519001
+    },
+    {
+      "deck": "Gods",
+      "arm": "old",
+      "seed": 1519005
+    },
+    {
+      "deck": "Snow",
+      "arm": "trial",
+      "seed": 1519113
+    },
+    {
+      "deck": "Snow",
+      "arm": "old",
+      "seed": 1519113
+    }
+  ],
+  "by_arm": {
+    "old": {
+      "candidate_job_cpu_ms": 3887076,
+      "games": 4400,
+      "i137_units": 89115346,
+      "candidate_units": 95696747,
+      "i137_game_cpu_ns": 8522882939139,
+      "same_score_digest_changed": 10,
+      "improved": 1
+    },
+    "trial": {
+      "candidate_job_cpu_ms": 4571299,
+      "games": 4400,
+      "i137_units": 89566992,
+      "candidate_units": 96218294,
+      "i137_game_cpu_ns": 9966167399769,
+      "same_score_digest_changed": 11,
+      "improved": 2
+    }
+  },
+  "decks": {
+    "AccomplishedAlchemist": {
+      "trial": {
+        "candidate_job_cpu_ms": 882395,
+        "games": 1000,
+        "i137_units": 19598417,
+        "candidate_units": 20305447,
+        "i137_game_cpu_ns": 1973487966069,
+        "same_score_digest_changed": 4
+      },
+      "old": {
+        "candidate_job_cpu_ms": 669807,
+        "games": 1000,
+        "i137_units": 19697426,
+        "candidate_units": 20483587,
+        "i137_game_cpu_ns": 1511129422029,
+        "same_score_digest_changed": 3
+      },
+      "i137_delta_sum": -5,
+      "candidate_delta_sum": -5
+    },
+    "BreachingDragonstorm": {
+      "trial": {
+        "candidate_job_cpu_ms": 431,
+        "games": 200,
+        "i137_units": 10956,
+        "candidate_units": 10956,
+        "i137_game_cpu_ns": 833003313
+      },
+      "old": {
+        "candidate_job_cpu_ms": 299,
+        "games": 200,
+        "i137_units": 10956,
+        "candidate_units": 10956,
+        "i137_game_cpu_ns": 572152929
+      },
+      "i137_delta_sum": 0,
+      "candidate_delta_sum": 0
+    },
+    "Dragonstorm": {
+      "old": {
+        "candidate_job_cpu_ms": 23876,
+        "games": 200,
+        "i137_units": 308760,
+        "candidate_units": 340835,
+        "i137_game_cpu_ns": 48521567495
+      },
+      "trial": {
+        "candidate_job_cpu_ms": 25165,
+        "games": 200,
+        "i137_units": 313889,
+        "candidate_units": 350914,
+        "i137_game_cpu_ns": 53616280570
+      },
+      "i137_delta_sum": 0,
+      "candidate_delta_sum": 0
+    },
+    "EldraziDisplacerFlicker": {
+      "trial": {
+        "candidate_job_cpu_ms": 1322391,
+        "games": 1000,
+        "i137_units": 13315828,
+        "candidate_units": 14682749,
+        "i137_game_cpu_ns": 2901534827920,
+        "same_score_digest_changed": 4,
+        "improved": 2
+      },
+      "old": {
+        "candidate_job_cpu_ms": 1037278,
+        "games": 1000,
+        "i137_units": 12847744,
+        "candidate_units": 14084083,
+        "i137_game_cpu_ns": 2278235932227,
+        "same_score_digest_changed": 4,
+        "improved": 1
+      },
+      "i137_delta_sum": -4,
+      "candidate_delta_sum": -5
+    },
+    "Elves": {
+      "old": {
+        "candidate_job_cpu_ms": 46340,
+        "games": 1000,
+        "i137_units": 1931487,
+        "candidate_units": 2040059,
+        "i137_game_cpu_ns": 99559546809
+      },
+      "trial": {
+        "candidate_job_cpu_ms": 55312,
+        "games": 1000,
+        "i137_units": 1930434,
+        "candidate_units": 2032470,
+        "i137_game_cpu_ns": 117147476331
+      },
+      "i137_delta_sum": -13,
+      "candidate_delta_sum": -13
+    },
+    "FiveColour": {
+      "trial": {
+        "candidate_job_cpu_ms": 232659,
+        "games": 200,
+        "i137_units": 5730997,
+        "candidate_units": 5760811,
+        "i137_game_cpu_ns": 434703918755
+      },
+      "old": {
+        "candidate_job_cpu_ms": 207708,
+        "games": 200,
+        "i137_units": 5739905,
+        "candidate_units": 5770181,
+        "i137_game_cpu_ns": 401469815352
+      },
+      "i137_delta_sum": 0,
+      "candidate_delta_sum": 0
+    },
+    "Gods": {
+      "trial": {
+        "candidate_job_cpu_ms": 1036302,
+        "games": 200,
+        "i137_units": 10781902,
+        "candidate_units": 11094402,
+        "i137_game_cpu_ns": 2398884078337,
+        "same_score_digest_changed": 2
+      },
+      "old": {
+        "candidate_job_cpu_ms": 980203,
+        "games": 200,
+        "i137_units": 10781909,
+        "candidate_units": 11094410,
+        "i137_game_cpu_ns": 2269197552009,
+        "same_score_digest_changed": 2
+      },
+      "i137_delta_sum": 0,
+      "candidate_delta_sum": 0
+    },
+    "MeliraPod": {
+      "trial": {
+        "candidate_job_cpu_ms": 326264,
+        "games": 200,
+        "i137_units": 18418013,
+        "candidate_units": 20364636,
+        "i137_game_cpu_ns": 674575944467
+      },
+      "old": {
+        "candidate_job_cpu_ms": 297649,
+        "games": 200,
+        "i137_units": 18418013,
+        "candidate_units": 20364636,
+        "i137_game_cpu_ns": 627299918574
+      },
+      "i137_delta_sum": 0,
+      "candidate_delta_sum": 0
+    },
+    "NivMizzetCombo": {
+      "old": {
+        "candidate_job_cpu_ms": 189437,
+        "games": 200,
+        "i137_units": 6101347,
+        "candidate_units": 7440971,
+        "i137_game_cpu_ns": 381137797745
+      },
+      "trial": {
+        "candidate_job_cpu_ms": 209797,
+        "games": 200,
+        "i137_units": 6188757,
+        "candidate_units": 7548880,
+        "i137_game_cpu_ns": 416017456047
+      },
+      "i137_delta_sum": 1,
+      "candidate_delta_sum": 1
+    },
+    "Snow": {
+      "old": {
+        "candidate_job_cpu_ms": 434479,
+        "games": 200,
+        "i137_units": 13277799,
+        "candidate_units": 14067029,
+        "i137_game_cpu_ns": 905759233970,
+        "same_score_digest_changed": 1
+      },
+      "trial": {
+        "candidate_job_cpu_ms": 480583,
+        "games": 200,
+        "i137_units": 13277799,
+        "candidate_units": 14067029,
+        "i137_game_cpu_ns": 995366447960,
+        "same_score_digest_changed": 1
+      },
+      "i137_delta_sum": 0,
+      "candidate_delta_sum": 0
+    }
+  }
+}

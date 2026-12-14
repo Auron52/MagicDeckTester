@@ -1,11 +1,11 @@
-# Composite guard full held-out population: prepared, not launched
+# Composite guard full held-out population: prepared and launched
 
 The next candidate quality/CPU sample is prepared at
 `S8/bpcomp1057-dg-full-prep-1069/` and archived here as a compressed exact
-manifest plus metadata. **No engine game has run for this population.** The
-fresh1059 Alchemist depth-8 recovery is a single-worker long tail; the
-guard-on q1 comparison started alongside it at 13:04 UTC after a live memory
-preflight. Q1 must complete and be reviewed before this full population runs.
+manifest plus metadata. The actual run started at 14:16 UTC in
+`S8/bpcomp1057dgfull1069/` after the guard-on q1 comparison completed and
+was reviewed. This prepared manifest was reproduced byte-for-byte; the
+launched manifest has the same SHA-256. Its quality and CPU result is pending.
 The q1 launcher has `--preflight`: it checks the candidate pins and normally
 refuses while the Alchemist run is live or an owed profiled retry is absent.
 Its earlier preflight refused before creating output. The later
@@ -13,7 +13,8 @@ Its earlier preflight refused before creating output. The later
 2.43 GiB profile RSS and 38.26 GiB available memory, then admitted the
 two-worker q1 run under a 16 GiB process cap. The prior exact q1's observed
 heartbeat peak was 2.1 GiB. This is the long-tail exception in `CLAUDE.md`;
-it has no quality result yet.
+the [q1 result](../q1-complete/report.md) has no worsened game versus i137
+and the intended Gods repair.
 
 - Candidate source: `65b01c460907d8097e881b4e9a3efae545d79f9c`,
   `HEAD:src` tree `949c0e3d77b59231a04f6c6305b34a6a76b31b12` in the
@@ -43,15 +44,19 @@ A second prepare-only invocation with that expected hash succeeded and
 produced the same manifest; its checked temporary output was removed without
 starting the engine.
 
-After the Alchemist run releases the big slot and the guard-on q1 result is
-reviewed, launch a new output name with the pinned binary/source/flags and
-expected manifest hash. Use the existing `freshN.py` → `resumeN.py` on an RSS
-cap → `analyze1017.py` chain, setting `FRESH_ROOT` to the candidate worktree
-for every stage. Archive the completed population and replay every later A
-game at depth 8/unlimited before making an adoption decision.
+The 14:16 UTC launch used the pinned binary/source/flags and expected manifest
+hash, with 28 workers and an 18 GiB RSS cap. Its preflight read 10.86 GiB RSS
+for the separate one-worker Alchemist depth-8 tail and 30.31 GiB available
+memory; prior frozen 28-worker populations peaked near 11.2 GiB. Both jobs
+have active memory monitoring. On an RSS-cap exit, use `resumeN.py` with a
+lower worker count, then `analyze1017.py`, retaining `FRESH_ROOT` on the
+candidate worktree for each stage. Archive the completed population and
+replay every later A game at depth 8/unlimited before an adoption decision.
 
 For the q1 review, `../assess-q1-vs-i137.py` compares the guard-on result to
 frozen i137 on every identical job and seed, including both arms' win turns,
 units, per-deck paired sums and observed job CPU. Its `--self-test` reproduced
 all published guard-off q1 changes, per-arm units/CPU and paired deck sums
-from the archived 880 jobs. Run it only after `analyze-q1.py` finishes.
+from the archived 880 jobs. Both analyzers have now completed; their
+[terminal q1 result](../q1-complete/report.md) justified launching this
+full candidate population.

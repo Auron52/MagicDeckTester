@@ -1,0 +1,58 @@
+{
+  "changed_win_turns": [
+    {
+      "deck": "Gods",
+      "arm": "old",
+      "seed": 1519162,
+      "kind": "earlier",
+      "guard_off": {
+        "wt": 8,
+        "digest": "52fbf903f45d52f8",
+        "units": 79930
+      },
+      "guard_on": {
+        "wt": 7,
+        "digest": "acc05fecc262009e",
+        "units": 54410
+      }
+    },
+    {
+      "deck": "Gods",
+      "arm": "trial",
+      "seed": 1519162,
+      "kind": "earlier",
+      "guard_off": {
+        "wt": 8,
+        "digest": "52fbf903f45d52f8",
+        "units": 79930
+      },
+      "guard_on": {
+        "wt": 7,
+        "digest": "acc05fecc262009e",
+        "units": 54410
+      }
+    }
+  ],
+  "by_arm": {
+    "old": {
+      "games": 4400,
+      "old_units": 95722840,
+      "new_units": 95696747,
+      "same_score_digest_changed": 8,
+      "old_cpu_ms": 10441433,
+      "new_cpu_ms": 3887076,
+      "earlier": 1
+    },
+    "trial": {
+      "games": 4400,
+      "old_units": 96244285,
+      "new_units": 96218294,
+      "same_score_digest_changed": 8,
+      "old_cpu_ms": 12390564,
+      "new_cpu_ms": 4571299,
+      "earlier": 1
+    }
+  },
+  "fd_old": 5,
+  "fd_new": 5
+}

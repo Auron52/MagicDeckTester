@@ -1,0 +1,46 @@
+{
+  "all-games.json.gz": {
+    "sha256": "e3756b798e686ac4882218ce2600421853b4a51e08567d17697a422968cbd11e",
+    "bytes": 129789
+  },
+  "analyze.out": {
+    "sha256": "2562341a82c3933cf00037a0f6601c915f42cf99f852e1433c32ab6b82940c71",
+    "bytes": 1148
+  },
+  "assess.out": {
+    "sha256": "dc8cde430729e33d7454950689e6f3c27afc9f6fd7d19f26541b97708f4c22a0",
+    "bytes": 1248
+  },
+  "batch.err": {
+    "sha256": "ddda82eb3ddfca4fb942919f74e5d123a74fcea3c4242b0799b50eb1dea44890",
+    "bytes": 4610394
+  },
+  "batch.out": {
+    "sha256": "45fd6190019e06725c45e96a40d87d4f563e3494f4d16fe4cf21214ec96644e5",
+    "bytes": 93886
+  },
+  "manifest.json": {
+    "sha256": "30ee35a5128312f92be8109ce9688d982c93254588c645c6f333c59655248523",
+    "bytes": 493362
+  },
+  "meta.json": {
+    "sha256": "5d16f51f732fa61af70ea709cf83ac740e6c28e13de9135090ff1271880a5b9b",
+    "bytes": 1382
+  },
+  "report.md": {
+    "sha256": "15d99b19a33693eea9ca8eb29e9a127ca87eb42714607325a3b7111546ed06b4",
+    "bytes": 2558
+  },
+  "result.json": {
+    "sha256": "444779b04269af68d5c955ef1aa2aaa721d7e52f62e99f5c1e5ad4d2316ae185",
+    "bytes": 10598
+  },
+  "vs-i137.json": {
+    "sha256": "49cd11d2fb437c4fb9cdd71dd36f2573b1afe1bce12f00248abe433816f612f7",
+    "bytes": 8563
+  },
+  "wins.tar.gz": {
+    "sha256": "4db253904be60c7c192f3fd40c29d91bf5c64e7d57594b69d59ac9b7fa7fd5f9",
+    "bytes": 213282
+  }
+}

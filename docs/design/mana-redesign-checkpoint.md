@@ -621,6 +621,25 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   in its long tail. Output: `S8/bpcomp1057-dg-q1-1065/`, 880 jobs / 8,800
   games, guard on in both arms. Both jobs have same-conversation waiters and
   memory monitoring. Q1 has no verdict until terminal analysis.
+- **Guard-on q1 complete; full candidate launched (2026-12-14 14:16 UTC):**
+  exact 880 jobs / 8,800 games terminal, engine exit 0, five FD lines
+  byte-identical to guard-off. Guard-on versus off changes only Gods
+  1519162 in both arms, T8/79,930 to T7/54,410. Against frozen i137,
+  only EDF 1519426 improves T5->T4 in both arms and A 1519700 improves
+  T6->T5; zero q1 games worsen, EDF paired sum -4->-5, other deck sums
+  unchanged. Candidate units/i137 are 1.07385 original and 1.07426 A.
+  Job CPU across separately loaded q1 runs is confounded; broad CPU is
+  pending. Exact report and every win/unit receipt:
+  `logs/mana-proto-a/bpcomp1057-depth-guard/q1-complete/`.
+  The 69-deck held-out candidate population started under
+  `S8/bpcomp1057dgfull1069/` on seeds 1524000-1524999 with 28 workers,
+  an 18 GiB RSS cap and both comparison flags on. Launched manifest SHA
+  `8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7`
+  matches the prepared manifest. At preflight, Alchemist d8 profile PID
+  616248 used 10.86 GiB, MemAvailable was 30.31 GiB, and prior frozen
+  28-worker populations peaked near 11.2 GiB. This uses CLAUDE.md's
+  long-tail overlap exception; both processes have same-conversation
+  waiters and memory checks. Full candidate has no terminal verdict yet.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains
