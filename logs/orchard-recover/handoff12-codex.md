@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (11:25 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (11:38 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -54,19 +54,32 @@ CURRENT LIVE STATE (11:25 UTC; supersedes all historical IDs below):
   .wins SHA/digest/units as base/nr. Three complete jobs225games now audited.
   At24workers4m43 actual RSS15.75GiB+swap3.48GiB=19.23GiB committed; prior
   RSS-only projection was insufficient, no same-concurrency retry/cap increase.
-- Root authorized necessary missing-only recovery and proposed16worker memory
-  exception. New immutable S/codex23-validation-r2/preflight.json inventories
-  BOTH failed attempts/hashes and exact3completed jobs. Remaining59jobs23,320games
-  are unchanged original objects; manifest SHA
-  8166f4e757cc189da645df96cea0d6399e38002352b5c3d9a7ea1f53b6236441.
-  Detached wrapper8386/selfSID; engine8388 admitted11:23:35 at16workers, full
-  32CPU affinity verified, available16,255MiB. Same18GiB guard and source/binary.
-  Verified completion8443/session40241 LIVE. Observed19.23GiB at24workers gives
-  projected12.82GiB at16 plus reserve for cumulative growth/root2.6GiB compilers,
-  unrelated1.9GiB engine/protectedb17; projection is NOT a guaranteed bound.
-  No existing process interrupted. New outputs separate in r2/w; failures remain
-  immutable. Next actual10min memory/utilisation11:33:35, then strict62jobunion
-  before heldout/tier comparisons. No census/d8 yet; no quality/adoption verdict.
+- Second recovery attempt16workers8386/8388 ran11:23:35-11:35:59. Actual10min
+  heartbeat16/16busy100%, no sparse tail. Memory still grew to27.36GiB committed
+  observed peak (RSS+VmSwap), while RSS-only18GiB guard did not trip after paging.
+  Root explicitly invoked existing USER resource-management authority ("I give
+  you authority to do what is most appropriate here") and ordered stop ONLY8388
+  to prevent measured host/swap exhaustion. Owner exactpidfd SIGTERM11:35:59.869232
+  after exact fullargv verification; RSS17,134,972KiB+swap11,350,764KiB,
+  MemAvailable450,140KiB/SwapFree6,136,364KiB. Receipt r2/termination.json.
+  Protected3596487/unrelated2688203 untouched/reverified alive. Wrapper recorded
+  DONE rc=-15 at11:36:03; completion8443/session40241 drained. Memory watcher
+  9702/session6872 exited1 on terminal /proc missingVmRSS race; prior15s samples
+  in r2/memory.jsonl intact. No engine or failed attempt restarted.
+- Strict completed physical coverage now4jobs375games: previous3x75 plus Hinata
+  base150, unique0..149/digesteb040be9a9921125/units15,343,054, .wins SHA
+  b48920cab976523f51086cebc55758ef0683cc79f3506c7ad947e92a6d33fa60.
+  S/codex23-validation-next-review/coverage-audit.json inventories ALL3attempts,
+  full artifact hashes/receipts and exact unchanged remaining58jobs23,170games;
+  remaining manifest SHA4b056b26e5c6f4cc03f661f9323ada9513daeb481eb56b50079d1c05f8c4ba26.
+  Source407/binary5d7b6af unchanged; quality UNDETERMINED/incomplete, not PASS.
+- NO further engine launched. Root directed bounded retained-capacity/cache audit
+  and a reviewable continuation strategy before launch: combinedRSS+VmSwap guard,
+  hostswapreserve, materially lower measured workers (likely8), exact same game
+  semantics and immutable missing-only outputs. No blind concurrency retry.
+  Existing explicit gates only; census/d8 still unlaunched. Prepared assembler
+  r2/assemble.py (must update to nextsuccessful host before use) and tier comparator
+  optional union-directory argument py_compile PASS; no assembly/comparison run.
 - Old referenceHO3974924 DONE rc0 at10:24:10 (engine4177991); strict complete
   unique coverage10jobs/4575games PASS, S/codex23-old-ho-coverage.json. Old
   waiters3975053/3979153 exited and tool sessions34985/97198 are now reaped.
@@ -75,21 +88,18 @@ CURRENT LIVE STATE (11:25 UTC; supersedes all historical IDs below):
   session10047 remains completion coverage; old cell10 is secondary.
   Completed oldHO tool handles are reaped; no restart.
 - Primary detached timers4093355(owner30m)/4093356(separate2h), PPID1/selfSID,
-  actual heartbeat06:44:24. Observer4093438/session44897 LIVE. Actual30m fires
-  through11:02:56.064428 verified in log AND observer; snapshot all6then-tracked
-  jobs alive and runner LOCKED32. Engine4194135 added atomically afterward;
-  after RSS abort original validation jobs retired to completed history; new
-  both failed attempts retired; resume8386/waiter8443/engine8388 tracked with
-  b17/waiter/observer (six live jobs).
-  Separate2h actual08:32:56/10:32:56 verified; next30m11:32:56, next2h12:32:56.
-  S/codex23-owner-timer.py reads codex23-active-jobs.json each fire; no timer
-  restart needed. Old4034568/69/89988 and6/9 remain retired/secondary.
+  actual heartbeat06:44:24. Observer4093438/session44897 LIVE. Actual30m fire
+ 11:32:56.054782 verified log+observer, all7then-trackedjobs alive. After stop,
+  allr2jobs retired to completedhistory; only b17/waiter/observer remain tracked.
+  Separate2h actual08:32:56/10:32:56 verified; next30m12:02:56/next2h12:32:56.
+  Dynamic config read on each fire; no timerrestart. Old4034568/69/89988 and6/9
+  remain retired/secondary. No verified closed-host continuation.
 - Shared same-type standby /root/continuity_backup acknowledged ownership/access;
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer265/
   session17949/PID4162976 via verified replacement cell265 (09:45; old212 retired). Prior118 retired
   after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
   08:28:59/08:53:59/09:18:59/09:43:59/10:08:59/10:33:59/10:59:01 verified all4
-  owners running; next11:23:57. Separate2h actual07:07:04/09:07:04/11:07:01
+  owners running; actual11:24:00 also verified; next11:48:57. Separate2h actual07:07:04/09:07:04/11:07:01
   verified; next2h13:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
