@@ -385,3 +385,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   K8/K4, K4/K1 and K8/K1 paired outcomes, deck flips, paired standard errors, CPU ratios, and the cost tail. On the
   260 pairs currently complete for K8/K4, it reproduces EE wins 101 vs 103, 20 to EE / 22 to opponent, -0.8 pp
   (paired se 2.5 pp), CPU ratio 2.10. K1 has not started.
+
+## 13. Codex continuation (2026-12-14 04:50 UTC)
+
+* The Telepathy candidate passed the **full unit suite: 4693/4693 cases and 3,733,950/3,733,950 assertions**.
+  `candidate/full_units.DONE` says rc=0. The 52-game identity/smoke/parity batch is running from
+  `candidate/resume_full.sh` (PID 379367; current engine PID 381488). I briefly terminated its first attempt after
+  admission to let the short viewer checks finish; it wrote `candidate/full.PAUSED` with the historical rc=143, and the
+  new script restarted with `--resume` after those checks. The active run writes `candidate/full/DONE` when complete,
+  followed by `full_compare.DONE`, the K4 agreement batch and report. Do not read `full.PAUSED` as a current failure.
+* Viewer WIP build through `d82a7eae8` passed. Its old diagnostic binary's seed-12 attribution confirms: with NC
+  **off**, the in-process forecast's real hidden hand/library caused the route difference (replacing only those zones in
+  the peer reproduced the in-process outcome; a live engine copy did not). With NC **on**, all nine attribution arms
+  matched. On the new public-import binary, the focused seed-12 in-process/split unit passes even with NC off
+  (`model_seed12.DONE` rc=0, 18/18 assertions).
+* The new viewer binary's seed-11 EE-vs-Giants end-to-end replay **passes all 47/47 frames**, picks, result and duel
+  trace (`viewer_c16/model_s11/result.txt`). This covers the stale public mirror's own-end sweep frame. The split route
+  took **529.2 s engine wait vs 86.1 s in-process**, mostly at frame 1 (330.2 vs 22.5 s), frame 7 (70.3 vs 11.1),
+  and frame 17 (69.2 vs 12.5). The extra cost is a material open viewer issue before the POSIX default is flipped;
+  root cause not yet established. Both routes produced identical play despite the cost.
+* The prior hotfix Windows CI run `49200145668` completed successfully. At 04:50 UTC the S0 census had 24/63 duels;
+  on the first 20 the `.wins` and `[duel]` fields matched set3, with 40 census lines and zero mixed turns so far.
+  The K A/B had K8 1047/1199, K4 260/1199, K1 0.
