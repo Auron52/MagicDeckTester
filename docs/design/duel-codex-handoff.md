@@ -1131,3 +1131,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `strict_after.sh` PID 642630 remains live and will invoke this stronger verifier after the batch.
 * K4 had reached 769/1199, K8 remained 1198/1199, K1 had not started. Telepathy agreement was 18 TP and 9 NO.
   S1 and the viewer diagnostic remained in the small-lane queue; no landing verdict changed.
+
+## 61. Codex continuation (2026-12-14 13:58 UTC)
+
+* **S1 precheck full-unit gate is queued after its focused test.** The committed WIP branch
+  `wip/duel-s1-precheck` remains clean at `0947f8949`. Review confirmed its `AvailableManaPool(g, &host)` call skips
+  the correct permanent in the copied, projected-state-aware board for tap-cost abilities; the focused fixture covers
+  Mind Stone alone and with a separate Mountain on both active and non-active sides. The Release `mtg-test` build had
+  reached 447/516 objects at this checkpoint. The original `s1precheck/chain.sh` runs only that build and the focused
+  test. A separate `s1precheck/full_after.sh` watcher is live as PID 708508: it requires `focused.DONE=rc=0`, pins the
+  branch commit and clean `src`/`test`, then runs the full `mtg-test` suite through one small-lane slot, writing
+  `full_units.{log,DONE}` or `full_units.STOPPED`. Its shell syntax passed. No S1 test verdict exists yet.
+* The 1,199-job K comparison was still live with K8 1,198 and K4 784 completed `.wins`; K1 had not begun. The
+  Telepathy agreement was still live with all 18 TP and 9 NO completed jobs. These partial counts change no landing
+  or sampling decision.
