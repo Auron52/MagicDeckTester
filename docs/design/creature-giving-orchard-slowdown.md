@@ -1,5 +1,8 @@
 # Creature Giving: the Coin Flip landing slowdown, step by step
 
+Final quality batch ACTUALLY started10:19:37 UTC: official PGO+LTO PASS (instrumented37/37,375-job9,884-game training, profile-use31/31 and analyzer8/8). Source stamp b433dc8676abcd64c00cb96c53a87fcd3f86baa8 verified; immutable `S/arms/CGF23-PGO/mtg` SHA256 a0e75200b7389339fee979fb19d2e859617c21fedcaea2d6dde8afbfc7e2a847, cards3f8959df matches historical input. Engine4177035 under originalBIG3949367 runs original20-row6480-game manifest with32workers/cap20/budget9000/selected0/holds0; safe filtered live env saved batch-env-proof.json. Final strict comparison and regenerated all-slower d8 are pending automatic dependent stages under sameBIG. Quality and recovery unclaimed; no-extra-branches remains UNMET. Completion34/stage773/owner403 live; ACTIVE_STAGE now tracks final engine. Source frozen, no speculative work.
+
+
 Official PGO training phase observed09:28 UTC: instrumented build37/37 passed; actual engine4154560 under official driver4143668/originalBIG3949367 runs `build/pgo-work/mtg --batch build/pgo-work/train.manifest.json --threads 32`,375jobs/9,884games. Training uses selected0/holds0 and20GB RSS cap; unique heartbeat `S/runs/final_cgf23/pgo-training.heartbeat.txt`. Stage773 actually notified phase2 at09:25:51.013857. Source remains c8a1/srcb433, no new diagnostic or source edits. Pending: official profile-use/LTO build, immutable PGO provenance,20-row6480-game pooled final comparison, regenerated all-slower d8 proof. Known branch target remains UNMET regardless of future quality PASS. Completion34, stage773/673 and owner403 remain live; owner403 actual09:24:38/next09:49:38/separate09:58:08. Shared standby4095203/212 retains coverage.
 
 
