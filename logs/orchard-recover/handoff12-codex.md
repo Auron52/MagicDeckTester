@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (09:11 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (09:17 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -141,6 +141,23 @@ CURRENT LIVE STATE (09:11 UTC; supersedes all historical IDs below):
   Exact findings sent root; no source edit/run/extra simulation. H/S source407,
   PGO4092991 WAITING_BIG and gate4094768 WAITING_PGO unchanged09:10; both timers
   and protected inherited engines alive. Goal reverified ACTIVE, unfinished.
+
+- Root/user steering09:14: STOP speculative optimization investigations;
+  source407 stays frozen. Preserve existing protected jobs/verified continuation
+  and run only explicit existing correctness/performance/quality gates. Read-only
+  closure list sent root: no demonstrated new-source correctness failure;
+  units PASS, but fresh heldout/tier, branch census and all searched-slower d8/b0
+  proof remain unmet. A batch PASS alone does not close census/recovery or certify
+  combined Triple guards. Obsolete b17 gi23 is NOT new-source407 verification.
+- Root intentionally retired obsolete cost7 PID3962919 at09:15:35 under its
+  existing user batch-management authority via exact pidfd SIGTERM. Root reports
+  rc143, 77 receipts/logs/hash/manifest preserved in its rb/cost7/
+  retired-20261214T091535Z, gate UNDETERMINED/nonresumable. This is not PASS and
+  no H/S process was touched. Original CG3949367 admitted BIG; H/S PGO4092991
+  remains queued, root reports next after its existing comparator. Keep automatic
+  validation4094768 and all immutable inputs/waiters intact; never duplicate.
+  Protected b17 PID3596487 remains alive. Root/standby reported and acknowledged
+  this ownership/resource event; H/S source407 and clean WIP are unchanged.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
