@@ -97,8 +97,20 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     for (; k < hidden.size() && static_cast<int>(me.library.size()) < e.seat[0].library_n; ++k)
     { me.library.push_back(hidden[k]); }
     if (top_known) { me.library.NoteKnownAt(0); }
-    Determinise(s, 0, det_seed);
+    // The battlefield first: Determinise reads it for HandRevealed (Telepathy, duel-nc.md 7.8: a revealed hand is kept
+    // whole, as on the real state in-process); nothing else in it reads the battlefield.
     s.battlefield = e.perms;
+    if (t_nc_known && e.seat[0].hand_revealed && !HandRevealed(s, 0) && static_cast<int>(me.hand.size()) == e.seat[0].hand_n)
+    {
+        // The hand is revealed to the importer by a revealer the exported battlefield does not show yet (ExportOf's
+        // `reveal_hand`: the forecaster's own Telepathy before the exporter's first turn). Determinise keeps it whole, as
+        // it does when HandRevealed holds: the hand stays out of the pool and only the library is shuffled.
+        std::vector<Card> hand = std::move(me.hand);
+        me.hand.clear();
+        Determinise(s, 0, det_seed);
+        me.hand = std::move(hand);
+    }
+    else { Determinise(s, 0, det_seed); }
     s.exile = e.exile;
     s.stack.clear();
     for (const wire::json& se : e.stack) { s.stack.push_back(wire::StackEntryFromJson(s, se)); }

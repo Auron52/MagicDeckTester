@@ -15,6 +15,7 @@
 #include "../duel/DuelWire.h"      // duel::wire::ProtocolGap (a split duel's wire failure)      // the two-process duel's opponent server child
 #include "../duel/DuelRunner.h"    // the "duel" job block (docs/design/duel-s1-plan.md; absent = no duel)
 #include "../ai/duel/DuelProviders.h"   // the duel block's "provider" key (duel-provider.md B.3; WP11)
+#include "../cards/CardDatabase.h"   // duel start_perms: the names are checked against the database
 #include "../core/ControlSched.h"   // ctrl_log_cards job field: the [ctrl-sched] schedule log (default off)
 #include "../core/EnvFlags.h"
 #include "../core/GameSetup.h"
@@ -262,6 +263,7 @@ struct Job
         int              nc_k = duel::kDefaultNcK;               // "nc_k": joint samples per NC decision (NcK.h; default MTG_DUEL_NC_K, else kDefaultNcK = 4)
         int              a_nc_k = duel::kDefaultNcK, b_nc_k = duel::kDefaultNcK;   // "a_nc_k" / "b_nc_k": one side's K (default "nc_k"; attribution arms)
         int              a_fov_k = duel::kDefaultNcK, b_fov_k = duel::kDefaultNcK;   // each side's window K: "fov_window_k", else its own nc_k
+        std::vector<std::string> a_start_perms, b_start_perms;   // "start_perms" / "a_" / "b_": card names (duel-nc.md 7.8)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
         bool             a_fov_race = true, b_fov_race = true;         // "fov_ties" race (default) / full / "a_" / "b_"
@@ -1356,6 +1358,26 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_nc_k / b_nc_k must be 1..16"); }
         ds.a_fov_k = dj.contains("fov_window_k") ? ds.fov_window_k : std::min(ds.a_nc_k, duel::kFovKMax);
         ds.b_fov_k = dj.contains("fov_window_k") ? ds.fov_window_k : std::min(ds.b_nc_k, duel::kFovKMax);
+        // START PERMANENTS (duel-nc.md 7.8, the Telepathy information test): card names each side controls from its
+        // first turn, outside its deck ("start_perms" for both sides, "a_start_perms" / "b_start_perms" per side).
+        auto perms = [&](const char* key, std::vector<std::string>& out)
+        {
+            if (!dj.contains(key)) { return; }
+            if (!dj[key].is_array())
+            { throw std::runtime_error("manifest job \"" + j.name + "\": duel " + key + " must be an array of card names"); }
+            out.clear();
+            for (const json& n : dj[key])
+            {
+                const std::string nm = n.get<std::string>();
+                if (CardDatabase::Instance().Lookup(nm) == nullptr)
+                { throw std::runtime_error("manifest job \"" + j.name + "\": duel " + key + ": no card named \"" + nm + "\""); }
+                out.push_back(nm);
+            }
+        };
+        perms("start_perms", ds.a_start_perms);
+        perms("start_perms", ds.b_start_perms);
+        perms("a_start_perms", ds.a_start_perms);
+        perms("b_start_perms", ds.b_start_perms);
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
         j.duel = std::move(ds);
     }
@@ -3023,6 +3045,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.fov_close_opp = ds.fov_close_opp;
                     dc.a.fov_k = ds.a_fov_k;
                     dc.a.nc_k = ds.a_nc_k;
+                    dc.a.start_perms = ds.a_start_perms;
                     dc.a.develop_alt = ds.a_develop_alt;
                     dc.a.pitch_res = ds.a_pitch_res;
                     dc.a.fov_race_ties = ds.a_fov_race;
@@ -3066,6 +3089,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.fov_close_opp = ds.fov_close_opp;
                     dc.b.fov_k = ds.b_fov_k;
                     dc.b.nc_k = ds.b_nc_k;
+                    dc.b.start_perms = ds.b_start_perms;
                     dc.b.develop_alt = ds.b_develop_alt;
                     dc.b.pitch_res = ds.b_pitch_res;
                     dc.b.fov_race_ties = ds.b_fov_race;
