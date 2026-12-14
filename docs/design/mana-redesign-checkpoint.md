@@ -818,6 +818,30 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   candidate first-seed d8 run is the one-worker small lane beside it.
   No result, recovery verdict or adoption follows until the batch and its
   per-game analyzer finish. Shared defaults/profile/GT/ledger are untouched.
+- **Jumbo budget tradeoff clarified (2026-12-14 ~20:52 UTC):** archived
+  5,000-seed b20/b24 per-game rows show exactly five budget-driven win-turn
+  changes. The 24 ms setting fixes the two A-only b20 losses (1519021 and
+  1520125); both arms improve at 1520531 T4→T3 and 1522758 T8→T7, and
+  both arms worsen at 1522949 T4→T5. The latter is an absolute quality
+  regression hidden by the tied A-versus-original paired score. The
+  published `jumbo-b24-complete/report.md` and receipt now list every flip.
+  An exact single-seed play-depth-6 grid on 1522949, both arms at 20/24/
+  28/32/36/40 ms, exited 0 with 12 exact CLI banners, zero forecast
+  divergences, and b20/b24 win/digest/unit rows identical to the archived
+  5,000-seed populations. Both arms win T4 at 20 ms and T5 at **every**
+  tested budget from 24 through 40 ms. The grid, validator and receipt are
+  `logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-1522949-grid-complete/`.
+  No depth-8/unlimited conclusion follows from this finite grid. No profile
+  or default changed.
+- **Matched Jumbo budget CPU replay prepared (2026-12-14 ~20:52 UTC):**
+  `run-jumbo-budget-cpu.py` selects 400 exact Jumbo seeds per arm, including
+  both known b20 A-later seeds, and will run one worker serially in
+  20/24/24/20 ms order. `check-jumbo-budget-cpu.py` will verify all 20 ms
+  per-game rows against the archived 5,000-seed candidate population,
+  verify repeat identity, and archive a geometric ABBA CPU ratio. Its
+  preflight holds until the 69-deck b24 population and candidate Alchemist
+  first-seed d8 replay are terminal; it has **not launched**. This will
+  measure the budget cost on a focused matched slice, not all-deck CPU.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
