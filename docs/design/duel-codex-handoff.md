@@ -1665,3 +1665,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   remain queued, Telepathy agreement is still on its 36th game, and K A/B remains live. The required reference
   safety scan after adding the 120th worktree passed at 18:25 UTC: every modified or untracked reference is
   protected on origin or the autosave branch.
+
+## 89. Codex continuation (2026-12-14 18:40 UTC)
+
+* **Telepathy parity on the prepared landing tree is queued after its build and full units.**
+  `build/scratch/duel/tpviewer_landing/parity.json` is the eight `PAR__` jobs from the previously passed
+  52-job Telepathy gate: four matched in-process/split pairs. A config check confirmed each pair differs only in
+  its route name and `duel.proc="split"`. Manifest SHA256:
+  `701da9cfcfa989f7b5e4e1d69e12776d0e3622246d295304f40b66fe7d46eede`; cards JSON matches the landing
+  tree at SHA256 `32973138d1b73adbf30791a7cd31668659d21f411bc9125c6f4189797c5e6ea5`.
+  `tpviewer_landing/parity.sh` PID **895501** pins source `fc67fc860`, waits for the source-pinned landing build and
+  units (`ALL.DONE`), then runs these eight jobs with traces in the small lane. The strict
+  `verify_parity.py` requires exact job and `.wins` coverage, matched game index and result, all four matching
+  `.wins`/`[duel]` result fields/forecast-line streams, and exactly four zero-gap split rows. It passed the earlier
+  52-job fixture's four pairs and rejected an altered split `.wins`; `py_compile` and `bash -n` passed. Results will
+  be `tpviewer_landing/parity/{DONE,verify.DONE,report.txt,provenance.txt}` and `parity.ALL.DONE`, or
+  `parity.STOPPED`. No landing-tree parity result exists yet, and the separate seed-21 viewer route gap remains open.
