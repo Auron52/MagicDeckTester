@@ -362,3 +362,36 @@ TEST_CASE("Chandra plan menu omits an exiled paid cast that cannot be funded")
     CHECK(decline == 1);
     CHECK(paid == 0);
 }
+
+extern std::vector<int> BreakpointStateFactsMasksForTest(const GameState&,
+                                                       const std::vector<TurnSolver::Plan>&, bool);
+TEST_CASE("CG Orchard breakpoint state facts preserve every mask and refresh between hosts")
+{
+    auto state = LavamancerState();
+    std::vector<TurnSolver::Plan> plans(4);
+    Action bolt; bolt.kind = Action::Kind::CastFromHand;
+    bolt.card_name = "Lightning Bolt"; bolt.def = &BurnDef("Lightning Bolt");
+    plans[1].actions.push_back(bolt);
+    Action permanent; permanent.kind = Action::Kind::CastFromHand;
+    permanent.card_name = "Soul Warden"; permanent.def = &BurnDef("Soul Warden");
+    plans[2].actions.push_back(permanent);
+    bolt.kind = Action::Kind::CastFromGraveyard;
+    plans[3].actions.push_back(bolt);
+    for (int mode = 0; mode < 5; ++mode)
+    {
+        auto probe = state;
+        if (mode == 1) { probe.battlefield[0].tapped = true; }
+        if (mode == 2) { probe.battlefield[0].controller_index = 1; }
+        if (mode == 3) { probe.battlefield.clear(); }
+        if (mode == 4) { probe.active_player_index = 1; probe.battlefield[0].controller_index = 1; }
+        const auto plain = BreakpointStateFactsMasksForTest(probe, plans, false);
+        const auto cached = BreakpointStateFactsMasksForTest(probe, plans, true);
+        REQUIRE(cached.size() == plans.size());
+        CHECK(cached == plain);
+        CHECK((cached[0] & (1 << 9)) == 0);
+        CHECK((cached[2] & (1 << 9)) == 0);
+        const bool source = mode == 0 || mode == 4;
+        CHECK(((cached[1] & (1 << 9)) != 0) == source);
+        CHECK(((cached[3] & (1 << 9)) != 0) == source);
+    }
+}
