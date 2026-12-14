@@ -596,6 +596,11 @@ json AllScalarsOf(const GameState& g)
 #define MTG_X(m) PatchPut<std::remove_cv_t<decltype(g.m)>>(gs, #m, g.m, g.m, true);
     MTG_FCD_GS(MTG_X)
 #undef MTG_X
+    // Determinise clears the owner's private stacked-top identity for an NC
+    // responder. The exporter cannot assume the responder has the same NC
+    // setting, so never send that identity as a scalar.
+    gs["top_stacked_turn"] = -1;
+    gs["top_stacked_card_number"] = -1;
     p["gs"] = std::move(gs);
     for (int i = 0; i < 2; ++i)
     {
@@ -604,9 +609,115 @@ json AllScalarsOf(const GameState& g)
 #define MTG_X(m) PatchPut<std::remove_cv_t<decltype(x.m)>>(pj, #m, x.m, x.m, true);
         MTG_FCD_PL(MTG_X)
 #undef MTG_X
+        // Only the fact that a first draw happened affects play. Its card number
+        // is private until that card is revealed; do not send it to the peer.
+        pj["first_draw_card_number_this_turn"] = x.first_draw_card_number_this_turn != 0 ? 1 : 0;
         p["p" + std::to_string(i)] = std::move(pj);
     }
     return p;
+}
+// The active side's hand stamps contain private card numbers. Send only the
+// identities already public and the number of hidden entries. This is the same
+// partition used by NcPublicHandStamps when an in-process model is sampled.
+json PublicHandStampsOf(const GameState& s, bool known)
+{
+    json out = json::object();
+    if (s.active_player_index != 0) { return out; }
+    const Player& p = s.players[0];
+    std::set<int> hidden;
+    for (const Card& c : p.hand)
+    { if (!known || !(c.m_public_known || c.m_is_staged)) { hidden.insert(c.m_number); } }
+    const bool top_known = known && !p.library.empty() && p.library.KnownTopRun() >= 1
+                        && p.library.RawAt(0).m_public_known;
+    for (std::size_t i = top_known ? 1 : 0; i < p.library.size(); ++i)
+    { hidden.insert(p.library.RawAt(i).m_number); }
+    const int seq = s.TurnSeq();
+    if (s.m1start_hand_turn == seq)
+    {
+        json pub = json::array();
+        int held_hidden = 0;
+        for (int n = 0; n < 128; ++n)
+        {
+            if (((s.m1start_hand_mask[n >> 6] >> (n & 63)) & 1ULL) == 0) { continue; }
+            if (hidden.count(n) != 0) { ++held_hidden; }
+            else { pub.push_back(n); }
+        }
+        out["held_public"] = std::move(pub);
+        out["held_hidden_n"] = held_hidden;
+    }
+    if (s.m1_hand_turn == seq)
+    {
+        json pub = json::array();
+        for (std::uint8_t i = 0; i < s.m1_hand_n && i < GameState::kM1HandCap; ++i)
+        { if (s.m1_hand[i] <= 0 || hidden.count(s.m1_hand[i]) == 0) { pub.push_back(s.m1_hand[i]); } }
+        out["m1_public"] = std::move(pub);
+    }
+    if (s.combat_hand_turn == static_cast<std::int16_t>(seq))
+    {
+        json slots = json::array();
+        for (std::uint8_t n : s.combat_hand)
+        { slots.push_back(n > 0 && hidden.count(n) != 0 ? -1 : static_cast<int>(n)); }
+        out["combat_slots"] = std::move(slots);
+    }
+    return out;
+}
+void ApplyPublicHandStamps(GameState& s, const json& j)
+{
+    if (j.empty()) { return; }
+    const int seq = s.TurnSeq();
+    const std::vector<Card>& hand = s.players[0].hand;
+    if (j.contains("held_public"))
+    {
+        if (s.m1start_hand_turn != seq) { throw wire::ProtocolGap("hand stamps: main-1 turn differs"); }
+        s.m1start_hand_mask[0] = s.m1start_hand_mask[1] = 0;
+        for (const json& v : j.at("held_public"))
+        {
+            const int n = v.get<int>();
+            if (n < 0 || n >= 128) { throw wire::ProtocolGap("hand stamps: public card number out of range"); }
+            s.m1start_hand_mask[n >> 6] |= 1ULL << (n & 63);
+        }
+        const int held = j.at("held_hidden_n").get<int>();
+        if (held < 0 || held > 128) { throw wire::ProtocolGap("hand stamps: hidden count out of range"); }
+        std::size_t first_sampled = 0;
+        if (t_nc_known)
+        { while (first_sampled < hand.size() && (hand[first_sampled].m_public_known || hand[first_sampled].m_is_staged)) { ++first_sampled; } }
+        for (std::size_t i = first_sampled; i < hand.size() && i < first_sampled + static_cast<std::size_t>(held); ++i)
+        {
+            const int n = hand[i].m_number;
+            if (n >= 0 && n < 128) { s.m1start_hand_mask[n >> 6] |= 1ULL << (n & 63); }
+        }
+    }
+    if (j.contains("m1_public"))
+    {
+        if (s.m1_hand_turn != seq) { throw wire::ProtocolGap("hand stamps: condemnation turn differs"); }
+        s.m1_hand.fill(0);
+        s.m1_hand_n = 0;
+        for (const json& v : j.at("m1_public"))
+        {
+            if (s.m1_hand_n >= GameState::kM1HandCap) { throw wire::ProtocolGap("hand stamps: condemnation overflow"); }
+            s.m1_hand[s.m1_hand_n++] = v.get<int>();
+        }
+    }
+    if (j.contains("combat_slots"))
+    {
+        if (s.combat_hand_turn != static_cast<std::int16_t>(seq))
+        { throw wire::ProtocolGap("hand stamps: combat turn differs"); }
+        const json& slots = j.at("combat_slots");
+        if (slots.size() != s.combat_hand.size()) { throw wire::ProtocolGap("hand stamps: combat slot count differs"); }
+        std::size_t from = hand.size();
+        for (std::size_t i = 0; i < s.combat_hand.size(); ++i)
+        {
+            const int n = slots.at(i).get<int>();
+            if (n < -1 || n > 255) { throw wire::ProtocolGap("hand stamps: combat card number out of range"); }
+            if (n >= 0) { s.combat_hand[i] = static_cast<std::uint8_t>(n); continue; }
+            s.combat_hand[i] = 0;
+            while (from > 0)
+            {
+                const int sampled = hand[--from].m_number;
+                if (sampled > 0 && sampled < 256) { s.combat_hand[i] = static_cast<std::uint8_t>(sampled); break; }
+            }
+        }
+    }
 }
 std::string StatePatchText(const GameState& pre, const GameState& post, bool hand_known)
 {
@@ -659,6 +770,12 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         std::vector<std::string> fid;
         tmp.st = proc::ImportScratch(e, *model.deck, model.seed, sgi, fseed ^ 0x464353ull, X.cfg->deck->mainboard,
                                      (diag & 8) ? &fid : nullptr);
+        // Forecasts use the same public turn-state reconstruction as response
+        // scratch imports. Without this, the imported hand was sampled but its
+        // current-turn stamps and other scalar state came from SetupGame.
+        if (exp.contains("scalars")) { ApplyStatePatch(tmp.st, exp["scalars"]); }
+        if (exp.contains("hand_stamps"))
+        { ApplyPublicHandStamps(tmp.st, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off")); }
         for (const std::string& f : fid)
         { std::fprintf(stderr, "[fc-diag] job=%s gi=%d fidelity %s\n", cfg.job, cfg.game_index, f.c_str()); }
         if ((diag & 8) && !fid.empty())
@@ -808,8 +925,24 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
 
 json ExportJsonOf(const Side& s, bool reveal_hand)
 {
+    // A pending Miracle is normally consumed inside the same engine operation
+    // that drew the card. If an export can occur in that interval, stop instead
+    // of disclosing the unrevealed card number or importing a false target.
+    for (const Player& p : s.st.players)
+    { if (p.pending_miracle_card_number != 0) { throw wire::ProtocolGap("public export during a pending Miracle"); } }
     json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe, reveal_hand));
-    j["scalars"] = AllScalarsOf(s.st);   // the turn state (AllScalarsOf), applied by the split's scratch imports
+    json scalars = AllScalarsOf(s.st);
+    // The responder's NC knowledge setting can differ from the active side's.
+    // Both summaries contain only public identities and hidden-entry counts;
+    // the responder selects the variant used by its own determinisation.
+    json stamps = json::object();
+    stamps["known_off"] = PublicHandStampsOf(s.st, false);
+    stamps["known_on"] = PublicHandStampsOf(s.st, true);
+    // The raw condemnation count includes declined hidden cards, while the
+    // in-process model retains only entries outside the hidden pool.
+    scalars["gs"]["m1_hand_n"] = 0;
+    j["scalars"] = std::move(scalars);
+    if (!stamps.empty()) { j["hand_stamps"] = std::move(stamps); }
     return j;
 }
 
@@ -1817,6 +1950,8 @@ private:
                                            Y.resp.seed ^ salt ^ (static_cast<std::uint64_t>(e.turn) << 16),
                                            Y.cfg->deck->mainboard, &fid);
         if (exp.contains("scalars")) { ApplyStatePatch(xs, exp["scalars"]); }   // X's turn state (AllScalarsOf)
+        if (exp.contains("hand_stamps"))
+        { ApplyPublicHandStamps(xs, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off")); }
         // DIAGNOSTIC (MTG_DUEL_REAL_HIDDEN=1, the emulating peer only, never the split): X's REAL hand and library in
         // the scratch -- attributes a peer_fb != inproc difference to the hidden zones' sampled order (or not).
         static const bool s_real_hidden = EnvOn("MTG_DUEL_REAL_HIDDEN");

@@ -1558,6 +1558,10 @@ void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample)
         for (std::size_t i = 0; i < h && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
         return;
     }
+    // A first draw is relevant to Miracle as a yes/no turn stamp. Keeping its
+    // real card number in a sampled model lets a private identity reach search
+    // keys even when the drawn card itself was replaced by the sample.
+    if (p.first_draw_card_number_this_turn != 0) { p.first_draw_card_number_this_turn = 1; }
     // NC: what the other side KNOWS stays (t_nc_known, docs/design/duel-nc.md 7.5): a hand card that entered publicly or
     // is staged face up, and a card revealed onto the top that the owner still knows is there. A hand the other player
     // sees (HandRevealed: Telepathy, duel-nc.md 7.8) is known whole.
