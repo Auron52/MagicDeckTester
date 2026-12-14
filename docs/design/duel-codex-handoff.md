@@ -1776,3 +1776,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `src/duel/DuelSplit.inc`. This is a branch-shape conflict, not evidence of a runtime defect.
   When the viewer route gap is fixed, transplant the viewer-specific diff onto the then-current
   primary tree and revalidate that exact source; do not directly merge these two squash branches.
+* The required reference safety scan after adding the new worktree passed at 19:08 UTC across
+  **121** checkouts/worktrees: every untracked or modified reference is protected on origin or
+  the autosave branch. The corrected combined integration build was still live at 314/497
+  objects; K A/B remained incomplete, with K4 1164/1199, K8 1198/1199, K1 unstarted.
