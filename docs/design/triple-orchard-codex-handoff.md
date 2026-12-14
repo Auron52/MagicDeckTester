@@ -1,5 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current owner checkpoint — 2026-12-14 20:56 UTC
+
+Actual root STATUS20:55:28.355284 audited20:55:56.633610; goal ACTIVE
+verified same call. Shared20:34:00.971356 audited20:34:20 by backup and
+20:34:24 by root. All five exact current PID/starttimes live; root750/shared58
+heartbeats fresh. Completion944 and rootobserver750 explicitly yielded running
+again after this audit. Progress1035 completed normally on real root transition.
+PRIMARY HTTP200/refclean; native c9/0d3/cc85 frozen/clean. Gen memory
+5,213,507,584bytes, host15,097,036,800/freehostdisk10,413,043,712/no guard;
+2,539,520 additional tasks fed, still floor with smaller-hand sampling now
+active, rolling backup present. No convergence/adoption claim. Next root
+21:24:28/separate22:00:28; shared20:58:57/separate21:07. Root sole owner,
+active turn retained; no verified closed-host wakeup. No competing engine,
+compiler, native/source/test/script/GT change or H/S restart. Audits in rb JSONL.
+
+## Seven-card minimum pass finished — 2026-12-14 20:53 UTC
+
+Actual native6301s monitor: roll7=2,454,776 (all seven-card sides at the
+minimum pass), rollsub=10,582, sub=10,294/844,866 (1.2%), frozen0/2,454,776,
+phase=floor, subwave0, idle0%; journal current. Smaller-hand sampling has
+started normally, so this is not a sub-table starvation signature. The overall
+floor includes sub-table convergence and is not complete; seven-card adaptive
+refinement, canonical validation and deliberate adoption still remain. Native
+rolling backup119MB present. No engine/source/script/test changes. Current
+read-only observer1035 READY20:34:47; actual completion944 unchanged/active.
+
 ## Current owner checkpoint — 2026-12-14 20:27 UTC
 
 Actual root STATUS20:26:28.372562 audited20:26:41.032641; goal ACTIVE
