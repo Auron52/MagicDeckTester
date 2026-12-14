@@ -1934,3 +1934,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   section 100 remains a proven wire exposure. Both fields need a public-state
   representation that preserves Miracle behavior without exporting an unrevealed
   card identity. No source-pinned candidate was changed.
+
+## 104. Codex continuation (2026-12-14 20:34 UTC)
+
+* **An isolated split hand-stamp/privacy candidate is queued for validation.**
+  `wip/duel-wire-stamps` at pushed commit **`01ff59b99`** (source tree
+  `81395543bf279ca8e9f5846d2323414f8901ce79`) changes the split export to
+  carry only known hand-stamp card numbers plus hidden-entry counts, and rebuilds
+  the stamp fields on the responder's sampled hand. It exports summaries for
+  both NC-known settings because the active side and responder can differ. The
+  scalar export now sends first-draw presence instead of the actual card number,
+  does not export the active side's private stacked-top stamp regardless of
+  the exporter's NC setting, and refuses export while a Miracle card identity
+  is pending.
+  The in-process NC model also reduces first-draw identity to presence; its unit
+  test checks two different real first-draw IDs produce the same model stamp.
+  This candidate is **not validated or landable yet**. Its source-pinned Release
+  `mtg`/`mtg-test` build and full units are queued through `box_lane.sh` in
+  `wire_stamps/gate.sh` (PID **982200**). An initial launch failed before lane
+  admission because the wrapper invoked non-executable `box_lane.sh` directly;
+  its marker is retained as `STOPPED.stale-permission`. The corrected wrapper
+  was syntax-checked and is live. A later queued gate was stopped before lane
+  admission when source review found the cross-setting stacked-top case; the
+  current gate pins the corrected source. Split/in-process hand-stamp parity and a
+  broader scalar privacy audit remain required. No source-pinned landing tree
+  was edited; K A/B, the viewer seed-21 diagnostic and the existing gates
+  remain live.
