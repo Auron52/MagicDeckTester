@@ -1,5 +1,38 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## H/S memory retirement and reviewed-resume gate (11:38 UTC)
+
+At16workers attempt2 grew to27.17GiB RSS+VmSwap:17,134,972KiB RSS plus
+11,350,764KiB swap; host450,140KiB available and6,136,364KiB swapfree. RSS-only
+18GiB guard was evaded by paging. Under user's existing resource-management
+instruction ("I give you authority to do what is most appropriate here"), root
+directed stopping ONLY current8388 to prevent host exhaustion. H/S owner verified
+full argv and sent exactpidfd SIGTERM11:35:59.869232; wrapper DONE rc=-15 11:36:03,
+completion40241 drained. Root subsequent safety check found it already exited
+and sent NO signal (parent-intentional-retirement.json). Protected3596487 and
+unrelated2688203 remain untouched. Original termination.json and telemetry intact.
+Telemetry watcher6872 exited1 on terminal VmRSS disappearance; exit race does not
+erase samples, actual engine exit verified separately. No further run launched.
+
+Strict audit now4 fulljobs375games with exactphysicalcoverage/hashes, leaving
+58jobs23,170games exact originalobjects, manifestSHA4b056b26e5c6f4cc03f661f9323ada9513daeb481eb56b50079d1c05f8c4ba26.
+Worker checkpoint9a826410d pushed; audit in claude-orchard/
+codex23-validation-next-review/coverage-audit.json. Quality/census/d8 NOT passed.
+Root verified source BatchPartial.h and BatchRunner.cpp1188-1196: --resume must be
+present FROM FIRST launch to write checksum per-game partials. Earlier three
+commands omitted it, so only completejob receipts are reusable. Next reviewed
+strategy MUST use --resume first-launch, immutable outputs, RSS+VmSwap and host
+reserve guard, and materially lower measured concurrency (8proposed). Owner
+bounded-audits retained caches/capacities first; no blind retry, source/flags/cap
+unchanged. Future interrupted partials must be preserved/copied and engine-identity
+verified before reuse, never fabricated from slow-game receipts.
+
+Root combined build364/443 at11:38, progressing again after memory release.
+Frozen source/test and pending focused/full gates unchanged. Coin viewer11023
+still PRIMARY0.0.0.0:8080, host-forwarding confirmation pending user reply.
+CG goal now BLOCKED after3consecutive read-only waits, not complete; classification
+and failed gates preserved. Root remains active owner with standby/timers/waiters.
+
 ## Viewer forwarding repair (11:32 UTC)
 
 User reported VS Code unable to forward8080. Prior server4164410 was bound only
