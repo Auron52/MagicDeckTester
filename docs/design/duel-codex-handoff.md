@@ -1378,3 +1378,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The required reference safety scan passed across **114** checkouts/worktrees, including the new clean WIP:
   every untracked or modified reference is protected on origin or the autosave branch. The WIP's build gate
   remained queued for a small-lane slot at scan completion; no compile verdict was inferred.
+
+## 76. Codex continuation (2026-12-14 15:52 UTC)
+
+* The strict paired K reporter's **partial** mode verified 2,227 job files and 2,227 `[duel]` rows against the
+  3,597 expected jobs, including **1,029 matched K8/K4 pairs**. On that completion-order subset, EE win rate is
+  41.4% at K8 versus 40.3% at K4 (paired difference +1.07 percentage points, descriptive 95% interval -1.27 to
+  +3.41 points; flips 81/70); K8 uses 2.23x the measured CPU. K1 has zero completed jobs. Merfolk Turns and Snow
+  have no K4 jobs, and Landfall has only 11/60, so this is **not a K decision**; await the full paired report.
+* The source-pinned broad K planner, in explicit partial-diagnostic mode, now selects **90 distinct states over
+  18/20 decks**, five turns per covered deck. Merfolk Turns and Snow remain unavailable. The 90-state, four-arm
+  runner dry-run passed and enumerated 360 probe jobs without running them. The final planner still requires all
+  K4 jobs; the PGO-build and broad-run watchers are live and have no terminal result.
+* Read-only preflight of the prepared S1 300-duel manifest found **258/300** corresponding K4 source jobs complete;
+  the missing 42 are Merfolk Turns 15, Snow 15, and Landfall 12. This does not run or validate the S1 final package.
+  The cast-trigger legality WIP is still waiting for a lane build, and the Telepathy agreement remains 18 TP / 16
+  NO. The active lane is occupied by that agreement run and the combined-tree Telepathy build, which has reached
+  247/521 objects; these are live processes, not completed gates.
