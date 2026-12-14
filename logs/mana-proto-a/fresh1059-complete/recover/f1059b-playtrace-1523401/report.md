@@ -39,3 +39,22 @@ The `route/` replays also matched the published outcomes exactly. Their route
 logging is diagnostic; the normal `playtrace/` pair independently matches
 `fresh1059` without it. All receipts are from the frozen binary and private
 prototype branch.
+
+## Paired finite-budget replay
+
+The included `run-budget.py` takes both original job templates from the
+published `fresh1059` manifest, changes only the job identity, single-game
+seed/index and explicit budget, and runs both arms at depth 5. All six jobs
+completed on the same binary, with no forecast divergence; 20 ms controls
+match `fresh1059` exactly. The `budget/` receipts contain the manifest,
+terminal metadata and raw game files.
+
+| Budget | Original win turn / units | A win turn / units |
+| ---: | ---: | ---: |
+| 20 ms | T4 / 67,546 | T5 / 85,611 |
+| 40 ms | T4 / 121,560 | T5 / 157,678 |
+| 80 ms | T4 / 222,316 | T5 / 301,639 |
+
+Every budget reproduces the same original and A play digests shown above.
+This difference persists through 80 ms; the sweep neither proves that more
+budget cannot recover the original line nor resolves the depth-8 gate.

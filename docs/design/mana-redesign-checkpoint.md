@@ -691,6 +691,11 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   A logs 34 later T4 nonwinning route trials. The exact selection cause is
   unresolved; this does not replace the d8/b0 recovery verdict. Receipts:
   `logs/mana-proto-a/fresh1059-complete/recover/f1059b-playtrace-1523401/`.
+  A subsequent paired depth-5 20/40/80 ms budget replay keeps original T4
+  and A T5 with the same digests at every budget; all six jobs exit 0 with
+  no FD and the 20 ms controls match fresh1059. Units grow original
+  67,546/121,560/222,316 and A 85,611/157,678/301,639. This does not
+  settle depth-8/unlimited recovery.
 
 ## Current source and validation
 

@@ -1,0 +1,21 @@
+box_lane: 10:39 running on 1 slot(s), MTG_RSS_CAP_GB=8: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059b-budget-1523401/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059b-budget-1523401/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__AccomplishedAlchemist_1523401_b20 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] trial__AccomplishedAlchemist_1523401_b20 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] old__AccomplishedAlchemist_1523401_b40 depth=5 budget=40ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] trial__AccomplishedAlchemist_1523401_b40 depth=5 budget=40ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] old__AccomplishedAlchemist_1523401_b80 depth=5 budget=80ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[play] trial__AccomplishedAlchemist_1523401_b80 depth=5 budget=80ms source=value_play(depth)+cli(budget) provider=AccomplishedAlchemist
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__AccomplishedAlchemist_1523401_b80 gi=0 seed=1523401 lever=2 binds=150 reads=9010205 game_ns=27588218501 ggi=1523401 wt=5 fp=11872411304961447682 gate=6946465/27547/6857395/61523/1515559/5752888024 rgate=0/484550/10846/0/0/33832/0/4901678/0 tgate=0/3643189362/115823983/0/0/257480117/0/450522046/1285872516 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=6946465/4901678/134100/54939 pc=0/0/0/0/0/0/0/0 repair=867/867/115567965 policy=0/0/0 policy_native=0/0/0 walk_price=344509/344509/344509 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=trial__AccomplishedAlchemist_1523401_b40 gi=0 seed=1523401 lever=2 binds=149 reads=5845082 game_ns=16641130422 ggi=1523401 wt=5 fp=11872411304961447682 gate=4607303/23599/4528216/55488/995868/3808708327 rgate=0/337321/8961/0/0/29771/0/3235382/0 tgate=0/2354683478/93646370/0/0/224118951/0/293492421/842767107 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=4607303/3235382/73875/39191 pc=0/0/0/0/0/0/0/0 repair=731/731/119519348 policy=0/0/0 policy_native=0/0/0 walk_price=125412/125412/125412 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=trial__AccomplishedAlchemist_1523401_b20 gi=0 seed=1523401 lever=2 binds=158 reads=3497985 game_ns=11017001313 ggi=1523401 wt=5 fp=11872411304961447682 gate=2726193/18905/2662346/44942/583982/2727324634 rgate=0/252316/7256/0/0/25794/0/1856845/0 tgate=0/1764755481/77267754/0/0/199773451/0/175772295/509755653 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=2726193/1856845/40631/14814 pc=0/0/0/0/0/0/0/0 repair=385/385/50385738 policy=0/0/0 policy_native=0/0/0 walk_price=36161/36161/36161 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/371M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=375 widened=8 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=470 stores=763 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=79 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=549 hits=0 win_hits=0 stores=5 full_refusals=0
+[enum-memo] hits=0 misses=810 clears=0
+[solve-memo] hits=144 misses=3713 clears=0
+[leaf-eval] published=12 ties=0 flips=0 life-equal-ties=0

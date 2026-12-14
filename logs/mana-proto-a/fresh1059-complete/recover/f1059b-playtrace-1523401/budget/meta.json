@@ -1,0 +1,53 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T10:39:23.672921+00:00",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "jobs": [
+    "old__AccomplishedAlchemist_1523401_b20",
+    "trial__AccomplishedAlchemist_1523401_b20",
+    "old__AccomplishedAlchemist_1523401_b40",
+    "trial__AccomplishedAlchemist_1523401_b40",
+    "old__AccomplishedAlchemist_1523401_b80",
+    "trial__AccomplishedAlchemist_1523401_b80"
+  ],
+  "threads": 1,
+  "rss_cap_gb": 8,
+  "scope": "Alchemist 1523401 play-budget sensitivity",
+  "engine_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1523401_b20": {
+      "wt": 4,
+      "digest": "64989d459abd0062",
+      "units": 67546
+    },
+    "trial__AccomplishedAlchemist_1523401_b20": {
+      "wt": 5,
+      "digest": "5b5380db1a020cd1",
+      "units": 85611
+    },
+    "old__AccomplishedAlchemist_1523401_b40": {
+      "wt": 4,
+      "digest": "64989d459abd0062",
+      "units": 121560
+    },
+    "trial__AccomplishedAlchemist_1523401_b40": {
+      "wt": 5,
+      "digest": "5b5380db1a020cd1",
+      "units": 157678
+    },
+    "old__AccomplishedAlchemist_1523401_b80": {
+      "wt": 4,
+      "digest": "64989d459abd0062",
+      "units": 222316
+    },
+    "trial__AccomplishedAlchemist_1523401_b80": {
+      "wt": 5,
+      "digest": "5b5380db1a020cd1",
+      "units": 301639
+    }
+  },
+  "cli_banners": 6,
+  "fd_lines": [],
+  "completed_utc": "2026-12-14T10:40:49.092793+00:00"
+}
