@@ -152,3 +152,16 @@ observer19 now watches timer fires. No long H/S engine active. Next: root's fina
 fourworker strategy/BIG coordination after its viewer landing smoke, THEN explicit
 R4 launch with exact waiter/maps/resume receipt and tracked checkpoint. R4 remains
 UNQUEUED; census/d8 followups remain unlaunched. All other gates remain unfinished.
+
+13:24 root FINAL strategy review approved fourworker R4 CONDITIONALLY: launch
+only when `/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/
+landing2/validation.json` actually contains `full_smoke` in `passed` and has no
+failure stage. Missing pass or failure means HOLD, no queue/launch. This is the
+root-owned viewer landing's actual common-BIG smoke gate, not the Coin benchmark
+or client/unit checks. Exact root driver79278 currently REFERENCE_SAFETY_RUNNING,
+passed[]. Read-only prerequisite waiter **83149/session32523**, actualREADY
+13:24:58, observes exact79278 via pidfd; active observer **cell47** verifiedREADY.
+It ONLY observes/notifies, never queues or launches H/S. Shared standby explicitly
+reacknowledged continued coverage across the conditional R4 launch. Own62438/39
+timers and observer19 continue; a NEW exact R4 completion waiter must be armed
+and verified on actual launch. All prior evidence remains intact.
