@@ -819,3 +819,18 @@ Required next diagnostic launched detached **4078022** at06:07:13.408, exact `ba
 Owner403 actually fired separate2h at05:58:07.666 and ownership at06:04:37.755; next25m~06:29:37, next2h~07:58. BIG3949367/flock3949370 remains queued; waiter34 retained. Source311fcd0c frozen. Shared standby118 active; no owner end/interrupt while tool-attached BIG wrapper lives.
 
 Parent identified shared default logs/batch/heartbeat.txt as unreliable across concurrent processes in one checkout. At05:54 only future unread helper files were atomically revised to use per-output MTG_BATCH_HEARTBEAT: census `$out/$arm.heartbeat.txt`, PGO training `$out/pgo-training.heartbeat.txt`, final batch `$out/batch.heartbeat.txt`. Originals preserved and bash-n passed; audit `S/LAUNCHER_HEARTBEAT_REVISION.json`. FinalPGO helper currentSHA **b47094b0f0ebb4d021552c2f914f67778d1947604f0694efdfffa9d5c37e12d8** supersedes a6c15 only for this diagnostic path change. Historical queue-supersession receipt/old bytes remain intact; original run.sh/queue PID pair unchanged. Current CG20 heartbeat demonstrably exists in its output folder. No running engine, source, worker, cap or semantic flag changed.
+
+### Complete unlimited counts and fresh class census, 06:12 UTC
+
+Unlimited diagnostic4078022 completed06:11:14 rc0, both jobs played1/turn4; waiter521 actually reported process exit06:11:25.766. Both match fresh MAIN's turn4. Engine units d3=3,737,662 and profile d5=2,193,970 (per-decision counts two lower each); CPU152.664s/87.812s are diagnostic. Exact report `S/g/final_cgf20/dup_g12_unlimited/report.json`, per-job wins/out, full turn.census and class err retained. No missing result or cap remains in this two-case replay.
+
+| unlimited gi12 case | MAIN decision units | CG20 decision units | ratio | MAIN emitted | CG20 emitted | ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| d3 b0 |703122|3737660|5.316x|292043|1424198|4.877x|
+| profile d5 b0 |448479|2193968|4.892x|175667|822824|4.684x|
+
+The d3 candidate path recorded419,827 post-apply key duplicate pairs in24 classes: ORDER164089; extra one Orchard122501; PL[bp] ORDER42966; SAMEACTS21344; COPY[Orchard]20317; extra two Orchards13865; PL[bp] SAMEACTS11681; remaining classes in report. Example ORDER is selected `Suture Priest; Enlightened Tutor; tap Orchard` versus collected `tap Orchard; Suture Priest; Enlightened Tutor`. Extra-tap and physical-copy examples are also concrete, but the printed class descriptions omit complete Plan metadata and earlier continuation menus. These are diagnosis, not a safe pruning key. The profile d5 node backend has zero candidate-dedup coverage, so these24 classes belong to the d3 path, not both jobs. Complete game turns agree; extra work/branches plainly remain.
+
+Root informed immediately. A bounded alternative proposal is exact literal full-Plan equality on completed served copies, retaining first, without normalization, ignored fields or speculative Apply. A coarse hash could only bucket; default operator== remains authoritative. This could remove some literal SAMEACTS but applicability is unknown because current printer omits fields. Indexed/lazy/BP derivation/ownership consumers require audit, and raw memo must remain unfolded. This is **unimplemented** and not assumed safe in every caller context. The earlier trajectory-changing normalization remains unimplemented. All source changes held pending current PGO gate instruction.
+
+ACTIVE_STAGE now CGF20-proof-review with only pending BIG3949367; both small census chains and521 have exited normally. Owner403 continues25m/2h checks, BIG waiter34 remains. Source still311fcd0c; user-owned lossy defaults and selected twin remainOFF. No target/adoption/quality completion is claimed.
