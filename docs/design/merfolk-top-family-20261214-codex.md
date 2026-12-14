@@ -5,7 +5,23 @@ Objective: attribute the remaining Merfolk physical seed1044/game-index43/d3/b10
 digest difference using fresh matched NO_TOP and no-top-family Release arms.
 This is a bounded development diagnostic, not production adoption or a quality gate.
 
-## Current stage: fresh control building (13:31 UTC)
+## Current stage: fresh control PASS; candidate building (13:40 UTC)
+
+Fresh official Release control build completed normally. Immutable binary
+`matched/attempt2/mtg-fresh-no-top` SHA256
+00bb75ab41f342ebcbec68278e4181014127b80efcf93f556c30d9048d96c50a.
+`attempt2/control-comparison.json`: old6fb and fresh control both WIN5,
+digest9761e863fb2011f3, units9841, identical opening/mulligan and all22 physical
+turn entries (runId excluded). The new replay of old6fb also exactly matches its
+preserved historical JSON. Thus the changed UpkeepPriority header causes no
+additional observed provenance difference for this physical case.
+
+Second official one-slot Release build is active, child105177 under unchanged
+runner102549/session4828/completion47. Candidate CPP SHA256 remains the prepared
+b46745dd9e32e84412bf9cdaedd4dee0d7ebbbf98d37a03cfe7a97ac5839dff1;
+the sole matched-arm difference is removal of the top PlanGroupKey return.
+No candidate result or production-adoption conclusion exists yet.
+
 
 Private checkpoint1982da327 pushed before launch. First launch stopped before any
 build/source replacement because a generic text anchor was not unique. Its
