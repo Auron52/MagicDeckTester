@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 settings complete; actual merged scout running — 2026-12-14 23:22 UTC
+
+R5 settings normal0 at23:19:47.806926, completion1126 drained0. Actual
+discovery reported K17, d1b3 retained;48/R24 screen exactly previous scores,
+rho0.9879/fidelity1/cost0.168 vs playd5b20. Peak1,961,213,952bytes/no guard.
+ProfileSHAce6680691132fc5cbae6a6575700576f069dc3d592e6ee5f26dba27036f6cdb6;
+native commit b92d78c14f38e53ce168b7323be039c07b08c0f8 pushed records17, clean.
+Read-only1130 returned normally on actual COMPLETE_SETTINGS stage change.
+
+Actual R5 scout launch:
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r5-user-buckets/run.py 'CMC Burn' scout --launch`
+Driver261115/start74120841, childSID261168/start74121154, session47754;
+actual whole-phase completion1134 active (not a floor sampler-only observer).
+R5/CMC_Burn/scout/{receipt.json,phase.log}; recommend d1b3/H8/R1floor,
+ALONE/full32 workers/official PGO, policySHAc213d249.../fixed c9/0d3/cc85.
+No raw R3 samples reused under new fingerprints. Startup prints all3 selected
+merge groups. Re-discovery is expected: settings discovery-only cache has
+play_digest f6185d011f90b68b vs generation play_digest1ccde37a901d8f0c; do not
+edit cache metadata or bypass matching. Cache stores24 pre-force-merge classes;
+effective policy K17 is measured after ApplyBucketMergeSpec. Scout K guard must
+also match17. Actual33% discovery3213/9600 at30s/106rollouts/s, not a hang.
+
+Actual rootSTATUS23:20:28.175833 audited23:21:11.466544 with ACTIVE goal.
+Helpers forwarded to R5 SCOUT261115/261168/1134/47754; AST/live calls pass
+five identities, fresh root750/shared58, PRIMARY HTTP200/refclean and frozen
+trees. Scout memory1,525,514,240, host18,671,517,696/freehostdisk10,369,671,168,
+no guard. Next root23:49:28/separate00:00:28; shared23:28:57/separate01:07.
+Root sole active owner/turn retained; no closed-host wakeup. Next inspect
+actual scout terminal/projection and archive its native inputs/receipt on HOST
+before explicit matching fastR30 launch. Forward observer/adoption recipes to
+actual R5 generation; no original-R3 receipt reuse or weakened validation gates.
+
 ## Actual R5 settings after stale-count diagnosis — 2026-12-14 23:17 UTC
 
 R4 settings command returned0, but the finalizer deliberately retained the
