@@ -371,9 +371,12 @@ template <class T> T PatchScalarFromJson(const json& j)
     else { return j.get<T>(); }
 }
 // Plain-data members that are not scalars travel as their raw bytes (hex): arrays of scalars, and the POD structs listed
-// here (no pointers inside, so the bytes mean the same in the other process).
+// here (no pointers inside, so the bytes mean the same in the other process). ManaPool is needed even on an import
+// before a patch: an after-cast tax window must see the active side's floating mana to offer its pay answer.
 template <class T> constexpr bool kPatchRaw =
-    (std::is_array_v<T> && std::is_arithmetic_v<std::remove_all_extents_t<T>>) || std::is_same_v<T, GameState::PrepayWildTrue>;
+    (std::is_array_v<T> && std::is_arithmetic_v<std::remove_all_extents_t<T>>)
+    || std::is_same_v<T, GameState::PrepayWildTrue> || std::is_same_v<T, ManaPool>;
+static_assert(std::is_trivially_copyable_v<ManaPool>);
 std::string RawHex(const void* p, std::size_t n)
 {
     static const char* const kHex = "0123456789abcdef";
