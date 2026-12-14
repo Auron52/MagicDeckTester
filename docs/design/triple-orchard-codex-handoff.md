@@ -1,70 +1,69 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner index — revised grouping validation live 2026-12-14 14:47 UTC
+## Current owner index — 2026-12-14 15:06 UTC
 
-This index supersedes historical process snapshots below. Root goal ACTIVE.
-User authorizes autonomous overnight completion, Coin mulligan generation after
-readiness and CMC Burn/Donate fallback; no artifact generation has started.
+This index supersedes historical snapshots below. Root goal remains ACTIVE.
+User authorizes autonomous overnight completion, Coin generation after readiness,
+and CMC Burn/Donate fallback. No artifact generation has started.
 
-- Coin viewer fixes LANDED09b4c75b7/LIVE PRIMARY110960 on8081. All10refs committed
-  and pushed; strict replay and benchmarkPASS. Coin feature WindowsCI49292203443
-  PASSED14:30, sourcec9aec00f. Runtimeagent completed narrow task at2ed26f9aa:
-  invariant seedcoverage correctiona615ee999, six detector gamesPASS; full8walk,
-  full mismatch/overnightGT/5c2 production tie-break remain. Exact recipes are in
-  coin-runtime-readiness-20261214-codex docs in coin-viewer-controls-codex tree.
-- Root revised grouping is committed/pushed b77410c842, src eeb8221622e8b8b0903d66d4429f55d28f8f027e,
-  test e6090ad77b85b47cf98d0ea9407ea9639cd43fcb. Singleton top action independent;
-  multiple alternatives retain mutually exclusive grouping, using one pre-pass.
-  Do not edit frozen src/test while validation is live.
-- Revised driver launched14:40:07: launcher144780/runner144792, small lane2/cap4:
-  `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/top-family-multiple-20261214/run.py`.
-  Driver SHA77f85eae52182df65563860b9bdb3695b4619d75a7b697874453d52e62523d1e.
-  Exact completion waiter145037/session85652/functions cell457 READY14:40:39.
-  Official default Release and explicit current mtg-test builds PASS; focused89
-  casesPASS; full5195cases/3879838assertions PASS14:47:16. Baseline504 began
-  immediately; actualengine146418/full32affinity/two workers and scrubbed MTG
-  environment verified14:48:35 in actual-baseline-process.json. Immutable current mtg f1f7ae3e3676cf0350a51606793c11cff4cd9b74a8f89fdd365e682cdff92c4f,
-  analyzer2f262827c20a2c5ec811fc2aa6a934bf1ab5f154e8da8df5476e25ec69a375f4,
-  test4d9810daab02987833932c50a8b25e1c948e80a986f02c6d32df76c4796e7901.
-  Next driver pools500Merfolk+4Triple cases per baseline/candidate arm, strictly
-  checks physical indices/provenance and negative nonwins. Bounded Release
-  development only: no cost-admission/adoption/generation claim. Review terminal
-  status/comparison independently before integrating revised grouping.
-- Root also completed one spare-lane Coin saved-prefix inspection14:51:20,
-  driver147331/child147332/session36149/cell488 terminal0 (engine protocol70).
-  Seed7002/gi1 decision311/T7 is legal dig/coin_flip_keep Frenetic Efreet.
-  Unchangedpins; no failure/fullsweepclaim. Coin docs76312470a committed+pushed;
-  fixed400-decision guard needs finite-batch review before expensive fullwalk.
-- Revised504 gate NORMAL14:58:11, independentaudit14:58:32: all500Merfolk+
-  4Triple turns/outcomes identical vs baseline, no slower/faster games. Merfolk
-  restores24GEN5 digests/remaining13, exactlysame as firstdeletion. Triple all
-  digestsidentical; s1units24lower, other3exact. New tracked JSON includes full
-  indexed audit/pins/actual env+affinity. Completion457 drainednormal0. Root next
-  integrates revised patch into combinedtree, then officialcurrent units.
-- H/S R5 NORMAL14:55:20 (guardedfalse/maps+resumetrue), strict62jobs/23545union
-  PASS. Hinataheldout2300net+13turns FAIL; Stuffy2275net-8turns scopedPASS. Census
-  firstlaunch148778 failedclosed beforeENGINE_READY onempty actualenviron subset,
-  no gameoutput; ownerHS6 investigating startup-read apparatus, no blindretry.
-  No quality/adoption/GT pass. Root438 redundantcompletiondrainednormal0.
-- Earlier complete top-family deletion519e17078 passed5195units/3879838asserts
-  and500pairs, restored24historicalGEN5digests, but fourTriple probe had severe
-  live slowdown. Root retired ONLY superseded owned probe135840 at14:35:12,
-  preserving all artifacts. Baseline4/candidate1 is NOT fourcasePASS. No adoption.
-  Combinedtree still original grouping: obsolete one-line patch NOT applied.
-- H/S soleowner orchard_hinata_stuffy_6, pushed7ef6472fd/handoff20. Frozen407fe
-  R5guard122015/engine122053 unchanged3workers. Own timers138594/138595,
-  observer139050, exactwaiter138790 verified. Root redundant135909/session20874/
-  cell438 watches same guard. Bank audited925whole+256additional=1181; strict
-  23545union/census/d8 pending. Global refscan209treesPASS14:34. No automatic retry.
-- Combined native units5223/3882939 historicalPASS; CG24strict unrecovered and
-  branch/costUNMET remain. Triple profile absent/notadmitted. No broad adoption.
-- Root timer4019788/observer126165/session28025/cell418; actual14:38 fire checked
-  14:40, next15:07/separate16:00. Shared backup actual14:43:58 checked14:44,
-  next15:08:57/separate15:07. QuietCI138859/session64127/cell442 watches shared
-  49299899632 and old broad49304894418, terminal-only. Currentb774CI49311345628
-  quiet supervisor146425/child146426/session52419/cell465 READY14:47:17.
-  No remoteCI cancelled. Cumulative goalusage is NOT context size; actual context
-  metric unavailable. No closed-host continuation guarantee; keep turn active.
+- Coin viewer fixes landed09b4c75b7; PRIMARY viewer110960 is live on8081. All10
+  references are committed/pushed and replay cleanly; search benchmark4.4 vs human4.9.
+  Coin sourcec9aec00f/test0d3eef11 remains frozen in coin-viewer-controls-codex.
+  Runtime narrow audit2ed26f9aa found/fixed seedcoveragea615ee999, six detector
+  games passed; full8 protocol/full mismatch/overnightGT/5c2 remain. Root prefix
+  inspection147331/147332 completed14:51:20: seed7002/gi1 decision311/T7 is legal
+  Frenetic Efreet coin_flip_keep, not a demonstrated engine failure. Coin docs
+  76312470a pushed. The fixed400-decision cap needs finite-batch review before
+  the full walk. Coin PGO guard is prepared but UNLAUNCHED and now INVALID because
+  it shares the PGID scope defect described below; defer for memory envelope.
+- Revised top-family grouping b77410c842/sourceeeb822 passed official default and
+  explicit current unit builds, focused89 and full5195/3879838 tests. Pooled504
+  baseline/candidate completed normally14:58:11; independent audit14:58:32 verifies
+  every physical index/input pin and actual matching env/full32affinity. No slower
+  or faster turn in500Merfolk+4Triple games. Merfolk499wins each and same nonwin;
+  24GEN5 digest restorations retained/13historical differences. AllTriple digests
+  identical, s1units24lower, other3exact. Completion457 drained0. Tracked results
+  in merfolk-top-family-multiple-20261214-codex.json, pushed3133affe4. This is a
+  bounded repair check, not cost/admission/adoption/generation. Earlier complete
+  deletion519e still rejected for severe Triple cost; all failed evidence retained.
+- Combined revised source is committed/pushed7eadcc8bd in triple-orchard-integrated-
+  codex, src48810c4a53ccfcabf893449153a734f6bbc02730/test24871fdc39bc1c66919d5c32596dc871a4dc845c.
+  Root owns all writes. First official rebuild driver150470/child150528 in
+  rb/combined-source-20261214/revised-top-family was intentionally stopped15:05:25.
+  Guard counted PGID150528 but Ninja compiler PGID150666 remained in SID150528;
+  observed own session4519180KiB exceeded intended3GiB while guard falsely saw46MB.
+  Root captured/verified every own SID PID/starttime/pidfd and SIGTERM'd ONLY these.
+  Receipt intentional-resource-stop-session-scope.json preserved. Driver FAILED,
+  completion518/session92281 drained1. No current combined build/unit pass. Source
+  remains48810; old5223unit PASS belongs1160 only. Next: correct+test whole-owned-
+  session resource observation/signalling in a NEW immutable attempt, then choose
+  safe memory admission and official rebuild/units. No blind retry or PGO launch.
+- H/S sole owner orchard_hinata_stuffy_6. R5 guard122015/engine122053 completed
+  normally14:55:20, no guard stop, allocator/resume verified; root438 drained0.
+  Strict62jobs/23545union PASS. Heldout Hinata2300 net+13turns FAIL; Stuffy2275
+  net-8 scopedPASS. No broad quality/adoption/GT pass. First census failed closed
+  before games because Linux exposed zero env bounds during exec. Tiny-child
+  reproduction confirmed race; root reviewed new helper that waits publication
+  inside existing guarded loop, retaining exact equality and mandatory normal-end
+  proof. Approved followups-r2.py SHAce425ab903a54f35f0166810c8289574081b643a35a722d85dd304a6987597cc,
+  comparator2dd72df536e461c5f79754c5d1bc73118cd351d76c633c9969766ad8ca078d91.
+  Fresh codex26-census-r2 launcher150854 admitted15:05:30, engine151696; actual
+  env and allocator maps VERIFIED. Own exact waiter150852/session80910/cell49,
+  internal completion thread and timers138594/138595+139050 active. Startup waiter
+  151290/session17610/cell52 drained0. Source407fe frozen,3workers/fullaffinity/
+  14GiB guard unchanged. Sole owner handles census comparisons and required d8.
+- Root timer4019788/observer126165/session28025/cell418; next ownership15:07:29,
+  separate2h16:00. Shared continuity_backup active; separate15:07/ownership15:08:57.
+  QuietCI442 watches shared49299899632 and old broad49304894418; current broad
+  b774CI49311345628 watched146425/146426/session52419/cell465. Combined old
+  49282583829/current49315936869 watched151033/151037/151036/session50005/cell522.
+  Windows builds still running/current heads pending; no remote CI cancelled.
+  Cumulative goal usage is NOT current context. Actual context metric unavailable.
+  No closed-host continuation guarantee; keep turn active and existing timers.
+- CG strict24 unrecovered and branch/cost UNMET remain; speculative CG work stays
+  stopped per priority. Triple profile absent/not admitted. CMC Burn then Donate
+  generation is authorized fallback, with baseline profiles present; fresh frozen
+  PGO and alone-box settings/scout still required. No generation or adoption yet.
 
 ## User priority: Coin Flip viewer controls (12:30 UTC)
 
