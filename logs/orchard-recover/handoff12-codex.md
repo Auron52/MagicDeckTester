@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (10:03 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (10:26 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -26,7 +26,8 @@ CURRENT LIVE STATE (10:03 UTC; supersedes all historical IDs below):
   Temporary diagnostic removed. Test SHA256815c172ad583c00844d411dd71d115651d6dcbcff9b2e369ac5f4ca9a25a0a92.
   Earlier root-approved SoulWarden/no-dredge fixture corrections remain.
   Failed codex22 binary/focused logs and diagnostic binary/logs retained immutable.
-- Fresh detached PGO4092991 (PPID1/selfSID/selfPGID) WAITING_BIG since06:43:24;
+- Fresh detached PGO4092991 (PPID1/selfSID/selfPGID) LOCKED BIG10:24:47;
+  prior WAITING_BIG06:43:24 now ended. Child4178967 instrumented build1/3;
   S/codex23-pgo.sh/status/pid/launcher.out/build.out. Full affinity training BIG,
   memory-bounded compile concurrency. Completion watcher4093093/session38879 LIVE.
   New S/codex23-freeze.json records source/test/unit hashes and full PASS.
@@ -53,6 +54,7 @@ CURRENT LIVE STATE (10:03 UTC; supersedes all historical IDs below):
   Next30m10:32:56, separate2h10:32:56 (preserved previous schedule).
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
   currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
+  Added live PGO build wrapper4178967 atomically10:26; now eleven tracked jobs.
   Atomically expanded08:17 to include verified validation waiter4094802, b17
   waiter3973550, oldHO waiters3975053/3979153 and observer4093438; the existing
   timer processes read this dynamic config on each fire, no restart needed.
@@ -178,6 +180,18 @@ CURRENT LIVE STATE (10:03 UTC; supersedes all historical IDs below):
   resent09:57. Preserve completed-serving-wrapper/raw-unfolded-cache proof domain
   and every standdown; root must add new Triple guards/source audit and run fresh
   combined tests. H/S remains explicit-final-gates-only with frozen sources.
+
+- Fresh PGO ADMITTED10:24:47: PID4092991 acquired BIG and asserted source
+  407fe5c34a3f380e7aff756bad08d78589b62728; child4178967 in detached SID4092991
+  runs scripts/build_pgo.sh decks/Hinata 'decks/Stuffy Doll'. Stage1/3 instrumented
+  build active, no training/PGO-use result yet. Compile2/32 CPUs (MemAvailable
+  11872MiB,4GiB/compiler plus2GiB reserve), recorded memory exception; eventual
+  training PGO_THREADS=nproc32/full affinity. Existing completion4093093/session
+  38879 covers whole build/training/use chain; no duplicate/restart. Added child
+  to dynamic timer config atomically10:26, preserving other ten jobs/waiters.
+  Automatic validation4094768/session6649 remains WAITING_PGO and unchanged.
+  Source407 frozen; root/standby informed. Required gate stage only, no source
+  edit/new simulation. Next owner30m AND separate2h10:32:56.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
