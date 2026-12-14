@@ -738,3 +738,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   2/36 completed jobs; the M1 build reached 372/518. The Telepathy+viewer integration, S1 precheck and viewer replay
   gates remained queued. CI run 49251263392 for S0 was still building at 09:59. None of these partial counts is a
   verdict. The reference safety scan for the new 105th worktree was running at 10:05.
+
+## 34. Codex continuation (2026-12-14 10:17 UTC)
+
+* The 105-worktree reference scan finished successfully. `wip/duel-m1-aria` at `449f222c8` adds an implementation
+  note to `duel-stack-priority.md` for the next M1 menu: Force of Vigor must share its card, pitch and mana payment
+  ledger with the existing Force windows. An isolated `Option::pay` would leave `RespCtx::fov` stale and could offer the
+  same card twice. The note pins two-window, both-payment, countered-Force and double-Remedy tests before an
+  Anti-Lifegain A/B. It is a design WIP; no Force code or gate has been started. A new 106-worktree reference scan is
+  running.
+* The viewer branch already models the human deck at its shipped play depth and budget (commit `5322ac068`); that is
+  distinct from the human controller's depth-zero engine. The current model branch's seed-12 human split unit passed
+  1/1 and its seed-11 e2e passed 47/47 frames, picks, result and trace. Seed-21 split, seed-31 and a matched CPU replay
+  still wait in the small lane. `build/scratch/duel/viewer_c16/verify_routes.py` is a strict post-run verifier for all
+  three model replays plus the CPU replay; unlike the running shell scripts it propagates a comparator failure and
+  requires the CPU lines. It currently exits nonzero, as the later replays are unfinished.
+* The Drogskol scratch verifier now compares only deterministic `[duel]` fields (not runtime fields) and requires
+  both old and new traces for every moved Spirits game. `py_compile` passed. Its build and subsequent gates remain
+  queued. At 10:16 M1 compiled 435/518 objects, the Telepathy agreement batch had 5/36 `.wins`, and the K run had
+  K8 1191/1199, K4 270/1199, K1 0. The actual engine processes are live; partial counts are not verdicts.
