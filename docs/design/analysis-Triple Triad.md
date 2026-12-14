@@ -105,8 +105,8 @@ zero-width and adjacent fans, and ordering enabled/disabled; it passed in the
 current focused/full suites. Runtime verifier checked **2 lists / 5,616,716 entries, MISMATCH=0**.
 All three arms then completed with **exact wins, play digests and search units on
 all five games** (`EXACT_WINS_AND_UNITS_ALL_5; VERIFIED_PERMUTATIONS`). Launcher
-4042047 and waiter 420 ended normally. Diagnostic wall was verifier759.9s,
-OFF754.1s, ON804.9s (ON/OFF1.0673); this contended sample demonstrates no gain
+4042047 and waiter 420 ended normally. Diagnostic wall was verifier 759.9 s,
+OFF 754.1 s, ON 804.9 s (ON/OFF 1.0673); this contended sample demonstrates no gain
 and is not the pooled cost gate. Run ordering remains default OFF.
 
 Static viewer audit now passes for all 24 card definitions (`--no-sweep`, rc=0;
@@ -118,9 +118,11 @@ Elf's Forest eligibility filter create no separate choice. These three
 `INERT_PARAMS` classifications are provisional pending the Stage-6 user sign-off
 required by the audit workflow, collected without blocking. No goldfish behavior
 was dropped. Oracle-text scan reports no unmodeled choice phrase. Runtime
-protocol coverage and exact source/target completeness remain pending: independent
-protocol launcher 4044863 / waiter 434 is queued. The original browser wrapper
-failed during dependency installation before running either engine or JSDOM;
+protocol check passed on the current immutable engine: four physical Arbor/Forest
+pairs, mana/source labels and Generator Servant sacrifice, Intent destination,
+repeat-cleanup indices, physical attack-trigger order and both defender choices.
+Independent protocol launcher 4044863 / waiter 434 ended rc0. The original browser
+wrapper failed during dependency installation before running either engine or JSDOM;
 pinned npm tarballs are missing locally and registry connections time out.
 Browser runtime remains unverified; no package version or lockfile was changed.
 Static classification is not Stage-5h completion.

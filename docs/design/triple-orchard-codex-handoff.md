@@ -8,15 +8,15 @@ Objective remains completion of all three threads and their verification before 
 
 | Thread/stage | Current evidence and next action |
 |---|---|
-| Root native fold | Official focused85/4514 and full5194/3,879,800 PASS; build/source freeze ended. Native fold remains default ON, with broader quality/cost gates pending. |
-| Exact lazy run ordering | All3arms/all5games exact wins, digests and units;2lists/5,616,716entries verified, mismatch0. Diagnostic ON804.9s vs OFF754.1s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
+| Root native fold | Official focused 85 cases / 4514 assertions and full 5194 cases / 3,879,800 assertions PASS; build/source freeze ended. Native fold remains default ON, with broader quality/cost gates pending. |
+| Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
 | Small lane | CG first census MAIN engine4064169 admitted in slot2. Root protocol4044863 is queue head; native paired4048435 follows, waiter446. |
-| Root native paired | Still unstarted. At05:31 root atomically changed only its arm order to ON/OFF/old; same12runs and strict checks. Backup `rb/codex-verify-nativefold.before-arm-order.py`, audit `rb/codex-nativefold-arm-order.json`. |
+| Root native paired | Still unstarted. At05:31 root atomically changed only its arm order to ON/OFF/old; same 12 runs and strict checks. Backup `rb/codex-verify-nativefold.before-arm-order.py`, audit `rb/codex-nativefold-arm-order.json`. |
 | Hard cost case | `rb/codex-hard-tail-diagnostic.py` prepared only; requires both component paired gates. Do not claim a pooled cost verdict from it. |
-| Pooled cost/attribution | Inherited cost7 engine3962919 remains live,12workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
+| Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
 | Browser/protocol | Engine protocol queued independently. JSDOM remains unverified because pinned dependency downloads time out; lockfile unchanged. No viewer server started. |
-| Other owners | H/S unit build209/410 at05:32, source407 frozen; root approved only3 accurate no-dredge fixture flags if that TU is still unread. CG20 full4918/3,862,031 PASS; fresh census now active; PGO queue preserved. Worker ledgers remain authoritative. |
-| Continuity/safety | Root timer actually fired05:27:29; all4agents active, concrete goal ACTIVE. Reference scan completed rc0 over208worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
+| Other owners | H/S unit build 209/410 at05:32, source407 frozen; root approved only 3 accurate no-dredge fixture flags if that TU is still unread. CG20 full 4918 cases / 3,862,031 assertions PASS; fresh census now active; PGO queue preserved. Worker ledgers remain authoritative. |
+| Continuity/safety | Root timer actually fired05:27:29; all 4 agents active, concrete goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
 
 
 Proof-review checkpoint (03:50 UTC): H/S commits `17190838e` and
@@ -248,6 +248,23 @@ the exact ordered activation subsequence, retain every Pass/resolution in the
 earlier exact prefix, and decline nonneutral payer/plan contexts. The existing
 plain-land path goes directly through `TapSourceIntoFloat`, bypasses that payer,
 and has no mana-oracle hook write; no concrete current-source blocker was found.
+
+**Runtime advance (05:35 UTC):** protocol 4044863/waiter434 ended **PASS rc0**.
+`rb/codex-protocol-only.log` records all five engine checks: physical Arbor/Forest
+pairs and mana/sacrifice details, Intent destination, repeat cleanup, ordered
+physical attack triggers and exact defender choices. Browser JSDOM remains
+unverified because dependencies are unavailable; the engine pass does not replace it.
+
+Native comparison 4048435 was admitted at **05:34 UTC**, Python **4065667**;
+ON arm is running its first s8_g7 game, with run ordering OFF. The experiment
+still runs all twelve ON/OFF/old jobs and strict final checks; no native paired
+verdict yet. CG's first MAIN census completed T4 / 703124 units; CGF20 arm now
+queues behind the root native experiment. Worker ledger owns that comparison.
+H/S applied exactly the three approved no-dredge fixture flags after rechecking
+its TU remained unread; test SHA
+`d7f4c647d7f1c1392f9214db06236f12399624f397a3ff6bbb1b17d28ffb7073`,
+pushed commit `8f28a7d9d1e2bb940106a5dcfc74eda30d184da7`. Production source407
+remains frozen/unchanged; units 218/410, no runtime unit verdict yet.
 
 Combined-proof audit also includes `Plan::main_preparation`,
 `Plan::upkeep_responses`, `Plan::land_exile_number`, and Action fields
