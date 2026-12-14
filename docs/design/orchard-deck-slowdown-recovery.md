@@ -846,3 +846,40 @@ units/PGO, paired held-out, exact-fold census/VERIFY, every slower d8/b0 recover
 and continued sound branch reduction. Parent owns Triple/landing; CG owns its
 sibling; neither tree nor PRIMARY belongs to this owner. No GT accepted and no
 user-owned heuristic default changed.
+
+Read-only preparation verified that all40 held-out candidate jobs match the old
+reference's literal deck/profile/settings/game identities (4,575games perarm).
+`$S/compare_codex22.py` rejects partial/missing wins files, reports explicit
+candidate-minus-reference signs, perdeck totals and every searched slower game;
+`$S/codex22-census.json` pools the same30 census games over base/nr/ns (90jobs).
+The route fold's actual soundness guard is its production apply-pair equality,
+plus independent on/off applied-outcome-set units: its diagnostic `mismatched`
+counter is not incremented, so zero there alone is not independent verification.
+
+Parent's detached-session survival probe passed a real standby interruption:
+disposable PID3975178 remained alive with PPID1 and self SID/PGID, then wrote
+DONE after45seconds. Root also verified both H/S queue launchers independently
+detached. This establishes agent-interruption survival for that launch pattern;
+it does not establish wakeup after host/conversation closure. Standby's old
+timer35 ended in the probe and its resumed timer is now41. The fresh global
+reference scan failed rc2 on a transient `bad tree object HEAD` in unrelated
+maze-batch2. A direct read-only recheck immediately succeeded (HEAD69af1be5f,
+log/status references clean). Defer scanner retry and cleanup until the severe
+shared memory/swap pressure clears; parent is monitoring it. No tree, reference
+or inherited process was changed by this check.
+
+### Final queued source freeze updated, 2026-12-14 02:45 UTC
+
+Before the build acquired its lock, parent approved and H/S consumed required CG
+follow-up381b350f981cb3dd0b360d573fc5c8cb44b9d5f9 as **438c8a8cf**. New frozen
+`HEAD:src` is **4b9bc33bf019fc60ee084e1c514bc2e516c880ad**. Immediately after
+the retained-mana bank fold and before EACH Wilderness Reclamation untap, the
+shared helper now taps every remaining real Orchard and stops on lethal. The
+existing final end-step sweep then uses the newly untapped source. Without a
+retainer, the earlier final-only sweep missed a legal two-tap Priest kill. New
+test covers one/two Reclamations, N+1Spirits, T4 kill in executor AND rollout,
+and no extra token from the old backstop. It reuses the local equivalent end-step
+fixture, not unrelated sibling tests. Diff check passed; compilation and all
+runtime evidence are pending the already queued build. Its script records the
+actual source tree when LOCKED, so no launcher restart was needed. Both detached
+shells3974924/3974925 remain WAITING; previous measured binaries are immutable.
