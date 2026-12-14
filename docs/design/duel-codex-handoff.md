@@ -1221,14 +1221,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 
 ## 67. Codex continuation (2026-12-14 14:40 UTC)
 
-* **Correction to the seed-21 viewer diagnosis in sections 40 and 42:** the differing first-turn `opp_digest` is
-  `B.log.Digest()` (`DuelRunner.cpp:4547`, `DuelSplit.inc:2774`), documented in `GameLogger.h` as the ordered real
-  decision-stream fingerprint. `LogReveal` folds the looked-at card names and dispositions; the digest does **not**
-  directly hash B's hand, library or search count. Thus equal public first-turn events plus unequal digests proves
-  that B logged a different private decision/reveal/action stream, **not** that its post-turn hidden zones already
-  differ. Round-two public play does diverge. The queued `viewer_c17` diagnostic compares real opening hand and
-  post-turn hand/top/graveyard/stacked card/searches to locate the first state difference; if those fields match,
-  inspect the first private reveal/action log next. No source code was changed on the running viewer branch.
+* **Clarification to the seed-21 viewer diagnosis in sections 40 and 42:** the per-half-turn
+  `duel.opponent_log[].opp_digest` is `HalfTurnDigest` of B's **real state**, computed in the process holding B
+  (`DuelRunner.cpp:3785,4535`, `DuelSplit.inc:2769` in viewer branch `5388ec028`). It hashes life, turn, the
+  ordered hand/library/graveyard/exile card numbers, and battlefield number/controller/tapped/damage/fade fields.
+  It does **not** hash search count or the decision stream. The final `duel.outcome.opp_digest` is the separate
+  `B.log.Digest()` decision-stream fingerprint. Thus equal public first-turn events plus unequal per-half state
+  digests proves at least one hashed state field already differs after B's first turn, although it does not identify
+  the field. Round-two public play also diverges. The queued `viewer_c17` diagnostic compares real opening hand
+  and post-turn hand/top/graveyard/stacked card/searches to locate the difference. No source code was changed on
+  the running viewer branch.
 * The Telepathy landing candidate `wip/duel-telepathy-on-feature` is still clean at `cedd125aa` and merges
   conflict-free with the current docs-only primary tip (`git merge-tree --write-tree` exited 0). Its combined-tree
   Release build has only just started in the two-slot lane; the fresh agreement is 18 TP / 15 NO jobs. Neither gate
