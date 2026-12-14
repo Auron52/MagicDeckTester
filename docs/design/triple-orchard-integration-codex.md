@@ -1,3 +1,13 @@
+## CI terminal checkpoint — 2026-12-14 16:29 UTC
+
+Actual gh API terminal/exacthead checks: revised b77410c8 run49311345628 SUCCESS
+16:25:23, combined7eadcc8b run49315936869 SUCCESS16:26:12. Private source unchanged;
+normal CI build/check evidence only, no gameplay/quality/cost/adoption waiver.
+Quiet old465/522 waiters drained0; direct receipt observer680 also completed.
+Receipts/current-final-audit in rb/ci-watches-20261214. Sourcec9 fallbackPGO177467/
+177601 remains finalLTOlink, no error/guard/finalcompletion yet. Next ALONE CMC
+settings/scout/gen as root handoff records; no new engine launched.
+
 ## Bounded gameplay attempt preserved — 2026-12-14 16:19 UTC
 
 R1 driver175701/baseline175761 actual16:08:43→16:10:05. Own2GiB cap was undersized;
