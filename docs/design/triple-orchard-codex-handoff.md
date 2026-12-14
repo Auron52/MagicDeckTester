@@ -1,5 +1,45 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~08:39 UTC)
 
+## Primary viewer preparation (2026-12-14 09:23 UTC)
+
+**Supersedes the earlier primary-unchanged descriptions.** Root safely switched
+PRIMARY to a fresh local branch `primary/viewer-landed-20261214` at landed origin
+72836bf1c09f0b20e7d9afe36ee272c97478c1a9. The old
+`phase-1-2-deck-analyzer` branch remains at af3038fa6 with all 100 local commits;
+its exact tip is also the existing `origin/backup/primary-2026-12-10`. No reset,
+rebase, force or history rewrite occurred.
+
+Before switching, root copied the four local files and SHA inventory to persistent
+`/home/vscode/.claude/mdt-primary-preserve-20261214-0921/receipt.json` and stashed
+**only** tracked `test/ref_bench.json`, OID
+`a92aaba45700c0f2020a52851b586c8adc9b64f8`. Do not pop that old benchmark onto
+the new tree. The user's untracked Triple deck, `build.lock` and `run4.pid` remain
+in their original locations and are byte-exact. All **1,074 existing reference
+files** were hashed before/after and remain byte-exact; the target adds 41 files
+and changes/deletes none of the existing references.
+
+Official PRIMARY Release engine build is active through one small-lane slot,
+6-GiB cap and one compiler worker, alongside admitted CG PGO work. Launcher
+`rb/codex-primary-viewer-build-20261214.py` pins primary head/source, invokes only
+`./build.sh release -- --target mtg`, and records status/provenance in
+`rb/primary-viewer-build-20261214/`. Completion waiter **exec735 / shell65945**
+has actually emitted READY. Root ownership timer4019788 fired09:19:28 and its
+process/progress receipt was recorded; backup4095203 checked09:18:59. No viewer
+has started. Full reference safety scan shell51172 is also pending. After successful
+build/safety checks, start ONLY from PRIMARY, with
+`MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups` (verified
+persistent ext4 volume); verify `/api/decks` backup status before inviting play.
+
+Fresh static readiness checks (`verify_deck.py --no-sweep --no-network`) PASS for
+CMC Burn and Donate, including GT in all three tiers and recorded Codex-play.
+Coin Flip FAILS only its partial tier addition: **overnight GT missing**. This is
+a generation prerequisite, not a reason to prevent human reference capture.
+Runtime mismatch/play-invariant and network gates were deliberately skipped in
+these static checks; they are not new full runtime verification. Reports are
+`rb/ready-{coinflip,cmcburn,donate}-static.json` (human preamble plus JSON) and
+`rb/ready-decks-summary.json`. CMC Burn is the preferred artifact fallback; no
+generation/scout has started alongside the protected running jobs.
+
 ## Priority correction and obsolete cost-run retirement (2026-12-14 09:16 UTC)
 
 The user now prioritizes preparing Coin Flip and Triple Triad for generation and
