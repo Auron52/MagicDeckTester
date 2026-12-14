@@ -1089,3 +1089,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   pending.
 * K4 A/B reached 704/1199 while K8 remained 1198/1199 and K1 had not started. S1's Release build and viewer
   diagnostic remained live. No gate was marked passed by these partial counts.
+
+## 58. Codex continuation (2026-12-14 13:36 UTC)
+
+* The viewer seed-21 diagnostic has a strict post-run private-state comparison queued. The existing
+  `viewer_c17/diag.sh` prints B's real kept opening-hand numbers and, after B's first turn, its real hand, top five
+  library numbers, graveyard, stacked-top number and search count in both routes. `viewer_c17/analyze_diag.py`
+  requires successful in-process and split run markers and compares those fields; `analyze_after.sh` is live as
+  PID 692639 awaiting the diagnostic parent PID 649786. It writes `private_diff.txt` and `analyze.DONE` after the
+  route replays. `py_compile` and `bash -n` passed. The comparison classifies only the **first printed private-state
+  difference**; `compare.txt` and `verify_routes.py` remain the full parity gates. The diagnostic build/replay has
+  not entered the lane yet, so there is no new viewer cause or landing verdict.
+* The one missing K8 job remains `K8__landfall__e076_g03`. Its last logged step is A's round-six development after
+  a Wave + Opalescence begin-combat sweep over 32 creatures; no later line for that job appeared at this review.
+  The big process is live and the K4 arm continues to finish jobs, so this is a monitored long tail, not a terminal
+  job result. K4 had reached 727/1199 and K1 remained unstarted.
