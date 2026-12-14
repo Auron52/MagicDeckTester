@@ -2179,3 +2179,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   do not identify the cause or prove the two sets of cases equivalent. The
   exact next diagnostic remains the fixed-case root/context comparison in
   section 113; no source-pinned tree was changed.
+
+## 115. Codex continuation (2026-12-14 22:39 UTC)
+
+* **M1 beginning-of-combat Wave passed its full Release unit suite.** The
+  source-pinned, clean `wip/duel-m1-boc` worktree is at `fd05cd7f6`.
+  `m1boc/units.DONE` is `rc=0`, and its log reports 4,690/4,690 test cases
+  and 3,733,517/3,733,517 assertions passed. The gate remains live in its
+  23-job identity batch; its focused Cyclone/Hydras duels and strict
+  comparison have no terminal result yet. The unit pass alone is not a
+  landing verdict.
+* Viewer seed 31 in-process completed with `rc=0` and 29 frames at
+  `viewer_c16/model_more/s31_inproc/DONE`. Its split replay is running, so
+  route parity still has no seed-31 verdict. The existing seed-21 mismatch
+  and queued seed-21 diagnostic remain open.
