@@ -1045,3 +1045,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   candidate `batch.DONE`. The watcher was observed waiting. This is a queued gate, **not an A/B result**.
 * The agreement batch advanced to 17 TP and 2 NO `.wins` while its process remained live. The S1 precheck Release
   build had reached 278/516 objects. The K comparison and viewer diagnostic gates remain unfinished.
+
+## 55. Codex continuation (2026-12-14 13:16 UTC)
+
+* **Correction to section 54's A/B control:** the historical K4 binary is `64eca3393`, while the Force candidate
+  forks from `80ae03bee`; between them several duel code changes landed. The historical 60 K4 jobs therefore
+  establish seeds and coverage, **not a causal Force A/B baseline**. A scan of 83 scratch and 86 worktree `mtg`
+  binaries found no Release binary with the pre-Force `src` tree
+  `3f5d54dff0ffb52bc347569742cb1eafbb754158`.
+* The old waiting A/B parent was stopped before its batch began. The corrected chain now has three live parents:
+  `ab/control_build.sh` PID 678862 queues a two-slot Release `mtg` build from the primary checkout, whose `src` tree
+  exactly matches `80ae03bee`; `ab/after_replay.sh` PID 678920 queues the 60-game candidate batch after the M1
+  replay; and `ab/control_after.sh` PID 679004 waits for both, runs the 60-game exact-source control batch, then
+  compares it to the candidate. `check_binary.py` requires Release mode, a clean source and the pinned tree
+  (`3f5d54...` control, `de6cce9...` candidate) before each run. Both arms use the same 60-job manifest; primary
+  and candidate `cards.json` hashes match (`548e7442...`). `compare.py` now reads only these matched arms, requires
+  all 60 `.wins`/`[duel]` pairs and writes `result.txt` and `pairs.csv`. Scripts passed `bash -n`/`py_compile`;
+  final-mode preflight correctly refused the absent candidate batch. No A/B outcome is available yet.
