@@ -786,10 +786,10 @@ MainSetup is an additional future-domain ownership consumer: TS149371 accepts on
 
 Shared standby replaced timer70 only after verified actual self-test/re-poll of timer118; coverage remains read-only and active. Own403/432/34 unchanged. Census report additionally records configured2M abandon caps and nonwin/censored outcomes, so partial diagnostic counts cannot masquerade as complete branch proof; no run settings changed.
 
-### Queue continuity and fresh input audit, 05:30 UTC
+### Queue continuity and fresh input audit, 05:27 UTC
 
 Source remains frozen311fcd0c; HEAD701fefbf0 clean before this ledger update. Reverified live timer403, census completion432, BIG completion34 and new admission/stage watcher469 after context restoration. Watcher469 actually emitted its initial six-arm snapshot (all unstarted) and checks stage/arm transitions every30seconds; it supplements completion432. Status timer next~05:39:37, separate two-hour05:57:50. Shared standby118 acknowledged ownership/coverage. No closed-session wake guarantee is claimed; owner remains active.
 
 Fresh `S/g/final_cgf20/CURRENT_INPUT_AUDIT.json` hashes both immutable arm binaries/cards, all six tracked Creature Giving deck/profile/keep/value artifacts and all three manifests. `git diff b1fec9f78 HEAD -- decks/Creature Giving` is empty, and those artifacts have no working changes. Both census arms use those same working artifacts, copied manifest and fixed one-worker/Release/selected0/holds0 settings. Source tree still311fcd0c. This closes input comparability for turns/units/branch diagnostics; historical wall timing remains non-comparable. All three diagnostic manifests retain the explicit2M abandon cap and must report any nonwin as potentially censored.
 
-At05:29 census4043555/4043562 still awaits its first one-slot MAIN arm, with no engine started. BIG3949367/flock3949370 remains queued and unchanged. Root sort/order OFF plus H/S new build and old two-slot tail occupy the small lane; no process/worker/source settings changed. Next action is inspect fresh census turns/units/branches on admission/completion, then choose any further proof work from those counts.
+At05:25 census4043555/4043562 still awaits its first one-slot MAIN arm, with no engine started. BIG3949367/flock3949370 remains queued and unchanged. Root sort/order OFF plus H/S new build and old two-slot tail occupy the small lane; no process/worker/source settings changed. Next action is inspect fresh census turns/units/branches on admission/completion, then choose any further proof work from those counts.
