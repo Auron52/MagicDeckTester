@@ -182,6 +182,29 @@ TEST_CASE("Duel S1: combat damage opens one empty point per damage step")
     }
 }
 
+TEST_CASE("Duel S1: a first-strike response re-finds regular damage sources")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::CombatDamage;
+    Body(s, "Bystander", 99, 1, 1);
+    Body(s, "First", 1, 2, 2).card.AddKeyword(Keyword::FirstStrike);
+    Body(s, "Regular", 2, 3, 3);
+    const std::vector<int> attackers{ 1, 2 };
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::CombatDamage || !site.first_strike_step) { return false; }
+        Erase(state, 99);   // shift both attacker indices before the regular step
+        return true;
+    };
+    const CombatDamageResult result = ResolveCombatDamage(s, attackers, 0, true, 2);
+    duelhook::t_priority = nullptr;
+    CHECK(result.priority_changed);
+    CHECK(s.players[1].life == 15);
+    CHECK(Find(s, 99) < 0);
+    CHECK(result.attacker_descs.size() == 2);
+}
+
 TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the end step and after each cast; an inert "
           "hook leaves the game unchanged")
 {

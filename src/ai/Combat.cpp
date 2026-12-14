@@ -479,12 +479,15 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
     // copy of atk_idx), since a first-step combat-damage hook can remove a permanent (a Lackey put's enter cascade);
     // their names are kept for the viewer line, which reads an attacker that may since have left. Forced on for a
     // combat with blocks, whose deaths remove permanents between the steps.
-    const bool stable = CombatStableSourcesOn() || bc != nullptr || duelhook::t_priority != nullptr;
+    bool stable = CombatStableSourcesOn() || bc != nullptr;
+    // Capture identities for a possible new priority action, but preserve the old no-op path. If the
+    // action changes the board, the regular step switches to identity-based re-finding below.
+    const bool track_for_priority = stable || duelhook::t_priority != nullptr;
     std::vector<int> atk(atk_idx);
     std::vector<int> atk_id;
     std::vector<InternedName> atk_name;
     std::vector<int> bf_ids_at_gather;   // the battlefield's identity sequence when the board sources were gathered
-    if (stable)
+    if (track_for_priority)
     {
         atk_id.reserve(n);
         for (int i : atk_idx) { atk_id.push_back(state.battlefield[static_cast<std::size_t>(i)].card.m_number); }
@@ -694,7 +697,9 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         duelhook::PrioritySite site;
         site.kind = duelhook::PrioritySite::Kind::CombatDamage;
         site.first_strike_step = true;
-        out.priority_changed |= duelhook::t_priority(state, site);
+        const bool changed = duelhook::t_priority(state, site);
+        out.priority_changed |= changed;
+        if (changed) { stable = true; }
         if (duelhook::TurnOver()) { return out; }
     }
     if (stable) { RefindCombatSources(state, active, atk, atk_id); }   // the first step's hooks can remove
