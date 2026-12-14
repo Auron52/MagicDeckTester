@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Recoverable observer commands — 2026-12-14 21:15 UTC
+
+The previously in-session-only commands are now tracked, outside the frozen
+native scripts tree. Run from this broad worktree:
+
+```
+python3 docs/design/cmc-generation-progress-reader-20261214-codex.py
+python3 docs/design/cmc-generation-owner-check-20261214-codex.py
+```
+
+Progress reader SHA07e1a81daac5f93bf907294aebc2c01dc0b5332c8b6f32d85d6c33c9cffdec32;
+owner check SHA3f1143772875b47d0c716f53dd2bd79c22840dd2690edc6e4512c61ee2272cd7.
+AST and actual live invocations passed. Owner check21:14:43 plus separate
+get_goal ACTIVE verified all five identities, current observers, c9/0d3/cc85
+clean, PRIMARY HTTP200/refclean, generationRUNNING_GENERATE/no guard. Live
+progress candidate_profile_exists=false; no candidate/adoption. Additional
+fields expose candidate appearance and canonical pipeline tail; future45s loop
+must return for owner review on candidate change as well as timer/phase/guard/
+terminal change. Existing1048 retains its original read-only command until its
+next normal transition; actual completion944 unchanged. These helpers are not
+launchers/schedulers; neither provides closed-session wakeup or verifies the
+conversation goal. Owner check writes only the existing rb audit JSONL and is
+pinned to these current PID/starttimes, RUNNING_GENERATE and frozen trees; do
+not reuse blindly after a stage/process transition. No native code changed.
+
 ## Shared two-hour audit and disk observation — 2026-12-14 21:10 UTC
 
 Actual shared TWOHOUR21:07:01.208985 audited21:07:26 by backup and21:08:04

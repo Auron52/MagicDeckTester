@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Current CMC R3 generation observer; not a launcher or continuation scheduler.
+
+Pins are specific to the 2026-12-14 active generation. Review forward before
+using this after a stage or process transition. Owner checks require a separate
+get_goal tool call; no Python code here can verify the conversation goal.
+"""
+import json,re,time
+from pathlib import Path
+b=Path('/workspaces/MagicDeckTester/build/scratch')
+p=b/'codex-artifacts-20261214-r3-disk-guard/CMC_Burn/generate/receipt.json'
+for n in range(10):
+ try: r=json.loads(p.read_text());break
+ except json.JSONDecodeError:
+  if n==9: raise
+  time.sleep(.01)
+l=Path('/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/gen.log')
+with l.open('rb') as f:
+ f.seek(max(0,l.stat().st_size-131072));lines=f.read().decode(errors='replace').splitlines()
+progress=next((x for x in reversed(lines) if '[keepgen]   continuous:' in x),'')
+monitor=next((x for x in reversed(lines) if '[keepgen]   monitor:' in x),'')
+root=json.loads((b/'claude-triple-fold/rb/observer-poll-20261214-1705-heartbeat.json').read_text())
+backup=json.loads((b/'claude-triple-fold/rb/standby-direct-observer-20261214-1745-heartbeat.json').read_text())
+candidate=Path('/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.keepmodel.exhaustive.profile.json')
+pipeline_path=p.parent/'phase.log'
+pipeline_tail=''
+if pipeline_path.is_file():
+ with pipeline_path.open('rb') as f:
+  f.seek(max(0,pipeline_path.stat().st_size-8192));tail=f.read().decode(errors='replace').splitlines()
+ pipeline_tail=next((x[:240] for x in reversed(tail) if x.strip()),'')
+print(json.dumps({'observed':r.get('last_observed'),'stage':r.get('stage'),'guard':r.get('guard_fired'),'memoryGB':round(r.get('committed_bytes',0)/1e9,2),'ramGB':round(r.get('host_available_bytes',0)/1e9,2),'diskGB':round(r.get('host_disk_free_bytes',0)/1e9,2),'progress':progress,'monitor':monitor,'rootfire':root.get('last_fire'),'backupfire':backup.get('last_fire'),'candidate_profile_exists':candidate.is_file(),'pipeline_tail':pipeline_tail}))
+
