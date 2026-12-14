@@ -55,6 +55,25 @@ No inherited simulation, CG build, or old H/S tail was cancelled/restarted.
 Do not launch another root source build. The comparator remains big-lane only;
 its full-affinity worker count must never run in the one-slot lane.
 
+Additional prepared diagnostic (03:53 UTC, NOT launched):
+`rb/codex-verify-nativefold.py` supersedes the single-arm census as the next
+native-fold experiment after FULL_PASS. It runs the same four costly d5/b20
+games in frozen `mtg-Gp`, candidate OFF, candidate ON, one thread / 6 GiB in a
+small lane, with run ordering OFF throughout. Strict `.wins`/`.units` parsers
+reject incomplete/extra/duplicate rows. OFF must match baseline wins AND units;
+ON slower games are retained in `rb/nativefold-paired/results.json` for d8
+recovery. Each arm records binary SHA-256 and per-game census. Its instrumented
+wall times are diagnostics, never the pooled admission gate. Script syntax was
+compile-checked; no runtime verdict exists yet.
+
+Standby's independent narrow native tap-path review found no concrete blocker:
+eligible taps exclude Orchard, creature/animated Pilgrimage sources, pain/drip/ping,
+damage-event contexts, sacrifice and conversion routes. Other admitted depletion,
+energy, aura/Lens output and ordered rollback-ledger changes reside in GameState.
+This supports only the exact-prefix/trailing-plain-tap proof already implemented;
+compiled complete-outcome, replay, paired quality and performance evidence remain
+required before claiming the optimization works.
+
 Codex `/root` owns Triple Triad and coordination; `/root/orchard_hinata_stuffy_2` owns only
 `orchard-recover-claude`; `/root/orchard_creature_giving` owns only `cg-orchard-claude`.
 Do not edit those workers' files from the coordinating worktree. PRIMARY remains untouched.
