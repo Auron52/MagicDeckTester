@@ -1,5 +1,36 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current ownership and combined build checkpoint (2026-12-14 10:26 UTC)
+
+Root remains owner; broad goal ACTIVE. Coin viewer4164410 is live in PRIMARY,
+HTTP200 deck API verified and references clean. Do not launch another server.
+Combined candidate branch wip/triple-orchard-integration-codex, latest67f622695
+(docs only), retains frozen src1160f9edc76625d77318a1be4b7061f28b261aa1 and
+ test25cc54a7bb6743d42831032a97a2211f20c1be68. Attempt2 admitted10:13:43,
+Python4173141 / lane4172720 / shell66552 / actual completion waiter841.
+TurnSolver compiled successfully; DecisionProviders compiler4178180 is active.
+No whole-build or unit PASS yet. Source/test stay frozen through the automatic
+focused and full suites. Exact evidence is rb/combined-source-20261214/attempt2/;
+tracked candidate ledger docs/design/triple-orchard-integration-codex.md owns
+merge details and the first failed attempt. Additional crossing/cleanup fixtures
+are only prepared in scratch, not applied during freeze.
+
+CG final PGO engine4177035 completed10:22:40 rc0. Strict reporting found4 explicit
+UNITS-limit abandonments (gi12/seed30013 at d3/d5 ON/SSOFF):6476 scored +4 capped
+attempts, not6480 scored games. Owner is checking disjoint manifest coverage and
+retaining these4 as unknown required unlimited-d8 targets. Original failed report
+stays preserved. No held-out quality, full-work parity or d8 PASS; no replacement
+6480-game run. Original BIG3949367 ended, so dependent d8 work rejoins admission.
+Protected old H/S b17 PID3596487 remains untouched.
+
+Root timer4019788 live, actual ownership10:17:28 checked10:17:59; active observer
+4173727/shell91088/exec846 delivered the fire. Next10:46:29, separate12:00:29.
+Standby4095203/observer265 live; next10:33:57/separate11:07. All4 agents live at
+last check. No closed-host continuation guarantee. Next action: finish attempt2,
+inspect real test results, then apply any necessary combined fixture/fix and
+continue the existing gates. Branch parity, pooled Triple/Hinata <=3x cost,
+held-out/d8, full admission and one integrated landing remain open.
+
 ## Integration compile repair and second attempt (2026-12-14 10:13 UTC)
 
 First combined build c8da5af3a stopped at TurnSolver compile; no tests ran.
