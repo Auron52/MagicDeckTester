@@ -600,3 +600,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   pairs and 12/23 identity jobs were complete at 07:01. The full comparator remains red only because the fourth
   split pair and the remaining identity jobs are unfinished. The Telepathy and S0 engine PIDs are live; neither
   gate has a completion marker. S0 reached 51/63 and the reference safety scan passed again for 102 checkouts.
+
+## 26. Codex continuation (2026-12-14 07:12 UTC)
+
+* **Telepathy's full units and 52-job comparison pass.** `candidate/full_units.DONE=rc=0` reports 4693/4693 tests
+  and 3,733,950 assertions. `candidate/full/DONE=rc=0` and `full_compare.DONE=rc=0`; rerunning
+  `candidate/full_compare.py` gives 23/23 goldfish/control identity, 21/21 non-Telepathy duel smoke byte identity,
+  4/4 in-process/split parity pairs with identical `.wins`, `[duel]` fields and forecast lines, and four zero-gap
+  split runs. The branch remains clean at `38ee8b538` and merges into current feature without file conflicts.
+  **Do not land yet:** the required fresh K4 Telepathy/NO agreement batch and report are still queued in the small
+  lane (`candidate/ag/{DONE,report.DONE}`, then `full.ALL.DONE`).
+* The K-probe build finally entered the lane at ~07:11 UTC (its `build.log` is compiling 111 targets); S0 census
+  still occupies two slots, so the viewer s21/s31 replay and Telepathy agreement wait for the next opening. S0 was
+  52/63 at 07:10. The scratch viewer `cmp_e2e.py` now exits nonzero for a parity mismatch and requires nonempty
+  frames, result and trace; the known 47-frame s11 pair exits 0 and a known divergent c14 replay exits 1. The
+  running viewer replay shell scripts were not edited; manually rerun the comparator on their outputs because those
+  scripts do not propagate its exit status.
