@@ -1,5 +1,46 @@
 # Coin Flip runtime readiness — 2026-12-14 Codex
 
+Current root PGO stage15:43 UTC: official instrumented compilation ACTUALLY
+running in a NEW small-lane attempt, driver163121 / childSID163172, launched
+15:41:52. Command: `bash scripts/box_lane.sh --slots 2 --cap-gb 4 -- python3
+ /workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r3-small/run.py --launch`.
+Exact completion observercell599/session29164 emittedREADY. Final driverSHA
+4a4c56ae06ea8bdb7d6c3a1fb924fb2599e269beb832212768dbbb0c46ba0ea9.
+Actual leader env verified: MTG_RSS_CAP_GB8, MTG_BUILD_JOBS1,
+PGO_COMPILE_JOBS1, PGO_THREADS2. Official named Coin/CMC/Donate build unchanged.
+
+Reason for forward scheduling: H/S long d8 tail was20/246 using3cores while
+MemAvailable17GiB. CLAUDE permits a worktree build in the spare small lane. Root
+reserve is now8GiB (plus own8GiB SID cap and SwapFree10GiB) with start requiring
+16GiB available, so this optional job retires itself early as H/S expands. This
+is dynamic observation/early retirement, not a simultaneous14+8+8 static capacity
+guarantee or a guarantee against sub-.5s allocation bursts. H/S retains full14GiB
+process cap/BIG/settings. Clarification: its ACTUAL host threshold is1GiB on two
+consecutive samples and SwapFree8GiB; root's earlier4GiB figure was an additional
+planning buffer. The immutable runner scope string retains that earlier wording;
+`h-s-reserve-clarification.json` corrects it without changing a live pinned script.
+No timing/scout/adoption/generation claim from this side build. Compile/LTO1 and
+training2 are explicit memory/small-lane exceptions. Exact-SID/pidfd guard, actual
+env publication check, frozen pins and no automatic resource retry remain intact.
+
+Original queued158947 was verified at exact starttime71279530 with NO children,
+then only that own queued wrapper received pidfdSIGTERM15:41:52; completion574
+exited143. Before/retirement receipts preserved and final status explicitly
+INTENTIONALLY_RETIRED_UNSTARTED. No build/profile existed, no protected process
+was signalled, and no unread launched script was modified.
+
+Prepared full8 scalar invariant driver forward revision is
+`build/scratch/coin-runtime-readiness-20261214/invariants-pgo-r4/run.py`, SHA
+980a2cdacfda4e1f0a3f1195c9c76f1f373c7e696bf8db15b617f7e9dda525b5.
+It requires ACTUAL R3-small COMPLETE_FROZEN_PGO and matching immutable binaries;
+checks source/test/deck/cards/script pins, saves per-step PID/choices/full protocol,
+and preserves completed games. Own3GiB SID/host8GiB reserve, pre-admission11GiB
+available/SwapFree10GiB, no timeout/retry. NOT LAUNCHED. Old prepared R3 depended on
+retired R2; disabled active script and preserved original. Never launch the old
+R2-bound driver. Root goal/timer4019788/new observer161021/session70556/cell587 and
+shared backup active. Actual15:36:28 timer fire delivered and checked15:36:56;
+next16:05:29/separate16:00. PRIMARY refs clean/viewer110960 HTTP200. No artifacts.
+
 Root PGO preparation15:27 UTC is now an actual QUEUED process158947, stage
 WAITING_BIG. This is a NEW immutable attempt, not reuse of disabled original.
 Command: `python3 /workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r2/run.py --launch`.
