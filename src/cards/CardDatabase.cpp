@@ -254,8 +254,15 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             const json& pj = entry["parameters"];
             json live = json::object();
             for (const char* k : kLive) { if (pj.contains(k)) { live[k] = pj[k]; } }
+            if (pj.value("lord_grants_hexproof", false))
+            {
+                // P/T is already baked into the projection. Only the targeting restriction must remain live.
+                live["lord_grants_hexproof"] = true;
+                live["subtypes_affected"] = pj.value("subtypes_affected", json::array());
+                live["lord_excludes_self"] = pj.value("lord_excludes_self", false);
+            }
             if (live.contains("life_threshold_pump_life") || live.contains("creature_requires_devotion")
-                || live.contains("toughness_equals_devotion_color"))
+                || live.contains("toughness_equals_devotion_color") || live.contains("lord_grants_hexproof"))
             { duel_twin_params.emplace_back(def.card.m_name.str(), std::move(live)); }
         }
         // WP10e: CardDefinition::self_etb_trigger, from the raw parameter keys. "etb_*" keys are the card's own enters
@@ -620,7 +627,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             static const char* const kInertParams[] = {
                 "combat_damage_puts_subtype_from_hand", "attack_pump_power_per_other_matching",
                 "attack_self_pump_per_other_subtype", "attack_self_pump_power", "attack_self_pump_tough",
-                "subtypes_affected", "power_bonus", "tough_bonus", "lord_excludes_self", "echo_cost",
+                "subtypes_affected", "power_bonus", "tough_bonus", "lord_excludes_self", "lord_grants_hexproof",
+                "echo_cost",
                 // Protection from colours (duel R2-4): a static targeting restriction, nothing in a main phase.
                 "protection_from_colors", "protection_from_colored_spells",
             };
@@ -1757,6 +1765,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.grants_haste           = params.value("grants_haste", false);
     p.grants_double_strike   = params.value("grants_double_strike", false);
     p.grants_lifelink        = params.value("grants_lifelink", false);
+    p.lord_grants_hexproof   = params.value("lord_grants_hexproof", false);
     p.grants_vigilance       = params.value("grants_vigilance", false);   // Kaheera (Beasts 2026-11-21)
     p.grants_first_strike    = params.value("grants_first_strike", false);   // Vampires 2026-10-18
     p.grants_deathtouch     = params.value("grants_deathtouch", false);

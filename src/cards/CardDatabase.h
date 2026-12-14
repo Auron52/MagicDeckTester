@@ -433,6 +433,9 @@ struct CardParams
     // waves from each Archangel of Thune, and the fuel for Righteous Valkyrie's life-threshold
     // anthem and Resplendent Angel's gained-5-life end step.
     bool grants_lifelink     = false;  // Lyra Dawnbringer
+    // Drogskol Captain: other Spirits of the same controller have hexproof. A duel projection carries a live twin
+    // with this grant only, so killing either Captain during the other side's turn removes the protection at once.
+    bool lord_grants_hexproof = false;
     // VIGILANCE subtype lord (Kaheera, the Orphanguard; Beasts 2026-11-21): "Each other creature you control that's a
     // <subtypes_affected> ... has vigilance." The grants_lifelink shape (same-controller, subtypes_affected any-of,
     // affects_all_creatures, an all-types animated land, lord_excludes_self by per-copy m_number), read ONLY by

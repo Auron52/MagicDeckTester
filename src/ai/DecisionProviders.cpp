@@ -70400,7 +70400,7 @@ void DecisionProvider::IncineratorTargetCandidates(const GameState& state, int d
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != damaged_player || CreatureHasShroud(p, state)
-            || p.card.HasKeyword(Keyword::Hexproof)) { continue; }
+            || OpposingHexproof(state, p, 1 - damaged_player)) { continue; }
         if (p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))
         { out.push_back(p.card.m_number); }
     }
