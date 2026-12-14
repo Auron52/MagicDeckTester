@@ -1921,3 +1921,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   integrates the S0 census; its own source-pinned build/full-unit, identity, smoke,
   and parity watchers remain queued. The Telepathy-only landing tree is separate
   and also remains queued.
+
+## 103. Codex continuation (2026-12-14 20:13 UTC)
+
+* **The scalar privacy audit also identified a pending Miracle card identifier.**
+  `HandEntry.h::NoteFirstDraw` sets `Player::pending_miracle_card_number` to the
+  first drawn card's actual `m_number`; `FcDiagMembers.inc` includes it in the
+  player scalar list, so `AllScalarsOf` serializes that identifier whenever it is
+  live. `GameEngine.cpp::ResolvePendingMiracle` consumes the pending value before
+  offering the cast. Whether a nonzero value can occur at a split export point
+  still needs a control-flow or trace check; the first-draw identifier from
+  section 100 remains a proven wire exposure. Both fields need a public-state
+  representation that preserves Miracle behavior without exporting an unrevealed
+  card identity. No source-pinned candidate was changed.
