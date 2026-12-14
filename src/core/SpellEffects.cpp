@@ -27,6 +27,7 @@
 #include "Tier2Overflow.h"
 #include "WorkCounters.h"
 #include "SpellEffects.h"
+#include "DuelResponseHooks.h"
 #include "MemBudget.h"
 #include "RouteTape.h"
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
@@ -1554,28 +1555,66 @@ void ApplyAttachAllEquipment(GameState& state, int controller, int balan_id)
 
 // Ardenn's beginning-of-combat attach (see the SpellEffects.h declaration note). One trigger per
 // controlled source, in battlefield order (the approved trigger-order collapse; the legend rule has
-// already run, so a legendary source fires once). Source numbers are collected FIRST and every piece
+// already run, so a legendary source fires once). Source cards are collected FIRST and every piece
 // is re-found by number before it moves: ApplyEquip can reallocate the battlefield.
-void FireBeginCombatAttach(GameState& state, int controller, bool live)
+// CR 608.2b: the target chosen as the inline trigger was put on the virtual stack must still be a
+// legal creature target when it resolves. The source itself may have left: its trigger still exists.
+static bool OpenArdennPriority(GameState& state, const Card& source, int controller, int host_num)
 {
-    std::vector<int> sources;
+    StackEntry object;
+    object.type = StackEntry::EntryType::Triggered;
+    object.source = source;
+    object.controller_index = controller;
+    Target target;
+    if (host_num != 0)
+    {
+        target.type = Target::Type::Permanent;
+        target.permanent_index = host_num;  // stable card number, as on native cast triggers
+    }
+    else
+    {
+        // The provider chose to attach nothing (or has no useful creature host). A player is a
+        // legal target for Ardenn, so the trigger still occupies its priority point.
+        target.type = Target::Type::Player;
+        target.player_index = controller;
+    }
+    object.targets.push_back(target);
+    duelhook::PrioritySite site;
+    site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+    site.object = &object;
+    return duelhook::t_priority(state, site);
+}
+
+static bool CanStillResolveArdennAttach(const GameState& state, int controller, int host_num,
+                                        std::uint32_t source_colors)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.card.m_number != host_num) { continue; }
+        return p.controller_index == controller && (p.card.IsCreature() || p.is_animated)
+            && !CreatureHasShroud(p, state)
+            && !ProtectedFromSource(p, source_colors, /*is_spell=*/false);
+    }
+    return false;
+}
+
+bool FireBeginCombatAttach(GameState& state, int controller, bool live)
+{
+    bool priority_changed = false;
+    // The trigger survives its source leaving before resolution, so snapshot the source cards,
+    // not only ids that would have to be found again after another trigger or response.
+    std::vector<Card> sources;
     for (const Permanent& p : state.battlefield)
     {
         if (p.controller_index != controller || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && d->params.begin_combat_attach_all) { sources.push_back(p.card.m_number); }
+        if (d && d->params.begin_combat_attach_all) { sources.push_back(p.card); }
     }
-    if (sources.empty()) { return; }
-    for (int src_num : sources)
+    if (sources.empty()) { return false; }
+    for (const Card& src_card : sources)
     {
-        std::string src_name;
-        bool src_here = false;
-        for (const Permanent& p : state.battlefield)
-        {
-            if (p.controller_index == controller && p.card.m_number == src_num)
-            { src_here = true; src_name = p.card.m_name.str(); break; }
-        }
-        if (!src_here) { continue; }   // left the battlefield mid-resolution
+        const int src_num = src_card.m_number;
+        const std::string src_name = src_card.m_name.str();
         // The legal TARGETS: controlled creatures (an animated land included), minus shroud -- this
         // trigger TARGETS (CR 702.18b), unlike Balan's attach-all. An opponent's permanent or a
         // player is a legal target on paper and never a useful one here: our Equipment on their
@@ -1588,9 +1627,16 @@ void FireBeginCombatAttach(GameState& state, int controller, bool live)
             if (h.controller_index != controller) { continue; }
             if (!h.card.IsCreature() && !h.is_animated) { continue; }
             if (CreatureHasShroud(h, state)) { continue; }
+            if (ProtectedFromSource(h, src_card.m_color_mask, /*is_spell=*/false)) { continue; }
             hosts.push_back(i);
         }
-        if (hosts.empty()) { continue; }
+        if (hosts.empty())
+        {
+            if (live && duelhook::t_priority != nullptr)
+            { priority_changed |= OpenArdennPriority(state, src_card, controller, 0); }
+            if (duelhook::TurnOver()) { return priority_changed; }
+            continue;
+        }
         const DecisionProvider& prov = ResolveProvider(state);
         DecisionProvider::BeginCombatAttachChoice ch =
             prov.BeginCombatAttach(state, controller, src_num, hosts, /*pinned_host_num=*/0);
@@ -1614,7 +1660,29 @@ void FireBeginCombatAttach(GameState& state, int controller, bool live)
                 { ch = prov.BeginCombatAttach(state, controller, src_num, hosts, hn); }
             }
         }
-        if (ch.host_num == 0 || ch.piece_nums.empty()) { continue; }
+        // Virtual stack object for the duel's real turn. The target is fixed before priority;
+        // the chosen pieces are recomputed on the post-response board at resolution.
+        bool this_priority_changed = false;
+        if (live && duelhook::t_priority != nullptr)
+        {
+            this_priority_changed = OpenArdennPriority(state, src_card, controller, ch.host_num);
+            priority_changed |= this_priority_changed;
+            if (duelhook::TurnOver()) { return priority_changed; }
+        }
+        if (ch.host_num == 0) { continue; }
+        if (!CanStillResolveArdennAttach(state, controller, ch.host_num, src_card.m_color_mask)) { continue; }
+        if (this_priority_changed)
+        {
+            // The source's ability survives its departure. BeginCombatAttach ignores source_num,
+            // and a fresh one-host list lets its controller choose pieces from the changed board.
+            int host_index = -1;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[i].card.m_number == ch.host_num) { host_index = i; break; } }
+            if (host_index < 0) { continue; }
+            ch = prov.BeginCombatAttach(state, controller, src_num, { host_index }, ch.host_num);
+            if (ch.host_num == 0) { continue; }
+        }
+        if (ch.piece_nums.empty()) { continue; }
         std::string host_name = "creature #" + std::to_string(ch.host_num);
         for (const Permanent& q : state.battlefield)
         {
@@ -1661,6 +1729,7 @@ void FireBeginCombatAttach(GameState& state, int controller, bool live)
                           src_name + ": attach " + std::to_string(moved) + " -> " + host_name);
         }
     }
+    return priority_changed;
 }
 
 // The human-play "equip all free to X" bundle (see the SpellEffects.h declaration note). Shares

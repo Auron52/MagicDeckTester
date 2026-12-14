@@ -19,9 +19,11 @@
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/GameSetup.h"
+#include "core/DuelResponseHooks.h"
 #include "core/SpellEffects.h"
 #include "core/HeuristicDefaults.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -89,7 +91,93 @@ std::vector<int> Attachments(const GameState& s)
     return v;
 }
 
+struct PriorityHookGuard
+{
+    duelhook::PriorityFn saved = duelhook::t_priority;
+    ~PriorityHookGuard() { duelhook::t_priority = saved; }
+};
+
 }   // namespace
+
+TEST_CASE("Duel S1: Ardenn's inline trigger exposes its chosen target and rechecks it after priority")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    const int ardenn = Put(s, "Ardenn, Intrepid Archaeologist", 10, /*sick=*/true);
+    const int duelist = Put(s, "Kor Duelist", 20);
+    const int hammer = Put(s, "Colossus Hammer", 1);
+    Attach(s, hammer, ardenn);
+    GameState plain = s;
+    CHECK_FALSE(FireBeginCombatAttach(plain, 0, /*live=*/true));
+    REQUIRE(AttachedTo(plain, hammer) == duelist);
+
+    PriorityHookGuard guard;
+    static int seen = 0;
+    seen = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger) { return false; }
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->type == StackEntry::EntryType::Triggered);
+        CHECK(site.object->source.m_number == 10);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].type == Target::Type::Permanent);
+        CHECK(site.object->targets[0].permanent_index == 20);
+        ++seen;
+        auto& board = state.battlefield;
+        board.erase(std::remove_if(board.begin(), board.end(), [](const Permanent& p)
+        { return p.card.m_number == 20; }), board.end());
+        return true;
+    };
+    CHECK(FireBeginCombatAttach(s, 0, /*live=*/true));
+    CHECK(seen == 1);
+    CHECK(AttachedTo(s, hammer) == ardenn); // target left; the ability fizzles
+}
+
+TEST_CASE("Duel S1: Ardenn's trigger survives its source leaving before resolution")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Ardenn, Intrepid Archaeologist", 10, /*sick=*/true);
+    const int duelist = Put(s, "Kor Duelist", 20);
+    const int hammer = Put(s, "Colossus Hammer", 1);
+    Attach(s, hammer, 10);
+    PriorityHookGuard guard;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger) { return false; }
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 10);
+        auto& board = state.battlefield;
+        board.erase(std::remove_if(board.begin(), board.end(), [](const Permanent& p)
+        { return p.card.m_number == 10; }), board.end());
+        return true;
+    };
+    CHECK(FireBeginCombatAttach(s, 0, /*live=*/true));
+    CHECK(AttachedTo(s, hammer) == duelist);
+}
+
+TEST_CASE("Duel S1: Ardenn's zero-attachment trigger still opens its priority point")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Ardenn, Intrepid Archaeologist", 10);
+    PriorityHookGuard guard;
+    static int seen = 0;
+    seen = 0;
+    duelhook::t_priority = [](GameState&, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger) { return false; }
+        REQUIRE(site.object != nullptr);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].type == Target::Type::Player);
+        CHECK(site.object->targets[0].player_index == 0);
+        ++seen;
+        return false;
+    };
+    CHECK_FALSE(FireBeginCombatAttach(s, 0, /*live=*/true));
+    CHECK(seen == 1);
+}
 
 // ---- the card's reason to exist: the free re-attach before attackers are declared ----------------
 

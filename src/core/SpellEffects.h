@@ -8196,7 +8196,8 @@ void ApplyAttachAllEquipment(GameState& state, int controller, int balan_id);
 // WHICH pieces are provider-owned (DecisionProvider::BeginCombatAttach); the human picks the target
 // via the attach_host chooser (-1 declines the "may"). `live` = a real resolution: consult the
 // chooser and emit the play event; false = a projection: provider only, no side channel.
-void FireBeginCombatAttach(GameState& state, int controller, bool live);
+// Returns true if the duel priority hook changed the state; the live executor then drops its queued line.
+bool FireBeginCombatAttach(GameState& state, int controller, bool live);
 
 // Xenagos, God of Revels: choose another legal creature at the beginning of
 // each combat. The combat target pin is a rank among physical creatures; the
