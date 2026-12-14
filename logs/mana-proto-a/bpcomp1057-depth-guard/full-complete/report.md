@@ -66,6 +66,10 @@ at d8/b0**. Separately, the frozen i137 fresh1059 six Alchemist later games
 remain open: its first seed
 1523401 is in a one-worker profiled depth-8 run after 16 GiB and 30 GiB
 attempts ended at memory caps without a win row. A cap exit is inconclusive.
+An exact [candidate play-settings replay](../old-aa1059-play/report.md)
+of those six older seeds preserves all six later A win-turn outcomes under
+the composite flags; some digests and units differ. Their candidate d8/b0
+recovery remains a separate check.
 
 ## Older Jumbo Cactuar losses on this candidate
 

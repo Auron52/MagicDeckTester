@@ -1,0 +1,14 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__AccomplishedAlchemist_1523401_play: played=1 avg=4.0000 digest=ebeba501a38165cc ms=6470 units=67546 cpu=5882
+old__AccomplishedAlchemist_1523453_play: played=1 avg=4.0000 digest=4844fd8481ca1515 ms=596 units=14470 cpu=542
+trial__AccomplishedAlchemist_1523453_play: played=1 avg=5.0000 digest=1477244e8941d42b ms=1699 units=26187 cpu=1545
+old__AccomplishedAlchemist_1523669_play: played=1 avg=5.0000 digest=6efa578acc9a7f4b ms=1390 units=37804 cpu=1263
+trial__AccomplishedAlchemist_1523401_play: played=1 avg=5.0000 digest=b88066c91d28f14f ms=11385 units=85614 cpu=10350
+old__AccomplishedAlchemist_1523850_play: played=1 avg=5.0000 digest=be2c964d1849f617 ms=154 units=16457 cpu=140
+trial__AccomplishedAlchemist_1523850_play: played=1 avg=6.0000 digest=1b56f3ea994c9352 ms=331 units=36522 cpu=301
+old__AccomplishedAlchemist_1523885_play: played=1 avg=4.0000 digest=902769fd0c07c58f ms=165 units=2606 cpu=150
+trial__AccomplishedAlchemist_1523669_play: played=1 avg=6.0000 digest=30efbc0ac0b84c6f ms=2148 units=56467 cpu=1953
+old__AccomplishedAlchemist_1523948_play: played=1 avg=5.0000 digest=007af29ff3f65b91 ms=1096 units=18000 cpu=997
+trial__AccomplishedAlchemist_1523948_play: played=1 avg=6.0000 digest=a72b704a8c48465c ms=7741 units=56500 cpu=7038
+trial__AccomplishedAlchemist_1523885_play: played=1 avg=5.0000 digest=ab3ef57dd80c01f1 ms=10127 units=118830 cpu=9206
+=== BATCH done (12 jobs, 12 games) ===

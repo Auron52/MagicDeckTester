@@ -1,0 +1,81 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T16:42:59.418087+00:00",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "full_manifest_sha256": "8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7",
+  "prior_template_fields_match": true,
+  "preflight_mem_available_gb": 22.03375244140625,
+  "workers": 2,
+  "cap_gb_per_slot": 4,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "scope": "candidate play settings on frozen1059 six AA later seeds",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1523401_play": {
+      "wt": 4,
+      "digest": "64989d459abd0062",
+      "units": 67546
+    },
+    "trial__AccomplishedAlchemist_1523401_play": {
+      "wt": 5,
+      "digest": "5b5380db1a020cd1",
+      "units": 85614
+    },
+    "old__AccomplishedAlchemist_1523453_play": {
+      "wt": 4,
+      "digest": "0a7514459d9551d5",
+      "units": 14470
+    },
+    "trial__AccomplishedAlchemist_1523453_play": {
+      "wt": 5,
+      "digest": "212b4b5f274f89c3",
+      "units": 26187
+    },
+    "old__AccomplishedAlchemist_1523669_play": {
+      "wt": 5,
+      "digest": "437494697d20f5d4",
+      "units": 37804
+    },
+    "trial__AccomplishedAlchemist_1523669_play": {
+      "wt": 6,
+      "digest": "9d922dcdfd304880",
+      "units": 56467
+    },
+    "old__AccomplishedAlchemist_1523850_play": {
+      "wt": 5,
+      "digest": "5019f2d495865b07",
+      "units": 16457
+    },
+    "trial__AccomplishedAlchemist_1523850_play": {
+      "wt": 6,
+      "digest": "6a9dd208e406ca78",
+      "units": 36522
+    },
+    "old__AccomplishedAlchemist_1523885_play": {
+      "wt": 4,
+      "digest": "2ff3767385816e07",
+      "units": 2606
+    },
+    "trial__AccomplishedAlchemist_1523885_play": {
+      "wt": 5,
+      "digest": "8ba0744364bebd7d",
+      "units": 118830
+    },
+    "old__AccomplishedAlchemist_1523948_play": {
+      "wt": 5,
+      "digest": "d81936980ff6e9f9",
+      "units": 18000
+    },
+    "trial__AccomplishedAlchemist_1523948_play": {
+      "wt": 6,
+      "digest": "aa63331ef73cc2f2",
+      "units": 56500
+    }
+  },
+  "fd_lines": [],
+  "completed_utc": "2026-12-14T16:43:19.329685+00:00"
+}

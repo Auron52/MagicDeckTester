@@ -712,6 +712,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   adoption bar**, despite the new 1,000-seed candidate full population's
   Jumbo net zero. Hold adoption. The first frozen Alchemist d8 profile
   remains live and unresolved.
+- **Composite on older Alchemist later seeds (2026-12-14 ~16:43 UTC):**
+  candidate both-arm play replays of fresh1059 AA 1523401, 1523453,
+  1523669, 1523850, 1523885 and 1523948 all preserve the frozen-i137
+  original/A win-turn pairs (4/5, 4/5, 5/6, 5/6, 4/5, 5/6). Exact archived
+  job templates match except identity/seed fields; engine exit 0, all
+  12 win/unit rows and traces, no FD. Some units/digests change. This
+  confirms the composite does not remove the old later play outcomes;
+  d8/b0 on these older seeds is still owed separately. Receipts:
+  `logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-play/`.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains
