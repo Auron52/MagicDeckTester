@@ -2314,3 +2314,41 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The moving K1 subset and intervals preclude a default-K decision. The
   K batch (PID 4113180) and final-report/broad-convergence watchers remain
   live; the corrected agreement gate (PID 1112683) is still queued.
+
+## 122. Codex continuation (2026-12-14 23:47 UTC)
+
+* **The split public scalar export was carrying private plan pins.**
+  `NcModelOf` clears the active side's private `scripted_*` choices before an
+  in-process NC responder searches its model. `DuelSplit.inc::AllScalarsOf`
+  instead included those scalar choices in `ExportJsonOf`, and both
+  `LocalPeer::ScratchX` and `ScratchForecast` applied them to the responder's
+  imported state. A source inventory found all **42** fields cleared by
+  `ClearPrivatePins` in `FcDiagMembers.inc`; the four other `scripted_*`
+  members are containers that `PatchPut` skips. This is both private-state
+  exposure on the split wire and a concrete in-process/split model mismatch.
+  It is a candidate contributor to viewer parity gaps, not a proven cause of
+  the seed-21 divergence. The older `viewer_proc/fcdiag/q17/batch.err` has
+  three field-diff rows naming `scripted_upkeep_tutor` (Creature Giving T1,
+  Dragons T2, Stompy T2). That run's forecast import omitted scalars entirely,
+  so these rows support a live non-default pin at export but do not by
+  themselves demonstrate a wire leak in that historical source.
+* An isolated child of the Telepathy/viewer/wire integration is clean and
+  pushed as `wip/duel-public-pins` at `3bb7b5150` (source tree
+  `ca9325e6e`). `PublicScalarsOf` copies the active state, clears the same
+  private pins as `NcModelOf`, and then serializes its scalar patch. A focused
+  unit checks that states differing in three private pins export identical
+  scalars, preserve public turn state, and leave the real state unchanged.
+  The source change is only 12 lines in `DuelSplit.inc`; `git diff --check`
+  passed. Its source/tree-, manifest- and cards-pinned gate is live as PID
+  1125820, queued in the two-slot build lane. It builds Release `mtg` and
+  `mtg-test`, runs all units, then the same 12 Telepathy and 24 non-Telepathy
+  route comparisons as the parent. `bash -n`, verifier syntax and input hash
+  checks passed. There is no build, unit or route verdict yet. Masking all
+  public exports may also change legacy NC-off split behavior and adds a
+  `GameState` copy per export; route parity and cost need review before
+  landing. The running parent integration source remains pinned and untouched.
+* A read-only `git merge-tree --write-tree HEAD wip/duel-public-pins` exited
+  0, yielding tree `29e09f15e96ae7628526e513f4e4746896e11169`; its `src`
+  tree equals the candidate's `ca9325e6e`. This establishes structural
+  landing compatibility only. The required reference safety scan passed
+  across **125** checkouts/worktrees after this child was added.
