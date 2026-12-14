@@ -1768,3 +1768,11 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   parity/verify.DONE,ALL.DONE}` or `tpprimary/STOPPED`. No primary landing or viewer restart
   follows until these exact-tree results are reviewed. The combined Telepathy/viewer candidate
   remains separately queued and source-pinned for its own integration and route checks.
+
+* **Viewer integration after a Telepathy-only landing needs a viewer-only delta.** A read-only
+  `git merge-tree --write-tree wip/duel-telepathy-primary-landing wip/duel-tpviewer-landing`
+  exits 1 because both independently introduced the Telepathy patch; conflicts appear in
+  `docs/design/duel-nc.md`, `scripts/duel_agree_report.py`, `src/duel/DuelChannel.h`, and
+  `src/duel/DuelSplit.inc`. This is a branch-shape conflict, not evidence of a runtime defect.
+  When the viewer route gap is fixed, transplant the viewer-specific diff onto the then-current
+  primary tree and revalidate that exact source; do not directly merge these two squash branches.
