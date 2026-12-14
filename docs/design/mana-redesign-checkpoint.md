@@ -572,6 +572,19 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   cache-sensitive finite-budget scheduling, not proof of a cache defect or
   safe setting. Exact receipts and coverage caveat:
   `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/glc-verify/`.
+- **Composite Gods per-pass handouts (2026-12-14 ~10:55 UTC):** candidate
+  commit `f48cb46d1` adds two print-only P17 fields for shipped/composite
+  handouts, source tree `27bea7356560f785a129c6887bb02d3722b06b97`.
+  Its Release binary SHA is `ee2d41ca02408779af9e5fae82031628fd21fd67acc0fd051345ee75ec05d30c`.
+  Exact original-arm off/on T7/57,019 and T8/79,930 controls pass. T3 H4
+  costs 3,281 off / 16,042 on but hands out **zero** composite variants in
+  either arm; the on game's 437 handouts are in other passes. With
+  `MTG_P17_ISOLATE=1`, both H4 passes cost 16,042 and have zero handouts;
+  off commits depth 4 at 17,668 T3 units, on adds a deferred H3 pass with
+  18 composite handouts and commits depth 3 at 18,073 units. This supports
+  cache-history and scheduling diagnosis, not a safe default or pruning
+  rule. Full report/receipts:
+  `logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/p17-handouts/`.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

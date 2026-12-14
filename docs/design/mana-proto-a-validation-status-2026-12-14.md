@@ -147,6 +147,14 @@ also restores T7 with the verifier on and finds no material disagreement
 among 798 verified hits in the composite-on game. It does not verify 1,965
 early returns, so it leaves the candidate's cache-sensitive scheduling
 unresolved. The candidate remains on hold.
+A [per-pass handout ledger](../../logs/mana-proto-a/bpcomp1057-gods1519162/budget-sweep/p17-handouts/report.md)
+on a print-only diagnostic build exactly reproduces the Gods on/off outcomes.
+The costly turn-3 H4 pass hands out zero composite variants in either arm;
+all 437 candidate-on handouts occur in other passes. Clearing decision caches
+makes H4 cost 16,042 units in both arms, but the candidate-on run still spends
+on a later deferred pass and commits depth 3 rather than 4. This narrows the
+cost lead to cache history and search scheduling; it does not prove a safe
+cache or pruning change.
 
 ## CPU and decision path
 

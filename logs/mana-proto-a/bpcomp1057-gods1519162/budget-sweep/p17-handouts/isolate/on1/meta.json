@@ -1,0 +1,18 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T10:53:28.601086+00:00",
+  "binary_sha256": "ee2d41ca02408779af9e5fae82031628fd21fd67acc0fd051345ee75ec05d30c",
+  "source_tree": "27bea7356560f785a129c6887bb02d3722b06b97",
+  "candidate_commit": "f48cb46d1",
+  "lever": 1,
+  "isolate_decision_caches": true,
+  "scope": "Gods 1519162 P17 per-pass breakpoint handout diagnostic",
+  "engine_exit": 0,
+  "result": {
+    "wt": 8,
+    "digest": "52fbf903f45d52f8",
+    "units": 98302
+  },
+  "fd_lines": [],
+  "completed_utc": "2026-12-14T10:53:33.289631+00:00"
+}
