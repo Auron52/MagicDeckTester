@@ -732,6 +732,18 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   periodic allocation interval and monitor disk use. This does not modify
   or settle the live Alchemist d8/b0 run. Receipt:
   `logs/mana-proto-a/fresh1059-complete/recover/profiling-smoke/`.
+- **Alchemist d8 memory observation (2026-12-14 ~11:54 UTC):** the exact
+  A-only seed 1523401 process (PID 478485) remained live after 4.6 hours,
+  around 24.7 GB RSS and 92% CPU, with no completed `.wins` row. Linux
+  `smaps_rollup` attributed 24.65 GB to anonymous private memory and zero to
+  swap; the latest engine heartbeat showed 23.1 GB RSS at 4.5 hours. This
+  establishes that the 30 GiB retry has not yet yielded a verdict and that
+  the memory is process heap/state rather than file mappings. The play-setting
+  `BpEnumEntryFor` profile cannot assign the d8 memory; the guarded
+  36 GiB profiled retry (`recover/f1059b-profile36-run.py`) is prepared but
+  must wait for the current process to terminate. Its `--preflight` returned
+  `launch_allowed: false` while the process was live. No second big job was
+  launched.
 - **Fresh1059 Alchemist 1523401 first action difference (2026-12-14 ~10:38 UTC):**
   one-game frozen-i137 20 ms/depth-5 replays reproduce fresh1059 exactly:
   original T4/67,546 units and A T5/85,611 units, with matching published
