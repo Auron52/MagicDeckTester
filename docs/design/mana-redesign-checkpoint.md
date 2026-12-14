@@ -731,6 +731,16 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   profiled 1523401 remains live under its 36 GiB cap. Neither first-seed
   run has a verdict. Candidate wins on the other five do not close the
   frozen-i137 d8 gate.
+- **Five frozen-i137 fresh1059 AA d8 recoveries (2026-12-14 ~17:02 UTC):**
+  separate exact frozen A-only depth-8/unlimited replays of 1523453,
+  1523669, 1523850, 1523885 and 1523948 all exit 0, one CLI banner
+  each, no FD, and A recovers at the original play turn (T4/T5/T5/T4/T5).
+  One worker and a 4 GiB cap per seed; source, binary and templates pinned
+  to the published fresh1059/30 GiB attempt. All five receipts are in
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059b-other-five/`.
+  Only first seed 1523401 remains unresolved for frozen i137 and the
+  candidate; both exact processes are still live. A cap without a win
+  row is inconclusive.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to
   `origin/wip/mana-proto-a-bpcomp-20261214`. Its source tree remains

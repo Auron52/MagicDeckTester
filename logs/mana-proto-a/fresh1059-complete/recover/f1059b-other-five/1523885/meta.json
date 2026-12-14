@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T17:00:21.902551+00:00",
+  "seed": 1523885,
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "prior_manifest_sha256": "0838569a4972ca5bd0f71953eca2873085c1178a228b9625d3e02e1f1d8fadf2",
+  "play_old_wt": 4,
+  "play_A_wt": 5,
+  "rss_cap_gb": 4,
+  "preflight_mem_available_gb": 20.95086669921875,
+  "workers": 1,
+  "scope": "frozen i137 A-only d8/unlimited recovery of fresh1059 later AA seed",
+  "engine_own_exit": 0,
+  "result": {
+    "wt": 4,
+    "digest": "c45f67c2430342df",
+    "units": 130835
+  },
+  "recovered": true,
+  "cli_banners": 1,
+  "fd_lines": [],
+  "completed_utc": "2026-12-14T17:00:37.691693+00:00"
+}

@@ -22,8 +22,9 @@ Seed **1523401 is still running** on the candidate under a separate
 12 GiB cap. The frozen-i137 A-only profiled run of that same seed is
 also live, with no win/unit row. Neither run has a recovery verdict yet.
 The five candidate results do not stand in for frozen-i137 outcomes:
-the two binaries have different source trees and the frozen six-seed
-gate remains open.
+the two binaries have different source trees. Separate frozen-i137
+replays of these five seeds also recovered; its first seed 1523401
+remains the open part of that six-seed gate.
 
 Each seed directory preserves the exact one-game manifest, metadata,
 batch streams, trace, win/unit pair and SHA-256 receipt. `summary.json`

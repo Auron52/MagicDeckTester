@@ -1,0 +1,12 @@
+{
+  "scope": "frozen i137 AA 1523453 A-only d8 recovery",
+  "files": {
+    "batch.err": "fc35720427bdf4918a2102481b1812247b71180104a43cae6bf638c09413fd26",
+    "batch.out": "d5b8091f7eb4436280b0e3bcc06128d5ead6a4afdc06c9c7d15dd8a33fbaf5ac",
+    "manifest.json": "6b35e5d6ba93e4c8c3be4ac6561747d9a226c537ffe37c08002e7eef2ef0e84c",
+    "meta.json": "16c3cefc381c1c15f71728650707803e12a575aa0cad01069d0e9fae33227c67",
+    "traces/trial__AccomplishedAlchemist_1523453_d8b0_gi1523453.json": "d6a86df1a568ed974c7ff9ef3aee5f694b006b55a93f18e5a4fb16a64f7700f3",
+    "wins/trial__AccomplishedAlchemist_1523453_d8b0.units": "9aa6fee7d58883c27a5da2572c14dd430586ce79780b5ab3b68d9cf69b74eafc",
+    "wins/trial__AccomplishedAlchemist_1523453_d8b0.wins": "8c607123f0a434fff54cba8d24236e156f63e7faaab6b198e255f2264749cdc7"
+  }
+}

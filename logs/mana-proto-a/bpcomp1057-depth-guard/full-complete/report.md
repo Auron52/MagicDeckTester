@@ -62,10 +62,11 @@ divergence, and A wins no later than the original play turn:
 | 1524885 | 4 / 5 | **4** | 85,468 |
 
 Thus **all six later A games in this complete candidate population recover
-at d8/b0**. Separately, the frozen i137 fresh1059 six Alchemist later games
-remain open: its first seed
-1523401 is in a one-worker profiled depth-8 run after 16 GiB and 30 GiB
-attempts ended at memory caps without a win row. A cap exit is inconclusive.
+at d8/b0**. Separately, [five of the six frozen-i137 fresh1059 Alchemist
+later games](../../fresh1059-complete/recover/f1059b-other-five/report.md)
+have since recovered at d8/b0. First seed 1523401 remains in a one-worker
+profiled depth-8 run after 16 GiB and 30 GiB attempts ended at memory
+caps without a win row. A cap exit is inconclusive.
 An exact [candidate play-settings replay](../old-aa1059-play/report.md)
 of those six older seeds preserves all six later A win-turn outcomes under
 the composite flags; some digests and units differ. Their candidate d8/b0
@@ -97,8 +98,8 @@ the strict per-deck net-≤0 bar on a larger matched sample.
 
 **Recommendation: hold adoption.** This candidate passes both strict gates
 in this fresh 69-deck block, but the larger matched Jumbo sample is net +2
-and fails the user's per-deck bar. The six older frozen-i137 Alchemist
-d8/b0 checks and the composite's causal CPU cost also remain unresolved.
+and fails the user's per-deck bar. The remaining frozen-i137 Alchemist
+1523401 d8/b0 check and the composite's causal CPU cost are also unresolved.
 Prototype A and the composite guard stay comparison-only pending a
 quality-preserving Jumbo repair, further validation and the user's
 adoption decision.
