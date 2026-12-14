@@ -1,0 +1,110 @@
+{
+  "pid": 79956,
+  "stage": "BENCH_COMPLETE_REVIEW_SHORTFALLS",
+  "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "engine_sha256": "a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33",
+  "input_hashes": {
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/src/cards/data/cards.json": "3f4052bb8d0354098b833cc1e23d4694405b4b47179dd99d6889992a02034748",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip/Coin Flip.cod": "b30f14df929fe24dda725410437b7b50103449f2ed6f3158144b5d42b51b1241",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip/Coin Flip.profile.json": "a2e51a95edd0909bc67901cac7f78baf5794974e235315f9c680630dbf69d18f",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s10_gi9.json": "ee75cb95110b79f36a1f618fc8653ddf8b46be475699f1cc278c8ccd20ee31ee",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s1_gi0.json": "174a62341003e8f8ef693305bc37e3c8ee80159a58d4b1539a888b9887bdfd4e",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s2_gi1.json": "6b67b5e492f6aeba35a09cae9ab1cc0d070e8a56fa243bfb232a8eb7af108e4d",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s3_gi2.json": "c0322f93107a1a93d3c40c310ed7dfeb40881e9fad4537b975d142e9a7dc57e4",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s4_gi3.json": "31b389049aa0196c8659b7ed8572c84b2fe3d78d7c642b5837c6aeb769b284cc",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s5_gi4.json": "cc47744765073d9391e6e9df3bbd514121907e64722794fb41c78d6dad98b0b3",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s6_gi5.json": "14fef62a38801b1b3c81cd97a4b8a3c90f6bc5c70ed38ff43917d2b5bc4efc76",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s7_gi6.json": "c447ef8072fb776f7b126e0e6dd5548d7486b73c13b19098b214a068c1fe99bc",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s8_gi7.json": "616299e9b5c0a5c8e3be1c7ebfb9f44a417b0ba2ffa48a16059651ab8a7b89f4",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/references/Coin_Flip/claude_s9_gi8.json": "5ad24a0dd1a83d2c89159531d6872f1718c82f3dea3ea0c0b96645c970575179"
+  },
+  "started": "2026-12-14T13:22:31.234955+00:00",
+  "scope": "quick10referencecorrectnesscomparison; Release;2smallslots; no wallcost claim",
+  "updated": "2026-12-14T13:22:58.534321+00:00",
+  "command": [
+    "python3",
+    "scripts/ref_bench.py",
+    "--deck",
+    "coin_flip",
+    "--threads",
+    "2",
+    "--json",
+    "/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/refbench/summary.json",
+    "--log-root",
+    "/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/refbench/traces"
+  ],
+  "summary": {
+    "hand_mismatch": 0,
+    "hand_mismatch_games": [],
+    "human": 4.9,
+    "max_turns": 8,
+    "n": 10,
+    "policy": "committed value_play",
+    "search": 4.4,
+    "short": 0,
+    "shortfalls": [],
+    "src": "c9aec00fb0c0af967049a904d9ab6256edc08f6b"
+  },
+  "rows": [
+    {
+      "seed": 1,
+      "game_index": 0,
+      "human": 5,
+      "search": 3
+    },
+    {
+      "seed": 2,
+      "game_index": 1,
+      "human": 4,
+      "search": 4
+    },
+    {
+      "seed": 3,
+      "game_index": 2,
+      "human": 6,
+      "search": 6
+    },
+    {
+      "seed": 4,
+      "game_index": 3,
+      "human": 7,
+      "search": 4
+    },
+    {
+      "seed": 5,
+      "game_index": 4,
+      "human": 4,
+      "search": 4
+    },
+    {
+      "seed": 6,
+      "game_index": 5,
+      "human": 4,
+      "search": 4
+    },
+    {
+      "seed": 7,
+      "game_index": 6,
+      "human": 3,
+      "search": 3
+    },
+    {
+      "seed": 8,
+      "game_index": 7,
+      "human": 5,
+      "search": 5
+    },
+    {
+      "seed": 9,
+      "game_index": 8,
+      "human": 5,
+      "search": 5
+    },
+    {
+      "seed": 10,
+      "game_index": 9,
+      "human": 6,
+      "search": 6
+    }
+  ]
+}

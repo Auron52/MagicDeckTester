@@ -189,3 +189,9 @@ H/S4 normalallocatorcomparison4/4PASS13:20:31, equalturn/digest/units/wins, peak
 3,585,628KiBjemalloc vs3,578,880libc. Similarpeak proves allocatorisn'tsolutionto
 largeliveplans. ConditionalnextR4fourworker14GiBguardedresume followsrootBIGsmoke
 release; notqueued/launched. Source/PGOfrozen andpostruninputcheckadded.
+
+13:24 quickCoinreferencebenchmark NORMALcomplete13:22:58: sourcec9/a939engine,
+all10forcedhandsmatch,0shortfalls,8equal/2faster(seeds1:5→3,4:7→4), mean4.4vs4.9.
+Companiontrackedcoin-reference-benchmark-20261214-codex.{md,json} preserves all
+inputhashes/command/physicalrows. Runtimebenchcacheuntouchedduringlandingfreeze.
+Observer305deliveredcompletionanddrained; nocurrentbenchengine. Noartifactadoption.
