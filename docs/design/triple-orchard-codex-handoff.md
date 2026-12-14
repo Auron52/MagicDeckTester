@@ -1,5 +1,29 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Owner checkpoint and exact resume identity — 2026-12-14 19:46 UTC
+
+Actual shared19:44:00.624456 audited19:44:12 by backup and19:45:50 by root;
+ACTIVE goal verified samecall. Five current exact PID/starttimes live, root750/
+shared58 fresh, completion944 active. Read-only progress monitor994 completed
+normally on actual shared-timer transition; it is not the generation waiter.
+PRIMARY HTTP200/refclean; native c9/0d3/cc85 frozen/clean. Gencurrent/peak
+5,099,528,192bytes, host15,182,188,544/freehostdisk10,689,482,752/no guard.
+Latest942,080additionalfloor tasks; rollingbackup present. Nextroot19:57:28/
+separate20:00:28; shared20:08:57/separate21:07. Root retains active turn/backup.
+
+Actual [journal-header identity](cmc-generation-resume-identity-20261214-codex.json)
+was verified read-only19:39:14 and copied to host
+`coin-viewer-controls-codex/logs/CMC_Burn_mullgen/gen-resume-identity-20261214.json`.
+HeaderSHA834180be6a24b7c1fcb585d53c4e15c41c2a67b37832cef07239b10a2190ea1c:
+fast/R30, K24, d1/b3/H8, seed1000000/equiv20260701, maxmull6,
+playdigest1ccde37a901d8f0c, bucketfp11441772531629568571/deckfp9584678432504635516.
+Metadata commit e4e873d0d; subsequent native913231613 is docs-only, same frozen
+source/test/scripts. No resume/secondwriter launched. Any actual failure first
+requires cause/process review and preservation of every journal/backup/probe/
+raw/profile/report before a new writer. Matching fast recipe only; existing
+candidate → validate, disabled candidate or failed hard A/B → diagnosis. Do not
+blindly rerun immutable R3 attempt or regenerate against an unvalidated candidate.
+
 ## Owner checkpoint — 2026-12-14 19:29 UTC
 
 Actual rootSTATUS19:28:28.427697 audited19:28:55; ACTIVE goal verified tool19:29.

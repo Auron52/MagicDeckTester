@@ -1,0 +1,116 @@
+{
+  "checked": "2026-12-14T19:39:14.433891+00:00",
+  "owner": "/root",
+  "journal_header_sha256": "834180be6a24b7c1fcb585d53c4e15c41c2a67b37832cef07239b10a2190ea1c",
+  "header": {
+    "K": 24,
+    "R": 30,
+    "bucket_fp": 11441772531629568571,
+    "buckets": [
+      [
+        "Mountain"
+      ],
+      [
+        "Ziatora's Proving Ground"
+      ],
+      [
+        "Zagoth Triome"
+      ],
+      [
+        "Throes of Chaos"
+      ],
+      [
+        "Swamp"
+      ],
+      [
+        "Stomping Ground"
+      ],
+      [
+        "Shadow of Mortality"
+      ],
+      [
+        "Scalding Tarn"
+      ],
+      [
+        "Savai Triome"
+      ],
+      [
+        "Sacred Foundry"
+      ],
+      [
+        "Raugrin Triome"
+      ],
+      [
+        "Myriad Landscape"
+      ],
+      [
+        "Ancient Tomb"
+      ],
+      [
+        "Krosan Verge"
+      ],
+      [
+        "Kaboom!"
+      ],
+      [
+        "Island"
+      ],
+      [
+        "Emrakul, the Aeons Torn"
+      ],
+      [
+        "Earthquake Dragon"
+      ],
+      [
+        "Draco"
+      ],
+      [
+        "Calibrated Blast"
+      ],
+      [
+        "Boseiju, Who Endures"
+      ],
+      [
+        "Blood Crypt"
+      ],
+      [
+        "Blast of Genius"
+      ],
+      [
+        "Autochthon Wurm"
+      ]
+    ],
+    "budget_ms": 3,
+    "commit": "e4e873d0d",
+    "deck_fp": 9584678432504635516,
+    "depth": 1,
+    "equiv_seed": 20260701,
+    "max_mull": 6,
+    "max_turns": 8,
+    "opp_heads": 1,
+    "play_digest": "1ccde37a901d8f0c",
+    "provenance": [
+      {
+        "commit": "e4e873d0d",
+        "id": 0,
+        "play_digest": "1ccde37a901d8f0c"
+      }
+    ],
+    "seed_base": 1000000,
+    "start_life": 20
+  },
+  "recipe": "fast",
+  "canonical_generation_command": [
+    "bash",
+    "scripts/mullgen.sh",
+    "run",
+    "decks/CMC Burn",
+    "fast"
+  ],
+  "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "test": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+  "scripts": "cc85d3c2546dd9365c53839b43aa6c0834a24f52",
+  "current_generation_running": true,
+  "resume_launched": false,
+  "instruction": "Do not launch a second writer. After any actual terminal failure, inspect cause and owned process absence, preserve journal/backups/probe/raw/profile and reports before any writer, retain exact recipe/identity. If a candidate exists, resume canonical validation; a disabled candidate or failed hard A/B needs diagnosis, not blind regeneration/retry. Original R3 immutable attempt cannot be overwritten; prepare a reviewed forward receipt from actual failure state."
+}
