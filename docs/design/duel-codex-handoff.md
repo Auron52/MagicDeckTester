@@ -2045,3 +2045,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   added the pending-Miracle check, sanitized scalar count and public stamp
   summaries. The eventual combined source must preserve both. No live
   source-pinned worktree was edited and no combined validation is claimed.
+
+## 110. Codex continuation (2026-12-14 21:15 UTC)
+
+* **The queued S1 priority-hook rename is also structurally clean against
+  current primary.** Read-only `git merge-tree --write-tree HEAD
+  wip/duel-s1-priority` exited 0, yielding tree
+  `13f6b2f19bbcdc080b02a0aef639d477f022e2a4`. Its source tree is
+  `380937f64d5b65638d64ba5cfd316ad6fa373f61`, exactly that of the
+  pinned S1 candidate. Primary has no gated-path changes since their common
+  base `d2bb20990e`. This is landing preparation only: the source-pinned S1
+  build/full-unit, 63-duel identity and split-process gates remain pending
+  behind the K probe, so no S1 landing is authorized by this check alone.
