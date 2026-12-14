@@ -1,13 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner checkpoint (12:10 UTC; supersedes older live-process snapshots)
+## Combined units PASS; native crossing verification next (12:08 UTC)
+
+Attempt3 rebuilt official mtg-test from integratedbe9157055, same source1160 and
+testc7eafe; focused228/19936assertions PASS and full5221/3882417assertions PASS
+12:07:03 rc0 (1:39.43 wall,987640KiB maxRSS). Immutable unitSHA422c5c519cc3ceb758e2616b0380dfaed135af7ecc998e36a7c1583740866335.
+Failed attempt2 remains preserved. Search-scope/nonempty-tail fixture repairs
+are validated; no production source or guard changed. After this fullPASS root
+appended two independently reviewed native Orchard crossing fixtures (unused
+owned suffix despite lethal; repeatedcleanup/Reclamation/taps), committing and
+running distinct official target/focused/full gate via rb/combined-source-20261214/
+validate-crossing-fixtures.py, prerequisite updated to actual attempt3 FULL_PASS.
+
+Viewer14086/API2008081: Coin references s1gi0/s2gi1 committed/pushed PRIMARY8c46/
+e7dcb and autosave now up-to-date. API latest lastSave.ok=true/pushedtrue/errors[],
+backupdir persistent/no warning. No restart. H/S2 completed675whole+297partialaudit,
+68dc30422/handoff13, then retired. Fresh same-type H/S3 owns continuation, standby
+acknowledged; no validationengineactive. It is investigating actual allocator
+linkage (PGO ldd lacks jemalloc despite CMakecacheenabled) before any memory retry.
+Root continues Merfolk code-attribution review alongside native tests.
+
+## Current owner checkpoint (12:04 UTC; supersedes older live-process snapshots)
 
 Root goal ACTIVE, standby continuity_backup verified after IDE reload. User fixed
 Codex overlapping text by reloading; no repository UI change. PRIMARY viewer14086
-survived, bound0.0.0.0:8081 (HTTP20012:06), source/engine unchanged. First Coin Flip
+survived, bound0.0.0.0:8081 (HTTP20012:03), source/engine unchanged. First Coin Flip
 reference saved12:01, immediately committed/pushed on PRIMARY8c46b6c09. Automatic
 push initially lacked git credentials; `gh auth setup-git` repaired helper. Autosave
-non-fast-forward is being reconciled through existing refsafe.protect; original
+non-fast-forward reconciliation raced a new viewer save; exact original
 reference stays in PRIMARY and persistent backups. No viewer restart.
 
 Combined attempt2 official Release build PASS11:48:10, but focused228cases had
