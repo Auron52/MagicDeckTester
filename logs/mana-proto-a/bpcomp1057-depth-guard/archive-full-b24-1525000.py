@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Validate and publish the comparison-only 69-deck budget-24 population."""
+
+import gzip
+import hashlib
+import json
+import re
+import shutil
+import tarfile
+from pathlib import Path
+
+
+MAIN = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
+S8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
+SOURCE = S8 / 'bpcomp1057dg-full-b24-1525000'
+DEST = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1525000-complete'
+BINARY = S8 / 'bpcomp1057/mtg-bpc1-dg'
+MANIFEST_SHA = 'b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef'
+BINARY_SHA = 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
+SOURCE_TREE = '949c0e3d77b59231a04f6c6305b34a6a76b31b12'
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def main():
+    assert not DEST.exists(), DEST
+    assert sha256(SOURCE / 'manifest.json') == MANIFEST_SHA
+    assert sha256(BINARY) == BINARY_SHA
+    meta = json.loads((SOURCE / 'meta.json').read_text())
+    assert meta['status'] == 'COMPLETE' and meta['engine_own_exit'] == 0
+    assert meta['seed_base'] == 1525000 and meta['games_per_arm'] == 1000
+    assert meta['jobs'] == 13800 and meta['games'] == 138000
+    assert meta['budget_overrides'] == {'JumboCactuar': 24}
+    assert meta['source_tree'] == SOURCE_TREE and meta['binary_sha256'] == BINARY_SHA
+    assert meta['shared_engine_flags'] == {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1'}
+    result = json.loads((SOURCE / 'result.json').read_text())
+    assert result['status'] == 'COMPLETE' and result['source_tree'] == SOURCE_TREE
+    assert result['binary_sha256'] == BINARY_SHA and result['seed_base'] == 1525000
+    assert result['games_per_arm'] == 1000 and len(result['decks']) == 69
+    assert sum(result['deck_mean_counts'].values()) == 69
+    manifest = json.loads((SOURCE / 'manifest.json').read_text())
+    jobs = manifest['jobs']
+    assert manifest['same_seed_inflight'] == 0 and len(jobs) == 13800
+    assert len({job['name'] for job in jobs}) == len(jobs)
+    assert sum(job['games'] for job in jobs) == 138000
+    old = json.loads((MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/manifest.json').read_text())
+    expected = [dict(job, seed=job['seed'] + 1000, game_index=job['game_index'] + 1000) for job in old['jobs']]
+    for job in expected:
+        if '__JumboCactuar_' in job['name']:
+            job['budget_ms'] = 24
+    assert manifest == {'same_seed_inflight': 0, 'jobs': expected}
+    assert len(list((SOURCE / 'wins').glob('*.wins'))) == 13800
+    assert len(list((SOURCE / 'wins').glob('*.units'))) == 13800
+    fd_lines = []
+    banners = {}
+    with (SOURCE / 'batch.err').open() as stream:
+        for line in stream:
+            if '[fd-diverge]' in line:
+                fd_lines.append(line)
+            match = re.match(r'^\[play\] (\S+) depth=(\d+) budget=(\d+)ms source=(.+)$', line)
+            if match:
+                name, depth, budget, origin = match.groups()
+                assert name not in banners
+                banners[name] = (int(depth), int(budget), origin.strip())
+    assert set(banners) == {job['name'] for job in jobs}
+    assert all(banners[job['name']][:2] == (6, 24) and 'cli(budget)' in banners[job['name']][2]
+               for job in jobs if '__JumboCactuar_' in job['name'])
+    assert len(fd_lines) == len(result['forecast_execution_divergences'])
+    later = [(deck, change['gi'], change['old_wt'], change['new_wt'])
+             for deck, row in result['decks'].items()
+             for change in row['changes'] if change['kind'] in ('later', 'lost')]
+
+    stage = DEST.with_name(DEST.name + '-staging')
+    assert not stage.exists(), stage
+    stage.mkdir()
+    for name in ('manifest.json', 'meta.json', 'result.json', 'all-games.json.gz',
+                 'main69-table.md', 'batch.out'):
+        shutil.copy2(SOURCE / name, stage / name)
+    (stage / 'wall').mkdir()
+    shutil.copy2(SOURCE / 'wall/all.txt', stage / 'wall/all.txt')
+    (stage / 'fd-lines.txt').write_text(''.join(fd_lines))
+    with (SOURCE / 'batch.err').open('rb') as src, gzip.open(stage / 'batch.err.gz', 'wb') as out:
+        shutil.copyfileobj(src, out)
+    with tarfile.open(stage / 'wins.tar.gz', 'w:gz') as archive:
+        for path in sorted((SOURCE / 'wins').glob('*')):
+            archive.add(path, arcname=path.name)
+
+    counts = result['deck_mean_counts']
+    changes = result['game_change_counts']
+    lines = ['# Composite breakpoint guard: fresh budget-24 population', '',
+             'Comparison-only candidate on 69 decks, fresh seeds 1525000–1525999,',
+             '1,000 paired seeds per deck. Jumbo Cactuar uses a comparison-only 24 ms',
+             'play budget. All other deck jobs retain their prior play budgets.',
+             'Both arms use the same budget, binary, source and shared flags.',
+             f'Engine exit 0; analyzer verified 13,800 jobs and 138,000 games.',
+             f'Manifest SHA-256 `{MANIFEST_SHA}`; binary SHA-256 `{BINARY_SHA}`;',
+             f'candidate source tree `{SOURCE_TREE}`.', '',
+             f'Deck means better/tie/worse: {counts.get("better", 0)}/{counts.get("tie", 0)}/{counts.get("worse", 0)}.',
+             f'Games earlier/later/recovered/lost: {changes.get("earlier", 0)}/{changes.get("later", 0)}/'
+             f'{changes.get("recovered", 0)}/{changes.get("lost", 0)}.',
+             f'A/original within-run CPU {result["per_game_thread_cpu_ratio"]:.5f}.',
+             f'{len(fd_lines)} forecast-divergence lines. This CPU ratio does not measure the causal',
+             'cost of changing Jumbo from 20 to 24 ms.', '',
+             '## Candidate later or lost games', '']
+    if later:
+        lines += ['| Deck | Seed | Original turn | A turn |', '|---|---:|---:|---:|']
+        lines += [f'| {deck} | {seed} | {old} | {new} |' for deck, seed, old, new in later]
+        lines += ['', 'Each row requires an exact candidate depth-8/unlimited recovery replay.']
+    else:
+        lines.append('None.')
+    lines += ['', 'No shared defaults, profile, ground truth or adoption state changed.',
+              'See `main69-table.md` for every deck. The archive includes all per-job',
+              'win and unit rows, engine streams, wall report and SHA-256 receipt.', '']
+    (stage / 'report.md').write_text('\n'.join(lines))
+    (stage / 'receipt.json').write_text(json.dumps({str(path.relative_to(stage)): sha256(path)
+                                                   for path in sorted(stage.rglob('*')) if path.is_file()}, indent=2) + '\n')
+    stage.rename(DEST)
+    print(DEST / 'report.md')
+
+
+if __name__ == '__main__':
+    main()

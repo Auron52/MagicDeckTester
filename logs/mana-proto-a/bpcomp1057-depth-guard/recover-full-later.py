@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Replay one full-population candidate A later/lost seed at depth 8, budget 0.
 
-Usage: recover-full-later.py [--preflight] [--cap-gb N] DECK:SEED
+Usage: recover-full-later.py [--preflight] [--cap-gb N]
+       [--population full-b24-1525000] DECK:SEED
 The completed full population supplies the exact arm template and original
 play-turn threshold. Each invocation writes one independent A-only job.
 """
@@ -20,11 +21,15 @@ from pathlib import Path
 MAIN = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
 CANDIDATE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd')
 S8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
-FULL = S8 / 'bpcomp1057dgfull1069'
+POPULATIONS = {
+    'full-b20-1524000': ('bpcomp1057dgfull1069', 1524000,
+                          '8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7'),
+    'full-b24-1525000': ('bpcomp1057dg-full-b24-1525000', 1525000,
+                          'b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef'),
+}
 BINARY = S8 / 'bpcomp1057/mtg-bpc1-dg'
 BINARY_SHA = 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
 SOURCE_TREE = '949c0e3d77b59231a04f6c6305b34a6a76b31b12'
-MANIFEST_SHA = '8807dee4a735f652f01b95fb45bf89a9bcc412b407b018309fbaba4ae21fafc7'
 
 
 def utcnow():
@@ -39,35 +44,38 @@ def sha256(path):
     return h.hexdigest()
 
 
-def preflight(deck, seed, cap_gb):
+def preflight(deck, seed, cap_gb, population):
+    full_name, seed_base, manifest_sha = POPULATIONS[population]
+    full = S8 / full_name
     assert 1 <= cap_gb <= 36
     assert sha256(BINARY) == BINARY_SHA
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=CANDIDATE, text=True).strip()
     assert source == SOURCE_TREE
-    assert sha256(FULL / 'manifest.json') == MANIFEST_SHA
-    full_meta = json.loads((FULL / 'meta.json').read_text())
+    assert sha256(full / 'manifest.json') == manifest_sha
+    full_meta = json.loads((full / 'meta.json').read_text())
     assert full_meta['status'] == 'COMPLETE' and full_meta['engine_own_exit'] == 0
     assert full_meta['binary_sha256'] == BINARY_SHA and full_meta['source_tree'] == SOURCE_TREE
-    result = json.loads((FULL / 'result.json').read_text())
+    assert full_meta['seed_base'] == seed_base and full_meta['games_per_arm'] == 1000
+    result = json.loads((full / 'result.json').read_text())
     assert result['status'] == 'COMPLETE' and result['binary_sha256'] == BINARY_SHA
     assert deck in result['decks']
     changes = [c for c in result['decks'][deck]['changes'] if c['gi'] == seed and c['kind'] in ('later', 'lost')]
     assert len(changes) == 1, f'{deck}:{seed} is not a later/lost A game'
     change = changes[0]
-    assert 1524000 <= seed < 1525000
-    job = next(j for j in json.loads((FULL / 'manifest.json').read_text())['jobs']
-               if j['name'] == f'trial__{deck}_fresh_c{(seed - 1524000) // 10}')
+    assert seed_base <= seed < seed_base + 1000
+    job = next(j for j in json.loads((full / 'manifest.json').read_text())['jobs']
+               if j['name'] == f'trial__{deck}_fresh_c{(seed - seed_base) // 10}')
     assert job['seed'] <= seed < job['seed'] + job['games']
     job = copy.deepcopy(job)
     job.update(name=f'trial__{deck}_{seed}_d8b0', games=1, seed=seed,
                game_index=seed, depth=8, budget_ms=0, ignore_play_profile=True)
-    dest = S8 / f'bpcomp1057dgfull1069-recover-{deck}-{seed}-cap{cap_gb}'
+    dest = S8 / f'{full_name}-recover-{deck}-{seed}-cap{cap_gb}'
     assert not dest.exists(), f'output exists: {dest}'
     meminfo = Path('/proc/meminfo').read_text()
     available_gb = int(next(line.split()[1] for line in meminfo.splitlines()
                             if line.startswith('MemAvailable:'))) / 1048576
     assert available_gb >= cap_gb + 4, f'insufficient memory headroom: {available_gb:.2f} GiB available'
-    return change, job, dest, available_gb
+    return change, job, dest, available_gb, manifest_sha
 
 
 def main():
@@ -75,11 +83,12 @@ def main():
     p.add_argument('--preflight', action='store_true')
     p.add_argument('--cap-gb', type=int, default=36,
                    help='one-worker RSS cap in GiB (default 36; smaller retries use a distinct output path)')
+    p.add_argument('--population', choices=POPULATIONS, default='full-b20-1524000')
     p.add_argument('target', help='deck:seed, using the deck key in result.json')
     a = p.parse_args()
     deck, seed_text = a.target.rsplit(':', 1)
     seed = int(seed_text)
-    change, job, dest, available_gb = preflight(deck, seed, a.cap_gb)
+    change, job, dest, available_gb, manifest_sha = preflight(deck, seed, a.cap_gb, a.population)
     print(json.dumps({'target': a.target, 'play_old_wt': change['old_wt'],
                       'play_A_wt': change['new_wt'], 'output': str(dest),
                       'binary_sha256': BINARY_SHA, 'source_tree': SOURCE_TREE,
@@ -91,7 +100,7 @@ def main():
     (dest / 'manifest.json').write_text(json.dumps({'same_seed_inflight': 0, 'jobs': [job]}, indent=2) + '\n')
     meta = {'status': 'RUNNING', 'started_utc': utcnow(), 'target': a.target,
             'binary': str(BINARY), 'binary_sha256': BINARY_SHA,
-            'source_tree': SOURCE_TREE, 'full_manifest_sha256': MANIFEST_SHA,
+            'source_tree': SOURCE_TREE, 'full_manifest_sha256': manifest_sha,
             'play_old_wt': change['old_wt'], 'play_A_wt': change['new_wt'],
             'workers': 1, 'rss_cap_gb': a.cap_gb,
             'preflight_mem_available_gb': available_gb,
