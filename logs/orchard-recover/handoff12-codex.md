@@ -1,4 +1,31 @@
-# H/S Orchard recovery: live continuity checkpoint12, 2026-12-14 03:15 UTC
+# H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
+
+CURRENT LIVE STATE (04:32 UTC; supersedes historical IDs/hold claims below):
+
+- Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
+  HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
+  Source hold removed after root narrow-domain review; testing only, no adoption.
+- Release PASS27/27 at04:29:06; immutable S/mtg-codex22-release saved.
+  Same detached one-slot4009313 now unit build410actions; focused/full pending.
+  Stage/completion waiter190/session20917, actual watcherPID4009555.
+- PGO4010567 waits UNIT_PASS, then BIG/full nproc training.
+  Waiter194/session6375, actual watcherPID4010754. No PGO build started yet.
+- OldHO3974924 remains queued BIG; NEVER duplicate. Old build3974925 RETIRED
+  before work, not the current build. Old waiters20/32 monitor oldHO only now.
+- Inherited b17 d8 engine3596487 still active; DO NOT cancel/duplicate.
+  Its waiter10/session10047 lives. g23 is absent from b21 residual set.
+- Global refs PASS209 and safe single-tree scan PASS; obsolete orchard-verify
+  removed rc0. Baseline orchard-old-claude preserved and required by oldHO.
+- Owner recurring30m timer6, separate2h timer9 live; shared standby
+  /root/continuity_backup timer70 acknowledged; no closed-host continuation proof.
+- Prepared only: S/codex22-validation.json62jobs23545games (40heldout+22existing
+  tier); S/codex22-ho-run.py under BIG; S/codex22-census-run.py eight attributed
+  BIG partitions; strict compare_codex22*.py; prepare_codex22_d8.py requires all
+  fresh comparison outputs before building unique current-source d8 proofs.
+  None of those simulations launched. One historical unscored tier gi1 explicitly
+  accounted; scored missing/abandoned cells fail. No matrix/GT changes.
+
+Historical record follows; later checkpoints supersede earlier snapshots.
 
 UNFINISHED. Owner `/root/orchard_hinata_stuffy_2` remains active on the SAME
 objective as handoff11. Exclusive tree
