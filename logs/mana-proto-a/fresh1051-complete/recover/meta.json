@@ -1,0 +1,52 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-14T00:18:17.449615+00:00",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "targets": [
+    "AccomplishedAlchemist:1520229",
+    "AccomplishedAlchemist:1520449",
+    "AccomplishedAlchemist:1520681",
+    "JumboCactuar:1520125"
+  ],
+  "workers": 2,
+  "rss_cap_gb": 16,
+  "scope": "d8/b0 recovery backstop for fresh1017 later games; small lane 2 slots x 8 GB.",
+  "engine_own_exit": 0,
+  "results": {
+    "old__AccomplishedAlchemist_1520229_d8b0": {
+      "wt": 6,
+      "digest": "5c7ba3deab2e6d87"
+    },
+    "trial__AccomplishedAlchemist_1520229_d8b0": {
+      "wt": 6,
+      "digest": "9ad502c2cf94715e"
+    },
+    "old__AccomplishedAlchemist_1520449_d8b0": {
+      "wt": 4,
+      "digest": "2e1866722c7772f8"
+    },
+    "trial__AccomplishedAlchemist_1520449_d8b0": {
+      "wt": 4,
+      "digest": "9d7c3c9d9dcf3e09"
+    },
+    "old__AccomplishedAlchemist_1520681_d8b0": {
+      "wt": 4,
+      "digest": "9a36b9b5c123dc93"
+    },
+    "trial__AccomplishedAlchemist_1520681_d8b0": {
+      "wt": 4,
+      "digest": "234bf5b20dd53559"
+    },
+    "old__JumboCactuar_1520125_d8b0": {
+      "wt": 3,
+      "digest": "2333d66a88653ee8"
+    },
+    "trial__JumboCactuar_1520125_d8b0": {
+      "wt": 3,
+      "digest": "2333d66a88653ee8"
+    }
+  },
+  "cli_banners": 8,
+  "completed_utc": "2026-12-14T00:30:25.670854+00:00"
+}
