@@ -367,3 +367,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   0 mixed. **Do not write the final tables from this partial sample**; wait for `s0/ALL.DONE` and rerun the fixed script.
 * The K A/B was still live at 04:00 UTC: K8 1017/1199, K4 260/1199, K1 0. The hotfix Windows CI run 49200145668
   was still in progress.
+
+## 12. Codex continuation (2026-12-14 04:24 UTC)
+
+* **Telepathy focused parity now passes.** The candidate binary from WIP commit `38ee8b538` passed the window-patch
+  unit and replayed `PAR__merfolk__e001_g02` through both routes. Both now answer Vodalian Hexcatcher's tax with
+  `pay {1}` at round 5 and finish with the same `.wins`, winner A at round 6, life 9/0, A/B digests, 13 messages,
+  4 blocks, and zero split gaps. `build/scratch/duel/tpland2/candidate/{DONE,result.txt}` record rc=0 and the fields.
+* The full Telepathy gate is queued in `build/scratch/duel/tpland2/candidate/full_gate.sh` (PID 371438): after the
+  viewer model build, run all units; 23 goldfish/control identities and 21 non-Telepathy smoke duels against set3;
+  four K4 split parity pairs with `.wins`, result fields, forecast-line equality and zero gaps; then a fresh K4
+  TP/NO 36-game agreement batch and report. Markers are `full_units.DONE`, `full/DONE`, `full_compare.DONE`,
+  `ag/DONE`, `ag/report.DONE`, and `full.ALL.DONE`; failures write `full.STOPPED`. The full gate is not yet passed.
+* The viewer model build began at 04:21 UTC (`viewer_c16/model_build.sh`, PID 373880), after the focused Telepathy
+  replay. It compiles commits through `d82a7eae8`; `model_s11.sh` and NC-on attribution wait for its marker.
+* `build/scratch/duel/nckK/final_report.py` is prepared and syntax-checked. It reads resumed A/B logs and reports
+  K8/K4, K4/K1 and K8/K1 paired outcomes, deck flips, paired standard errors, CPU ratios, and the cost tail. On the
+  260 pairs currently complete for K8/K4, it reproduces EE wins 101 vs 103, 20 to EE / 22 to opponent, -0.8 pp
+  (paired se 2.5 pp), CPU ratio 2.10. K1 has not started.
