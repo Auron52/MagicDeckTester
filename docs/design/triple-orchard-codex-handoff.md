@@ -185,7 +185,7 @@ RAM/swap peak across 12 workers. The original launch did not request `--resume`,
 so per-game partial persistence was not enabled; do not claim a lossless resume.
 This supersedes the unanswered-question notes above; no second permission is needed.
 
-At 03:26 UTC root completed a static viewer audit (`rb/codex-viewer-static.log`,
+At the 03:24 UTC checkpoint root completed a static viewer audit (`rb/codex-viewer-static.log`,
 `--no-sweep`, rc=0, all 24 definitions; no unmodeled Oracle choice phrase).
 The initial guard found six missing classifications, now mapped in
 `scripts/audit_viewer_decisions.py` and documented in `tools/play/DECISIONS.md`.
@@ -195,6 +195,15 @@ private top display, Arbor Forest filter) are provisional: batch their required
 user sign-off into Stage 6, per analyze-deck's nonblocking workflow. Do not treat
 this static pass as runtime/viewer readiness; exact source/target protocol checks
 remain pending after the cost gate/profile stages. No C++ source changed.
+
+Live memory guard is exec cell 244 / shell session 37906 (verified at 03:25 UTC).
+It logs `/proc` RSS, per-process swap, MemAvailable and SwapFree every 15 seconds
+in `rb/codex-cost-memory-guard.jsonl`, notifies root if RAM stays below 1 GiB and
+swap below 2 GiB for two checks, or when the watched cost PID ends. It does not
+kill or reconfigure any process. It shares the active-host limitation of the
+other live waiters; root/backup must handle any pressure notification using the
+user's recorded authority. The 03:25 sample has 13.4 GiB available RAM, 16.3 GiB
+free swap and cost's combined RSS+swap about 2.7 GiB.
 
 Read-only attribution confirms s8's 139 probe roots are London-bottoming trial
 games, chiefly the 21 candidate pairs for a five-card keep, not repeated real
