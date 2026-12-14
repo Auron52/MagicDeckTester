@@ -210,3 +210,13 @@ Additionalbindingverbatim: "I give you authority to do what is most appropriate 
 Newowner trigger~250K, finish concretecurrentstep andhandoff250–350K, never400K;
 watch usage BEFORE idlewaitturns consume another largecontext. No repeatedidle
 sampling. Rootexplicitlyordered owner5 stopafterthisprivatecheckpoint/release.
+
+## Owner6 materialcheck — 2026-12-14 14:33 UTC
+
+Guard.verify revalidated source/binary/67archives/13runtimepins; childfull32affinityunchanged. Actual30mheartbeat3/3busy; current4418032KiB RSS+swap/swap0, observedpeak13993720KiB. Noresult/guardstop. Trackedcodex26-owner6-live-check.json holdsreceipt. Refscan exactwrapper136517 pidfdwaiter142433/session28490/cell31 READY14:33. Scriptsassemble/heldout/tier/census/prepare_d8/compare_d8/followups reviewed; approvedhashes/source/rununchanged.
+
+ROOTCORRECTION: get_goal.tokensUsed is CUMULATIVEgoalusage, NOTauthoritativecurrentcontextsize. Neverrotate solelyoncumulative250K. Actualuser250Krule applies context/subagent_tokens; currenthost exposesnoauthoritativecontextsize metric, so recordthislimitation; do notinventcontextcounts orprematurelyrotate. Keepnarrowtask/waiters, avoidunchangedsampling. This correction supersedes earliergoalusage-as-trigger wording; oldowner5 remainsretired.
+
+## Freshreferenceprotectionterminal — 2026-12-14 14:34 UTC
+
+Inheritedscan136517 normalDONE0; exactwaiter142433/session28490/cell31 delivered. Scanned209checkouts/worktrees; everyuntracked/modifiedreference onorigin/autosave. No reference edited/moved/deleted;1125globalfiles/originals preserved. Receiptcodex26-owner6-reference-safety.json. No worktreecleanupauthorized.

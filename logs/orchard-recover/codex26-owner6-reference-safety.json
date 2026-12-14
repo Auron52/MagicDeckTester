@@ -1,0 +1,8 @@
+{
+ "utc": "2026-12-14T14:34:34.645441+00:00",
+ "wrapper": 136517,
+ "exact_waiter": 142433,
+ "rc": 0,
+ "output": "scanned 209 checkout(s)/worktree(s) for unprotected reference games\nOK: every untracked/modified reference is on origin or on the autosave branch.\n",
+ "reference_mutations": "NONE"
+}
