@@ -1,4 +1,4 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~02:30 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~02:43 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
@@ -80,6 +80,25 @@ Completion remains `COST7_DONE` in `rb/bisect.log`, with root waiter exec cell 1
 Reference-safety scanner completed rc=0 across all 209 checkouts/worktrees
 (session 92576, completion waiter exec cell 71): every untracked/modified reference
 is protected on origin or the autosave branch. No cleanup or deletion performed.
+
+At 02:42 UTC cost7 is still running (PID 3962919, about 25 minutes), with no
+completed aggregate job row yet. Peak observed resident memory was about 15.8 GiB;
+`VmSwap` reached about 17.5 GiB, and host swap briefly had only 31 MiB free.
+The original RSS cap is 20 GiB, which does not account for swapped pages. No
+engine was cancelled or restarted. Root asked the user asynchronously whether
+to stop/restart this older inherited batch with fewer workers; no answer yet.
+Dependent launches stay queued. CG confirmed only its ninja dispatcher PID
+3954270 is reversibly paused (`STAT=T`), allowing active compiler 3981486 to
+finish and release memory. Wrapper 3953777, build.sh and cmake remain alive.
+Exact resume is `kill -CONT 3954270` once memory pressure clears; CG owns that
+resume. Do not cancel inherited work without the user's request. Root's
+diagnostic source build is still unstarted.
+
+Read-only attribution confirms s8's 139 probe roots are London-bottoming trial
+games, chiefly the 21 candidate pairs for a five-card keep, not repeated real
+decisions. Default keep policy itself is static; absent-profile bottoming trials
+inherit d5/b20. Their cost remains included in the end-to-end admission gate.
+Do not lower bottoming policy or generate a profile to evade the cost bar.
 
 Worker milestones: CG's frozen CGF17 residual set recovered all 17 slower games
 at d8 b0 (tracked proof commit `b749008d4` in its own worktree). CG's isolated
