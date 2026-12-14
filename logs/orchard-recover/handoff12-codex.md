@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (11:38 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (11:44 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -73,13 +73,39 @@ CURRENT LIVE STATE (11:38 UTC; supersedes all historical IDs below):
   full artifact hashes/receipts and exact unchanged remaining58jobs23,170games;
   remaining manifest SHA4b056b26e5c6f4cc03f661f9323ada9513daeb481eb56b50079d1c05f8c4ba26.
   Source407/binary5d7b6af unchanged; quality UNDETERMINED/incomplete, not PASS.
-- NO further engine launched. Root directed bounded retained-capacity/cache audit
-  and a reviewable continuation strategy before launch: combinedRSS+VmSwap guard,
-  hostswapreserve, materially lower measured workers (likely8), exact same game
-  semantics and immutable missing-only outputs. No blind concurrency retry.
-  Existing explicit gates only; census/d8 still unlaunched. Prepared assembler
-  r2/assemble.py (must update to nextsuccessful host before use) and tier comparator
-  optional union-directory argument py_compile PASS; no assembly/comparison run.
+- Root reviewed/approved bounded strategy S/codex23-validation-next-review/
+  strategy.md:8workers/full32CPUaffinity, samebinary/gameflags/18GiB RSS guard;
+  --resume from FIRSTlaunch banks checksum per-game partials. Prior3commands
+  omitted --resume, so only their4wholejobs375games are recoverable. Future
+  partials are COPIED into new attempt directories, originals/hashes preserved;
+  engine verifies identity/globalgi/seed/ceiling before reuse. No-progress hold
+  after a guarded attempt banks no further games; no blind unchanged retry.
+- New wrapper script next-review/run_guarded.py includes external exactCHILDpidfd
+  SIGTERM guard: childRSS+VmSwap>=14GiB OR hostSwapFree<8GiB OR MemAvailable<1GiB
+  twice. Admission>=16GiB available(14+2reserve)/10GiBswapfree, releases BIG when
+  memory unavailable and rejoins. Missing/zombie process handled; monitor error
+  fails closed on own child. Pure guard boundary/reset selftests PASS; actual
+  disposablePython15259 pidfdSIGTERM rc-15/zombie+reapedmissing PASS11:42:02;
+  protectedPIDs unchanged. Receipt next-review/guard-selftest.json. NO engine
+  was used for that probe; source407 unchanged.
+- Authorized detached recoveryR3 wrapper15371/selfSID launched11:42:21;
+  completion15430/session40228 verified LIVE. Currently WAITING_MEMORY/no engine,
+  repeatedavailable15-16GiB below16GiBadmission; BIG released each wait. Exact
+  58jobs23,170game manifest and4completed375game archive pins checked at startup.
+  Timer config now b17/waiter/observer plusR3wrapper/waiter. Next: admission,
+  verify--resume partial persistence/hash/guard, actual10min memory/utilisation,
+  strict62jobunion before heldout/tier verdict. Census/d8 unlaunched.
+- Bounded source audit found concrete retained-list paths, not heap attribution:
+  function-local thread_local BpEnumEntry scratch153152 reset only before a new
+  derivation/repopulated uncached153623; it survives cachehits/game boundaries
+  because ClearPerGameCaches cannot reach it. Full lazy materialized t_ref150817
+  also survives until next lazy call. Charged global planpool~1GiB/FSL0 cannot
+  explain27GiB total alone; small freelist cap64MiB/thread likewise insufficient.
+  Maps are cleared pergame but buckets/transient recursive lists and allocator
+  retention are not equivalent to charged cache bytes. NO source/cacheflag change
+  or proven allocation attribution claimed. Existing assembler r2/assemble.py
+  requires updating to future successful host before use; tier comparator has
+  optional uniondirectory argument, py_compile PASS. No comparison run yet.
 - Old referenceHO3974924 DONE rc0 at10:24:10 (engine4177991); strict complete
   unique coverage10jobs/4575games PASS, S/codex23-old-ho-coverage.json. Old
   waiters3975053/3979153 exited and tool sessions34985/97198 are now reaped.
@@ -90,7 +116,8 @@ CURRENT LIVE STATE (11:38 UTC; supersedes all historical IDs below):
 - Primary detached timers4093355(owner30m)/4093356(separate2h), PPID1/selfSID,
   actual heartbeat06:44:24. Observer4093438/session44897 LIVE. Actual30m fire
  11:32:56.054782 verified log+observer, all7then-trackedjobs alive. After stop,
-  allr2jobs retired to completedhistory; only b17/waiter/observer remain tracked.
+  allr2jobs retired to completedhistory; R3wrapper/waiter now tracked alongside
+  b17/waiter/observer, engine added only after verified admission.
   Separate2h actual08:32:56/10:32:56 verified; next30m12:02:56/next2h12:32:56.
   Dynamic config read on each fire; no timerrestart. Old4034568/69/89988 and6/9
   remain retired/secondary. No verified closed-host continuation.
