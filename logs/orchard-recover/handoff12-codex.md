@@ -213,3 +213,39 @@ conservative standdowns over a new exception abort through APD destructors:
 DrawTriggerFlush and others can resolve effects during unwinding. No abort added.
 This can substantially reduce savings; no previous-arm performance claim carries
 forward. Actual units/PGO/heldout/census/d8 remain pending. Build hold remains.
+
+## Live checkpoint 03:51 UTC: source frozen; compile/unit and PGO queues split
+
+Root reviewed17190838e +428a91ec765f6a4176fa6024c6ee105dcd08088c and found
+no further source blocker WITHIN the narrowed domain. Authorized testing only,
+not adoption/proof. Frozen src407fe5c34a3f380e7aff756bad08d78589b62728;
+source hold REMOVED. Do not edit source/test files while this chain owns them.
+Freeze metadata S/codex22-freeze.json records source and queues.
+
+Moved ONLY unstarted build3974925 from BIG to small lane after exact audit:
+sole child3974928 flock9, original source hold prevented any build from starting.
+Old WAITING pair is not current: oldHO3974924 remains BIG and untouched, while
+build3974925 terminated before work; status says MOVED_UNSTARTED_BIG_TO_ONE_SLOT.
+New detached lanePID4009313, PPID1/selfSID/selfPGID, sole child4009319 flock10 at
+03:50, queued AFTER existing lane jobs. Script S/codex22-build-lane.sh;
+launcher stdout S/codex22-build-lane-launcher.out. One admitted slot/cap6GiB;
+Release + unit compilation and focused/full execution ONLY. All compile/test
+concurrency1 is lane-bounded, not deliberate simulation throttling. Trap appends
+SOURCE_DONE rc; UNIT_PASS and DONE_SOURCE_UNITS on success. Verified source
+completion/stage waiter cell190/session20917.
+
+FULL PGO TRAINING IS A SEPARATE BIG STAGE (root correction). Detached
+PGOqueue4010567, PPID1/selfSID/selfPGID, S/codex22-pgo.sh/status/pid and
+-launcher.out. Waits UNIT_PASS without holding any lock, exits if source chain
+fails, then flocks shared BIG. nproc training, memory-adaptive max compiler
+concurrency, RSS18. Assert frozen src before either stage. Verified PGO stage/
+completion waiter cell194/session6375. No duplicate build or simulation started.
+
+MemAvailable13GiB/swapfree16GiB recovered. No scanner was alive; deferred
+GLOBAL read-only reference scan retried detachedPID4009804, script
+S/codex22-refscan.py (runs python3 scripts/check_references_safe.py), log/status/
+pid under same stem. Verified completion waiter cell192/session84016. No
+worktree cleanup until pass; only obsolete orchard-verify via safe wrapper;
+NEVER orchard-old (oldHO depends on it). Owner timers6/9, inherited b17 waiter10
+still live. Old combined queue waiters20/32 reference superseded buildPID and
+must never be mistaken for new build completion. Shared standby acknowledged.
