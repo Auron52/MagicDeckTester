@@ -424,6 +424,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   JumboCactuar 1.2705 and NivMizzetCombo 1.1084. This census reads the 200 complete chunk
   rows per deck from the still-running `S8/fresh1055/batch.out`; the final `result.json` will
   replace it after Hinata completes.
+- **fresh1057 partial paired census and first replay (2026-12-14 03:49 UTC):** among 39,360
+  paired games across 40 decks then completed or partly completed, 31 are earlier and one is
+  later: AccomplishedAlchemist seed 1522482, original T5 / A T6 at play settings. Its job
+  templates match `S8/fresh1017/manifest.json` except name and seed/index, so
+  `recover1019-f1057a` used the validated i137 binary. At d8/b0 both arms win T5 with the
+  same digest, no `[fd-diverge]`, original/A 56,956/65,645 units. Replay manifest, meta and
+  batch output are archived at `logs/mana-proto-a/fresh1057-complete/recover/f1057a/`.
+  fresh1057 is still running; inspect later paired games again before final publication.
 - Note: recover1019.py calls box_lane itself -- do NOT wrap it in another box_lane (held 4 slots for 25 min).
 
 ## Current source and validation

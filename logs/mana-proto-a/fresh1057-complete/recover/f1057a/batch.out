@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__AccomplishedAlchemist_1522482_d8b0: played=1 avg=5.0000 digest=02258479238ec73a ms=10296 units=56956 cpu=8763
+trial__AccomplishedAlchemist_1522482_d8b0: played=1 avg=5.0000 digest=02258479238ec73a ms=21079 units=65645 cpu=19052
+=== BATCH done (2 jobs, 2 games) ===
