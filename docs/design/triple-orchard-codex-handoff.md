@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Second H/S memory guard and bounded continuation (11:24 UTC)
+
+24worker engine4798 self-aborted11:22:06 rc137 at unchanged18GiB RSS guard;
+no external cancellation/OOM and no quality verdict. All attempt1 artifacts are
+immutable. Exact union now3 complete75gamejobs225games, unique indices0..74 per
+job, fullSHA547da413/digest7467bc6bede118fc. Owner audited a new exact59job
+23,320game missing manifest SHA8166f4e757cc189da645df96cea0d6399e38002352b5c3d9a7ea1f53b6236441.
+
+New attempt rb sibling claude-orchard/codex23-validation-r2: wrapper8386,
+engine8388 admitted11:23:35,16workers with full32CPU affinity and SAME18GiB guard,
+immutable source407/binary5d7b6af5; completion8443/session40241 verified.
+Measured lowerbound24worker RSS+swap19.23GiB supersedes earlier RSS-only estimate;
+16worker projected lowerbound12.82GiB is monitored, not a guaranteed peak.
+Admission had16,255MiB available. Next actual10minute check11:33:35. No source,
+flags/profile/game-semantic changes, no prioroutput overwrite or cap increase.
+Final62job union/strict quality/census/current-source slower-d8 remain required.
+Protected oldb17 untouched. Existing owner handles/timers cover continuation.
+
+Root combined build291/443 at11:24:16; current committed source/test frozen,
+no build/focus/full PASS yet. Build841, Merfolk trace885, viewer780 and root
+observer948 remain active. Coin reference server stays live; no new run/generation,
+GT acceptance or integrated landing. Root remains active owner.
+
 ## Actual ownership, memory recovery and observer checkpoint (11:19 UTC)
 
 Root actual STATUS_CHECK11:15:28.531507 checked11:16:45, all4agents and expected
