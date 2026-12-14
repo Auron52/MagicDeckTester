@@ -838,6 +838,21 @@ give the menu and existing Force windows one chronological view of Force cards, 
 the scorer and the real replay. Test two windows on one turn (cast Force at `AfterCast`, then the attacker/end-step
 Force window), both payment modes, a countered Force, and two Remedies. Only then run the Anti-Lifegain paired A/B.
 
+Concrete replay route to implement: make `owner_ops` the chronological payment ledger for **both** generic-menu actions
+and the older Force windows. When `CastFov` commits, append one Force-cost operation at the current
+`owner_ops_at = wave_ex.size()` position and retain `fov_cast` only as cast metadata for statistics and the trace.
+`ApplyResponses` then pays solely through the interleaved operations and Wave exiles; its separate `fov_cast` payment
+loop must go. `FovForecast` adds the candidate's Force-cost operation at its actual point in that same sequence,
+including the combat candidate's later `fov_probe_wave_ex`. `BuildWindowMenu` already replays this sequence to form
+the responder's owner-state copy. The older `FovPayable` must consult that paid copy and `LiveCanPay` against the
+active board; its initial `fov` / `green` snapshots alone cannot tell which Force or pitch remains, and its single
+`fov_mana_used` bit cannot represent a generic menu payment. Pass the surviving Force card number explicitly into
+`CastFov`, rather than reading a stale `r.fov.back()`. Each cost operation must choose its pitch from the owner state
+*at that operation*, so a countered Force still consumes its resources and a later window sees them gone. Keep the
+generic Force option's explicit pitch variants distinct in the menu; the older Force windows' searched pitch choice
+can continue through `FovPitch` at replay time. The split's persistent `Y.resp` carries these operations locally, so
+the in-process and split scorers must replay the same ledger; test both transports before landing.
+
 **What to do first for the biggest impact:**
 * **Continue M1; S0 is landed.** M1 needs no engine change, and its items are among the highest-ranked gaps:
   Cyclone's EOT cycling, EE's Wave at beginning of combat against Emrakul / Kalonian, EE's Force at AfterCast against
