@@ -48,7 +48,8 @@ def main():
     manifest = json.loads((SOURCE / 'manifest.json').read_text())
     jobs = manifest['jobs']
     assert manifest['same_seed_inflight'] == 0 and len(jobs) == 13800
-    assert len({job['name'] for job in jobs}) == len(jobs)
+    job_names = {job['name'] for job in jobs}
+    assert len(job_names) == len(jobs)
     assert sum(job['games'] for job in jobs) == 138000
     old = json.loads((MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/manifest.json').read_text())
     expected = [dict(job, seed=job['seed'] + 1000, game_index=job['game_index'] + 1000) for job in old['jobs']]
@@ -60,17 +61,20 @@ def main():
     assert len(list((SOURCE / 'wins').glob('*.units'))) == 13800
     fd_lines = []
     banners = {}
-    with (SOURCE / 'batch.err').open() as stream:
-        for line in stream:
-            if '[fd-diverge]' in line:
-                fd_lines.append(line)
-            match = re.match(r'^\[play\] (\S+) depth=(\d+) budget=(\d+)ms source=(.+)$', line)
-            if match:
-                name, depth, budget, origin = match.groups()
-                assert name not in banners
-                banners[name] = (int(depth), int(budget), origin.strip())
-    assert set(banners) == {job['name'] for job in jobs}
-    assert all(banners[job['name']][:2] == (6, 24) and 'cli(budget)' in banners[job['name']][2]
+    streams = sorted(SOURCE.glob('batch*.err'))
+    assert streams and (SOURCE / 'batch.err') in streams
+    for path in streams:
+        with path.open() as stream:
+            for line in stream:
+                if '[fd-diverge]' in line:
+                    fd_lines.append(line)
+                match = re.match(r'^\[play\] (\S+) depth=(\d+) budget=(\d+)ms source=(.+)$', line)
+                if match:
+                    name, depth, budget, origin = match.groups()
+                    assert name in job_names
+                    banners.setdefault(name, []).append((int(depth), int(budget), origin.strip()))
+    assert set(banners) == job_names
+    assert all(all(entry[:2] == (6, 24) and 'cli(budget)' in entry[2] for entry in banners[job['name']])
                for job in jobs if '__JumboCactuar_' in job['name'])
     assert len(fd_lines) == len(result['forecast_execution_divergences'])
     fd_games = defaultdict(set)
@@ -88,8 +92,10 @@ def main():
     assert not stage.exists(), stage
     stage.mkdir()
     for name in ('manifest.json', 'meta.json', 'result.json', 'all-games.json.gz',
-                 'main69-table.md', 'batch.out'):
+                 'main69-table.md'):
         shutil.copy2(SOURCE / name, stage / name)
+    for path in sorted(SOURCE.glob('batch*.out')):
+        shutil.copy2(path, stage / path.name)
     (stage / 'wall').mkdir()
     shutil.copy2(SOURCE / 'wall/all.txt', stage / 'wall/all.txt')
     (stage / 'fd-lines.txt').write_text(''.join(fd_lines))
@@ -98,8 +104,9 @@ def main():
         'by_game': [{'job_suffix': suffix, 'seed': seed, 'arms': sorted(arms)}
                     for (suffix, seed), arms in sorted(fd_games.items())]
     }, indent=2) + '\n')
-    with (SOURCE / 'batch.err').open('rb') as src, gzip.open(stage / 'batch.err.gz', 'wb') as out:
-        shutil.copyfileobj(src, out)
+    for path in streams:
+        with path.open('rb') as src, gzip.open(stage / (path.name + '.gz'), 'wb') as out:
+            shutil.copyfileobj(src, out)
     with tarfile.open(stage / 'wins.tar.gz', 'w:gz') as archive:
         for path in sorted((SOURCE / 'wins').glob('*')):
             archive.add(path, arcname=path.name)
@@ -111,7 +118,7 @@ def main():
              '1,000 paired seeds per deck. Jumbo Cactuar uses a comparison-only 24 ms',
              'play budget. All other deck jobs retain their prior play budgets.',
              'Both arms use the same budget, binary, source and shared flags.',
-             f'Engine exit 0; analyzer verified 13,800 jobs and 138,000 games.',
+             f'Final engine exit 0; analyzer verified 13,800 jobs and 138,000 games.',
              f'Manifest SHA-256 `{MANIFEST_SHA}`; binary SHA-256 `{BINARY_SHA}`;',
              f'candidate source tree `{SOURCE_TREE}`.', '',
              f'Deck means better/tie/worse: {counts.get("better", 0)}/{counts.get("tie", 0)}/{counts.get("worse", 0)}.',

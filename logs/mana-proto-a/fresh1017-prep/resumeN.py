@@ -67,6 +67,7 @@ for k in list(env):
         env.pop(k)
 for k in ['MTG_AA_HOLD_EARLY_LIFE', 'MTG_EDF_HOLD_EARLY_UNTAPPERS', 'MTG_FLUCT_HOLLOW_FIRST', 'MTG_RESOURCE_BOARD_CHECK', 'MTG_TRACE', 'MTG_PGO']:
     env.pop(k, None)
+env.update(meta.get('shared_engine_flags', {}))
 print('resume jobs', len(todo), 'chunks', len(bad), 'already complete', len(done), flush=True)
 with (d / 'batch.out').open('w') as out, (d / 'batch.err').open('w') as err:
     p = subprocess.Popen(['bash', str(root / 'scripts/heavy_run.sh'), str(binary), '--batch', str(d / 'manifest.2.json'),
