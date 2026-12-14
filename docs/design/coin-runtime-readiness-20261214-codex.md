@@ -1,3 +1,18 @@
+## PGO phase transition — 2026-12-14 16:24 UTC
+
+Fallback namedCMC/Donate training NORMAL: both48games/96total, BATCHdone and
+TRAIN_SRC_TREEc9. Immutable `guarded-pgo-r4-fallback-big/training-complete/index.json`
+records allfive training files: logSHA8f2214d2bcf256789b5da11d846c0e8bbc219ab0db37e6fc7581cc501fe3feea,
+manifestSHAa07faab7fa91af8f7e61ef215bd656314d6a0b4513ef615c1be73c61468f8ca9.
+CMC48 mean4.5/digestcc6697e0e1db0afc/units3817940 EXACT across old2/new32training
+workers, no performance claim. Donate48 mean5.3542/digestaf3f2eaf749ead06.
+Official final profile-use compilation active9/31 at16:24, TurnSolver completed;
+peak3595227136bytes, current0.8GiB/host18.8GB, no guard. Driver177467/SID177601,
+completion662/session68423 unchanged. No finalPGO/consumer gate claim yet.
+Actualshared16:23:59 fire delivered through39 and independently audited16:24:11;
+all expectedroot/viewer/standby/PGO facilities live, oldH/S absent as expected.
+Next actual fullPGO validation then ALONE artifactR2 CMCsettings/K as recorded.
+
 ## Active owner checkpoint — 2026-12-14 16:19 UTC
 
 Root goal ACTIVE, current turn retained. Sole active BIG is fallback PGO:
