@@ -1,5 +1,5 @@
 // DUEL WP10a (docs/design/duel-audit-round2.md WP10, round-1 gap E2): the generalised non-active-side windows.
-//   * The engine opens a window (core/DuelResponseHooks.h t_window) at the beginning of combat, after attackers, after
+//   * The engine opens a window (core/DuelResponseHooks.h t_priority) at the beginning of combat, after attackers, after
 //     blockers, at the end step and after each cast, on a duel side's real turn only. A hook that does nothing leaves
 //     the game exactly as it was.
 //   * After a window changed the board the engine re-finds the attackers by card number; a blocker that left keeps its
@@ -101,7 +101,7 @@ struct Seen
 };
 std::vector<Seen> g_seen;
 const GameState* g_real = nullptr;   // the windows open on the REAL state only (the driver's hook checks the same)
-bool Record(GameState& s, duelhook::WindowSite& site)
+bool Record(GameState& s, duelhook::PrioritySite& site)
 {
     if (&s != g_real) { return false; }
     Seen e{ site.window, s.turn_number, site.atk_idx != nullptr ? static_cast<int>(site.atk_idx->size()) : -1,
@@ -160,14 +160,14 @@ TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the
     GameState st = StompyGame(ai, eng);
     g_seen.clear();
     g_real = &st;
-    duelhook::t_window = &Record;
+    duelhook::t_priority = &Record;
     int casts = 0;
     for (int t = 0; t < 4; ++t)
     {
         eng.RunDuelTurn(st);
         casts += st.spells_cast_this_turn;
     }
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
     CHECK(Sig(st) == plain);
     int begin = 0, after_atk = 0, end = 0, after_cast = 0, after_blk = 0;
     int last_turn = -1;
@@ -211,7 +211,7 @@ TEST_CASE("Duel WP10a: an after-attackers window that removes an attacker -- the
     static int removed = 0;
     removed = 0;
     g_real = &st;
-    duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+    duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
     {
         if (&s != g_real) { return false; }
         if (site.window != duelhook::Window::AfterAttackers || removed != 0 || site.atk_idx->empty()) { return false; }
@@ -222,7 +222,7 @@ TEST_CASE("Duel WP10a: an after-attackers window that removes an attacker -- the
         return true;
     };
     for (int t = 0; t < 5 && removed == 0; ++t) { eng.RunDuelTurn(st); }
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
     REQUIRE(removed != 0);
     CHECK(Find(st, removed) < 0);
     bool exiled = false;
@@ -236,7 +236,7 @@ TEST_CASE("Duel WP10a: after blockers -- a blocker that leaves keeps its attacke
 {
     Load();
     static int mode = 0;
-    duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+    duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
     {
         if (site.window != duelhook::Window::AfterBlockers) { return false; }
         REQUIRE(site.blocks != nullptr);
@@ -282,7 +282,7 @@ TEST_CASE("Duel WP10a: after blockers -- a blocker that leaves keeps its attacke
             CHECK(Find(a, 1) >= 0);
         }
     }
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
 }
 
 TEST_CASE("Duel WP10a: after cast -- a countered spell never resolves and goes where the counter puts it; a pass "
@@ -296,7 +296,7 @@ TEST_CASE("Duel WP10a: after cast -- a countered spell never resolves and goes w
         INFO("dest " << dest);
         static int s_dest = 0;
         s_dest = dest;
-        duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+        duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
         {
             if (site.window != duelhook::Window::AfterCast || s_dest < 0) { return false; }
             (void)ctrlinject::MoveCounteredSpell(s, *site.spell, s_dest);
@@ -313,7 +313,7 @@ TEST_CASE("Duel WP10a: after cast -- a countered spell never resolves and goes w
         e.controller_index = 0;
         s.stack.push_back(e);
         MtgTestSeam::GeResolveStack(eng, s);
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         CHECK(s.stack.empty());
         const bool on_bf = Find(s, 42) >= 0;
         bool in_gy = false, in_hand = false;
@@ -517,6 +517,6 @@ TEST_CASE("Duel WP10a: a response that deals lethal damage ends the game at once
     const duel::DuelResult r0 = run();
     g_lethal_on = true;
     CHECK(r0.round >= r1.round);
-    CHECK(duelhook::t_window == nullptr);
+    CHECK(duelhook::t_priority == nullptr);
     CHECK_FALSE(duelhook::TurnOver());
 }

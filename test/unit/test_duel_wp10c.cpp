@@ -95,13 +95,13 @@ Permanent& Theirs(GameState& X, const std::string& name, int number, int power, 
     return X.battlefield.back();
 }
 
-std::vector<Option> MenuAt(const GameState& X, const GameState& own, Window w, const duelhook::WindowSite* site = nullptr)
+std::vector<Option> MenuAt(const GameState& X, const GameState& own, Window w, const duelhook::PrioritySite* site = nullptr)
 {
     duelresp::MenuCtx c;
     c.window = w;
     c.active = &X;
     c.owner = &own;
-    duelhook::WindowSite def;
+    duelhook::PrioritySite def;
     def.window = w;
     c.site = site != nullptr ? site : &def;
     std::vector<Option> out;
@@ -152,7 +152,7 @@ TEST_CASE("Duel WP10c: Aether Vial puts a creature of matching mana value -- a f
     CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
     Theirs(X, "Attacker", 1, 2, 2);
     const std::vector<int> atk{ Find(X, 1) };
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = Window::AfterAttackers;
     site.atk_idx = &atk;
     const std::vector<Option> m = MenuAt(X, own, Window::AfterAttackers, &site);
@@ -161,7 +161,7 @@ TEST_CASE("Duel WP10c: Aether Vial puts a creature of matching mana value -- a f
     CHECK(m[0].label == "Aether Vial -> Silvergill Adept");
     CHECK(m[0].answerable);   // an activated ability: X may answer it
     // No attack, no after-attackers put (nothing to block); always at the end step.
-    duelhook::WindowSite none;
+    duelhook::PrioritySite none;
     none.window = Window::AfterAttackers;
     const std::vector<int> no_atk;
     none.atk_idx = &no_atk;
@@ -198,7 +198,7 @@ TEST_CASE("Duel WP10c: a Vial put after blockers is offered only for a lord, and
     Theirs(X, "Attacker", 1, 3, 3);
     const std::vector<int> atk{ Find(X, 1) };
     const std::vector<std::vector<int>> blocks{ { kProjBase + 7 } };
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = Window::AfterBlockers;
     site.atk_idx = &atk;
     site.blocks = &blocks;
@@ -232,7 +232,7 @@ TEST_CASE("Duel WP10c: Incandescent Soulstoke puts an Elemental after attackers 
     CHECK((opresp::Windows(own) & WindowBit(Window::AfterAttackers)) != 0u);
     Theirs(X, "Attacker", 1, 2, 2);
     const std::vector<int> atk{ Find(X, 1) };
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = Window::AfterAttackers;
     site.atk_idx = &atk;
     const std::vector<Option> m = MenuAt(X, own, Window::AfterAttackers, &site);
@@ -302,7 +302,7 @@ TEST_CASE("Duel WP10c: Lightning Bolt -- a lethal attacker in combat, X's face o
     Theirs(X, "Big", 2, 5, 5);      // not killed by 3: not a target in combat unless blocked
     Theirs(X, "Home", 3, 2, 2);     // not attacking: waits for the end step
     const std::vector<int> atk{ Find(X, 1), Find(X, 2) };
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = Window::AfterAttackers;
     site.atk_idx = &atk;
     std::vector<Option> m = MenuAt(X, own, Window::AfterAttackers, &site);
@@ -502,7 +502,7 @@ TEST_CASE("Duel WP10c: a firebreathing blocker pumps just enough to kill the att
     Theirs(X, "Three", 2, 3, 3);
     const std::vector<int> atk{ Find(X, 1), Find(X, 2) };
     const std::vector<std::vector<int>> blocks{ { kProjBase + 5 }, {} };
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = Window::AfterBlockers;
     site.atk_idx = &atk;
     site.blocks = &blocks;

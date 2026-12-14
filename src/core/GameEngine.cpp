@@ -502,11 +502,11 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // DUEL WINDOW, DRAW STEP (core/DuelResponseHooks.h, WP10d; null outside a duel side's real turn): after the draw,
         // before the first main phase (CR 504.2), where the other side acts before any sorcery-speed spell of ours.
         duelcensus::Note(state, duelcensus::Ev::Draw);   // WP-S0 census (logging only)
-        if (duelhook::t_window != nullptr)
+        if (duelhook::t_priority != nullptr)
         {
-            duelhook::WindowSite site;
+            duelhook::PrioritySite site;
             site.window = duelhook::Window::DrawStep;
-            if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
             if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a)
         }
     }
@@ -572,11 +572,11 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         { m_ai.DropCommittedLineForCtrlInject(); }
         // DUEL WINDOW, END STEP (core/DuelResponseHooks.h, WP10a): the generalised window, after the Force window.
         duelcensus::Note(state, duelcensus::Ev::EndStep);   // WP-S0 census (logging only)
-        if (duelhook::t_window != nullptr)
+        if (duelhook::t_priority != nullptr)
         {
-            duelhook::WindowSite site;
+            duelhook::PrioritySite site;
             site.window = duelhook::Window::EndStep;
-            if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
             if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a): no cleanup step
         }
     }
@@ -1413,11 +1413,11 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // DUEL WINDOW, BEGINNING OF COMBAT (core/DuelResponseHooks.h, WP10a; null outside a duel side's real turn): after
     // the step's triggers, before attackers are declared (CR 507). The queued plan is stale if the other side acted.
     duelcensus::Note(state, duelcensus::Ev::BeginCombat);   // WP-S0 census (logging only)
-    if (duelhook::t_window != nullptr)
+    if (duelhook::t_priority != nullptr)
     {
-        duelhook::WindowSite site;
+        duelhook::PrioritySite site;
         site.window = duelhook::Window::BeginCombat;
-        if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+        if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
         if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a)
     }
 
@@ -1675,15 +1675,15 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Wave / Force window on the board it leaves. After a change the attackers are re-found by card number.
     if (duelcensus::On() && !atk_idx.empty())   // WP-S0 census (logging only)
     { duelcensus::Note(state, duelcensus::Ev::Attackers, duelcensus::EvArgs{ nullptr, 0, 1, &atk_idx }); }
-    if (duelhook::t_window != nullptr && !atk_idx.empty())
+    if (duelhook::t_priority != nullptr && !atk_idx.empty())
     {
-        duelhook::WindowSite site;
+        duelhook::PrioritySite site;
         site.window = duelhook::Window::AfterAttackers;
         site.atk_idx = &atk_idx;
         site.declared_n = declared_n;
         site.exalted_bonus = exalted_bonus;
         const std::vector<int> nums = DeclaredNumbers(state, atk_idx, static_cast<int>(atk_idx.size()));
-        if (duelhook::t_window(state, site))
+        if (duelhook::t_priority(state, site))
         {
             m_ai.DropCommittedLineForCtrlInject();
             duelhook::RefindAttackers(state, nums, site.declared_n, atk_idx, declared_n);
@@ -1984,13 +1984,13 @@ void GameEngine::ResolveStack(GameState& state)
         const bool census_spell = duelcensus::On() && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
                                && entry.controller_index == state.active_player_index;
         if (census_spell) { duelcensus::Note(state, duelcensus::Ev::Cast, duelcensus::EvArgs{ &entry.source, 0, 1, nullptr }); }
-        if (duelhook::t_window != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
+        if (duelhook::t_priority != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
             && entry.controller_index == state.active_player_index)
         {
-            duelhook::WindowSite site;
+            duelhook::PrioritySite site;
             site.window = duelhook::Window::AfterCast;
             site.spell = &entry;
-            if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
             if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a): nothing more resolves
             if (site.countered) { continue; }
             // WP10e: the EtbTrigger window (core/DuelResponseHooks.h) -- a creature spell whose card has its own enters
@@ -1998,10 +1998,10 @@ void GameEngine::ResolveStack(GameState& state)
             // entering creature runs right after the resolution below (t_after_resolve).
             if (def->self_etb_trigger && def->card.IsCreature())
             {
-                duelhook::WindowSite et;
+                duelhook::PrioritySite et;
                 et.window = duelhook::Window::EtbTrigger;
                 et.spell = &entry;
-                if (duelhook::t_window(state, et)) { m_ai.DropCommittedLineForCtrlInject(); }
+                if (duelhook::t_priority(state, et)) { m_ai.DropCommittedLineForCtrlInject(); }
                 if (duelhook::TurnOver()) { return; }
                 if (et.after_resolve) { duelhook::t_after_resolve = { entry.source.m_number, std::move(et.after_resolve) }; }
             }

@@ -312,7 +312,7 @@ static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, in
                                 BlockCtx& bc, std::vector<int>& atk_out)
 {
     const std::vector<std::vector<int>> rows = bc.on ? bc.plan.by_atk : std::vector<std::vector<int>>(atk_in.size());
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterBlockers;
     site.atk_idx = &atk_in;
     site.declared_n = declared_n;
@@ -320,7 +320,7 @@ static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, in
     site.blocks = &rows;
     std::vector<int> nums;
     for (int i : atk_in) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
-    if (!duelhook::t_window(s, site)) { return false; }
+    if (!duelhook::t_priority(s, site)) { return false; }
     duelhook::RefindAttackers(s, nums, declared_n, atk_out, declared_n);
     if (!bc.on) { return true; }
     BlockCtx nb;
@@ -754,7 +754,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // combat reads the attackers it re-found when the other side's action changed the board.
     std::vector<int> atk_after;
     if (duelcensus::On() && !atk_idx_in.empty()) { duelcensus::Note(state, duelcensus::Ev::Blockers); }   // WP-S0 census
-    const bool atk_refound = duelhook::t_window != nullptr && !atk_idx_in.empty()
+    const bool atk_refound = duelhook::t_priority != nullptr && !atk_idx_in.empty()
                           && AfterBlockersWindow(state, atk_idx_in, declared_n, exalted_bonus, bc, atk_after);
     // ...and a response that ended the game (CR 704.5a: duelhook::TurnOver) leaves no combat damage to deal.
     if (atk_refound && duelhook::TurnOver()) { return out; }

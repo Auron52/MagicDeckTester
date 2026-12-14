@@ -265,7 +265,7 @@ struct RespCtx
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
     std::vector<Fov> fov_cast;
     std::vector<std::string> lines;
-    // GENERALISED WINDOWS (core/DuelResponseHooks.h t_window; GenericWindow, WP10a). Y's menu interface and the windows
+    // GENERALISED WINDOWS (core/DuelResponseHooks.h t_priority; GenericWindow, WP10a). Y's menu interface and the windows
     // it named before X's turn (0 = none: the hook is not installed), Y's REAL state (read, never written, on X's thread
     // while Y's thread is idle -- AnnihCtx's rule), X's menu interface (its counter-responses), and what was done: the
     // closures to run in Y's state after the turn (ApplyResponses), those of the leaf being scored (FovForecast), and
@@ -1869,7 +1869,7 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
 // X's state as of now is recorded for the driver to restore after the engine unwinds. A spell an after-cast window did
 // not counter is still on the stack when the game ends, so the record holds it there.
 // Inert without a taken response, so with the WP10a menus (all empty) it never runs.
-static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::WindowSite& site)
+static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::PrioritySite& site)
 {
     GameState own = *r.owner;
     {
@@ -1890,7 +1890,7 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
     { snap.stack.push_back(*site.spell); }
     r.dead_state = std::make_shared<const GameState>(std::move(snap));
     duelhook::t_turn_over = true;
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
     duelhook::t_combat_response = nullptr;
     duelhook::t_cycle_response = nullptr;
     duelhook::t_end_step_response = nullptr;
@@ -1901,7 +1901,7 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
                                    + ", CR 704.5a)"); }
 }
 
-// THE GENERALISED NON-ACTIVE-SIDE WINDOWS (core/DuelResponseHooks.h t_window; WP10a, duel-audit-round2.md WP10 / E2).
+// THE GENERALISED NON-ACTIVE-SIDE WINDOWS (core/DuelResponseHooks.h t_priority; WP10a, duel-audit-round2.md WP10 / E2).
 // Installed on X's thread for its real turn while Y's duel provider named at least one window before the turn
 // (duelresp::Responder::DuelResponseWindows); it opens only at those windows, and only on X's REAL state.
 //   1. Y's MENU (DuelResponseMenu) on X's real state and Y's state NOW (as before the turn, with this turn's earlier
@@ -1921,7 +1921,7 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
 // GenericWindow's MENU: the responder's options at `site` against the active state `s`, built on the responder's own state
 // with this turn's earlier responses paid (`own` receives that state; the options' closures read it). Shared with the
 // split's `window` request (DuelSplit.inc LocalPeer::Window), which builds it on a scratch import of the active side.
-void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::WindowSite& site, GameState& own,
+void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::PrioritySite& site, GameState& own,
                      std::vector<duelresp::Option>& menu)
 {
     // Built on COPIES (the responder's state, the active one read): nothing here is the real game, so its reveals and
@@ -1957,7 +1957,7 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
     return m;
 }
 
-bool GenericWindow(GameState& s, duelhook::WindowSite& site)
+bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
 {
     RespCtx* rp = t_resp;
     if (rp == nullptr || &s != rp->real || rp->y_menu == nullptr || rp->owner == nullptr) { return false; }
@@ -4273,7 +4273,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 if (Y.resp.win_mask != 0)
                 {
                     t_resp = &Y.resp;
-                    duelhook::t_window = &GenericWindow;
+                    duelhook::t_priority = &GenericWindow;
                     if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 }
                 if (fc)
@@ -4355,7 +4355,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 duelhook::t_combat_response = nullptr;
                 duelhook::t_cycle_response = nullptr;
                 duelhook::t_end_step_response = nullptr;
-                duelhook::t_window = nullptr;
+                duelhook::t_priority = nullptr;
                 Y.resp.x_ai.reset();   // the copy is destroyed on X's thread, where it was made
                 Y.block.has_preset = false;
                 ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
