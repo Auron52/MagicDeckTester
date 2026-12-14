@@ -1,3 +1,44 @@
+## Current priority and dependency — 2026-12-14 16:16 UTC
+
+Root goal ACTIVE, current turn retained. Original R3-small PGO instrumented37/37
+completed normally16:02, but named Coin training gi4 took370s/861124units and gi1
+heartbeat0.11h. Root explicitly prioritized user-authorized CMC/Donate fallback,
+retired OWN exactSID163172/start71368591 at16:13:57, and preserved actual receipt
+rc-15 plus training log/err/manifest and both instrumented binaries in
+`guarded-pgo-r3-small/preserved-instrumented-training/index.json` (5files).
+Classification INTENTIONAL_PRIORITY_RETIREMENT_INCOMPLETE_NOT_PGO_FAILURE; no
+fullPGO or Coin runtime gate claimed. Initial stop-preflight expected initial
+build.sh argv, safely aborted before signal; actual official exec-replaced
+build_pgo.sh argv then verified and recorded. No old evidence overwritten.
+
+New official BIG PGO prepared/preflight normal0, not yet launched at this checkpoint:
+`build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r4-fallback-big/run.py`
+SHA4daf4ee851b29f683d967f16090b1516fc68c22307c29aca6eeb46f97dae597f.
+Command `python3 <driver> --launch` acquires shared BIG then requires no foreign
+engine/compiler and18GiBavailable/SwapFree10GiB. Sourcec9/test0d3, namedCMC/Donate
+training at actual nproc32, compile/LTO1 memory exception, own14GiB/host4GiB guard,
+wholeSID/pidfd/frozeninputs/normaltraining/stamps/immutable binary copies retained.
+This optimizes fallback workloads; it is not completed artifact/adoption evidence.
+Root timer4019788 + separate2h, verified direct-log observer644 and shared same-type
+backup cover it; actual completion waiter must be armed at launch. No guaranteed
+closed-host continuation.
+
+All consumers rebound in new forward prepared files; originals preserved and old
+entrypoints disabled, NEVER launch old R3-bound recipes:
+- artifact wrapper `build/scratch/codex-artifacts-20261214-r2/run.py`,
+  SHA514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd;
+  only dependency changed from standby-reviewed9e3; still explicit ALONE settings
+  → inspect K → recommend → inspect projection → canonical fast/adoption review.
+- corrected full8 invariant driver `invariants-pgo-r5/run.py`,
+  SHA5fbf63abe6fba200cc148a49d45b0d2ca53afb1678548294e98317cae536a452;
+  only dependency changed. Coin correctness checks may use matching source PGO
+  despite fallback-only profiling; no Coin timing optimization claim. NOT LAUNCHED.
+
+H/S optional proof run deliberately retired separately at root direction after
+instrumented completion,29/246banked/35aliases, incomplete/passnull; independent
+Hinata+13/branch failures persist. Root owns broad/integration work and fallback
+artifacts, other agents' code/GT/refs untouched.
+
 # Coin Flip runtime readiness — 2026-12-14 Codex
 
 Current root PGO stage15:43 UTC: official instrumented compilation ACTUALLY
