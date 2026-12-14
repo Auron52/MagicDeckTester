@@ -5838,6 +5838,12 @@ public:
     bool FreeBuybackDominatesPlain(const GameState& s, const CardDefinition& def) const override;
     // USER prune 2026-12-13: the last Sprout Swarm in hand is never cast without buyback (MTG_BUYBACK_LAST_SPROUT_BUYBACK).
     bool DropsPlainBuybackCast(const GameState& s, const CardDefinition& def) const override;
+    // Perf part 5 (USER proposal under measurement, DEFAULT OFF): MTG_BUYBACK_CONVOKE_FREE_FIRST.
+    bool OffersConvokeArm(const GameState& s, const CardDefinition& def, const ManaCost& base_cost,
+                          int green, int other) const override;
+    // Perf part 5 (DEFAULT OFF): MTG_BUYBACK_KAROO_RULE -- the Chamber's return is the bounce order's front.
+    std::vector<int> BounceSearchCandidates(const GameState& s, int controller, int self_index,
+                                            const std::vector<int>& legal, int* why = nullptr) const override;
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
     // USER land rulings 2026-12-13 (MTG_BUYBACK_HEATH_FIRST, MTG_BUYBACK_LAND_TYPES, MTG_BUYBACK_HOLD_NEEDS_DRAW).
     bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;

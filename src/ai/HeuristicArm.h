@@ -1267,6 +1267,11 @@ enum Slot : int
     BUYBACK_HEATH_FIRST,      // MTG_BUYBACK_HEATH_FIRST  Buyback (USER 2026-12-13: "I would probably heath before delta while we have breeding pools, since extra Islands are typically more useful to fetch."): while a Breeding Pool is in the library, Polluted Delta is not offered as the land drop when Windswept Heath is in hand. DEFAULT ON (USER-directed); =0 -> both fetches searched
     BUYBACK_LAND_TYPES,       // MTG_BUYBACK_LAND_TYPES  Buyback (USER 2026-12-13: "really only the 3 types are important to differentiate"): the land drop branches over at most one land per type (fetch / regular / bounce); which land within a type is the provider's colour pick. DEFAULT ON (USER-directed); =0 -> every land name searched
     BUYBACK_HOLD_NEEDS_DRAW,  // MTG_BUYBACK_HOLD_NEEDS_DRAW  Buyback (USER 2026-12-13: "Is play no land actually ever better than playing without the shuffle? I don't think it would be."): with a regular land in hand and a drop open, a plan that casts spells but plays no land is offered only when it casts a draw spell (Brainstorm / Whispers) or Exploration. The idle pass always stays. DEFAULT ON (USER-directed); =0 -> every hold searched
+    BUYBACK_CONVOKE_FREE_FIRST, // MTG_BUYBACK_CONVOKE_FREE_FIRST  Buyback perf part 5 (USER proposal under measurement, analysis-Buyback.md): a noncreature convoke cast (Sprout Swarm) is offered only with every FREE body tapped that the bill can take (free = cannot attack this turn: summoning-sick, power 0, or any body after combat); taps beyond them that cost an attacker stay searched. DEFAULT OFF pending the USER; =1 -> on
+    BUYBACK_NO_SPARE_REDUCER, // MTG_BUYBACK_NO_SPARE_REDUCER  Buyback perf part 5 (USER proposal under measurement): Memory Crystal / Semblance Anvil are not cast while Sprout Swarm's paid-buyback bill already has no generic left (its minimum, {G}). DEFAULT OFF pending the USER; =1 -> on
+    BUYBACK_EXPLORATION_NEEDS_LAND, // MTG_BUYBACK_EXPLORATION_NEEDS_LAND  Buyback perf part 5 (USER proposal under measurement): Exploration is not cast while the hand holds no land. DEFAULT OFF pending the USER; =1 -> on
+    BUYBACK_KAROO_RULE,       // MTG_BUYBACK_KAROO_RULE  Buyback perf part 5 (USER proposal under measurement): Simic Growth Chamber's return is not searched; it returns the front of the bounce order (BounceLandCandidates: never a Karoo or the Sprawl host, a spent land first, one that re-enters untapped, the USER bounce rule's pick first). DEFAULT OFF pending the USER; =1 -> on
+    BUYBACK_ANVIL_SPARE_ANVIL, // MTG_BUYBACK_ANVIL_SPARE_ANVIL  Buyback perf part 5: proposed AMENDMENT to MTG_BUYBACK_ANVIL_INSTANT_ONLY (g29 mechanism, analysis-Buyback.md PERF part 4): with no imprintable instant in hand, Semblance Anvil may still be cast imprinting a SPARE Semblance Anvil (never Crystal, never blank). DEFAULT OFF (the USER's rule stands); =1 -> the amendment
     COUNT
 };
 
@@ -2478,6 +2483,11 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_HEATH_FIRST",
         "MTG_BUYBACK_LAND_TYPES",
         "MTG_BUYBACK_HOLD_NEEDS_DRAW",
+        "MTG_BUYBACK_CONVOKE_FREE_FIRST",
+        "MTG_BUYBACK_NO_SPARE_REDUCER",
+        "MTG_BUYBACK_EXPLORATION_NEEDS_LAND",
+        "MTG_BUYBACK_KAROO_RULE",
+        "MTG_BUYBACK_ANVIL_SPARE_ANVIL",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

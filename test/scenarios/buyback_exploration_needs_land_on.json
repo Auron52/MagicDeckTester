@@ -1,0 +1,32 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "turn": 3,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    }
+  ],
+  "lands_played_this_turn": 1,
+  "hand": [
+    "Exploration",
+    "Memory Crystal"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 3,
+  "validate_line": "cast=Exploration",
+  "env": {
+    "MTG_BUYBACK_EXPLORATION_NEEDS_LAND": "1"
+  },
+  "expect_verdict": "legal_not_enumerated",
+  "comment": "Perf part 5 candidate 3 (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT OFF; USER proposal under measurement): with no land in hand Exploration is not cast."
+}

@@ -1544,6 +1544,13 @@ public:
     // autonomous enumerator does not emit `def`'s ordinary (not bought-back) cast in this state, whether or not the
     // paid variant is offered. Buyback's USER prune: never cast the last Sprout Swarm in hand without buyback.
     virtual bool DropsPlainBuybackCast(const GameState&, const CardDefinition&) const { return false; }
+    // OFFER THIS CONVOKE ARM of a NONCREATURE convoke cast (a provider PRUNE, default true -> byte-identical): the
+    // autonomous enumerator emits `def`'s cast tapping `green` pip-coloured and `other` other bodies (0 / 0 = the
+    // no-convoke cast itself) only when this returns true. `base_cost` is the bill before any convoke tap. Restrict
+    // only: a provider must never drop every arm of a castable spell it has not ruled out. Buyback (perf part 5,
+    // MTG_BUYBACK_CONVOKE_FREE_FIRST, DEFAULT OFF): only arms that tap every free body the bill can take.
+    virtual bool OffersConvokeArm(const GameState&, const CardDefinition&, const ManaCost& /*base_cost*/,
+                                  int /*green*/, int /*other*/) const { return true; }
     virtual bool OffersSuspend(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
     { return true; }
 

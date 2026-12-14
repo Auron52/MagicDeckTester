@@ -62525,6 +62525,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // bought-back casts. Count choices remain distinct for search and for the viewer menu.
     {
         const std::size_t initial = actions.size();
+        // The deck's convoke-arm prune (DecisionProvider::OffersConvokeArm; default true -> nothing dropped). The
+        // no-convoke base itself is arm (0, 0); a dropped base is erased after the loop (indices stay valid in it).
+        std::vector<std::size_t> base_dropped;
         for (std::size_t i = 0; i < initial; ++i)
         {
             const Action base = actions[i];
@@ -62535,20 +62538,29 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 ConvokeRulesFor(*base.def, state.phase == Phase::PostCombatMain));
             const int greens = static_cast<int>(cc.free_green.size() + cc.atk_green.size());
             const int others = static_cast<int>(cc.free_other.size() + cc.atk_other.size());
+            const DecisionProvider* arm_prov = HumanPlayActive() ? nullptr : &ResolveProvider(state);
             for (int g = 0; g <= greens; ++g)
             for (int o = 0; o <= others; ++o)
             {
-                if (g == 0 && o == 0) { continue; }
+                if (g == 0 && o == 0)
+                {
+                    if (arm_prov != nullptr && !arm_prov->OffersConvokeArm(state, *base.def, base.cost, 0, 0))
+                    { base_dropped.push_back(i); }
+                    continue;
+                }
                 Action v = base;
                 ApplyConvokeReduction(v.cost, g, o, ConvokePipColor(*base.def));
                 // Convoke taps a creature to pay exactly one mana. Do not offer taps beyond
                 // the remaining bill: those bodies cannot legally be tapped for this cast.
                 if (base.cost.ManaValue() - v.cost.ManaValue() != g + o) { continue; }
+                if (arm_prov != nullptr && !arm_prov->OffersConvokeArm(state, *base.def, base.cost, g, o)) { continue; }
                 v.convoke_green = g;
                 v.convoke_other = o;
                 actions.push_back(std::move(v));
             }
         }
+        for (auto it = base_dropped.rbegin(); it != base_dropped.rend(); ++it)
+        { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
     }
 
     // REMAND post-pass (CardParams::counters_target_spell_to_hand; Remand -- Hinata2, Unpredictable
