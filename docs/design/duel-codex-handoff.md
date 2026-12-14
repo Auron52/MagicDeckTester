@@ -464,3 +464,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * No gate completed in this interval. At 05:34 UTC Telepathy had 8/52 complete, S0 census 32/63, K A/B K8 1072/1199,
   K4 260/1199, K1 0. The three engine PIDs and the three queued lane jobs remained live. The required reference
   safety scan passed after the M1 worktree was added: 101 checkouts/worktrees, all untracked/modified references safe.
+
+## 17. Codex continuation (2026-12-14 05:41 UTC)
+
+* The S0 census produced its **first mixed turn** in the 33rd completed duel:
+  `B9__dragons__e132_g08n`, EE active / Dragons holding, `mixed=1` over seven EE turns. The 33/63 completed census
+  duels are 33/33 identical to set3 in `.wins` and all `[duel]` fields; there are 66 census rows, and the 23/23
+  goldfish/control identity gate remains green (`s0/tools/gates.py`). Across those 33 duels the partial census has
+  386 active turns, 133 with a holder-positive precheck, and 1 mixed turn. This disproves the provisional zero-mixed
+  hypothesis: a whole-turn fold would be unsound in at least this game. The exact within-turn cause is not established
+  by the aggregate census log; retain the per-point precheck. Wait for 63/63 before publishing final rates or landing.
+* Telepathy candidate's first 10 completed non-Telepathy duel `.wins` files match their set3 counterparts byte for
+  byte. Its full batch remains live; the 23 identity jobs, four parity pairs and agreement batch are still ahead.
