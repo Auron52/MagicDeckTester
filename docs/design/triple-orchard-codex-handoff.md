@@ -1,5 +1,49 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC scout complete; canonical generation active — 2026-12-14 19:08 UTC
+
+Scout COMPLETE_SCOUT normal0 at19:03:39; actual full floor8225s/401rollouts/s,
+3,299,642cell-sides. Rough FAST45.7h / COMPLETE91.4h upper-guide projection,
+not a precise adaptive ETA or an overnight completion promise. Slowest11.121s
+KrosanVerge discovery /10.056s keep rollout; no terminal hang/guard.
+Completed full-floor probe retained. Host bank published after six lossless gzip
+archives each passed decompressed SHA256; every original retained. Bank index
+SHA684e23c1e444572865b40d099007f26069d478aedcafd177f0d9dce1b0a5d813;
+`coin-viewer-controls-codex/logs/CMC_Burn_mullgen/frozen-scout-bank-20261214/`.
+Completed scout receipts/logs also copied to host `logs/CMC_Burn_mullgen/20261214-scout-terminal/`.
+
+**Sole active engine: R3 canonical fast generation**, started19:06:59:
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r3-disk-guard/run.py 'CMC Burn' generate --launch`.
+Driver212981/start72597977; childSID213060/start72598984; exec91548;
+actual completion waiter944 READY verified both PID/starttimes live. Old710 and
+bank940 drained normal0; old185272/185328 absent as expected. Canonical script
+reports screened d1/b3, discovery CACHE HIT K24, R30,32threads, **PROBE-CARRY
+reused all3,299,642cell-sides byte-identically**, rolling r>=1. Actual native
+identity gates accepted carry despite established decision-work ceiling.
+Sourcec9aec00fb0c0af967049a904d9ab6256edc08f6b/test0d3eef11ffbac83c515f868f3af1ec8789eb1d2a/
+scriptscc85d3c2546dd9365c53839b43aa6c0834a24f52 remain frozen/clean; PGO R4.
+WholeSID14GiB/hostRAM4GiB/SwapFree10GiB, hostdisk6GiB admission/4GiB running
+reserve. All journals/backups/archives remain on host; no relocation/deletion.
+
+Root retains ACTIVE goal and turn. Actual shared TWO_HOUR19:07:00 was audited
+19:07:27 by backup and again in root audit JSONL; five current PID/starttimes
+live, PRIMARY HTTP200/referenceclean. Timers4019788/4095203, rootobserver750/
+standby58 fresh, no persistent observerPID; next root19:28:28/separate20:00:28,
+sharedownership19:18:57/separate21:07. Backup acknowledged new stage. No verified
+closed-host/conversation wakeup; current active-session continuation only.
+
+Next actual canonical terminal → inspect SUB R distribution, artifact/keep and
+confounded-bottom reports plus original regression evidence. Normal0 alone
+never a pass/adoption. Forward tier preparation must consume R3 generation
+receipt; preserve original R2 prep. Then committed production-only +525coverage,
+expandedOFF old-game exactness + deliberate coverage-only GT acceptance, ON
+per-key/tier attribution and deliberate adoption, gzip/push definitive artifacts.
+If candidate exists before a guard/failure, preserve/resume validate rather than
+blind regeneration. Private leaf fixes fadbe7821+8b7f311f3 only after frozen gen,
+before leaf, with fresh script/test pins; source PGO remains usable. Orchard H/S
+retired; diagnostics unapplied. Coin10refs protected; corrected8/overnight/cost
+and later artifacts remain pending. No competing engine/compiler beside gen.
+
 ## Generation disk guard prepared — 2026-12-14 18:52 UTC
 
 CMC scout still active and alone. **Next generation launcher is now R3**, not R2:

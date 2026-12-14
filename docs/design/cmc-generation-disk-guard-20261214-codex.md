@@ -39,8 +39,12 @@ Actual checks: both Python ASTs pass; no-launch exits normally; the preservation
 helper rejects the currently active scout before creating any files. Full-bank
 copy/roundtrip and generation are UNRUN until the completed scout. Adjacent JSON
 records exact hashes; adjacent patch preserves both prepared scripts relative
-
 to immutable R2. No lower samples, foreign-carry override, simulator change, or
 adoption claim. If a disk guard fires, preserve the journal and inspect/resume
 its matching recipe; if a candidate already exists, resume validation rather
 than regenerating against an unvalidated incumbent.
+
+Actual19:08 transition: scout normal0, six host archives roundtrip verified,
+bank index684e23c1e444572865b40d099007f26069d478aedcafd177f0d9dce1b0a5d813.
+R3 canonical generation active212981/213060, completion944/session91548.
+See main handoff for exact starttimes, full projection and next validation/adoption.
