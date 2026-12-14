@@ -26,14 +26,42 @@ No GT accepted; no suite cases added; no user-owned flags adopted.
 Root diagnostic in progress: single-game Merfolk smoke d3 s1001 gi17 reproduces
 the extra equip immediately after Emperor Mihail II. Suspect: the general paid-top
 `PlanOpensBreakpoint` site-10 block was left in Triple while C3 got its apply/execute
-half. A two-slot lane build (exec session 99620) temporarily removes ONLY that block,
+half. A shared-lock build (exec session 88125) temporarily removes ONLY that block,
 snapshots `build/scratch/claude-triple-fold/rb/mtg-no-topgate`, then restores the source
 in a `finally` block. Command:
-`bash scripts/box_lane.sh --slots 2 --cap-gb 6 -- python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/codex-build-no-topgate.py`.
+`flock /workspaces/MagicDeckTester/build/scratch/claude_box.lock python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/codex-build-no-topgate.py`.
 Persistent exact source backup: `logs/triple-prep/codex-source-backup/TurnSolver.cpp`.
 Build output: `build/scratch/claude-triple-fold/rb/codex-no-topgate.build.log`;
 completion: `codex-no-topgate.status`. Production `build/Release/mtg` MUST be rebuilt
 after source restoration before use. The inherited jobs use immutable scratch binaries.
+The earlier queued diagnostic (session 99620, PID 3947291) was stopped before execution
+and replaced: `--cap-gb` is PER SLOT, so 6 meant 12 GiB and an unnecessary 14-GiB
+admission threshold. The replacement reserves 6 GiB total on two cores.
+That replacement also remained unstarted behind the old H/S two-slot single-game
+tail and other lane work. Root stopped only its own unstarted waiter PID 3948515
+and moved the build onto the big-process lock instead, behind inherited Triple
+verification/cost. It uses the current affinity (32 build jobs); only changed
+targets compile. No inherited engine process was cancelled.
+
+Root checkpoint while those jobs run: source remains unchanged. A reviewed but
+UNAPPLIED native boundary exact-offer fold prototype is at
+`build/scratch/claude-triple-fold/rb/codex-native-priority-fold-prototype.txt`.
+Its proof scope and required tests are recorded in `analysis-Triple Triad.md`;
+do not mistake the prototype for an implemented or verified optimization.
+Lazy VERIFY has passed 12,289 append comparisons without a mismatch so far.
+Reference-safety scanner is active (session 92576, completion waiter exec cell 71).
+
+Worker milestones: CG's frozen CGF17 residual set recovered all 17 slower games
+at d8 b0 (tracked proof commit `b749008d4` in its own worktree). CG's isolated
+own-end-step unused-Orchard timing fix is `63c3d239c`, still verification-pending;
+H/S is reusing that commit before its next source freeze. Do not claim adoption
+until units, held-out comparisons, branch census and the remaining recovery bars
+are complete. H/S held-out pre-Coin comparator is queued under the shared lock
+via `build/scratch/claude-orchard/codex22-old-ho.sh` (worker session 68963,
+marker `codex22-old-ho.status`). H/S reviewed and consumed the shared end-step
+fix as `ef726cc59`, then froze source and queued `codex22-build.sh` (session
+89382, completion waiter cell 69). Its authoritative ledger is
+`docs/design/orchard-deck-slowdown-recovery.md` in the H/S worktree.
 
 Claude session 2ae74382 is handing this work back to Codex. **Read this file first, then the three per-thread
 handoffs it points to.** Each of those was written by the agent that did the work. Each lists its commits, its

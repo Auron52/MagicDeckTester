@@ -2,6 +2,69 @@
 
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
+## Codex checkpoint — 2026-12-14 (continuation from Orchard handoff)
+
+Active owner: Codex `/root`, branch `wip/triple-triad-codex`. The concrete goal and
+30-minute/two-hour live timers remain active; `/root/continuity_backup` acknowledged
+backup coverage. Other worktrees belong to the H/S and CG workers named in
+`docs/design/triple-orchard-codex-handoff.md`. No shared landing, GT acceptance,
+suite admission, or heuristic-default adoption has occurred.
+
+The inherited determinism control completed successfully (`CTL7_DONE rc=0`). On all
+five Merfolk rows the repeated Triple binary reproduces its original per-game output
+exactly (`vsTp1run=0`); differences versus origin+C1–C5 remain 2/4/5/9/17 games.
+Their win turns agree; their decision digests differ. A traced smoke d3 s1001 gi17
+reproduces an extra equip from Emperor Mihail II to Tidal Warrior immediately after
+Mihail resolves. Suspect: C3's `PlanOpensBreakpoint` paid-top site-10 potential block
+remained in the Triple squash when its execution/re-decision half was split into C3.
+A one-block diagnostic build is queued; this is an attribution hypothesis until
+that binary reproduces origin+C1–C5. Evidence:
+`build/scratch/claude-triple-fold/rb/subTp1ctl/cmp.txt` and `rb/codex-mf-probe/`.
+
+The inherited four-game census finished with rc=0 on all games (`CEN7_DONE`). It
+separates two cost mechanisms, so the candidate-list charge alone is insufficient:
+
+| Game / decision | Units | Candidate lists emitted | Scored | Instrumented wall |
+|---|---:|---:|---:|---:|
+| seed 1 gi0, T8 heaviest decision | 2,383,967 | 3,744,568 | 7,007 | 91.5 s |
+| seed 2 gi1, T8 heaviest decision | 25,839 | 2,677,285 | 0 | 10.8 s |
+| seed 8 gi7, T5 heaviest decision | 450,180 | 1,161 | 29 | 8.3 s |
+| seed 6 gi5, T1 heaviest decision | 163,388 | 14,013 | 18,646 | 4.5 s |
+
+The first decision bills 2,293,103 units to `dead_cross` (96%); seed 8's T5 bills
+449,912 units there (99.94%). Seed 2's large emitted list with zero scored candidates
+is the other mode: enumeration outside the useful scoring prefix. Census wall is
+instrumented, single-threaded, and contended with other work; it is not the suite
+cost-gate measurement. The direct pooled Triple/Hinata cost batch and lazy-candidate
+VERIFY remain inherited queued/running stages. No provisional suite rows were added.
+
+Next: finish the one-block attribution, inspect lazy VERIFY and the pooled cost gate,
+then remove demonstrated redundant work while preserving unlimited completeness.
+Only after the cost gate is met proceed to baseline-profile generation and remaining
+Stage-5/Codex-play verification. Current commands, waiters, and source-backup caveat
+are in the coordinating handoff.
+
+Candidate optimization under review (not implemented): `BoundaryFan::Cross` replays
+each adaptive priority prefix from the crossing root. Commuting mana taps can reach
+the same first uncovered priority offer repeatedly. A per-fan visited table could
+keep the first prefix and suppress only repeated expansions after complete board
+equality and ordered-menu equality. The comparison copy would erase only the fully
+consumed response script and cursor; the actual replay would retain both. Full
+board equality includes phase/step, stack order, pools, physical card origins,
+permissions, and all other state. Hashes would select buckets, never decide equality.
+
+The initial scope must exclude every legacy fan axis (including multi-choice echo),
+because those probes carry receipts outside `GameState`. It must also require a
+valid first uncovered offer with cursor equal to script length, and one of the two
+audited continuation sites: cleanup priority or own upkeep priority. The cleanup
+site has no outstanding local snapshot consumed after priority; the own-upkeep site
+has finished its echo/reanimation loops before priority. A duplicate remains an
+incomplete crossing and is never scored. Cache eviction may forget identities and
+repeat work; it must never remove an unexplored branch. Required evidence before
+adoption: unlimited complete-outcome-set equality with and without folding,
+commuting-tap reduction, retained tutor/color/target distinctions, and legacy-axis
+stand-down coverage, then paired budgeted games and another pooled cost gate.
+
 ## Claude checkpoint — 2026-12-13 20:40 UTC (agent 6: non-Triple movement attributed and split)
 
 The identity run had shown the Triple squash moving nine non-Triple decks. A bisect over the pre-rebase history
