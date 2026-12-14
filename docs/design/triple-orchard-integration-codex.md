@@ -142,3 +142,29 @@ at `combined-source-20261214/proposed-native-orchard-crossing-tests.cpp`. They t
 unused owned suffix rejection on lethal Orchard taps, and no repeated taps or
 Reclamation on repeated cleanup. They are NOT applied during the source/test
 freeze and are NOT runtime evidence. Next action remains attempt2 completion.
+
+
+## Actual ownership check and observer verification (10:49 UTC)
+
+Root actual STATUS_CHECK10:46:28.547790 was checked10:46:54: all4agents and
+all expected owner/timer/queue/viewer/protected-run PIDs live, Coin API HTTP200,
+persistent backup without warnings and PRIMARY references clean. Receipt appended
+to rb/codex-root-ownership-checks.jsonl. Next root ownership11:15:29, separate
+2h12:00:29; standby actual10:33:59 checked, next10:58:57/separate11:07.
+
+The existing OS root observer4173727/shell91088 remains live. Its old V8
+waiter846 did not deliver the10:46 line, so only that read-only waiter was
+terminated and rearmed as exec918. A separately labelled OBSERVER_SELFTEST
+root_waiter918 at10:48:14.726034 ACTUALLY delivered; it is NOT a timer fire.
+No timer deadline changed. Build waiter841, viewer waiter780 and bounded Merfolk
+trace waiter885 remain live. No closed-host continuation guarantee.
+
+Combined attempt2 still builds committed frozen src1160f9/test25cc with both
+heavy objects and native permission test object compiled, no new compile error
+and no whole-build/unit PASS yet. Two follow-up crossing fixtures remain scratch
+only. Gated validate-crossing-fixtures.py is prepared but NOT launched; it requires
+attempt2 FULL_PASS, unchanged src and a committed changed test tree. H/S PGO
+training has advanced to final profile-use/LTO; its candidate comparison is not
+yet started. CG103-target d8 owner4179997 remains queued. Merfolk one-game trace
+launcher4180314 remains queued behind occupied small slots. Protectedb173596487
+untouched; no generation, GT, suite admission or integrated landing.
