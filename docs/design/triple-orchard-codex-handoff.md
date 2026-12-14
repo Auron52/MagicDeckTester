@@ -1527,3 +1527,15 @@ acknowledged. No fallback build/gen/BIG launched. Coin all10refsPRIMARYcb1fe77db
 pushed immediately, copied5f497f25e in viewer tree. Search reference benchmark follows
 viewerfixvalidation using exact forced hands, samephysicalseed/index, committedplay
 settings. No unmeasured evaluation/adoption/generation claim.
+
+13:13 checkpoint: fallbackauditcomplete, durable report
+artifact-fallback-readiness-20261214-codex.md (CMC0.80x/Donate2.33x historicalHinata
+admission, priorcorrectness/sweeps, noexistingkeep/value, freshPGO/settingsneeded).
+No fallbacklaunched. Root actualownership13:11:28 checked/processeshealthy,
+receiptcodex-root-ownership-checks.jsonl persisted. Oldobserver49402 readfirebutdidnot
+notify; replaced ONLYobserver afternewcell276 deliveredREADY plusACTUAL13:11fire
+andPIDstate. Retired49402/cell170; timer4019788 unchanged, next13:40:29 andseparate
+14:00:29. Sharedbackupactual13:03ownership/13:07twohour verified. Closed-hostcreation
+unavailable (automationtools exposepeek/update only, nocreate); activeturncontinues.
+CoinviewerdefaultRelease+4scenarios+seed8counter102 GREEN; fullclientinprogress,
+strictall10refsnext. Immutableattempt4enginea939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33.
