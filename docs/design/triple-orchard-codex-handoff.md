@@ -53,7 +53,10 @@ half. A shared-lock build (exec session 88125) temporarily removes ONLY that blo
 snapshots `build/scratch/claude-triple-fold/rb/mtg-no-topgate`, then restores the source
 in a `finally` block. Command:
 `flock /workspaces/MagicDeckTester/build/scratch/claude_box.lock python3 /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/codex-build-no-topgate.py`.
-Persistent exact source backup: `logs/triple-prep/codex-source-backup/TurnSolver.cpp`.
+The diagnostic now reads immutable pre-fold source from
+`rb/codex-pre-nativefold-TurnSolver.cpp`, so the candidate fold cannot change its
+attribution evidence. It saves/restores the working source it finds at start;
+persistent exact source backup: `logs/triple-prep/codex-source-backup/TurnSolver.cpp`.
 Build output: `build/scratch/claude-triple-fold/rb/codex-no-topgate.build.log`;
 completion: `codex-no-topgate.status`. Production `build/Release/mtg` MUST be rebuilt
 after source restoration before use. The inherited jobs use immutable scratch binaries.
@@ -66,11 +69,21 @@ and moved the build onto the big-process lock instead, behind inherited Triple
 verification/cost. It uses the current affinity (32 build jobs); only changed
 targets compile. No inherited engine process was cancelled.
 
-Root checkpoint while those jobs run: source remains unchanged. A reviewed but
-UNAPPLIED native boundary exact-offer fold prototype is at
-`build/scratch/claude-triple-fold/rb/codex-native-priority-fold-prototype.txt`.
-Its proof scope and required tests are recorded in `analysis-Triple Triad.md`;
-do not mistake the prototype for an implemented or verified optimization.
+Root checkpoint at 02:46 UTC: the isolated native boundary exact-offer fold is
+implemented in `src/ai/TurnSolver.cpp`, with three tests in
+`test/unit/test_triad_permissions.cpp`, but is UNBUILT/UNVERIFIED. The original
+prototype remains in `rb/codex-native-priority-fold-prototype.txt`. The fold
+compares full normalized boards and ordered first-offer menus; excludes own and
+inherited legacy probes; clears only its bounded identity cache, never a frontier.
+Tests compare unlimited complete outcome sets, replay every retained script, and
+require stand-down for an inherited DotH probe and an actual live Horn fan axis.
+After its attribution build restores current source, the existing queued script
+builds `mtg` + `mtg-test`, freezes `rb/mtg-nativefold` and
+`rb/mtg-test-nativefold`, then runs focused/full units. Logs/status are
+`rb/codex-nativefold.{build.log,focused.log,units.log,status}`. No extra process
+was launched. Do not edit source once the diagnostic build starts until this
+script completes. Subsequent paired games, slower-game recovery, census and
+pooled cost gate remain required; no performance/adoption claim yet.
 Lazy VERIFY completed rc=0 at 02:15:51 UTC: 81,455 lists / 21,425,557 entries,
 zero mismatches, seed 1 gi3 d5 b20 wins T8. The direct pooled Triple/Hinata cost
 batch started at that instant; `rb/cost7/{out,err,w}` are now live.
