@@ -1359,8 +1359,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 
 * **Cast-trigger target legality has an isolated, pushed WIP** at `wip/duel-cast-trigger-legality`
   (`c60379152`, source parent `3f5d54dff0ffb52bc347569742cb1eafbb754158`). The shared legal-target
-  predicate now rejects shroud on either controller's permanents, opposing hexproof, and protection from the
-  trigger source. It is used by Ulamog's target chooser and Raggadragga's untap-pump chooser, including their
+  predicate now rejects shroud on either controller's permanents, opposing hexproof, and a real target's protection
+  from the trigger source. It is used by Ulamog's target chooser and Raggadragga's untap-pump chooser, including their
   resolution paths. Ulamog's multi-target resolver snapshots legality for all targets before removing the first;
   a Grove leaving cannot retroactively legalize the second target. The executor and rollout pass source colours
   through the same functions. Three `ControlInject` callers use the resolver for non-cast, non-target removal;
@@ -1453,3 +1453,11 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   formula was also checked against an existing real S0 duel `.wins`/`[duel]` pair and matched byte for byte. No real
   A/B batch has run. At this checkpoint K4 is 1065/1199, K8 1198/1199, K1 0; Telepathy agreement 18 TP / 16 NO; the combined-tree
   Telepathy build reached 321/521 objects.
+* **Remaining projection-protection limit:** `ProtectedFromSource` deliberately ignores `def_absent` projections,
+  and `DuelChannel::Snapshot` currently bakes shroud/hexproof but not protection. Thus the cast-trigger WIP's
+  protection check covers real permanents (including a controller's own Progenitus), not an opponent's projected
+  Progenitus. This is the existing R2-4 channel gap in `duel-audit-round2.md`; it requires a separate projection
+  transport fix and is not evidence that the cast-trigger A/B is complete.
+* The required reference safety scan passed at 16:27 UTC across **114** checkouts/worktrees: every untracked or
+  modified reference is protected on origin or the autosave branch. K4 had reached 1074/1199 with K8 1198/1199
+  and K1 0; no paired cast-trigger A/B batch had begun.
