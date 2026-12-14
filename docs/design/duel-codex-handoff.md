@@ -2228,3 +2228,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and report. Its stage markers are `agree_k4/{build,units}.DONE`,
   `agree_k4/ag/{DONE,strict.DONE,report.DONE}`, then `agree_k4/ALL.DONE`; a
   failure writes `STOPPED`. No build or dynamic verdict exists yet.
+
+## 117. Codex continuation (2026-12-14 23:07 UTC)
+
+* **The agreement probe also omitted the real turn's blind chooser scope.**
+  `GameEngine::RunDuelTurn` installs `AIEngine::BlindRealTurnScope` around
+  the whole turn. The probe calls `PlayOutFrom` directly. `TakeTurn` installs
+  a narrower chooser while it executes, but `MainPhase` also resolves
+  trailing stack entries after `TakeTurn` returns; a Ponder or similar
+  reveal there can see a different chooser. The diagnostic WIP now scopes
+  `BlindRealTurnScope` around its `PlayOutFrom` continuation, in addition to
+  copying the K and sample context. This is a source-path fidelity fix; its
+  effect on the 36-job agreement numbers is not yet measured.
+* The first `agree_k4` gate (PID 1093562) was stopped **before lane
+  admission**: its `build.log` was empty and its only child was the lane's
+  `flock` waiter. All three processes exited before the source was edited.
+  The clean WIP is pushed at `a1e9ba244` (tree `aa70a0f65`), 19 added lines
+  in `DuelRunner.cpp` relative to the Telepathy landing candidate.
+  `git diff --check` and `bash -n` passed. The repinned gate is live as PID
+  1101866; it has no build, unit or agreement verdict yet. Its existing
+  manifest and cards hashes are unchanged.
