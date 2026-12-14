@@ -331,3 +331,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The viewer model build was dequeued before admission, then `viewer_c16/resume_model_after_tpdiag.sh` (PID 353549)
   was launched. It waits for `tpland2/tpdiag_peer/DONE` or `STOPPED` and then runs `model_build.sh`; `model_s11.sh`
   already waits for `model_build.DONE`. The NC-on attribution run waits for that build too.
+
+## 10. Codex continuation (2026-12-14 03:52 UTC)
+
+* **Telepathy parity: the missed sweep is downstream of an unpayable Hexcatcher tax in split.** The completed
+  `tpland2/tpdiag` replay (`DONE` rc=0) shows inproc EE has Wave + Opalescence at its round-5 own end step, whereas
+  split EE has Wave + Sterling Grove. Both have the same `[nc-k]` round-5 root summary. Inproc's B response to EE's
+  Opalescence says `answered by pay {1}`; split's lacks that answer, so Opalescence is countered and EE plays Grove.
+  The split's `ScratchX` imports the active state and applies `AllScalarsOf`, but `PatchPut/PatchGet` silently omitted
+  `ManaPool` (a non-scalar type). Thus the scratch lost `floating_mana`; `CanPayGenericActive` reads the available pool
+  and may decline the `{1}` answer. This is a concrete code defect and the leading causal explanation; the fixed replay
+  is still required to prove it resolves this pair.
+* WIP Telepathy commit `38ee8b538` (pushed on `wip/duel-telepathy-land2`) adds `ManaPool` to the raw, trivially
+  copyable wire patch and extends the window-patch unit to cover the three floating-mana reserves. The temporary
+  `[tp-sweep-diag]` source edits were removed before the commit. The old `tpland2/tpdiag_peer` run is now live with
+  the diagnostic binary and full traces; it does not use the new fix.
+* `tpland2/candidate_then_model.sh` (PID 362602) waits for `tpdiag_peer/DONE` or `STOPPED`, then builds the fixed
+  Telepathy branch, runs the focused window-patch unit and failing inproc/split pair, and compares `.wins`, `[duel]`
+  fields and split gaps (`tpland2/candidate/{build.DONE,unit.DONE,batch.DONE,DONE,result.txt}`). It then resumes the
+  viewer model build. The earlier `viewer_c16/resume_model_after_tpdiag.sh` waiter was stopped before launch to avoid
+  two model builds. `viewer_c16/model_s11.sh` and `resume_attr_nc.sh` still wait for `model_build.DONE`.
+* A full 99-worktree reference safety scan passed at ~03:49 UTC. The hotfix Windows CI was still in progress then.
