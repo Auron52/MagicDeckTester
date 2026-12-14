@@ -47994,7 +47994,7 @@ static bool AutomaticOrchardSelectionAllowed(const GameState& s, const std::vect
 // odometer (the selected route and the greedy), and the collection walk taps only the lowest-ordinal unused member
 // (ForEachOrchardCollectionPrefix). Human play is never folded (FinalizeFoldTags clears every tag there).
 // MTG_ORCHARD_TWIN_FOLD_VERIFY=1 re-enumerates every searched menu that holds a twin class with the fold off and
-// checks that each unfolded plan reaches, up to the twins' identity swap, the board of some folded plan.
+// checks eligible no-breakpoint outcomes up to the twins' identity swap; counters report declined coverage.
 static thread_local int t_orchard_twin_unfold = 0;
 static thread_local int t_orchard_twin_trace = 0;   // VERIFY diagnostic: [chain] every Orchard-tap subset
 static bool OrchardTwinFoldOn()
@@ -104489,16 +104489,19 @@ static bool CrackFirstCompose(TurnSolver::Plan& q, const Action& crack, int r)
 static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& state, bool is_pre_combat);
 #include "OrchardTwinDiffFields.inc"
 
-// MTG_ORCHARD_TWIN_FOLD_VERIFY=1 (a check, never a play change): every searched menu whose root holds a twin Orchard
-// class is enumerated a second time with the fold off. Each unfolded plan is applied, and its board, with every twin
+// MTG_ORCHARD_TWIN_FOLD_VERIFY=1 is a diagnostic restricted to the audited neutral/no-breakpoint domain. A twin Orchard
+// class is enumerated again with the fold off only in that domain. Each guarded trial board, with every twin
 // id renamed to its class representative and the battlefield sorted, must equal the same canonical board of some
-// folded plan. Counts print at exit; `unmatched` must be 0 before the fold may stay on.
+// folded base plan. Counters cover only base menus; base_plans_checked=0 is UNEXERCISED, never a pass.
 namespace orchtwinverify
 {
-inline std::atomic<long long> calls{0}, folded{0}, unfolded{0}, unmatched{0};
+inline std::atomic<long long> calls{0}, folded{0}, unfolded{0}, unmatched{0}, checked{0};
+inline std::atomic<long long> declined_context{0}, declined_setup{0}, declined_plans{0}, partial{0}, complete{0}, unexercised{0};
 struct Printer { ~Printer() { if (EnvOn("MTG_ORCHARD_TWIN_FOLD_VERIFY")) { std::fprintf(stderr,
-    "[orchard-twin-verify] calls=%lld folded_plans=%lld unfolded_plans=%lld unmatched=%lld\n",
-    calls.load(), folded.load(), unfolded.load(), unmatched.load()); } } };
+    "[orchard-twin-verify] calls=%lld base_folded_plans=%lld base_unfolded_plans=%lld base_plans_checked=%lld unmatched=%lld "
+    "declined_context=%lld declined_setup=%lld declined_plans=%lld partial_base_menus=%lld complete_base_menus=%lld unexercised_base_menus=%lld\n",
+    calls.load(), folded.load(), unfolded.load(), checked.load(), unmatched.load(), declined_context.load(),
+    declined_setup.load(), declined_plans.load(), partial.load(), complete.load(), unexercised.load()); } } };
 inline Printer printer;
 inline GameState Canon(GameState b, const std::unordered_map<int, int>& rep)
 {
@@ -104530,127 +104533,7 @@ inline GameState Canon(GameState b, const std::unordered_map<int, int>& rep)
 }
 }   // namespace orchtwinverify
 
-static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
-{
-    std::vector<TurnSolver::Plan> plans = EnumeratePlansCoreBody(state, is_pre_combat);
-    static const bool s_verify = EnvOn("MTG_ORCHARD_TWIN_FOLD_VERIFY");
-    if (!s_verify || !OrchardTwinFoldOn()) { return plans; }
-    std::unordered_map<int, int> rep;
-    for (const Permanent& q : state.battlefield)
-    {
-        if (!IsOwnUntappedOrchard(state, q)) { continue; }
-        const int r = OrchardTwinRep(state, q);
-        if (r != 0) { rep[q.card.m_number] = r; }
-    }
-    if (rep.empty()) { return plans; }
-    orchtwinverify::calls.fetch_add(1, std::memory_order_relaxed);
-    ++t_orchard_twin_unfold;
-    const std::vector<TurnSolver::Plan> full = EnumeratePlansCoreBody(state, is_pre_combat);
-    --t_orchard_twin_unfold;
-    orchtwinverify::folded.fetch_add(static_cast<long long>(plans.size()), std::memory_order_relaxed);
-    orchtwinverify::unfolded.fetch_add(static_cast<long long>(full.size()), std::memory_order_relaxed);
-    std::unordered_map<std::uint64_t, std::vector<GameState>> seen;
-    for (const TurnSolver::Plan& p : plans)
-    {
-        GameState b = state;
-        ApplyPlanDirect(b, p, is_pre_combat);
-        GameState c = orchtwinverify::Canon(std::move(b), rep);
-        seen[boardid::BoardHash(c)].push_back(std::move(c));
-    }
-    for (const TurnSolver::Plan& p : full)
-    {
-        GameState b = state;
-        ApplyPlanDirect(b, p, is_pre_combat);
-        const GameState c = orchtwinverify::Canon(std::move(b), rep);
-        auto it = seen.find(boardid::BoardHash(c));
-        bool hit = false;
-        if (it != seen.end())
-        { for (const GameState& g : it->second) { if (boardid::BoardsEqual(g, c)) { hit = true; break; } } }
-        if (hit) { continue; }
-        const long long um = orchtwinverify::unmatched.fetch_add(1, std::memory_order_relaxed);
-        static const int s_twin_trace = EnvInt("MTG_ORCHARD_TWIN_VERIFY_TRACE", 0);
-        if (um < s_twin_trace)
-        {
-            std::string cl;
-            for (const auto& kv : rep) { cl += std::to_string(kv.first) + "->" + std::to_string(kv.second) + " "; }
-            std::fprintf(stderr, "[orchard-twin-trace] BEGIN turn=%d pre=%d reps=%s\n", state.turn_number,
-                         int(is_pre_combat), cl.c_str());
-            ++t_orchard_twin_trace;
-            std::fprintf(stderr, "[orchard-twin-trace] FOLDED\n");
-            (void)EnumeratePlansCoreBody(state, is_pre_combat);
-            ++t_orchard_twin_unfold;
-            std::fprintf(stderr, "[orchard-twin-trace] UNFOLDED\n");
-            (void)EnumeratePlansCoreBody(state, is_pre_combat);
-            --t_orchard_twin_unfold;
-            --t_orchard_twin_trace;
-            std::fprintf(stderr, "[orchard-twin-trace] END\n");
-        }
-        if (um < s_twin_trace)
-        {
-            // The folded plan with the same actions, the tapped twin renamed to its representative: diff the boards.
-            auto sig_of = [&rep](const TurnSolver::Plan& x, bool map)
-            {
-                std::string g;
-                for (const Action& a : x.actions)
-                {
-                    int src = a.sac_source_id;
-                    if (map && TurnSolver::IsOrchardPreCastTap(a)) { auto r = rep.find(src); if (r != rep.end()) { src = r->second; } }
-                    g += a.card_name.str() + "#" + std::to_string(src) + "/" + std::to_string(a.hand_index) + ";";
-                }
-                return g;
-            };
-            const std::string want = sig_of(p, true);
-            for (const TurnSolver::Plan& f : plans)
-            {
-                if (sig_of(f, false) != want) { continue; }
-                GameState ba = state, bb = state;
-                ApplyPlanDirect(ba, f, is_pre_combat);
-                ApplyPlanDirect(bb, p, is_pre_combat);
-                auto dump = [](const char* tag, const GameState& g)
-                {
-                    std::string o;
-                    for (const Permanent& q : g.battlefield)
-                    { o += q.card.m_name.str() + "#" + std::to_string(q.card.m_number) + (q.tapped ? "T" : "U") + "c" + std::to_string(q.controller_index) + " "; }
-                    std::fprintf(stderr, "[orchard-twin-diff] %s life=%d/%d pool=%d bf=%s\n", tag, g.players[0].life,
-                                 g.players[1].life, g.floating_mana.Total(), o.c_str());
-                };
-                dump("FOLDED  ", ba);
-                dump("UNFOLDED", bb);
-                {
-                    const GameState ca = orchtwinverify::Canon(ba, rep), cb = orchtwinverify::Canon(bb, rep);
-                    std::string fd;
-#define ORCH_GS_CMP(x) if (!(ca.x == cb.x)) { fd += #x " "; }
-                    ORCH_GS_FIELDS(ORCH_GS_CMP)
-#undef ORCH_GS_CMP
-                    if (ca.battlefield.size() == cb.battlefield.size())
-                    {
-                        for (std::size_t i = 0; i < ca.battlefield.size(); ++i)
-                        {
-                            const Permanent& x = ca.battlefield[i];
-                            const Permanent& y = cb.battlefield[i];
-                            if (x == y) { continue; }
-                            fd += "| bf[" + std::to_string(i) + "]" + x.card.m_name.str() + "#" + std::to_string(x.card.m_number) + ":";
-#define ORCH_P_CMP(f) if (!(x.f == y.f)) { fd += #f " "; }
-                            ORCH_PERM_FIELDS(ORCH_P_CMP)
-#undef ORCH_P_CMP
-                        }
-                    }
-                    std::fprintf(stderr, "[orchard-twin-diff] FIELDS %s\n", fd.c_str());
-                }
-                break;
-            }
-        }
-        if (um < 40)
-        {
-            std::string sig;
-            for (const Action& a : p.actions)
-            { sig += a.card_name.str() + "#" + std::to_string(a.sac_source_id) + "/" + std::to_string(a.hand_index) + ";"; }
-            std::fprintf(stderr, "[orchard-twin-verify] UNMATCHED turn=%d pre=%d prefix=%d plan=%s\n", state.turn_number,
-                         int(is_pre_combat), int(static_cast<bool>(p.orchard_collection_prefix)), sig.c_str());
-        }
-    }
-    return plans;
-}
+static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat);
 
 static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const GameState& state);
 
@@ -104847,6 +104730,132 @@ static std::optional<GameState> Apply(const GameState& state, const TurnSolver::
     return board;
 }
 }   // namespace orchardproof
+
+// Verification borrows the same audited neutral/no-breakpoint domain as the production proof.
+// It checks Core base plans before later target/payment axes, never final variant families.
+// It never diagnoses an unfolded base menu against an incompletely proved folded base menu.
+// Real work stays charged; receipts and proof-owned residual queues are restored on every exit.
+static void VerifyOrchardTwinMenu(const GameState& state, bool pre, const std::vector<TurnSolver::Plan>& plans)
+{
+    std::unordered_map<int, int> rep;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!IsOwnUntappedOrchard(state, q)) { continue; }
+        const int r = OrchardTwinRep(state, q);
+        if (r != 0) { rep[q.card.m_number] = r; }
+    }
+    if (rep.empty()) { return; }
+    orchtwinverify::calls.fetch_add(1, std::memory_order_relaxed);
+    const auto context = orchardproof::Context(state);
+    if (!context)
+    {
+        orchtwinverify::declined_context.fetch_add(1, std::memory_order_relaxed);
+        orchtwinverify::unexercised.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    orchardproof::Receipts outputs;
+    g_bp_searchonly_suppressed = false;
+    const auto full = [&]
+    {
+        struct UnfoldScope
+        {
+            UnfoldScope() { ++t_orchard_twin_unfold; }
+            ~UnfoldScope() { --t_orchard_twin_unfold; }
+        } unfold;
+        return EnumeratePlansCoreBody(state, pre);
+    }();
+    orchtwinverify::folded.fetch_add(static_cast<long long>(plans.size()), std::memory_order_relaxed);
+    orchtwinverify::unfolded.fetch_add(static_cast<long long>(full.size()), std::memory_order_relaxed);
+    const auto after_enumeration = orchardproof::Context(state);
+    if (!outputs.NoBreakpoint() || !after_enumeration || *after_enumeration != *context)
+    {
+        orchtwinverify::declined_setup.fetch_add(1, std::memory_order_relaxed);
+        orchtwinverify::unexercised.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    std::unordered_map<std::uint64_t, std::vector<GameState>> seen;
+    bool folded_incomplete = false;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        const auto board = orchardproof::Apply(state, p, pre, *context);
+        if (!board)
+        {
+            folded_incomplete = true;
+            orchtwinverify::declined_plans.fetch_add(1, std::memory_order_relaxed);
+            continue;
+        }
+        GameState c = orchtwinverify::Canon(*board, rep);
+        seen[boardid::BoardHash(c)].push_back(std::move(c));
+    }
+    if (folded_incomplete)
+    {
+        orchtwinverify::partial.fetch_add(1, std::memory_order_relaxed);
+        orchtwinverify::unexercised.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    bool partial = false;
+    long long checked = 0;
+    for (const TurnSolver::Plan& p : full)
+    {
+        const auto board = orchardproof::Apply(state, p, pre, *context);
+        if (!board)
+        {
+            partial = true;
+            orchtwinverify::declined_plans.fetch_add(1, std::memory_order_relaxed);
+            continue;
+        }
+        ++checked;
+        orchtwinverify::checked.fetch_add(1, std::memory_order_relaxed);
+        const GameState c = orchtwinverify::Canon(*board, rep);
+        const auto it = seen.find(boardid::BoardHash(c));
+        bool hit = false;
+        if (it != seen.end())
+        { for (const GameState& g : it->second) { if (boardid::BoardsEqual(g, c)) { hit = true; break; } } }
+        if (hit) { continue; }
+        const long long um = orchtwinverify::unmatched.fetch_add(1, std::memory_order_relaxed);
+        if (um < 40)
+        {
+            std::string sig;
+            for (const Action& a : p.actions)
+            { sig += a.card_name.str() + "#" + std::to_string(a.sac_source_id) + "/" + std::to_string(a.hand_index) + ";"; }
+            std::fprintf(stderr, "[orchard-twin-verify] UNMATCHED turn=%d pre=%d prefix=%d plan=%s\n", state.turn_number,
+                         int(pre), int(static_cast<bool>(p.orchard_collection_prefix)), sig.c_str());
+        }
+    }
+    (partial ? orchtwinverify::partial : orchtwinverify::complete).fetch_add(1, std::memory_order_relaxed);
+    if (checked == 0) { orchtwinverify::unexercised.fetch_add(1, std::memory_order_relaxed); }
+}
+static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool pre)
+{
+    std::vector<TurnSolver::Plan> plans = EnumeratePlansCoreBody(state, pre);
+    static const bool verify = EnvOn("MTG_ORCHARD_TWIN_FOLD_VERIFY"); // diagnostic only, DEFAULT OFF
+    if (verify && OrchardTwinFoldOn()) { VerifyOrchardTwinMenu(state, pre, plans); }
+    return plans;
+}
+
+// Body-only test seam: ordinary enumeration precedes the sentinel; only diagnostic work is measured.
+std::array<long long, 8> OrchardTwinDiagnosticForTest(const GameState& state, bool foreign)
+{
+    const auto plans = EnumeratePlansCoreBody(state, false);
+    orchardproof::Receipts restore;
+    g_hand_entry_seq = 2901; g_apd_last_putback_w = 2902; g_apd_last_putback_i = 2903;
+    g_etb_counter_pin_reads = 2904; g_bp_searchonly_suppressed = true;
+    PrePlanShare share;
+    if (foreign) { t_pps_share = &share; t_pps_target = &state; }
+    const auto checked = orchtwinverify::checked.load(), declined = orchtwinverify::declined_context.load();
+    const auto plans_declined = orchtwinverify::declined_plans.load(), unexercised = orchtwinverify::unexercised.load();
+    const auto unmatched = orchtwinverify::unmatched.load(), complete = orchtwinverify::complete.load();
+    const auto before = workctr::t_n[workctr::kApply];
+    VerifyOrchardTwinMenu(state, false, plans);
+    const bool preserved = g_hand_entry_seq == 2901 && g_apd_last_putback_w == 2902 && g_apd_last_putback_i == 2903
+        && g_etb_counter_pin_reads == 2904 && g_bp_searchonly_suppressed
+        && t_pps_share == (foreign ? &share : restore.share)
+        && t_pps_target == (foreign ? &state : restore.target);
+    return {orchtwinverify::checked.load() - checked, orchtwinverify::declined_context.load() - declined,
+            orchtwinverify::declined_plans.load() - plans_declined, orchtwinverify::unexercised.load() - unexercised,
+            preserved ? 1 : 0, workctr::t_n[workctr::kApply] - before,
+            orchtwinverify::unmatched.load() - unmatched, orchtwinverify::complete.load() - complete};
+}
 
 // Direct test seam: whole enumeration has other probes, so it cannot attribute receipt changes
 // to this proof. Runtime-only exercises rejection when the static classifier missed a site.

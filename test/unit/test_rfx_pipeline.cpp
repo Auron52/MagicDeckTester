@@ -40,6 +40,7 @@ extern std::array<long long, 3> OrchardIdentitySearchFrameForTest(const GameStat
 extern std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState&, bool);
 
 extern void OrchardCompletedIdentityPlansForTest(const GameState&, bool, std::vector<TurnSolver::Plan>&);
+extern std::array<long long, 8> OrchardTwinDiagnosticForTest(const GameState&, bool);
 
 namespace
 {
@@ -4116,6 +4117,42 @@ TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid s
     check(actual);
 }
 
+
+TEST_CASE("CG Orchard twin diagnostic reports guarded coverage and preserves receipts")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 24001);
+    PutRfx(initial, "Forbidden Orchard", 24002);
+    const auto neutral = OrchardTwinDiagnosticForTest(initial, false);
+    CHECK(neutral[0] > 0);
+    CHECK(neutral[1] == 0);
+    CHECK(neutral[2] == 0);
+    CHECK(neutral[3] == 0);
+    CHECK(neutral[6] == 0);
+    CHECK(neutral[7] == 1);
+    CHECK(neutral[4] == 1);
+    CHECK(neutral[5] > 0);
+    const auto foreign = OrchardTwinDiagnosticForTest(initial, true);
+    CHECK(foreign[0] == 0);
+    CHECK(foreign[1] == 1);
+    CHECK(foreign[3] == 1);
+    CHECK(foreign[4] == 1);
+    CHECK(foreign[5] == 0);
+    CHECK(foreign[6] == 0);
+    CHECK(foreign[7] == 0);
+    HandRfx(initial, "Opt", 24003);
+    for (int i = 0; i < 4; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 24010 + i; initial.players[0].library.push_back(c); }
+    const auto breakpoint = OrchardTwinDiagnosticForTest(initial, false);
+    CHECK(breakpoint[0] == 0);
+    CHECK(breakpoint[2] > 0);
+    CHECK(breakpoint[3] == 1);
+    CHECK(breakpoint[4] == 1);
+    CHECK(breakpoint[6] == 0);
+    CHECK(breakpoint[7] == 0);
+}
 
 TEST_CASE("Orchard identity folds decline all seven lazy families in full and compact delivery")
 {
