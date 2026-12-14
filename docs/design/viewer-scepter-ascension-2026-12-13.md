@@ -105,3 +105,23 @@ should `landing_scope.py` give SCOPE none for test/unit files only mtg-test comp
 2. Then land the batch (`cf72f2f0a` + artifacts) via `push_queue.py join` (full smoke under the lease,
    `MTG_PGO=0`), and watch Windows CI.
 3. Modern Auras generation waits for the user's references.
+
+## Why the overnight d5 rows read slower under the keep table (2026-12-14 23:50 UTC)
+
+Overnight d5 (paired 4x300 old vs new GT) read +0.039 t/g slower. Decomposed per game using the
+keep gate's own wins (`logs/keepmodel_exh_keep_Creatureless_Burn_r1/wins`, same seeds 4004..7007,
+static arm reproduces the old GT 1199/1200), loss = T11, 4x425 games:
+
+| step | delta t/g | t | faster / slower |
+|---|---|---|---|
+| keep: static -> table (both look-ahead bottom) | -0.087 | -3.0 | 242 / 179 |
+| bottom: look-ahead -> table (table keep) | +0.138 | +12.0 | 1 / 183 |
+| net (what GT shows) | +0.051 | +1.7 | 218 / 291 |
+
+The no-table bottomer plays trial games on the real library order, so it is clairvoyant per seed;
+the table can essentially never beat it game for game (1 of 184). Not seed-specific.
+
+Fair check on FRESH seeds (3101000/3202000/3303000/3404000, 4x400, d5 b20,
+`MTG_CONFOUND_BOTTOM=3` on both arms; `logs/cb_fair_ab/`): new shipped policy (table keep + table
+bottom) vs old (static keep + look-ahead bottom) **-0.1125 t/g, se 0.033, t -3.4, 4/4 seeds faster,
+unwon 47 -> 32**, and the table arm costs ~4x less CPU (no bottoming trial games).
