@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## User-directed K23 transition — 2026-12-14 23:08 UTC
+
+User ruling verbatim: "I would merge Autochthon Wurm and Emrakul first. They
+are virtually identical in an 8 turn game as you can practically cast neither."
+This supersedes the optional three-card merge question and the tentative
+review recommendation; only Autochthon Wurm + Emrakul, the Aeons Torn is now
+selected. Same4+4 multiplicity gives K23, 899,633 size7 +328,338 smaller-hand
+compositions, 2,455,942 both play/draw sides (74.43% of current). No new ETA
+claim until a measured scout. Preserve normal keep/bottom/regression gates.
+
+Root sole active owner; objective remains ACTIVE. Stage is preparing an
+intentional R3 retirement, preservation and separate K23 frozen recipe. R3
+driver212981/start72597977 and childSID213060/start72598984 are still the
+only engine at this checkpoint; no source/bucket/profile mutation yet. Exact
+owned driver pidfd SIGTERM may invoke its existing atexit owned-session kill;
+verify all children gone and drain completion944/session91548 before changes.
+Classify intentional interruption separately from its generic failed receipt.
+Archive/checksum all deck siblings and R3 logs/receipts on HOST before a new
+writer. Retain originals until replacement isolated paths are ready. Current
+c9/0d3/cc85 binaries/source remain unchanged; PGO need not be retrained for a
+deck policy/profile-only change. Native docs/source HEAD913 unchanged.
+
+Root timer4019788/start67159635 + observer750, shared4095203/start68170506
++ observer58, PRIMARY viewer110960/start70658088 remain required. No takeover,
+H/S restart or competing engine. Shared23:04 audited23:04:30 root/23:05:15
+backup; root23:20:28/separate00:00:28, shared23:28:57/separate23:07 next.
+Tracked owner/progress helpers currently pin R3 RUNNING_GENERATE: forward them
+deliberately once the process/stage changes, never treat intentional absence
+as a stalled generator. Save the actual terminal/preservation evidence here.
+Other private source trees/leaf commits/Orchard diagnostics belong to the prior
+stages below and must remain untouched during this transition.
+
 ## Current owner checkpoint — 2026-12-14 22:53 UTC
 
 Actual root STATUS22:51:28.172128 audited22:51:55.468982 with ACTIVE goal;
