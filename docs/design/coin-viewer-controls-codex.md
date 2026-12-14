@@ -231,3 +231,18 @@ and protected untracked paths are in
 before deployment; preserve originals, branches and protected untracked files.
 The live queue gate remains FULL_SMOKE_RUNNING (driver79278/hold79277), with
 reference safety, scope, official default Release and four Coin scenarios passed.
+
+## 2026-12-14 13:41 UTC — complete lease validation and actual ownership check
+
+Actual root timer fire13:40:28 inspected13:41: ownership/timer4019788, observer276,
+shared standby4095203, viewer14086, H/S4 timers62438/39 and Merfolk86869 live.
+No closed-host wake guarantee is asserted. Landing2 completed READY_TO_LAND13:40:48:
+303/303 smoke configurations byte-identical, zero searched/d0 changes, GT logs
+1762 consistent/0stale/0missing. All ten Coin references reproduce wins and turns,
+zero drift/divergence/gaps/contracts, 438 interactive steps without fallback. Focused
+DOM PASS and seed8 actual102Luck+recordedwin PASS. Frozen source/test/tools hashes
+remain exact. Hold79277 and driver79278 ended normally; completion observer303
+delivered terminal status and was drained. All log files remain under landing2.
+The H/S4 guardedR4 full-smoke prerequisite is now fulfilled and owner was notified.
+Next land this ready batch, update PRIMARY with all reference/untracked hashes
+preserved, install the validated immutable engines, and restart verified idleviewer.
