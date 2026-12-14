@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual root generation check — 2026-12-14 23:51 UTC
+
+Actual rootSTATUS23:49:28.164522 audited23:50:25.354791 with ACTIVE goal.
+All five current identities/observer freshness/PRIMARY HTTP200/refclean/
+native c9/0d3/cc85 frozen pass. R5 GENERATE265185/SID265243 memory
+1,909,530,624bytes, host18,326,495,232/freehostdisk10,349,891,584/no guard,
+rolling backup present. Latest204,800 additional rollouts at485s; native300s
+roll7=132,062, sub0/151,664, journal current/idle0%, phasefloor. No candidate
+or convergence/adoption.1156 returned normally on first floor monitor;
+1159 returned normally on actual root timer; actual completion1151 active.
+Root sole owner retains active turn; next root00:18:28/separate00:00:28,
+shared23:53:57/separate01:07. No closed-host wakeup, competing engine/source
+change or H/S restart. Native docs-only11a4803ce is clean/pushed.
+
+R5 recovery identity now native logs/CMC_Burn_mullgen/gen-r5-resume-identity-20261214.json
+and tracked broad docs/design/cmc-generation-resume-identity-r5-20261214-codex.json
+(eaccb656d pushed). Exact first-line bytes including newline SHA
+13cb7b63282796cb700350461b408e3150288724ff5862856bfe56cd537256f1.
+K17/R30/d1b3/H8/maxmull6; seedbase1000000/equivseed20260701,
+bucketfp15417814813411322331/deckfp9584678432504635516,
+playdigest1ccde37a901d8f0c. Header commitb92d78c14; current native11a is docs
+only, same fixed trees. No resume/second writer. Preserve all current and old
+banks before any actual future writer; candidates require canonical validation,
+failed hard gates require diagnosis, never blindly restart an immutable attempt.
+
 ## R5 merged scout complete; canonical FAST active — 2026-12-14 23:44 UTC
 
 Actual R5 scout normal0 at23:41:06.862548, completion1134 drained0. Floor
