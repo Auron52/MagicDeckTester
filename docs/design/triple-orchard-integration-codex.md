@@ -8,34 +8,41 @@ Frozen inputs against shared base `511b8c344c98aa413761e3bf7baa854b55973a15`:
 - H/S `08c940aa7ece553b3662249fdedb3adda10fbfcd`, source407fe5c34.
 - CG `e68d3d313e84527bd634ec88d2d346aa0dec53f4`, sourceb433dc86.
 
-## Current stage: combined source frozen, official build running
+## Current stage: attempt2 build passed; focused fixtures failed, repair underway (12:06 UTC)
 
-Latest root check11:16: current build262/443 at11:15:54, both heavy engine
-objects compiled; whole build/focused/full units remain pending. Source/test
-freeze is unchanged. Windows CI49262755587 still builds Release (unit/viewer
-checks pending). Reviewed crossing fixtures are scratch-only until FULL_PASS.
+Official Release build via `./build.sh release -- --target mtg mtg-test` passed
+11:48:10. Frozen source1160f9edc76625d77318a1be4b7061f28b261aa1 and
+test25cc54a7bb6743d42831032a97a2211f20c1be68 produced immutable attempt2 engines:
+`mtg` SHA bef46048e399240cf0789501a8c1da233f2bf562728492e8c53ea124688af2e6;
+`mtg-test` SHA d0b17f55a4e36329e5c0fa6ce9b0fe15a122cce2d97044947a73f00410f20bae.
+Focused228cases:220passed/8failed (19695/19729assertions). Full suite NOT RUN.
+`rb/combined-source-20261214/attempt2/validation.json` is FAILED_INSPECT_LOGS;
+logs and binaries are preserved. No combined gameplay/adoption result follows.
 
-CG tracked closure7a503c8ff is FAILED:79/103 d8 targets recovered,24 remainT5
-vs MAIN T4; all24 match VONLY upkeep isolation (22 trace proofs,2 isolation-only).
-Another75 scored profile/d0/budget cases recover only atd8, and branch target
-is UNMET. This candidate's unit checks cannot erase those adoption failures.
-H/S fresh PGO passed, but its original32worker final batch self-aborted11:10:29
-at RSS18.03GiB >18GiB cap (rc137), retaining only two complete75game jobs. Exact
-coverage/hash audit preserved them. Resume wrapper4722/engine4798 admitted
-11:13:34 at24workers/full32CPU affinity after memory reserve, same cap/source407
-and binary SHA5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7.
-Separate immutable60job23,395game manifest excludes only audited150games; strict
-62job union comparison required. Owner checkpoint36b80f8a2 pushed. No quality PASS.
+Seven failures are omitted search context in proof fixtures: default
+`g_real_resolution=true` correctly triggers the new foreign-context guard.
+GDB-only diagnostic setting it false made7/8failedcases pass; this is diagnostic,
+not a default-source PASS. Root now adds local `RevealLogPause search` RAII scopes,
+retaining the production guard and explicit real-resolution rejection subcase.
+The remaining new prefix fixture had no hand/activated actions: core enumeration
+skips an empty selection, so no prefix receives a legal nonempty tail. Public API
+is correct. Root adds Lightning Bolt as that tail, preserving both provider arms,
+colour/twin equality and nonempty/reduction assertions. CG's bounded read-only
+review independently identified this path. Source stays1160; test freeze is ended
+for this concrete repair. Next: commit repaired tests and official mtg-test rebuild
+in distinct attempt3, focused then full. Reviewed extra native-crossing fixtures
+remain scratch-only pending full PASS; no failed receipt is overwritten.
 
-Root actual ownership fire11:15:28.531507 checked directly; active observer918,
-standby and goal remain active. Viewer4164410 lives in PRIMARY, API200 at11:12,
-refs clean and persistent backup without warning. Merfolk one-game trace4180314
-queued; protected oldb173596487 untouched. No closed-host continuation guarantee.
-
-Attempt2 is authoritative for current source1160f9edc76625d77318a1be4b7061f28b261aa1
-and test25cc54a7bb6743d42831032a97a2211f20c1be68. Build/test stages below remain
-unproved until its completion receipt. Earlier sections record the preparation
-stages; CG integration, native guards and combined fixtures are now present.
+Root goal stays active. Timer4019788 survived IDE reload, old tool observers did
+not; actual new root observer cell3 READY/selftest11:55:39 verified. Separate2hour
+fire12:00:28.993372 checked12:01:26. Standby4095203/newobserver24160 cell2 verified.
+Viewer14086 stays PRIMARY0.0.0.0:8081. New Coin reference committed/pushed promptly
+on PRIMARY8c46b6c09 after autosave push credential failure; autosave branch also
+being pushed after repairing authenticated git helper. H/S guarded R3 stopped
+normally at RSS+swap14GiB threshold11:57:40 (rc-15); owner audits resumable bank,
+no quality/census PASS. Old b17 disappeared after IDE reload without final receipt,
+UNKNOWN, no agent cancellation or obsolete restart. No closed-host continuation
+guarantee. CG strict qualityFAIL/branchUNMET and all broad gates remain open.
 
 The H/S net changes in eleven source/unit-test paths were combined using three-way
 file merges against the shared base. Enum and name-table additions retain both
@@ -49,8 +56,8 @@ after native endpoint assembly and all lazy axes. The raw-cache boundary seam is
 retained. Triple foreign/native/physical-source decline guards and combined tests
 were subsequently added, as recorded below.
 
-No successful compile, unit, gameplay, quality, branch census or cost result is
-claimed for this combined candidate. No ground truth, suite admission,
+The official compile passed; focused units failed and full units remain unrun.
+No successful gameplay, quality, branch census or cost result is claimed. No ground truth, suite admission,
 artifact generation or landing is authorized by this preparation. All broad
 gates in `triple-orchard-codex-handoff.md` remain open, including no extra branches.
 

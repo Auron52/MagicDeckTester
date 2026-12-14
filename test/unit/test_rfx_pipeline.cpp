@@ -4273,6 +4273,7 @@ TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid s
 
 TEST_CASE("CG Orchard twin diagnostic reports guarded coverage and preserves receipts")
 {
+    RevealLogPause search; // Proofs run in search; real resolution is a guarded foreign context.
     GameState initial = ArmedState();
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
@@ -4321,6 +4322,7 @@ TEST_CASE("Orchard identity folds decline all seven lazy families in full and co
 
 TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual work")
 {
+    RevealLogPause search; // Proofs run in search; real resolution is a guarded foreign context.
     GameState initial = ArmedState();
     initial.deck_has_dredge = false; // This fixture has no dredge cards.
     initial.phase = Phase::PostCombatMain;
@@ -4403,6 +4405,7 @@ TEST_CASE("Orchard identity folds decline caller-owned search frames before appl
 // Port with the shared free-extern completed-fold seam after frozen CGF18 validation.
 TEST_CASE("CG Orchard completed identity folds preserve each fully pinned outcome")
 {
+    RevealLogPause search; // Proofs run in search; real resolution is a guarded foreign context.
     GameState initial = ArmedState();
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
@@ -4467,6 +4470,7 @@ TEST_CASE("CG Orchard completed identity folds preserve each fully pinned outcom
 
 TEST_CASE("CG Orchard served folds keep complete families in both memo hosts")
 {
+    RevealLogPause search; // Proofs run in search; real resolution is a guarded foreign context.
     GameState initial = ArmedState();
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
@@ -4495,6 +4499,7 @@ TEST_CASE("CG Orchard served folds keep complete families in both memo hosts")
 
 TEST_CASE("Orchard identity folds preserve every actual outcome")
 {
+    RevealLogPause search; // Proofs run in search; real resolution is a guarded foreign context.
     GameState initial = ArmedState();
     initial.deck_has_dredge = false; // This fixture has no dredge cards.
     initial.phase = Phase::PostCombatMain;
@@ -5645,6 +5650,7 @@ TEST_CASE("CG Orchard: one tap action per Orchard (face '*'); {tap, Birds, Soul 
 
 TEST_CASE("CG Orchard: an explicit tap the payer would make anyway is folded into the bare plan (same board)")
 {
+    RevealLogPause search; // Proofs run in search; real resolution is a guarded foreign context.
     // {tap Orchard, Birds, Soul Warden} and {Birds, Soul Warden}: Soul Warden's {W} can come only from the Orchard, so
     // the bare plan's payer taps it and its Spirit enters while the Warden is on the stack, exactly as the pre-tap's
     // Spirit enters before it. Fold OFF: both are offered and reach equal boards. Fold ON: only the bare plan remains.
@@ -5933,6 +5939,7 @@ TEST_CASE("CG Orchard: every Reclamation permits one new real tap before the fin
 
 TEST_CASE("Orchard combined native guards preserve ordinary proof and decline owned contexts")
 {
+    RevealLogPause search; // Proofs run in search; real resolution is a guarded foreign context.
     GameState initial = ArmedState();
     initial.deck_has_dredge = false;
     initial.phase = Phase::PostCombatMain;
@@ -6017,6 +6024,7 @@ TEST_CASE("Orchard combined native guards preserve ordinary proof and decline ow
 
 TEST_CASE("Orchard combined prefix canonicalizers preserve every colour and twin outcome")
 {
+    RevealLogPause search; // Proofs run in search; real resolution is a guarded foreign context.
     static const GenericProvider generic;
     static const CreatureGivingProvider cg;
     bool any_colour = false;
@@ -6039,6 +6047,12 @@ TEST_CASE("Orchard combined prefix canonicalizers preserve every colour and twin
     PutRfx(initial, "Forbidden Orchard", 26101);
     PutRfx(initial, "Forbidden Orchard", 26102);
     PutRfx(initial, "Suture Priest", 26103); // every Spirit is a reader in the CG domain
+    // The collection walk emits prefixes only with a nonempty legal tail.
+    HandRfx(initial, "Lightning Bolt", 26104);
+    // Demand all five literal faces without adding another castable tail.
+    Card colour_reader = DefRfx("Progenitus").card;
+    colour_reader.m_number = 26105;
+    initial.players[0].library.push_back(colour_reader);
     initial.players[1].life = 40;
     const auto outcomes = [&](int symmetry, int twins)
     {
