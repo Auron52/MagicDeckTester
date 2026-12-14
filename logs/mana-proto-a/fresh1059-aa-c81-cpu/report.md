@@ -58,3 +58,14 @@ per-game line records 275.3 seconds in 31,056 payment-repair probes, against
 Thus the repair-heavy tail is not unique to
 fresh1059 c81. The c22 chunk has a separate A later game; its cost example
 does not establish a quality result for that seed.
+
+## Call-stack diagnostic in flight
+
+An exact one-game A replay of fresh1059 seed 1523817 is running on frozen i137
+under a one-slot 8 GiB lane, alongside the single-worker depth-8 heap
+diagnostic. `perf-1523817-run.py` pins the published A job template and
+expected no-win digest `9144ec004c839524` / 487,906 units, then samples
+DWARF call stacks at 19 Hz. The sampler is diagnostic; its measured CPU is
+not a production CPU comparison. The result and call-stack attribution are
+pending. The ordinary-payment probe's 1,050.7-second timer remains the
+archived cost evidence until this replay is verified.
