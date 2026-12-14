@@ -30906,10 +30906,16 @@ bool BuybackProvider::OffersPaidBuyback(const GameState& s, const CardDefinition
     // All cards in this deck have persistent power, so this is a lower bound on that attack.
     const int me = s.active_player_index;
     int damage = 0;
+    // One scratch per thread, assigned per creature: the per-permanent copy-construct was ~1% of d5 CPU on wide
+    // token boards (perf4 profile). Byte-identical: the same values reach the same calls.
+    thread_local Permanent next;
     for (const Permanent& on_board : s.battlefield)
     {
         if (on_board.controller_index != me) { continue; }
-        Permanent next = on_board;
+        // CanAttackFull's first test, on fields the projection below never changes: a non-creature that is not
+        // animated cannot attack, so it is skipped without the copy (identical result).
+        if (!on_board.card.IsCreature() && !on_board.is_animated) { continue; }
+        next = on_board;
         next.tapped = false;
         next.entered_this_turn = false;
         next.gained_control_this_turn = false;

@@ -1292,3 +1292,26 @@ do. A narrow exception would be: *an Anvil may imprint a spare Semblance Anvil w
 instant* (still never Crystal, never blank). It re-opens one cast in hands with two Anvils only. Whether that is worth
 offering is the USER's call; the USER's ruling was *"No, it should not be cast unless it can imprint an instant. Then
 you don't need that silly bouncing or useless anvils."*
+
+### Profile of the new default (`perf4/prof/`: Profile build of `b1df9e3fe`, perf cpu-clock 99 Hz with DWARF stacks, the 2nd- to 5th-heaviest g1 `up` d5 games g11 / g14 / g100 / g31 (147-178 s each; g106 at 445 s left out for size) in one 2-thread batch, digests and units identical to g1)
+
+The profile is now FLAT and almost entirely generic engine work: the top self entries are `CollectActions` 4.6%,
+`BuildSimKeyBase` 2.9%, `operator new` 2.6%, `ApplyPlanDirectBody` (three clones) 4.7%, the `GameState` copy 1.5%;
+inclusive, plan application 37%, the lookahead 20%, the mana payer (`TapForCostShared`) 9.0%, plan enumeration 9.7%,
+`SimulateToEnd` 7.1%, combat 3.2%. Every Buyback-only function together is ~2.5% inclusive:
+
+| Buyback-only function | inclusive | self |
+|---|---:|---:|
+| `BuybackProvider::OffersPaidBuyback` (the lethal-next-attack projection, a `Permanent` copy per own permanent) | 1.32% | 0.19% |
+| `buybackbuckets::KeepKeys` (was 9.2% before the names were interned) | **0.62%** | 0.19% |
+| `BuybackProvider::PutBackRanking` | 0.37% | -- |
+| `BuybackProvider::CantripPlanOf`, `DropsPlainBuybackCast`, `OffersCastNow`, `BuybackSpellCost` | < 0.2% each | |
+
+* **KeepKeys is no longer hot (0.62%), so the per-state memo was NOT built**: a memo key must read the same hand,
+  battlefield and library fields KeepKeys reads, so it could save at most a fraction of 0.6%.
+* **`OffersPaidBuyback`**: the per-permanent copy-construct is replaced by a thread-local scratch assigned per
+  creature, and a non-creature that is not animated is skipped before the copy (it is `CanAttackFull`'s first test, on
+  fields the projection never changes). Byte-identical by construction; proved below.
+* **What this means for the gate:** the Buyback-only per-node overhead is exhausted (~2.5% left in total). What is left
+  of the d5 ratio is the AMOUNT of generic search the deck's branching creates, so the remaining levers are branching
+  ones: the USER proposals in part 3 (the convoke one is 18% of rollout units) and any sound fold.
