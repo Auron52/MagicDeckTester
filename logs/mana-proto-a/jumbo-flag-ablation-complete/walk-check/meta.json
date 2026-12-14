@@ -1,0 +1,23 @@
+{
+  "status": "COMPLETE",
+  "completed_utc": "2026-12-14T17:53:23.936698+00:00",
+  "engine_exit": 0,
+  "results": {
+    "full__JumboCactuar_1519021": {
+      "wt": 5,
+      "digest": "e0a359f0a75201c9",
+      "units": 39034
+    },
+    "full__JumboCactuar_1520125": {
+      "wt": 4,
+      "digest": "a8ec937c433c9211",
+      "units": 40406
+    }
+  },
+  "stats_lines": [
+    "[mana-play] job=full__JumboCactuar_1519021 gi=0 seed=1519021 lever=2 binds=57 reads=88416 game_ns=204088026 ggi=1519021 wt=5 fp=7609980975927272668 gate=74287/0/74287/0/24494/18315412 rgate=0/547/0/0/0/4/0/49242/0 tgate=0/3723659/0/0/0/120601/0/2562676/11908476 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=78205/51372/972/454 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0 walk_check=3918/2130/0/0/0",
+    "[mana-play] job=full__JumboCactuar_1520125 gi=0 seed=1520125 lever=2 binds=68 reads=61719 game_ns=515702580 ggi=1520125 wt=4 fp=1588474178577856740 gate=19641/345/19296/0/10519/15940767 rgate=0/800/18/0/0/234/0/8070/0 tgate=0/4715761/244387/0/0/2618011/0/3264496/5098112 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=20359/8497/1162/325 pc=0/0/0/0/0/0/0/0 repair=12/12/366680 policy=0/0/0 policy_native=0/0/0 walk_price=384/384/384 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0 walk_check=718/427/0/0/0"
+  ],
+  "walk_proofs": [],
+  "fd_lines": []
+}

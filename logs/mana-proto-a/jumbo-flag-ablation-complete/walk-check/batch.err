@@ -1,0 +1,15 @@
+box_lane: 17:53 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/jumbo-walk-check-1074/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/jumbo-walk-check-1074/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] full__JumboCactuar_1519021 depth=6 budget=20ms source=value_play provider=JumboCactuar
+[play] full__JumboCactuar_1520125 depth=6 budget=20ms source=value_play provider=JumboCactuar
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=full__JumboCactuar_1519021 gi=0 seed=1519021 lever=2 binds=57 reads=88416 game_ns=204088026 ggi=1519021 wt=5 fp=7609980975927272668 gate=74287/0/74287/0/24494/18315412 rgate=0/547/0/0/0/4/0/49242/0 tgate=0/3723659/0/0/0/120601/0/2562676/11908476 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=78205/51372/972/454 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0 walk_check=3918/2130/0/0/0
+[mana-play] job=full__JumboCactuar_1520125 gi=0 seed=1520125 lever=2 binds=68 reads=61719 game_ns=515702580 ggi=1520125 wt=4 fp=1588474178577856740 gate=19641/345/19296/0/10519/15940767 rgate=0/800/18/0/0/234/0/8070/0 tgate=0/4715761/244387/0/0/2618011/0/3264496/5098112 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=20359/8497/1162/325 pc=0/0/0/0/0/0/0/0 repair=12/12/366680 policy=0/0/0 policy_native=0/0/0 walk_price=384/384/384 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0 walk_check=718/427/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=10 win_stores=0 nowin_stores=32 widened=4 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=35 stores=41 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=23 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=47 hits=0 win_hits=0 stores=0 full_refusals=0
+[enum-memo] hits=0 misses=51 clears=0
+[solve-memo] hits=41 misses=419 clears=0

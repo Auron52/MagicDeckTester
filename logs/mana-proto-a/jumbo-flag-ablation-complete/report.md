@@ -54,3 +54,20 @@ The second game has 345 gate admissions, so its loss may also involve
 which augmented plans enter search. These counters do not identify a
 safe prune: they cover the realised game, not every forecast line that
 could be useful elsewhere.
+
+A further two-job print-only replay enabled `MTG_AUGMENT_WALK_CHECK=1` and
+again preserved both A win turns, digests and units. Its diagnostic checks
+subsets whose scalar cost exceeds the original mana bound, asks the
+augmentation model whether they could pay, and watches for emitted plans
+**only when that model refused**:
+
+| Seed | Widened subsets checked | Model refusals | Plans emitted from refused subsets |
+|---:|---:|---:|---:|
+| 1519021 | 3,918 | 2,130 | 0 |
+| 1520125 | 718 | 427 | 0 |
+
+This finds avoidable-looking work in both realised games. The zero-emission
+column says nothing about the 1,788 and 291 widened subsets the model did
+not refuse; those may still provide useful lines. It is also only a
+two-game observation, not a general proof that early refusal is safe.
+The exact diagnostic stream and receipts are under [`walk-check/`](walk-check/).

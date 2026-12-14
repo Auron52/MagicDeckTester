@@ -741,6 +741,12 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   On 1520125, A makes 19,641 gate asks and admits 345; its search can
   also change through added plans. Neither has a Solve-consider ask.
   Exact `[mana-play]` lines and receipts are under the report's `stats/`.
+  A separate print-only walk check preserves both A outcomes and finds
+  3,918 / 718 subsets beyond the original scalar bound; the augmentation
+  model refuses 2,130 / 427 of them, and none of those refused subsets
+  emits a plan. The other widened subsets are **not** covered by that
+  emission counter and may hold useful lines. This is diagnostic evidence,
+  not permission to prune globally. Receipts: report's `walk-check/`.
 - **Composite on older Alchemist later seeds (2026-12-14 ~16:43 UTC):**
   candidate both-arm play replays of fresh1059 AA 1523401, 1523453,
   1523669, 1523850, 1523885 and 1523948 all preserve the frozen-i137
