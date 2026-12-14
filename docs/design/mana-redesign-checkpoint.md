@@ -346,8 +346,17 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   (6/6 same digest). **NOT RECOVERED: EDF 1519700 original 5 / A 6, no FD in either arm.** Traces split our T3 MAIN_1:
   original Living Wish -> Mariposa Military Base; A Brushland + Overgrowth + Eldrazi Displacer. Pooled over 5 populations
   Jumbo is net +1 (1519021 only, recovers), Niv nets 0.
-- **edf1053 agent RUNNING** (worktree mana-proto-a-fd, branch wip/mana-proto-a-edf-20261213 at 2644bcf7d, scratch S8/edf1053,
-  brief logs/mana-proto-a/fresh1049-complete/recover/edf1053-brief.md): root-cause EDF 1519700 (completeness at d8/b0).
+- **edf1053 DONE** (branch wip/mana-proto-a-edf-20261213, head c74708243; handoff copied to
+  logs/mana-proto-a/fresh1049-complete/recover/edf1053-handoff.md). MECHANISM: a TurnSolver completeness gap, both arms.
+  Multi-breakpoint plans build bp_all variants as rank-k at EVERY breakpoint (+ a fixed canon), so (rank 1 @bp0, rank 2
+  @bp1) is unbuildable at any budget and reachability depends on list order. 1519700: A's added Emiel+Cloud plan sorts
+  above plain Cloud at bp1, moving the original's kill out of reach. Converse: EDF 1519243 / 1519309 A finds T5 / T3 at
+  d8/b0, original only T6 / T4. Reordering lever MTG_MANA_AUGMENT_ADDED_BEHIND (modes 1/2) fixes 1519700 but loses
+  1519243/1519309 -> committed DEFAULT OFF, not cherry-picked. Instruments MTG_BP_CANON_TRACE, FSW KILL line; fixture
+  test/scenarios/edf_mana_a_added_behind_bp_all_t5.json.
+- **bpcomp1057 agent RUNNING** (worktree mana-proto-a-fd, branch wip/mana-proto-a-bpcomp-20261214 at c74708243, scratch
+  S8/bpcomp1057, brief logs/mana-proto-a/fresh1049-complete/recover/bpcomp1057-brief.md): make composite
+  multi-breakpoint lines reachable regardless of list order (budget-staged), both arms; then parent runs a population.
 - **fresh1051 RUNNING** (task bffyddhr2, timer 88e95c2d every 2 h at :23): same chain as fresh1049, seeds
   1520000-1520999, i137, 28 workers, cap 30. Log S8/fresh1051.log.
 - **fresh1051 COMPLETE 2026-12-14 00:18 UTC** (logs/mana-proto-a/fresh1051-complete/; i137): decks **6 better / 62 tie /
