@@ -626,6 +626,8 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   cap, same i137 source/binary and exact original A templates, in
   `S8/recover1019-f1059b-trial30/` (engine PID 478485 at launch).
   Runner script `S8/recover1019-f1059b-trial30-run.py`; do not cancel.
+  Exact per-seed A recovery thresholds and template comparison are archived
+  in `logs/mana-proto-a/fresh1059-complete/recover/f1059b-trial30-prep.md`.
   Terminal check: engine exit, six CLI banners, six `.wins` and `.units`,
   FD lines, verdict versus original play-setting win turn. Archive receipts
   and update the memo/handoff. If this cap also aborts, classify as
