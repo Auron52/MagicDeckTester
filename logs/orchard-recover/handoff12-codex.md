@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (10:26 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (10:35 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -41,20 +41,23 @@ CURRENT LIVE STATE (10:26 UTC; supersedes all historical IDs below):
   Dynamic timer config tracks gate and eventual child. No census/d8 auto-launch.
   Heldout comparator now exitsnonzero if either deck fails netANDturnsum<=0,
   retaining all diagnostics; py_compile PASS. Failure never permits adoption.
-- Protected oldHO3974924 WAITING BIG, S/codex22-old-ho.sh/status; old waiters20/32
-  now monitor oldHO only. Inherited b17 d8 engine3596487 still alive, finalHinata
+- Old referenceHO3974924 DONE rc0 at10:24:10 (engine4177991); strict complete
+  unique coverage10jobs/4575games PASS, S/codex23-old-ho-coverage.json. Old
+  waiters3975053/3979153 exited and tool sessions34985/97198 are now reaped.
+  Preserve immutable outputs; do not restart. Old cells20/32 are obsolete. Inherited b17 d8 engine3596487 still alive, finalHinata
   seed2025/globalgi23; DO NOT cancel/duplicate. Exact completion waiter3973550/
   session10047 reverified live08:15; old cell10 is secondary. OldHO waiter3975053/
   session34985 and3979153/session97198 also directly repolled live08:15.
 - Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
   selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
-  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56/08:32:56/09:02:56/09:32:56/10:02:56 and separate
-  two-hour STATUS_FIRE08:32:56 verified through44897/log; dynamic
+  LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56/08:32:56/09:02:56/09:32:56/10:02:56/10:32:56 and separate
+  two-hour STATUS_FIRE08:32:56/10:32:56 verified through44897/log; dynamic
   snapshot included freshPGO/waiter/validation gate/oldHO/b17, all alive.
-  Next30m10:32:56, separate2h10:32:56 (preserved previous schedule).
+  Next30m11:02:56, separate2h12:32:56 (preserved previous schedule).
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
   currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
-  Added live PGO build wrapper4178967 atomically10:26; now eleven tracked jobs.
+  Added live PGO build wrapper4178967 atomically10:26; after reference completion
+  retired its three jobs to completed history10:34; now eight live tracked jobs.
   Atomically expanded08:17 to include verified validation waiter4094802, b17
   waiter3973550, oldHO waiters3975053/3979153 and observer4093438; the existing
   timer processes read this dynamic config on each fire, no restart needed.
@@ -65,7 +68,7 @@ CURRENT LIVE STATE (10:26 UTC; supersedes all historical IDs below):
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer265/
   session17949/PID4162976 via verified replacement cell265 (09:45; old212 retired). Prior118 retired
   after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
-  08:28:59/08:53:59/09:18:59/09:43:59 verified all4 owners running, PGO/gate live; next10:08:57. Separate2h actual07:07:04/09:07:04 verified;
+  08:28:59/08:53:59/09:18:59/09:43:59/10:08:59 verified all4 owners running, PGO/gate live; next10:33:57. Separate2h actual07:07:04/09:07:04 verified;
   next2h11:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
@@ -192,6 +195,25 @@ CURRENT LIVE STATE (10:26 UTC; supersedes all historical IDs below):
   Automatic validation4094768/session6649 remains WAITING_PGO and unchanged.
   Source407 frozen; root/standby informed. Required gate stage only, no source
   edit/new simulation. Next owner30m AND separate2h10:32:56.
+
+- Required two-hour audit10:34: BOTH owner30m10:32:56.047617 and separate2h
+  10:32:56.034047 ACTUALLY observed through44897. Same concrete goal ACTIVE;
+  source407 frozen and correctness PASS unchanged. PGO instrumented stage7/37;
+  wrappers4092991/4178967, cmake4179621/ninja4179622 -j2 active. New training,
+  PGO-use build, heldout/tier comparison, census and fresh d8 remain pending.
+  Next primary11:02:56/separate12:32:56. No adoption/completion claim.
+- Old reference heldout completed: locked10:22:40, engine4177991, DONE rc0
+  10:24:10, stdout BATCH done10jobs4575games. Strict all-ten wins-file audit
+  found exact expected unique game indices4575/4575; report/hashes at
+  S/codex23-old-ho-coverage.json. Manifest SHA256bdf85e51cd47239e2a3e5ce00bcfb02
+  c3130a0e07f749bf3592157c2e391df42, immutable mtg-old SHA2562040d163cd88c25e
+  18310cade0e4a634e8e81b915f6c96ef3a2ad6c67c49f472. Reference coverage PASS
+  only; fresh candidate comparison still pending. Waiter PIDs3975053/3979153
+  are gone and sessions34985/97198 reaped (separate final waiter rc unavailable;
+  reference engine/status/full wins prove batch completion). Removed these
+  completed three jobs atomically from live timer config, preserving exact IDs
+  in completed history; eight live jobs remain. Never restart old reference.
+  Protected old b17 untouched, not current-source proof. Root/standby informed.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
