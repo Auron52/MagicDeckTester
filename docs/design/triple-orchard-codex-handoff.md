@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Root checkpoint — 2026-12-14 16:08 UTC
+
+Actual2h16:00:28 and ownership16:05:28 fires checked16:01:15/16:06:22;
+all expected identities live, PRIMARY HTTP200/refclean. Root observer161021/cell587
+has not visibly relayed these two fires; manual checks cover them and transport
+replacement is next. Timer4019788 unchanged; new shared standby observer173777/
+cell39 replaces retired24160. H/S20/246 bank only covers25 PAY aliases, no default
+base proof; independent failures unchanged. Agent210-tree reference scan NORMAL0.
+PGO instrumented37/37 complete16:02; actual training3jobs144games/2workers, CMC48
+normal at16:08. Coin/Donate training and final profile-use/LTO remain.
+
+Artifact phase wrapper finalSHA9e3f1b91115a35eb13b584475615284f378c94077b3ac394732bce656f9727be
+supersedes earlier7d3. Concrete standby review complete: KM_/H_ inheritance cleared
+and recorded; generation requires exact current scout source/test/deck/scripts/
+allpins+sibling inventory before and after BIG wait; no own session member may
+remain at completion. Postgen rechecks frozen inputs while allowing new expected
+siblings. Canonical generation0 is explicitly REQUIRES_EVIDENCE_REVIEW, never an
+inferred regression/GT pass. No phase launched.
+
+Current combined bounded504 gameplay driver now prepared and reviewed under
+combined-source-20261214/revised-gameplay-r1/run.py, SHA9088c0f3691a5706a12a7208d452bbbfa819b5eb92bcf7f02ea6164ff3da4e14.
+Current b107/48810 vs baseline4f958, 2threads/small2slots, own2GiB/host12GiB reserve
+so it yields before PGOhost8. No rebuild, no long timing/admission claim. Next arm
+completion waiter and launch only after this tracked prelaunch handoff is saved.
+
 ## Forward priority update — 2026-12-14 15:58 UTC
 
 Root remains active, with root timer4019788/verified observer161021/cell587,
