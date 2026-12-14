@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~09:53 UTC)
 
+## Combined-source integration candidate (2026-12-14 10:00 UTC)
+
+Root remains the active owner after automatic goal continuation. Coin Flip viewer
+4164410 stays live in PRIMARY. Root will prepare an isolated candidate at
+`.claude/worktrees/triple-orchard-integrated-codex`, branch
+`wip/triple-orchard-integration-codex`, starting from Triple982245335. Frozen
+source inputs are H/S08c940aa7 (src407fe5c34) and CGe68d3d313 (srcb433dc86).
+Apply their net source/unit-test changes against shared base511b8c344 serially,
+resolve overlaps deliberately, then add the prepared native-context guards and
+combined fixtures. This candidate is preparation, not adoption or landing; branch,
+held-out, d8 and pooled cost gates remain open. Never edit either worker tree or
+PRIMARY. No GT or suite rows are included. Candidate provenance and unresolved
+work belong in `docs/design/triple-orchard-integration-codex.md` in that tree.
+
+Verified live processes: root ownership timer4019788 and observer4019892,
+standby timer4095203/observer265, CG BIG3949367/training4154560,
+H/S PGO4092991/validation4094768, protected old d8 3596487. CG training371/375
+complete; final quality/d8 have not started. Root attribution3951161 remains
+queued; no duplicate large process. Backup acknowledges root ownership and
+retains standby. Closed-host continuation remains unverified.
+
 ## Coin Flip viewer LIVE and independently verified (09:52 UTC)
 
 The user's immediate server-launch request is fulfilled: **http://localhost:8080**,
