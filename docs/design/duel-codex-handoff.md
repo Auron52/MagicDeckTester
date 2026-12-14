@@ -1616,3 +1616,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   paired difference (standard error 1.1 points), with K8 using 2.19× CPU. K4 had 1132/1199 done, K8 1198/1199,
   K1 unstarted. This is not a final K selection; await complete K1 and K4, then use
   `build/scratch/duel/nckK/final_report.py --require-complete` before advising the user.
+
+## 86. Codex correction (2026-12-14 18:08 UTC)
+
+* **Use the existing broad K probe, not the new 40-job diagnostic.** Section 85 overlooked the already prepared
+  `wip/duel-kprobe` workflow documented in sections 33, 45 and 50. That workflow has a stronger 100-real-state plan
+  across all 20 decks and turns 2-5, four K arms with equal starting-state sample keys, PGO source and binary checks,
+  and a strict report by deck and K32 choice kind. Its PGO watcher PID **657272** and broad-run watcher PID
+  **657589** are live, source-pinned at `f7ac4dc3d`, and wait for the complete K A/B marker. Their scripts and
+  stopped/complete markers are under `build/scratch/duel/kprobe/`. The separate `nckconv` build and identity
+  watchers were stopped before the build started; `nckconv/STOPPED` records the reason. Its pushed WIP branch
+  `d231d55e9` is **unbuilt and unvalidated**, and the 40-job manifest must not be run. Keep the existing broad
+  workflow as the K convergence gate.
+* Telepathy's source-pinned agreement advanced to **35/36** `.wins`; only
+  `NO__creature_giving__e003_g04n` remained at this checkpoint. The Telepathy/viewer integration Release build
+  was still live. No verdict from either has changed the landing order.
