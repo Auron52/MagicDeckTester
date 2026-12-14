@@ -663,6 +663,11 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   FD lines, verdict versus original play-setting win turn. Archive receipts
   and update the memo/handoff. If this cap also aborts, classify as
   inconclusive, not a game loss.
+  `logs/mana-proto-a/fresh1059-complete/recover/check_f1059b_trial30.py`
+  performs that terminal check and archives an exact receipt. It was syntax
+  checked and its six live templates were compared with fresh1059; while the
+  run is `RUNNING` it exits without creating an archive. Run it only after the
+  launcher writes terminal metadata.
 
 ## Current source and validation
 
