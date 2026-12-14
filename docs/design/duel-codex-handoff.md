@@ -1216,3 +1216,5 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The S1 precheck focused test is waiting for a lane slot behind the active Telepathy agreement and
   Telepathy-on-feature build; `focused.DONE` is absent. At this checkpoint the agreement had 18 TP and 14 NO jobs,
   K4 had 875/1199, K8 1198/1199, and K1 had not started.
+* The session-close reference safety scan completed at 14:36 UTC across 111 checkouts/worktrees and passed: every
+  untracked or modified reference is on origin or the autosave branch.
