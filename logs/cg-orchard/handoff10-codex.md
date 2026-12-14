@@ -14,6 +14,8 @@ Read-only context attribution4129812 completed rc0/700 actual08:38:58: all84,733
 
 Immutable wave probe4136432/742 completed08:58:27 rc0. LA1,261,271 applies/916,522 duplicate states;630,297 cross-different-base duplicates and90,244 repeated prefix keys of151,690 snapshots. Sole non-timing delta is exactly151,690 diagnostic key builds. This is capped played0 evidence, not quality or complete snapshot identity. Source frozen, only originalBIG pending; details in ledger tail.
 
+Latest priority: STOP speculative prefix/continuation investigations. Preserve all notes as unproven. Only explicit final validation gates remain authorized; no additional diagnostics/source edits. The current source cannot satisfy known branch parity (5.316x/4.892x units); final PGO may improve CPU and complete quality/recovery evidence. Original queue/timers remain owned and live; ACTIVE_STAGE updated accordingly.
+
 The original handoff follows for historical context.
 
 ## 0. Where things are
