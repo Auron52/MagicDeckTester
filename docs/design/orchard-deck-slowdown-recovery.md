@@ -807,3 +807,42 @@ No host facility guarantees a timer survives conversation closure; parent keeps
 the orchestration turn active. Both own launchers still WAITING as of02:24UTC.
 Current big-lock holder is Triple cost engine3962919; root diagnostic build is
 next before these queued stages. No inherited process was cancelled or duplicated.
+
+### Replacement Codex owner, 2026-12-14 02:32 UTC
+
+Owner is now `/root/orchard_hinata_stuffy_2`, exclusively in this worktree on
+`wip/orchard-recover-claude`; source remains frozen at ef726cc59. The concrete
+Codex goal resumes the same unfinished recovery objective. Shared standby
+`/root/continuity_backup` acknowledged access and 30-minute monitoring. Verified
+active-turn timers: cell6 (30-minute ownership/progress), cell9 (separate two-hour
+chain status); inherited b17 PID3596487 completion waiter cell10. These facilities
+cannot guarantee continuation after conversation/host closure.
+
+The handoff's queued shells3953692/3959681 and scanner3965478 no longer existed;
+their sessions68963/89382/26757 were unknown and both launch markers contained
+only WAITING. Process audit found no surviving codex22 engine/build child. Parent
+confirmed that interrupting the previous owner to free its slot likely terminated
+its tool-owned sessions. **An ownership transfer must preserve live simulations:**
+the parent must adopt queued work or launch it independently with a live waiter
+before interrupting an owner. Detached shells and idle standbys are not a
+closed-host continuation guarantee.
+
+Restored only lost queued work, unchanged scripts/manifests and no duplicate
+simulation. Initial replacement attached shells3973863/3973864 were still only
+WAITING and had only flock children; on parent's explicit instruction they were
+replaced within two minutes by detached Python Popen(start_new_session=True),
+stdin DEVNULL and file stdout/stderr: old held-out shell3974924 and frozen build
+shell3974925. Their completion waiter is cell20; status and launcher output paths
+are `$S/codex22-{old-ho,build}.{status,pid}` and
+`$S/codex22-{old-ho,build}-launcher.out`. Parent is testing whether this pattern
+survives agent interruption; no such survival guarantee is claimed yet.
+
+Fresh all-worktree reference scan session87266 is monitored by cell15, output
+`$S/codex22-global-reference-check-resumed.out`; safe wrapper-only removal of
+obsolete orchard-verify waits on its successful result. Never remove orchard-old
+(the reference batch uses it). Original b17 game and root/CG processes remain
+untouched. Next actions are the unchanged five stages in handoff11: compiled
+units/PGO, paired held-out, exact-fold census/VERIFY, every slower d8/b0 recovery,
+and continued sound branch reduction. Parent owns Triple/landing; CG owns its
+sibling; neither tree nor PRIMARY belongs to this owner. No GT accepted and no
+user-owned heuristic default changed.
