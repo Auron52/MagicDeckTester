@@ -17,8 +17,11 @@ Their win turns agree; their decision digests differ. A traced smoke d3 s1001 gi
 reproduces an extra equip from Emperor Mihail II to Tidal Warrior immediately after
 Mihail resolves. Suspect: C3's `PlanOpensBreakpoint` paid-top site-10 potential block
 remained in the Triple squash when its execution/re-decision half was split into C3.
-A one-block diagnostic build is queued; this is an attribution hypothesis until
-that binary reproduces origin+C1–C5. Evidence:
+A one-block diagnostic build passed; its immutable binary is
+`rb/mtg-no-topgate` (SHA-256
+`6fb1027b618ad32aaa748a4f69783bf813ff97068fb95d254e7f68dab6cfa82f`).
+The strict 500-game comparison remains queued on the big lock. This is an
+attribution hypothesis until that binary reproduces origin+C1–C5. Evidence:
 `build/scratch/claude-triple-fold/rb/subTp1ctl/cmp.txt` and `rb/codex-mf-probe/`.
 
 The inherited four-game census finished with rc=0 on all games (`CEN7_DONE`). It
@@ -49,7 +52,7 @@ Stage-5/Codex-play verification. Current commands, waiters, and source-backup ca
 are in the coordinating handoff.
 
 Candidate optimization implemented in WIP `07d012c7c` with subsequent conservative
-scope hardening (unbuilt/unverified): `BoundaryFan::Cross` replays
+scope hardening: `BoundaryFan::Cross` replays
 each adaptive priority prefix from the crossing root. Commuting mana taps can reach
 the same first uncovered priority offer repeatedly. A per-fan visited table keeps
 the first prefix and suppresses only repeated expansions after complete board
@@ -72,16 +75,25 @@ repeat work; it must never remove an unexplored branch. Required evidence before
 adoption: unlimited complete-outcome-set equality with and without folding,
 commuting-tap reduction, retained tutor/color/target distinctions, and legacy-axis
 stand-down coverage, then paired budgeted games and another pooled cost gate.
-The queued build now includes four tests for these obligations; passing evidence
-is still pending. An independent source review found active line-payment TLS
+The rebuilt focused suite passed **85 cases / 4514 assertions**, including a
+nonzero fold, fewer crossings, complete-outcome-set equality and retained replay.
+The full suite passed **5194 cases / 3,879,800 assertions**, with peak RSS
+892124 KiB. The original fixture opened the conservative default dredge axis;
+it was corrected to stamp its actual eight-card pool using production
+`StampDeckTraits`. No production guard or equality was relaxed. An independent
+source review found active line-payment TLS
 can survive outside an apply; the fold now requires neutral line context and no
 pending look-top work, and excludes non-plain/effectful land taps. Its 128-entry
 cache is a memory bound only. This narrower proof does not equate arbitrary
-spell histories from equal final boards. The one-slot build first creates the one-block attribution arm from frozen
-pre-fold source, then restores/builds the candidate and runs focused/full units.
-Its independent launcher is PID 4002953, completion watcher 254. The original
-big-lock queue now runs only the 500-game attribution once units pass; see the
-coordinating handoff for exact commands and the early source-freeze marker.
+spell histories from equal final boards. Current immutable engine
+`rb/mtg-nativefold-v3` has SHA-256
+`080372d54b5d33f73e284989ceba74f5c8b9ff6c01d77a675ba070c9bf6be94f`;
+production TurnSolver hash is
+`db1879b30611d3e5352251546758e631af1a5cb91455cd208b6a331067e71a51`.
+Source restoration and post-test hashes passed; the build freeze has ended.
+Native old/OFF/ON paired comparison is queued as PID 4048435, waiter 446.
+The original big-lock queue still runs only the 500-game attribution; see the
+coordinating handoff for exact commands, statuses and provenance.
 
 A separate exact-order experiment is implemented with default-OFF
 `MTG_PB_LAZY_RUN_ORDER`. It sorts virtual fan runs rather than repeatedly locating
@@ -89,10 +101,12 @@ each virtual index during comparisons. Every fan shares its prototype's comparis
 key; stable sorting the runs and expanding must preserve the entire old index
 permutation. Default-OFF `MTG_PB_LAZY_RUN_ORDER_VERIFY` compares both permutations
 and reports actual coverage. A fifth new unit checks 64 layouts with ties,
-zero-width and adjacent fans, and ordering enabled/disabled. This is still
-unbuilt/unverified, with no measured gain claimed. The first candidate retains the
-old ordering by default so native-fold evidence stays separate; run ordering then
-needs its own ON/OFF game digest/unit identity and timing evidence.
+zero-width and adjacent fans, and ordering enabled/disabled; it passed in the
+current focused/full suites. Runtime verifier arm completed all five games,
+checking **2 lists / 5,616,716 entries, MISMATCH=0**. OFF and ON game comparisons
+are still running under PID 4042047 / waiter 420; exact wins/digests/units are
+required before a paired verdict. No measured gain is claimed. The candidate
+retains the old ordering by default so native-fold evidence stays separate.
 
 Static viewer audit now passes for all 24 card definitions (`--no-sweep`, rc=0;
 `rb/codex-viewer-static.log`). Its initial self-guard exposed six unclassified
@@ -103,8 +117,12 @@ Elf's Forest eligibility filter create no separate choice. These three
 `INERT_PARAMS` classifications are provisional pending the Stage-6 user sign-off
 required by the audit workflow, collected without blocking. No goldfish behavior
 was dropped. Oracle-text scan reports no unmodeled choice phrase. Runtime
-protocol coverage and exact source/target completeness remain UN-RUN for current
-source; static classification is not Stage-5h completion.
+protocol coverage and exact source/target completeness remain pending: independent
+protocol launcher 4044863 / waiter 434 is queued. The original browser wrapper
+failed during dependency installation before running either engine or JSDOM;
+pinned npm tarballs are missing locally and registry connections time out.
+Browser runtime remains unverified; no package version or lockfile was changed.
+Static classification is not Stage-5h completion.
 
 Trial roots must remain in the measured cost: in seed 8 gi7, 139 of 149 roots
 are mulligan-bottoming trial games. Its five-card keep considers the candidate

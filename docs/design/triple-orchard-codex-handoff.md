@@ -244,7 +244,11 @@ at 04:00 UTC when its second expected record was absent: detached timer PID
 45334**. Old cell 194 was terminated only after replacement verification.
 The timer checks status every 29 minutes and separately notifies every two hours;
 the standby has its
-own verified 30-minute timer (current exec cell 70, rearmed at 03:04 UTC). These timers require an active host session. No exposed tool
+own verified ownership timer (current exec cell **118**, rearmed at 05:04 UTC
+after cell 70's expected notification was absent). The replacement passed an
+actual two-second callback self-test and was re-polled live before retiring 70;
+it checks every 25 minutes and separately every two hours. These timers require
+an active host session. No exposed tool
 can create an automation to wake a closed conversation, so closed-session continuation is
 unavailable; the owners must keep their turns active through completion.
 Cross-cell `store`/`load` did not retain values in this host check; use recorded
