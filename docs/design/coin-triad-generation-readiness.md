@@ -32,11 +32,15 @@ timing scout must have the box to itself. Protected old d8 work and current queu
 validation are still running, so these commands have **not** been launched.
 
 Human reference capture does not require a generated keep table or value leaf.
-**Coin Flip's server is now running at http://localhost:8080** (verified09:52 UTC,
-PID4164410). Its profile/selectability, matching optimized engine and persistent
+**Coin Flip's server is now running at http://localhost:8081** (verified11:39 UTC,
+PID14086, PRIMARY, `PLAY_HOST=0.0.0.0` for container forwarding). Its profile/selectability, matching optimized engine and persistent
 reference-backup status passed actual HTTP and independent process checks.
 Triple is correctly marked unplayable pending its remaining implementation/profile
 and landing gates. Do not start a second server while this instance is live.
+VS Code refused to add8080 even though other ports worked; the viewer was safely
+moved to8081 after clean-reference/no-active-game checks. Forward8081 and use the
+local address VS Code assigns. HTTP200 is verified through loopback and the
+container network address; host-side forwarding confirmation is still pending.
 
 The viewer must run only in `/workspaces/MagicDeckTester`, with a matching engine
 built from landed source and persistent backups:

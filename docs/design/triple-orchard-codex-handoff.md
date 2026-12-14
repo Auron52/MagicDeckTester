@@ -1,5 +1,18 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current viewer moved to8081 (11:39 UTC)
+
+User confirmed VS Code cannot even add8080, while other ports work. Safely moved
+PRIMARY viewer to8081 after clean-reference/no-interactive-child checks; old11023
+exited normally and waiter971 completed. New server14086 bound0.0.0.0:8081, SAME
+matching PRIMARYengine/persistentbackup/autobenchOFF. HTTP200 confirmed through
+127.0.0.1 and container172.17.0.2. User told forward8081 and use assigned local
+address; hostsuccess awaits retry. Do not start a duplicate or keep expecting8080.
+Evidence rb/primary-viewer-8081-20261214.{json,log}. New actual exitwaiter984,
+session11088/PID14261 emitted READY. Standby notified to monitor14086 now.
+Readiness document current URL updated. Root combined376/44311:39:31, still
+BUILDING/frozen/no testPASS. H/S next attempt remains review-only/not launched.
+
 ## H/S memory retirement and reviewed-resume gate (11:38 UTC)
 
 At16workers attempt2 grew to27.17GiB RSS+VmSwap:17,134,972KiB RSS plus
