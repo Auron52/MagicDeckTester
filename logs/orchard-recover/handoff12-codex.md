@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (09:03 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (09:11 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -63,8 +63,8 @@ CURRENT LIVE STATE (09:03 UTC; supersedes all historical IDs below):
   now detached timer4095203, actual06:48:59 selftest/heartbeat; observer212/
   session63998 (old211 completed after observer replacement). Prior118 retired
   after replacement verification. Actual ownership checks07:13:59/07:38:59/08:03:59/
-  08:28:59/08:53:59 verified all4 owners running, PGO/gate live; next09:18:57. Separate2h actual07:07:04 verified;
-  next2h09:07. No takeover.
+  08:28:59/08:53:59 verified all4 owners running, PGO/gate live; next09:18:57. Separate2h actual07:07:04/09:07:04 verified;
+  next2h11:07. No takeover.
   All4owners running at06:32. No recursive spawning, no closed-host continuation
   proof. Detached launch pattern survived actual agent-interruption probe only.
 - Prepared ONLY: unchanged codex22-validation.json62jobs23545games, strict
@@ -122,6 +122,25 @@ CURRENT LIVE STATE (09:03 UTC; supersedes all historical IDs below):
   Orchard-number1/Bolt-hand-slot1 tag-collision witness (NOT run). Keep top/free/
   exile source emitter48624+, lazy spell sac_x_credits48529+ and later spell
   transforms. No source edit/test/simulation; root owns any follow-up.
+
+- Follow-up bounded READ-ONLY negative priority-menu review09:10: exact
+  ActionHasInstantTiming(h1197) declines face_down, otherwise base Instant/Flash
+  or adventure_face_name Instant/Flash when adventure=true; it does not choose
+  Kicked/Bestowed faces. CollectedActionDef47565/61279 uses source base DB def.
+  All returned CastFromHand sources are current hand, library.front, waived
+  exile; later fresh Remand bases63155+ use current hand, other passes clone.
+  Graveyard casts/pending flashback and companion retain different kinds and
+  are erased. Scan all hand/top/exile base+adventure definitions therefore proves
+  empty output (extra graveyard/sideboard scan only conservative false positives).
+  Unconditional early return still NOT certified: nonspell Chandra55811/55817,
+  matching-creature put affordability56423 and human activation57694 can invoke
+  shared payer despite no eligible instant source. Payer reaches workctr::kPay,
+  inherited line/payment context, audit, damage flush and trigger settlement.
+  No demonstrated semantic receipt reproducer; no universal purity assumption.
+  CollectMemoScope restores local TLS, but that alone does not close helpers.
+  Exact findings sent root; no source edit/run/extra simulation. H/S source407,
+  PGO4092991 WAITING_BIG and gate4094768 WAITING_PGO unchanged09:10; both timers
+  and protected inherited engines alive. Goal reverified ACTIVE, unfinished.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
 
