@@ -746,6 +746,14 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   measurement. Verified outputs, symbol tables and raw-data SHA are in
   `logs/mana-proto-a/fresh1059-aa-c81-cpu/perf-1523817/`; analysis in its
   `report.md`. No source change or payment-check suppression follows.
+- **Profile archive peak selection corrected (2026-12-14 ~13:23 UTC):**
+  `check_f1059b_profile36.py` now ranks every jemalloc interval by `jeprof`
+  estimated live MB, not the raw sampled-byte field. A focused check on
+  live intervals 14 and 48 showed why: 12,321,099 sampled bytes estimated
+  2,757.6 MB at interval 14, but only 733,521 sampled bytes estimated
+  3,214.4 MB at interval 48. The old raw-byte maximum would mislabel the
+  earlier interval as the live-heap peak. The checker still refuses to
+  archive while the engine is running; the terminal receipt is pending.
 - **Frozen-i137 heap profiling preflight (2026-12-14 ~11:32 UTC):** a separate
   one-game Gods control with jemalloc periodic profiling exits 0 and exactly
   matches the unprofiled T7 digest/57,019 units. Ten interval profiles plus

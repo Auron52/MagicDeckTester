@@ -41,6 +41,14 @@ def sampled_live_bytes(profile):
     return int(m[2])
 
 
+def estimated_live_mb(profile):
+    proc = subprocess.run(["jeprof", "--text", str(S8 / "mtg-i137-fd"), str(profile)],
+                          capture_output=True, text=True, check=True)
+    m = re.search(r"^Total: ([0-9]+(?:\.[0-9]+)?) MB$", proc.stdout, re.MULTILINE)
+    assert m, (profile, proc.stdout[:200])
+    return float(m[1]), proc.stdout, proc.stderr
+
+
 def main():
     meta = json.loads((SOURCE / "meta.json").read_text())
     if meta["status"] == "RUNNING":
@@ -89,7 +97,20 @@ def main():
     fd = [line for line in err.splitlines() if "[fd-diverge]" in line]
     profiles = sorted(SOURCE.glob("heap.*.heap"))
     assert len(profiles) == meta["profile_count"]
-    peak = max(profiles, key=sampled_live_bytes) if profiles else None
+    # jemalloc's raw t* sample bytes are not proportional to its estimated
+    # live allocation size across snapshots. Select by the symbolizer's
+    # weighted total instead (e.g. interval 14 has 12.3M sampled bytes / 2.76
+    # GiB estimated, while interval 48 has <1M sampled / 3.21 GiB estimated).
+    profile_index = {}
+    peak = None
+    peak_text = peak_stderr = ""
+    peak_mb = -1.0
+    for p in profiles:
+        mb, symbolized, errors = estimated_live_mb(p)
+        profile_index[p.name] = {"sha256": digest(p), "sampled_live_bytes": sampled_live_bytes(p),
+                                 "estimated_live_mb": mb}
+        if mb > peak_mb:
+            peak, peak_mb, peak_text, peak_stderr = p, mb, symbolized, errors
 
     stage = DEST.with_name(DEST.name + "-staging")
     if DEST.exists() or stage.exists():
@@ -104,12 +125,8 @@ def main():
         with tarfile.open(stage / "profiles.tar.gz", "w:gz") as archive:
             for p in profiles:
                 archive.add(p, arcname=p.name)
-        proc = subprocess.run(["jeprof", "--text", str(S8 / "mtg-i137-fd"), str(peak)],
-                              capture_output=True, text=True, check=True)
-        (stage / "peak-profile.txt").write_text(proc.stdout)
-        (stage / "peak-profile-stderr.txt").write_text(proc.stderr)
-        profile_index = {p.name: {"sha256": digest(p), "sampled_live_bytes": sampled_live_bytes(p)}
-                         for p in profiles}
+        (stage / "peak-profile.txt").write_text(peak_text)
+        (stage / "peak-profile-stderr.txt").write_text(peak_stderr)
         (stage / "profile-index.json").write_text(json.dumps(profile_index, indent=2) + "\n")
 
     verdict = "inconclusive (no completed game)" if result is None else (
@@ -121,8 +138,9 @@ def main():
              f"Published play: original T{original_wt}, A T{a_wt}. Depth-8 A: "
              + ("—" if result is None else f"T{result['wt']} / {result['units']} units") + f"; **{verdict}**.",
              "A cap exit without a completed win/unit pair is inconclusive, not an A loss.", "",
-             f"Jemalloc profiles: {len(profiles)}; largest sampled live heap: "
-             + ("none" if peak is None else f"`{peak.name}` ({sampled_live_bytes(peak):,} sampled bytes)") + ".",
+             f"Jemalloc profiles: {len(profiles)}; largest estimated live heap: "
+             + ("none" if peak is None else f"`{peak.name}` ({peak_mb:,.1f} MB estimated; "
+                f"{sampled_live_bytes(peak):,} raw sampled bytes)") + ".",
              "`peak-profile.txt` is the symbolized in-use allocation sample for that interval; "
              "it does not itself establish a recovery verdict or prove a leak."]
     if fd:
