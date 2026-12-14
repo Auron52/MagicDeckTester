@@ -21,13 +21,20 @@ readiness and CMC Burn/Donate fallback; no artifact generation has started.
   Driver SHA77f85eae52182df65563860b9bdb3695b4619d75a7b697874453d52e62523d1e.
   Exact completion waiter145037/session85652/functions cell457 READY14:40:39.
   Official default Release and explicit current mtg-test builds PASS; focused89
-  casesPASS, full units began14:45:31. Immutable current mtg f1f7ae3e3676cf0350a51606793c11cff4cd9b74a8f89fdd365e682cdff92c4f,
+  casesPASS; full5195cases/3879838assertions PASS14:47:16. Baseline504 began
+  immediately; actualengine146418/full32affinity/two workers and scrubbed MTG
+  environment verified14:48:35 in actual-baseline-process.json. Immutable current mtg f1f7ae3e3676cf0350a51606793c11cff4cd9b74a8f89fdd365e682cdff92c4f,
   analyzer2f262827c20a2c5ec811fc2aa6a934bf1ab5f154e8da8df5476e25ec69a375f4,
   test4d9810daab02987833932c50a8b25e1c948e80a986f02c6d32df76c4796e7901.
   Next driver pools500Merfolk+4Triple cases per baseline/candidate arm, strictly
   checks physical indices/provenance and negative nonwins. Bounded Release
   development only: no cost-admission/adoption/generation claim. Review terminal
   status/comparison independently before integrating revised grouping.
+- Root also completed one spare-lane Coin saved-prefix inspection14:51:20,
+  driver147331/child147332/session36149/cell488 terminal0 (engine protocol70).
+  Seed7002/gi1 decision311/T7 is legal dig/coin_flip_keep Frenetic Efreet.
+  Unchangedpins; no failure/fullsweepclaim. Coin docs76312470a committed+pushed;
+  fixed400-decision guard needs finite-batch review before expensive fullwalk.
 - Earlier complete top-family deletion519e17078 passed5195units/3879838asserts
   and500pairs, restored24historicalGEN5digests, but fourTriple probe had severe
   live slowdown. Root retired ONLY superseded owned probe135840 at14:35:12,
