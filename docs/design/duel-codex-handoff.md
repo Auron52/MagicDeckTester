@@ -2014,3 +2014,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the field report needs interpretation before any fidelity verdict. The
   manifest and card data are hash-pinned, shell/Python
   syntax checks passed, and the watcher is live. No result exists yet.
+
+## 108. Codex continuation (2026-12-14 21:08 UTC)
+
+* **Historical field diagnostics corroborate the forecast scalar omission.**
+  The older `viewer_proc/fcdiag/q17/batch.err` has 105 `fc_diag=17`
+  field-comparison rows on its then-current source. `m1start_hand_turn` differs
+  in 97, `mv_cast_this_turn` in 75, `boundary_dredge_active` in 97,
+  `p0.land_entered_this_turn` in 72, and `prepay_wild_true` in 31. These are
+  turn-state fields that the old `ScratchForecast` import skipped; the counts
+  support the need for scalar application, but they do not prove that the
+  corrected import makes every forecast state or viewer route equivalent.
+  The new source-pinned field diagnostic from section 107 is required for
+  that comparison.
