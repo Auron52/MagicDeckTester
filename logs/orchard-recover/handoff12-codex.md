@@ -1,12 +1,14 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (04:32 UTC; supersedes historical IDs/hold claims below):
+CURRENT LIVE STATE (04:50 UTC; supersedes historical IDs/hold claims below):
 
 - Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
   HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
   Source hold removed after root narrow-domain review; testing only, no adoption.
 - Release PASS27/27 at04:29:06; immutable S/mtg-codex22-release saved.
-  Same detached one-slot4009313 now unit build410actions; focused/full pending.
+  Same detached one-slot4009313 now unit build67/410actions; focused/full pending.
+  Root-approved one-line TEST-ONLY fixture correction d1181f09a was made before
+  the RFX translation unit began; source407/Release remain unchanged. Details below.
   Stage/completion waiter190/session20917, actual watcherPID4009555.
 - PGO4010567 waits UNIT_PASS, then BIG/full nproc training.
   Waiter194/session6375, actual watcherPID4010754. No PGO build started yet.
@@ -24,6 +26,12 @@ CURRENT LIVE STATE (04:32 UTC; supersedes historical IDs/hold claims below):
   tier); S/codex22-ho-run.py under BIG; S/codex22-census-run.py eight attributed
   BIG partitions; strict compare_codex22*.py; prepare_codex22_d8.py requires all
   fresh comparison outputs before building unique current-source d8 proofs.
+  Fresh d8 runner S/codex22-d8-run.py and strict compare_codex22_d8.py are also
+  prepared/py_compile PASS, NOT launched. Runner takes BIG/full affinity and refuses
+  the inherited still-live Hinata seed2025/globalgi23 physical game. Wait for that
+  inherited process before any fresh-source replay of the same case; its old-binary
+  result does not replace final-source proof. Comparator requires exactly one win
+  per manifest job, no abandonment, and a positive turn <= every alias target.
   None of those simulations launched. One historical unscored tier gi1 explicitly
   accounted; scored missing/abandoned cells fail. No matrix/GT changes.
 
