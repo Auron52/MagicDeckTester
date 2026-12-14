@@ -716,3 +716,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the USER's 4-vs-8 decision.
 * The reference safety scan passed for 104 worktrees at 09:23. Primary checkout still has the preexisting unrelated
   modified `test/ref_bench.json` and untracked `o1.txt`, `r1.txt`, `r2.txt`, `r2.txt.err`, and `r8_*.txt`; leave them.
+
+## 33. Codex continuation (2026-12-14 10:05 UTC)
+
+* **Drogskol Captain's hexproof fix is WIP, not landed.** `wip/duel-drogskol` at `4ae9c33e1` models the grant to
+  other Spirits as a live static in both the owner's state and a duel projection. The projected Captain gets a
+  stripped live twin carrying only the hexproof grant, so removing it mid-turn immediately exposes its fellow
+  Spirits. Opposing target predicates, the duel Force target classes, control injection and Incinerator target
+  choice use the live check. A focused unit covers one/two Captains, controller targeting, non-Spirits and projected
+  removal. JSON syntax and `git diff --check` passed. The Release build, focused unit and full unit suite are queued
+  in `build/scratch/duel/drogskol/{build,focused,unit}.DONE`. A further gate waits for these: it checks 23 goldfish/
+  control identity jobs and runs the five set3 Spirits duels with traces (`id/DONE`, `spirits/DONE`, `verify.DONE`).
+  Do not land before those gates pass and any moved duel is audited.
+* **K convergence broad probe is prepared.** `wip/duel-kprobe` at `afd03b107` has `scripts/duel_k_probe_plan.py`,
+  `duel_k_probe_many.py` and `duel_k_probe_many_report.py`. The plan samples four distinct K4 decisions per opponent
+  deck at turns 2-5 from the *completed* K4 arm, excluding the one-deck pilot. The runner requires a matching PGO
+  source stamp and binary/cards hashes, and checks equal sample keys across K4/8/16/32. The strict report checks
+  every marker and summarizes disagreement with K32 by deck and decision kind. Syntax and synthetic checks passed;
+  the real broad run waits for the pilot and full K4 arm. A partial first-260 plan is deck-biased and rejected.
+* At 10:02 the K A/B process was live (K8 1185/1199, K4 260/1199, K1 0); Telepathy's fresh agreement batch had
+  2/36 completed jobs; the M1 build reached 372/518. The Telepathy+viewer integration, S1 precheck and viewer replay
+  gates remained queued. CI run 49251263392 for S0 was still building at 09:59. None of these partial counts is a
+  verdict. The reference safety scan for the new 105th worktree was running at 10:05.
