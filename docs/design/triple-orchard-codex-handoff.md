@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner index — 2026-12-14 15:32 UTC
+## Current owner index — 2026-12-14 15:35 UTC
 
 This index supersedes historical snapshots below. Root goal remains ACTIVE.
 User authorizes autonomous overnight completion, Coin generation after readiness,
@@ -30,6 +30,13 @@ and CMC Burn/Donate fallback. No artifact generation has started.
   Completioncell574/session65327 READY verified; root30m/separate2h timers cover.
   No compile/training beside H/S14GiB envelope. Next inspect admission/normalPGO,
   then full Coin runtime/overnight/5c2 and alone-box CMC-first fallback generation.
+  Corrected full8 scalar invariant driver prepared NOT LAUNCHED at
+  build/scratch/coin-runtime-readiness-20261214/invariants-pgo-r3/run.py,
+  SHAfaabcf8be930f5f58e24d45e181ed5a25f883ea43535ccbd00c430be2e4522e9.
+  Requires COMPLETE_FROZEN_PGO, pins script/helper/source/test/deck/cards+engine,
+  logs actual per-step PID/choices/full protocol and completed games; own3GiB SID
+  cap/host4GiB+swap10 reserves, no timeout/retry. Launch later via smalllane1/cap3
+  only when compatible work admitted; generation/scout must remain ALONE.
 - Revised top-family grouping b77410c842/sourceeeb822 passed official default and
   explicit current unit builds, focused89 and full5195/3879838 tests. Pooled504
   baseline/candidate completed normally14:58:11; independent audit14:58:32 verifies
@@ -81,7 +88,11 @@ and CMC Burn/Donate fallback. No artifact generation has started.
   observer157175/session73340/cell87 READY verified.3workers/14GiBguard unchanged,
   no automaticretry, no result yet. Owner6 solewriter, timers138594/138595+139050;
   handoff20/authorization e5c21ca38 private commit, push in progress at last report.
-- Root timer4019788/observer126165/session28025/cell418; actual15:07:28 fire
+- Root timer4019788 unchanged. Old observer126165/cell418 failed visible15:07relay;
+  actual fire checked manually15:09. Replacement161021/session70556/cell587
+  ACTUALLY READY15:32:58, replayed real15:07line; standby acknowledged then exact
+  pidfdSIGTERM retired only oldobserver15:33:30; old418 drained143. Read-only
+  replacement/retirement receipts in rb/observer-20261214-1534/. Actual15:07:28 fire
   checked15:09:18; next15:36:29/separate2h16:00. Shared continuity_backup checked
   separate15:07 and ownership15:08:59, next15:33:57/separate17:07.
   QuietCI442 watches shared49299899632 and old broad49304894418; current broad
@@ -93,11 +104,14 @@ and CMC Burn/Donate fallback. No artifact generation has started.
 - CG strict24 unrecovered and branch/cost UNMET remain; speculative CG work stays
   stopped per priority. Triple profile absent/not admitted. CMC Burn then Donate
   generation is authorized fallback, with baseline profiles present; fresh frozen
-  PGO and alone-box settings/scout still required. Scoped read-only Codex owner
-  cmc_frozen_readiness owns new docs/design/cmc-frozen-readiness-20261214-codex.md
-  in own isolated cmc-frozen-readiness-codex tree, reviewing applicability of f55
-  CMC correctness evidence to currentc9 source. Shared standby acknowledged coverage;
-  no engine/build/scout alongside H/S. Do not edit its files. No artifacts/adoption.
+  PGO and alone-box settings/scout still required. Scoped CMC source review is
+  COMPLETE d0c7bfe4e, private pushed and clean, own goal/timers closed. Report copied
+  here as docs/design/cmc-frozen-readiness-20261214-codex.md. All24cards/deck/profile/
+  provider unchanged; current1175games match currentGT, all13800historicalwin-turns
+  unchanged with3accepted digest-only transitions. No actual correctness blocker
+  found. Next matchingPGO → alone-box finalize settings/K → separate recommend
+  scout/projection → canonical fast mullgen/adoption. No new permission/repeated
+  baseline-analysis requirement. No artifacts/adoption yet.
 
 ## User priority: Coin Flip viewer controls (12:30 UTC)
 
