@@ -1,5 +1,26 @@
 # Coin Flip runtime readiness — 2026-12-14 Codex
 
+Root PGO preparation15:27 UTC is now an actual QUEUED process158947, stage
+WAITING_BIG. This is a NEW immutable attempt, not reuse of disabled original.
+Command: `python3 /workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/guarded-pgo-r2/run.py --launch`.
+DriverSHA ca73eec651c5e43dc3f30ea7c1540db57ef7d3af886e6958560dc963d3b6c19c.
+Exact completion observercell574/session65327 emittedREADY and stays active.
+Official command after admission is `./build.sh pgo 'decks/Coin Flip'
+ 'decks/CMC Burn' 'decks/Donate'`, using actual nproc training workers and two
+compiler/LTO workers for host memory safety. It acquires shared claude_box.lock
+and waits for12GiB owned-session allowance plus4GiB host available reserve and
+10GiB SwapFree; no compile/training alongside protected H/S d8.
+Pinned helper5b4ae8de... and actual differentPGID/sameSID selftesta1aa8284... cover
+all Ninja compiler PGIDs. It observes aggregate RSS+swap every0.5s, signals only
+starttime/SID-verified pidfds on pressure, preserves failure without auto retry,
+and requires actual leader env equality after publication. Source/test/scripts/
+three complete deck sibling inventories frozen throughout. Success must verify
+source/training stamps, normal pooled training and immutable installed binaries.
+No PGO result, scout, cost/admission or artifact generation claimed while queued.
+Root goal/timer4019788/observer418 and shared standby remain active; no closed-host
+wake guarantee. Next: inspect actual admitted process and normal terminal receipt,
+then continue Coin full runtime/overnight/5c2 and authorized CMC-first fallback.
+
 Root follow-up15:24 UTC: `scripts/play_invariants.py` now retains the400 ordinary
 progress budget while granting finite extra `dig` / `coin_flip_keep` credits only
 for positive-X activations in the actually selected plan, identified by the card
