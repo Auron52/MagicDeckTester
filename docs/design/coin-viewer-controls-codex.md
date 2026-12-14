@@ -160,3 +160,18 @@ projection remain beforegeneration. No fallbackstage or source waiver.
 PRIMARYAPI confirmslastSaveS10localok,pushedtrue,errors[],persistentbackup/no warning;
 servercurrentlyhasnoenginechild, consistentwithfinishedsavedgame. Recheckagainbefore
 restart afterlanding. Protected10refsoriginalsremainintact.
+
+13:20 READY checkpoint: attempt4VERIFIED. Default officialRelease,4scenarios,
+exactcountaudit,seed8GREEN102,focused/fullclient and strictall10Coinrefs PASS.
+All10wins/turnsexactlyreproduced;0drift/boarddiverged/enumgap/contractfail,
+438interactivesteps/0statelessfallbacks. Intentindexrepairsinformational, nofiles
+rewritten. FullbrowserUndoPASS all4games(16/17/16/29rests); panelsclean.
+Three existingprefix-specificSKIPs(passguard,pastcaporder,nosilentrevertB)remain
+explicitlyreported, notclaimednewcoverage. Redreceiptpreservedluck-counter-red/
+againstimmutable1c4f15; newa939463GREEN. Source/test/toolsunchanged.
+Rootactual13:11firechecked, daemon4019788unchanged; newobservercell276 delivered
+READY+ACTUAL13:11/PIDstate, old49402/cell170retired afterverification. Next13:40:29,
+separate14:00:29. Sharedbackupacknowledged. All10originalsPRIMARYprotected.
+JoinONEreadybatchnow; preparedlanding2.py(NOlaunchyet) usesnewdirectory, safety,
+computedfullscope, defaultRelease,4scenarios, commonBIGfullsmoke,GTlogs,strictrefs,
+focusedDOM+seed8counter. Do notholdleasefordebugging. NoPGO/fullunitunderlease.
