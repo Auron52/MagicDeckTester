@@ -37,6 +37,7 @@
 #include <optional>
 #include <thread>
 #include <algorithm>
+#include <iterator>
 #include <memory>
 #include <set>
 #include <unordered_map>
@@ -312,9 +313,88 @@ struct RespCtx
     bool x_life_counts = true, y_life_counts = true;
     bool turn_over = false, x_dead = false, y_dead = false;
     std::shared_ptr<const GameState> dead_state;
+    // AGREEMENT METRIC (log only, MTG_DUEL_AGREE=1; AgreeNote, docs/design/duel-nc.md 7.8): per searched window, the
+    // scorer's forecast of the rest of X's turn for the candidate Y chose (FovScore::x_line), and where X's real action
+    // record stood (x_acts: X's real CAST_SPELL / PLAY_LAND lines, (turn, line), fed by X's logger observer). Compared
+    // with what X really did after X's turn (RunDuel). Null / empty unless the metric is on.
+    struct AgreeRec
+    {
+        std::string window, chose;
+        int turn = 0;
+        std::size_t at = 0;
+        std::shared_ptr<const std::vector<std::string>> pred;
+        // The draw-step probe's ORACLE run: the same engine on X's REAL state (AgreeProbe), so pred vs orc is the
+        // information gap alone and orc vs real is everything that is not information. Null for the windows.
+        std::shared_ptr<const std::vector<std::string>> orc;
+        // What Y knew of X at the record (AgreeKnow): rev = X's hand revealed (Telepathy); hu = X's hand cards Y does
+        // not know; kt = X's library top cards X knows (Ponder / Brainstorm / scry; never public); hm = the probe
+        // model's hand cards that are not X's real ones (-1 for the windows).
+        int rev = -1, hu = -1, kt = -1, hm = -1;
+    };
+    std::vector<AgreeRec> agree;
+    const std::vector<std::pair<int, std::string>>* x_acts = nullptr;
     void Reset() { *this = RespCtx{}; }
 };
 thread_local RespCtx* t_resp = nullptr;
+
+// ---- THE AGREEMENT METRIC (log only; MTG_DUEL_AGREE=1, docs/design/duel-nc.md 7.8) ------------------------------
+// USER (Q6): with both hands public (both sides start with Telepathy), the responder's forecast of the active side's
+// line should (nearly) match the active side's own line. At every searched window the scorer's continuation of the
+// active side's turn for the chosen candidate is recorded and compared, after the turn, with the active side's real
+// CAST_SPELL / PLAY_LAND actions from that point to the end of the turn: one "[agree]" line per window. Needs full
+// loggers (a game trace directory); play is unchanged (the forecast logger and an observer only record).
+static bool AgreeOn() { static const bool v = EnvOn("MTG_DUEL_AGREE"); return v; }
+// "TYPE card" for a line of the metric: the compared decisions (CAST_SPELL / PLAY_LAND) and the draws (context for the
+// report's classes: a draw inside the turn is a card the model sampled), else empty.
+static std::string AgreeAct(const std::string& type, const std::string& card)
+{
+    if (type != "CAST_SPELL" && type != "PLAY_LAND" && type != "DRAW") { return std::string(); }
+    return type + " " + card;
+}
+// The metric's lines of `lg`'s turn `turn` (ActionLines: "T<turn> <PHASE> <TYPE> <card>[: ...]"), as "PHASE TYPE card".
+static std::vector<std::string> AgreeLines(const GameLogger& lg, int turn)
+{
+    std::vector<std::string> out;
+    const std::string pre = "T" + std::to_string(turn) + " ";
+    for (const std::string& l : lg.ActionLines())
+    {
+        if (l.compare(0, pre.size(), pre) != 0) { continue; }
+        const std::size_t a = l.find(' ', pre.size());            // after the phase
+        if (a == std::string::npos) { continue; }
+        const std::size_t b = l.find(' ', a + 1);                 // after the type
+        if (b == std::string::npos) { continue; }
+        std::string card = l.substr(b + 1);
+        const std::size_t colon = card.find(": ");
+        if (colon != std::string::npos) { card.resize(colon); }
+        const std::string act = AgreeAct(l.substr(a + 1, b - a - 1), card);
+        if (!act.empty()) { out.push_back(l.substr(pre.size(), a - pre.size()) + " " + act); }
+    }
+    return out;
+}
+// What the other side knows of the active side of `s` (X's real state) under the NC public-knowledge rule
+// (DeterminiseSample): rev, hu and kt of RespCtx::AgreeRec.
+static void AgreeKnow(const GameState& s, RespCtx::AgreeRec& a)
+{
+    const int x = s.active_player_index;
+    const Player& p = s.players[static_cast<std::size_t>(x)];
+    a.rev = HandRevealed(s, x) ? 1 : 0;
+    a.hu = 0;
+    if (a.rev == 0) { for (const Card& c : p.hand) { if (!c.m_public_known && !c.m_is_staged) { ++a.hu; } } }
+    a.kt = p.library.KnownTopRun();
+}
+// A searched window's decision: Y chose `chose`, scored `sc` (its forecast of X carries x_line when the metric is on).
+static void AgreeNote(RespCtx& r, const std::string& window, const FovScore& sc, const std::string& chose)
+{
+    if (!AgreeOn() || r.x_acts == nullptr || r.real == nullptr) { return; }
+    RespCtx::AgreeRec a;
+    a.window = window;
+    a.chose = chose;
+    a.turn = r.real->turn_number;
+    a.at = r.x_acts->size();
+    a.pred = sc.x_line;
+    AgreeKnow(*r.real, a);
+    r.agree.push_back(std::move(a));
+}
 
 // ---- DUEL REPLAY RECORDER (tools/replay/duel.html; docs/design/duel-references.md "Duel replay viewer") -----------
 // LOG ONLY. With a trace directory set, RunDuel writes <job>_gi<n>_duel.json besides the two per-side logs: ONE
@@ -684,6 +764,42 @@ struct ReplayRec
     }
 };
 thread_local ReplayRec* t_rec = nullptr;
+
+// The agreement metric's observer on a side's real logger (log only): the replay recorder's, then the side's decision
+// actions of the real game (g_real_resolution, as the recorder reads them).
+struct AgreeObsCtx { ReplayRec* rec = nullptr; std::vector<std::pair<int, std::string>>* acts = nullptr; };
+static void AgreeObserve(void* ctx, const GameLogger& g, int ev)
+{
+    const AgreeObsCtx& o = *static_cast<const AgreeObsCtx*>(ctx);
+    if (o.rec != nullptr) { ReplayRec::OnLog(o.rec, g, ev); }
+    if (ev != GameLogger::kObsAction || !g_real_resolution || o.acts == nullptr) { return; }
+    const std::string aj = g.LastActionJson();
+    if (aj.empty()) { return; }
+    const nlohmann::json a = nlohmann::json::parse(aj);
+    if (!a.is_object()) { return; }
+    const std::string act = AgreeAct(a.value("type", std::string()), a.value("cardName", std::string()));
+    if (!act.empty()) { o.acts->emplace_back(g.CurrentPhaseTurn(), g.CurrentPhaseName() + " " + act); }
+}
+
+// START PERMANENTS (manifest duel "start_perms" / "a_start_perms" / "b_start_perms"; the Telepathy information test,
+// docs/design/duel-nc.md 7.8): a permanent the side controls from the first turn, outside its deck and library, put
+// straight onto its battlefield after the mulligan (no cast, no enter triggers: a test fixture, as a scenario's board).
+// Numbered kStartPermBase + i: below the tokens' range (GameState::kFirstTokenNumber), above every deck card.
+constexpr int kStartPermBase = 900;
+static void AddStartPermanents(GameState& s, const std::vector<std::string>& names)
+{
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(names[i]);
+        if (d == nullptr) { throw std::runtime_error("duel start_perms: no card named \"" + names[i] + "\""); }
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = kStartPermBase + static_cast<int>(i);
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(std::move(p));
+    }
+}
 // The [duel-*] trace lines: printed to stderr exactly as before, and also kept as the replay's "why" when recording.
 void Trace(const char* fmt, ...)
 #if defined(__GNUC__)
@@ -1156,6 +1272,7 @@ void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window, const FovC
 {
     ++r.fov_windows;
     r.fov_scored += fr.scored;
+    AgreeNote(r, std::string("fov ") + kFovWindowName[window], fr.best_score, fr.best == 0 ? "pass" : "cast");
     if (r.log)
     {
         r.lines.push_back(std::string("force of vigor window cost at ") + kFovWindowName[window] + ": scored="
@@ -1957,9 +2074,21 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
     return m;
 }
 
+// The agreement metric's draw-step probe (log only; defined after FovForecast).
+static void AgreeProbe(RespCtx& r, const GameState& s);
+
 bool GenericWindow(GameState& s, duelhook::WindowSite& site)
 {
     RespCtx* rp = t_resp;
+    // TELEPATHY (duel-nc.md 7.8): while Y sees X's hand, every card in it at a window is seen and stays known. The turn
+    // start and turn end marks alone forget a card X drew this turn when the revealer leaves later in the same turn (a
+    // Calming Verse on Y's Telepathy: its after-cast window comes before it resolves). RunDuel installs the hook for
+    // this whenever X's hand is revealed; with Y's window mask empty the window returns below.
+    if (rp != nullptr && &s == rp->real && rp->x_cfg != nullptr && rp->x_cfg->nc) { MarkRevealedHand(s, s.active_player_index); }
+    // THE AGREEMENT METRIC (log only, MTG_DUEL_AGREE): at X's draw step, Y's model of X plays X's main phases out.
+    if (AgreeOn() && rp != nullptr && &s == rp->real && rp->x_acts != nullptr && site.window == duelhook::Window::DrawStep
+        && !duelhook::TurnOver())
+    { AgreeProbe(*rp, s); }
     if (rp == nullptr || &s != rp->real || rp->y_menu == nullptr || rp->owner == nullptr) { return false; }
     if (duelhook::TurnOver()) { return false; }   // the game already ended in an earlier window
     if ((rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
@@ -2368,6 +2497,8 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
                                  ? " tie-winner-offered" : "")
                           + " keys " + KeysOf(res.pass_score) + "->" + KeysOf(res.best_score) + "]");
     }
+    AgreeNote(r, std::string("window ") + duelhook::WindowName(site.window), res.best_score,
+              res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label);
     if (res.y == 0) { return false; }
     // The choice, in X's real state; Y's side of it queued for Y's state.
     if (apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg)) { site.countered = true; }
@@ -2495,6 +2626,10 @@ struct Side
     bool last_block_deviated = false;
     bool abandoned = false;
     RespCtx resp;           // this side's responses on the OTHER side's turn (used on the other side's thread)
+    // AGREEMENT METRIC (log only, MTG_DUEL_AGREE): this side's real CAST_SPELL / PLAY_LAND actions, (turn, "TYPE card"),
+    // recorded by its logger's observer (AgreeObserve), chained in front of the replay recorder's.
+    std::vector<std::pair<int, std::string>> acts;
+    AgreeObsCtx agree_obs;
     int rsp_wave = 0, rsp_fov = 0;
     long long la_wave = 0, dev_added = 0, dev_alt_used = 0;
     int fov_w[3] = { 0, 0, 0 };    // Force of Vigor casts per window (cycle, declare attackers, end step)
@@ -2770,7 +2905,8 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     ai.DropCommittedLineForCtrlInject();
     // TURN BUDGET (SideConfig::turn_budget_ms) is Y's OWN in-duel budget; the other side's model of Y keeps
     // Y's budget_ms, so a turn-budget pair isolates Y's own decisions.
-    if (ycfg.turn_budget_ms >= 0) { ai.SetSearchSettings(ycfg.depth, ycfg.budget_ms); }
+    if (ycfg.turn_budget_ms >= 0 || ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
+    { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
     DeterminiseSample(st, 0, seed, sample);   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
@@ -2903,6 +3039,14 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
     return fc;
 }
 
+// Defined in DuelSplit.inc. Both duel routes must forecast the opponent from the same public export: a copy of the
+// opponent's real hidden zones lets the in-process route use cards that the acting side has not seen.
+wire::json ExportJsonOf(const Side& s, bool reveal_hand = false);
+void ScratchForecast(std::optional<Forecast>& fc, const wire::json& exp, const SideConfig& model, const Side& X,
+                     const PublicView& pv, const PublicView& xv, int base_turn, int turns, std::uint64_t fseed,
+                     const DuelConfig& cfg, long long& fcpu, long long* dev_cpu, const Side* real_y,
+                     int fc_diag, std::vector<Forecast>* fck, int nk);
+
 // THE FORCE OF VIGOR WINDOW SCORER, WHOLE POSITION (DuelChannel.h FovScore; duel-fov-audit.md section 7.2). Called on
 // X's thread inside X's real turn with X's state `probe` after the candidate (targets destroyed, the window's
 // continuation run, X's hidden zones determinised by the caller). Both sides are played forward on two scratch threads
@@ -2956,12 +3100,13 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         pay.fov_cast.push_back(RespCtx::Fov{ r.fov.back(), pitched, 0 });
     }
     // Each side's forecast engine searches at the window's price (FovForecastMs) of its model budget (budget_ms).
-    const int x_ms = FovForecastMs(r, xc.budget_ms), y_ms = FovForecastMs(r, yc.budget_ms);
+    const int x_ms = FovForecastMs(r, xc.ModelBudgetMs()), y_ms = FovForecastMs(r, yc.ModelBudgetMs());
     // The plies (FovForecastSchedule): the rest of X's turn, then Y, X, ..., Y (manifest "fov_window_turns" Y turns),
     // then X once more when the window closes on X's turn (manifest "fov_window_close": "opp").
     const std::string sched = FovForecastSchedule(yc.fov_turns, yc.fov_close_opp);
     const int kPlies = static_cast<int>(sched.size()) - 1;
     GameState xs = probe;
+    const int probe_turn = probe.turn_number;   // the agreement metric's turn (AgreeLines)
     Given xg = *r.x_given;
     // WP10c: the projections this turn's responses put onto X's battlefield, and the scored leaf's own, are part of the
     // baseline (RespCtx::added_perms).
@@ -2973,7 +3118,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     PublicView xv, yv;
     std::optional<AIEngine> xai, yai;
     std::optional<GameEngine> xe, ye;
-    GameLogger xlg{ /*digest_only=*/true }, ylg{ /*digest_only=*/true };
+    GameLogger xlg{ /*digest_only=*/!AgreeOn() }, ylg{ /*digest_only=*/true };   // AgreeOn: x0's lines (log only)
     Capture xcap, ycap;
     int y_lost = 0, won = 0;
     bool stop = false;
@@ -3006,7 +3151,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         xai->DetachExternalControl();   // a probe plays as the engine, never the viewer's human
         xai->SetLogger(nullptr);
         xai->DropCommittedLineForCtrlInject();
-        xai->SetSearchSettings(xc.depth, x_ms);
+        xai->SetSearchSettings(xc.ModelDepth(), x_ms);
         TurnSolver::ClearPerGameCaches();
         xe.emplace(*xai);
         xlg.StartGame(std::string(), 0, std::string(), xc.seed, {});
@@ -3031,6 +3176,8 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         xv = Snapshot(xs);
         with_lib(xv, xs, r.y_reads_lib, 0);
         x_after(0);
+        if (AgreeOn() && det == 0)
+        { out.x_line = std::make_shared<const std::vector<std::string>>(AgreeLines(xlg, probe_turn)); }
         if (s_dump) { FovDump(r, cast ? "cast x0" : "pass x0", xs, 0); }
         xcpu += ThisThreadCpuUs() - c0;
     });
@@ -3051,7 +3198,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         yai->DetachExternalControl();
         yai->SetLogger(nullptr);
         yai->DropCommittedLineForCtrlInject();
-        yai->SetSearchSettings(yc.depth, y_ms);
+        yai->SetSearchSettings(yc.ModelDepth(), y_ms);
         TurnSolver::ClearPerGameCaches();
         ye.emplace(*yai);
         ylg.StartGame(std::string(), 0, std::string(), yc.seed, {});
@@ -3144,6 +3291,102 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     return out;
 }
 
+// THE AGREEMENT METRIC'S DRAW-STEP PROBE (log only, MTG_DUEL_AGREE; docs/design/duel-nc.md 7.8). After X's draw, Y's
+// model of X -- X's hidden zones as Y knows them (NcModelOf under Y's nc: a revealed hand is kept whole, the library
+// sampled), X's plan pins cleared -- is played to the end of X's turn by a copy of X's engine at X's OWN play settings
+// (depth, PlayBudgetMs) and searching blind as X does, so a difference from X's real turn is information (a library
+// top X knows and Y does not), the random draws, or the search's warm state -- never a budget. On a scratch thread with X's forecast-thread settings; nothing is written back. One record per X turn.
+static void AgreeProbe(RespCtx& r, const GameState& s)
+{
+    if (r.x_cfg == nullptr || !r.x_ai || r.y_cfg == nullptr) { return; }
+    const std::uint64_t seed = FovSeed(r, s, 15, 0x41475245ull);
+    const GameState xm = r.y_cfg->nc ? NcModelOf(s, s.active_player_index, seed) : s;
+    const SideConfig& xc = *r.x_cfg;
+    const int turn = s.turn_number;
+    // X's duel switches, read here on X's thread (the race lookahead with X's own development forecast of Y, the land /
+    // fetch / gift / Devil / Evening models), installed on the scratch thread for the probe and restored after it (the
+    // pooled thread runs other forecasts later).
+    struct Sw
+    {
+        LookaheadCfg la; duelhook::OppCombatFn opp_combat; bool land_life; int fetch_mode; int ee_tutor; bool ee_cast;
+        bool vexing; bool orchard; duelhook::GiftPin gift;
+        static Sw Read()
+        {
+            return Sw{ t_lookahead, duelhook::t_opp_combat, duelhook::t_land_life, duelhook::t_fetch_mode, duelhook::t_ee_tutor,
+                       duelhook::t_ee_cast_draft, duelhook::t_vexing_defender, duelhook::t_orchard_tap, duelhook::t_gift_pin };
+        }
+        void Install() const
+        {
+            t_lookahead = la; duelhook::t_opp_combat = opp_combat; duelhook::t_land_life = land_life;
+            duelhook::t_fetch_mode = fetch_mode; duelhook::t_ee_tutor = ee_tutor; duelhook::t_ee_cast_draft = ee_cast;
+            duelhook::t_vexing_defender = vexing; duelhook::t_orchard_tap = orchard; duelhook::t_gift_pin = gift;
+        }
+    };
+    const Sw xsw = Sw::Read();
+    // Played twice: on Y's model of X (pred) and on X's real state (the oracle, orc) -- same engine, same settings.
+    auto play = [&](GameState xd, bool model) -> std::vector<std::string>
+    {
+    std::vector<std::string> lines;
+    PooledThread t;
+    t.Run([&]
+    {
+        const Sw saved = Sw::Read();
+        xsw.Install();
+        PrepareForecastThread(xc, r.gi);
+        // X's real decisions search BLIND under nc (InstallThreadSettings own_side: unknown library positions re-randomised
+        // per search, known ones kept); the probe's engine searches the same way, so the model differs from X only in
+        // what Y knows (a library top X knows and Y does not) and in the random draws.
+        if (xc.nc) { gamesetup::t_setup.blind_salt = 1; }
+        if (model && r.y_cfg->nc) { nclib::RekeySalts(xd, nclib::Mix(seed, 0x58534C54ull)); }
+        AIEngine ai(*r.x_ai);
+        ai.SetLogger(nullptr);
+        ai.DropCommittedLineForCtrlInject();
+        ai.SetSearchSettings(xc.depth, xc.PlayBudgetMs());
+        TurnSolver::ClearPerGameCaches();
+        GameEngine eng(ai);
+        eng.SetDuelRealSide(true);   // as X's own engine (WP9: the other side's end step is the driver's)
+        GameLogger lg{ /*digest_only=*/false };
+        lg.StartGame(std::string(), 0, std::string(), xc.seed, {});
+        eng.SetLogger(&lg);
+        gamework::Begin(r.abandon_units);
+        Capture cap;
+        ctrlblock::SetDuelBlockHook(&xd, &CaptureHook, &cap);
+        {
+            DuelLifeScope life_rec(xd);
+            eng.SetStopAfterTurn(xd.turn_number);
+            (void)eng.PlayOutFrom(xd, r.max_turns, GameEngine::ResumeAt::Main1);
+            eng.SetStopAfterTurn(0);
+        }
+        lines = AgreeLines(lg, turn);
+        ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+        gamework::End();
+        eng.SetLogger(nullptr);
+        TurnSolver::ClearPerGameCaches();
+        saved.Install();
+    });
+    return lines;
+    };
+    RespCtx::AgreeRec a;
+    a.window = "probe draw-step";
+    a.chose = "-";
+    a.turn = turn;
+    a.at = r.x_acts->size();
+    AgreeKnow(s, a);
+    {
+        // hm: the model's hand cards that are not X's real ones (by card number, as a multiset).
+        std::vector<int> real_h, mod_h, miss;
+        for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand) { real_h.push_back(c.m_number); }
+        for (const Card& c : xm.players[static_cast<std::size_t>(s.active_player_index)].hand) { mod_h.push_back(c.m_number); }
+        std::sort(real_h.begin(), real_h.end());
+        std::sort(mod_h.begin(), mod_h.end());
+        std::set_difference(mod_h.begin(), mod_h.end(), real_h.begin(), real_h.end(), std::back_inserter(miss));
+        a.hm = static_cast<int>(miss.size());
+    }
+    a.pred = std::make_shared<const std::vector<std::string>>(play(xm, true));
+    a.orc = std::make_shared<const std::vector<std::string>>(play(s, false));
+    r.agree.push_back(std::move(a));
+}
+
 // FORCE OF VIGOR'S ALTERNATIVE COST, SEARCHED (USER hard rule: no greedy pick inside the search window). Each candidate
 // (one green card per name, PitchCandidates) is exiled on a COPY of Y's state (as of before X's turn: no information
 // Y did not have at the cast), Y's library shuffled with ONE seed shared by all candidates (common random numbers; Y's
@@ -3199,6 +3442,8 @@ int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st
             ai.DetachExternalControl();
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
+            if (ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
+            { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
             {
@@ -3391,6 +3636,8 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
             ai.DetachExternalControl();
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
+            if (X.cfg->model_depth >= 0 || X.cfg->model_budget_ms >= 0)
+            { ai.SetSearchSettings(X.cfg->ModelDepth(), X.cfg->ModelBudgetMs()); }
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
             int b_life = 0, b_olife = 0;   // WP9b keys log: our / their life right after `between`
@@ -3773,6 +4020,26 @@ void Loop(std::vector<Msg>& ms)
 }  // namespace
 
 thread_local bool t_scorer_lib_off = false;
+std::string HalfTurnDigest(const GameState& s)
+{
+    std::uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](long long v) { h ^= static_cast<std::uint64_t>(v); h *= 1099511628211ull; };
+    mix(s.players[0].life); mix(s.players[0].poison_counters); mix(s.players[1].life); mix(s.turn_number);
+    for (const Card& c : s.players[0].hand) { mix(c.m_number); }
+    mix(-1);
+    for (const Card& c : s.players[0].library) { mix(c.m_number); }
+    mix(-2);
+    for (const Card& c : s.players[0].graveyard) { mix(c.m_number); }
+    mix(-3);
+    for (const Card& c : s.exile) { mix(c.m_number); }
+    mix(-4);
+    for (const Permanent& p : s.battlefield)
+    { mix(p.card.m_number); mix(p.controller_index); mix(p.tapped ? 1 : 0); mix(p.damage); mix(p.fade_counters); }
+    char buf[17];
+    std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(h));
+    return buf;
+}
+
 DuelResult RunDuel(const DuelConfig& cfg)
 {
     DuelResult res;
@@ -3804,6 +4071,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // hand and library order as in its cached game (the spec's pairing contract, 2.6). The duel state is
             // prepared only after the mulligan.
             x.st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
+            x.universe.clear();
+            for (const Card& h : x.st.players[0].hand) { x.universe.push_back(h.m_number); }
+            for (const Card& h : x.st.players[0].library) { x.universe.push_back(h.m_number); }
+            for (const Card& h : x.st.players[0].sideboard) { x.universe.push_back(h.m_number); }
             GoldFishRunner::PopulateOpponentSpawns(x.st, sgi);
             if (force_play >= 0) { x.st.on_the_play = force_play != 0; }
             if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: the duel provider, before the mulligan
@@ -3895,6 +4166,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // TURN BUDGET (SideConfig::turn_budget_ms): the in-duel search budget, set after the mulligan.
             if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
             PrepareDuelState(x.st);
+            if (!c.start_perms.empty()) { AddStartPermanents(x.st, c.start_perms); }   // the Telepathy test fixture
             ArmCrossSide(x.st, ((&x == &A) ? *B.cfg : *A.cfg).deck->mainboard);   // E3: the other side's punishers
             x.start_life = x.st.players[0].life;
             if (c.race)
@@ -3940,7 +4212,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
         {
             xp->thread.Run([&]
             {
-                xp->log.SetObserver(&ReplayRec::OnLog, rec.get());
+                if (AgreeOn())
+                {
+                    xp->agree_obs.rec = rec.get();
+                    xp->agree_obs.acts = &xp->acts;
+                    xp->log.SetObserver(&AgreeObserve, &xp->agree_obs);
+                }
+                else { xp->log.SetObserver(&ReplayRec::OnLog, rec.get()); }
                 t_rec = rec.get();
                 roottrace::t_sink = &rec->search[xp->idx];   // own-turn search candidates (log only)
                 roottrace::t_fd_sink = &rec->fdsearch[xp->idx];   // ...and full-line ([fd]) decisions (log only)
@@ -4018,13 +4296,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
     auto end_step_sync = [&](Side& S, Side& O, int rnd, const std::function<void()>& body, bool& s_lost, bool& o_lost)
     {
         PublicView pv2;
-        O.thread.Run([&] { pv2 = Snapshot(O.st); });   // no library view and no `searched` bit: the next turn's view sends them
+        // No `searched` bit: the next turn's view sends it. No library from O either: a READER (S.reads_lib) keeps the
+        // library it already projects (CarryProjectedLibrary, below), so its own end-of-turn opponent draw does not deck
+        // an emptied projection (the scorer's E8 defect, in the real state).
+        O.thread.Run([&] { pv2 = Snapshot(O.st); });
         pv2.life = ViewLife(O);
         Loop(pv2);
         std::vector<Msg> m2;
         std::vector<std::string> notes2;
         S.thread.Run([&]
         {
+            if (S.reads_lib) { CarryProjectedLibrary(S.st, pv2); }   // E8: a reader keeps its projected library
             const Given g2 = Project(S.st, pv2);
             DuelLifeScope life_rec(S.st);
             body();
@@ -4152,19 +4434,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 PublicView xv;
                 X.thread.Run([&] { xv = Snapshot(X.st); });
                 xv.life = ViewLife(X);
-                fc.emplace(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
-                                        gi, X.cfg->develop_alt, fcpu, &X.dev_cpu_us));
-                ++X.dev_n;
+                wire::json exp;
+                Y.thread.Run([&] { exp = ExportJsonOf(Y); });
+                const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+                ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed,
+                                cfg, fcpu, &X.dev_cpu_us, nullptr, 0, &fck, nk);
+                X.dev_n += nk;
                 X.dev_cpu_us += fcpu;
-                // K JOINT SAMPLES (NcK.h): one forecast per joint sample, the same seed, determinisation k (stratified hands).
-                for (int k = 1; X.cfg->nc && X.cfg->human == nullptr && k < X.cfg->nc_k; ++k)
-                {
-                    long long kcpu = 0;
-                    fck.push_back(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
-                                               gi, X.cfg->develop_alt, kcpu, &X.dev_cpu_us, k));
-                    ++X.dev_n;
-                    X.dev_cpu_us += kcpu;
-                }
                 if (cfg.log)
                 {
                     std::string fl;
@@ -4191,6 +4467,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.resp.log = cfg.log;
             Y.resp.job = cfg.job;
             Y.resp.gi = gi;
+            Y.resp.x_acts = (AgreeOn() && rec) ? &X.acts : nullptr;   // the agreement metric (log only; full loggers)
             Y.resp.x_cfg = X.cfg;
             Y.resp.y_cfg = Y.cfg;
             Y.resp.x_given = &X.given;
@@ -4231,6 +4508,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             X.thread.Run([&]
             {
                 X.given = Project(X.st, pv);
+                // TELEPATHY (duel-nc.md 7.8): while Y reveals X's hand, every card in it is seen (and stays known).
+                if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }
                 DuelLifeScope life_rec(X.st);   // WP7: this turn's life events touching Y, for the Diff below
                 // The attacker's lookahead models the defender's blocks (RulePlan) only when the defender blocks at
                 // all; with blocks off nothing blocks, in the lookahead and at the real combat (ctrl_block 0).
@@ -4270,7 +4549,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 }
                 // WP10a: the generalised windows (GenericWindow), only at the windows Y named; their scorer is the Force
                 // windows' (FovForecast), so it gets the same copy of X's engine.
-                if (Y.resp.win_mask != 0)
+                // AgreeOn (log only): the hook also carries the agreement metric's draw-step probe; with Y's mask
+                // empty every window returns false, as with no hook.
+                // TELEPATHY: while X's hand is revealed, the windows also mark what X holds (GenericWindow's first lines).
+                if (Y.resp.win_mask != 0 || Y.resp.x_acts != nullptr || (X.cfg->nc && HandRevealed(X.st, 0)))
                 {
                     t_resp = &Y.resp;
                     duelhook::t_window = &GenericWindow;
@@ -4329,6 +4611,66 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck::t_k = 1;
                 nck::t_sample = nullptr;
                 nck::t_sample_ctx = nullptr;
+                if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }   // TELEPATHY: what X drew this turn was seen
+                // THE AGREEMENT METRIC (log only): each window's forecast of the rest of X's turn vs what X did.
+                // Lines are "PHASE TYPE card". The rest of the turn ends at the next DRAW phase (an extra turn keeps the
+                // turn number: Emrakul); the compared sequence is the CAST_SPELL / PLAY_LAND lines without the phase,
+                // and predx / orcx / realx carry the full lines (draws included) for the report's classes.
+                auto cut = [](const std::vector<std::string>& v)
+                {
+                    std::vector<std::string> o;
+                    for (const std::string& e : v)
+                    {
+                        if (e.compare(0, 5, "DRAW ") == 0) { break; }
+                        o.push_back(e);
+                    }
+                    return o;
+                };
+                auto dec = [](const std::vector<std::string>& v)
+                {
+                    std::vector<std::string> o;
+                    for (const std::string& e : v)
+                    {
+                        const std::size_t sp = e.find(' ');
+                        const std::string act = sp == std::string::npos ? e : e.substr(sp + 1);
+                        if (act.compare(0, 5, "DRAW ") != 0) { o.push_back(act); }
+                    }
+                    return o;
+                };
+                auto join = [](const std::vector<std::string>& v)
+                {
+                    std::string o;
+                    for (const std::string& e : v) { o += (o.empty() ? "" : " ; ") + e; }
+                    return o;
+                };
+                auto agrees = [](const std::vector<std::string>& p, const std::vector<std::string>& q, bool first_only)
+                {
+                    if (!first_only) { return p == q ? 1 : 0; }
+                    return ((p.empty() && q.empty()) || (!p.empty() && !q.empty() && p[0] == q[0])) ? 1 : 0;
+                };
+                for (const RespCtx::AgreeRec& a : Y.resp.agree)
+                {
+                    std::vector<std::string> realx;
+                    for (std::size_t i = a.at; i < X.acts.size(); ++i)
+                    { if (X.acts[i].first == a.turn) { realx.push_back(X.acts[i].second); } }
+                    realx = cut(realx);
+                    const std::vector<std::string> none;
+                    const std::vector<std::string> predx = cut(a.pred ? *a.pred : none);
+                    const std::vector<std::string> orcx = cut(a.orc ? *a.orc : none);
+                    const std::vector<std::string> real = dec(realx), pred = dec(predx), orc = dec(orcx);
+                    const bool have = a.pred != nullptr, have_o = a.orc != nullptr;
+                    const int first = !have ? -1 : agrees(pred, real, true);
+                    const int seq = !have ? -1 : agrees(pred, real, false);
+                    const int oseq = !have_o ? -1 : agrees(orc, real, false);
+                    const int mo = !(have && have_o) ? -1 : agrees(pred, orc, false);
+                    std::fprintf(stderr, "[agree] job=%s gi=%d round=%d active=%s turn=%d window=%s chose=%s rev=%d hu=%d "
+                                         "hm=%d kt=%d oseq=%d mo=%d first=%d seq=%d npred=%zu nreal=%zu pred=[%s] real=[%s] "
+                                         "orc=[%s] predx=[%s] orcx=[%s] realx=[%s]\n",
+                                 cfg.job, gi, round, name(X), a.turn, a.window.c_str(), a.chose.c_str(), a.rev, a.hu,
+                                 a.hm, a.kt, oseq, mo, first, seq, pred.size(), real.size(), join(pred).c_str(),
+                                 join(real).c_str(), join(orc).c_str(), join(predx).c_str(), join(orcx).c_str(),
+                                 join(realx).c_str());
+                }
                 duelhook::t_devil = duelhook::DevilDefender{};
                 t_human_devil = nullptr;
                 // A response ended the game (GameOverCheck, CR 704.5a): X's state is the one at that moment; whatever the
@@ -4517,7 +4859,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 for (const std::string& n : Y.resp.lines)
                 { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, name(Y), n.c_str()); }
             }
-            if (cfg.on_half_turn) { cfg.on_half_turn(round, &X == &A, A.st, B.st); }
+            if (cfg.on_half_turn) { cfg.on_half_turn(round, &X == &A, A.st, B.st, HalfTurnDigest(A.st), HalfTurnDigest(B.st)); }
             if (X.abandoned || y_lost || x_won || x_lost)
             {
                 over = true;
