@@ -1219,7 +1219,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The session-close reference safety scan completed at 14:36 UTC across 111 checkouts/worktrees and passed: every
   untracked or modified reference is on origin or the autosave branch.
 
-## 67. Codex continuation (2026-12-14 14:42 UTC)
+## 67. Codex continuation (2026-12-14 14:40 UTC)
 
 * **Correction to the seed-21 viewer diagnosis in sections 40 and 42:** the differing first-turn `opp_digest` is
   `B.log.Digest()` (`DuelRunner.cpp:4547`, `DuelSplit.inc:2774`), documented in `GameLogger.h` as the ordered real
@@ -1229,3 +1229,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   differ. Round-two public play does diverge. The queued `viewer_c17` diagnostic compares real opening hand and
   post-turn hand/top/graveyard/stacked card/searches to locate the first state difference; if those fields match,
   inspect the first private reveal/action log next. No source code was changed on the running viewer branch.
+* The Telepathy landing candidate `wip/duel-telepathy-on-feature` is still clean at `cedd125aa` and merges
+  conflict-free with the current docs-only primary tip (`git merge-tree --write-tree` exited 0). Its combined-tree
+  Release build has only just started in the two-slot lane; the fresh agreement is 18 TP / 15 NO jobs. Neither gate
+  has a final verdict, so the merge preflight does not authorize landing.
