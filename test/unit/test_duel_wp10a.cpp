@@ -231,6 +231,63 @@ TEST_CASE("Duel WP10a: an after-attackers window that removes an attacker -- the
     CHECK(st.players[1].life <= 20);
 }
 
+TEST_CASE("Utvara's attack tokens exist before the after-attackers window and survive its exile")
+{
+    Load();
+    const MulliganProfile prof = MulliganProfile::DefaultProfile();
+    AIEngine ai(prof, 1, 5);
+    GameEngine eng(ai);
+    GameState st = StompyGame(ai, eng);
+    st.players[1].life = 100;
+    auto add_dragon = [&](const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        st.battlefield.push_back(p);
+    };
+    add_dragon("Utvara Hellkite", 98101);
+    add_dragon("Karrthus, Tyrant of Jund", 98102);
+    auto tokens = [](const GameState& s)
+    {
+        int n = 0;
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == 0 && p.is_token && p.card.m_power == 6 && p.card.m_toughness == 6) { ++n; } }
+        return n;
+    };
+    bool saw_window = false;
+    g_real = &st;
+    duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+    {
+        if (&s != g_real || site.window != duelhook::Window::AfterAttackers) { return false; }
+        bool utvara_attacked = false, karrthus_attacked = false;
+        for (int i : *site.atk_idx)
+        {
+            const int num = s.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            utvara_attacked |= num == 98101;
+            karrthus_attacked |= num == 98102;
+        }
+        if (!utvara_attacked || !karrthus_attacked) { return false; }
+        int n = 0;
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == 0 && p.is_token && p.card.m_power == 6 && p.card.m_toughness == 6) { ++n; } }
+        CHECK(n == 2);
+        Erase(s, 98101);
+        return true;
+    };
+    eng.RunDuelTurn(st);
+    duelhook::t_window = nullptr;
+    g_real = nullptr;
+    saw_window = Find(st, 98101) < 0;
+    CHECK(saw_window);
+    CHECK(tokens(st) == 2);  // ResolveCombatDamage must not fire the same trigger again.
+}
+
 TEST_CASE("Duel WP10a: after blockers -- a blocker that leaves keeps its attacker blocked; an attacker that leaves deals "
           "nothing; shifted indices are re-found")
 {

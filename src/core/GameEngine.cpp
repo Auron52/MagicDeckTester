@@ -1441,6 +1441,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     }
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
+    // Utvara's trigger is already on the stack when the defender gets the AfterAttackers window.
+    // Resolve it here, while both its source and the declared Dragons are still present; exiling
+    // either in that window must not undo the token. Mirrors SimulateOneCombat below.
+    FireUtvaraAttackTokens(state, state.active_player_index, atk_idx);
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
@@ -1664,7 +1668,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // paired the wrong two numbers). Flagged by several Stage-5d sweep agents, 2026-09-22.
     const int opp_life_before = opp.life;                  // play-viewer event: "(before->after)"
 
-    // Damage, attack triggers, Utvara tokens and the Goblin Lackey cheat are shared with the
+    // Damage, remaining attack triggers and the Goblin Lackey cheat are shared with the
     // rollout (ResolveCombatDamage, Combat.cpp) so the two can never disagree on what an attack
     // does. Only the real game collects the per-attacker descriptions for the play viewer.
     // DUEL (docs/design/duel-s1-plan.md 3.5): in a duel's real state the defender's searched declaration is forced for

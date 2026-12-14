@@ -28902,13 +28902,13 @@ inline bool ApplyEternalize(GameState& state, int controller, const std::string&
 }
 
 // Utvara Hellkite: "Whenever a Dragon you control attacks, create a 6/6 Dragon token." Per
-// ATTACKING matching creature. Called at declare-attackers with the finalized `attackers`. Tokens
+// ATTACKING matching creature. Called at declare-attackers with the declared attacker indices. Tokens
 // enter UNTAPPED + summoning-sick via CreateToken (so each fires FireEtbWatchers: Scourge ping /
 // Lathliss token) and are NOT returned to this combat. Counts are gathered BEFORE any CreateToken
-// (which invalidates the `attackers` pointers). Distinct from the flat tapped-and-attacking
+// (which may invalidate battlefield references). Distinct from the flat tapped-and-attacking
 // FireAttackCreateTokens (Adeline).
 inline void FireUtvaraAttackTokens(GameState& state, int controller,
-                                   const std::vector<const Permanent*>& attackers)
+                                   const std::vector<int>& attackers)
 {
     if (attackers.empty()) { return; }
     struct Spec { int n, p, t; std::vector<std::string> subs; std::vector<std::string> kws; };
@@ -28921,14 +28921,15 @@ inline void FireUtvaraAttackTokens(GameState& state, int controller,
         const CardDefinition* sdef = CardDatabase::Instance().LookupCached(src.card);
         if (!sdef || sdef->params.attack_per_matching_creates_tokens <= 0) { continue; }
         int matching = 0;
-        for (const Permanent* atk : attackers)
+        for (int ai : attackers)
         {
+            const Permanent& atk = state.battlefield[static_cast<std::size_t>(ai)];
             if (sdef->params.attack_token_requires_subtypes.empty()) { ++matching; continue; }
-            bool m = atk->AnimatedAllTypes();   // animated land = every creature type
+            bool m = atk.AnimatedAllTypes();   // animated land = every creature type
             for (const std::string& req : sdef->params.attack_token_requires_subtypes)
             {
                 if (m) { break; }
-                if (CardHasSubtype(atk->card, req)) { m = true; }
+                if (CardHasSubtype(atk.card, req)) { m = true; }
             }
             if (m) { ++matching; }
         }
