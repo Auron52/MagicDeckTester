@@ -21,11 +21,18 @@
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
 #include "duel/DuelRunner.h"
+#include "duel/DuelWire.h"
 
 #include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
+
+namespace duel
+{
+wire::json PublicHandStampsOf(const GameState& s, bool known, bool reveal_hand);
+void ApplyPublicHandStamps(GameState& s, const wire::json& j, bool hand_revealed);
+}
 
 namespace
 {
@@ -281,6 +288,60 @@ TEST_CASE("duel NC: the model of the active side keeps only the counts of its ha
     CHECK(ma.m1_hand[0] == 3);
     CHECK(ma.combat_hand[0] == h.back().m_number);                // one combat arrival, named on the model's hand
     CHECK(ma.combat_hand[1] == 0);
+}
+
+TEST_CASE("duel NC: split hand stamps respect a viewer's Telepathy and remap only hidden cards")
+{
+    GameState real = StateNc({ "Forest", "Island", "Elvish Mystic", "Lightning Bolt", "Mountain" }, 0);
+    std::vector<Card> lib = LibCardsNc(0, 0);
+    lib[0].m_number = 120;   // a formerly held card now hidden in the library
+    real.players[0].library.assign(lib.begin(), lib.end());
+    const int seq = real.TurnSeq();
+    real.m1start_hand_mask[1] = (1ULL << (100 - 64)) | (1ULL << (120 - 64));
+    real.m1start_hand_turn = seq;
+    real.m1_hand[0] = 100;
+    real.m1_hand[1] = 102;
+    real.m1_hand_n = 2;
+    real.m1_hand_turn = seq;
+    real.combat_hand = { 103, 0 };
+    real.combat_hand_turn = static_cast<std::int16_t>(seq);
+
+    const duel::wire::json hidden = duel::PublicHandStampsOf(real, true, false);
+    const duel::wire::json revealed = duel::PublicHandStampsOf(real, true, true);
+    const duel::wire::json known_off = duel::PublicHandStampsOf(real, false, true);
+    CHECK(hidden.at("held_public").empty());
+    CHECK(hidden.at("held_hidden_n").get<int>() == 2);
+    CHECK(hidden.at("m1_public").empty());
+    CHECK((hidden.at("combat_slots").get<std::vector<int>>() == std::vector<int>{ -1, 0 }));
+    CHECK(revealed.at("held_public").get<std::vector<int>>() == std::vector<int>{ 100 });
+    CHECK(revealed.at("held_hidden_n").get<int>() == 1);
+    CHECK((revealed.at("m1_public").get<std::vector<int>>() == std::vector<int>{ 100, 102 }));
+    CHECK((revealed.at("combat_slots").get<std::vector<int>>() == std::vector<int>{ 103, 0 }));
+    CHECK(known_off == hidden);   // NC known-off deliberately ignores the revealed hand
+
+    struct KnownGuard
+    {
+        bool old = duel::t_nc_known;
+        KnownGuard() { duel::t_nc_known = true; }
+        ~KnownGuard() { duel::t_nc_known = old; }
+    } guard;
+    GameState imported = real;
+    imported.m1start_hand_mask[1] = ~0ULL;
+    duel::ApplyPublicHandStamps(imported, revealed, true);
+    CHECK(imported.m1start_hand_mask[1] == (1ULL << (100 - 64)));
+    CHECK(imported.m1_hand_n == 2);
+    CHECK(imported.m1_hand[0] == 100);
+    CHECK(imported.m1_hand[1] == 102);
+    CHECK(imported.combat_hand[0] == 103);
+
+    GameState sampled = real;
+    for (std::size_t i = 0; i < sampled.players[0].hand.size(); ++i)
+    { sampled.players[0].hand[i].m_number = 105 + static_cast<int>(i); }
+    duel::ApplyPublicHandStamps(sampled, hidden, false);
+    CHECK(sampled.m1start_hand_mask[1] == ((1ULL << (105 - 64)) | (1ULL << (106 - 64))));
+    CHECK(sampled.m1_hand_n == 0);
+    CHECK(sampled.combat_hand[0] == 109);
+    CHECK(sampled.combat_hand[1] == 0);
 }
 
 TEST_CASE("duel NC: Ponder's kept-on-top cards stay known, and the draw consumes the known top")
