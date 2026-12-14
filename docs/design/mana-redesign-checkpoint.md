@@ -990,6 +990,26 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   replay, trace, streams and SHA receipt under
   `bpcomp1057-depth-guard/full-b24-1526000-recover/Goblins-1526322/`.
   The full population remains live, so no deck-mean verdict follows.
+- **Third population: complete Goblins deck slice (2026-12-14
+  ~22:51 UTC):** all 100 paired ten-game chunks are present in both
+  arms. Original mean **3.718**, A mean **3.719** across 1,000 seeds;
+  1526322 is the sole changed win turn (T3→T4), with no A-earlier
+  offset. Its A depth-8/unlimited replay recovered T3 as above.
+  The strict per-deck adoption bar still fails: a +1 summed turn is
+  not neutral even when the later seed recovers at d8/b0. The full
+  69-deck analyzer is pending; no other deck verdict is inferred.
+- **Third population: Goblins loss predates composite (2026-12-14
+  ~22:53 UTC):** one-game frozen-i137 and candidate controls of 1526322
+  use the exact depth-7/60-ms Goblins play template, both arms.
+  Candidate replays match the population's win/digest/unit rows; frozen
+  i137 also gives original T3/A T4 with the same two digests. Search
+  units differ slightly between binaries, but neither win turn changes.
+  All four jobs exit 0 without FD. Thus this +1 Goblins deficit was
+  already present in prototype A and is not introduced by the
+  composite candidate. The 1,000-seed deck still fails the strict
+  adoption bar. Full focused manifest, rows, streams, checker, report
+  and SHA receipt are under
+  `bpcomp1057-depth-guard/goblins-frozen-1526322-complete/`.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

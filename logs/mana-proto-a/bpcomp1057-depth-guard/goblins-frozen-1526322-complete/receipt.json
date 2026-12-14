@@ -1,0 +1,18 @@
+{
+  "candidate/batch.err": "df3aded1771aaa05195e8563ba89b62355abd85d8ffd62342032b31134a4097c",
+  "candidate/batch.out": "0bad7a0fd2d401c2f9f79e9e4cf5182a8f32e17f5a1a256ce362247f6a843330",
+  "candidate/wins/old__Goblins_fresh_c32.units": "c2baa7d4fda9f8ac056f013104814b54309bdfa7ac31cb7c8731fbb7fb8f6eb4",
+  "candidate/wins/old__Goblins_fresh_c32.wins": "9b51cfbafb28629b4ba86670c1ad2b2f7564e6f28106ca77e982690835e19471",
+  "candidate/wins/trial__Goblins_fresh_c32.units": "7d8c7b33887b96b400c1530887b2552bb7832f00034413a5361092649b5d13ca",
+  "candidate/wins/trial__Goblins_fresh_c32.wins": "069f68fc74af55be21d117b284b2a3c0075ea93ad5f166a7e24d63cc03588e7f",
+  "frozen/batch.err": "873cdcb2d9dcee38f303106dc64e18b335812091e7a7f6aaf357b875714151e5",
+  "frozen/batch.out": "ff6aa087246facd8279f36b5e1cc2ee758e5f3a5073022ee0d883ff46fad738e",
+  "frozen/wins/old__Goblins_fresh_c32.units": "1b1928a056221d3bfd0f41ea5b63fc031806e850ad3f4424c3bc0632ed7daaf9",
+  "frozen/wins/old__Goblins_fresh_c32.wins": "9b51cfbafb28629b4ba86670c1ad2b2f7564e6f28106ca77e982690835e19471",
+  "frozen/wins/trial__Goblins_fresh_c32.units": "52c7b837e538007d97d5fc164b89ebc124fe8287d736643175cf36289dc32ba7",
+  "frozen/wins/trial__Goblins_fresh_c32.wins": "069f68fc74af55be21d117b284b2a3c0075ea93ad5f166a7e24d63cc03588e7f",
+  "manifest.json": "6cd4b6269a55b811f4c6c0bee901c5f62bbb090f41a81cf4af3ddc8f871cad3d",
+  "meta.json": "2335228353576b2dee5df18fb32f8f76fd5e85e9f43d6e31623ca164b5609a8f",
+  "report.md": "ac37cfbdd0bfba0e966749dfe7d3526f591fbdfdb9e760669d8f2d0f12231a4e",
+  "result.json": "f7013f10615cdc9725b58d491ac24abeada158afb5376e9cfa6748a3733dfed7"
+}
