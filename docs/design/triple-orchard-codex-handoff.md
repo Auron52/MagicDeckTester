@@ -1,5 +1,36 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Four-card merge accepted; R3 retired — 2026-12-14 23:09 UTC
+
+Further user ruling verbatim: "The other non-draco 15 drops are likely also
+okay to merge, though Shadow of Mortality and Earthquake Dragon are potentially
+castable late. Shadow you would need to hurt yourself a lot with Ancient Tomb
+and Earthquake Dragon through a 6-mana Draco."
+Root stated it will include all four15-drops (Autochthon Wurm, Emrakul, the
+Aeons Torn, Shadow of Mortality, Earthquake Dragon), keep Draco separate and
+leave actual casting abilities unchanged. This supersedes the pair-only plan.
+Record this human mulligan approximation with its reason in the deck policy;
+do not infer exact gameplay equivalence from it. New expected K21, not K23.
+
+Actual intentional driver retirement23:07:44.261904→23:07:44.372361 used
+verified212981/start72597977 pidfd SIGTERM; its existing cleanup killed only
+owned SID213060/start72598984. Live owned members afterward empty. Exact host
+receipt: native logs/CMC_Burn_mullgen/r3-k24-intentional-retirement-20261214/
+retirement.json. Original generic R3 stageFAILED_PRESERVED_NO_AUTO_RETRY is
+intentional supersession, not guard/quality failure. Completion944 drained;
+session91548 already closed (a later explicit poll returned unknown process).
+No new engine/writer or native mutation yet. Preserve every deck sibling and
+R3 log/receipt/wrapper with checksum/decompression verification on HOST, then
+relocate old generated siblings into that host bank before a new writer.
+Source c9/test0d3/scriptscc85 and PGO remain fixed; commit only human bucket
+policy + expected K after preservation, then measured K21 scout/recipe.
+
+Actual shared TWOHOUR23:07:01.937358 audited root23:07:19 with ACTIVE goal
+before retirement, backup23:07:53 after deliberate retirement; timers/viewer
+still live/observer fresh, no takeover. Next root23:20:28/separate00:00:28,
+shared23:28:57/separate01:07. Root sole active owner. Forward observer helpers
+from retired R3 pins once replacement stage/process identities are established.
+
 ## User-directed K23 transition — 2026-12-14 23:08 UTC
 
 User ruling verbatim: "I would merge Autochthon Wurm and Emrakul first. They
