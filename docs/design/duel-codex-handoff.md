@@ -1794,3 +1794,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   final coverage check and correctly fails there, proving it no longer depends on a missing
   merged log. The watcher PID **660966** remains live and will run this corrected strict
   reporter at completion. No K choice follows from partial results.
+* A fresh reference safety scan passed at 19:18 UTC across **121** checkouts/worktrees; every
+  untracked or modified reference remains protected on origin or the autosave branch. The live
+  viewer returned HTTP 200. At that checkpoint the corrected Telepathy/viewer integration build
+  had reached 341/497 objects, and K A/B remained partial (K4 1172/1199, K8 1198/1199,
+  K1 unstarted).
