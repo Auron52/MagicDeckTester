@@ -168,7 +168,7 @@ def main():
     (stage / 'receipt.json').write_text(json.dumps(
         {str(p.relative_to(stage)): sha256(p) for p in sorted(stage.rglob('*')) if p.is_file()}, indent=2) + '\n')
     stage.rename(DEST)
-    print(stage / 'report.md')
+    print(DEST / 'report.md')
 
 
 if __name__ == '__main__':

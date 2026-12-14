@@ -721,6 +721,19 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   all 10,000 per-game outcomes at terminal status. This tests a possible
   deck-specific budget mitigation; no shipped profile or adoption state was
   changed. The two Alchemist first-seed d8 jobs remain live.
+- **Comparison-only Jumbo b40 complete (2026-12-14 ~19:13 UTC):**
+  all 1,000 jobs / 10,000 games exited 0 with exact play-depth-6/40 ms
+  banners and no forecast divergence. Every one of the 5,000 paired seeds
+  has the **same win turn** in candidate original and A: means 4.0514/4.0514,
+  net 0, no earlier/later/recovered/lost games. Against the published
+  candidate b20 sample, old changed 10 win turns and A changed 12, including
+  recovery of both known A-later seeds. Within this b40 candidate batch,
+  A/original in-game CPU is 1.2150 and units 1.0641; these are not the
+  causal b40-versus-b20 CPU cost. All win/digest/unit rows, 2,000 win/unit
+  files, exact manifest, streams, report and SHA receipts were verified and
+  archived under `logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-b40-complete/`.
+  This meets the Jumbo paired net≤0 bar **at 40 ms only**; the shipped 20 ms
+  setting still fails, and b24 plus both Alchemist d8 tails remain live.
 - **Focused Jumbo budget grid complete (2026-12-14 ~18:48 UTC):**
   the exact two known A-later candidate seeds, both arms, at play depth 6 and
   budgets 20/24/28/30/32/36/40 ms all completed (28 games), one worker,
