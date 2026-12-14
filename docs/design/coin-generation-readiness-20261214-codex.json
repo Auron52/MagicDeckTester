@@ -106,10 +106,15 @@
   },
   "remaining": [
     "Source-fresh Coin overnight ENTRY tier and inspected ground truth; never waive missing tier",
-    "Verify runtime/mismatch evidence still covers current play source; static audit skips runtime",
+    "Complete full source-matched mismatch evidence (can combine diagnostics with required Coin overnight ENTRY) and corrected eight-distinct-shuffle protocol invariant sample; bounded six-game probe is clean",
+    "Locate or complete mandatory Stage 5c2 production tie-break measurement; no Coin-specific receipt located",
     "Freeze committed generation checkout and build matching PGO+LTO",
     "Run generation setting scout alone on box; K, projection and mull_gen settings unmeasured",
     "Generate and validate/adopt mulligan table before value leaf"
   ],
-  "authorization": "User 2026-12-14: 10 Coin Flip references finished; evaluate references and run mulligan generation at some point; prioritize existing others, CMC Burn and/or Donate fallback authorized."
+  "authorization": "User 2026-12-14: 10 Coin Flip references finished; evaluate references and run mulligan generation at some point; prioritize existing others, CMC Burn and/or Donate fallback authorized.",
+  "runtime_followup": {
+    "report": "docs/design/coin-runtime-readiness-20261214-codex.json",
+    "summary": "Source-matched paired ten-game smoke sanity recovered; six-game d0/d3/d5 detector probe COMPLETE with zero flags and unchanged provenance. Protocol seed coverage bug fixed in a615ee999; full corrected eight-game invariant sample is a LONGdependency after one terminal 25-decision pass. Full mismatch and Stage5c2 production tie-break remain outstanding."
+  }
 }

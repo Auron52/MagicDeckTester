@@ -1,0 +1,415 @@
+{
+  "checked": "2026-12-14T14:27:51.625880+00:00",
+  "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "tests": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+  "engine_sha256": "a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33",
+  "reused_smoke": {
+    "receipt": "/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/landing2/validation.json",
+    "configurations_passed": 303,
+    "manifest_sha256": "467962d17307c075ed63a0094924139f87cc9238376b5619f20f82f7fe022968",
+    "wins_sha256": {
+      "0": "e6bd2c97f6404efc1b9b097206ed2159d7623d61a3bc6a11c8f158a9a4078b3f",
+      "3": "aa8a7f088cde1927b7d67a906b021c99b753a3696a5fee334b719b251bbd090f",
+      "5": "dab0aed8a6bc2eb9bd7f9a39831cce8ffeb8fe82ac94c5f7246058cb0f48b722"
+    },
+    "paired_common_games": 10,
+    "paired_rows": [
+      {
+        "gi": 0,
+        "seed": 1001,
+        "d0": -1,
+        "d3": 5,
+        "d5": 5
+      },
+      {
+        "gi": 1,
+        "seed": 1002,
+        "d0": -1,
+        "d3": 5,
+        "d5": 5
+      },
+      {
+        "gi": 2,
+        "seed": 1003,
+        "d0": 3,
+        "d3": 3,
+        "d5": 3
+      },
+      {
+        "gi": 3,
+        "seed": 1004,
+        "d0": 6,
+        "d3": 4,
+        "d5": 4
+      },
+      {
+        "gi": 4,
+        "seed": 1005,
+        "d0": 4,
+        "d3": 3,
+        "d5": 3
+      },
+      {
+        "gi": 5,
+        "seed": 1006,
+        "d0": 5,
+        "d3": 4,
+        "d5": 4
+      },
+      {
+        "gi": 6,
+        "seed": 1007,
+        "d0": 6,
+        "d3": 6,
+        "d5": 6
+      },
+      {
+        "gi": 7,
+        "seed": 1008,
+        "d0": 5,
+        "d3": 3,
+        "d5": 3
+      },
+      {
+        "gi": 8,
+        "seed": 1009,
+        "d0": 4,
+        "d3": 4,
+        "d5": 4
+      },
+      {
+        "gi": 9,
+        "seed": 1010,
+        "d0": 4,
+        "d3": 3,
+        "d5": 3
+      }
+    ],
+    "loss_penalized_mean_H8": {
+      "0": 5.5,
+      "3": 4.0,
+      "5": 4.0
+    },
+    "wins": {
+      "0": 8,
+      "3": 10,
+      "5": 10
+    },
+    "searched_slowdowns": [],
+    "diagnostics_enabled": false
+  },
+  "reused_references": {
+    "count": 10,
+    "per_reference_types": {
+      "claude_s10_gi9.json": {
+        "mulligan": 3,
+        "bottom": 2,
+        "main_phase": 18,
+        "tutor_etb": 1,
+        "dig": 62,
+        "x_value": 1,
+        "target": 1
+      },
+      "claude_s1_gi0.json": {
+        "mulligan": 2,
+        "bottom": 1,
+        "main_phase": 15,
+        "tutor_etb": 1,
+        "x_value": 1
+      },
+      "claude_s2_gi1.json": {
+        "mulligan": 4,
+        "bottom": 3,
+        "main_phase": 13,
+        "x_value": 1
+      },
+      "claude_s3_gi2.json": {
+        "mulligan": 2,
+        "bottom": 1,
+        "main_phase": 18,
+        "target": 1,
+        "x_value": 2,
+        "land_entry": 1
+      },
+      "claude_s4_gi3.json": {
+        "mulligan": 2,
+        "bottom": 1,
+        "main_phase": 27,
+        "land_entry": 1,
+        "tutor_etb": 1,
+        "dig": 53,
+        "target": 1
+      },
+      "claude_s5_gi4.json": {
+        "mulligan": 1,
+        "main_phase": 12,
+        "x_value": 1
+      },
+      "claude_s6_gi5.json": {
+        "mulligan": 2,
+        "bottom": 1,
+        "main_phase": 12,
+        "x_value": 1
+      },
+      "claude_s7_gi6.json": {
+        "mulligan": 3,
+        "bottom": 2,
+        "main_phase": 9,
+        "x_value": 1
+      },
+      "claude_s8_gi7.json": {
+        "mulligan": 2,
+        "bottom": 1,
+        "main_phase": 13,
+        "dig": 66
+      },
+      "claude_s9_gi8.json": {
+        "mulligan": 1,
+        "main_phase": 19,
+        "dig": 62,
+        "tutor_etb": 1,
+        "x_value": 1
+      }
+    },
+    "missing_expected_type": "legend_keep",
+    "strict_current_replay_receipt": "/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/landing2/coin_reference_replay.log",
+    "repeat_run": false
+  },
+  "quick_runtime": {
+    "status": "bounded probe COMPLETE; full invariant sample PARTIAL/LONG_DEPENDENCY",
+    "probe": {
+      "pid": 136113,
+      "started": 1797258383.255528,
+      "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+      "tests": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+      "before": {
+        "/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/attempt4/mtg": "a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33",
+        "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip/Coin Flip.cod": "b30f14df929fe24dda725410437b7b50103449f2ed6f3158144b5d42b51b1241",
+        "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip/Coin Flip.profile.json": "a2e51a95edd0909bc67901cac7f78baf5794974e235315f9c680630dbf69d18f",
+        "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/src/cards/data/cards.json": "3f4052bb8d0354098b833cc1e23d4694405b4b47179dd99d6889992a02034748",
+        "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/probe/run.py": "0286fba30b0e02382e531f9ce4992271a69da20559aabc04dfbe15fb76cac063"
+      },
+      "stage": "COMPLETE",
+      "manifest_sha256": "000c5c9b76ab39c283e63030490829026cae541e3a7eb350c1541162a3ecc8a1",
+      "engine_pid": 136137,
+      "rc": 0,
+      "outcomes": [
+        {
+          "job": "s1011gi10d5",
+          "gi": 10,
+          "wt": 3
+        },
+        {
+          "job": "s72041gi0d5",
+          "gi": 0,
+          "wt": 4
+        },
+        {
+          "job": "s1011gi10d3",
+          "gi": 10,
+          "wt": 3
+        },
+        {
+          "job": "s72041gi0d3",
+          "gi": 0,
+          "wt": 4
+        },
+        {
+          "job": "s1011gi10d0",
+          "gi": 10,
+          "wt": 3
+        },
+        {
+          "job": "s72041gi0d0",
+          "gi": 0,
+          "wt": 4
+        }
+      ],
+      "complete_ids": true,
+      "flags": [],
+      "after": {
+        "/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/attempt4/mtg": "a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33",
+        "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip/Coin Flip.cod": "b30f14df929fe24dda725410437b7b50103449f2ed6f3158144b5d42b51b1241",
+        "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/Coin Flip/Coin Flip.profile.json": "a2e51a95edd0909bc67901cac7f78baf5794974e235315f9c680630dbf69d18f",
+        "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/src/cards/data/cards.json": "3f4052bb8d0354098b833cc1e23d4694405b4b47179dd99d6889992a02034748",
+        "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/probe/run.py": "0286fba30b0e02382e531f9ce4992271a69da20559aabc04dfbe15fb76cac063"
+      },
+      "provenance_unchanged": true,
+      "finished": 1797258386.506905
+    },
+    "invariants": {
+      "status": "PARTIAL_LONG_DEPENDENCY",
+      "receipt": "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/attempt2/receipt.json",
+      "receipt_sha256": "95deea583960940c2f193d5e5f175037ff35bdec50e70329167431620849783e",
+      "completed_games": [
+        {
+          "seed": 7001,
+          "gi": 0,
+          "decisions": 25,
+          "flags": [],
+          "advisories": [],
+          "won": true,
+          "win_turn": 7
+        }
+      ],
+      "unfinished_physical_game": {
+        "seed": 7002,
+        "gi": 1,
+        "reason": "300+ decisions and expensive stateless replay; no completed cap failure or engine defect claimed",
+        "exact_choices": "unfinished_reproductions in the preserved attempt2 receipt"
+      },
+      "provenance_unchanged": true,
+      "not_full_gate": true
+    },
+    "superseded_attempt": {
+      "receipt": "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/receipt.json",
+      "receipt_sha256": "461789d2c5f55f558dbf17170993f583da8ba33fcfb76439810ead3c7b56c79c",
+      "status": "SUPERSEDED_NOT_EVIDENCE",
+      "reason": "Old constant-shuffle seed allocation; own probe stopped."
+    }
+  },
+  "full_mismatch": {
+    "status": "UN-RUN",
+    "default_seeds": [
+      7001,
+      8001
+    ],
+    "games_per_seed": 60,
+    "arms": {
+      "nonconv": {
+        "depth": 3,
+        "budget_ms": 20
+      },
+      "fd_oracle": {
+        "depth": 5,
+        "budget_ms": 20
+      }
+    },
+    "recipe": "docs/design/coin-runtime-full-recipe-20261214-codex.py",
+    "prepared_only": {
+      "stage": "PREPARED_ONLY",
+      "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+      "tests": "0d3eef11ffbac83c515f868f3af1ec8789eb1d2a",
+      "binary": "/workspaces/MagicDeckTester/build/scratch/coin-viewer-controls-20261214/attempt4/mtg",
+      "binary_sha256": "a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33",
+      "inputs": {
+        "decks/Coin Flip/Coin Flip.cod": "b30f14df929fe24dda725410437b7b50103449f2ed6f3158144b5d42b51b1241",
+        "decks/Coin Flip/Coin Flip.profile.json": "a2e51a95edd0909bc67901cac7f78baf5794974e235315f9c680630dbf69d18f",
+        "src/cards/data/cards.json": "3f4052bb8d0354098b833cc1e23d4694405b4b47179dd99d6889992a02034748"
+      },
+      "manifest_sha256": "6346eaedf166f12ea33805707fa53236c0a7721637df89ec08e791ceb2f0f9a4",
+      "expected_games": 360,
+      "threads": 32
+    },
+    "alternative": "Enable both detectors on required source-matched Coin overnight ENTRY tier; inspect completed suite-seed outcomes and diagnostics instead of repeating a standalone default sample.",
+    "recipe_sha256": "576be347e98a007e18151723a9b011db69d8e2dcb1c71cca6b0ad523e5d23dc0"
+  },
+  "stage5c2": {
+    "status": "UN-RUN; no located Coin receipt",
+    "inherited_default": true,
+    "production_games": 24000,
+    "paired_games": 12000,
+    "note": "Requires parent BIG schedule and source-matched PGO; quick plumbing is not a verdict."
+  },
+  "remaining": [
+    "Finish corrected eight-distinct-shuffle protocol invariant sample on pinned engine; partial seed 7001/gi0 only is not full gate",
+    "Complete and inspect full source-matched mismatch evidence, preferably combined with missing Coin overnight ENTRY tier",
+    "Inspect/accept missing Coin overnight GT under regression skill (separate parent scope)",
+    "Locate or complete Stage5c2 production tie-break measurement before declaring full Stage5 convergence",
+    "Keep dynamic viewer all-types coverage disclosed; current ten refs do not cover legend_keep",
+    "Freeze committed generation checkout and matching PGO; settings/scout alone, then mulligan generation and validation before value leaf"
+  ],
+  "seed_coverage_fix": {
+    "commit": "a615ee999289f3bc60fda12a751bb9864b440fa0",
+    "script": "scripts/play_invariants.py",
+    "script_sha256": "ce29ea1171f23232a1963f612e0fa0db58f2eb980905f1031dbb96d4467f6a0e",
+    "old_allocation": [
+      [
+        7001,
+        0
+      ],
+      [
+        7001,
+        1
+      ],
+      [
+        7001,
+        2
+      ],
+      [
+        7001,
+        3
+      ],
+      [
+        8001,
+        0
+      ],
+      [
+        8001,
+        1
+      ],
+      [
+        8001,
+        2
+      ],
+      [
+        8001,
+        3
+      ]
+    ],
+    "corrected_allocation": [
+      [
+        7001,
+        0
+      ],
+      [
+        7002,
+        1
+      ],
+      [
+        7003,
+        2
+      ],
+      [
+        7004,
+        3
+      ],
+      [
+        8001,
+        0
+      ],
+      [
+        8002,
+        1
+      ],
+      [
+        8003,
+        2
+      ],
+      [
+        8004,
+        3
+      ]
+    ],
+    "selftest_log": "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/seed-coverage-selftest.log",
+    "selftest_sha256": "a2077fb230c127133f166705f8b9398e53235ea722a526dd26b49386207ac4ee",
+    "selftest": "Old allocation fails distinct-shuffle contract; corrected allocation and deterministic prefix rechecks pass."
+  },
+  "reference_safety": {
+    "status": "PASS",
+    "scanner_pid": 127430,
+    "session": 21034,
+    "exit_code": 0,
+    "checkouts": 209,
+    "log": "/workspaces/MagicDeckTester/build/scratch/coin-runtime-readiness-20261214/reference-safety.log",
+    "log_sha256": "3dd79721e9bb82b1933d1eb195519a0669783fa8c31f38ae644b7cb3303746f7"
+  },
+  "not_done": [
+    "No BIG run",
+    "No build or PGO training",
+    "No GT acceptance or tier launch",
+    "No generation settings timing or scout",
+    "No mulligan/value artifact generation",
+    "No viewer restart or PRIMARY/reference-original edit"
+  ]
+}

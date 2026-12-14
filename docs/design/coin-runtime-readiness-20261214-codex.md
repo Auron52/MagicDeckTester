@@ -1,0 +1,137 @@
+# Coin Flip runtime readiness — 2026-12-14 Codex
+
+This audit uses the frozen source `c9aec00fb0c0af967049a904d9ab6256edc08f6b`, test tree
+`0d3eef11ffbac83c515f868f3af1ec8789eb1d2a`, and official Release engine SHA256
+`a939463ee45ac9c74e3431cea1e74813b6a5192989a97bb03dd8c439d9ba0a33`.
+No engine, viewer, reference, deck apparatus, or GT is changed here.
+
+The earlier static report intentionally used `--no-sweep`; its mismatch and play-invariant
+SKIPs were not passes. The current source matches attempt4's completed build receipt and
+landing2's source/test pins. The smoke snapshot independently hashes to the same engine.
+The full 303-configuration smoke, four Coin scenarios, browser checks, ten strict reference
+replays and ten-reference search benchmark are reused; none was rerun for this audit.
+
+The smoke's common first ten physical games are a valid paired depth sanity sample.
+Loss-penalized means at d0/d3/d5 are **5.5 / 4.0 / 4.0**, with **8 / 10 / 10** wins.
+Every d3 result equals d5; all searched wins occur on turns 3–6, consistent with the combo
+clock. There is no searched-depth slowdown in these ten games to investigate. Published
+whole-row means (d0 1,000 games, d3 10, d5 40) use different samples; comparing their
+averages directly would falsely suggest a d5 regression. The sibling JSON preserves the
+paired rows, input hashes and source receipts.
+
+The six-game pooled probe completed exit 0 in 3.25 seconds, in one admitted small-lane
+slot (4 GiB cap), with both `MTG_FLAG_NONCONV=1` and `MTG_FD_ORACLE=1`. All six unique
+physical result IDs and before/after provenance pass; there are zero detector flags.
+Seed 1011/gi10 wins on turn 3 at d0/d3/d5, and seed 72041/gi0 wins on turn 4 throughout.
+This is a bounded correctness probe, not the complete mismatch gate.
+
+The protocol audit found and fixed a real harness coverage defect. `run_sweep` advanced
+gi but reused the same shuffle seed, so its apparent eight-game default replayed two
+shuffles four times each. The viewer auditor already documents the same trap. Commit
+`a615ee999` changes it to base+gi, retaining the global gi. A boundary self-check fails
+on the old allocation and passes eight distinct corrected seeds, including deterministic
+prefix rechecks. The engine/source/test pins are unchanged.
+
+The corrected physical seed 7001/gi0 reaches a terminal turn-7 win in 25 decisions,
+with zero hard invariant flags and zero advisories. The next game, seed 7002/gi1,
+exceeds 300 decisions and develops expensive stateless replay. This makes the full
+eight-game check a longer-run dependency. Both owner-initiated attempts were stopped
+with their exact active child PIDs after their scope/methodology issue was identified;
+completed partial evidence, unfinished exact choices and unchanged input hashes are
+preserved. Neither interrupted attempt is a complete gate or a reported engine defect.
+The initial duplicate-shuffle attempt is explicitly superseded, not test evidence.
+
+To finish the corrected eight-game invariant sample, the parent can use one admitted
+lane slot with a frozen matching PGO executable. Bind the module's `BIN` explicitly:
+the CLI hardcodes `build/Release/mtg`, so setting `MTG_BIN` alone does not pin it.
+For example, save the following as a run script on the build volume, replace the one
+PGO path, then execute it through `bash scripts/box_lane.sh --slots 1 --cap-gb 4 --
+python3 <run-script>`, with stdout redirected to a new build-volume run directory:
+
+```python
+import json, pathlib, sys
+sys.path.insert(0, 'scripts')
+import play_invariants as check
+check.BIN = pathlib.Path('<verified-frozen-PGO-mtg>')
+r = check.run_sweep('decks/Coin Flip/Coin Flip.cod',
+                   'decks/Coin Flip/Coin Flip.profile.json', [7001, 8001], 4, 8, 6)
+print(json.dumps(r, indent=2))
+raise SystemExit(0 if r['ok'] else 1)
+```
+
+Keep the committed seed fix, engine SHA, source/test pins, deck/profile/cards hashes,
+normal memory admission, exact-process completion waiter and status timers with that
+run. A fixed decision cap can also be reached by legal queued coin flips; if that
+happens, inspect the actual final decision and selected finite batch before calling
+it a runaway. This audit observed no completed cap failure and makes no such claim.
+
+The ten strict replayed references contain `dig`, `x_value`, `target` and `land_entry`,
+plus `tutor_etb` and the general turn/mulligan protocol. They contain no `legend_keep`.
+That omission is a coverage disclosure, not a claim of broken wiring. Static emitter/GUI
+checks pass; this audit does not claim that all five expected types were freshly observed.
+The historical Codex-play sweep still has zero unresolved flags. The default dynamic
+viewer auditor (40 forward games, potentially followed by 240-game targeted searches)
+is not a bounded replacement for the completed strict replays, and was not launched.
+
+The full default mismatch gate is **unrun on this source**: bases 7001 and 8001, 60 games
+per base, d3/b20 nonconvergence and d5/b20 fidelity. The quick probe cannot certify that
+sample. The source-matched smoke did not enable these detectors. The missing Coin overnight
+ENTRY tier is a required independent dependency; enabling both detectors on that already
+needed tier can provide the skill's suite-seed mismatch evidence without a redundant
+standalone batch. Inspect real exit codes, complete result IDs and every diagnostic line;
+a clean aggregate or empty output from a failed process proves nothing.
+
+When the parent schedules the source-matched PGO overnight run, use its normal BIG/memory
+admission and exact-process completion waiter plus separate recurring status timer:
+
+```bash
+MTG_FLAG_NONCONV=1 MTG_FD_ORACLE=1 bash test/regression.sh --overnight --deck=coinflip
+```
+
+This command is **not launched** here. It can build PGO and the deck-scoped regression test
+target, so it belongs to the parent after the protected H/S and production Merfolk work.
+Inspect and accept that saved result separately under the regression skill; this audit
+neither accepts nor waives missing GT.
+
+If a separate exact verifier-sized mismatch sample is wanted, the reviewable sibling
+`coin-runtime-full-recipe-20261214-codex.py` prepares a single pooled queue. It covers all
+240 default searched games plus 120 cheap paired d0 games, with both diagnostics enabled.
+The script defaults to preparation only, refuses changed source/test/inputs, preserves
+prior scratch directories, and requires stamped PGO for `--run`. The execution path uses
+the shared BIG lock, memory admission, all CPUs in current affinity, a 16 GiB engine cap,
+strict 360 unique result IDs, and before/after provenance. Its preparation has been checked
+against the existing immutable Release engine; **no full batch has been launched**.
+After building matching PGO and pinning its SHA, the parent may run:
+
+```bash
+python3 docs/design/coin-runtime-full-recipe-20261214-codex.py \
+  --binary build/PGO/mtg --pgo-stamp build/PGO/SRC_TREE \
+  --sha256 <verified-PGO-sha256> \
+  --scratch /workspaces/MagicDeckTester/build/scratch/coin-runtime-full-<unique-run> \
+  --run
+```
+
+Do not run both recipes merely to repeat evidence. If the source changes before either,
+review and refresh the source/test/input pins before launching; an old receipt cannot
+certify a new engine.
+
+One additional Stage 5c2 item has no located Coin receipt: the mandatory new-deck horizon
+no-win tie-break measurement. CoinFlip inherits the default; there is no Coin-specific
+`GradesNoWinLeaf()` override. The documented production sample is:
+
+```bash
+python3 scripts/leaf_tiebreak_check.py 'decks/Coin Flip/Coin Flip.cod' \
+  --blocks 12 --games 1000 --tag coin-generation-readiness-20261214
+```
+
+That is 24,000 games (12,000 pairs) at production play settings and is BIG, not a
+quick development check. It calls `pgo_ensure()` and therefore can build. The parent must
+schedule it under the usual single BIG/memory/timer rules, stage its recreatable output
+on the build volume, and inspect the changed-game count and verdict. The script's
+`--quick` is explicitly a plumbing check and would not settle the sign. This audit does
+not choose a new provider policy or silently treat missing evidence as a pass.
+
+After play validation and the inspected overnight GT, freeze the committed generation
+checkout and matching PGO; measure generation settings and the scout alone on the box;
+then run mulligan generation/validation before value leaf. No settings timing, scout,
+artifact generation, GT acceptance, BIG run or viewer restart occurs in this task.
