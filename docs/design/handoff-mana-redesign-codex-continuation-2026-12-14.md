@@ -56,7 +56,9 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   games are AccomplishedAlchemist seeds 1523401, 1523453, 1523669, 1523850,
   1523885 and 1523948; their d8/b0 replay is running as
   `S8/recover1019-f1059b/` in the two-slot small lane. Rescan after more
-  chunks finish.
+  chunks finish. At 06:05 UTC, 39 whole deck slices have finished: 2 better,
+  35 tied, 2 worse (AccomplishedAlchemist +3 and Cyclone +1 summed turns).
+  The full 69-deck population is pending.
 
 Next: keep fresh1059 running, then verify terminal status, archive the same
 six artifacts plus wall, classify FDs by arm, replay every later game at d8/b0,

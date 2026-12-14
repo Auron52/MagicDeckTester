@@ -31,10 +31,11 @@ is complete: 69 decks,
 game, AccomplishedAlchemist 1522482, [recovers](../../logs/mana-proto-a/fresh1057-complete/recover/f1057a/)
 at depth 8/unlimited. All seven forecast divergence seeds occurred in both arms.
 `fresh1059` is running on the next unused seed block, 1523000–1523999.
-Its provisional Cyclone 1523884 A loss (T5→T6) recovers to T5 in both arms
+Of 39 decks with complete 1,000-seed slices as of 06:05 UTC, two improve,
+35 tie and two worsen: AccomplishedAlchemist +3 summed turns and Cyclone +1.
+The full 69-deck population is still pending. Cyclone 1523884's A loss (T5→T6) recovers to T5 in both arms
 at depth 8/unlimited, with different play digests; the [replay receipt](../../logs/mana-proto-a/fresh1059-complete/recover/f1059a/report.md)
-is archived. Six additional provisional AccomplishedAlchemist later games are
-being replayed. The full population totals are pending.
+is archived. Six AccomplishedAlchemist later games are being replayed.
 
 A [focused play-budget sweep](../../logs/mana-proto-a/loss-budget1060/report.md)
 replays both Jumbo later seeds and both fresh1055 Niv later seeds on frozen

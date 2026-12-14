@@ -555,6 +555,11 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   fresh1059 except job identity and seed fields. Receipt:
   `logs/mana-proto-a/fresh1059-complete/recover/f1059a/`. Six newly observed
   AccomplishedAlchemist later games are in a separate d8/b0 small-lane replay.
+- **Fresh1059 completed slices (2026-12-14 ~06:05 UTC):** 39 decks have
+  both 1,000-seed arms complete: 2 improve (Elves -15, Bruna -1 summed turns),
+  35 tie, and 2 worsen (AccomplishedAlchemist +3, Cyclone +1). The remaining
+  30 decks and six Alchemist d8/b0 recoveries are still running. These slice
+  counts are provisional until the 69-deck terminal artifacts are verified.
 
 ## Current source and validation
 
