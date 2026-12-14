@@ -84,6 +84,20 @@ builds `mtg` + `mtg-test`, freezes `rb/mtg-nativefold` and
 was launched. Do not edit source once the diagnostic build starts until this
 script completes. Subsequent paired games, slower-game recovery, census and
 pooled cost gate remain required; no performance/adoption claim yet.
+The queued lock holder is PID 3951161 (still unstarted); its place is preserved.
+On admission, the script transfers its inherited big-lock file descriptor to a
+new independent process session. The detached PID and terminal marker will be
+`rb/codex-build-chain.{pid,status}`, output `rb/codex-build-chain.log`.
+Completion waiter exec cell 171 is verified live; prior session 88125/cell 51
+will finish when the lock wrapper transfers ownership, not when the actual build
+finishes. A scratch probe verified the inherited lock remains held after the
+original wrapper exits and releases when the detached child ends. The queued
+wrapper itself remains attached until admission and can be restored if lost
+before starting; the actual long build then survives owner interruption.
+Build jobs adapt to current affinity and available RAM: 4 GiB per core-source
+job, 1.4 GiB per unit-source job, plus 2 GiB reserve. The fold also stands down
+inside nested apply/derivation contexts, whose breakpoint receipts live outside
+`GameState`. No simulation setting or inherited engine process changed.
 Lazy VERIFY completed rc=0 at 02:15:51 UTC: 81,455 lists / 21,425,557 entries,
 zero mismatches, seed 1 gi3 d5 b20 wins T8. The direct pooled Triple/Hinata cost
 batch started at that instant; `rb/cost7/{out,err,w}` are now live.

@@ -134033,7 +134033,10 @@ private:
     {
         // Legacy fan probes have receipts outside GameState; stand down rather
         // than assume that board equality captures their continuation context.
-        if (!nativepriorityfold::On() || !upkeep_ || echo_.size() > 1 || doth_ || tutor_ || stut_
+        // A nested apply/derivation can publish breakpoint receipts to its
+        // caller outside GameState. The audited native folds are root crossings.
+        if (!nativepriorityfold::On() || g_apd_depth > 0 || g_bp_enum_depth > 0
+            || !upkeep_ || echo_.size() > 1 || doth_ || tutor_ || stut_
             || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_
             || fu_ || horn_ || ulk_ || cl_ || upkeep_invalid_ || !sx.triad_rules_observable
             || !sx.scripted_upkeep_responses
