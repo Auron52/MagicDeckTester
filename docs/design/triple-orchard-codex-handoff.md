@@ -1,5 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current launch checkpoint — 2026-12-14 16:16 UTC
+
+Root R3-small actualrc-15 after exactownSID stop16:13:57; immutable2instrumented
+bins+trainlog/err/manifest5files preserved before any retrain. Completion599 drained;
+no fullPGO claim. H/S optional proofactualengine-15, guardedfalse16:13:56,29/246
+banked/35aliases, frozenpostpins/checksums PASS, incomplete/passnull. No retry.
+
+New fallback BIG PGO prepared4daf4ee851b29f683d967f16090b1516fc68c22307c29aca6eeb46f97dae597f
+at coin-runtime-readiness-20261214/guarded-pgo-r4-fallback-big/run.py --launch.
+Samec9/test0d3, namedCMC/Donate, actualnproc32 training, compile1, sharedBIG,
+actualalone+18GiBadmission, own14/host4/SwapFree10, samepinnedwholeSID guard. Root
+reviewed/preflight normal0; boundedstandbyreview requested. No launch yet here.
+New artifactwrapper codex-artifacts-20261214-r2/run.py SHA514e70151d1f2007d96be4565d64aac4241740dc56e1ccf590a9ba16f07e05dd;
+new invariantrecipe invariants-pgo-r5/run.py SHA5fbf63abe6fba200cc148a49d45b0d2ca53afb1678548294e98317cae536a452.
+Only dependencies rebound; original reviewed recipes preserved/oldentrypoints
+DISABLED, never launch them. Detailed currentcommands/remainingstages in Coin
+runtime readiness report. No settings/scout/gen/invariant engine launched.
+Root owns all consumer launches; actualcompletionwaiter next, existingroot30m+
+separate2h/verifiedobserver644/sharedCodexbackup cover transition and verification.
+
 ## Explicit resource-priority transition — 2026-12-14 16:12 UTC
 
 Root active; this SUPERSEDES earlier wait-for-full-PGO-terminal condition. Actual
