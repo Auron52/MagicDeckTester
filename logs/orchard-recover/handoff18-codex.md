@@ -1,0 +1,120 @@
+# H/S owner5 takeover and R5 proposal — 2026-12-14 13:57 UTC
+
+Objective ACTIVE and unfinished: complete existing H/S Orchard final validation,
+strict quality scoring, fresh attributed census and EVERY searched-slower d8/b0
+proof. Same concrete objective resumed in owner5 goal thread
+01a274d3-6ae0-7f03-b1e0-3c4ae75095cd. Do not mark complete on launch/status/handoff.
+
+Root explicitly transferred sole ownership to /root/orchard_hinata_stuffy_5 after
+owner4 checkpoint3f8c2bc9a and release. Exact own tree is orchard-recover-claude,
+branch wip/orchard-recover-claude. PRIMARY/viewer/Triple/root broad trees and CG
+belong to others: do not edit them or manage their processes. No engine, GT,
+card/deck, reference or semantic changes made. Read full handoff17/16/13/14 for
+historical receipts and gates; this supersedes ownership/proposal state only.
+
+## Continuity
+
+Own 30m timer119602 next14:23:08UTC and separate2h119603 next15:53:08UTC,
+script $S/codex23-owner-timer.py; logs codex23-owner5-{30m,2h}.jsonl.
+Both actual ARMED and 5s VERIFIED_HEARTBEAT inspected; observercell6/session91102
+READY and active, following logs every2seconds. Active-job registry updated to
+own timers. Shared SAME-TYPE Codex /root/continuity_backup explicitly acknowledged
+access/coverage and <=30m checks, root-coordinated takeover only; no recursive
+backup. Shared4095203/observer2/session71843/PID24160; next14:18:57/15:07.
+Old owner4 timers62438/39 deliberately retired by owner4 after replacement
+verification. No long H/S child exists, so no current child-completion waiter.
+Before a launch arm/verify actual exact-pidfd completion and first10m heartbeat
+observers. Detached processes cannot guarantee a CLOSED-HOST wakeup; keep this
+turn active. At ~250K context finish current concrete step, tracked handoff,
+private commit/push, ask root for fresh SAME-TYPE replacement; normally250–350K,
+never400K. Do not rotate at150K and do not poll idle.
+
+## Frozen receipts and current bank
+
+S=/workspaces/MagicDeckTester/build/scratch/claude-orchard.
+Frozen source407fe5c34a3f380e7aff756bad08d78589b62728 and immutablePGO
+$S/mtg-codex23-pgo SHA256
+5d7b6af5bbdb21a4fa785d49c9906081b9aca2cab2d56cab381420e72c7e9eb7.
+Original62jobs23545games manifest SHA
+ab2b60e420e274cc2238cc95033bc457a19c4701fd7d9a4bd6a2b4f4d4cf16af.
+Remaining56jobs22870games manifest SHA
+f3d05ff0c97083a7b62afff5e43e252d7df398a4b4f293e5d4ee7c96d7947b2d.
+Standalone4913cases3861832assertions, focused11/1043, official3-stagePGO PASS
+remain historical evidence; no new correctness/quality verdict.
+
+R4 engine111075/guard110082/waiters110081,110706 terminal. Exact14GiB RSS+swap
+guard stopped child13:47:07, rc-15/DONE13:47:08, peak14742440KiB/swap0.
+No normal full completion and no10m heartbeat. Terminal audit retains300 valid
+unique newline-terminated records across3partials: pay74/ns149/smoke77.
+Every earlier297 record preserved. New smoke gi46seed1047T5 digestc0145d97d99b2cc9
+units1457959; gi59seed1060T5 digestf186478c301a50cd units137688; gi75seed1076T6
+digest13439c0eadebf1d3 units1668181. Root says never relaunch R4 or modify it.
+All old archives/six wholejobs675 remain immutable. Four-game allocator diagnostic
+normal equality passed; jemalloc changes retention shape, NOT measured live peak.
+Old b17 vanished UNKNOWN_IDE_SESSION_LOSS, never restart it for a receipt.
+
+## Concrete R5 proposal, ROOT REVIEW REQUIRED before queue/launch
+
+NEW $S/codex25-validation-review holds run_guarded.py, manifest.json,
+coverage-audit.json, proposal-provenance.json and mechanical-diff.patch.
+Destination $S/codex25-validation-r5 is verified NONEXISTENT. Nothing queued.
+Actual proposed engine: `$S/mtg-codex23-pgo --batch
+$S/codex25-validation-r5/manifest.json --resume --threads 3 --game-log-dir
+$S/codex25-validation-r5/w` from own tree. Threeworkers is a measured-memory
+exception, with FULL measured32CPU affinity and all32CPU-derived cache budgets.
+No source/flags/profile/budget/cache/window/scope/quality change. Native/soundfolds
+ON, lossyOFF. Same56 original jobobjects/22870games exactly; --resume FIRSTlaunch,
+copy/hash immutableR4 threepartials300records and require ENGINE-authoritative
+REUSED300/3. Audited newwork22570games is NOT completed evidence.
+
+Reviewed R4 guard preserved:14GiB aggregate child RSS+swap,18GiB internal RSS
+watchdog, hostswap8GiB, available1GiB twice, admission16GiBavailable/10GiBswap,
+2s exactpidfd failclosed monitor, BIGlock released while waiting memory.
+LD_PRELOAD exactjemalloc .so.2, NO MALLOC_CONF/profiling. Actual child affinity and
+/proc environment checked; actual allocator maps mandatory. Extended provenance
+pins all13 card/deck/profile/sibling files by hash,size,mtime_ns and sibling
+presence, allocatorhash, all67 oldarchive files plus source/engine/manifest;
+verify beforelaunch AND again after normalchild. No automatic guarded retry.
+Mechanical selftest, syntax, frozenpins, originaljobidentity, partialchecksums/
+seed/index/ceiling/unique/header, fullaffinity and absentdestination PASS13:56:27.
+This is apparatus preflight; actual resume/maps/normalcompletion remain pending.
+Tracked copies codex25-r5-{guard-review.py,coverage-audit.json,
+proposal-provenance.json,mechanical-diff.patch} beside this handoff.
+ScriptSHA4514da20cb989cee979d7a0d70c572309a8c1a28cf88ffbe2b0aa9a560ecdcfa;
+auditSHA396ad3b0cb01a66e4afb30c7ac02424ec9feb18f3d450d6f5a301654226a0eba.
+
+Next: root inspect concrete proposal then authorize launch, verify fresh exact
+completion/first10mwaiter+timers/standby, launch after BIG/memoryadmission and
+check actual resume300/3/maps/fullaffinity. No root BIG conflict currently; viewer
+110960PRIMARY8081 protected. RootMerfolk attribution normal500 complete.
+
+Remaining gates unchanged: normalmissing56 DONE0 + postrunfrozeninputchecks;
+strict62jobs23545physicalunion from sixwhole675 + normal56; strictheldout
+perdeck ALLnet<=0 AND turnsum<=0 (+1fails); tier/heldout slowerJSONs; FRESH8process
+census17Hinata+13Stuffy per old/base/nr/ns=120games/30physical with attributable
+footers, no partialprefills; THIRDfreshslowerJSON; d8 from ALLTHREEfreshslowerJSONs,
+EVERYuniquesearchedslower current-source d8/b0/ignoreprofile/noabandonment and
+turn<=minimumreferencealias. New3worker followups.py/assemble.py are DRAFTS only,
+not launched/reviewed; oldunsafe32worker launchers forbidden. No adoption/GT/
+sharedlanding claims. No directsharedpush; ownprivate checkpoints authorized.
+
+## Binding user rulings (verbatim; full history retained in referenced documents)
+
+- "We should not be accepting Hinata and Stuffy being slower..."
+- "There is no logical reason for them to be slower"
+- "I don't think we should see any changes like that from Stuffy or Hinata"
+- "If we need the mana in main 1 we create the token then. If we don't we create it at the beginning of main 2, since all of our sweepers (that care about opponent creatures) are cast there."
+- "magic doesn't allow sorceries to be cast before the trigger goes off and the creature is present"
+- "The token should be created before we cast and pay for the costs."
+- "If the spells were instants it would be possible to cast in response to the trigger"
+- "an incremental change to the original ... then work from there"
+- "+1 is not neutral. 0 is neutral."
+- "overall better"
+- "I give you authority to do what is most appropriate here"
+- "whatever the parent agent is should spawn the same type of agents to do the play sweep"
+- "we shouldn't handoff at 150K or the context will run out too quickly. It's even okay if we end up a bit above 250K, but the idea is to ensure we generally end somewhere in the 250-350 range and never go above 400K. That is why I chose 250K."
+
+No questions or decisions inferred from an unfinished measurement. Root owns
+integration with Tripleforeigncontext/nativepriority/sourcefields. Preserve all
+references in place; owner4's required alltree refsafety scan209trees PASS0 at
+13:54, origin/autosave protected. Own session-close scan still required.
