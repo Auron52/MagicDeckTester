@@ -80,3 +80,14 @@ Next: official Release engine and mtg-test build through at most two small-lane
 slots, then focused native/Orchard and full unit suites. Freeze source through
 those stages. Existing CG/H/S validation continues unchanged. A build/test PASS
 will not close held-out, d8, no-extra-branches, Triple pooled cost or landing gates.
+
+## First official build result (10:11 UTC)
+
+Attempt1 stopped at TurnSolver compile; no tests ran. Two diagnostic-only overlap
+repairs were needed: CG's field list referenced removed pending_death_trigger
+(the combined type uses delayed_death_head), and the H/S unfolded verifier omitted
+CG's required prefix tap-count argument. The diagnostic lists now also include the
+combined native fields. The verifier uses the same provider tap-capacity condition
+as production and restores both unfold counters with RAII. No production choice
+was dropped to fix compilation. Original attempt status/build log are retained in
+`combined-source-20261214/`; the next attempt writes a distinct subdirectory.

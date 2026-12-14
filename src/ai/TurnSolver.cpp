@@ -107514,19 +107514,24 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& sta
             }
             tails_by_hash[boardid::BoardHash(boards[slot])].emplace_back(slot, orchverify::TailSig(plans[i]));
         }
-        ++t_orchard_symmetry_unfold;
-        ++t_orchard_twin_unfold;
+        struct UnfoldScope
+        {
+            UnfoldScope() { ++t_orchard_symmetry_unfold; ++t_orchard_twin_unfold; }
+            ~UnfoldScope() { --t_orchard_twin_unfold; --t_orchard_symmetry_unfold; }
+        } unfold;
         ForEachOrchardCollectionPrefix(state, is_pre_combat,
             [&](const GameState& prefix_board, const std::vector<Action>& prefix)
             {
-                CollectedOrchardTailScope tail_rule(prefix_board);
+                CollectedOrchardTailScope tail_rule(prefix_board, static_cast<int>(prefix.size()));
                 auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
                 GameState b = state;
                 const bool applied = TurnSolver::ApplyOrchardPreCastTaps(b, prefix);
                 const auto hit = applied ? tails_by_hash.find(boardid::BoardHash(b)) : tails_by_hash.end();
                 for (TurnSolver::Plan& tail : tails)
                 {
-                    if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)) { continue; }
+                    if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat)
+                        || !CollectedOrchardTailWithinCapacity(prefix_board, tail.actions, static_cast<int>(prefix.size())))
+                    { continue; }
                     orchverify::unfold_plans.fetch_add(1, std::memory_order_relaxed);
                     const std::string ts = orchverify::TailSig(tail);
                     std::string sig = "|";
@@ -107548,8 +107553,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& sta
                     if (show) { std::fprintf(stderr, "[orch-fold-verify] sym T%d pre=%d applied=%d %s\n", state.turn_number, int(is_pre_combat), int(applied), sig.c_str()); }
                 }
             });
-        --t_orchard_twin_unfold;
-        --t_orchard_symmetry_unfold;
     }
     return plans;
 }
