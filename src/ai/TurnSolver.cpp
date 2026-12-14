@@ -126848,7 +126848,8 @@ namespace escp2
 namespace p16
 {
     // MTG_P17_LEDGER snapshot, in print order: cpu_ns nodes leaf_evals tt_look tt_hit memo_win memo_nowin glc_w glc_n
-    // iw_w iw_n idh_look idh_cur idh_prev idh_rot cut_prunes rgc_look rgc_hit, then units by site (unitsite order).
+    // iw_w iw_n idh_look idh_cur idh_prev idh_rot cut_prunes rgc_look rgc_hit, then units by site (unitsite order),
+    // then shipped-scope and composite breakpoint handouts (MTG_BPCOMP_CENSUS counters, here per pass).
     static void P17Take(std::vector<long long>& v)
     {
 #if defined(_WIN32)
@@ -126863,6 +126864,10 @@ namespace p16
                    p17::t_iw_w, p17::t_iw_n, p17::t_idh_look, p17::t_idh_cur, p17::t_idh_prev, p17::t_idh_rot,
                    g_fs_cut_prunes, p17::t_rgc_look, p17::t_rgc_hit });
         for (int i = 0; i < unitsite::kSiteCount; ++i) { v.push_back(p17::t_site[i]); }
+        long long handouts[2]{};
+        TurnSolver::BpCompCensus(handouts);
+        v.push_back(handouts[0]);
+        v.push_back(handouts[1]);
     }
     static void P17Delta(std::vector<long long>& out)
     {
