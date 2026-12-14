@@ -1,15 +1,15 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (05:34 UTC; supersedes historical IDs/hold claims below):
+CURRENT LIVE STATE (06:03 UTC; supersedes historical IDs/hold claims below):
 
 - Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
   HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
   Source hold removed after root narrow-domain review; testing only, no adoption.
 - Release PASS27/27 at04:29:06; immutable S/mtg-codex22-release saved.
-  Same detached one-slot4009313 now unit build216/410actions; focused/full pending.
+  Same detached one-slot4009313 now unit build341/410actions; focused/full pending.
   Root-approved one-line TEST-ONLY fixture correction d1181f09a was made before
   the RFX translation unit began; source407/Release remain unchanged. Details below.
-  Second root-approved pre-read TEST-ONLY exception05:33:26 accurately sets
+  Second root-approved pre-read TEST-ONLY exception8f28a7d9d at05:33:26 accurately sets
   deck_has_dredge=false in exactly three no-dredge proof fixtures. No global
   ArmedState or assertions changed. Test SHA256d7f4c647d7f1c1392f9214db06236f12399624f397a3ff6bbb1b17d28ffb7073.
   Stage/completion waiter190/session20917, actual watcherPID4009555.
@@ -22,14 +22,15 @@ CURRENT LIVE STATE (05:34 UTC; supersedes historical IDs/hold claims below):
 - Global refs PASS209 and safe single-tree scan PASS; obsolete orchard-verify
   removed rc0. Baseline orchard-old-claude preserved and required by oldHO.
 - Primary detached owner30m4034568 / separate owner2h4034569 armed04:32:51,
-  both5sec heartbeats verified; actual30m STATUS_FIRE05:02:56 AND05:32:56 observed through
+  both5sec heartbeats verified; actual30m STATUS_FIRE05:02:56/05:32:56/06:02:56 observed through
   session89988. Allfour owners running, goalACTIVE, exact completion watcher
-  PIDs4009555/4010754/3973550 live; no stage completed to advance. Next30m06:02:56,
+  PIDs4009555/4010754/3973550 live; no stage completed to advance. Next30m06:32:56,
   separate2h06:32:56. Log observer session89988 live. Prior tool timers
   6/9 remain secondary live handles. Shared standby /root/continuity_backup
   now uses timer118: actual2sec selftest, recurring25min ownership checks and
   separate2h status. Old70 expected05:04notification was unseen despite a live
   handle, so standby conservatively replaced/verified it and retired70 afterward.
+  Actual118 fires~05:32 AND05:57 confirmed allowners running; next~06:22.
   All owners active, no takeover. No closed-host continuation proof.
 - Prepared only: S/codex22-validation.json62jobs23545games (40heldout+22existing
   tier); S/codex22-ho-run.py under BIG; S/codex22-census-run.py eight attributed
