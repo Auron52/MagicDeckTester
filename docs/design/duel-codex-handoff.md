@@ -572,3 +572,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * At 06:43 UTC S0 had 42/63 completed census duels, Telepathy 23/52 full jobs, and K A/B K8 1108/1199,
   K4 260/1199, K1 0. The K-probe build, viewer s21/s31 replay, M1 build/gate, viewer CPU build, and new integration
   build remain queued behind the two running two-slot batches. The required reference safety scan was started again.
+
+## 24. Codex continuation (2026-12-14 06:56 UTC)
+
+* Corrected `docs/design/duel-stack-priority.md` on primary feature commit `6aee4dd67`: S0's data are
+  precheck-positive candidate counts, not legal-menu/search rates; the first mixed turn rules out an entire-turn
+  fold. S1 must prove a negative precheck implies an empty menu, or build the menu before folding. Its tap-ability
+  mana check should exclude the permanent paying `{T}` (`AvailableManaPool(g, &host)`).
+* Strengthened the scratch S0 final reporter `build/scratch/duel/s0/tools/gates.py`: it now requires all 23 identity
+  and 63 census jobs, 126 census rows, zero `.wins`/`[duel]` differences, and successful job/unit markers. It exits
+  nonzero on any failure. `py_compile` passes; with the live batch at 47/63 it correctly reports FAIL for incomplete
+  counts. The running `chain.sh` was not edited; inspect `s0/RESULT.txt` when `ALL.DONE` appears.
+* At 06:55 UTC the first two completed Telepathy split parity pairs (Creature Giving and Merfolk) had matching
+  `.wins`, and both split runs reported `gaps=0`; Creature Giving also matched all `[duel]` state and message fields.
+  The full comparator will enforce all four pairs and forecast lines. S0 was 48/63 with 46/46 checked identities at
+  the preceding poll, Telepathy 26/52, and K8 1114/1199 while K4 remained 260/1199. Full gates remain live.
+  The session-close reference scan passed for 102 checkouts/worktrees.
