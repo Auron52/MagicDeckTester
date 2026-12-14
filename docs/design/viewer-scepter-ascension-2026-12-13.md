@@ -80,6 +80,18 @@ So if the owning session runs out of budget, the remaining work is only: land th
   smoke / regression / overnight, NO accept. Next: read audits, accept each tier with the same `--deck=`,
   commit GT, `push_queue.py join`, smoke under the lease (`landing_scope.py`), land, watch Windows CI.
 
+## Landed (2026-12-14 19:54 UTC)
+
+`32519f0a3` landed through the push queue after a full smoke under the lease (`MTG_PGO=0`, 303/303, no play
+changes; lease build 14 min + smoke 116 min). Before it: keep-adoption attribution on regression -- 725 changed
+games, 0 unexplained, OFF replay reproduces old GT (rebase did not move the deck); GT accepted for smoke /
+regression / overnight with `--deck=creaturelessburn,creaturelessburn2hg`.
+
+**E.8 residual loser root-caused: budget churn.** Seed 7715000 gi 397 (one-game jobs `seed 7715397,
+game_index 397, max_turns 8`, scratch `build/scratch/cb_sparse_loser/`): shipped d5 b20 live T5 (34,041 units)
+vs sparse T6 (11,389 units) reproduces; at d8 b0 both arms win T5 with the identical digest a27abc4698324cf1.
+Recovers at large budget, so not a completeness defect; sparse stays NOT adopted (the E.8 rule wants net <= 0).
+
 ## Next steps
 
 1. When the chain is DONE: commit the adopted mulligan / value-leaf artifacts locally, report verdicts.
