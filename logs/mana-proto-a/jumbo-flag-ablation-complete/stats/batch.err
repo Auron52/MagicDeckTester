@@ -1,0 +1,19 @@
+box_lane: 17:50 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/jumbo-flag-stats-1073/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/jumbo-flag-stats-1073/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__JumboCactuar_1519021 depth=6 budget=20ms source=value_play provider=JumboCactuar
+[play] full__JumboCactuar_1519021 depth=6 budget=20ms source=value_play provider=JumboCactuar
+[play] old__JumboCactuar_1520125 depth=6 budget=20ms source=value_play provider=JumboCactuar
+[play] full__JumboCactuar_1520125 depth=6 budget=20ms source=value_play provider=JumboCactuar
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=old__JumboCactuar_1519021 gi=0 seed=1519021 lever=0 binds=0 reads=13935 game_ns=121130935 ggi=1519021 wt=4 fp=5603146102790094098 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=full__JumboCactuar_1519021 gi=0 seed=1519021 lever=2 binds=57 reads=88416 game_ns=200106092 ggi=1519021 wt=5 fp=7609980975927272668 gate=74287/0/74287/0/24494/18273956 rgate=0/547/0/0/0/4/0/49242/0 tgate=0/3540088/0/0/0/92966/0/2617082/12023820 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=74287/49242/972/454 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=old__JumboCactuar_1520125 gi=0 seed=1520125 lever=0 binds=32 reads=51145 game_ns=282290130 ggi=1520125 wt=3 fp=4375211628437575746 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[mana-play] job=full__JumboCactuar_1520125 gi=0 seed=1520125 lever=2 binds=68 reads=61719 game_ns=522803349 ggi=1520125 wt=4 fp=1588474178577856740 gate=19641/345/19296/0/10519/16564449 rgate=0/800/18/0/0/234/0/8070/0 tgate=0/4555331/234517/0/0/2806289/0/3392682/5575630 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=19641/8070/1162/325 pc=0/0/0/0/0/0/0/0 repair=12/12/497174 policy=0/0/0 policy_native=0/0/0 walk_price=384/384/384 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=14 win_stores=1 nowin_stores=69 widened=8 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=45 stores=90 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=40 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=52 hits=0 win_hits=0 stores=0 full_refusals=0
+[enum-memo] hits=0 misses=104 clears=0
+[solve-memo] hits=49 misses=703 clears=0

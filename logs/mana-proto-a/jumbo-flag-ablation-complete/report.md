@@ -33,3 +33,24 @@ lines, then remeasure all decks on held-out seeds.
 `.units` files in `wins.tar.gz` are archived with SHA-256s in
 `receipt.json`. The generating runner is
 [`jumbo-flag-ablation.py`](../jumbo-flag-ablation.py).
+
+## Where the core work appears
+
+A separate four-job replay of the exact original/full-A controls enabled
+only the print-only `MTG_MANA_SOLVER_PLAY_STATS=1` diagnostic. All four
+win turns, play digests and units still match the ablation controls; the
+four `[mana-play]` lines and win/unit pairs are under [`stats/`](stats/).
+In both A games, all augmentation asks are at the enumerator's gate,
+with zero at Solve's consider site:
+
+| Seed | A gate asks | A gate admits | Scalar prefilter refusals | Fast memo hits |
+|---:|---:|---:|---:|---:|
+| 1519021 | 74,287 | **0** | 49,242 | 24,494 |
+| 1520125 | 19,641 | **345** | 8,070 | 10,519 |
+
+The first game loses a turn even though no A gate ask admits a line in
+the realised game; this supports a search-cost or scheduling mechanism.
+The second game has 345 gate admissions, so its loss may also involve
+which augmented plans enter search. These counters do not identify a
+safe prune: they cover the realised game, not every forecast line that
+could be useful elsewhere.

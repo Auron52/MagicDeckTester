@@ -1,0 +1,10 @@
+{
+  "files": {
+    "batch.err": "cd75fbd532c8c7dc1a8ce56fc34aa8195dcec9430b0a7bc3056b4911a7f72a02",
+    "batch.out": "d803a2ed239365a5dacde3d8ad4064649de7347bf737d081c0da05d6c3742926",
+    "manifest.json": "9be9d4508d3c479c94a3cf93ef128e71df7277cbd0db92d3cfdf4a2673fffd4a",
+    "meta.json": "5571eea5fba97bdad67d117219dd186b69df57be1ce1d636e71278e388ac4826",
+    "wins.tar.gz": "1de279c489b6ed7cc437a60dadc92d222b9796a5e68c67c71c75cdb78103e17b"
+  },
+  "win_unit_pairs": 4
+}

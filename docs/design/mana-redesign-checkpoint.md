@@ -734,6 +734,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   reducing or scheduling its work. Focused evidence only, not an
   all-deck quality result. Receipt and report:
   `logs/mana-proto-a/jumbo-flag-ablation-complete/`.
+  A separate four-job print-only stats replay reproduces all controls.
+  On 1519021, A makes 74,287 gate asks and admits **zero**; 49,242
+  prefilter refusals and 24,494 fast memo hits dominate. This game can
+  lose a turn through search cost/scheduling without an admitted A line.
+  On 1520125, A makes 19,641 gate asks and admits 345; its search can
+  also change through added plans. Neither has a Solve-consider ask.
+  Exact `[mana-play]` lines and receipts are under the report's `stats/`.
 - **Composite on older Alchemist later seeds (2026-12-14 ~16:43 UTC):**
   candidate both-arm play replays of fresh1059 AA 1523401, 1523453,
   1523669, 1523850, 1523885 and 1523948 all preserve the frozen-i137
