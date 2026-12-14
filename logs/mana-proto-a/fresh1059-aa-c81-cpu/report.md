@@ -1,0 +1,29 @@
+# Fresh1059 Accomplished Alchemist c81: CPU outlier
+
+Frozen i137, held-out seeds 1523810–1523819, profile play settings (depth 5,
+20 ms). `manifest.json` contains the two jobs copied from the live fresh1059
+manifest; `batch.out`, `batch.err`, `.wins` and `.units` are exact paired
+receipts captured after those jobs completed. `source.json` pins the population
+manifest and binary hashes. The full fresh1059 population is still running.
+
+| Arm | Ten-game thread CPU | Deterministic units | Average win turn |
+|---|---:|---:|---:|
+| Original | 81,193 ms | 718,326 | 5.5 |
+| A | 1,374,619 ms | 779,239 | 5.5 |
+
+A uses **16.93 times** the original's job thread CPU for only **1.085 times**
+its charged units. Seed 1523817 accounts for most of the time: both arms have
+no win by turn 8 and the same terminal fingerprint, but the per-game
+`[mana-play]` lines report 47.1 seconds original versus 1,332.4 seconds A of
+thread CPU. A's line records 110,150,041 budget-bind reads versus 3,135,235
+original, 86,467,921 augment gate asks, and 116,645 payment-repair probes.
+The repair timer alone records 1,050.7 seconds, about 79% of A's game CPU and
+82% of the arm-to-arm difference. Those counters come from
+`src/ai/manasolve/Play.cpp`; `cpu=` is per-job thread CPU in `BatchRunner`.
+
+This is a **cost attribution**, not a quality regression on c81 or a proven
+root cause of the repeated repairs. The other nine games and all per-game
+units are retained in the receipts. On the 39 complete fresh1059 deck slices
+available at capture, A/original thread CPU is 1.1258 and deterministic units
+are 1.0023; that population ratio is provisional and includes this outlier.
+The full 69-deck result is needed before judging the population CPU bar.

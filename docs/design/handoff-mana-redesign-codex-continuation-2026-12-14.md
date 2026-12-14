@@ -59,6 +59,12 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   chunks finish. At 06:05 UTC, 39 whole deck slices have finished: 2 better,
   35 tied, 2 worse (AccomplishedAlchemist +3 and Cyclone +1 summed turns).
   The full 69-deck population is pending.
+- A fresh1059 AccomplishedAlchemist c81 CPU outlier is archived at
+  `logs/mana-proto-a/fresh1059-aa-c81-cpu/`: the two completed 10-game jobs
+  tie on average win turn, but A uses 1,374,619 ms thread CPU versus 81,193 ms
+  original, with only 1.085× deterministic units. Seed 1523817's A per-game
+  counters assign 1,050.7 seconds to payment repair. This is a separate cost
+  gap to investigate after the full-population CPU result.
 
 Next: keep fresh1059 running, then verify terminal status, archive the same
 six artifacts plus wall, classify FDs by arm, replay every later game at d8/b0,

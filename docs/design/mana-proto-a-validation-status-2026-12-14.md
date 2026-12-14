@@ -37,6 +37,14 @@ The full 69-deck population is still pending. Cyclone 1523884's A loss (T5→T6)
 at depth 8/unlimited, with different play digests; the [replay receipt](../../logs/mana-proto-a/fresh1059-complete/recover/f1059a/report.md)
 is archived. Six AccomplishedAlchemist later games are being replayed.
 
+A [fresh1059 CPU outlier](../../logs/mana-proto-a/fresh1059-aa-c81-cpu/report.md)
+in AccomplishedAlchemist c81 has 1,374,619 ms A versus 81,193 ms original
+thread CPU for a 1.085× deterministic-unit ratio. Seed 1523817 accounts for
+most of it: the A per-game counters attribute 1,050.7 seconds to payment
+repair. Across the 39 complete fresh1059 slices, A/original CPU is 1.1258;
+the full-population CPU verdict is pending. The c81 win turns tie, so this is
+a separate cost concern, not a c81 quality loss.
+
 A [focused play-budget sweep](../../logs/mana-proto-a/loss-budget1060/report.md)
 replays both Jumbo later seeds and both fresh1055 Niv later seeds on frozen
 i137. The 20 ms controls exactly reproduce the published games. Every A loss

@@ -560,6 +560,15 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   35 tie, and 2 worsen (AccomplishedAlchemist +3, Cyclone +1). The remaining
   30 decks and six Alchemist d8/b0 recoveries are still running. These slice
   counts are provisional until the 69-deck terminal artifacts are verified.
+- **Fresh1059 Accomplished Alchemist CPU outlier (2026-12-14 ~06:08 UTC):**
+  c81's two completed 10-game jobs use 81,193 ms original versus 1,374,619 ms
+  A thread CPU, despite just 718,326→779,239 charged units and the same
+  average win turn. Seed 1523817 has the same no-win terminal fingerprint in
+  both arms; its A per-game counters record 110.2 million budget-bind reads,
+  86.5 million augment gate asks, and 1,050.7 seconds in payment repair. The
+  exact paired receipts and cost attribution are archived at
+  `logs/mana-proto-a/fresh1059-aa-c81-cpu/`. The 39 complete deck slices use
+  1.1258× A/original CPU; assess the full 69-deck CPU after terminal analysis.
 
 ## Current source and validation
 

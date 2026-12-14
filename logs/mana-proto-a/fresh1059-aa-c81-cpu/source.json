@@ -1,0 +1,8 @@
+{
+  "population": "fresh1059",
+  "population_status_at_capture": "RUNNING",
+  "population_manifest_sha256": "50cad8c91253c4408eaad113919ac896e36765a821f92fd4b86c644b461fc815",
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "capture_utc": "2026-12-14T06:08:55.651913+00:00"
+}
