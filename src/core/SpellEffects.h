@@ -8619,10 +8619,11 @@ inline thread_local int g_cast_trigger_mana_spent_probe = -1;
 // the executor's CastSpellFromHand and the rollout's apply_one compute it off their lockstep `effective` / `ec`.
 inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int controller, int n, bool destroy,
                                                  const std::string& src_name, bool untap_pump,
-                                                 int rank_override);                           // defined below
+                                                 int rank_override, std::uint32_t source_colors); // defined below
 inline int CastTargetTriggerRankFor(const GameState& state, int ahead = 0);                              // defined below
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
-                                   int power, int tough, std::uint16_t evasion = 0);            // defined below
+                                   int power, int tough, std::uint16_t evasion = 0,
+                                   std::uint32_t source_colors = 0);                           // defined below
 // Hullbreaker Horror / Brinelin (Sea Creatures I4): ONE trigger INSTANCE of the optional nonland bounce, chosen and
 // resolved in place (defined with ReturnPermanentToOwnersHand below; see FireBounceTriggerInstance's note).
 inline void FireBounceTriggerInstance(GameState& state, int controller, const CardDefinition& src,
@@ -23437,7 +23438,7 @@ inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int con
 // is findable. Trample: recorded, never applied (D2 -- no blocker path; inert against the goldfish).
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
                                    int power, int tough, std::uint16_t evasion,
-                                   std::uint32_t source_colors = 0)
+                                   std::uint32_t source_colors)
 {
     for (Permanent& q : state.battlefield)
     {
