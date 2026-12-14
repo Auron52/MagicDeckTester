@@ -1005,3 +1005,46 @@ new detached timer4093355/56 verified5sec06:44:24, schedule07:02:56/08:32:56.
 Old timer pair retired after verification. All failed codex22 evidence preserved;
 fresh immutable test binary codex23. Heldout/census/d8 runners prepared only, now
 gated on fresh codex23 PGO. Objective unfinished; no measured recovery/adoption yet.
+
+
+### Codex memory attribution checkpoint, 2026-12-14 12:27 UTC
+
+Validation is incomplete and remains held. Four prior batches at 32, 24, 16 and
+8 workers reached measured memory limits; audited coverage remains six whole
+jobs (675 games) plus 297 additional checksummed records awaiting the engine's
+resume identity/ceiling checks. Source407 and immutable PGO5d7b6af5 remain frozen.
+The current ownership and exact artifacts are in
+`logs/orchard-recover/handoff14-codex.md`.
+
+A bounded two-worker diagnostic now provides live allocation evidence rather
+than inferring a cache cause from RSS. Actual `/proc` maps verified jemalloc
+preload on the immutable PGO engine. Sampled live heap reached 3,385,083,537 bytes;
+process RSS+swap peaked at 3,585,628 KiB (swap zero). Most sampled live allocations
+pass through breakpoint enumeration (`BpEnumEntryFor` / `BpDeriveContinuationList`),
+including real Plan copies, collected Orchard prefixes and subdecision axes.
+The existing enum-highwater diagnostic saw a single breakpoint result with
+262,838 plans and an approximate 1,759,234 KiB footprint (turn8, battlefield26,
+hand24). These are large live working sets, beyond the approximately1GiB shared
+plan pool; a small cache-clear hypothesis does not explain them.
+
+A separate build fact is verified: `readelf -d` shows libjemalloc in the old
+reference and current Release engine, but absent from the current PGO engine,
+despite its CMake cache/link command naming jemalloc. GCC's default `--as-needed`
+and LTO are a suspected linkage cause; no build change is made under the freeze.
+The diagnostic uses the same source/binary with an explicit physical allocator
+preload. It does not alter portable cache budgets, search settings or pruning.
+
+Three of four diagnostic jobs have normal receipts; Hinata smoke seed1025/gi24
+is still running at approximately1GiB RSS. A detached exact-PID continuation
+waits for normal completion before running the same four jobs with libc. Root
+requires all four normal results and equal turn/digest/units before any quality
+retry. Diagnostic sampling affects overhead and overlap: these runs are excluded
+from the quality union, census and performance adoption evidence.
+
+Root rejected eight workers for insufficient margin below the existing14GiB
+RSS+swap guard. The next review draft uses four workers with the full32CPU
+affinity and unchanged32CPU-derived cache budgets, guard/reserves and original
+56remaining jobs/22,870games. `--resume` is mandatory from its first launch, with
+three immutable partial files copied and hashed. It has NOT launched; root's
+next BIG viewer smoke must also be coordinated. No cap increase, source change,
+GT acceptance or quality/performance verdict follows from this checkpoint.
