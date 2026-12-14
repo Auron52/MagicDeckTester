@@ -1,26 +1,32 @@
-# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~07:02 UTC)
+# Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~08:39 UTC)
 
 ## Active Codex takeover (2026-12-14)
 
 Objective remains completion of all three threads and their verification before one integrated landing.
 
-**Current snapshot (07:02 UTC; supersedes older running-stage descriptions below):**
+**Current snapshot (08:39 UTC; supersedes older running-stage descriptions below):**
 
 | Thread/stage | Current evidence and next action |
 |---|---|
-| Root current engine | v4 official build/focused100cases/5604assertions and full5195cases/3,879,838assertions PASS; source freeze ended. Includes the shared combat-scorer budget fix; fold default ON. Wider quality/cost gates pending. |
+| Root current engine | v5 official build/focused100cases/5604assertions + full5195cases/3,879,838assertions PASS; new exact Mana equality prefilter1a56668a0. Four selected games exact turns/digests/units v4→v5. Own hardcase engine4120073 active; wider quality/cost gates pending. |
 | Exact lazy run ordering | All 3 arms / all 5 games exact wins, digests and units; 2 lists / 5,616,716 entries verified, mismatch 0. Diagnostic ON 804.9 s vs OFF 754.1 s, so no gain demonstrated; default remains OFF. Launcher4042047/waiter420 ended. |
-| Small lane | Root v4 four-game comparison and bounded meter trace COMPLETE; CG22 field diagnostic COMPLETE. Inherited H/S d8 owns slots3/4. Slots1/2 available for next bounded work. |
+| Small lane | Root own hard-v5 engine4120073 owns1slot, CG bounded ForeignContext diagnostic4129812 owns1slot, inherited H/S d8 owns slots3/4. No duplicate large run. |
 | Root native paired | COMPLETE06:01: all3 arms/all4 games exact wins/digests/units; strict independent24-file audit PASS, no slower case. Launcher4048435/Python4065667/waiter446 ended normally. Guard4070556 completed32 eligible/short-suffix offers; deeper suffix trace4078570 queued. Same-root census crossings fall ON in all4 despite equal total units. |
 | Hard cost case | Fix02e39e1bc built/tested PASS. Root intentionally stopped ONLY its own optional fresh v4 hard probe at447CPU s without a completed result, replacing it with bounded meter-state trace4095291. Inherited cost3962919 untouched. Need observe shallow soft suspension/inherited ceiling before claiming runtime bound. |
 | Pooled cost/attribution | Inherited cost7 engine3962919 remains live, 12 workers, healthy memory, no complete aggregate yet. Original root comparator3951161 remains queued on BIG. |
 | Browser/protocol | Independent real engine protocol PASS rc0. Actual JSDOM DOM/handler check now PASS in independent CI49227482881 at sourcea354feec8; local npm remains blocked. No viewer server started. |
-| Other owners | H/S repaired fixture only: focused11/1043 + full4913/3,861,832 PASS, fresh PGO4092991 waits BIG; validation4094768 waits PGO. CG22 COMPLETE: all84733 served lists/1341368entries checked,0 literalduplicates; sampled hidden fields differ, no fold. Branch target remains UNMET; ledgers authoritative. |
+| Other owners | H/S repaired fixture only: focused11/1043 + full4913/3,861,832 PASS, fresh PGO4092991 waits BIG; validation4094768 waits PGO. CG finalCG23 guardhoist validated (full4918), exact pilot CPU0.782x; CG24cache rejected after bothorderCPUregression/reverted. Finalsourcec8a1/srcb433 PGO sourcehold released; original3949367 waitsBIG. ForeignContext exactframe diagnostic live, no guard widening. Branch target remains UNMET; ledgers authoritative. |
 | Continuity/safety | Root timer actually fired06:54:28.892183 and separate TWO_HOUR_CHECK06:00:29; root checked ownership/progress, all4 agents active, goal ACTIVE. Reference scan completed rc0 over 208 worktrees/checkouts; all references protected. Closed-host wake remains unavailable. |
 
 
 
 
+
+**Current completion/ownership checkpoint (08:39 UTC):** v5 quality4117896 ended normally; exact turns/digests/units in all4games, strict independent16-file audit PASS (`rb/budget-v5-paired/independent-audit.json`),2 remain unwon. CPU sums v4=511.539s, v5=482.954s (~0.944x); single order/shared host diagnostic only, not pooled cost. Completion waiterexec670/shell22095 reportedqualitycomplete and continues watching ownhard4120036/engine4120073. Hardcase remains active without completed outcome; inheritedcost3962919 also remains active12workers/healthyRAM. Root actual08:21:28.732415 ownershipfire checked; timers4019788/standby4095203 active, all4agents active. Nextroot08:50:29, separate10:00:29. Standbyactual08:28:59; next08:53:57/separate09:07.
+
+Read-only integration inventory `rb/codex-standby-integration-20261214-0808.txt`: old proposedcombinedguardpatch d241 stillgitapplycheckPASS in H/S+CG trees; no source applied. Triple×H/S andTriple×CG conflicts HeuristicArm/TurnSolver; H/S×CG adds DecisionProviders,ManaPayment.h/.cpp,test_rfx_pipeline (sixpathunion). Raw memo must remainunfolded; finalfoldwrapper after native assembly, CG23guard retained/CG24cache excluded; combine nativecleanup+Orchard/Reclamation once, preserve separatehold/providercanonicalizerdomains. Combined guards/positive ordinaryhandwitness +native/miracle/provenance declines and fulltests stillrequired. No integrated certificate yet.
+
+User status questions answered during work: CoinFlip landed and can receive references from primary-supportedviewer; Triple stillneedsintegratedlanding beforeprimaryviewerreferences. Artifactinventory on thisbranch78top-levelcodlists:9missingmulligan (BloodSun,Buyback,CMCBurn,CoinFlip,CreaturelessBurn,Donate,EnchantedEvening,ModernAuras,TripleTriad);13missinglivevaluefilename,44withouttrainedmodelinside live sidecar (manyareplaysettingsonly). Inventory`rb/deck-artifact-inventory.json`; no generation requested/launched. Primary remainsdirty unrelatedbranch, untouched.
 
 **v5 full suite PASS (08:10 UTC):** launcher4112561 ended normally, waiterexec664/shell86203 completed. Focused100cases/5604assertions and full5195cases/3,879,838assertions PASS; full2:45.74wall/872596KiBpeak. Source/header/test hashes matched. Immutable `rb/mtg-nativefold-v5` and tests/provenance saved. Quality coordinator4117896 now running; first2 games exact known outcomes/units, remaining2pending. Root own optional full hardcase v5 launcher4120036 starts through1slot/cap6 with unique heartbeat/outputs, physicalseed2005/gi3/d5b20 and no workcap/timeout. This is not inherited cost or a pooled cost verdict; no cancellation of inherited work. Source freeze ended after FULL_PASS, no further source changes planned until these results. Root separate actualTWO_HOUR_CHECK08:00:28.765248 checked; timers4019788 andstandby4095203 live.
 
