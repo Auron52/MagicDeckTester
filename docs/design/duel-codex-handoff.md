@@ -813,3 +813,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The new M1 rank-4 Force ledger compile is queued as `build/scratch/duel/m1aria/build.DONE`; the WIP source commit
   is `716982701`. The 107-worktree reference-safety scan was run again and passed at about 10:51 UTC. The primary
   checkout's unrelated `test/ref_bench.json` and text scratch files remain untouched.
+
+## 39. Codex continuation (2026-12-14 11:09 UTC)
+
+* **M1 rank-4 Force menu is now a stacked WIP:** `wip/duel-m1-aria-menu` at `876c57585` (worktree
+  `.claude/worktrees/duel-m1-aria-menu`) builds on the parent ledger WIP `716982701`. Existing Force windows now
+  reconstruct their available card, pitch and mana from the owner state after earlier response payments. The EE
+  AfterCast menu offers each legal one/two-target set with a hard-cast option and each distinct green pitch, tags the
+  Force as a spell for the active side's counter menu, and pays its card/pitch/mana even when countered. A pending
+  spell's surviving permanent targets are remapped by card number after Force destroys a target; departed targets
+  become illegal rather than retaining a shifted index. Focused units exercise two Remedies, both payment modes,
+  and a countered pitched Force followed by a second AfterCast window. `git diff --check` passed. A Release
+  `mtg-test`/`mtg` build is queued in the small-job lane; **none of this WIP is compiled or landed yet**. The
+  parent ledger build is also still queued. Before landing, run focused and full units, a real two-window
+  AfterCast-to-attacker/end-step replay, split/in-process parity, and the Anti-Lifegain paired A/B.
+* At 11:08, the K A/B big process was live (K8 1197/1199, K4 350/1199, K1 0). The first 350 common pairs were
+  +0.3 percentage points for K8 in EE wins with a 2.18x CPU ratio; this deck-biased partial set is **not** a K
+  decision. Telepathy agreement had 10/36 `.wins`, and the split viewer seed-21 replay had 30 frames (39 expected).
+  M1 BOC, S1 precheck, Telepathy+viewer, Drogskol, Utvara and the new Force builds/gates were still in the lane.
+  A reference-safety scan for the new 108th worktree is running; its result must be checked before ending the turn.
