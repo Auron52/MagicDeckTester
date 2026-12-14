@@ -2301,3 +2301,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   make its still-queued gate a pass. The source-pinned `agree_k4` gate remains
   live as PID 1112683 with no build or agreement marker; no running shell
   script or source-pinned worktree was edited.
+
+## 121. Codex continuation (2026-12-14 23:42 UTC)
+
+* The strict **partial, no-verdict** K reporter verified **3,425/3,597** jobs
+  in `nckK/ab/rep2.partial.2341.txt`, with exactly as many `[duel]` rows.
+  K8 versus K4 remains 1,194/1,199 pairs, +0.84 percentage points EE
+  (95% interval −1.37 to +3.04; 2.13× CPU). K4 versus K1 now has
+  1,031/1,199 pairs, +0.48 points (interval −2.07 to +3.04; 3.92× CPU),
+  versus −0.11 points on the earlier 933-pair subset. K8 versus K1 has
+  1,032/1,199 pairs, +1.55 points (interval −1.21 to +4.32; 8.62× CPU).
+  The moving K1 subset and intervals preclude a default-K decision. The
+  K batch (PID 4113180) and final-report/broad-convergence watchers remain
+  live; the corrected agreement gate (PID 1112683) is still queued.
