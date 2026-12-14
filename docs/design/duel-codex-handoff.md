@@ -1254,16 +1254,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 
 ## 69. Codex continuation (2026-12-14 15:00 UTC)
 
-* **The next S1 point has a clean child WIP.** `wip/duel-s1-damage` at `fe27e17c8`, based on the unlanded upkeep
+* **The next S1 point has a clean child WIP.** `wip/duel-s1-damage` at `49c3a28cc`, based on the unlanded upkeep
   point `6915bfd94`, is committed and pushed. It opens the new empty `CombatDamage` priority site after the one-step
   damage path and after each of the first-strike and regular damage steps in the two-step path. The site distinguishes
   the first-strike point; a changed state tells the GameEngine to drop its committed line, and a game-ending response
-  after first-strike damage stops the regular step. The unit checks one vs two points and a no-op state signature.
+  after first-strike damage stops the regular step. Units check one vs two points, a no-op state signature, and
+  re-finding a regular-step attacker after a first-strike response shifts battlefield indices.
   `git diff --check` passed. This is **uncompiled and unvalidated**; do not land it before its parent and its own gates.
-* `s1damage/after_upkeep.sh` is live as PID 754095. It waits for the upkeep WIP's `ALL.DONE`, checks the pinned child
+* `s1damage/after_upkeep.sh` is live as PID 756382. It waits for the upkeep WIP's `ALL.DONE`, checks the pinned child
   source/cleanliness, then queues a Release `mtg`/`mtg-test` build, focused damage-point test, and full units through
   `box_lane.sh`. It records `{build,focused,units}.DONE`, `ALL.DONE` or `STOPPED`. Shell syntax passed. The child
   branch must still get the full S1 I/D/SP identity gates before landing; this watcher covers U only.
+  The first watcher PID 754095 was stopped while still waiting (no batch/result markers existed) before the child
+  gained a second commit. That commit avoids changing the ordinary no-op combat path: it captures attacker identities
+  while the hook is present but switches to stable-source re-finding only if a response actually changes the state.
+  The watcher was repinned and relaunched from the final script; the earlier PID is superseded.
 * The reference safety scan passed at 14:58 UTC across **111** checkouts/worktrees. A new clean worktree was added
   after that scan; rerun the scan before closing this continuation. K4 reached 941/1199, K8 remained 1198/1199,
   Telepathy agreement 18 TP / 16 NO, and the combined-tree Telepathy build reached 89/521 objects. No queued gate
