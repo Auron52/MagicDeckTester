@@ -1727,6 +1727,7 @@ inline std::map<std::string, long long> g_literal_cls;
 inline std::map<std::string, long long> g_field_samples;
 inline std::map<std::string, std::map<std::string, long long>> g_hidden_fields;
 inline std::atomic<long long> g_n{0}, g_literal_equal{0};
+inline std::atomic<long long> g_completed_foreign{0};
 // Read-only coverage of the actual completed lists returned to callers (not post-apply pairs).
 inline std::atomic<long long> g_served_lists{0}, g_served_entries{0}, g_served_complete{0},
     g_served_complete_entries{0}, g_served_lazy{0}, g_served_oversize{0}, g_served_partial{0},
@@ -1987,6 +1988,8 @@ struct Printer
     {
         for (const auto& kv : g_pin_cls)
         { std::fprintf(stderr, "[pin-class] %-70s unique=%lld dup=%lld\n", kv.first.c_str(), kv.second[0], kv.second[1]); }
+        if (g_completed_foreign.load() != 0)
+        { std::fprintf(stderr, "[orchard-completed-foreign] eligibility_calls_avoided=%lld\n", g_completed_foreign.load()); }
         if (g_served_lists.load() != 0)
         {
             std::fprintf(stderr, "[dup-served] lists=%lld entries=%lld complete=%lld complete_entries=%lld "
@@ -105291,6 +105294,13 @@ std::array<int, 3> OrchardCompletedListEligibilityForTest(int family)
 static void DropCompletedOrchardIdentityPlans(const GameState& state, bool pre,
                                              std::vector<TurnSolver::Plan>& plans, const PbLazyLayout* lazy)
 {
+    // Both proofs decline this context before applying or editing anything. Avoid the list
+    // eligibility scan here; preserve every plan/index and the existing proof domain.
+    if (orchardproof::ForeignContext())
+    {
+        if (dupdiff::On()) { dupdiff::g_completed_foreign.fetch_add(1, std::memory_order_relaxed); }
+        return;
+    }
     if (!OrchardCompletedListEligible(plans, lazy)) { return; }
     DropOrchardRouteDuplicates(state, pre, plans);
     DropOrchardTapSameStatePlans(state, pre, plans);
