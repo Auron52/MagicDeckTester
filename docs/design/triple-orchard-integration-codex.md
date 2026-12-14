@@ -8,41 +8,34 @@ Frozen inputs against shared base `511b8c344c98aa413761e3bf7baa854b55973a15`:
 - H/S `08c940aa7ece553b3662249fdedb3adda10fbfcd`, source407fe5c34.
 - CG `e68d3d313e84527bd634ec88d2d346aa0dec53f4`, sourceb433dc86.
 
-## Current stage: attempt2 build passed; focused fixtures failed, repair underway (12:06 UTC)
+## Current stage: attempt3 full units PASS; adding reviewed native crossing tests (12:07 UTC)
 
-Official Release build via `./build.sh release -- --target mtg mtg-test` passed
-11:48:10. Frozen source1160f9edc76625d77318a1be4b7061f28b261aa1 and
-test25cc54a7bb6743d42831032a97a2211f20c1be68 produced immutable attempt2 engines:
-`mtg` SHA bef46048e399240cf0789501a8c1da233f2bf562728492e8c53ea124688af2e6;
-`mtg-test` SHA d0b17f55a4e36329e5c0fa6ce9b0fe15a122cce2d97044947a73f00410f20bae.
-Focused228cases:220passed/8failed (19695/19729assertions). Full suite NOT RUN.
-`rb/combined-source-20261214/attempt2/validation.json` is FAILED_INSPECT_LOGS;
-logs and binaries are preserved. No combined gameplay/adoption result follows.
+Attempt3 official `./build.sh release -- --target mtg-test` passed12:05:16;
+focused228cases PASS12:05:23 and full suite PASS12:07:03, rc0. Immutable unit
+binarySHA422c5c519cc3ceb758e2616b0380dfaed135af7ecc998e36a7c1583740866335;
+source1160f9edc76625d77318a1be4b7061f28b261aa1 unchanged, committed test tree
+c7eafe670f01fb5ec7f77c1ffec59c469bfa0825 atbe9157055. Attempt3/validation.json
+is FULL_PASS. Full maxRSS987640KiB, wall1:39.43. Attempt2 FAILED receipts remain.
 
-Seven failures are omitted search context in proof fixtures: default
-`g_real_resolution=true` correctly triggers the new foreign-context guard.
-GDB-only diagnostic setting it false made7/8failedcases pass; this is diagnostic,
-not a default-source PASS. Root now adds local `RevealLogPause search` RAII scopes,
-retaining the production guard and explicit real-resolution rejection subcase.
-The remaining new prefix fixture had no hand/activated actions: core enumeration
-skips an empty selection, so no prefix receives a legal nonempty tail. Public API
-is correct. Root adds Lightning Bolt as that tail, preserving both provider arms,
-colour/twin equality and nonempty/reduction assertions. CG's bounded read-only
-review independently identified this path. Source stays1160; test freeze is ended
-for this concrete repair. Next: commit repaired tests and official mtg-test rebuild
-in distinct attempt3, focused then full. Reviewed extra native-crossing fixtures
-remain scratch-only pending full PASS; no failed receipt is overwritten.
+The repair supplies search scopes to eight proof fixtures, retains real-resolution
+foreign guard/rejection, and supplies a legal nonempty Bolt tail plus noncast
+Progenitus five-colour demand to the prefix test. No production guard was weakened.
+Now, after the required full PASS, root appends the two already independently
+reviewed native crossing fixtures: unused owned suffix at Orchard/Reclamation
+lethal, and repeated cleanup must not repeat end-step Reclamation/taps. Next exact
+command smalllane2/cap4 `python3 .../combined-source-20261214/validate-crossing-fixtures.py`
+builds official mtg-test, then focused/full in a distinct crossing-fixtures dir;
+its prerequisite is attempt3 FULL_PASS, source1160 and newly committed test tree.
+No gameplay/quality/adoption verdict follows from unit PASS.
 
-Root goal stays active. Timer4019788 survived IDE reload, old tool observers did
-not; actual new root observer cell3 READY/selftest11:55:39 verified. Separate2hour
-fire12:00:28.993372 checked12:01:26. Standby4095203/newobserver24160 cell2 verified.
-Viewer14086 stays PRIMARY0.0.0.0:8081. New Coin reference committed/pushed promptly
-on PRIMARY8c46b6c09 after autosave push credential failure; autosave branch also
-being pushed after repairing authenticated git helper. H/S guarded R3 stopped
-normally at RSS+swap14GiB threshold11:57:40 (rc-15); owner audits resumable bank,
-no quality/census PASS. Old b17 disappeared after IDE reload without final receipt,
-UNKNOWN, no agent cancellation or obsolete restart. No closed-host continuation
-guarantee. CG strict qualityFAIL/branchUNMET and all broad gates remain open.
+Root goal/timer4019788/observercell3 and standby4095203/observer24160 remain active;
+separate2hour fire12:00:28 checked12:01:26. Viewer14086 PRIMARY8081, two new Coin
+references committed/pushed8c46b6c09/e7dcb7800, autosave reconciled/pushed and API
+lastSave.ok=true without backup warning12:06. Authentication helper repaired.
+H/S2 handed off675wholegames+297additionalvalidpartials at68dc30422, source407
+unchanged, R3 managed memory stop/no activeengine. Fresh same-type H/S3 owner
+reading handoff13, standby acknowledged. Oldb17 UNKNOWN_IDE_SESSION_LOSS/no restart.
+CG strict24unrecovered/branchUNMET and broad gates remain. No closed-host guarantee.
 
 The H/S net changes in eleven source/unit-test paths were combined using three-way
 file merges against the shared base. Enum and name-table additions retain both
@@ -56,7 +49,7 @@ after native endpoint assembly and all lazy axes. The raw-cache boundary seam is
 retained. Triple foreign/native/physical-source decline guards and combined tests
 were subsequently added, as recorded below.
 
-The official compile passed; focused units failed and full units remain unrun.
+The official compile and attempt3 focused/full units passed.
 No successful gameplay, quality, branch census or cost result is claimed. No ground truth, suite admission,
 artifact generation or landing is authorized by this preparation. All broad
 gates in `triple-orchard-codex-handoff.md` remain open, including no extra branches.

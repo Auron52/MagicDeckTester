@@ -3277,3 +3277,96 @@ TEST_CASE("native boundary priority: an outer line hold disables the identity fo
     CheckSameBoundarySet(old,folded);
     CHECK(old_crossings == new_crossings); CHECK(old_folds == 0); CHECK(new_folds == 0);
 }
+
+
+TEST_CASE("native Orchard end-step crossing rejects unused owned suffix even when Spirits win")
+{
+    for (const bool reclamation : {false, true})
+    {
+        INFO("lethal timing after Reclamation=", reclamation);
+        auto initial = NativeCleanupBoard("Lightning Bolt");
+        initial.players[1].life = 1;
+        auto orchard = UpkeepPermanent("Forbidden Orchard", 26001);
+        orchard.tapped = reclamation;
+        initial.battlefield.push_back(orchard);
+        initial.battlefield.push_back(UpkeepPermanent("Suture Priest", 26002));
+        if (reclamation) { initial.battlefield.push_back(UpkeepPermanent("Wilderness Reclamation", 26003)); }
+        auto plain = initial;
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(plain));
+        CHECK(OpponentHasLost(plain));
+        CHECK(plain.turn_number == initial.turn_number);
+        CHECK(plain.players[1].library.size() == initial.players[1].library.size());
+        CHECK(plain.next_token_number == initial.next_token_number + 1);
+        auto script = std::make_shared<UpkeepResponseScript>();
+        UpkeepResponseChoice unused; unused.kind = UpkeepResponseChoice::Kind::Pass;
+        script->choices.push_back(unused);
+        auto forecast = initial;
+        forecast.scripted_upkeep_responses = std::shared_ptr<const UpkeepResponseScript>(script);
+        CHECK_FALSE(TurnSolver::SimulateEndAndStartNextTurnForTest(forecast));
+        CHECK(OpponentHasLost(forecast));
+        CHECK(forecast.turn_number == initial.turn_number);
+        CHECK(forecast.players[1].library.size() == initial.players[1].library.size());
+        REQUIRE(forecast.scripted_upkeep_responses);
+        CHECK(forecast.upkeep_response_cursor == 0);
+        CHECK(forecast.next_token_number == initial.next_token_number + 1);
+        auto actual = initial;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 1, 0); GameEngine game(ai);
+        REQUIRE_NOTHROW(MtgTestSeam::GeRunTurnFromEnd(game, actual));
+        CHECK(OpponentHasLost(actual));
+        CHECK(actual.turn_number == initial.turn_number);
+        CHECK(actual.next_token_number == plain.next_token_number);
+    }
+}
+
+TEST_CASE("native Orchard repeated cleanup does not repeat end-step Reclamation or taps")
+{
+    using Kind = UpkeepResponseChoice::Kind;
+    for (const int reclamations : {1, 2})
+    {
+        INFO("Reclamation copies=", reclamations);
+        auto initial = NativeCleanupBoard("Visions of Beyond");
+        initial.players[1].life = 100;
+        initial.battlefield.push_back(UpkeepPermanent("Forbidden Orchard", 26101));
+        initial.battlefield.push_back(UpkeepPermanent("Suture Priest", 26102));
+        for (int n = 0; n < reclamations; ++n)
+        { initial.battlefield.push_back(UpkeepPermanent("Wilderness Reclamation", 26110 + n)); }
+        for (int n = 60; n != 80; ++n)
+        { initial.players[0].graveyard.push_back(CleanupPhysicalCard("Forest", n)); }
+        AIEngine step_ai(MulliganProfile::DefaultProfile(), 0); GameEngine step_game(step_ai);
+        auto after_end = initial;
+        MtgTestSeam::GeEndStep(step_game, after_end);
+        REQUIRE(after_end.next_token_number == initial.next_token_number + reclamations + 1);
+        auto model = PendingCleanupDiscard(after_end);
+        UpkeepResponseScript script;
+        AppendUpkeepChoice(model, step_game, script, [](const auto& choice)
+        { return choice.kind == Kind::Spell && choice.action.card_name == "Visions of Beyond"; });
+        AppendUpkeepChoice(model, step_game, script, [](const auto& choice) { return choice.kind == Kind::Pass; });
+        REQUIRE(model.players[0].hand.size() == 9);
+        AppendUpkeepChoice(model, step_game, script, [](const auto& choice) { return choice.kind == Kind::Pass; });
+        AppendUpkeepChoice(model, step_game, script, [](const auto& choice) { return choice.kind == Kind::Pass; }, true);
+        const auto cleanup_end = script.choices.size();
+        model.phase = Phase::Beginning; model.step = Step::Upkeep;
+        for (auto& permanent : model.battlefield) { permanent.tapped = false; }
+        AppendUpkeepChoice(model, step_game, script, [](const auto& choice) { return choice.kind == Kind::Pass; }, true);
+        const auto owned = std::make_shared<const UpkeepResponseScript>(script);
+        auto actual = initial; actual.scripted_upkeep_responses = owned;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 1, 0); GameEngine game(ai);
+        REQUIRE_NOTHROW(MtgTestSeam::GeRunTurnFromEnd(game, actual));
+        CHECK(actual.next_token_number == after_end.next_token_number);
+        CHECK(actual.players[1].life == after_end.players[1].life);
+        CHECK(actual.players[0].hand.size() == 7);
+        REQUIRE(actual.scripted_upkeep_responses);
+        CHECK(actual.upkeep_response_cursor == cleanup_end);
+        REQUIRE(actual.battlefield.size() >= initial.battlefield.size());
+        CHECK(actual.battlefield[1].tapped);
+        MtgTestSeam::GeUntapStep(game, actual);
+        MtgTestSeam::GeUpkeepStep(game, actual);
+        CHECK_FALSE(actual.scripted_upkeep_responses);
+        auto forecast = initial; forecast.scripted_upkeep_responses = owned;
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(forecast));
+        CHECK_FALSE(forecast.scripted_upkeep_responses);
+        CHECK(forecast.next_token_number == after_end.next_token_number);
+        CHECK(forecast.players[1].life == after_end.players[1].life);
+        CHECK(forecast.players[0].hand.size() == actual.players[0].hand.size() + 1);
+    }
+}
