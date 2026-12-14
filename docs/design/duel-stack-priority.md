@@ -606,6 +606,9 @@ counters or any other trigger resolves. Store stable card numbers and trigger ki
 any mode/target chosen as an object goes on the stack; never store battlefield indices, pointers, or a reference to
 the mutable `atk_idx`. A source leaving combat or the battlefield later does not erase its trigger. At resolution,
 re-find only objects the effect actually needs and re-check target legality (`CanStillResolve`).
+Freeze event predicates as well: Harbin's five-Soldier count, Militia's Pride's nontoken attack, Raggadragga's
+mana-ability attacker, and Adaptive Omnitool's attachment to its attacking host are facts of declaration. A
+response that changes those facts later cannot retroactively undo the trigger.
 
 The capture inventory spans these existing helper groups (the grouping is for implementation review, not a change
 to their current resolution order):
