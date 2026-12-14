@@ -1395,3 +1395,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The cast-trigger legality WIP is still waiting for a lane build, and the Telepathy agreement remains 18 TP / 16
   NO. The active lane is occupied by that agreement run and the combined-tree Telepathy build, which has reached
   247/521 objects; these are live processes, not completed gates.
+* A read-only `git merge-tree --write-tree` between `wip/duel-s1-cast-trigger` and
+  `wip/duel-cast-trigger-legality` exited 0 with tree `fa57cc725159a141f2a42efb51fffefb822965a5`: their current
+  source changes integrate without a textual conflict. This is not a unit, identity, or A/B result. The required
+  reference safety scan passed across **114** checkouts/worktrees at this turn's close; every untracked or modified
+  reference is protected on origin or the autosave branch.
