@@ -36,6 +36,12 @@ Of 39 decks with complete 1,000-seed slices as of 06:05 UTC, two improve,
 The full 69-deck population is still pending. Cyclone 1523884's A loss (T5→T6) recovers to T5 in both arms
 at depth 8/unlimited, with different play digests; the [replay receipt](../../logs/mana-proto-a/fresh1059-complete/recover/f1059a/report.md)
 is archived. Six AccomplishedAlchemist later games are being replayed.
+EDF seed 1523110 is a separate A gain: original is unwon by turn 8 and A wins
+on turn 8 at play settings, and the [depth-8/unlimited replay](../../logs/mana-proto-a/fresh1059-complete/recover/f1059c/report.md)
+retains the same result with no forecast divergence. This is a held-out
+A-only line that the original cannot recover at the user's backstop; useful
+lines of this kind must survive any cost or search-scheduling change. The
+existing EDF 1519700 shared completeness gap remains unresolved.
 
 A [fresh1059 CPU outlier](../../logs/mana-proto-a/fresh1059-aa-c81-cpu/report.md)
 in AccomplishedAlchemist c81 has 1,374,619 ms A versus 81,193 ms original
@@ -116,6 +122,9 @@ for the play-settings population.
 3. Address JumboCactuar and NivMizzetCombo's finite-budget losses without
    removing useful lines; recheck every deck's net total on a large held-out
    sample after the change.
+4. Investigate the Alchemist payment-repair CPU tail. Most ordinary-payment
+   probes complete; any optimization must preserve A-added lines and their
+   search/executor payment agreement. Remeasure CPU and quality afterward.
 
 EDF 1519700 should be treated as a shared engine completeness defect and fixed
 for both arms; its current failure is not evidence that A alone lacks the line.

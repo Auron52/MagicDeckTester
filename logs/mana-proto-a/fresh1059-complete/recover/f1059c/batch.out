@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trial__EldraziDisplacerFlicker_1523110_d8b0: played=1 avg=8.0000 digest=e6dc13d5963af956 ms=18091 units=59676 cpu=16642
+old__EldraziDisplacerFlicker_1523110_d8b0: played=1 avg=9.0000 digest=a09ed1ed038c991f ms=24167 units=78882 cpu=22284
+=== BATCH done (2 jobs, 2 games) ===

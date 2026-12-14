@@ -72,6 +72,12 @@ changed. The frozen i137 source tree and binary SHA below remain authoritative.
   A's repair timer sums to 1,219.7 seconds, about 70% of the deck slice's
   CPU excess; 97.0% of ordinary-payment probes complete. All raw per-game
   counters and job receipts are compressed under `whole-slice/`.
+- Fresh1059 EDF 1523110 is an A-only held-out win: original unwon/A T8 at
+  play settings and again at d8/b0 on frozen i137, with no FD and engine exit
+  0. Both play-settings c11 receipts and the replay are archived at
+  `logs/mana-proto-a/fresh1059-complete/recover/f1059c/`. Preserve this useful
+  line while optimizing; it is distinct from EDF 1519700's shared
+  composite-breakpoint gap.
 
 Next: keep fresh1059 running, then verify terminal status, archive the same
 six artifacts plus wall, classify FDs by arm, replay every later game at d8/b0,

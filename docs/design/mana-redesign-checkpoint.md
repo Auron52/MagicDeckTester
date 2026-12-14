@@ -580,6 +580,13 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   1,745.8-second CPU excess. All 2,000 per-game lines and 200 job lines are
   archived compressed under `logs/mana-proto-a/fresh1059-aa-c81-cpu/whole-slice/`.
   Full-population CPU is still pending.
+- **Fresh1059 EDF A-only unlimited win (2026-12-14 ~06:29 UTC):** seed
+  1523110 is original unwon/A T8 at play settings; frozen-i137 d8/b0 replay
+  remains original unwon/A T8, engine exit 0, two CLI banners, no FD. Both
+  play-settings c11 receipts and the replay's per-game wins/units/traces are
+  archived at `logs/mana-proto-a/fresh1059-complete/recover/f1059c/`. This
+  is a concrete useful A line unrecoverable by the original at the user's
+  backstop; it does not neutralize the strict pooled worse-deck results.
 
 ## Current source and validation
 

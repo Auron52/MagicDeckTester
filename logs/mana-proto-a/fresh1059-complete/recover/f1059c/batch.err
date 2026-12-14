@@ -1,0 +1,14 @@
+box_lane: 06:27 running on 2 slot(s), MTG_RSS_CAP_GB=16: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i137-fd --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059c/manifest.json --threads 2 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059c/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/recover1019-f1059c/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__EldraziDisplacerFlicker_1523110_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] trial__EldraziDisplacerFlicker_1523110_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=16.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__EldraziDisplacerFlicker_1523110_d8b0 gi=0 seed=1523110 lever=2 binds=0 reads=238536 game_ns=16642394778 ggi=1523110 wt=8 fp=13245079639460453824 gate=55375/1476/53899/0/37552/478795475 rgate=0/2133/174/0/0/4871/0/10645/0 tgate=0/56602008/12391867/0/0/314079132/0/8220587/87501881 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=55375/10645/4873/1233 pc=37/24/24/0/0/53598336/0/0 repair=1422/1385/203570733 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=old__EldraziDisplacerFlicker_1523110_d8b0 gi=0 seed=1523110 lever=0 binds=0 reads=310730 game_ns=22284248305 ggi=1523110 wt=-1 fp=8919298791609981621 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=6 nowin_stores=5074 widened=1733 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=18862 stores=6813 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=1753 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=6814 clears=0
+[solve-memo] hits=0 misses=0 clears=0
