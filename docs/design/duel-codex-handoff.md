@@ -407,3 +407,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The prior hotfix Windows CI run `49200145668` completed successfully. At 04:50 UTC the S0 census had 24/63 duels;
   on the first 20 the `.wins` and `[duel]` fields matched set3, with 40 census lines and zero mixed turns so far.
   The K A/B had K8 1047/1199, K4 260/1199, K1 0.
+
+## 14. Codex continuation (2026-12-14 05:10 UTC)
+
+* K convergence has an isolated WIP implementation at `wip/duel-kprobe` commit `28b74d248`, pushed. With
+  `MTG_DUEL_K_PROBE_TURN=N`, both duel routes use shipped K4 before and after local turn N; the selected turn uses
+  the manifest's side-specific K, with 32 allowed only in this diagnostic. The first main-phase NC choice on that turn
+  writes `[nc-k-probe]` with game seed, turn, K, the blind-search sample key, and the chosen canonical `RootKey`. Normal
+  runs retain the K16 cap and ordinary behavior. The worktree build is queued behind the occupied two-slot lane at
+  `build/scratch/duel/kprobe/build.log`; inspect `build.DONE` for its final result before using the binary.
+* Scratch probe scripts `build/scratch/duel/kprobe/{make_probe.py,probe_report.py}` prepare four matched arms per
+  opponent deck from completed K8 duel seeds and compare choices to K32 by deck and decision kind. The manifest
+  keeps opponent main-phase K4 and both sides' window K4, so only EE's K changes at the selected turn. At 05:10 UTC
+  18/20 decks had a completed K8 game long enough for the T3 probe; regenerate manifests when K8 is done. The first
+  batch should validate equal sample keys across arms and calibrate K32 cost before scaling. These scripts are scratch
+  artifacts, not adopted simulator behavior. The first probe measures main-phase roots; window and other decision
+  kinds need their own follow-up before reporting general K convergence.
+* Viewer follow-up `build/scratch/duel/viewer_c16/model_more.sh` is queued for s21 and s31 in-process/split e2e
+  replays with active choice frames. Inspect `model_more/{s21,s31}.result.txt` and `ALL.DONE`; a comparison script's
+  exit status alone does not establish parity. The split cost observed in s11 remains unexplained; no POSIX default
+  switch yet.
+* Telepathy full gate remained active at 3/52 batch games, with all 4693 unit cases already green. S0 census was
+  27/63 games; its partial report had 54 side rows and zero mixed turns, not yet a final conclusion. K A/B was K8
+  1056/1199, K4 260/1199, K1 0; on the first 260 matched games EE had 101 K8 wins vs 103 K4 wins, with 20 flips to
+  EE and 22 to the opponent. No final K choice has been made.
