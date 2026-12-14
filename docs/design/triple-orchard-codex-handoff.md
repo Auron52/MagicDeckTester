@@ -1,5 +1,19 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Orchard source trace; diagnostic R4 prepared — 2026-12-14 19:14 UTC
+
+[Source trace and R4 preparation](orchard-fold-path-diagnostic-r4-20261214-codex.md)
+identifies a conditional structural decline: default decision IdHintScope installs
+or inherits g_idh_map, which makes the current proof's foreign-search-context
+guard reject. This is not runtime attribution of every census miss; preceding
+lazy/nonplain gates can also decline. No guard relaxed/ID hint disabled. R4 adds
+14consumer-local frame counters to the33R3 counters, preserving R3 preparation.
+Patch3cfdc1d288d5ba69d15d25baaf16458d78976ac88c5d36f498943d5ffbd1afd4
+apply-check/staticreview PASS; source407 and nativec9 unchanged; unapplied,
+uncompiled, behaviorparity/runtimeattribution UNRUN. No competing engine/compiler.
+Future sound repair must isolate caller frames or use a proof not borrowing them;
+retired H/S jobs remain retired, original quality/branching failures unresolved.
+
 ## Forward adoption audit strengthened — 2026-12-14 19:11 UTC
 
 [Forward R3 preparation](cmc-adoption-forward-r3-20261214-codex.md) now consumes
