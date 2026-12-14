@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Owner checkpoint — 2026-12-14 18:10 UTC
+
+Root goal remains ACTIVE. Actual root TWO_HOUR18:00:28 and STATUS18:01:28
+were audited18:00:58/18:02:02; shared18:03:59 audited18:04:40. Current five
+exact PID/starttimes (root4019788, backup4095203, viewer110960, scout185272/
+185328) remain live. Observer750 and shared58 have fresh persisted heartbeats;
+no persistent shared observerPID. Next root18:30:28/separate20:00:28;
+shared18:28:57/separate19:07. No closed-host/conversation continuation guarantee;
+root retains the active turn. PRIMARY HTTP200/referenceclean at18:00:58.
+
+CMC scout remains sole engine, current1,996,941 size7 floor rollouts of2,454,776
+cell-sides; journal current, idle0%, no completed projection or guard. Receipt
+18:09:52 current/peak5,066,231,808bytes, host15,280,881,664. Preserve the entire
+floor to get a reusable probe. Completion710 remains active. Next normal scout
+terminal → inspect projection → explicitly launch canonical fast generation;
+then actual hard A/B/artifact review and the expandedOFF/ON adoption process below.
+
+New downstream pipeline preparation: [first-leaf metadata handoff](first-leaf-generation-contract-20261214-codex.md).
+Actual phase-B Python fixtures reproduced loss of the three measured generation
+keys on first value-leaf staging. A minimal repair passes meaningful fixtures and
+apply-check but is **unapplied**: live scriptscc85/sourcec9/test0d3 remain frozen.
+Apply/test after frozen CMC phases and before canonical leaf. No engine/trainer
+run for this preparation. Orchard R3 diagnostic patch likewise remains unapplied;
+its completed quality/census failures remain blockers, no retired H/S restart.
+
 ## Current owner and CMC scout — 2026-12-14 17:41 UTC
 
 Orchard blocker review: [completed quality/census and next repair](orchard-recovery-blockers-20261214-codex.md).

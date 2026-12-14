@@ -1,0 +1,28 @@
+{
+  "prepared": "2026-12-14T18:06:02.796238+00:00",
+  "owner": "/root",
+  "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "scripts": "cc85d3c2546dd9365c53839b43aa6c0834a24f52",
+  "patch_sha256": "bca786dfd9f09969ab901c7fbe0e127af9148fd4f962ac09c967de1cc9a2c1c8",
+  "original_file_sha256": "562cc5d423e33b3623399ecefba25cbaa38c4f13281aacd48e8ce36b15c294a4",
+  "candidate_file_sha256": "9883e9e4cf80044438934ed1dcd387b6787c9ecb803381307a509eb5d7090b5b",
+  "current_first_stage_loss_reproduced": true,
+  "patched_actual_phase_B_python_fixtures": [
+    "first leaf preserves all three generation keys without enabling play",
+    "regeneration preserves existing play/gen keys and table; fills only missing gen key",
+    "no profile remains byte-equivalent JSON",
+    "profile play-only block is not copied",
+    "null sidecar block receives only generation metadata"
+  ],
+  "patch_applies_check": true,
+  "applied": false,
+  "live_scripts_unchanged": true,
+  "trainer_or_engine_launched": false,
+  "full_valueleaf_pipeline_run": false,
+  "gen_keys": [
+    "mull_gen_depth",
+    "mull_gen_budget_ms",
+    "expected_buckets"
+  ],
+  "next": "After frozen CMC generation and adoption transition, apply on a forward private branch; add persistent regression fixtures and run focused Python checks; only then launch canonical valueleaf workflow with new explicit script/test pins."
+}

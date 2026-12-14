@@ -1,0 +1,22 @@
+--- a/scripts/valueleaf.sh
++++ b/scripts/valueleaf.sh
+@@ -1089,6 +1089,19 @@
+     L["eval_model"] = R["eval_model"]
+ else:
+     L = R                              # FIRST model for this deck: nothing prior to preserve
++# A sidecar's value_play replaces the deck profile's block. Carry only missing
++# measured generation metadata now, so a later KEEP-live verdict cannot lose it.
++# Play settings and an existing sidecar's own generation contract stay intact.
++profile = live[:-len(".value.json")] + ".profile.json"
++if os.path.exists(profile):
++    pvp = json.load(open(profile)).get("value_play") or {}
++    gen = {k: pvp[k] for k in ("mull_gen_depth", "mull_gen_budget_ms", "expected_buckets") if k in pvp}
++    if gen:
++        vp = L.get("value_play")
++        if vp is None:
++            vp = L["value_play"] = {}
++        for key, value in gen.items():
++            vp.setdefault(key, value)
+ L.setdefault("provenance", {}).update({
+     "regenerated_commit": commit, "rows": n, "featurizer": want,
+     "note": "eval_model retrained on rows dumped at SHIPPED play WITH the deck profile, so the "
