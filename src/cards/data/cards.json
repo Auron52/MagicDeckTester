@@ -20092,6 +20092,18 @@
     "fading_counters": 5,
     "fade_exile_target_creature": true
    }
+  },
+  {
+   "name": "Telepathy",
+   "mana_cost": "{U}",
+   "types": ["Enchantment"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Your opponents play with their hands revealed. [STATIC, INFORMATION ONLY (opponents_play_with_hands_revealed; src/cards/RevealedHands.h): while Telepathy is on the battlefield every opponent's hand is public information (CR 400.2, 611.3a). It changes no game action, so goldfish and control play are unaffected (the passive opponent reads nothing). The duel's NON-CLAIRVOYANT model reads it: a side whose opponent controls Telepathy knows that side's hand, so a model of the revealed side's hidden zones keeps its whole hand and samples only its library (docs/design/duel-nc.md 7.8); cards seen while revealed stay known after Telepathy leaves (Card::m_public_known, marked at turn boundaries). The library stays hidden. Added for the duel information test (both sides start with a Telepathy on the battlefield, manifest duel start_perms); in no deck.]",
+   "template": "custom",
+   "parameters": {
+    "opponents_play_with_hands_revealed": true
+   }
   }
 ]
 }

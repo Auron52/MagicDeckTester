@@ -355,3 +355,40 @@ The two-request shape above (`window` -> y, then `window_answer`) became ONE `wi
   library, so a reader's REAL state loses the projected library for the rest of that end step; on its OWN end step the
   end-of-turn opponent draw then sets `opponent_decked` (cleared again for the win check, E8). Rare (a reader acting in a
   sweep window); a fix should keep the projected library and its Given numbers across that Project.
+
+### Status 2026-12-13 (fourteenth agent): c12 / c13 measured; end-step library carried; the human side over the split
+
+* **c12 NC stamps (382 W10on duels, `mtg_c12a` = cf467bd70 vs `wp10/new`):** 382 / 382 byte-identical (winner, round,
+  lives, both digests). No decision in this sample read a hand-naming stamp through a determinised model, so the change
+  (an information-hiding fix, ruled by the USER) moves no game here. CPU x1.10 overall, even across decks (box load: the
+  run shared the box with the lane; no game differs, so no per-node cost can differ).
+* **c13 decking A/B (the 48 W10on duels with a library reader, `__lib` vs `__nolib`, one pooled batch):** 42 / 48
+  byte-identical; EE win 0.792 -> 0.812 (+0.021, se 0.021): cyclone 0.824 -> 0.853 (one flip, e000_g09 B7 -> A8),
+  critter 0.714 -> 0.714. Of the six that moved: one flip to EE, three EE wins faster (e008_g03 9 -> 8, e067_g16
+  11 -> 9, e056_g17 11 -> 10), one EE win slower (e026_g00n 7 -> 8), one loss with B's life -5 -> -3 (e003_g17n). No deck
+  net worse. CPU lib / nolib x1.24 (EE side x1.46 even on the identical games): the scorer's projection no longer ends at
+  a turn-3 phantom deck-out, so each forecast plays its full horizon. That is the honest cost of the fix, not a leak.
+  The `__nolib` arm reproduces c12's winner / round / lives on all 48 (11 digests differ: the log pauses of 62439a172).
+* **End-step sync library (E8), FIXED (4f69c2995):** `CarryProjectedLibrary` puts the reader's own projected library
+  into the end-step view, so `Project` keeps it and the Given keeps its numbers. Both paths. Inert in every current duel
+  (only a Wave + Opalescence side syncs at an end step, and Enchanted Evening reads no library). Unit test in
+  `test_duel.cpp`.
+* **The human side over the split (item 3 of section 1c), BUILT (`wip/duel-wp10-c14`):**
+  * B's public MIRROR: `Peer::Mirror` (replaces `LocalState`); `RemotePeer::Mirror` sends `mirror`, the server answers
+    with B's export and `HalfTurnDigest` of B's REAL state, the driver rebuilds a scratch (`ImportScratch`, a fixed seed:
+    hidden zones sized, never B's cards). Refreshed at the bind and at every half-turn end; B's real state changes only
+    there (a response is applied after the active side's turn), so the frames read what in-process frames read.
+  * `DuelConfig::on_half_turn` gains `a_digest` / `b_digest` (`duel::HalfTurnDigest`, moved from main.cpp's
+    `DuelStateDigest`, byte-identical), computed in the process holding each state. B's half: the server's `Half` sets
+    `HalfOut::half_end` at its on_half_turn point and the driver calls on_half_turn after `turn` returns.
+  * The human ACTIVE side's answers (USER Q5, `duel_answer` in GenericWindow / FovCounterStep): in the server the model of
+    a human A carries `RemoteHuman` as its `SideConfig::human` (side json `"human": true`), so B's window runs exactly as
+    in-process with a human X (Y blind, then the human's answer); the ask crosses as `human_ask`, nested in the window
+    request, answered by the driver's HumanSide on the thread that made that request (A's own thread, as in-process).
+  * A human B over the split is a protocol gap (the viewer's human is always A).
+  * The viewer (`main.cpp RunClaudeDuel`): `MTG_DUEL_VIEWER_PROC=split|inproc`; the split's server builds B and its
+    model of A from the paths exactly as the batch's split does (A's model without a keep table when the viewer loaded
+    none, as claude-play does). Windows always runs in-process (POSIX-only transport).
+  * Unit test (`test_duel_human.cpp`): a scripted human over the split (server on a thread, pipe pair) vs in-process:
+    same questions, same public opponent at every read, same digests, same game; EE vs Giants and Cyclone vs EE, both
+    policies.

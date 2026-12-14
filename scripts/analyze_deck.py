@@ -625,6 +625,14 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
             gaps.append("'play lands from the top of your library' in oracle text but "
                         "play_lands_from_library_top not set")
 
+        # "Your opponents play with their hands revealed." (Telepathy): information for the duel's
+        # non-clairvoyant model (src/cards/RevealedHands.h). Without the param the revealed hand would
+        # still be resampled as hidden.
+        if "play with their hands revealed" in oracle.lower() \
+                and not params.get("opponents_play_with_hands_revealed"):
+            gaps.append("'play with their hands revealed' in oracle text but "
+                        "opponents_play_with_hands_revealed not set")
+
         # Staged exile
         if ("end of your next turn" in oracle or "your next turn" in oracle) \
                 and "exile" in oracle.lower() \

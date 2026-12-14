@@ -88,6 +88,9 @@ struct ExportSeat
     // t_nc_known, so the split's scratch models (forecast, window) keep them as the in-process models of the real state do.
     std::vector<Card> known_hand;
     std::vector<Card> known_top;   // 0 or 1 card
+    // TELEPATHY (duel-nc.md 7.8): the hand is revealed to the importer, so known_hand is the WHOLE hand, in order, and the
+    // import keeps it whole (ImportScratch) even when the exporter's battlefield does not show the revealer yet.
+    bool hand_revealed = false;
 };
 struct PublicExport
 {
@@ -127,8 +130,11 @@ struct PublicExport
 };
 // `mainboard` = the exporter's open list (the unseen pool's source); may be empty (unseen left empty). `universe` (may be
 // null: no limbo) = every card number of the exporter's list as its setup numbered it.
+// `reveal_hand`: the REQUESTER's board reveals the exporter's hand now (a forecaster's own Telepathy, which the exporter's
+// state may not show yet: the exporter holds the requester's board as of its own last turn, so before its first turn it
+// has none of it). The hand is then exported whole, as when the exporter's own state shows the revealer.
 PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path,
-                      const std::vector<int>* universe = nullptr);
+                      const std::vector<int>* universe = nullptr, bool reveal_hand = false);
 json ExportToJson(const PublicExport& e);
 PublicExport ExportFromJson(const json& e);
 

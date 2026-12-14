@@ -123,6 +123,7 @@ void SplitBegin(Side& x, int force_play, const DuelConfig& cfg, const TrickList&
         x.engine->SetDuelRealSide(true);
         if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
         PrepareDuelState(x.st);
+        if (!c.start_perms.empty()) { AddStartPermanents(x.st, c.start_perms); }   // the Telepathy test fixture (as RunDuel)
         ArmCrossSide(x.st, other_mainboard);
         x.start_life = x.st.players[0].life;
         if (c.race)
@@ -370,9 +371,12 @@ template <class T> T PatchScalarFromJson(const json& j)
     else { return j.get<T>(); }
 }
 // Plain-data members that are not scalars travel as their raw bytes (hex): arrays of scalars, and the POD structs listed
-// here (no pointers inside, so the bytes mean the same in the other process).
+// here (no pointers inside, so the bytes mean the same in the other process). ManaPool is needed even on an import
+// before a patch: an after-cast tax window must see the active side's floating mana to offer its pay answer.
 template <class T> constexpr bool kPatchRaw =
-    (std::is_array_v<T> && std::is_arithmetic_v<std::remove_all_extents_t<T>>) || std::is_same_v<T, GameState::PrepayWildTrue>;
+    (std::is_array_v<T> && std::is_arithmetic_v<std::remove_all_extents_t<T>>)
+    || std::is_same_v<T, GameState::PrepayWildTrue> || std::is_same_v<T, ManaPool>;
+static_assert(std::is_trivially_copyable_v<ManaPool>);
 std::string RawHex(const void* p, std::size_t n)
 {
     static const char* const kHex = "0123456789abcdef";
@@ -783,9 +787,10 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         if (diag & 2) { tmp.ai.emplace(*real_y->ai); }
         else
         {
-            tmp.ai.emplace(*model.profile, model.depth, model.budget_ms);
+            tmp.ai.emplace(*model.profile, model.ModelDepth(), model.ModelBudgetMs());
             tmp.ai->SetSearchPostCombat(model.second_main);
-            if (model.turn_budget_ms >= 0) { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
+            if (model.turn_budget_ms >= 0 && model.model_depth < 0 && model.model_budget_ms < 0)
+            { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
         }
     });
     fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
@@ -801,9 +806,9 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
     tmp.thread.Run([&] { tmp.ai.reset(); tmp.st = GameState{}; });
 }
 
-json ExportJsonOf(const Side& s)
+json ExportJsonOf(const Side& s, bool reveal_hand)
 {
-    json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe));
+    json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe, reveal_hand));
     j["scalars"] = AllScalarsOf(s.st);   // the turn state (AllScalarsOf), applied by the split's scratch imports
     return j;
 }
@@ -1053,8 +1058,10 @@ public:
     // After X's turn, before its Diff (WP10c): what Y's windows put onto X's battlefield joins X's Given, and the damage
     // they dealt a one-way-life X is booked. Local only (a remote window is a counted gap).
     virtual void AfterXTurn(Side& X) = 0;
-    // Y's real state when Y lives in this process (DuelConfig::on_half_turn), else null.
-    virtual const GameState* LocalState() const = 0;
+    // DuelConfig::on_half_turn's view of Y: Y's real state when Y lives in this process, else a PUBLIC MIRROR rebuilt
+    // from Y's export (its hidden zones sized from the open list, never its cards); `digest` = HalfTurnDigest of Y's REAL
+    // state, computed where it lives. Only the human route calls it (the engine-only split sends no `mirror`).
+    virtual const GameState* Mirror(std::string& digest) = 0;
     int gaps = 0;
 };
 
@@ -1185,7 +1192,7 @@ public:
         if (emu_forecast)
         {
             json exp;
-            Y.thread.Run([&] { exp = ExportJsonOf(Y); });
+            Y.thread.Run([&] { exp = ExportJsonOf(Y, ViewRevealsHand(xv)); });
             ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, &Y, fc_diag_, &fck, nk);
             return;
         }
@@ -1279,7 +1286,7 @@ public:
         X.given.perms.insert(X.given.perms.end(), Y.resp.added_perms.begin(), Y.resp.added_perms.end());
         if (X.cfg->life_taken_only) { X.dmg_in += Y.resp.x_window_dmg; }
     }
-    const GameState* LocalState() const override { return &Y.st; }
+    const GameState* Mirror(std::string& digest) override { digest = HalfTurnDigest(Y.st); return &Y.st; }
     bool AfterTurn(const std::vector<Msg>& msgs, int x_life, std::vector<Msg>& reply,
                    std::vector<std::string>* applied) override
     {
@@ -1667,10 +1674,10 @@ public:
         });
         return out;
     }
-    json Export()
+    json Export(bool reveal_hand = false)
     {
         json out;
-        Y.thread.Run([&] { out["export"] = ExportJsonOf(Y); });
+        Y.thread.Run([&] { out["export"] = ExportJsonOf(Y, reveal_hand); });
         return out;
     }
     Side& Y;
@@ -1793,9 +1800,10 @@ private:
         {
             const SideConfig& m = *xmodel_;
             InstallThreadSettings(m);
-            auto e = std::make_shared<AIEngine>(*m.profile, m.depth, m.budget_ms);
+            auto e = std::make_shared<AIEngine>(*m.profile, m.ModelDepth(), m.ModelBudgetMs());
             e->SetSearchPostCombat(m.second_main);
-            if (m.turn_budget_ms >= 0) { e->SetSearchSettings(m.depth, m.turn_budget_ms); }
+            if (m.turn_budget_ms >= 0 && m.model_depth < 0 && m.model_budget_ms < 0)
+            { e->SetSearchSettings(m.depth, m.turn_budget_ms); }
             out = std::move(e);
         });
         return out;
@@ -1841,7 +1849,8 @@ class RemotePeer final : public Peer
 public:
     // `model`: this process's model of the remote side (its full SideConfig in the driver; built from the OtherSpec in
     // the server), used for the forecast's scratch engine.
-    RemotePeer(proc::WireSession& s, const SideConfig& model, const DuelConfig& cfg) : s_(s), model_(model), cfg_(cfg) {}
+    RemotePeer(proc::WireSession& s, const SideConfig& model, const DuelConfig& cfg, const Side* viewer)
+        : s_(s), model_(model), cfg_(cfg), viewer_(viewer) {}
     const SideConfig& Cfg() const override { return model_; }
     PublicView EndView() override
     {
@@ -1855,6 +1864,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, applied);
+        Remirror();
         return r.at("o_lost").get<bool>();
     }
     void Hop(const std::vector<Msg>& in, int from_life, std::vector<Msg>& reply, std::vector<std::string>* lines) override
@@ -1863,6 +1873,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, lines);
+        Remirror();
     }
     YBrief Brief(const XInfo& x, int round, int oi, const DuelConfig&) override
     {
@@ -1893,7 +1904,9 @@ public:
         // Design 3.2 item 4a: the forecaster's own model of Y on a scratch state rebuilt from Y's export (Y's hidden
         // hand and library determinised with the forecast seed), never Y's real state or engine. One export serves
         // every joint sample (K JOINT SAMPLES: Y's state does not change between them).
-        const json r = s_.Call("export", json::object());
+        // TELEPATHY (duel-nc.md 7.8): the forecaster's board as it stands (xv) may reveal Y's hand although Y's state does
+        // not show it yet (Y holds X as of Y's last turn); in-process, MakeForecast projects xv before it determinises.
+        const json r = s_.Call("export", json{ { "reveal_hand", ViewRevealsHand(xv) } });
         ScratchForecast(fc, r.at("export"), model_, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, nullptr, 0,
                         &fck, nk);
     }
@@ -1945,6 +1958,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, applied);
+        Remirror();
         return r.at("y_lost").get<bool>();
     }
     int Life() const override { return life_; }
@@ -1955,7 +1969,30 @@ public:
         X.given.perms.insert(X.given.perms.end(), added_.begin(), added_.end());
         if (X.cfg->life_taken_only) { X.dmg_in += x_dmg_; }
     }
-    const GameState* LocalState() const override { return nullptr; }
+    const GameState* Mirror(std::string& digest) override
+    {
+        // A's Telepathy can reveal Y's hand before Y has received A's projection, even at the initial human bind.
+        // The viewer always owns side A (player 0 in its state); player 1 is the opponent whose hand it sees.
+        const bool reveal_hand = viewer_ != nullptr && HandRevealed(viewer_->st, 1);
+        const json r = s_.Call("mirror", json{ { "reveal_hand", reveal_hand } });
+        const wire::PublicExport e = wire::ExportFromJson(r.at("export"));
+        const int sgi = model_.game_index >= 0 ? model_.game_index : cfg_.game_index;
+        const SideConfig& own = (&model_ == &cfg_.b) ? cfg_.a : cfg_.b;   // the importing side's list (ArmCrossSide)
+        // Mirror runs on the driver thread, outside either side's InstallThreadSettings. Preserve every publicly known
+        // card in this display-only import, including a Telepathy-revealed hand and earlier public reveals.
+        struct MirrorKnowledge
+        {
+            bool canon = t_nc_canon, known = t_nc_known;
+            MirrorKnowledge() { t_nc_canon = true; t_nc_known = true; }
+            ~MirrorKnowledge() { t_nc_canon = canon; t_nc_known = known; }
+        } knowledge;
+        mirror_ = proc::ImportScratch(e, *model_.deck, model_.seed, sgi, 0x4D4952524F52ull ^ static_cast<std::uint64_t>(e.turn),
+                                      own.deck->mainboard, nullptr);
+        if (r.at("export").contains("scalars")) { ApplyStatePatch(mirror_, r.at("export")["scalars"]); }
+        digest = r.at("digest").get<std::string>();
+        mirror_live_ = true;
+        return &mirror_;
+    }
     std::vector<std::string> EndHalf() override
     {
         const json r = s_.Call("end_half", json::object());
@@ -2066,6 +2103,7 @@ private:
     proc::WireSession& s_;
     const SideConfig& model_;
     const DuelConfig& cfg_;
+    const Side* viewer_ = nullptr;
     YBrief brief_;
     Side* x_ = nullptr;
     bool deviated_ = false;
@@ -2076,6 +2114,18 @@ private:
     std::shared_ptr<const GameState> dead_;
     int life_ = 20, view_life_ = 20;
     bool lost_ = false;
+    GameState mirror_;   // Mirror(): the remote side's public mirror (the human route's frames read it; stable address)
+    // The mirror follows Y's REAL state wherever the active side's half changes it (the batch after X's turn, an end-step
+    // sync, a bounce hop), as the in-process human's live pointer to Y's state does: the human's frames later in the same
+    // half (the own-end sweep) read the opponent as it now stands (viewer e2e s11 frame 27, 2026-12-14: the mirror still
+    // held the Mountains Opalescence had killed at A's end step). Only once the human route has asked for a mirror.
+    bool mirror_live_ = false;
+    void Remirror()
+    {
+        if (!mirror_live_) { return; }
+        std::string d;
+        (void)Mirror(d);
+    }
 };
 
 // Y's state facts every Y-op reply carries (RemotePeer::Note).
@@ -2124,7 +2174,14 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         out["lines"] = lines;
     }
     else if (t == "end_half") { out["lines"] = p.EndHalf(); }
-    else if (t == "export") { return p.Export(); }
+    else if (t == "export") { return p.Export(req.value("reveal_hand", false)); }
+    else if (t == "mirror")
+    {
+        // The human route's public mirror of Y (RemotePeer::Mirror): the export, and the digest of Y's REAL state.
+        json o = p.Export(req.value("reveal_hand", false));
+        p.Y.thread.Run([&] { o["digest"] = HalfTurnDigest(p.Y.st); });
+        return o;
+    }
     else if (t == "blocks") { return p.Blocks(req); }
     else if (t == "combat_response") { return p.CombatResp(req); }
     else if (t == "annihilator") { return p.Annih(req); }
@@ -2154,11 +2211,12 @@ struct HalfOut
     bool abandoned = false;
     int msgs = 0;
     bool extra_next = false;  // X takes an extra turn next
+    bool half_end = false;    // the half reached its DuelConfig::on_half_turn point (the driver calls it for a remote X)
 };
 json HalfToJson(const HalfOut& h)
 {
     return json{ { "over", h.over }, { "draw", h.draw }, { "winner", h.winner }, { "abandoned", h.abandoned },
-                 { "msgs", h.msgs }, { "extra_next", h.extra_next } };
+                 { "msgs", h.msgs }, { "extra_next", h.extra_next }, { "half_end", h.half_end } };
 }
 HalfOut HalfFromJson(const json& j)
 {
@@ -2169,6 +2227,7 @@ HalfOut HalfFromJson(const json& j)
     h.abandoned = j.at("abandoned").get<bool>();
     h.msgs = j.at("msgs").get<int>();
     h.extra_next = j.at("extra_next").get<bool>();
+    h.half_end = j.value("half_end", false);
     return h;
 }
 
@@ -2205,11 +2264,12 @@ bool BounceP(Side& X, Peer& Y, std::vector<Msg>& reply, std::vector<std::string>
 void EndStepSyncP(Side& S, Peer& O, int rnd, const DuelConfig& cfg, int& msgs, const std::function<void()>& body,
                   bool& s_lost, bool& o_lost)
 {
-    const PublicView pv2 = O.EndView();
+    PublicView pv2 = O.EndView();
     std::vector<Msg> m2;
     std::vector<std::string> notes2;
     S.thread.Run([&]
     {
+        if (S.reads_lib) { CarryProjectedLibrary(S.st, pv2); }   // E8: a reader keeps its projected library (end_step_sync)
         const Given g2 = Project(S.st, pv2);
         DuelLifeScope life_rec(S.st);
         body();
@@ -2238,6 +2298,17 @@ void EndStepSyncP(Side& S, Peer& O, int rnd, const DuelConfig& cfg, int& msgs, c
 }
 
 // RunDuel's loop body for one side's turn, X local, Y behind a Peer.
+// TELEPATHY (duel-nc.md 7.8; as RunDuel, where GenericWindow's first lines do it): while X's hand is revealed, every
+// window of X's turn marks what X holds on X's REAL state, whatever window hook the peer installed (direct, emulated,
+// remote, or none), so the marks are taken in X's own process at the same points as in-process.
+thread_local GameState* t_tp_real = nullptr;
+thread_local duelhook::WindowFn t_tp_inner = nullptr;
+bool TelepathyWindow(GameState& s, duelhook::WindowSite& site)
+{
+    if (&s == t_tp_real) { MarkRevealedHand(s, s.active_player_index); }
+    return t_tp_inner != nullptr ? t_tp_inner(s, site) : false;
+}
+
 HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelConfig& cfg)
 {
     HalfOut out;
@@ -2305,6 +2376,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     X.thread.Run([&]
     {
         X.given = Project(X.st, pv);
+        // TELEPATHY (duel-nc.md 7.8; as RunDuel): while Y reveals X's hand, every card in it is seen (and stays known).
+        if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }
         DuelLifeScope life_rec(X.st);
         X.st.ctrl_block = y_blocks == Blocks::None
                         ? std::uint8_t{ 0 }
@@ -2317,6 +2390,13 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         X.ai->DropCommittedLineForCtrlInject();
         const long long u0 = gamework::Used(), c0 = ThisThreadCpuUs(), b0 = Y.BlockCpu();
         Y.Install(X);
+        const bool tp_marks = X.cfg->nc && HandRevealed(X.st, 0);   // TELEPATHY: the windows mark X's hand (TelepathyWindow)
+        if (tp_marks)
+        {
+            t_tp_real = &X.st;
+            t_tp_inner = duelhook::t_window;
+            duelhook::t_window = &TelepathyWindow;
+        }
         if (fc)
         {
             TurnSolver::ClearPerGameCaches();
@@ -2344,6 +2424,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck::t_k = 1;
         nck::t_sample = nullptr;
         nck::t_sample_ctx = nullptr;
+        if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }   // TELEPATHY: what X drew this turn was seen (as RunDuel)
         duelhook::t_devil = duelhook::DevilDefender{};
         t_human_devil = nullptr;
         if (const GameState* dead = Y.DeadState()) { X.st = *dead; }
@@ -2363,6 +2444,11 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         }
         t_lookahead.forecast = nullptr;
         Y.Uninstall(X);
+        if (tp_marks)
+        {
+            t_tp_real = nullptr;
+            t_tp_inner = nullptr;
+        }
         Side::Bucket& bk = line_live ? X.live : X.fresh;
         const long long du = gamework::Used() - u0, dc = ThisThreadCpuUs() - c0 - (Y.BlockCpu() - b0);
         ++bk.n; bk.units += du; bk.cpu_us += dc;
@@ -2426,12 +2512,14 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         for (const std::string& n : rlines)
         { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, Y.Cfg().name.c_str(), n.c_str()); }
     }
+    out.half_end = true;
     if (cfg.on_half_turn)
     {
         const bool x_is_a = X.cfg == &cfg.a;
-        if (const GameState* ys = Y.LocalState())
-        { cfg.on_half_turn(round, x_is_a, x_is_a ? X.st : *ys, x_is_a ? *ys : X.st); }
-        else { ++Y.gaps; if (cfg.log) { std::fprintf(stderr, "[duel-split] job=%s gi=%d GAP on_half_turn\n", cfg.job, gi); } }
+        std::string yd;
+        const GameState& ys = *Y.Mirror(yd);
+        const std::string xd = HalfTurnDigest(X.st);
+        cfg.on_half_turn(round, x_is_a, x_is_a ? X.st : ys, x_is_a ? ys : X.st, x_is_a ? xd : yd, x_is_a ? yd : xd);
     }
     if (X.abandoned || y_lost || x_won || x_lost)
     {
@@ -2466,10 +2554,11 @@ SplitSide SplitSideFromJson(const json& j)
 }
 json SideToJson(const SideConfig& c, const SplitSide& p)
 {
-    return json{ { "name", c.name }, { "deck", p.deck }, { "profile", p.profile }, { "exh", p.exh },
+    json j{ { "name", c.name }, { "deck", p.deck }, { "profile", p.profile }, { "exh", p.exh },
                  { "exh_bottom", p.exh_bottom }, { "value_profile", p.value_profile },
                  { "provider", c.provider != nullptr ? "duel" : "goldfish" }, { "seed", wire::Hex64(c.seed) },
                  { "game_index", c.game_index }, { "depth", c.depth }, { "budget_ms", c.budget_ms },
+                 { "model_depth", c.model_depth }, { "model_budget_ms", c.model_budget_ms },
                  { "turn_budget_ms", c.turn_budget_ms }, { "second_main", c.second_main },
                  { "blocks", wire::BlocksWire(c.blocks) }, { "channel", static_cast<int>(c.channel) },
                  { "life_taken_only", c.life_taken_only }, { "starting_life", c.starting_life },
@@ -2479,7 +2568,9 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "develop", c.develop }, { "develop_turns", c.develop_turns }, { "develop_alt", c.develop_alt },
                  { "pitch_res", c.pitch_res }, { "fov_turns", c.fov_turns }, { "fov_race_ties", c.fov_race_ties },
                  { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k }, { "nc", c.nc },
-                 { "nc_k", c.nc_k }, { "nc_known", c.nc_known } };
+                 { "nc_k", c.nc_k }, { "nc_known", c.nc_known }, { "human", c.human != nullptr } };
+    if (!c.start_perms.empty()) { j["start_perms"] = c.start_perms; }   // the Telepathy test fixture (duel-nc.md 7.8)
+    return j;
 }
 void SideScalarsFromJson(const json& j, SideConfig& c)
 {
@@ -2488,6 +2579,8 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.game_index = j.at("game_index").get<int>();
     c.depth = j.at("depth").get<int>();
     c.budget_ms = j.at("budget_ms").get<int>();
+    c.model_depth = j.value("model_depth", -1);
+    c.model_budget_ms = j.value("model_budget_ms", -1);
     c.turn_budget_ms = j.at("turn_budget_ms").get<int>();
     c.second_main = j.at("second_main").get<bool>();
     c.blocks = wire::BlocksFromWire(j.at("blocks").get<std::string>());
@@ -2515,6 +2608,7 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.nc = j.at("nc").get<bool>();   // NON-CLAIRVOYANT DUELS (docs/design/duel-nc.md)
     c.nc_k = j.value("nc_k", kDefaultNcK);              // K joint samples per NC decision (NcK.h; duel-nc.md 7)
     c.nc_known = j.value("nc_known", true);   // public card knowledge (duel-nc.md 7.5)
+    if (j.contains("start_perms")) { c.start_perms = j.at("start_perms").get<std::vector<std::string>>(); }
 }
 json DuelSpecToJson(const DuelConfig& c)
 {
@@ -2522,9 +2616,48 @@ json DuelSpecToJson(const DuelConfig& c)
                  { "log", c.log }, { "job", std::string(c.job) }, { "trace_dir", c.trace_dir } };
 }
 
+// THE HUMAN ACTIVE SIDE OVER THE SPLIT: in the opponent server, the model of a human side A carries this proxy as its
+// SideConfig::human, so the responder's windows run exactly as in-process with a human X (HumanActive: Y searched blind,
+// USER Q5) and X's answer is ASKED: `human_ask` goes back to the driver, nested in the request that opened the window, and
+// the driver's HumanSide answers it on the thread that made that request (X's own thread, as in-process). Only an Ask
+// with no `active` state crosses (duel_answer: the frame shows the human's own state); anything else is a protocol gap.
+class RemoteHuman final : public HumanSide
+{
+public:
+    explicit RemoteHuman(proc::WireSession& s) : s_(s) {}
+    void InstallOnThread(AIEngine&, GameState&) override {}
+    void Bind(const GameState*, const GameState*) override {}
+    int Ask(const HumanAsk& a) override
+    {
+        if (a.active != nullptr) { throw wire::ProtocolGap(std::string("human_ask: ") + a.type + " carries the active state"); }
+        json opts = json::array();
+        for (const HumanOption& o : a.options) { opts.push_back(json{ { "label", o.label }, { "cards", o.cards } }); }
+        const json r = s_.Call("human_ask", json{ { "type", a.type }, { "prompt", a.prompt }, { "options", opts },
+                                                  { "default_index", a.default_index }, { "extra_json", a.extra_json } });
+        return r.at("pick").get<int>();
+    }
+
+private:
+    proc::WireSession& s_;
+};
+// The driver's side of `human_ask`: the same HumanAsk rebuilt, asked of the local human.
+json AnswerHumanAsk(HumanSide& human, const json& req)
+{
+    const std::string type = req.at("type").get<std::string>();
+    HumanAsk a;
+    a.type = type.c_str();
+    a.prompt = req.at("prompt").get<std::string>();
+    for (const json& o : req.at("options"))
+    { a.options.push_back(HumanOption{ o.at("label").get<std::string>(), o.at("cards").get<std::vector<int>>() }); }
+    a.default_index = req.at("default_index").get<int>();
+    a.extra_json = req.at("extra_json").get<std::string>();
+    return json{ { "pick", human.Ask(a) } };
+}
+
 // One duel's server side: side B, and B's model of A.
 struct ServerDuel
 {
+    std::unique_ptr<RemoteHuman> a_human;   // A is a human side (the viewer): its answers are asked of the driver
     DuelConfig cfg;
     std::string job;
     BuiltSide b, a_model;
@@ -2616,7 +2749,15 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     const TrickList b_tricks = TricksOf(cfg.b.deck->mainboard);
     // The driver's answers to the server's Y operations (A responds while B is active).
     const XInfo bx{ &cfg.b, &b_tricks, nullptr, ReadsOpponentLibrary(cfg.b.deck->mainboard), cfg.b.name.c_str() };
-    ws.SetHandler([&](const std::string& t, const json& req) { return ServeYOp(pa, bx, cfg, t, req); });
+    ws.SetHandler([&](const std::string& t, const json& req)
+    {
+        if (t == "human_ask")
+        {
+            if (cfg.a.human == nullptr) { throw wire::ProtocolGap("human_ask: side A is not a human side"); }
+            return AnswerHumanAsk(*cfg.a.human, req);
+        }
+        return ServeYOp(pa, bx, cfg, t, req);
+    });
 
     SplitSetup(A, -1, cfg);
     res.a_on_play = A.st.on_the_play;
@@ -2636,14 +2777,21 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
             try { ws.Call("close", json::object()); } catch (...) {}
         }
     } close_on_throw{ ws };
-    // The human route (DuelHuman.h) binds the opponent's REAL state for its frames and DuelConfig::on_half_turn reads it:
-    // over the split that needs a public mirror of B kept from its exports (viewer integration, not wired yet).
-    if (cfg.a.human != nullptr || cfg.b.human != nullptr)
-    { throw wire::ProtocolGap("a human side over the split (the opponent's public mirror for its frames) is not wired yet"); }
+    // THE HUMAN ROUTE (DuelHuman.h; side A only, the viewer's): its frames and DuelConfig::on_half_turn read B through
+    // RemotePeer::Mirror -- B's PUBLIC zones rebuilt from its export, refreshed at the bind, at every half-turn end, and
+    // wherever A's half changes B's real state (the batch after A's turn, an end-step sync, a hop: RemotePeer::Remirror),
+    // so it reads what the in-process human's live pointer to B's state reads -- and B's hidden zones
+    // only as the digest B's process computes. X's answers to B's windows come back as `human_ask` (RemoteHuman).
+    if (cfg.b.human != nullptr) { throw wire::ProtocolGap("a human side B over the split is not wired (the viewer's human is A)"); }
     SplitBegin(A, -1, cfg, b_tricks, cfg.b.deck->mainboard);
     ws.Call("begin", json{ { "force_play", b_force } });
 
-    RemotePeer pb(ws, cfg.b, cfg);
+    RemotePeer pb(ws, cfg.b, cfg, &A);
+    if (cfg.a.human != nullptr)
+    {
+        std::string bd;
+        cfg.a.human->Bind(&A.st, pb.Mirror(bd));
+    }
     const bool a_first = res.a_on_play;
     int round = 0;
     bool over = false;
@@ -2662,6 +2810,12 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
                 const json r = ws.Call("turn", json{ { "round", round }, { "oi", static_cast<int>(oi) }, { "extra_turn", extra_turn } });
                 h = HalfFromJson(r.at("half"));
                 gaps = r.at("gaps").get<int>();
+                if (h.half_end && cfg.on_half_turn)   // B's half reached its on_half_turn point (Half), in B's process
+                {
+                    std::string bd;
+                    const GameState& bm = *pb.Mirror(bd);
+                    cfg.on_half_turn(round, false, A.st, bm, HalfTurnDigest(A.st), bd);
+                }
             }
             res.msgs += h.msgs;
             if (h.over)
@@ -2741,13 +2895,19 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
                     d.a_model.cfg.deck = d.a_model.deck.get();
                     d.cfg.b = d.b.cfg;
                     d.cfg.a = d.a_model.cfg;
+                    if (sj.value("human", false)) { throw wire::ProtocolGap("a human side B over the split is not wired"); }
+                    if (oj.value("human", false))
+                    {
+                        d.a_human = std::make_unique<RemoteHuman>(ws);
+                        d.cfg.a.human = d.a_human.get();
+                    }
                     d.B = std::make_unique<Side>();
                     d.B->cfg = &d.cfg.b;
                     d.a_tricks = TricksOf(d.cfg.a.deck->mainboard);
                     d.peer = std::make_unique<LocalPeer>(*d.B, d.cfg);
                     d.peer->ws_ = &ws;
                     d.peer->SetXModel(&d.cfg.a);
-                    d.remote = std::make_unique<RemotePeer>(ws, d.cfg.a, d.cfg);
+                    d.remote = std::make_unique<RemotePeer>(ws, d.cfg.a, d.cfg, nullptr);
                     SplitSetup(*d.B, req.at("force_play").get<int>(), d.cfg);
                     return json{ { "on_the_play", d.B->st.on_the_play } };
                 }
