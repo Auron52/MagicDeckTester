@@ -249,3 +249,27 @@ worktree cleanup until pass; only obsolete orchard-verify via safe wrapper;
 NEVER orchard-old (oldHO depends on it). Owner timers6/9, inherited b17 waiter10
 still live. Old combined queue waiters20/32 reference superseded buildPID and
 must never be mistaken for new build completion. Shared standby acknowledged.
+
+## Live checkpoint 04:04 UTC: global reference pass and obsolete cleanup complete
+
+Detached global reference scan4009804/4009805 completed rc0: all209 checkouts
+passed. Completion waiter192/session84016 closed successfully. Fresh targeted
+audit found orchard-verify HEAD72f896d4 clean, no live PIDs, unpushed0/unlanded0,
+all commits on origin. Used ONLY scripts/safe_worktree_remove.sh on obsolete
+/workspaces/MagicDeckTester/.claude/worktrees/orchard-verify-claude; wrapper's
+single-tree reference check also passed, removal rc0 session54250. Verified
+path absent and removed from worktree list. Baseline orchard-old-claude EXISTS
+and remains required by queued oldHO3974924. No other checkout removed.
+
+Source/unit lane4009313 admitted04:02:15 UTC, child4021171. Release build
+incremental27 actions active; no compiled verdict yet. PGO4010567 remains gated
+on UNIT_PASS, then full-affinity BIG. Standby observed second30m fire04:04 and
+all owners active; next04:34. Owner timers6/9 and waiters190/194 remain live.
+
+Prepared S/codex22-census-run.py ONLY, not launched. It takes BIG after PGO_BUILT,
+runs each of8 deck/arm partitions in a distinct process at nproc current affinity
+(including fresh old references), records binary SHA256/source provenance and
+strict per-partition rc, refuses duplicate output directories. This makes global
+BF counters attributable to one deck/arm. No projected savings claimed.
+Comparison replay-seed field corrected to job.seed + global_gi - game_index;
+current heldout starts0 so no measured cells changed.
