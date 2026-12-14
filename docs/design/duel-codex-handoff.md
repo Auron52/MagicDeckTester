@@ -1375,3 +1375,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   provenance check succeeds. At this checkpoint Telepathy agreement still has 18 TP / 16 NO jobs, K4 is
   **1022/1199** (K8 1198/1199, K1 0), and the combined-tree Telepathy build remains live. None of those are
   terminal results.
+* The required reference safety scan passed across **114** checkouts/worktrees, including the new clean WIP:
+  every untracked or modified reference is protected on origin or the autosave branch. The WIP's build gate
+  remained queued for a small-lane slot at scan completion; no compile verdict was inferred.
