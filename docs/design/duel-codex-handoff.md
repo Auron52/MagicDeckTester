@@ -899,3 +899,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * At 11:48 the S1 precheck build was 23/516, Telepathy agreement 13/36 `.wins`, and the big K A/B process was
   live with K8 1197/1199, K4 416/1199, K1 0. M1 BOC units and the other queued gates had no completion marker.
   These are partial counts only. Run the reference-safety scan after adding the 109th worktree.
+
+## 45. Codex continuation (2026-12-14 11:59 UTC)
+
+* **Broad K report repaired before the expensive run.** `wip/duel-kprobe` is pushed at `906503d33`. The report
+  previously demanded that its marker match the first `[nc-k-probe]` line in a one-game stderr log. In the completed
+  pilot the B side reached turn 3 first and logged its own probe before A; the broad runner correctly stopped on A's
+  target seed, but the report would have rejected that valid marker. It now selects A's first matching seed/turn/K
+  line and requires the adjacent `[nc-k]` candidate count. It reports action-bearing and contested states (and each
+  arm's candidate count) by deck and K32 choice kind, and exits nonzero if a deck has neither, so a set of forced
+  `<none>` states cannot be called per-deck convergence. `py_compile`, `git diff --check`, a B-first pilot-log replay,
+  a tampered-marker rejection, and a full synthetic four-arm report that correctly rejects the pilot's forced
+  `<none>` sample passed. The broad PGO probe remains unrun until the full K4 source arm completes.
+* At 11:58 the S1 precheck Release build was 92/516, K A/B had K8 1197/1199, K4 435/1199, K1 0. No landing
+  gate had completed. The 109-worktree reference scan from the previous pass passed; no worktree was added here.
