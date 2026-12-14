@@ -588,3 +588,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The full comparator will enforce all four pairs and forecast lines. S0 was 48/63 with 46/46 checked identities at
   the preceding poll, Telepathy 26/52, and K8 1114/1199 while K4 remained 260/1199. Full gates remain live.
   The session-close reference scan passed for 102 checkouts/worktrees.
+
+## 25. Codex continuation (2026-12-14 07:03 UTC)
+
+* Tightened the scratch S0 `gates.py` further while its running shell chain stayed untouched: require the exact
+  63 manifest job names and game indices in `.wins`, `[duel]`, and census output, with exactly one A/B and one B/A
+  census row per job. This prevents duplicate rows or a wrong 63-game set from looking complete. Both it and
+  `census_report.py` pass `py_compile`; the live partial batch correctly fails on missing jobs, with no malformed or
+  changed completed rows. Renamed census report columns to say **precheck positive**, matching the design correction.
+* Telepathy's full batch reached 40/52: all 21 non-Telepathy duel `.wins` match the baseline; 3/4 split parity
+  pairs and 12/23 identity jobs were complete at 07:01. The full comparator remains red only because the fourth
+  split pair and the remaining identity jobs are unfinished. The Telepathy and S0 engine PIDs are live; neither
+  gate has a completion marker. S0 reached 51/63 and the reference safety scan passed again for 102 checkouts.
