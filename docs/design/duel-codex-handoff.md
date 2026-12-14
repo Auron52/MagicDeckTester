@@ -1343,3 +1343,12 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   enchantments, and `OpposingUntargetable` handles opposing hexproof. This is a rules-changing fix with targeted
   tests and duel A/B to run separately from the play-neutral S1 hook migration; no code was changed in the pinned
   cast-trigger WIP while its gate waits.
+
+## 74. Codex continuation (2026-12-14 15:32 UTC)
+
+* The required reference safety scan passed across **113** checkouts/worktrees: every untracked or modified
+  reference is on origin or the autosave branch. No worktree was removed or changed after the scan started.
+* At this checkpoint the K A/B process was live with K4 **1002/1199**, K8 **1198/1199**, K1 **0**; the
+  Telepathy agreement process was live at **18 TP / 16 NO** and a two-second `/proc` sample showed one active
+  worker thread. The combined-tree Telepathy build reached **192/521** objects. No gate acquired a terminal
+  result, so no branch was landed.
