@@ -617,15 +617,15 @@ json AllScalarsOf(const GameState& g)
 // The active side's hand stamps contain private card numbers. Send only the
 // identities already public and the number of hidden entries. This is the same
 // partition used by NcPublicHandStamps when an in-process model is sampled.
-json PublicHandStampsOf(const GameState& s)
+json PublicHandStampsOf(const GameState& s, bool known)
 {
     json out = json::object();
-    if (s.active_player_index != 0 || !t_nc_canon) { return out; }
+    if (s.active_player_index != 0) { return out; }
     const Player& p = s.players[0];
     std::set<int> hidden;
     for (const Card& c : p.hand)
-    { if (!t_nc_known || !(c.m_public_known || c.m_is_staged)) { hidden.insert(c.m_number); } }
-    const bool top_known = t_nc_known && !p.library.empty() && p.library.KnownTopRun() >= 1
+    { if (!known || !(c.m_public_known || c.m_is_staged)) { hidden.insert(c.m_number); } }
+    const bool top_known = known && !p.library.empty() && p.library.KnownTopRun() >= 1
                         && p.library.RawAt(0).m_public_known;
     for (std::size_t i = top_known ? 1 : 0; i < p.library.size(); ++i)
     { hidden.insert(p.library.RawAt(i).m_number); }
@@ -923,10 +923,15 @@ json ExportJsonOf(const Side& s)
     { if (p.pending_miracle_card_number != 0) { throw wire::ProtocolGap("public export during a pending Miracle"); } }
     json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe));
     json scalars = AllScalarsOf(s.st);
-    json stamps = PublicHandStampsOf(s.st);
+    // The responder's NC knowledge setting can differ from the active side's.
+    // Both summaries contain only public identities and hidden-entry counts;
+    // the responder selects the variant used by its own determinisation.
+    json stamps = json::object();
+    stamps["known_off"] = PublicHandStampsOf(s.st, false);
+    stamps["known_on"] = PublicHandStampsOf(s.st, true);
     // The raw condemnation count includes declined hidden cards, while the
     // in-process model retains only entries outside the hidden pool.
-    scalars["gs"]["m1_hand_n"] = stamps.contains("m1_public") ? stamps["m1_public"].size() : 0;
+    scalars["gs"]["m1_hand_n"] = 0;
     j["scalars"] = std::move(scalars);
     if (!stamps.empty()) { j["hand_stamps"] = std::move(stamps); }
     return j;
@@ -1933,7 +1938,8 @@ private:
                                            Y.resp.seed ^ salt ^ (static_cast<std::uint64_t>(e.turn) << 16),
                                            Y.cfg->deck->mainboard, &fid);
         if (exp.contains("scalars")) { ApplyStatePatch(xs, exp["scalars"]); }   // X's turn state (AllScalarsOf)
-        if (exp.contains("hand_stamps")) { ApplyPublicHandStamps(xs, exp["hand_stamps"]); }
+        if (exp.contains("hand_stamps"))
+        { ApplyPublicHandStamps(xs, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off")); }
         // DIAGNOSTIC (MTG_DUEL_REAL_HIDDEN=1, the emulating peer only, never the split): X's REAL hand and library in
         // the scratch -- attributes a peer_fb != inproc difference to the hidden zones' sampled order (or not).
         static const bool s_real_hidden = EnvOn("MTG_DUEL_REAL_HIDDEN");
