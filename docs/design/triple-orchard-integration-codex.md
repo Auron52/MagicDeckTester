@@ -8,7 +8,12 @@ Frozen inputs against shared base `511b8c344c98aa413761e3bf7baa854b55973a15`:
 - H/S `08c940aa7ece553b3662249fdedb3adda10fbfcd`, source407fe5c34.
 - CG `e68d3d313e84527bd634ec88d2d346aa0dec53f4`, sourceb433dc86.
 
-## Current stage: H/S source integrated, UNVALIDATED
+## Current stage: combined source frozen, official build running
+
+Attempt2 is authoritative for current source1160f9edc76625d77318a1be4b7061f28b261aa1
+and test25cc54a7bb6743d42831032a97a2211f20c1be68. Build/test stages below remain
+unproved until its completion receipt. Earlier sections record the preparation
+stages; CG integration, native guards and combined fixtures are now present.
 
 The H/S net changes in eleven source/unit-test paths were combined using three-way
 file merges against the shared base. Enum and name-table additions retain both
@@ -19,11 +24,11 @@ triggers and before cleanup, preserving native response consumption on lethal.
 Enumeration memo bodies remain raw. Main-preparation callbacks use those raw
 bodies; completed Orchard folds run in the final M1/M2 serving wrappers only,
 after native endpoint assembly and all lazy axes. The raw-cache boundary seam is
-retained. Additional Triple foreign/native/physical-source decline guards and
-combined tests are REQUIRED before using this candidate.
+retained. Triple foreign/native/physical-source decline guards and combined tests
+were subsequently added, as recorded below.
 
-No compile, unit, gameplay, quality, branch census or cost result is claimed.
-CG changes and combined guards are next. No ground truth, suite admission,
+No successful compile, unit, gameplay, quality, branch census or cost result is
+claimed for this combined candidate. No ground truth, suite admission,
 artifact generation or landing is authorized by this preparation. All broad
 gates in `triple-orchard-codex-handoff.md` remain open, including no extra branches.
 
@@ -114,3 +119,26 @@ last actual10:00:28 two-hour timer receipt. Old read-only observer4019892 is sti
 present but is no longer the observer relied on for this resumed turn. Standby
 4095203/observer265 checked actual10:08:59. Root remains owner; no closed-host
 continuation guarantee. Coin viewer4164410 remains available in PRIMARY.
+
+## Live evidence checkpoint (10:26 UTC)
+
+Attempt2 remains BUILDING: Python4173141 and TurnSolver compiler4173352 are live;
+no compiler error or test result yet. Coin viewer4164410 serves the deck API with
+HTTP200; PRIMARY references have no uncommitted changes. Windows CI49262755587
+for source commit f9985e7fa is also still building, with no test result.
+
+CG's separate final PGO batch engine4177035 exited normally10:22:40. Its strict
+report correctly rejected four missing scored indices: gi12/seed30013 in d3/d5
+ON/SSOFF. All four have explicit UNITS=2,000,000 abandonment receipts, so there
+are6476 scored games plus4 capped attempts, not6480 scored games. The CG owner is
+repairing the report to check exact disjoint scored/abandoned coverage and retain
+these as unknown outcomes and required unlimited-d8 targets. No full-work parity,
+held-out quality or recovery PASS is claimed. Original strict failure is retained;
+there is no replacement6480-game run. Its original BIG owner has exited; dependent
+d8 work must rejoin normal BIG admission. No worker source change is requested.
+
+Two additional native/end-step crossing fixtures are prepared outside this tree
+at `combined-source-20261214/proposed-native-orchard-crossing-tests.cpp`. They test
+unused owned suffix rejection on lethal Orchard taps, and no repeated taps or
+Reclamation on repeated cleanup. They are NOT applied during the source/test
+freeze and are NOT runtime evidence. Next action remains attempt2 completion.
