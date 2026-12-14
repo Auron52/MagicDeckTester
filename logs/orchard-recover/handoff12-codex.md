@@ -1,6 +1,6 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (08:06 UTC; supersedes all historical IDs below):
+CURRENT LIVE STATE (08:17 UTC; supersedes all historical IDs below):
 
 - H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
   orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
@@ -38,14 +38,18 @@ CURRENT LIVE STATE (08:06 UTC; supersedes all historical IDs below):
 - Protected oldHO3974924 WAITING BIG, S/codex22-old-ho.sh/status; old waiters20/32
   now monitor oldHO only. Inherited b17 d8 engine3596487 still alive, finalHinata
   seed2025/globalgi23; DO NOT cancel/duplicate. Exact completion waiter3973550/
-  session10047 reverified live07:15; old cell10 is secondary.
+  session10047 reverified live08:15; old cell10 is secondary. OldHO waiter3975053/
+  session34985 and3979153/session97198 also directly repolled live08:15.
 - Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
   selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
   LIVE. Actual new30m STATUS_FIRE07:02:56/07:32:56/08:02:56 verified through44897/log; dynamic
   snapshot included freshPGO/waiter/validation gate/oldHO/b17, all alive.
   Next30m08:32:56, separate2h08:32:56 (preserved previous schedule).
   Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
-  currently tracks freshPGO/waiter/oldHO/b17 and their actual status files.
+  currently tracks freshPGO/waiter/oldHO/b17/gate and their actual status files.
+  Atomically expanded08:17 to include verified validation waiter4094802, b17
+  waiter3973550, oldHO waiters3975053/3979153 and observer4093438; the existing
+  timer processes read this dynamic config on each fire, no restart needed.
   Old own timers4034568/69 retired ONLY AFTER replacement verification; they
   actually fired30m05:02/05:32/06:02/06:32 and separate2h06:32:56. Old observer89988
   is secondary/stale, not primary. Tool timers6/9 also secondary.
