@@ -1,5 +1,24 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current owner checkpoint — 2026-12-14 21:56 UTC
+
+Actual root STATUS21:53:28.252277 audited21:55:25.229215; goal ACTIVE
+verified in the same call. Shared21:49:01.424626 independently audited by
+backup21:49:55 and root21:49:27. All five pinned identities live, observer
+heartbeats fresh, PRIMARY HTTP200/reference changes empty, native c9/0d3/cc85
+frozen/clean. Generation memory5,413,007,360bytes, host14,934,224,896 and
+free host disk10,700,738,560; no guard, rolling backup present. Native9901s
+monitor rollsub1,122,322, split34,683/277,464 in wave1x398465; all initial
+smaller-hand sides sampled, journal fresh, idle0%, phase still floor. Latest
+continuous3,522,560 at10093s. Candidate absent; no convergence or acceptance.
+Read-only progress1066 completed normally on the actual root timer transition.
+Canonical completion944 remains the actual pipeline waiter; root750/shared58
+remain separate ownership observers. Root sole owner retains active turn.
+Next root22:22:28/separate22:00:28; shared22:13:57/separate23:07. No verified
+closed-host wakeup, second engine/compiler, native input change or H/S restart.
+Next action: monitor actual generation and timers, then review full canonical
+terminal evidence before the prepared R3 adoption workflow. Preserve journals.
+
 ## First adaptive bottoming wave active — 2026-12-14 21:33 UTC
 
 Actual native log starts sub-refine wave1 at8693s:398,465batches, r_batch8.
