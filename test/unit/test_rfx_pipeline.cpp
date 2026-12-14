@@ -4269,6 +4269,7 @@ TEST_CASE("Orchard identity folds decline all seven lazy families in full and co
 TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual work")
 {
     GameState initial = ArmedState();
+    initial.deck_has_dredge = false; // This fixture has no dredge cards.
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
     PutRfx(initial, "Forbidden Orchard", 23801);
@@ -4328,6 +4329,7 @@ TEST_CASE("Orchard identity folds isolate proof receipts and preserve actual wor
 TEST_CASE("Orchard identity folds decline caller-owned search frames before apply")
 {
     GameState initial = ArmedState();
+    initial.deck_has_dredge = false; // This fixture has no dredge cards.
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
     PutRfx(initial, "Forbidden Orchard", 23851);
@@ -4348,6 +4350,7 @@ TEST_CASE("Orchard identity folds decline caller-owned search frames before appl
 TEST_CASE("Orchard identity folds preserve every actual outcome")
 {
     GameState initial = ArmedState();
+    initial.deck_has_dredge = false; // This fixture has no dredge cards.
     initial.phase = Phase::PostCombatMain;
     initial.players[0].lands_played_this_turn = 1;
     PutRfx(initial, "Forbidden Orchard", 23901);

@@ -975,3 +975,10 @@ allowed removal only of obsolete orchard-verify; required orchard-old remains.
 Root integration must add the Triple-only upkeep-response/native-priority
 foreign-context guards and audit its additional physical cast-source fields.
 Those symbols do not exist on this isolated source and were not added here.
+
+At05:33:26 root approved a second narrow pre-read TEST-ONLY correction: the
+three new proof fixtures explicitly set deck_has_dredge=false, accurately matching
+their card pools. GameState defaults true and otherwise declines before those
+assertions; global ArmedState and all assertions stay unchanged. Reverified no
+RFX action/active compiler before writing; exact audit/test hash in handoff12.
+Production407 and saved Release remain frozen. Unit build216/410, no verdict yet.
