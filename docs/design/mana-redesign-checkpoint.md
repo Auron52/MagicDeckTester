@@ -607,7 +607,9 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   original-only FD line matches prior candidate receipts in both settings.
   The candidate remains comparison-only pending q1 and broad fresh quality/CPU.
   `run-q1.py` pins the exact next q1 comparison but has not been launched
-  while the Alchemist recovery owns the big-run slot. Report and exact
+  while the Alchemist recovery owns the big-run slot. `analyze-q1.py`
+  self-tested against all 880 archived q1 jobs / 8,800 games with zero
+  changes, identical units/CPU and identical FD lines. Report and exact
   receipts: `logs/mana-proto-a/bpcomp1057-depth-guard/`.
 - **Composite candidate source preserved (2026-12-14 ~08:10 UTC):** the
   separate clean worktree commit `1a63140c1` was pushed to

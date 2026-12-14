@@ -53,4 +53,8 @@ the private branch.
 
 `run-q1.py` pins the 880-job q1 manifest, guard binary and source tree for the
 next matched sample. It has not been run while the fresh1059 Alchemist
-depth-8 recovery occupies the big-run slot.
+depth-8 recovery occupies the big-run slot. `analyze-q1.py` will compare its
+per-game results, job CPU and FD lines against the archived guard-off q1.
+Its `--self-test` read all 880 archived jobs / 8,800 games and reported zero
+changes, identical units and CPU, and identical FD lines when comparing q1
+with itself.
