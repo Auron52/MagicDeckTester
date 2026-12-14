@@ -181,6 +181,9 @@ std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed);
 // opponents play with their hands revealed." A model of that hand then keeps it whole (DeterminiseSample, HiddenLibrary,
 // under t_nc_known).
 bool HandRevealed(const GameState& s, int player);
+// The view's owner controls a permanent that reveals the OTHER side's hand: what HandRevealed reads on a state into which
+// `v` is projected (MakeForecast: Project, then Determinise).
+bool ViewRevealsHand(const PublicView& v);
 // ...and while it is, every card in it is SEEN: marked Card::m_public_known, so it stays known after the reveal ends (the
 // duel driver calls this on the owner's thread at each of the owner's turn boundaries; a no-op without a revealer).
 void MarkRevealedHand(GameState& s, int player);

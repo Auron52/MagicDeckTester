@@ -444,7 +444,7 @@ ctrlblock::Plan PlanFromJson(const json& j)
 }
 
 PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path,
-                      const std::vector<int>* universe)
+                      const std::vector<int>* universe, bool reveal_hand)
 {
     PublicExport e;
     e.deck = deck_path;
@@ -475,7 +475,8 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         {
             // Public knowledge (DeterminiseSample's `keep` and `top_known`, exactly): exported always, used under t_nc_known.
             // A hand the other side sees (HandRevealed: Telepathy, duel-nc.md 7.8) is known whole, in order.
-            const bool revealed = HandRevealed(s, 0);
+            const bool revealed = reveal_hand || HandRevealed(s, 0);
+            st.hand_revealed = revealed;
             for (const Card& c : pl.hand)
             { if (revealed || c.m_public_known || c.m_is_staged) { st.known_hand.push_back(c); } }
             if (!pl.library.empty() && pl.library.KnownTopRun() >= 1 && pl.library.RawAt(0).m_public_known)
@@ -570,6 +571,7 @@ json ExportToJson(const PublicExport& e)
             for (const Card& c : st.known_top) { a.push_back(CardToJson(c)); }
             p["known_top"] = std::move(a);
         }
+        if (st.hand_revealed) { p["hand_revealed"] = true; }
         p["lands_played"] = st.lands_played;
         p["cards_drawn"] = st.cards_drawn;
         p["life_gained"] = st.life_gained;
@@ -636,6 +638,7 @@ PublicExport ExportFromJson(const json& j)
         if (p.contains("graveyard")) { for (const json& c : p["graveyard"]) { st.graveyard.push_back(CardFromJson(c)); } }
         if (p.contains("known_hand")) { for (const json& c : p["known_hand"]) { st.known_hand.push_back(CardFromJson(c)); } }
         if (p.contains("known_top")) { for (const json& c : p["known_top"]) { st.known_top.push_back(CardFromJson(c)); } }
+        st.hand_revealed = p.value("hand_revealed", false);
         st.lands_played = p.value("lands_played", 0);
         st.cards_drawn = p.value("cards_drawn", 0);
         st.life_gained = p.value("life_gained", 0);
