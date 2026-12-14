@@ -802,6 +802,22 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   This independently supports the **comparison-only** 24 ms Jumbo
   mitigation on both the 5,000-seed matched block and candidate's full
   held-out block. The shipped 20 ms profile still fails and was not changed.
+- **Second full candidate held-out population launched (2026-12-14
+  ~20:14 UTC):** `freshN.py` now accepts an explicit comparison-only
+  `FRESH_JUMBO_BUDGET_MS` numeric override; unset keeps all prior manifests
+  unchanged. Its preflight produced the prior full candidate's 13,800-job
+  manifest exactly with seed fields +1,000 and only Jumbo jobs at 24 ms;
+  expected SHA-256 `b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef`.
+  A separate unset-option prep-only run matched the old template after the
+  same seed shift, SHA-256 `cc6035a81431987f89ec9fe83c046ae7b322f1b57d3fd86415304f3f5351426e`.
+  All 381 input hashes match the archived full run. The new 69-deck × 1,000
+  fresh-seed-per-arm batch (1525000–1525999) is live in
+  `S8/bpcomp1057dg-full-b24-1525000/`, driver PID 745036, engine PID
+  745095, 28 workers and an 18 GiB per-process cap. Guard and composite
+  flags are shared across both arms; A flags remain trial-only. The
+  candidate first-seed d8 run is the one-worker small lane beside it.
+  No result, recovery verdict or adoption follows until the batch and its
+  per-game analyzer finish. Shared defaults/profile/GT/ledger are untouched.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects

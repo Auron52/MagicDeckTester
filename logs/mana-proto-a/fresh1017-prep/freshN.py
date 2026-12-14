@@ -43,6 +43,10 @@ A_ON = ['MTG_MANA_SOLVER_AUGMENT', 'MTG_MANA_PLAN_CERT', 'MTG_MANA_IDEAL_ORDER',
         'MTG_AUGMENT_LAZY_CAND_RESET', 'MTG_AUGMENT_NO_PLAN_PRICE', 'MTG_AUGMENT_NONBINDING_BOUND']
 SEED, CHUNKS, PER = int(os.environ['FRESH_SEED']), int(os.environ.get('FRESH_CHUNKS', 200)), 10
 ONLY = os.environ.get('FRESH_DECKS', '').split(',') if os.environ.get('FRESH_DECKS') else None
+jumbo_budget = os.environ.get('FRESH_JUMBO_BUDGET_MS')
+if jumbo_budget is not None:
+    jumbo_budget = int(jumbo_budget)
+    assert jumbo_budget > 0 and (ONLY is None or 'JumboCactuar' in ONLY)
 jobs = []
 for di, deck in enumerate(sorted(d for d in tmpl if ONLY is None or d in ONLY)):
     arms = {}
@@ -67,6 +71,9 @@ for di, deck in enumerate(sorted(d for d in tmpl if ONLY is None or d in ONLY)):
             j.update(name=f'{arm}__{deck}_fresh_c{c}', games=PER, seed=SEED + PER * c,
                      game_index=SEED + PER * c, starting_life=20, opponent_heads=1, max_turns=8,
                      same_seed_inflight=0)
+            if deck == 'JumboCactuar' and jumbo_budget is not None:
+                assert 'budget_ms' not in j
+                j['budget_ms'] = jumbo_budget  # comparison-only override, explicitly named in FRESH_SCOPE
             jobs.append(j)
 assert len(jobs) == (69 if ONLY is None else len(ONLY)) * 2 * CHUNKS
 manifest = outdir / 'manifest.json'
@@ -91,6 +98,7 @@ meta = dict(status='RUNNING', started_utc=datetime.datetime.now(datetime.timezon
                 'policies both arms, play settings via profile, max_turns 8. One pooled PGO batch. '
                 'No adoption/default/GT/ledger change.'),
             shared_engine_flags={k: os.environ[k] for k in ('MTG_BP_DEV_SEQ_ALL', 'MTG_DVS_DEFER_DEPTH_GUARD') if k in os.environ},
+            budget_overrides={'JumboCactuar': jumbo_budget} if jumbo_budget is not None else {},
             adoption=False)
 
 
