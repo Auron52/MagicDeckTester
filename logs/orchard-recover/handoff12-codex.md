@@ -1,75 +1,61 @@
 # H/S Orchard recovery: active continuity checkpoint12, 2026-12-14
 
-CURRENT LIVE STATE (06:41 UTC; supersedes historical IDs/hold claims below):
+CURRENT LIVE STATE (06:45 UTC; supersedes all historical IDs below):
 
-- Owner H/S2 ACTIVE; objective unfinished. Source428a91ec7 /
-  HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains FROZEN.
-  Source hold removed after root narrow-domain review; testing only, no adoption.
-- Release PASS27/27; unit build PASS410/410/link06:23:54. Immutable binaries
-  S/mtg-codex22-release and S/mtg-test-codex22 preserved. Focused FAILED rc1
-  06:23:55:8cases/832assertions, only greedy payer-prefix partial-prefix case
-  failed2assertions (orderedbanks1 vsold1; library10 vs10). All new common
-  proof/frame/outcome/cache/lazy cases passed. Full suite never started.
-  Root authorized narrow demonstrated-cause repair, then focused and full.
-  No source edit yet; source407 and failed evidence retained.
-  Test-only corrections d1181f09a +8f28a7d9d compiled before RFX TU read;
-  current testSHA256d7f4c647d7f1c1392f9214db06236f12399624f397a3ff6bbb1b17d28ffb7073.
-- Source4009313 and PGO4010567 EXITED normally. PGO saw SOURCE_FAILED and
-  exitedrc2 06:23:59 without training. Completion cells190/194 drained/CLOSED,
-  sessions20917/6375 completed, watcherPIDs4009555/4010754 gone normally.
-  No current build/training. Next: targeted one-test cause investigation;
-  preserve proof guards/defaultOFF, incremental build through ./build.sh.
-- Demonstrated failure cause: TEST fixture assumed the second Orchard pays, but
-  actual RRR payer used both Reflecting Pools19001/19004 and left Orchard19006
-  untapped. Trial correctly declines. Diagnostic4087161 DONErc1 06:36:24,
-  waiter4087216/session29970 drained/CLOSED. Preserved S/codex22-paydiag.out and
-  mtg-test-codex22-paydiag. Temporary diagnostic removed, production407 unchanged.
-  Root explicitly approved fixture-only repair: original board now a decline
-  subcase; second subcase taps bird19003/pool19004 so remaining RR MUST use the
-  second Orchard, requiring completion and extra target/exile. Replay checks kept.
-  New test SHA256815c172ad583c00844d411dd71d115651d6dcbcff9b2e369ac5f4ca9a25a0a92.
-  Official incremental one-slot cap3GiB unit/focused/full codex23-unit4090508
-  launched, PPID1/selfSID/selfPGID verified; completion4090566/session86353 live.
-  S/codex23-unit.sh/status/build.out/focused.out/all.out; immutable target
-  S/mtg-test-codex23. Source/test freeze S/codex23-freeze.json; commit5a2af9f48.
-  Incremental unit build4actions PASS06:39:57; focused11/11cases1043/1043
-  assertions PASS, including both required-payer/decline subcases. Full suite
-  running one slot via unit_par.sh; all4shards expected4913cases total.
-  No PGO queued until fresh UNIT_PASS.
-- OldHO3974924 remains queued BIG; NEVER duplicate. Old build3974925 RETIRED
-  before work, not the current build. Old waiters20/32 monitor oldHO only now.
-- Inherited b17 d8 engine3596487 still active; DO NOT cancel/duplicate.
-  Its waiter10/session10047 lives. g23 is absent from b21 residual set.
-- Global refs PASS209 and safe single-tree scan PASS; obsolete orchard-verify
-  removed rc0. Baseline orchard-old-claude preserved and required by oldHO.
-- Primary detached owner30m4034568 / separate owner2h4034569 armed04:32:51,
-  both5sec heartbeats verified; actual30m STATUS_FIRE05:02:56/05:32:56/06:02:56/06:32:56 observed through
-  session89988. Allfour owners running, goalACTIVE, exact completion watcher
-  PID3973550 live; source/PGO completed with focused failure above. Next30m07:02:56,
-  separate2h08:32:56 (first actual2h fire06:32:56 verified). Log observer session89988 live. Prior tool timers
-  6/9 remain secondary live handles. Shared standby /root/continuity_backup
-  now uses timer118: actual2sec selftest, recurring25min ownership checks and
-  separate2h status. Old70 expected05:04notification was unseen despite a live
-  handle, so standby conservatively replaced/verified it and retired70 afterward.
-  Actual118 fires~05:32 AND05:57 confirmed allowners running; next~06:22.
-  All owners active, no takeover. No closed-host continuation proof.
-- Prepared only: S/codex22-validation.json62jobs23545games (40heldout+22existing
-  tier); S/codex22-ho-run.py under BIG; S/codex22-census-run.py eight attributed
-  BIG partitions; strict compare_codex22*.py; prepare_codex22_d8.py requires all
-  fresh comparison outputs before building unique current-source d8 proofs.
-  Fresh d8 runner S/codex22-d8-run.py and strict compare_codex22_d8.py are also
-  prepared/py_compile PASS, NOT launched. Runner takes BIG/full affinity and refuses
-  the inherited still-live Hinata seed2025/globalgi23 physical game. Wait for that
-  inherited process before any fresh-source replay of the same case; its old-binary
-  result does not replace final-source proof. Comparator requires exactly one win
-  per manifest job, no abandonment, and a positive turn <= every alias target.
-  None of those simulations launched. One historical unscored tier gi1 explicitly
-  accounted; scored missing/abandoned cells fail. No matrix/GT changes.
-- Read-only input audit S/codex22-input-file-audit.json confirms both decks and
-  both named profile files are byte-identical between old/candidate checkouts.
-  Tracked diff from baseline8513f5506 has no changes under either deck or cards.json.
+- H/S2 ACTIVE, SAME concrete Codex goal unfinished. Exclusive worktree/branch
+  orchard-recover-claude / wip/orchard-recover-claude. Parent root owns Triple,
+  integration/landing; CG owns CG. No shared landing or GT acceptance.
+- Production428a91ec7, HEAD:src407fe5c34a3f380e7aff756bad08d78589b62728 remains
+  FROZEN; no production fix needed for focused failure. Release27/27 PASS,
+  immutable S/mtg-codex22-release. Common proof guards/defaultOFF trial unchanged.
+- Fresh codex23 units PASS4913/4913cases,3,861,832assertions06:42:41;
+  focused11/11cases1043/1043assertions PASS06:39:57. All4fullshards rc0,
+  unit_par.sh one-slot execution. Immutable S/mtg-test-codex23 SHA256
+  bfdfdda9e9e5f3a3e197a73c84c77c9b6fdef6d41bb88ca8866af77c2470d46d.
+  Source/unit4090508 and watcher4090566/session86353 EXITED/drained normally.
+- Fixture-only repair5a2af9f48 demonstrated by preserved codex22-paydiag.out:
+  original board RRR payer uses Pools19001/19004, leaves Orchard19006 untapped;
+  trial correctly declines. Original board now explicit decline subcase. Positive
+  subcase marks bird19003/pool19004 tapped, leaving2Orchards+1Pool and forcing
+  second Orchard payment; completion/extra exile/full real replay assertions PASS.
+  Temporary diagnostic removed. Test SHA256815c172ad583c00844d411dd71d115651d6dcbcff9b2e369ac5f4ca9a25a0a92.
+  Earlier root-approved SoulWarden/no-dredge fixture corrections remain.
+  Failed codex22 binary/focused logs and diagnostic binary/logs retained immutable.
+- Fresh detached PGO4092991 (PPID1/selfSID/selfPGID) WAITING_BIG since06:43:24;
+  S/codex23-pgo.sh/status/pid/launcher.out/build.out. Full affinity training BIG,
+  memory-bounded compile concurrency. Completion watcher4093093/session38879 LIVE.
+  New S/codex23-freeze.json records source/test/unit hashes and full PASS.
+  Old source4009313/PGO4010567 failed chain EXITED normally; no old training ran.
+  Old completion cells190/194 CLOSED. No duplicate build/training/simulation.
+- Protected oldHO3974924 WAITING BIG, S/codex22-old-ho.sh/status; old waiters20/32
+  now monitor oldHO only. Inherited b17 d8 engine3596487 still alive, finalHinata
+  seed2025/globalgi23; DO NOT cancel/duplicate. Waiter10/session10047 remains live.
+- Primary detached timers now4093355(owner30m)/4093356(separate2h), PPID1/selfSID/
+  selfPGID, actual5sec VERIFIED_HEARTBEAT06:44:24. Observer4093438/session44897
+  LIVE. Next30m07:02:56, separate2h08:32:56 (preserved previous schedule).
+  Timer script S/codex23-owner-timer.py dynamically reads codex23-active-jobs.json,
+  currently tracks freshPGO/waiter/oldHO/b17 and their actual status files.
+  Old own timers4034568/69 retired ONLY AFTER replacement verification; they
+  actually fired30m05:02/05:32/06:02/06:32 and separate2h06:32:56. Old observer89988
+  is secondary/stale, not primary. Tool timers6/9 also secondary.
+- Shared same-type standby /root/continuity_backup acknowledged ownership/access;
+  active timer118 actual selftest/25min checks/separate2h, last verified06:27.
+  All4owners running at06:32. No recursive spawning, no closed-host continuation
+  proof. Detached launch pattern survived actual agent-interruption probe only.
+- Prepared ONLY: unchanged codex22-validation.json62jobs23545games, strict
+  heldout/tier comparators; eight attributed census partitions and comparator;
+  fresh slower->d8 preparation/runner/comparator. All candidate runners now require
+  codex23-pgo.status and immutable mtg-codex23-pgo (py_compile PASS). Output/input
+  series remains codex22. No validation/census/d8 launched. Before d8 check exact
+  inherited physical game to avoid duplicate. Every slower requires current-source
+  d8/b0 recovery; per-deck heldout netANDturnsum<=0, +1 unacceptable; zeroextra
+  branches target. No prior savings claim carried forward.
+- Global reference scan PASS209; safe obsolete orchard-verify cleanup DONErc0.
+  Baseline orchard-old-claude preserved and required by oldHO/census. Deck/profile
+  inputs byte-identical old/new, no deck/cards.json tracked changes.
 
 Historical record follows; later checkpoints supersede earlier snapshots.
+
 
 UNFINISHED. Owner `/root/orchard_hinata_stuffy_2` remains active on the SAME
 objective as handoff11. Exclusive tree

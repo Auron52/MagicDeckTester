@@ -998,3 +998,10 @@ trial correctly declined. Original board retained as explicit decline subcase;
 positive subcase leaves only two Orchards plus one Pool untapped, forcing the
 second Orchard payment. Both preserve full cast/replay assertions. Source407
 unchanged, failed/diagnostic artifacts retained. Focused/full verification next.
+
+H/S06:45: corrected focused11/1043 PASS and FULL4913/3,861,832 PASS.
+Production407 unchanged. Fresh PGO4092991 WAITING_BIG, waiter4093093/session38879;
+new detached timer4093355/56 verified5sec06:44:24, schedule07:02:56/08:32:56.
+Old timer pair retired after verification. All failed codex22 evidence preserved;
+fresh immutable test binary codex23. Heldout/census/d8 runners prepared only, now
+gated on fresh codex23 PGO. Objective unfinished; no measured recovery/adoption yet.
