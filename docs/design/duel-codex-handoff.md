@@ -1998,3 +1998,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   are live. Their scripts pin the new source/commit and unchanged manifest and
   cards hashes; `bash -n` passed. Historical markers are retained with
   `.stale-forecast-import` names. No terminal validation result exists yet.
+
+## 107. Codex continuation (2026-12-14 21:01 UTC)
+
+* **A one-game field-level forecast-import diagnostic is queued after the
+  corrected wire build.** `wire_stamps/fcdiag.json` takes the established
+  Merfolk `peer_fb` seed from the 24-job route comparison, sets `fc_diag=16`,
+  and keeps NC known-card tracking on. `fcdiag_after.sh` (PID **1005439**)
+  waits for source-pinned gate **1002665**, verifies the binary's Release
+  provenance against commit `288d38359` and source tree
+  `cbda2131ea1cf239b368f3f2a9278599ea1f9863`, then runs the single game
+  in the one-slot lane. The diagnostic logs `FcStateDiff` after replacing the
+  imported hidden hand/library with the real zones, reducing noise from raw
+  hidden-zone sampling. Privacy-sanitized stamps can still differ by design;
+  the field report needs interpretation before any fidelity verdict. The
+  manifest and card data are hash-pinned, shell/Python
+  syntax checks passed, and the watcher is live. No result exists yet.
