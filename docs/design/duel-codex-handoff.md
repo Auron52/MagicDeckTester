@@ -1182,8 +1182,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   It writes `{build,units}.DONE`, `ALL.DONE` or `STOPPED`. Shell syntax passed. The parent migration gate remains
   queued; no result should be inferred from this watcher.
 * The earlier S1 precheck Release build had reached 501/516 objects. Telepathy agreement had 18 TP and 13 NO jobs;
-  K4 had 853/1199 and K8 remained 1198/1199. The 111-worktree reference safety scan was started after the new
-  worktree was created and must be checked before closing.
+  K4 had 853/1199 and K8 remained 1198/1199. The reference safety scan completed at 14:27 UTC across **111**
+  checkouts/worktrees and passed: every untracked or modified reference is on origin or the autosave branch.
 
 ## 64. Codex continuation (2026-12-14 14:24 UTC)
 
