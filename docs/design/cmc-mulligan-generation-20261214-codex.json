@@ -92,5 +92,32 @@
     "all_sizes_hands": 1649821,
     "projection": null,
     "adoption": false
-  }
+  },
+  "required_adoption_case_floor_changes": [
+    {
+      "tier": "regression",
+      "deck_key": "cmcburn2hg",
+      "seeds": [
+        2002
+      ],
+      "old_games": 50,
+      "new_games": 75
+    },
+    {
+      "tier": "overnight",
+      "deck_key": "cmcburn",
+      "seeds": [
+        4004,
+        5005,
+        6006,
+        7007
+      ],
+      "depth": 5,
+      "budget_ms": 20,
+      "old_games": 300,
+      "new_games": 425
+    }
+  ],
+  "case_floor_changes_applied": false,
+  "post_gate_tier_plan": "After normal generation and reviewed hard A/Bs, preserve original regression evidence, resize only counts, then one pooled canonical smoke+regression+overnight for cmcburn,cmcburn2hg; per-key attribution before each accept. New reviewed test pins required for subsequent wrappers, source-c9 PGO remains valid."
 }

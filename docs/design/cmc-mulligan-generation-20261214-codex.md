@@ -42,3 +42,28 @@ standby continuity_backup remain active. Settings completion693/session38793
 actually delivered normal0 and was drained. No closed-host continuation guarantee.
 Root owns this profile/report; other-agent source, PRIMARY references and GT
 remain untouched. Outputs: `build/scratch/codex-artifacts-20261214-r2/CMC_Burn/`.
+
+## Required case coverage at adoption
+
+Read-only matrix review found two below-floor sets. Once the generated table has
+cleared its hard A/B and artifact gates, increase only these game counts in
+`test/regression_cases.sh`: regression `cmcburn2hg` seed 2002 from 50 to 75, and each
+of the four overnight `cmcburn` play rows (seeds 4004/5005/6006/7007) from 300 to 425.
+These match Hinata's required keep-table floor in the same tier/format. Existing
+smoke/solo-regression/overnight-2HG counts already meet it. Keep existing depths,
+budgets and physical seed/index conventions. Do not edit the frozen test tree
+while settings/scout/generation is running.
+
+Preserve the canonical generation's original regression evidence, then run the
+final enlarged smoke/regression/overnight tiers together in one canonical pooled
+invocation, scoped to `cmcburn,cmcburn2hg`. Repeating regression is justified by
+the enlarged 2HG row. Attribute both deck keys separately for every tier, explain
+any residual bottoming-method differences, and inspect before deliberate accept.
+No count or GT has changed at this checkpoint.
+
+These count changes and later GT acceptance move `HEAD:test` without changing
+engine source. Matching source-c9 PGO stays valid; do not rebuild it solely for
+GT changes. After that transition, prepare fresh reviewed validation/Donate/Coin
+wrappers with explicit new test pins and the original PGO build provenance.
+Old artifactR2 and prepared Coin invariantR5 are bound to test tree 0d3 and must not be
+launched or silently patched after the test tree changes. Preserve originals.
