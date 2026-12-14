@@ -1,5 +1,38 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Explicit resource-priority transition — 2026-12-14 16:12 UTC
+
+Root active; this SUPERSEDES earlier wait-for-full-PGO-terminal condition. Actual
+instrumented37/37 completed16:02. At16:12 named training has onlyCMC48 normal;
+Coin gi4 took370040ms/861124units, heartbeat2/2busy/gi1about0.11h. No hang/timeout
+or correctness failure inferred. Root will preserve and intentionally retire OWN
+R3-small training, including receipts/logs/manifest/instrumented binaries/profiles,
+then launch official CMC/Donate-only PGO under BIG with actual nproc32 training,
+compile1 for memory, own14GiB/host4GiB/SwapFree10GiB and unchanged sourcec9/test0d3.
+Fresh attempt, no automatic retry; all consumer dependencies must be rebound.
+Old R3-bound invariant driverR4 NEVER launch. Artifact settings/scout/gen unstarted.
+
+Root explicitly directed H/S6 to preserve/retire optional d8 NOW, after actual
+INSTRUMENTED completion (not full PGO completion). Owner must preserve original
+helper90cde and prepare truthful new forward explicit authorization/variant with
+same exactenginepidfd scope, guard/waiter reap, frozenpostpins and bankchecksum
+classifier. No full comparator on prefix. Existing20/246covers25PAYaliases only,
+no base proof; quality/branch blockers remain, pass_d8null/completefalse. No new
+H/S optimization/BIG/retry. Shared same-type standby acknowledged transition.
+
+Bounded combined504 R1 driver175701/engine175761 FAILED_PRESERVED16:10:05:
+2GiB owncap was undersized; observed2228563968bytes, host15.28GBabove12reserve.
+Exact ownedengineSIGTERM, no candidate launched/no full baseline/no gameplayPASS.
+Completion646 drained1; original files unchanged/no automatic retry. PGO remained
+healthy throughout. Root prioritizes fallback artifacts before another repaircheck.
+
+Root observer644 direct-log15s transport READY+2sSELFTEST delivered and re-polled;
+backup acknowledged then only old161021 exactpidfdSIGTERM16:10:05, old587 drained.
+Originaltimer4019788 unchanged, nextownership16:34:28/separate2h18:00:28. Shared
+standby4095203/newobserver173777/cell39 next16:23:57. Completion599 currentlyowns
+R3-small terminal; newPGO requires its own actual READY waiter. Closed-host wake
+unavailable; root keeps current turn active. Other-agent source/GT/refs untouched.
+
 ## Root checkpoint — 2026-12-14 16:08 UTC
 
 Actual2h16:00:28 and ownership16:05:28 fires checked16:01:15/16:06:22;
