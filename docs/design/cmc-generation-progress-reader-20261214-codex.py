@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Current CMC R4 settings observer; not a launcher or continuation scheduler.
+"""Current CMC R5 settings observer; not a launcher or continuation scheduler.
 
 Pins are specific to the 2026-12-14 active generation. Review forward before
 using this after a stage or process transition. Owner checks require a separate
@@ -8,7 +8,7 @@ get_goal tool call; no Python code here can verify the conversation goal.
 import json,re,time
 from pathlib import Path
 b=Path('/workspaces/MagicDeckTester/build/scratch')
-p=b/'codex-artifacts-20261214-r4-user-buckets/CMC_Burn/settings/receipt.json'
+p=b/'codex-artifacts-20261214-r5-user-buckets/CMC_Burn/settings/receipt.json'
 for n in range(10):
  try: r=json.loads(p.read_text());break
  except json.JSONDecodeError:

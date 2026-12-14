@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual R5 settings after stale-count diagnosis — 2026-12-14 23:17 UTC
+
+R4 settings command returned0, but the finalizer deliberately retained the
+already-recorded expected_buckets24 and did not discover K again. Wrapper
+correctly refused its K17 postcondition (wrapper1/no guard), completion1117
+drained; monitor1122 deliberately terminated after its initial FAILED sample.
+No scout/generation/adoption ran. Native HOST logs/CMC_Burn_mullgen/
+r4-settings-stale-count-20261214 preserves receipt/log/baseline/profile and
+explicit classification. R4 attempt remains immutable. Root acknowledged the
+stale inherited count to user. Native commit0cc4ac65dc5612b70d5fde35ed54e1b7f2ed7664
+pushed clears only expected_buckets24, retaining measured d1b3 and all play
+policy. Next settings must actually discover and write the count.
+
+Fresh immutable R5 recipe: build/scratch/codex-artifacts-20261214-r5-user-buckets/run.py,
+byte-identical reviewed SHAaf5599da808d6d5e101505da2e574b7e93818c1e198cddeff6fcb63a9b192b2e
+(tracked R4 template copy below is still exact; restore to R5 path for BASE).
+Actual command `python3 /workspaces/MagicDeckTester/build/scratch/codex-artifacts-20261214-r5-user-buckets/run.py 'CMC Burn' settings --launch`.
+Driver259734/start74094819, childSID259790/start74095133, session91808;
+actual completion1126 active. Source/test/scripts and PGO/policy unchanged.
+Helpers deliberately forwarded to R5 SETTINGS/process pins/1126/91808; AST
+and live audit23:16:41 + get_goal ACTIVE pass five identities/observers,
+PRIMARY HTTP200/refclean/c9/0d3/cc85. Peak884,793,344bytes, host19,320,672,256/
+disk10,370,756,608/no guard. No new engine alongside it. Root sole active owner;
+timers root750/shared58 unchanged, next root23:20:28/separate00:00:28, shared
+23:28:57/separate01:07. Inspect actual settings result/discovery K17, commit
+the permitted contract and proceed to matching scout with real completion wait.
+
 ## User K17 policy committed; actual R4 settings active — 2026-12-14 23:15 UTC
 
 Latest user: "I like Stomping Ground + Sacred Foundry + Blood Crypt (why not
