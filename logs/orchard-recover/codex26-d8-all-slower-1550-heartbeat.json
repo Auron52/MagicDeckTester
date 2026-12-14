@@ -1,0 +1,8 @@
+{
+ "utc": "2026-12-14T15:50:59.378243+00:00",
+ "kind": "ACTUAL_30MIN_HEARTBEAT_PRIORITY_REFRESH_NO_RUN_CHANGE",
+ "heartbeat_mtime": "2026-12-14T15:50:36.636451+00:00",
+ "heartbeat": "# batch heartbeat -- slowest games (running games included, marked [RUNNING])\n# 3 in flight, 5 finished games retained (top 100 by duration)\n0.50 h  gi=106  d8all_0001_hinata_s7113_g106  [RUNNING]\n0.34 h  gi=266  d8all_0012_hinata_s9275_g266  [RUNNING]\n0.27 h  gi=40  d8all_0022_hinata_s7047_g40  [RUNNING]\n0.11 h  gi=160  d8all_0006_hinata_s7167_g160\n0.09 h  gi=194  d8all_0008_hinata_s9203_g194\n0.07 h  gi=0  d8all_0000_hinata_s7007_g0\n0.02 h  gi=295  d8all_0014_hinata_s9304_g295\n0.02 h  gi=39  d8all_0021_hinata_s9048_g39\n",
+ "err_line": "[batch] heartbeat: 3/3 workers busy (100%)  slowest 0.50h d8all_0001_hinata_s7113_g106  [RUNNING] gi=106  rss=1.5G fsl=0M/0M(of 1605M) plan=872M/1003M(of 1003M)  -> logs/batch/heartbeat.txt",
+ "still_banked": 20
+}
