@@ -3310,6 +3310,10 @@ public:
     // Work units the Brainstorm put-back price (MTG_PUTBACK_PRICE) has charged on THIS thread so far --
     // a running total, so a caller diffs it around a game to report that game's units net of the price.
     static long long         PutBackPriceCharged();
+    // MTG_BP_DEV_SEQ census (diagnostic, read per game by the batch runner under MTG_BPCOMP_CENSUS): monotonic
+    // per-thread counts of compound-slot hand-outs, [0] the shipped scope's, [1] the composite tier's
+    // (MTG_BP_DEV_SEQ_ALL; see BpWaveWalker::Slot::all_tier).
+    static void              BpCompCensus(long long out[2]);
     // The sound cantrip folds' process-wide counters (docs/design/cantrip-search-optimization.md §2), for tests and
     // reports: [0] F2 exactly sized fans, [1] F3 mirror ranks declined, [2] F4 stranding ranks declined, [3] F5
     // cross-base ranks declined, [4] Q36 seed variants not emitted. Monotonic; a caller diffs around its work.

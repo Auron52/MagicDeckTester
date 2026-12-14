@@ -204,6 +204,43 @@ TEST_CASE("a seeded host-applied variant opens its compound slots")
     }
 }
 
+// THE COMPOSITE TIER (bpcomp 2026-12-14). Under MTG_BP_DEV_SEQ_ALL a compound slot at a COUNTED occurrence (one the
+// shipped scope does not open) waits in a tier of its own: every compound slot the shipped scope opens -- here the latent
+// occurrence 2 -- is handed out first, in the same order as with the lever off, and only then the composite ones
+// (occurrence 1 under every choice at 0). So a finite budget spends on exactly what it spent on before.
+TEST_CASE("MTG_BP_DEV_SEQ_ALL: composite compound slots are handed out after every shipped-scope compound slot")
+{
+    EnsureCardsDs();
+    GameState s;
+    const std::vector<TurnSolver::Plan> plans = { CastPlanDs("Ponder") };
+    // A choice at occurrence 0 counts occurrence 1 and reaches occurrence 2 only by targeting it (latent 3).
+    auto reach = [](const TurnSolver::Plan& v)
+    { return (v.bp_at == 0 && v.bp_pre.empty()) ? -3 : v.bp_at + 1; };
+    std::vector<TurnSolver::DevSeqStep> shipped;
+    {
+        DevSeqScope latent_only(1, 0);
+        shipped = TurnSolver::WaveWalkerDevSeqForTest(s, plans, 2, reach);
+    }
+    DevSeqScope all(1, 1);
+    const auto t = TurnSolver::WaveWalkerDevSeqForTest(s, plans, 2, reach);
+    // Every shipped hand-out comes first, in the same order; the composite ones follow.
+    REQUIRE(t.size() > shipped.size());
+    for (std::size_t i = 0; i < shipped.size(); ++i)
+    {
+        CHECK(t[i].pre == shipped[i].pre);
+        CHECK(t[i].bp_choice == shipped[i].bp_choice);
+        CHECK(t[i].bp_at == shipped[i].bp_at);
+    }
+    for (int c0 : { 0, 1, kE })
+    {
+        CHECK(HasStep(shipped, { c0, -1 }, 0, 2));   // the latent occurrence: shipped scope
+        CHECK(!HasStep(shipped, { c0 }, 0, 1));      // the counted one: not opened without the lever
+        CHECK(HasStep(t, { c0 }, 0, 1));             // ...and composite with it
+        CHECK(HasStep(t, { c0 }, kE, 1));
+    }
+    for (std::size_t i = shipped.size(); i < t.size(); ++i) { CHECK(!t[i].pre.empty()); }
+}
+
 // Only a test-only extern; the public solver interface gains no API.
 extern int DevSeqMemoCarryForTest(bool win, bool replay, bool replay_min = true, bool searched_m2 = false);
 

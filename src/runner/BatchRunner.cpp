@@ -2760,7 +2760,19 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 escstats::t_job = job.name.c_str(); escstats::t_gi = wi.game;
                 const long long pbp0 = TurnSolver::PutBackPriceCharged();
                 manasolve::shadow::GameBegin();   // H5 site timers (MTG_PAY_SITE_STATS; inert when off)
+                // MTG_BPCOMP_CENSUS=1 (diagnostic): per game, the compound-slot hand-outs of the shipped scope and of the
+                // composite tier (MTG_BP_DEV_SEQ_ALL); see TurnSolver::BpCompCensus.
+                static const bool s_bpcomp_census = EnvOn("MTG_BPCOMP_CENSUS");
+                long long bpc0[2] = { 0, 0 };
+                if (s_bpcomp_census) { TurnSolver::BpCompCensus(bpc0); }
                 int wt = engine->RunGame(state, job.max_turns);
+                if (s_bpcomp_census)
+                {
+                    long long bpc1[2] = { 0, 0 };
+                    TurnSolver::BpCompCensus(bpc1);
+                    std::cerr << "[bpcomp] job=" << job.name << " gi=" << wi.game << " seed=" << (job.seed + wi.game)
+                              << " shipped=" << (bpc1[0] - bpc0[0]) << " composite=" << (bpc1[1] - bpc0[1]) << "\n";
+                }
                 manasolve::play::NoteResult(state, wt, global_gi);   // MTG_MANA_SOLVER_PLAY(_STATS) only
                 manasolve::shadow::GameEnd(job.name.c_str(), wi.game, static_cast<unsigned long long>(state.game_seed));
                 if (s_mana_mem && ++mana_mem_games % s_mana_mem_every == 0)

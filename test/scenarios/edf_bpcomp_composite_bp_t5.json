@@ -1,0 +1,85 @@
+{
+  "_comment": [
+    "COMPOSITE multi-breakpoint lines are findable whatever each continuation list's ORDER (MTG_BP_DEV_SEQ_ALL, bpcomp).",
+    "EldraziDisplacerFlicker seed 1519700 T5 (fresh1049). Shivan Gorge; Mariposa Military Base draws Living Wish; Living",
+    "Wish fetches Cloud of Faeries; Cloud's untaps run the Eldrazi Displacer loop into Shivan Gorge. The line takes the",
+    "continuation at rank 1 at the first breakpoint ([Living Wish -> Cloud]) and [Cloud] at the second. Under prototype",
+    "A (augment; env below = the fresh1049 trial arm, WITHOUT the added-behind lever) the second list is [Combo Off,",
+    "Emiel + Cloud, Cloud], so [Cloud] is rank 2: the uniform arm (rank k at every breakpoint) cannot build it and the",
+    "one-deviation walk plays the canon at the second breakpoint, so the kill was unfindable at every budget (T6 at d8 b0).",
+    "The composite tier opens a compound slot at the second breakpoint under the rank-1 variant and walks its ranks."
+  ],
+  "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 16,
+  "opponent_life": 20,
+  "library_top": [
+    "Shivan Gorge",
+    "Forest",
+    "Forest",
+    "Living Wish"
+  ],
+  "library_filler": "Forest",
+  "library_size": 40,
+  "depth": 8,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "battlefield": [
+    {
+      "name": "Adarkar Wastes",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Yavimaya Coast",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Fertile Ground",
+      "controller": 0,
+      "tapped": false,
+      "equips": "Adarkar Wastes"
+    },
+    {
+      "name": "Mariposa Military Base",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Brushland",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Overgrowth",
+      "controller": 0,
+      "tapped": false,
+      "equips": "Adarkar Wastes"
+    },
+    {
+      "name": "Eldrazi Displacer",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    }
+  ],
+  "hand": [
+    "Emiel the Blessed",
+    "Brushland"
+  ],
+  "expect_win_turn": 5,
+  "env": {
+    "MTG_MANA_SOLVER_PLAY": "0",
+    "MTG_MANA_SOLVER_AUGMENT": "1",
+    "MTG_MANA_SOLVER_AUGMENT_EXT": "0",
+    "MTG_MANA_PLAN_CERT": "1",
+    "MTG_MANA_IDEAL_ORDER": "1",
+    "MTG_MANA_NATIVE_TAIL": "1",
+    "MTG_AUGMENT_NONBINDING_BOUND": "1",
+    "MTG_AUGMENT_NO_PLAN_PRICE": "1",
+    "MTG_AUGMENT_LAZY_CAND_RESET": "1"
+  },
+  "rad_counters": 2
+}

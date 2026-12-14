@@ -38655,13 +38655,27 @@ static bool BpDevSeqOn()
     static const bool v = EnvOn("MTG_BP_DEV_SEQ", true);
     return heurarm::Flag(heurarm::BP_DEV_SEQ, v);
 }
-// MTG_BP_DEV_SEQ_ALL (DEFAULT OFF; see the scope note above): compound slots at every class-on occurrence
-// a variant reached, not only the latent ones. Complete at unlimited budget, intractable on long chains.
+// MTG_BP_DEV_SEQ_ALL (DEFAULT ON since bpcomp 2026-12-14; =0 restores the shipped scope): compound slots at every
+// class-on occurrence a variant reached, not only the latent ones -- the COMPOSITE lines, i.e. the full cross product of
+// continuation choices over one main phase's breakpoints, so which multi-breakpoint lines exist no longer depends on
+// each continuation list's ORDER (EDF seed 1519700: [Living Wish -> Cloud] at occurrence 0 then [Cloud] at occurrence
+// 1 was buildable only as the uniform arm's rank 1 at both, and an extra entry ranked ahead of [Cloud] at occurrence 1
+// made the kill unfindable at every budget). Complete at an unlimited budget; budget-STAGED so a finite budget spends
+// first on exactly what the shipped scope spent on: (1) inside a walker the composite slots are a tier of their own,
+// handed out only after every wave of the shipped compound slots (BpWaveWalker::Slot::all_tier); (2) a first pass
+// whose only latent records are composite (or canon-drop) ones runs its pass 2 as the hybrid's LAST wave
+// (DevSeqDeferredP2), and every pass 2 is bounded by pass 1's win turn - 1 (FullSearchLine's two passes).
+// The 2026-10-29 measurement that kept it off (Fluctuator's unbudgeted backstop abandoned at 2,000,000 units, Goblins
+// +35-39% units) predates the two passes' pass-2 trigger for it (Blood Sun step 6e) and the tail-skip folds.
 static bool BpDevSeqAllOn()
 {
-    static const bool v = EnvOn("MTG_BP_DEV_SEQ_ALL");
+    static const bool v = EnvOn("MTG_BP_DEV_SEQ_ALL", true);
     return heurarm::Flag(heurarm::BP_DEV_SEQ_ALL, v);
 }
+// The compound hand-out census (TurnSolver::BpCompCensus; diagnostic, never read by the search).
+static thread_local long long t_bpc_handouts[2] = { 0, 0 };
+static inline void BpCompCensusNote(bool composite) { ++t_bpc_handouts[composite ? 1 : 0]; }
+void TurnSolver::BpCompCensus(long long out[2]) { out[0] = t_bpc_handouts[0]; out[1] = t_bpc_handouts[1]; }
 // A later site-10 occurrence opened by Exploration/Fastbond may need a second
 // non-front choice (the new land drop). Buy that compound slot without opening
 // the full cross product of every ordinary continuation.
@@ -82076,13 +82090,19 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // is built from. Pass 1 (compound waves suppressed) recorded only the latent / canon-drop ones, so under _ALL
         // pass 2 never ran and the arm's compound lines were unreachable at EVERY budget: Machinations -> Grim ->
         // Revelation X = 2 -> Bolts stayed T5 at d1 b0, and MTG_DEV_SEQ_VERIFY read "TWO-PASS LATER two=5 one=4
-        // UNLIMITED" (the soundness failure that diagnostic exists for). Marked like a latent occurrence (hard: no
-        // hybrid deferral), so the node is dirty and pass 2 re-walks it. Inert unless MTG_BP_DEV_SEQ_ALL=1 (DEFAULT OFF).
+        // UNLIMITED" (the soundness failure that diagnostic exists for). Marked like a latent occurrence, so the node is
+        // dirty and pass 2 re-walks it.
+        // SOFT, not hard (bpcomp 2026-12-14): a first pass whose every latent was a composite (or canon-drop) record runs
+        // its pass 2 as the hybrid's LAST wave (DevSeqDeferredP2), on what the escalation left -- the composite lines
+        // are budget-staged behind everything the shipped search spends on, and an unlimited budget always runs them.
+        // A first pass that also met a hard latent runs pass 2 in place exactly as before; inside it the composite
+        // compound slots are the walker's last tier (BpWaveWalker::Slot::all_tier).
         if (seen_before > plan.bp_at && plan.bp_at >= 0 && !plan.bp_all && g_devseq_suppress > 0
             && g_rollout_nest == 0 && g_bp_enum_depth == 0 && BpDevSeqAllOn())
         {
-            g_devseq_latent_hit = true; ++g_devseq_latent_n; ++g_devseq_hard_n;
+            g_devseq_latent_hit = true; ++g_devseq_latent_n;
             g_devseq_latent_min_turn = std::min(g_devseq_latent_min_turn, state.turn_number);
+            DvsNotePassLatent(state.turn_number);
         }
         // A 2nd+ breakpoint in the same apply that wave 0 did not cover. Still reachable (the wave
         // phase opens it); the counter measures how much of the nesting lands there.
@@ -105149,7 +105169,7 @@ public:
         }
     }
 
-    bool Empty() const { return m_slots.empty() && m_deferred.empty(); }
+    bool Empty() const { return m_slots.empty() && m_deferred.empty() && m_deferred_all.empty(); }
     std::size_t SlotCount() const { return m_slots.size(); }
     int LastRank() const { return m_last_k; }
     // Identity of the slot Next() last handed out, for the prefix-resume cache key: every rank of
@@ -105201,6 +105221,10 @@ public:
                 }
                 return true;
             }
+            // THE COMPOSITE TIER (MTG_BP_DEV_SEQ_ALL; see Slot::all_tier): every wave of the shipped scope's compound
+            // slots retires first, and only then do the composite ones join -- a later wave again, so a finite budget
+            // spends on exactly what it spent on before the composite slots existed and only then on them.
+            if (m_deferred.empty() && !m_deferred_all.empty()) { m_deferred.swap(m_deferred_all); }
             if (m_deferred.empty()) { return false; }
             // Every slot of the previous deviation wave has retired. Keeping those Slots
             // made a long compound walk retain every old Plan prefix and scan them on each
@@ -105278,6 +105302,7 @@ private:
                 if (sl.empty_owed && sl.n > 0 && sl.k_next == sl.n)
                 {
                     sl.empty_owed  = false;
+                    if (!sl.pre.empty()) { BpCompCensusNote(sl.all_tier); }
                     m_last         = here;
                     m_last_k       = sl.k_next++;
                     m_last_empty   = true;
@@ -105296,6 +105321,7 @@ private:
                 // reaches them only after everything it reached before.
                 if (m_demote && sl.m > 0 && sl.d_next < sl.m)
                 {
+                    if (!sl.pre.empty()) { BpCompCensusNote(sl.all_tier); }
                     m_last         = here;
                     m_last_k       = sl.k_next;
                     m_last_demoted = true;
@@ -105314,6 +105340,7 @@ private:
             }
             m_last     = here;
             m_last_k   = sl.k_next++;
+            if (!sl.pre.empty()) { BpCompCensusNote(sl.all_tier); }
             out            = plans[sl.base];
             out.bp_choice  = m_last_k;
             out.bp_at      = sl.at;
@@ -105505,6 +105532,10 @@ private:
         std::vector<int> pre;
         // A canon-drop compound's rank ceiling (DevSeqCanonDrop: rank 0 only); -1 = the whole list.
         int         kcap = -1;
+        // MTG_BP_DEV_SEQ_ALL: a COMPOSITE compound slot -- one opened at a counted occurrence the shipped scope
+        // (latent / canon-drop / scoped) does not open, or descended from one. Handed out in the composite tier,
+        // after every wave of the shipped scope's compound slots (Next). False on every slot with the lever off.
+        bool        all_tier = false;
     };
     static constexpr std::size_t kCompoundBase = static_cast<std::size_t>(-1);
     static uint64_t SlotKey(std::size_t bi, int at)
@@ -105643,6 +105674,7 @@ private:
     bool                     m_devseq = false;
     bool                     m_devseq_all = false;    // MTG_BP_DEV_SEQ_ALL: every counted occurrence too
     std::vector<Slot>        m_deferred;
+    std::vector<Slot>        m_deferred_all;     // MTG_BP_DEV_SEQ_ALL: the composite tier (see Slot::all_tier)
     std::set<std::vector<int>> m_seq_opened;
     int                      m_last_choice = -1;
 
@@ -105658,9 +105690,10 @@ private:
         const std::size_t tmpl = sl.base;
         const std::vector<int> pre = sl.pre;
         const int at = sl.at;
-        DevSeqOpen(tmpl, pre, at, m_last_choice, seen, g_bp_seen_latent, g_bp_scoped_mask);
+        const bool parent_all = sl.all_tier;
+        DevSeqOpen(tmpl, pre, at, m_last_choice, seen, g_bp_seen_latent, g_bp_scoped_mask, parent_all);
         if (m_last_choice < TurnSolver::kBpChainChoice)
-        { DevSeqCanonDrop(tmpl, pre, at, m_last_choice, g_bp_canon_drop_mask); }
+        { DevSeqCanonDrop(tmpl, pre, at, m_last_choice, g_bp_canon_drop_mask, parent_all); }
     }
     // THE CANON-DROP COMPOUNDS (MTG_BP_DEV_SEQ; see g_bp_canon_drop_mask). The variant (template `tmpl`, earlier
     // deviations `pre`, `choice` at `at`) applied the canon at the occurrences in `drop`, and the canon there withheld
@@ -105675,7 +105708,24 @@ private:
     //     deviation kept. Rank 0 alone is the line the canon stood in for; the other ranks at j are two deviations
     //     from the front, outside the one-deviation coverage this restores (MTG_BP_DEV_SEQ_ALL's territory). Its
     //     own apply reports the next dropped occurrence, so a chain of them is walked one link at a time.
-    void DevSeqCanonDrop(std::size_t tmpl, const std::vector<int>& pre_in, int at, int choice, std::uint64_t drop)
+    // A compound slot (template `tmpl`, `pre`, `at`; a full-list one) opened in the composite tier and still waiting
+    // there, now reached in the shipped scope: move it to the shipped tier (see DevSeqOpen).
+    void PromoteComposite(std::size_t tmpl, int at, const std::vector<int>& pre)
+    {
+        for (std::size_t i = 0; i < m_deferred_all.size(); ++i)
+        {
+            Slot& d = m_deferred_all[i];
+            if (d.base == tmpl && d.at == at && d.kcap < 0 && d.pre == pre)
+            {
+                d.all_tier = false;
+                m_deferred.push_back(std::move(d));
+                m_deferred_all.erase(m_deferred_all.begin() + static_cast<std::ptrdiff_t>(i));
+                return;
+            }
+        }
+    }
+    void DevSeqCanonDrop(std::size_t tmpl, const std::vector<int>& pre_in, int at, int choice, std::uint64_t drop,
+                         bool parent_all = false)
     {
         if (!m_devseq || drop == 0 || at < 0 || choice < 0 || at >= 64) { return; }
         std::vector<int> dev = pre_in;
@@ -105691,11 +105741,16 @@ private:
             std::vector<int> key = dev;
             key.push_back(at);
             key.push_back(static_cast<int>(tmpl));
-            if (m_seq_opened.insert(std::move(key)).second)
+            if (!m_seq_opened.insert(std::move(key)).second)
+            {
+                if (!parent_all) { PromoteComposite(tmpl, at, dev); }
+            }
+            else
             {
                 Slot cs{ tmpl, kCompoundBase, at, 0, 0, -1, false, m_empty };
                 cs.pre = dev;
-                m_deferred.push_back(std::move(cs));
+                cs.all_tier = parent_all;
+                (parent_all ? m_deferred_all : m_deferred).push_back(std::move(cs));
             }
         }
         const std::uint64_t after = (at + 1 < 64) ? (drop >> (at + 1)) << (at + 1) : 0;
@@ -105714,7 +105769,8 @@ private:
         Slot cs{ tmpl, kCompoundBase, j, 0, 0, -1, false, false };
         cs.pre  = std::move(pa);
         cs.kcap = 1;
-        m_deferred.push_back(std::move(cs));
+        cs.all_tier = parent_all;
+        (parent_all ? m_deferred_all : m_deferred).push_back(std::move(cs));
     }
     // The variant (template `tmpl`, earlier deviations `pre`, `choice` at `at`) reached `seen` counted
     // occurrences and, LATENT, `latent` (0 = none; else the index of the one it could reach only by
@@ -105723,7 +105779,7 @@ private:
     // untargeted occurrence plays). Each is one deviation more than the variant, so it waits in m_deferred
     // for the current wave to retire.
     void DevSeqOpen(std::size_t tmpl, const std::vector<int>& pre_in, int at, int choice, int seen, int latent,
-                    std::uint64_t scoped)
+                    std::uint64_t scoped, bool parent_all = false)
     {
         if (at < 0 || choice < 0) { return; }
         const int reach = m_devseq_all ? std::max(seen, latent) : latent;
@@ -105731,24 +105787,42 @@ private:
         std::vector<int> pre = pre_in;
         pre.resize(static_cast<std::size_t>(at), -1);
         pre.push_back(choice);
-        auto open_at = [&](int a2)
+        // `composite`: a slot the shipped scope would not open here (MTG_BP_DEV_SEQ_ALL's counted occurrence), or one
+        // under a composite parent. It waits in the composite tier (m_deferred_all; see Slot::all_tier). A sequence
+        // first opened there and then reached in the shipped scope is PROMOTED to the shipped tier, so the lever never
+        // delays a slot the shipped scope opens.
+        auto open_at = [&](int a2, bool composite)
         {
             std::vector<int> p2 = pre;
             p2.resize(static_cast<std::size_t>(a2), -1);
             std::vector<int> key = p2;
             key.push_back(a2);
             key.push_back(static_cast<int>(tmpl));
-            if (!m_seq_opened.insert(std::move(key)).second) { return; }
+            if (!m_seq_opened.insert(std::move(key)).second)
+            {
+                if (!composite) { PromoteComposite(tmpl, a2, p2); }
+                return;
+            }
             Slot cs{ tmpl, kCompoundBase, a2, 0, 0, -1, false, m_empty };
             cs.pre = std::move(p2);
-            m_deferred.push_back(std::move(cs));
+            cs.all_tier = composite;
+            (composite ? m_deferred_all : m_deferred).push_back(std::move(cs));
         };
         if (reach > at + 1)
-        { for (int a2 = m_devseq_all ? at + 1 : reach - 1; a2 < reach; ++a2) { open_at(a2); } }
+        {
+            for (int a2 = m_devseq_all ? at + 1 : reach - 1; a2 < reach; ++a2)
+            {
+                // The shipped scope's occurrence here is the latent one (latent - 1) or a scoped one; any other is
+                // composite.
+                const bool shipped = (latent > 0 && a2 == latent - 1)
+                                  || (a2 < 64 && (scoped & (std::uint64_t{1} << a2)) != 0);
+                open_at(a2, parent_all || !shipped);
+            }
+        }
         if (!m_devseq_all)
         {
             for (int a2 = at + 1; a2 < seen && a2 < 64; ++a2)
-            { if ((scoped & (std::uint64_t{1} << a2)) != 0) { open_at(a2); } }
+            { if ((scoped & (std::uint64_t{1} << a2)) != 0) { open_at(a2, parent_all); } }
         }
     }
 };
