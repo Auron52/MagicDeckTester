@@ -1,5 +1,42 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Forward priority update — 2026-12-14 15:58 UTC
+
+Root remains active, with root timer4019788/verified observer161021/cell587,
+shared standby continuity_backup and completion599/session29164. Closed-host wakeup
+is unavailable; the active turn is retained. PGO R3-small163121/childSID163172 is
+still compiling instrumented source (14/37 at15:57). TurnSolver completed; peak
+5072781312bytes, below own8GiB cap. No normal training/PGO completion yet.
+
+H/S all-slower d8 diagnostic remains unchanged:20/246 complete at15:50,3busy
+workers. Independent quality failures (Hinata+13turns, candidate growth and no
+exercised fold routes) still block adoption. At ACTUAL PGO completion, if the long
+tail persists, root will explicitly direct owner6 to preserve the partial proof
+bank and retire this optional diagnostic as INCOMPLETE_NOT_A_RECOVERY_FAILURE.
+No stop direction or automatic signal is armed before that terminal evidence.
+Owner prepared exactpidfd retirement helper90cde1c6; review it before direction.
+
+Both current-source fallback reviews are complete. CMC report is already copied;
+Donate report is now copied from agent55fd19e81. No new correctness blocker was
+identified; use final Donate admission2.33x, not superseded1.57x. Historical cost
+is not generation duration. Priority: matchingPGO → actual ALONE-box CMC measured
+settings/K → separate recommend scout → inspect projection → canonical fast gen
+and adoption; Donate follows if appropriate. No repeated baseline/sweep ritual.
+
+Prepared root phase wrapper, NOT LAUNCHED:
+`build/scratch/codex-artifacts-20261214/run.py`, SHA
+`7d3d04bb34932dd8f33bc3913c4921c2d478d58511bf9f468131e48a92834e48`.
+Explicit commands use native Coin checkout paths:
+`python3 <wrapper> 'CMC Burn' settings --launch`, then separately `scout` and
+`generate`. Requires R3-small COMPLETE_FROZEN_PGO/sourcec9/test0d3/binary hashes,
+shared BIG lock, actual no foreign engine/compiler, own14GiB/host4GiB/SwapFree10GiB
+session guard; preserves every attempt and fails without automatic retry. Settings
+may change only three measured baseline generation keys; no value sidecar. Scout
+and generation pin that contract. Generate is canonical mullgen.sh run fast with
+existing keep/bottom/regression/artifact adoption stages, and requires inspected
+normal scout. Syntax/prepared-only check passed; standby concrete review pending.
+No settings/scout/generation launched. Other agents' source/GT/refs remain theirs.
+
 ## Current owner index — 2026-12-14 15:44 UTC
 
 This index supersedes historical snapshots below. Root goal remains ACTIVE.
