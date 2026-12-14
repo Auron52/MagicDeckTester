@@ -1266,3 +1266,6 @@ Next: K-convergence probe agent (re-solve decision points at K = 4/8/16/32 vs K 
 stack plan M1 + S0 incl. the opponent modelling EE's defence (USER: yes) and the EE-defence gaps (ETB-trigger Wave
 save, activated-ability removal windows, Natural Order puts); Utvara Hellkite / Drogskol Captain card bugs.
 Cron 48af4fa4 (2-hourly :17, session-only) has the current prompt. No open USER questions.
+
+## Handoff to Codex 12-14 ~01:50 UTC
+The USER asked for a Codex handoff: read `docs/design/duel-codex-handoff.md` first. It supersedes the checkpoint above.

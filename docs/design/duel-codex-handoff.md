@@ -1,0 +1,251 @@
+# 1v1 duel work: handoff to Codex (2026-12-14 ~01:40 UTC)
+
+This note is for a Codex session taking over the 1v1 duel work from Claude session 9343bb0f. It is self-contained,
+but read `CLAUDE.md` first: every hard rule there applies, including its Codex notes on waiting for long jobs
+(`yield_control()` / `notify()`, waiting on a PID with `kill -0`, never `pgrep -f`). The project history lives in
+`docs/design/duel-handoff.md`; its last section, "PRE-COMPACT checkpoint 12-13", is the state from 12 hours before
+this note.
+
+Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build volume); worktrees live under
+`/workspaces/MagicDeckTester/.claude/worktrees/`.
+
+## 1. Branches
+
+* **`feature/control-mode` is the main branch for this work, and the primary checkout
+  (`/workspaces/MagicDeckTester`) runs it.** Tip `269f9cc3e` on origin. It holds:
+  * the EE (Enchanted Evening) defence;
+  * the interim default of K = 4 unknown-card samples per decision (`duel::kDefaultNcK` in
+    `src/duel/DuelRunner.h`);
+  * the Silvergill triggered-draw DRAW-log fix and its smoke GT;
+  * replay set3.
+
+  CI is green on all of it.
+* Only the session acting as parent (now you) pushes `feature/control-mode`, and only by fast-forward, rebase or
+  cherry-pick. Never a merge commit. `wip/*` and `backup/*` may be pushed freely.
+* **Never push or land anything on `phase-1-2-deck-analyzer`.**
+* After pushing code, watch CI in the background with `gh run watch <id> --interval 60 --exit-status`. Always pass
+  `--interval 60`, and don't wait on it.
+
+## 2. USER rulings in force (verbatim where quoted)
+
+* **K (samples per decision):** *"I'm not entirely sure what samples per decision means here, but if it means the number
+  of unknown card samples we take it has to be higher than 1. It's not clear to me whether even 4 is enough, but it
+  would be much closer. We may need something higher like 8, but this is something we need to spend time testing and
+  determining based on results and I'll also provide my own feedback on once I'm looking at games. I don't want to see a
+  lot of bad decisions caused by not sampling enough."* So 4 vs 8 is the USER's call, made from data.
+* **The opponent's search models EE's defence:** the USER answered *"Yes, it should."*
+* **Split vs in-process viewer:** *"I don't really mind as long as we split them properly. So it comes down to whether
+  the cost is higher having the two processes or if there are other issues there or whether we think there is more
+  likely going to be an issue with leakage if we put it in one process."*
+* *"We do need the duel-viewer to act the same as normal play."*
+* *"Also note that what we see from discard or other things that reveal the opponents hand should be remembered and not
+  resampled."*
+* *"Yes, we shouldn't read the opponent's hand. We should, however, know how many cards they have and do some rollouts
+  under uncertainty."*
+* *"Always sweep makes sense for any opponent creatures."*
+* *"Delete, don't lever."*
+* **EE defensive combo:**
+  * the Wave exiles in response;
+  * the Wave guards the Wave and Opalescence;
+  * the burn weakness is face damage only;
+  * Searing Blaze can be confounded.
+* **The keep policy is deferred by the USER.** Don't change it.
+
+## 3. Box rules for this work
+
+* **One big job at a time.** It runs under `flock /workspaces/MagicDeckTester/build/scratch/control-mode/BOX.lock`.
+* **Small jobs go through the lane:** `bash scripts/box_lane.sh --slots <=2 --cap-gb G -- <cmd>`.
+  * The lane has 4 cores at most and admits jobs in arrival order.
+  * Use `--cap-gb 3..6`: with 12, the job needs more memory than the box has free.
+  * Don't run `box_lane.sh --help`: it queues as a job.
+* **Command rules:**
+  * no `timeout`;
+  * no `cd X && ...` (use `git -C`, `env -C`);
+  * no `rm` on variable paths;
+  * no `pgrep -f` or `pkill -f`;
+  * never edit a running shell script (write `.new`, then `mv`);
+  * launch detached work with `setsid -f bash x.sh </dev/null >log 2>&1`.
+* `references/` and `replay_feedback` are commit-only. Run `python3 scripts/check_references_safe.py` before
+  ending a session.
+* **The viewer runs only from the primary checkout,** with
+  `MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups`. It is on port 8080 (node PID 155154, started
+  12-13 ~16:00 UTC). Before restarting it, check that no game is live (`ps --ppid <node pid>`) and that the references
+  check passes.
+* **Don't kill a USER-requested run past 10 min.** The runs below were all started by agents, so they may be stopped
+  if broken, but don't kill one without cause.
+
+## 4. Running work and what to do with each
+
+### 4.1 K A/B (8 vs 4 vs 1 samples): the one big job
+
+* **What runs:** `S/nckK/chain2.sh`, PID **4113170**. It holds BOX.lock and runs at nice 10 on all cores.
+* **What it is:** 1,199 EE-vs-gauntlet seed pairs per arm, at K8, K4 and K1. Both sides use the same K.
+  * Manifest: `S/nckK/ab/manifest2.json`. The batch runs it in manifest order (K8, then K4, then K1).
+  * Results so far: at 01:35 UTC, K8 907, K4 260, K1 0 done. Roughly a day to go.
+* **Markers:** `S/nckK/ab/DONE` or `S/nckK/ab/STOPPED`. Logs: `S/nckK/chain.log`, `S/nckK/ab/loop.log`,
+  `S/nckK/ab/batch.err.iter*`.
+* **Interim report:** `python3 S/nckK/interim.py S/nckK`. It compares K8 vs K4 on the common jobs.
+  * Since 12-13 16:34 it reads: 260 pairs, EE wins K8 101 vs K4 103, flips +20/-22, -0.8pp (se 2.5), CPU 2.10x.
+  * Per deck: Creature Giving -10.0pp (se 5.7); the other decks are within noise.
+* **Cost tail:** single K8 Critter Lifegain games ran 11-16 h at 13-16 GB RSS (e003_g17n, e081_g16n). The K4 one
+  (e003_g17n) was 12 GB. Watch `free -g`; the cap is 30 GB per process.
+* **At DONE:**
+  1. Extend `interim.py` (or `rep.py`, whose arm prefixes are stale) to report K8 vs K4, K4 vs K1 and K8 vs K1 per
+     deck: wins, flips each way, paired diff and se, and CPU per arm. Include the cost tail.
+  2. Report it to the USER and ask 4 vs 8. That is a USER decision; don't settle it.
+  3. Point out the confound: both sides change K together, so a better-deciding pair can leave the win rate flat.
+     The direct test is the K-convergence probe (section 5).
+* **The box frees at DONE.** Start the next big job then (section 5).
+
+### 4.2 Live-viewer hotfix: land it when its gates pass
+
+* **Why:** in the in-process viewer duel, the duel's forecasts played copies of the human side's engine that still
+  held the viewer's choosers. So the human was asked questions on determinised forecast states. In the e2e, the first
+  main phase showed a hand that was not the kept one, and answers meant for the real game were used up: 140 frames
+  vs 47 split.
+* **The USER has been told not to play live duels until this lands.**
+* **Branch:** `wip/duel-viewer-hotfix` (pushed), worktree `.claude/worktrees/duel-viewer-hotfix`. It holds two
+  cherry-picks on `269f9cc3e`:
+  * `90e7d215f`, from 9feaeb341: the London mulligan ends at 7, and mulligan frames carry `heuristic_default`;
+  * `8fc7e180f`, from b47f67644: `AIEngine::DetachExternalControl()` on every probe copy, and the bottom frame
+    carries `heuristic_default`.
+
+  One conflict was resolved: the split-only unit test (`RunHumanSplit`) was dropped, since control-mode does not have
+  the split human route yet.
+* **Gates:** `S/hotfix/chain.sh`, all lane jobs. Log `S/hotfix/chain.log`; marker `S/hotfix/ALL.DONE`; summary
+  `S/hotfix/RESULT.txt`.
+  * build rc=0;
+  * units 4689/4689;
+  * I (23 goldfish/control `.wins` vs the set3 binary) 23/23 identical;
+  * D (21 set3 duels, one per deck, vs set3's N arm, `S/hotfix/tools/gates.py`): running, 13/21 at 01:35.
+* **To land, if RESULT.txt shows D all identical:**
+  1. `git -C /workspaces/MagicDeckTester pull --rebase`.
+  2. Cherry-pick `90e7d215f` and `8fc7e180f` onto `feature/control-mode` and push.
+  3. Rebuild the primary checkout with `./build.sh` (a lane job: `box_lane.sh --slots 2 --cap-gb 6 -- env -C
+     /workspaces/MagicDeckTester MTG_BUILD_JOBS=2 ./build.sh`).
+  4. Restart the viewer, following the rules in section 3.
+  5. Tell the USER live duels are safe again.
+  6. Watch CI.
+
+### 4.3 Telepathy landing (Claude subagent stopped; read its handoff)
+
+* **Branch:** `wip/duel-telepathy-land2`, worktree `.claude/worktrees/duel-telepathy-land`.
+* **Handoff note:** `logs/duel/duel-telepathy-land2-handoff.md` in that worktree. It has the full gate list,
+  binaries, manifests and how to read each result. The branch is pushed at `1a1b94a46`.
+* **State:**
+  * the gate chain found one diverging pair, `PAR__merfolk__e001_g02` (split != in-process at K = 4);
+  * cause: in the split, the opponent's export decided "hand revealed" on its own stale view of X's board, so X's
+    Telepathy saw a sample instead of the whole hand;
+  * fix: `817f88a28`, with a unit test;
+  * the fixed binary is re-running identity, the smoke duels and the split parity pairs; the agreement run comes
+    after (`S/tpland2/`).
+* **Landing criteria, all required:**
+  * units;
+  * goldfish/control identity vs `S/replays/set3/bin/mtg`;
+  * smoke duels at K = 4 vs set3's binary byte-identical where Telepathy is not involved;
+  * split == inproc parity with 0 gaps;
+  * the agreement test at K = 4.
+
+  Then cherry-pick onto `feature/control-mode` and watch CI.
+* **Earlier agreement numbers on the old base:**
+  * TP 160/210 (76.2%);
+  * hand fully known 156/173 (90.2%);
+  * no private top 153/166 (92.2%).
+
+### 4.4 Viewer work (Claude subagent stopped; read its handoff)
+
+* **Branch:** `wip/duel-viewer-c15`, pushed at `5de9ba91a`; worktree `.claude/worktrees/duel-viewer-c15`.
+* **Handoff note:** `logs/duel/duel-viewer-c16-handoff.md` in that worktree. It continues the earlier
+  `duel-viewer-c15-handoff.md`, and has the jobs, markers and the exact commands to read each result. Scratch is in
+  `S/viewer_c15/` and `S/viewer_c16/`.
+* **Facts so far:**
+  * Split vs in-process cost is within noise on batch duels (+3% / -5%).
+  * With the probe fix, e2e frame counts match (47/47, 39/39, 29/29).
+* **Open differences:**
+  * **s11 (frame 27):** the split shows the human a stale public view of B: lands that died mid-turn are still on the
+    battlefield. It is a display bug, not a leak. The fix is in the WIP commit (`RemotePeer::Remirror`), not built yet.
+  * **s21 and the split unit test at seed 12:** B plays differently by route. The leading hypothesis (unproven):
+    in-process, B's models of the human / X are COPIES OF THE LIVE ENGINE on the real state, determinised. The split
+    uses a fresh engine on the public import. A live engine copy may carry private information (kept hand, bottomed
+    cards, caches).
+    * If that's proven, the in-process route is the one reading what it should not. Per the USER rulings, the fix
+      gives in-process the split's model.
+    * That moves engine-only in-process duel play, so it needs the duel smoke / set3 identity re-baselined, and the
+      USER told.
+    * The diagnostic arms are queued: `S/viewer_c16/b1.DONE`, `S/viewer_c16/eedattr/DONE`.
+  * **EE parity gap, Burn e083_g14 R4:** same class. Both routes take the same decision and the game is identical, but
+    the window's model of X differs inside the probe.
+* **Fidelity gap found (not fixed):** the viewer runs the human side at `--depth 0`, and B's forecasts and windows
+  then model the human at depth 0 too. In a batch duel B models EE at EE's play setting (d5 b20). This conflicts
+  with the USER's "act the same as normal play", so it is owed work, not a question.
+  * Fix direction: B's model of side A gets EE's play settings, while the human's own engine stays at depth 0.
+  * Careful: depth > 0 on the human's engine would let bottoming rollouts reach the choosers.
+* **The 59 s wait** (one decision in s21, 23 s split): B's whole turn 2 at Cyclone's d6 b20 with K = 4 (the base solve
+  plus 3 joint samples), on one core of a loaded box. It is expected at K = 4: about 2-3x K = 1. If live play feels
+  too slow, the USER decides (K, or the opponent's budget in the viewer).
+* **Remaining, in order:**
+  1. Build and test the Remirror fix; s11 must PASS.
+  2. Read the attribution arms, and fix the in-process model leak if confirmed.
+  3. The unit failure.
+  4. Remove the TEMP DIAG code.
+  5. Zero `[duel-split] GAP` lines.
+  6. Flip `kDuelViewerSplitDefault` (src/main.cpp) to true on POSIX; Windows stays in-process.
+  7. The depth-0 model fix.
+  8. Rebase onto control-mode; the two hotfix commits drop out.
+  9. Landing gates.
+
+### 4.5 S0 census of the stack plan
+
+* **Branch:** `wip/duel-s0` (pushed, `28b103f8b`), worktree `.claude/worktrees/duel-s0`.
+* **Handoff note:** `logs/duel/duel-s0-handoff.md`; read its "UPDATE 2026-12-14" section.
+* **Plan:** `docs/design/duel-stack-priority.md`, section 4, row S0.
+* **What it is:** a duel-only count of the priority points that would open, per kind (upkeep, combat steps, cast,
+  triggers, activations, foreign triggers), and whether the holder could act there. It does no search and is off
+  unless `MTG_DUEL_CENSUS=1`.
+  * Card traits are classified from cards.json `parameters` first, with oracle text as the fallback; a unit test
+    pins that no play path reads them.
+  * The dead `DecisionProvider::DuelWindow` interface is deleted.
+* **Gates so far:** build ok; units 4694/4694; I 23/23 identical.
+* **Running:** `S/s0/chain.sh` runs the D gate and the census on 63 set3 duels (3 per deck). Marker
+  `S/s0/ALL.DONE`, summary `S/s0/RESULT.txt`.
+* **Then:**
+  1. Run `python3 S/s0/tools/census_report.py S/s0/cen/batch.err`.
+  2. Write the measured tables into sections 1.6 and 3.9 of `docs/design/duel-stack-priority.md`, replacing the
+     projection.
+  3. Report the "mixed turns" result. The hypothesis: the non-active side's resources barely change during a turn,
+     so if it can act at one point it can act at all of them. In that case folding empty menus saves little, and
+     S1/S2 cost more than section 3.9 projects.
+  4. Land on `feature/control-mode` after review: logging only, and D must be byte-identical.
+
+## 5. Next work, not started
+
+* **K-convergence probe (big job; start when the K A/B frees the box):** re-solve a sample of real NC decision points
+  at K = 4, 8, 16 and 32. Count how often the K = 4 and K = 8 choice differs from the K = 32 choice, per deck and per
+  decision kind. This answers the USER's "not sampling enough" concern directly; the win-rate A/B cannot.
+* **M1 menus on existing windows** (stack plan section 4; provider lane, no engine change):
+  * Cyclone's EOT cycling;
+  * EE's Wave at beginning of combat against Emrakul / Kalonian;
+  * EE's Force at AfterCast against Aria;
+  * Unexpectedly Absent / Steelbane / Skyclave via Vial;
+  * Ice-Fang flash, Skred, Sink's permanent mode, Call of the Wild at EOT;
+  * draw-go.
+
+  Each moves play, so each needs a per-deck paired A/B with every moved game traced.
+* **The opponent modelling EE's defence** (USER: yes).
+* **EE-defence gaps:**
+  * the ETB-trigger Wave save;
+  * activated-ability removal windows;
+  * Natural Order puts.
+* **Card bugs:** Utvara Hellkite and Drogskol Captain.
+* **The stack plan's Q1-Q4 are open USER questions with stated defaults.** Work proceeds on the defaults: no S7 yet;
+  MTGO-style stops; the whitelist for foreign triggers; keep the own-object fold.
+
+## 6. To tell the USER
+
+* Done: set3 is ready to view. The live viewer was rebuilt at K = 4, **but live duels are on hold until the hotfix
+  (4.2) lands.**
+* The viewer's opponent currently models the human at depth 0 (4.4); a fix is owed.
+* The opponent's turn can take 20-60 s of one core at K = 4 in live play (4.4); if that's too slow, it's the USER's
+  call.
+* At the K A/B's DONE: the per-deck report and the 4 vs 8 question (4.1).
+* The S0 census numbers, when in (4.5).
