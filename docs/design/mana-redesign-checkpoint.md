@@ -979,6 +979,17 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   rows, streams and SHA receipt are under
   `bpcomp1057-depth-guard/dragonstorm-budget-grid-complete/`.
   No shared budget/profile/default changed.
+- **Third population: first A-later recovery (2026-12-14 ~22:47 UTC):**
+  at 1,517 completed win/unit jobs, 758 paired chunks across seven
+  complete decks showed one A-later game: Goblins 1526322, original
+  T3/A T4. `recover-full-later.py` verified the pinned 1526000 manifest,
+  exact paired play rows, source/binary and memory headroom, then ran
+  candidate A at depth 8 with unlimited budget. It exited 0 and won
+  **T3**, digest `34b1c87e556b9bf2`, 18,810 units, no FD. The
+  population-aware archive verifier retained the manifest, play rows,
+  replay, trace, streams and SHA receipt under
+  `bpcomp1057-depth-guard/full-b24-1526000-recover/Goblins-1526322/`.
+  The full population remains live, so no deck-mean verdict follows.
 - **Causal composite CPU replay prepared (2026-12-14 ~17:36 UTC):**
   `logs/mana-proto-a/bpcomp1057-depth-guard/run-cpu-match.py` pins both
   source trees, binary hashes and the archived q1 manifest, then selects
