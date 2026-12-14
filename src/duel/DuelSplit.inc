@@ -592,13 +592,11 @@ json AllScalarsOf(const GameState& g)
 #define MTG_X(m) PatchPut<std::remove_cv_t<decltype(g.m)>>(gs, #m, g.m, g.m, true);
     MTG_FCD_GS(MTG_X)
 #undef MTG_X
-    // Determinise clears the owner's private stacked-top identity. Applying
-    // the real scalar afterward would undo that protection on the split path.
-    if (t_nc_canon)
-    {
-        gs["top_stacked_turn"] = -1;
-        gs["top_stacked_card_number"] = -1;
-    }
+    // Determinise clears the owner's private stacked-top identity for an NC
+    // responder. The exporter cannot assume the responder has the same NC
+    // setting, so never send that identity as a scalar.
+    gs["top_stacked_turn"] = -1;
+    gs["top_stacked_card_number"] = -1;
     p["gs"] = std::move(gs);
     for (int i = 0; i < 2; ++i)
     {
