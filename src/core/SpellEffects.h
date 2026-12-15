@@ -30316,7 +30316,7 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
             std::vector<int> legal;
             for (std::size_t k = 0; k < examined.size(); ++k) { legal.push_back(static_cast<int>(k)); }
             const DigRoleScope role("impulse_keep");   // a bare-name source: the exiled card you may PLAY
-            const int pick = (*g_play_dig_chooser)(state, controller, self.card.m_name.str(),
+            const int pick = (*g_play_dig_chooser)(state, controller, source->m_name.str(),
                                                    examined, legal, static_cast<int>(best));
             if (pick >= 0 && pick < static_cast<int>(examined.size()))
             { best = static_cast<std::size_t>(pick); }
@@ -30337,7 +30337,7 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
         if (g_play_event_sink)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          "\xF0\x9F\x94\xA5 " + self.card.m_name.str() + " attack trigger: exiled "
+                          "\xF0\x9F\x94\xA5 " + source->m_name.str() + " attack trigger: exiled "
                           + std::to_string(examined.size()) + ", playing "
                           + examined[best].m_name.str());
         }
