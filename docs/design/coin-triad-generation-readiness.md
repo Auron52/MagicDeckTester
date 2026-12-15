@@ -10,7 +10,7 @@ source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 | Coin Flip | Baseline profile, ten human references, prior suite admission; current6b default65536 eight complete games, all saved-reference replay, full native tests and UI checks pass | Complete current6b canonical production overnight, paired tie-break, changed-game review and GT acceptance. Then wait for user-initiated mulligan generation. |
 | Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 now running; then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
 | CMC Burn | Approved K17 exhaustive policy adopted; learned leaf R3 remains disabled; leafless validation complete | No additional generation while Coin/Triple are being unstuck. |
-| Donate | Prior frozen coverage, references, Codex-play, suite and cost evidence retained | No additional generation while Coin/Triple are being unstuck. |
+| Donate | Prior frozen coverage, references, Codex-play, suite and cost evidence retained; fresh frozen82 checkout and matching official PGO prepared | User-authorized overnight fallback if main work is exhausted or genuinely stuck; settings/K, scout and generation must run alone. |
 
 Triple's viewer milestone is distinct from full artifact-generation admission.
 Its current-source cost/tractability comparison, full Stage5 convergence and
@@ -26,10 +26,12 @@ the recipe. Its fresh output is PRIMARY `logs/Triple_Triad_viewer/
 baseline-profile-r6-20261215` (BUILD-backed from creation). Earlier attempts,
 including the maintenance-stopped R5, remain preserved and are not reused.
 
-The user's current priority is to finish Coin/Triple readiness before any more
-mulligan profiles. Do not start CMC, Donate or Coin artifact generation merely
-because there is otherwise idle time. Exhaustive mulligan generation is a later,
-user-initiated stage on validated frozen play source; a value leaf follows that.
+The user's priority remains Coin/Triple readiness. The latest instruction also
+authorizes Donate mulligan generation overnight if main work is exhausted or
+genuinely stuck. A slow healthy run alone does not trigger cancellation. Donate
+is prepared in a separate frozen82 checkout; settings/K, scout and canonical
+fast generation run serially with the box alone and their adoption checks. Coin
+artifact generation remains a later stage; a value leaf follows mulligan adoption.
 
 The play server runs ONLY from PRIMARY `/workspaces/MagicDeckTester`, never a
 linked worktree. The planned port remains8081 because VSCode could not forward

@@ -1,5 +1,66 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+
+## CONDITIONAL DONATE FALLBACK PREPARED — 2026-12-15 14:04 UTC
+
+Root remains the sole owner of the same objective. R6 driver4270/child4322
+remain live, about395% CPU, current8.39GB/peak10.319GB within12GiB cap;
+last real milestone50/1000. No restart, flag change or partial reuse.
+Root timer3867 and standby timer6095 have fresh exact-identity heartbeats;
+standby agent was interrupted by user steering and explicitly resumed read-only.
+Its heartbeat now schedules STATUS14:25:31; root next14:07:37, separate2h15:09.
+Closed-conversation/host wake remains unavailable; keep the owner turn active.
+
+USER renewed conditional fallback authority verbatim:
+“If you run out of work (or get really stuck) please just launch a mulligan
+profile like Donate overnight.” This supersedes the earlier blanket hold only
+when main work is exhausted or genuinely stuck. It does not authorize quietly
+canceling a healthy slow R6. Prepare the fallback now; settings/scout/generation
+must run ALONE after the existing big job is terminal and reviewed.
+
+Donate checkout created normally at
+/workspaces/MagicDeckTester/.claude/worktrees/donate-mulligan-20261215-codex,
+branch wip/donate-mulligan-20261215-codex, HEAD3e8e42649af1838f43d865298a0c829165ad3552,
+source82fe9c4cabdb79991b4363ecc66f38fd036751fb,
+testb1d427ac9b5a50d8934e7f5fdfe1d1e3920c482c,
+scripts1608a9fd89e4c72312e2522eff78d6dd21c4495d. Root owns this checkout;
+no other agent files or PRIMARY runtime inputs were edited. Build link points to
+PRIMARY build/wt/donate-mulligan-20261215-codex. Session31502 completed normal0;
+preparation receipt logs/Donate_mullgen/postcompact-preparation-20261215/receipt.json
+written13:59:04. Reviewed official82 PGO from Coin_Flip_generation/r6-current-
+source-pgo-20261215 installed through harness_install_bin and rehashed:
+mtg b1dd92c0ff65aec518c5fc89b4334b5552ecbba5dfdaa7fcd7203e90cbe2b16d;
+analyze01eacbfdba5013dede42bb3e1856a98cd807905e823b0aa2b279b543aa78b98e.
+Harness freshness/bin selection PASS. This reuses official matching images,
+not a new build. No Donate engine, compiler, settings, scout or generation ran.
+Freeze native Donate inputs and source; pin existing heuristic-defaults path to
+this checkout when launching, so later PRIMARY integration cannot alter it.
+Read mulligan-profile skill; next serial standard stages are measured
+mullgen_finalize.py --write settings/K, separate --gen-mulligan recommend scout,
+then canonical mullgen.sh run decks/Donate fast with all adoption gates. Existing
+Donate baseline and historical verification remain valid reviewed inputs; no
+repeated baseline/full verifier ritual or manual K/recipe cut is authorized.
+
+CORRECTION to prior live routing-probe entry: it stopped at its OWN1GiB cap,
+not NORMAL0. Driver13088/child13117/session31778/functions98 are terminal;
+resource-reviewed.json at scratch/combined-provider-routing-20261215 records
+peak1130110976 >1073741824, exact pins, empty owned child session and no driver.
+Both actual [play] routes were correct, Coin completed one game; Triple never
+completed its footer. This is INCOMPLETE resource evidence, not a full probe
+PASS or engine defect. R6 was untouched. No automatic retry is queued.
+
+Second passive CPU sample13:52:30–40 used DWARF at49Hz on exact4322 identity,
+normal0,1942samples/zero lost. BUILD scratch/triple-r6-dwarf-profile-20261215.
+CollectActions13.88%, malloc11.81%;8.07% allocated through upkeep-response
+choice vectors and repeated priority-menu construction. This corroborates a
+CPU lead only, not memory ownership or a verified optimization. Candidate
+runtime remains frozen; no source or cache-budget lever adopted.
+
+Latest user correction: “Sorry, I meant those that kill our creatures...
+(Toxic Deluge and Innocent Blood)”. Antecedent is absent from visible context;
+root asked which deck/proposed change while continuing independent work.
+Do not invent a bucket merge or change frozen Donate policies from this alone.
+
 ## LIVE R6 / CACHE LEAD CORRECTED — 2026-12-15 13:32 UTC
 
 13:51 follow-up: canonical CostAggregateDiagnostic on BOTH current6b decks
