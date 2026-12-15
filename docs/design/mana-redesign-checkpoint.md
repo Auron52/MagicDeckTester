@@ -2172,3 +2172,8 @@ CPU saving or a recovery verdict.
   win/digest/unit rows. Alchemist had 99/100 paired chunks at this check;
   wait for the last chunk before closing its deck census. The whole sixth
   population and final all-deck recovery gate remain open.
+  The missing Alchemist pair is trial chunk 46; no other later seed was
+  exposed at the 15:08 check. The unit executable build resumed from its
+  partial objects on core 3, shell PID 1061183, box-lane PID 1061185,
+  session 27331, log `S8/promotehash-fastempty-test-build-resume1.log`.
+  Interrupt it again if a new exact-candidate recovery needs the slot.
