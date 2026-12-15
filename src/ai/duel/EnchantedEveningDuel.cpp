@@ -652,13 +652,14 @@ void LoopSweepOption(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& 
 
 unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
 {
-    bool wave = false, grove = false;
+    bool wave = false, grove = false, save_target = false;
     for (const Permanent& p : own.battlefield)
     {
         if (p.controller_index != 0) { continue; }
         const CardDefinition* d = DefOf(p);
         wave = wave || (IsWaveDef(d) && p.fade_counters > 0);
         grove = grove || IsGroveDef(d);
+        save_target = save_target || CreatureNow(p);
     }
     using duelhook::Window;
     unsigned m = 0;
@@ -671,7 +672,11 @@ unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
            | duelhook::WindowBit(Window::EtbTrigger);
     }
     if (wave || grove) { m |= duelhook::WindowBit(Window::AfterCast) | duelhook::WindowBit(Window::AfterBlockers); }
-    if (wave) { m |= duelhook::WindowBit(Window::AfterAttackers); }
+    if (wave)
+    {
+        m |= duelhook::WindowBit(Window::AfterAttackers);
+        if (save_target) { m |= duelhook::WindowBit(Window::EtbTrigger); }
+    }
     return m | opresp::CounterMenuWindows(own);   // WP10d: a counterspell, if the list ever holds one (A4: a duel deck)
 }
 
@@ -684,7 +689,7 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     const GameState& own = *c.owner;
     using duelresp::Option;
     using duelhook::Window;
-    if (c.window == Window::BeginCombat || c.window == Window::EtbTrigger) { return; }   // WP10b offers nothing there
+    if (c.window == Window::BeginCombat) { return; }
     const std::vector<OwnWave> waves = LiveOwnWaves(own, act);
     // Our Groves (own numbers) still on the active side's battlefield.
     std::vector<int> groves;
@@ -803,12 +808,38 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
             o.resolve = [r1, r2](GameState& g) { if (r1) { r1(g); } if (r2) { r2(g); } };
             const auto p1 = sweep.pay, p2 = save.pay;
             o.pay = [p1, p2](GameState& g) { if (p1) { p1(g); } if (p2) { p2(g); } };
+            o.after_resolve = sweep.after_resolve;
             out.push_back(std::move(o));
         }
     };
 
     switch (c.window)
     {
+        case Window::EtbTrigger:
+        {
+            const StackEntry* e = c.site->spell;
+            if (e == nullptr) { return; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(e->source);
+            if (d == nullptr || d->params.etb_opp_creatures_debuff <= 0) { return; }
+            // This trigger has no targets. Its affected set is the creatures present when it resolves; a Wave can
+            // exile threatened ones now and keep them away until after the debuff. An immediate blink would return
+            // them before the trigger, so only the linked-exile form is offered.
+            std::vector<int> threat;
+            for (const Permanent& p : act.battlefield)
+            {
+                if (p.controller_index == act.active_player_index || p.card.m_number < kProj || !CreatureNow(p))
+                { continue; }
+                if (p.EffectiveToughness() - p.damage <= d->params.etb_opp_creatures_debuff)
+                { threat.push_back(p.card.m_number - kProj); }
+            }
+            if (threat.empty()) { return; }
+            const std::vector<std::size_t> saves = own_saves(
+                threat, /*all_or_none=*/false, /*blink_too=*/false,
+                std::string("before ") + e->source.m_name.str() + "'s enters trigger",
+                Option::Counter::None, {});
+            sweep_then(saves);
+            return;
+        }
         case Window::AfterCast:
         {
             const StackEntry* e = c.site->spell;

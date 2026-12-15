@@ -312,6 +312,50 @@ TEST_CASE("Duel WP10e: the enters-trigger option exiles the entering creature af
     CHECK_FALSE(D("Sacred Foundry").self_etb_trigger);   // a replacement (pay life or enter tapped), no trigger
 }
 
+TEST_CASE("Duel WP10e: Wave saves a small enchantment creature from Massacre Wurm's enters trigger")
+{
+    Board b = MakeBoard();
+    Put(b.own, "Enchantress's Presence", 7);   // 3/3; the Wurm leaves it alive
+    RefreshTypeStatics(b.own);
+    ProjectOwn(b);
+    const StackEntry wurm = Spell("Massacre Wurm", 61, {});
+    REQUIRE(D("Massacre Wurm").self_etb_trigger);
+    duelhook::WindowSite site;
+    site.window = duelhook::Window::EtbTrigger;
+    site.spell = &wurm;
+    const std::vector<duelresp::Option> m = Menu(b, site);
+    INFO(Labels(m));
+    const duelresp::Option* save = nullptr;
+    const duelresp::Option* combined = nullptr;
+    for (const duelresp::Option& o : m)
+    {
+        if (o.label.find("Parallax Wave exiles Exploration before Massacre Wurm") == 0) { save = &o; }
+        if (o.label.find("Opalescence loop") != std::string::npos
+            && o.label.find("then Parallax Wave exiles Exploration") != std::string::npos) { combined = &o; }
+        CHECK(o.label.find("(blink)") == std::string::npos);
+    }
+    REQUIRE(save != nullptr);
+    CHECK(save->counter == duelresp::Option::Counter::None);
+    REQUIRE(combined != nullptr);
+    CHECK(combined->after_resolve);   // the combined sweep still exiles the entrant after its trigger
+    GameState a = b.act, own = b.own;
+    REQUIRE(save->resolve);
+    REQUIRE(save->pay);
+    save->resolve(a);
+    save->pay(own);
+    CHECK(At(a, kP + 4) == nullptr);
+    CHECK(InExile(a, kP + 4));
+    CHECK(At(own, 4) == nullptr);
+    CHECK(InExile(own, 4));
+    REQUIRE(At(a, kP + 2) != nullptr);
+    CHECK(At(a, kP + 2)->fade_counters == 4);
+    Put(a, "Massacre Wurm", 61, 0);
+    RefreshTypeStatics(a);
+    FireOwnEtbTriggers(a, 0, Idx(a, 61));
+    CHECK(At(a, kP + 7) != nullptr);
+    CHECK(At(a, kP + 4) == nullptr);   // it was absent when the debuff resolved
+}
+
 TEST_CASE("Duel WP10e: SearchResponse -- pass is always scored; a wins_ties option takes a tie and loses to a better one")
 {
     GameState s = Fresh();
