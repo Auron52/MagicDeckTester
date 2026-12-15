@@ -2523,3 +2523,21 @@ CPU saving or a recovery verdict.
   and 1525413 still fail at b24, while b32+ loses the original T4 line
   at 1525305 in both arms. Next: isolate the extra A cost in fallback
   passes; no profile/default change or adoption.
+- **Dragonstorm 1534904 fallback start gate measured
+  (2026-12-15 ~19:54 UTC):** An isolated 29-line print-only probe on
+  private source commit `f53f6daa99f2168a7123ee795a4ec7ad5976ad19`
+  recorded pass costs and the start-gate calculation. Its
+  [four-control verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-la-pass-cost-complete/report.md)
+  exactly reproduces the published original T7/46,753-unit and A
+  loss/36,908-unit game rows with the probe on, as well as the A row
+  with the probe off; all have no FD. With an 18,000-unit fallback root
+  budget, original spends 6,357 units through depth 3 and estimates
+  depth 4 at 11,598.33 versus a 12,807.30 gate, enters and finds T7.
+  A spends 6,843 through depth 3 and estimates depth 4 at 14,037.52
+  versus a 12,272.70 gate, so it skips. The difference is 21 extra A
+  units at depth 2 and 465 at depth 3, amplified by the pass estimate.
+  At comparison-only 24 ms, A's gate rises to 16,232.70 and it enters
+  depth 4, finds T7, and matches the earlier budget grid. The extra
+  work's source is still open; the fixed candidate, shipped profile,
+  shared defaults, references, ground truth and **HOLD** verdict are
+  unchanged.

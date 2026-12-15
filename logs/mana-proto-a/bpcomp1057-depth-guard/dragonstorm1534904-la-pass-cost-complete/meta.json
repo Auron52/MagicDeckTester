@@ -1,0 +1,49 @@
+{
+  "source_commit": "f53f6daa99f2168a7123ee795a4ec7ad5976ad19",
+  "source_tree": "8d6ecd66fdab600c431e273a29e7f5f04ec3d3e2",
+  "binary_sha256": "59e248bb6f30415fc0569312605cf9b73a9a4c7db553ba8648a4642cb14ba8e4",
+  "controls": {
+    "old_on": {
+      "engine_exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2"
+      }
+    },
+    "trial_on": {
+      "engine_exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2"
+      }
+    },
+    "trial_off": {
+      "engine_exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1"
+      }
+    },
+    "trial_b24_on": {
+      "engine_exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__Dragonstorm_fresh_c90_1534904",
+      "deck": "decks/Dragonstorm/Dragonstorm.cod",
+      "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+      "games": 1,
+      "seed": 1534904,
+      "game_index": 1534904,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

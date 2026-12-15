@@ -140,6 +140,20 @@ but the earlier two Dragonstorm deficits remain at 24 ms. At 32–80 ms
 the original T4 line at 1525305 is lost in both arms, so a simple
 deck-wide budget increase has no adoption case.
 
+An [isolated print-only fallback pass probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-la-pass-cost-complete/report.md)
+reproduces the same original T7 and A loss with the probe on, and the
+same A loss with it off. At the shipped 20 ms setting, original's
+turn-2 fallback spends 6,357 units through depth 3 and estimates
+depth 4 at 11,598.33 units against a 12,807.30 start gate; it enters,
+spends 18,237 units and finds the T7 Territory line. A spends 6,843
+units through depth 3 and estimates depth 4 at 14,037.52 against a
+12,272.70 gate, so it skips that pass. A's extra 21 units at depth 2
+and 465 at depth 3 are amplified by the `previous_cost² / prior_cost`
+estimate. A comparison-only 24 ms control raises the gate to 16,232.70,
+enters depth 4, and reproduces the T7 Territory line. These controls
+identify the threshold crossing; they do not establish that A's extra
+work can safely be removed or support a deck-wide budget increase.
+
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
 **+1** summed turn on their complete 1,000 paired seeds.
