@@ -2,6 +2,23 @@
 
 ## LIVE R6 / CACHE LEAD CORRECTED — 2026-12-15 13:32 UTC
 
+13:51 follow-up: canonical CostAggregateDiagnostic on BOTH current6b decks
+returnsNO_COST_INTERACTIONS (mechanics=[]), zeroenginecalls; exactscript/data/
+deckpins in HOST logs/Triple_Triad_viewer/combined-cost-mechanics-20261215/
+terminal-reviewed.json. This closes only the analyzer same-turn cost-mechanic
+diagnostic; Triple/Hinata throughputcost, discard andsuitegates remainseparate.
+Runtime provider-routing SMALLprobe LIVE driver13088/child13117/start509527,
+session31778/completionfunctions98 verified. BUILD scratch/combined-provider-
+routing-20261215/receipt.json. Exact6bPGO; canonicalprovider_audit settings
+d1/b10/onegameperdeck/threads1/full8turns, box_laneSL1/whole1GiBguard; noquality
+orperformancemeasurementclaim. Tripleusesrawstaticdefault untilrealprofile
+exists; Coinusesactualprofile. Actual[play] routedTripleTriad andCoinFlip,
+Coinnormalfooter1game9ms; Triplepending. NeedNORMAL0/bothcompletefooters/exact
+sessionempty+pinreview beforePASS. R6unmodified4workersstillownsBIG; this
+one-core/oneGiB companionfits genericSMALLlane andhostmemoryreserve. Backup
+messagedbothIDs; root29m/separate2htimers coverbothlongjobs; noextraengine
+companion maystart. Bothprovidersown Certificate() with explicitNotAssessed.
+
 13:46 follow-up: R6 first real completion milestone50/1000 present, gi52/53
 finished after it. Actualdriver4270/child4322 stilllive394%CPU, own7951409152,
 peak10318942208, hostavailable12270653440, HOSTfree246226468864. No guard.

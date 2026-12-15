@@ -95,7 +95,7 @@ review = {'reviewed': datetime.datetime.now(datetime.timezone.utc).isoformat(),
           'profile_sha256': sha(PROFILE), 'scored_cards': len(scores),
           'unscored_cards': sorted(set(counts) - set(scores)),
           'baseline_profile_valid': True, 'generation_ready': False,
-          'cost_discard_and_suite_gates': 'STILL_REQUIRED_SEPARATELY',
+          'non_profile_gates': 'See current readiness handoff; this review covers baseline only',
           'output_pins': {p.name: sha(p) for p in
                           (O / 'receipt.json', O / 'analysis.json', O / 'analysis.stderr', snapshot)}}
 with (O / 'terminal-reviewed.json').open('x') as stream:
