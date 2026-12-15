@@ -4571,3 +4571,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `ac683f7b00759b2d448e7a6b37ae7f172054ee6d`; its prospective `src`
   and `test` trees exactly match the pinned Telepathy-corrected child.
   Merge shape is clear, but runtime gates are still pending.
+
+## 217. Codex continuation (2026-12-15 23:24 UTC)
+
+* Two more declaration-time watcher categories are implemented as separate
+  behavior commits on pushed branch `wip/duel-s1-attack-watchers-snapshot`.
+  `0c5296082` captures Harbin's nonattacking watcher and freezes the
+  five-Soldier predicate; its test removes Harbin before the team pump.
+  Final tip **`aea0f33f9037b1d79530356f9de82235502e0eeb`** adds
+  Raggadragga's nonattacking watcher and the declared mana-ability
+  attackers' stable card numbers; its test removes Raggadragga and still
+  untaps the attacker. The final `src` tree is
+  `6ab46191a1cee958bda790cb67a7a5e94e133bc4`, `test` tree
+  `b19eea294f90c749dc7d71d4647584d0646b6363`. Each captured path
+  leaves the null-hook helper intact; `git diff --check` passed before each
+  commit. Exact-commit Windows CI **49673288760** has a 60-second watcher;
+  source-pinned Linux gate PID **2045923** waits for CI and the Militia
+  parent, then build, seven focused cases and full units. Neither commit
+  opens an attack priority point; §3.3's other trigger categories, rollout
+  lockstep and digest audit remain before landing.
+* The broad K probe reached 349/400 arm markers; runner PID **1398581**
+  remained live. The corrected final integration/Telepathy route gates and
+  offline seed-21 viewer parity remain pending. No source was landed on
+  `feature/control-mode`.
