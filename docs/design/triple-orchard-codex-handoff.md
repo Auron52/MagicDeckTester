@@ -1,5 +1,51 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## PHYSICAL COIN REVIEW PREPARED / ROOT STATUS PASS — 2026-12-15 16:07 UTC
+
+Root STATUS actually fired16:03:37.792117, strictownercheck PASS16:03:39;
+BUILD postcompact-owner-check-1604.stdout.json. Same trees/15R6pins/PRIMARY
+protectedfiles/referencegate and Donate25883/25942. Scout latest engine4500s
+reports158117 journal records/idle0%, ownpeak4.607GB/no guard. Native HOST
+journal grows; no repeated content scan. Completionfunctions213 and timer129
+independently verified LIVE again16:06. Root nextSTATUS16:32:37/TWO17:09:37;
+backup nextSTATUS16:06:31/TWO17:10:01. Root soleowner, turn remains active.
+
+Read-only monitor19977 completednormal0 at16:04:28. Replacement command:
+python3 -u /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/donate-scout-progress-20261215.py
+PID41151/start1321748/session54269,72x50s observations through~17:04. It reads
+BUILD log/receipt and only HOSTjournalstat; it never launches/stops engines or
+changes phases. Old partial-read ENODATA did not recur through content-free
+monitoring. No closed-host/conversation wake guarantee.
+
+Prepared combined-coin-physical-review-20261215-codex.py, defaultdryrun/no
+launch or writes; --review ONLY after actual normal canonicalterminal. Exact
+6b/692/f734, clean source/tests/scripts, allrecipepins/empty session/PGOimage;
+actualmatrix13jobs9237games plus actual24jobs24000tiephysicalgames/12000pairs.
+Strict fullGi/wins/ranges/aggregateaverages and overnightpergameFNVfold; resolved
+play/provider, freshscopedunits,787scenarios, residualpartial rejection. Hashes
+manifest/everyconsumedwins/oldGTwins/result/env/unitbuild+run+image/logs. Reports
+allnewGT/movedgames/detectorflags/outputhealthfindings and exactworsepairseed/Gi.
+Footerunits are reported ONLY, explicitly NOT pergame-recomputed. No zeroexit or
+physicalcompletion is a generation/GT verdict. Both productiongates are UNRUN.
+
+Prepared canonicalhelper now pins currentbuild.sh/CMake and preserves freshscoped
+unitbuild/run/image under BUILD at normalterminal; clears DOCTEST_* env. No
+sample/seed/searchrecipe changed. Independent backupreview PASS with parser/
+health/evidence feedback applied. Syntax/default both phases/diffcheck PASS.
+Scopedtarget is NOT historical344: current pinnedCMake has30sources/911 real
+plainTEST_CASE registrations, no registrationconditional or extra headercases.
+Independent lexical review excludes comments/strings and75projectheaders;
+tracked combined-coin-scoped-unit-inventory-20261215-codex.json binds perfileSHA,
+CMake/targetblock andsrc/test identities. Future actualfreshunit summary must be
+911passed/0failed/0skipped. Sourcecensus is NOT executionevidence.
+
+Priority remains currenthealthy Donate scout -> normalterminal strictphysical/
+projection/slowcell review+HOST archive -> Coin-onlyovernight thenpairedtie/
+changedgame+qualityverdict BEFORE fullDonate generation. FrozenDonatehelper
+572617/nativeHEAD3186 untouched. No compiler/engine companion, no current
+source patch or generator/adoption. Fullshared/Triplebaseline/PRIMARYHTTP and
+all broader goal work remain owed.
+
 ## PRIORITY CORRECTION: COIN BEFORE FULL DONATE GENERATION — 2026-12-15 15:50 UTC
 
 Root+standby independently checked the prepared Coin-only canonical wrapper:

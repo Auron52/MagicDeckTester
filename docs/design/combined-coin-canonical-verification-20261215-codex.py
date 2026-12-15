@@ -81,7 +81,7 @@ with (PRIMARY / 'build/scratch/claude_box.lock').open('a') as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
     m = mem()
     assert m['MemAvailable'] >= 18 * GIB and m['SwapFree'] >= 10 * GIB and shutil.disk_usage(PRIMARY).free >= 6 * GIB
-    env = {k: v for k, v in os.environ.items() if not k.startswith(('MTG_', 'PGO_', 'KM_', 'MULLGEN_', 'H_'))
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('MTG_', 'PGO_', 'KM_', 'MULLGEN_', 'H_', 'DOCTEST_'))
            and k not in ('LD_PRELOAD', 'MALLOC_CONF', 'THREADS', 'REGRESSION_GT', 'REGRESSION_GT_LOGS', 'VPC_SKIP', 'SCEN_SKIP')}
     env.update(MTG_BIN=str(PGO / 'mtg'), MTG_BUILD_JOBS='1', MTG_RSS_CAP_GB='14', THREADS='0', MTG_PGO_REQUIRE='1')
     if PHASE == 'overnight':
@@ -117,6 +117,17 @@ with (PRIMARY / 'build/scratch/claude_box.lock').open('a') as lock:
     if PHASE == 'overnight':
         for path in (ROOT / 'test/results/overnight.env', ROOT / 'test/regression_result_overnight.txt'):
             shutil.copyfile(path, OUT / path.name)
+        unit_logs = ROOT / 'build/scratch/unit-gate/mtg-regression-test'
+        unit_image = ROOT / 'build/Release/mtg-regression-test'
+        if not unit_image.is_file():
+            unit_image = unit_image.with_suffix('.exe')
+        unit_evidence = {}
+        for source_path, name in ((unit_logs / 'build.log', 'unit-build.log'),
+                                  (unit_logs / 'run.log', 'unit-run.log'),
+                                  (unit_image, 'unit-image')):
+            shutil.copyfile(source_path, OUT / name)
+            unit_evidence[name] = sha(OUT / name)
+        r['scoped_unit_evidence'] = unit_evidence
         r['tier_logs'] = str(staged_logs)
         r['tier_logs_are_original_build_backed_output'] = True
     else:

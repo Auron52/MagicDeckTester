@@ -1,0 +1,134 @@
+{
+  "checked_utc": "2026-12-15T16:02:30.260082+00:00",
+  "target_sources": 30,
+  "source_derived_test_cases": 911,
+  "files": {
+    "test/unit/test_accomplished_alchemist.cpp": {
+      "lexically_real_test_cases": 128,
+      "sha256": "550128e45d4d30bd52e715a86cdc5d721a0098463f42bce3e94b471d5ba3d89a"
+    },
+    "test/unit/test_jumbo_cactuar.cpp": {
+      "lexically_real_test_cases": 29,
+      "sha256": "b01a1050364c14bb13e8fa90c850146a6bd3ba9e8f4552c512d5e825a0af20c2"
+    },
+    "test/unit/test_mana_payment.cpp": {
+      "lexically_real_test_cases": 43,
+      "sha256": "5b4ba41e19202b8f2a5740c9c18e9fc220d3e8a1ecd6ab0dcb4a5a449adba277"
+    },
+    "test/unit/test_manual_tap_sources.cpp": {
+      "lexically_real_test_cases": 46,
+      "sha256": "d4845d90d26a81794aae44588031409212f7446a49198f787d6ad7ee79430ca3"
+    },
+    "test/unit/test_courser.cpp": {
+      "lexically_real_test_cases": 28,
+      "sha256": "d9475d8a166bbadd099e66e650d67b815b10c836308516ee5a309a1d51330933"
+    },
+    "test/unit/test_mana_oracle.cpp": {
+      "lexically_real_test_cases": 66,
+      "sha256": "116a3c5318980118efcf2d3fd19f6ef5d8037b2802436c8d1d926e61dfc461f0"
+    },
+    "test/unit/test_tutor_fail_to_find.cpp": {
+      "lexically_real_test_cases": 2,
+      "sha256": "7d81c30c15ea7006898689a22f304eb8d2de468c41cdb0fcbc924394f5b433fb"
+    },
+    "test/unit/test_keep_table.cpp": {
+      "lexically_real_test_cases": 8,
+      "sha256": "0aa69e2366a08b505b873c9a804db6a62ed75471bdffd6f8514661b07369fa06"
+    },
+    "test/unit/test_provider_heuristic_required.cpp": {
+      "lexically_real_test_cases": 7,
+      "sha256": "b50c5f9a305a87d32fca2bc01ad1f3ee5557c8b6b5b7ab1774907f0a0bac9185"
+    },
+    "test/unit/test_rollout_cut_store.cpp": {
+      "lexically_real_test_cases": 2,
+      "sha256": "a41c7577777397626674bd7cab4f37d6c5ad574b5b8b2398b8215e414c9cd0e7"
+    },
+    "test/unit/test_passive_bp_records.cpp": {
+      "lexically_real_test_cases": 9,
+      "sha256": "f2995849cb1f96eb584406c2aa6f2a55ede15bcdeb14320c30a9a7ef03af914c"
+    },
+    "test/unit/test_observed_continuation.cpp": {
+      "lexically_real_test_cases": 24,
+      "sha256": "b10f8e58e59dd2b8e23f176dca34b8918455c2936b8cc818fd2c0cc32569bb96"
+    },
+    "test/unit/test_bloodsun_nestedbp.cpp": {
+      "lexically_real_test_cases": 5,
+      "sha256": "ec4a720a4900da81ff78539d5522f77b93b8c9f67d324cdb8eeaa072d4d26527"
+    },
+    "test/unit/test_combat_entry_markers.cpp": {
+      "lexically_real_test_cases": 7,
+      "sha256": "37487943f71bfe45384a4d29f72c3e49cce1bf44d19e87ff18a814deb87275c5"
+    },
+    "test/unit/test_doth_axis.cpp": {
+      "lexically_real_test_cases": 18,
+      "sha256": "6ce28252448fc08bb4d86d7b7698874524c84174914a340fc44377207c83880c"
+    },
+    "test/unit/test_hinata_cast_order.cpp": {
+      "lexically_real_test_cases": 16,
+      "sha256": "47984136f2aaadb2f8b94b05c917a6b9c91a6ceceeeb087ebe252e5ae28b8a1e"
+    },
+    "test/unit/test_ordered_tutor.cpp": {
+      "lexically_real_test_cases": 19,
+      "sha256": "bcd11e2fc423a82f17f1db110ef47f1f41bcc8b27d407cd0c0bc51f14d4cf858"
+    },
+    "test/unit/test_extra_turns_permanents.cpp": {
+      "lexically_real_test_cases": 42,
+      "sha256": "86f74917a5c88a5427eeefac88e8576f29f4328a70227f10c70c655131c8b2fb"
+    },
+    "test/unit/test_triad_permissions.cpp": {
+      "lexically_real_test_cases": 80,
+      "sha256": "2db64d4127d55ffbf9794786936ccb6046ecaf1821aef140ed26ec79e76eedc9"
+    },
+    "test/unit/test_free_cast_sources.cpp": {
+      "lexically_real_test_cases": 24,
+      "sha256": "943f43b2f5f23e92904d63ef5cfde5fc8a2dfb51c7e6a0db1dd0bf2a231da3c7"
+    },
+    "test/unit/test_triad_land.cpp": {
+      "lexically_real_test_cases": 4,
+      "sha256": "4fdcc6aff32dc8b076b65c54ffd17382a1942d16adbfcb9994cf0e8b70ac3e06"
+    },
+    "test/unit/test_life_changes.cpp": {
+      "lexically_real_test_cases": 40,
+      "sha256": "003b950010f998f7e4e085b01108965b5884591301765e2e17c6a7f763dd509d"
+    },
+    "test/unit/test_searing_legacy_deaths.cpp": {
+      "lexically_real_test_cases": 31,
+      "sha256": "7e285784a1acb2ac10e99278306325c9799abf1e6a3136d987e2a30620e2b2a6"
+    },
+    "test/unit/test_terastodon_k.cpp": {
+      "lexically_real_test_cases": 15,
+      "sha256": "c0c9d234e43fd7dc62a04fe9e70b86358fc276f8af6393d8b2cd4535fa310aa5"
+    },
+    "test/unit/test_cyclone_phase2.cpp": {
+      "lexically_real_test_cases": 23,
+      "sha256": "5fbc82a9f9a2091d65ba7de7249bb8bedd9ea463b9bdda33d408fce7c34b2bd0"
+    },
+    "test/unit/test_boars_raggadragga.cpp": {
+      "lexically_real_test_cases": 8,
+      "sha256": "944b915a318c8c0a4c535e8a9a79073e25ebd9d1d8fa95cedffff79f637f45a3"
+    },
+    "test/unit/test_mill_rules.cpp": {
+      "lexically_real_test_cases": 35,
+      "sha256": "5f42cd1b944f083080bf0f9e8d9f031e5585d556499a4abba0a61ebe66343dfb"
+    },
+    "test/unit/test_rollout_burn_kill.cpp": {
+      "lexically_real_test_cases": 4,
+      "sha256": "08359e2e301bfc8a12e0a584d4f5b444ba35b36e4176d0a9d5c79f69e3e5ea11"
+    },
+    "test/unit/test_burn_cast_order.cpp": {
+      "lexically_real_test_cases": 10,
+      "sha256": "255eb37867f19214e67838c14c5facd1152c36a06dc15072bbc3e3d0dac1f01b"
+    },
+    "test/unit/test_rfx_pipeline.cpp": {
+      "lexically_real_test_cases": 138,
+      "sha256": "c3443b90d7d13743262498b96fa42d1e793879404157bb2ee976f0d01bda8f50"
+    }
+  },
+  "project_headers_transitively_checked": 75,
+  "header_test_case_sites": [],
+  "scope": "Read-only lexical source census, excludes comments, quoted/character/rawstring literals. No TEST_CASE_TEMPLATE/FIXTURE/SCENARIO sites; no target-source test registration conditional; sole _WIN32 preprocessorbranch is inside existing testcase body. This is source-derived expectation for future fresh executable, not runtime execution evidence.",
+  "source_tree": "6b63bd916d387fd7efb42ac3a848d19021efab8b",
+  "test_tree": "692dfb8df0f672d9c9ef5bc83499fa8b813c4826",
+  "cmake_sha256": "9c24be2b237736a90c82c388e20b152e63ad0495de77fb26aad78c8836bd0f32",
+  "target_block_sha256": "8918ca5562f831ed754d6dbe9f8cc1be69d130dc6dea8c210d8d59e3f2610995"
+}
