@@ -4499,3 +4499,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and forecast lines, with zero split gaps. It was verified RED on the
   old `m2_stamps/tp` result, naming exactly the known Merfolk case.
   No landing or default flip follows until the new gates pass.
+
+## 214. Codex continuation (2026-12-15 23:06 UTC)
+
+* The standalone Telepathy staging branch `8d9fe6db4` finished its full
+  source-pinned gate with `tpprimary/ALL.DONE=rc=0`: Windows CI, Linux
+  build/full units, 23/23 goldfish/control identity, 21/21 non-Telepathy
+  duel digests, and the eight-job Telepathy peer/split parity batch all
+  passed. The parity verifier reports four exact `.wins`, `[duel]` and
+  forecast pairs with zero split gaps (`tpprimary/parity/verify.DONE=rc=0`).
+  **Do not land this standalone branch yet:** that verifier omits the direct
+  in-process route, whose requester-board Telepathy export is known to omit
+  the revealed hand. The corrected combined child `4a04badef` has the
+  required strict three-route gate queued. Green component gates do not
+  prove the user's normal-play/viewer parity requirement.
+* The corrected M1+main-2 parent `8b6fd09d2` passed its focused Linux M1
+  case (`m1_m2_fix/focused.DONE=rc=0`, one case, 55 assertions). Full units
+  remain queued. The post-branch mandatory reference scan passed **149**
+  checkouts/worktrees at
+  `build/scratch/duel/reference_safe_20261215_2302.log`.
