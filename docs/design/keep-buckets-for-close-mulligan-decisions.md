@@ -47,11 +47,14 @@ What this means for the work:
 * **Expect a per-deck result, not one verdict.** Decks whose buckets were written for a put-back/discard decision the
   deck makes all the time (Brainstorm decks: Donate, Buyback) are the likely winners. Decks with coarse buckets
   (one big creature bucket, e.g. Slivers) may gain nothing, or lose slightly. Adoption is per deck.
-* **Only a bucket difference may break a tie.** When the near-tie candidates differ only *within* one bucket, the
-  buckets say nothing; fall back to the table's own argmin there, and do not invent an order inside a bucket
-  (buckets are "never an order", USER 2026-11-22). Report how many near-ties the buckets actually separated; a deck
-  where that share is small cannot move much, either way.
-* **Check the buckets' calls before the A/B (cheap, per deck).** On the near-tie cases the buckets do separate,
+* **Use the deck's full ranking as it stands, including any preferences it defines inside a bucket.** What matters
+  is how refined the deck's ranking is, not whether two cards sit in one bucket. USER (2026-12-15): *"It more depends
+  on how much those buckets have been refined then whether it is within one bucket. For example if the slivers deck
+  creature ranking prioritizes lords and keeping a 1-drop to fit in where we have odd mana I think it would do pretty
+  well."* Where the ranking genuinely says nothing between two candidates (identical by every rule it has), keep the
+  table's own argmin; never invent a preference the deck's rules do not state. Report how many near-ties the ranking
+  separated.
+* **Check the buckets' calls before the A/B (cheap, per deck).** On the near-tie cases the ranking does separate,
   relabel the candidates at a higher R and count how often the bucket pick agrees with the higher-R winner. Well
   above 50% means the buckets are a useful hint for that deck; near or below 50% means they are not good enough
   there yet. That is a finding to bring to the USER (which bucket calls disagree, with examples), who may refine the
@@ -62,8 +65,9 @@ What this means for the work:
 ## Test plan (when picked up)
 
 * **Decks:** those with a bucket ranking AND a keep table (Donate first; Buyback once its table exists). List them by
-  grepping the providers for a keep-bucket ranking. Include at least one deck with coarse buckets (a big creature
-  bucket, e.g. Slivers, if it has a bucket ranking) so the result shows the weak-bucket case, not only the best case.
+  grepping the providers for a keep-bucket ranking. Include decks whose rankings differ in how refined they are (e.g. a
+  Brainstorm deck with put-back buckets, and a creature deck like Slivers whose ranking orders lords and curve fillers),
+  so the result shows how the benefit tracks refinement.
 * **Arms:** the shipped table vs the same table with bucket tie-break among near-tie bottoms (one flag, DEFAULT OFF),
   bottoming first; keep-vs-mull second, as its own arm.
 * **Measurement:** the mulligan skill's own validation shape (paired seeds, both arms in the shipping condition,
