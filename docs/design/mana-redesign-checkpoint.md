@@ -1990,3 +1990,18 @@ CPU saving or a recovery verdict.
   archive verifier, live-row scanner and depth-8 recovery mappings are
   prepared for use after the fifth population releases the big-run slot.
   This is preparation, not a sixth quality result or adoption change.
+- **Fifth-population Alchemist deficit and pooled recovery queue (2026-12-15 ~12:48 UTC):**
+  All 1,000 paired Accomplished Alchemist seeds now have complete win/unit
+  rows. Its fifth-block summed turn delta is **+1**, from seven A-later
+  games (eight turns) and seven A-earlier games (seven turns); the later seeds
+  are 1533153, 1533165, 1533463, 1533526, 1533538, 1533689 and 1533838.
+  Seed 1533463 is two turns later. The exact candidate's 1533165 depth-8/
+  unlimited single-game replay was queued first after a paired-chunk
+  preflight. The [pooled six-game runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-aa1533000-recovery-pool.py)
+  independently validated the full deck, pinned binary/source/manifest,
+  and queued the other six as one one-slot, 8 GiB-cap batch. The
+  [pool archive verifier](../../logs/mana-proto-a/bpcomp1057-depth-guard/archive-aa1533000-recovery-pool.py)
+  and all-later checker will reconcile every replay with the complete
+  fifth-population play rows. None has a depth-8 verdict yet. Jumbo and
+  Alchemist are two complete worse decks in the still-running fifth block;
+  the adoption hold remains in force.

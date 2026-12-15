@@ -26,6 +26,15 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def verified_receipt(target):
+    receipt = json.loads((target / 'receipt.json').read_text())
+    files = {str(path.relative_to(target)) for path in target.rglob('*')
+             if path.is_file() and path.name != 'receipt.json'}
+    assert set(receipt) == files, target
+    assert all(sha256(target / name) == digest for name, digest in receipt.items()), target
+    return receipt
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--population', choices=POPULATIONS, default='full-b24-1525000')
@@ -44,15 +53,29 @@ def main():
     later = [(deck, row) for deck, result in sorted(population['decks'].items())
              for row in result['changes'] if row['kind'] in ('later', 'lost')]
     recovered = []
+    pool_result = None
+    pool_receipt = None
     for deck, change in later:
         seed = change['gi']
         target = recover / f'{deck}-{seed}'
-        receipt = json.loads((target / 'receipt.json').read_text())
-        files = {str(path.relative_to(target)) for path in target.rglob('*')
-                 if path.is_file() and path.name != 'receipt.json'}
-        assert set(receipt) == files, target
-        assert all(sha256(target / name) == digest for name, digest in receipt.items()), target
-        result = json.loads((target / 'result.json').read_text())
+        if target.exists():
+            receipt = verified_receipt(target)
+            result = json.loads((target / 'result.json').read_text())
+        else:
+            assert args.population == 'full-shipped-1533000' and deck == 'AccomplishedAlchemist'
+            pool = recover / 'AccomplishedAlchemist-pool6'
+            if pool_result is None:
+                pool_receipt = verified_receipt(pool)
+                pool_result = json.loads((pool / 'result.json').read_text())
+                assert pool_result['status'] == 'COMPLETE'
+                assert pool_result['population'] == args.population and pool_result['engine_exit'] == 0
+                assert pool_result['full_manifest_sha256'] == sha256(pop / 'manifest.json')
+                expected = {str(row['gi']) for d, row in later
+                            if d == 'AccomplishedAlchemist' and row['gi'] != 1533165}
+                assert set(pool_result['games']) == expected
+            assert str(seed) in pool_result['games']
+            result = pool_result['games'][str(seed)]
+            receipt = pool_receipt
         assert result['target'] == f'{deck}:{seed}'
         assert result['engine_exit'] == 0 and result['recovered'] is True
         assert result['fd_lines'] == []
