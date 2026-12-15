@@ -5742,6 +5742,24 @@ public:
                "the tutors (Diabolic Tutor, Increasing Ambition and its two-card flashback, Liliana's +1) that can "
                "find an Exsanguinate or a doubler within the round before claiming no line wins." }; }
     const char* Name() const override { return "Shades"; }
+    // THE SELF-DISCARD FOLD (MTG_SHADES_DISCARD_PRUNE, DEFAULT ON; =0 offers every target and name; 2026-12-15). Thoughtseize
+    // / Hymn to Tourach at OURSELVES is offered only while we hold a card with flashback (Increasing Ambition), and a
+    // self-targeted Thoughtseize only discards such a card. SOUND for this list's card pool: nothing in it reads our hand
+    // size or our graveyard except a flashback cast, and nothing reads the opponent's hand (no Tourach watcher), so the
+    // same cast at the OPPONENT -- same mana, same 2 life, the same extort triggers, our card kept as a free option (a
+    // cleanup discard can still bin it) -- is never worse than discarding a card that has no graveyard use. Restricts
+    // only; never consulted in human play or under MTG_UNPRUNED (the engine's gates).
+    bool OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell, bool at_opponent) const override;
+    bool PlanListFilterLive(const GameState& s) const override;
+    void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
+    // The verdict reads only a plan's actions (no axis varies the discard spell), so it commutes with the axes: applied
+    // to the base list too (a memory bound), and to lazy views.
+    bool PlanListFilterBeforeAxes(const GameState& s) const override { return PlanListFilterLive(s); }
+    bool PlanListAdmitReadsLazyViews(const GameState&) const override { return true; }
+    // THE PLAN-LIST PRICE (MTG_SHADES_PLAN_PRICE, DEFAULT ON; =0 off; MTG_SHADES_PLAN_PRICE_PER plans per unit, default
+    // 256): every m1 plan list bills the decision budget for the plans it materialised (DecisionProvider::
+    // PlanListPricePer). A re-pricing only, inert at an unlimited budget.
+    int PlanListPricePer() const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).

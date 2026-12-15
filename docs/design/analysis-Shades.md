@@ -53,6 +53,44 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 - Human play: a yes/no prompt per trigger via the dig chooser ("Crypt Ghast (extort: pay {W/B} to drain 1)").
 - Stands down beside a Mihail / Visionary / Well source (shared stream; no list runs both), and they beside it.
 
+## Stage 5f: the search blow-up (fixer, 2026-12-15)
+
+Repro: `mtg decks/Shades/Shades.cod --games 1 --seed 9008 --game-index 7 --depth 3 --budget-ms 10 --threads 1`
+(`MTG_RSS_CAP_GB=2`). gdb at 1 GB RSS: `AppendSubdecisionAxes` copying Plans. `MTG_AXIS_CENSUS=1` (new diagnostic,
+default off) prints the plan count in/out of `AppendSubdecisionAxes` and per axis.
+
+Root cause 1 -- the EXTORT axis's low-life guard (TurnSolver.cpp, "EXTORT"): `self_loss` took a conservative
+3 life per ACTION, so at life 16-20 every plan of 5+ actions was "at risk" and got the full 2^bound binary fan
+(bound 10-13 with two Ghasts): 20,762 base plans -> millions of variants, 2.5 GB in 4 s.
+Root cause 2 -- the base lists themselves: Thoughtseize at OURSELVES fans one variant per own nonland name
+(7 per copy), two Exsanguinates fan X x X, and Diabolic Tutor / Ambition (hand) target axes x the Ambition
+flashback package axis x the extort axis multiply (one d3 node: 1,975 bases -> 388,741 plans).
+
+Fixes (all gated on Shades-only params / ShadesProvider; no other deck's play can move):
+- EXTORT SEGMENT FOLD (engine, replaces the binary fan; `MTG_EXTORT_LATEST_FOLD=0` = full fan hatch): slots cut at
+  every predicted self-loss moment (a cast's Phyrexian / pay-X life BEFORE its triggers, its lose_life_on_resolve
+  AFTER them; every cast boundary when an incidental life-cost card is in reach: `ExtortIncidentalLifeCost`);
+  only per-segment COUNTS matter, paid on each segment's last slots. With no reachable self loss (own death not
+  live, or life > the plan's predicted loss, now exact: no 3-per-action margin unless an incidental source exists)
+  it is one segment = the old latest-m fold. Sound: identical triggers; a later payment is never worse on mana;
+  between loss moments only the count decides our life.
+- EXTORT X-DRAIN ABSORPTION (engine; `MTG_EXTORT_XDRAIN_ABSORB=0` disables): with an Exsanguinate in the plan (the
+  last one if two), payments at or before its triggers are matched or beaten by the same plan with a larger X
+  (same mana, X generic, later spend), so only slots after it are fanned. Requires max X to bound the turn's mana:
+  the Exsanguinate X branch now also credits a same-plan mana rock (Sol Ring) -- a completeness fix (an X only Sol
+  Ring funds was never offered).
+- SHADES SELF-DISCARD FOLD (ShadesProvider, `MTG_SHADES_DISCARD_PRUNE`, default ON): Thoughtseize / Hymn at
+  ourselves only while a flashback card (Increasing Ambition) is in hand, and Thoughtseize then only bins it.
+  Dominance argued for this card pool (no hand-size / graveyard / opponent-hand reader besides flashback).
+- SHADES SINGLE-EXSANGUINATE FOLD (ShadesProvider, `MTG_SHADES_XDRAIN_SINGLE`, default ON): a two-Exsanguinate
+  plan is dropped only when the list holds its sibling with ONE Exsanguinate at X = a + b + 2 (or the smallest
+  lethal X), same land / other actions / decision fields; never at reachable-self-loss life.
+- SHADES PLAN-LIST PRICE (`MTG_SHADES_PLAN_PRICE`, default ON, 256 plans/unit): the m1 plan list bills the decision
+  budget (DecisionProvider::PlanListPricePer). Re-pricing only; inert at unlimited budget.
+Disclosed limits: the trigger positions are PREDICTED from the plan's action order (the Visionary axis's
+precedent), not observed (the Well axis's); an execution order that differs from it could misplace a segment
+cut or the absorption boundary. `ExtortIncidentalLifeCost` is a maintained list.
+
 ## Provisional deferrals (need USER sign-off)
 
 (none yet)

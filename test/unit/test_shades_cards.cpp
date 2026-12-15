@@ -468,3 +468,113 @@ TEST_CASE("Shades routing: decks/Shades -> ShadesProvider; Black Drain and Hydra
     const ShadesProvider prov;
     CHECK(prov.Certificate().state == CertState::NotAssessed);
 }
+
+TEST_CASE("Extort x-drain absorption: no extort variant pays a slot at or before the Exsanguinate")
+{
+    GameState s = ShBase(6);
+    ShPut(s, "Crypt Ghast", 200);
+    s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 401));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp"});
+    bool ritual_only_paid = false, exs_plain = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        const bool exs = ShCasts(p, "Exsanguinate");
+        if (exs && !p.mihail_pay_choice.IsPinned()) { exs_plain = true; }
+        if (exs && p.mihail_pay_choice.IsPinned())
+        {
+            // Only a cast AFTER the Exsanguinate may be paid; every paid bit must be past its own slots.
+            std::size_t before = 0;
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand) { continue; }
+                before += 1;   // one Ghast on the battlefield: one trigger per cast
+                if (a.card_name.str() == "Exsanguinate") { break; }
+            }
+            for (std::size_t b = 0; b < before && b < p.mihail_pay_choice.bits.size(); ++b)
+            { CHECK(p.mihail_pay_choice.bits[b] == 0); }
+        }
+        if (!exs && ShCasts(p, "Dark Ritual") && p.mihail_pay_choice.IsPinned()) { ritual_only_paid = true; }
+    }
+    CHECK(exs_plain);
+    CHECK(ritual_only_paid);   // without an Exsanguinate the plain latest-m fold still pays
+}
+
+TEST_CASE("Extort segment fold: at low life a payment before a self loss is expressible")
+{
+    GameState s = ShBase(4);
+    s.own_death_live = true;
+    s.players[0].life = 2;
+    ShPut(s, "Crypt Ghast", 200);
+    s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 401));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp"});
+    std::size_t both_variants = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!ShCasts(p, "Thoughtseize") || !ShCasts(p, "Dark Ritual") || !p.mihail_pay_choice.IsPinned()) { continue; }
+        REQUIRE(p.mihail_pay_choice.bits.size() == 2);
+        ++both_variants;
+    }
+    // Either one segment (the Ritual's slot before the Thoughtseize's: counts 1, 2) or two (Thoughtseize first:
+    // (1,0), (0,1), (1,1)) -- never fewer than the latest-m pair, per target-player variant.
+    CHECK(both_variants >= 2);
+}
+
+TEST_CASE("Shades provider: self-target discard only to bin a flashback card; one Exsanguinate per plan")
+{
+    const ShadesProvider prov;
+    {
+        GameState s = ShBase(3);
+        s.m_provider = &prov;
+        s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+        s.players[0].hand.push_back(ShCard("Exsanguinate", 401));
+        ShLibrary(s, {"Swamp", "Swamp"});
+        bool any = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            for (const Action& a : p.actions)
+            {
+                if (a.card_name.str() != "Thoughtseize") { continue; }
+                any = true;
+                CHECK(a.player_target == 1);   // no flashback card in hand: never at ourselves
+            }
+        }
+        CHECK(any);
+    }
+    {
+        GameState s = ShBase(3);
+        s.m_provider = &prov;
+        s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+        s.players[0].hand.push_back(ShCard("Exsanguinate", 401));
+        s.players[0].hand.push_back(ShCard("Increasing Ambition", 402));
+        ShLibrary(s, {"Swamp", "Swamp"});
+        bool self_amb = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            for (const Action& a : p.actions)
+            {
+                if (a.card_name.str() != "Thoughtseize" || a.player_target != 0) { continue; }
+                CHECK(a.tutor_target.str() == "Increasing Ambition");
+                self_amb = true;
+            }
+        }
+        CHECK(self_amb);
+    }
+    {
+        GameState s = ShBase(8);
+        s.m_provider = &prov;
+        s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
+        s.players[0].hand.push_back(ShCard("Exsanguinate", 401));
+        ShLibrary(s, {"Swamp", "Swamp"});
+        bool single = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            int n = 0;
+            for (const Action& a : p.actions) { if (a.card_name.str() == "Exsanguinate") { ++n; } }
+            CHECK(n <= 1);   // every two-copy plan has its single-copy X = a + b + 2 sibling in the list
+            if (n == 1) { single = true; }
+        }
+        CHECK(single);
+    }
+}

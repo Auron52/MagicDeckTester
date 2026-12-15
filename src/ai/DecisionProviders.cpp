@@ -28553,6 +28553,189 @@ bool WallsProvider::ShouldAttackWith(const GameState& s, const Permanent& p) con
 static bool IsAssaultFormation(const CardDefinition* d)
 { return d != nullptr && d->params.own_creatures_toughness_damage && d->params.defender_attack_grant_cost.has_value(); }
 
+// ---- ShadesProvider (DecisionProviders.h) ----------------------------------------------------------------------------
+static bool ShadesDiscardPruneOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_DISCARD_PRUNE", true);   // DEFAULT ON; =0 offers every target and name
+    return on;
+}
+static bool ShadesFlashbackCard(const CardDefinition* d) { return d != nullptr && d->params.flashback_cost.has_value(); }
+static bool ShadesHoldsFlashbackCard(const GameState& s)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    { if (ShadesFlashbackCard(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    return false;
+}
+bool ShadesProvider::OffersDiscardSpellTarget(const GameState& s, const CardDefinition&, bool at_opponent) const
+{
+    if (at_opponent || !ShadesDiscardPruneOn()) { return true; }
+    return ShadesHoldsFlashbackCard(s);
+}
+static bool ShadesXDrainSinglePruneOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_XDRAIN_SINGLE", true);   // DEFAULT ON; =0 keeps two-Exsanguinate plans
+    return on;
+}
+static bool ShadesIsXDrainCast(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+    return d != nullptr && d->params.x_drain_each_opponent;
+}
+static int ShadesXDrainInHand(const GameState& s)
+{
+    int n = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.x_drain_each_opponent) { ++n; }
+    }
+    return n;
+}
+bool ShadesProvider::PlanListFilterLive(const GameState& s) const
+{
+    return (ShadesDiscardPruneOn() && ShadesHoldsFlashbackCard(s))
+        || (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2);
+}
+// THE SINGLE-EXSANGUINATE FOLD (MTG_SHADES_XDRAIN_SINGLE, DEFAULT ON; =0 keeps them; 2026-12-15). A plan casting two
+// Exsanguinates, X = a and X = b, is DOMINATED by the same plan casting ONE of them at the same place with X = a + b + 2
+// (or the smallest lethal X, if that is lethal): the same mana ({B}{B} of the second copy pays the extra generic X, and
+// a later spend is never worse -- the pool only grows within a phase), two MORE life drained and gained, and the other
+// copy kept in hand as a free option. The second cast's extra extort triggers buy nothing X does not: a payment is 1
+// mana for 1 drain, X's own rate, and a payment's {W/B} pays X's generic. Sound for this list: no other cast trigger,
+// spell-count, opponent-life-loss-event or graveyard reader (Exsanguinate has no flashback). Applied only when the
+// dominating plan IS in the list (same land, same other actions in the same order, the same plan fields) -- so an X
+// the enumeration did not offer never costs a line -- and never when a self loss could reach our life this turn
+// (Thoughtseize, conservatively 3 per action). Restricts only.
+void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const
+{
+    if (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2)
+    {
+        const int me = s.active_player_index;
+        const int heads = std::max(1, gamesetup::OpponentHeads());
+        const int opp_life = s.players[static_cast<std::size_t>(1 - me)].life;
+        const int lethal = opp_life <= 0 ? 0 : (opp_life + heads - 1) / heads;
+        const int life = s.players[static_cast<std::size_t>(me)].life;
+        auto key_of = [](const std::string& land, const std::vector<Action>& acts)
+        {
+            std::uint64_t h = 1469598103934665603ull;
+            auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+            mix(std::hash<std::string>{}(land));
+            for (const Action& a : acts)
+            {
+                const bool xd = ShadesIsXDrainCast(a);
+                mix(static_cast<std::uint64_t>(a.kind));
+                mix(reinterpret_cast<std::uintptr_t>(a.card_name.c_str()));
+                mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.chosen_x)));
+                mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(xd ? -1 : a.hand_index)));
+                mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.player_target)));
+            }
+            return h;
+        };
+        auto acts_equal = [](const std::vector<Action>& x, const std::vector<Action>& y)
+        {
+            if (x.size() != y.size()) { return false; }
+            for (std::size_t k = 0; k < x.size(); ++k)
+            {
+                const Action& a = x[k];
+                const Action& b = y[k];
+                const bool xd = ShadesIsXDrainCast(a);
+                if (a.kind != b.kind || a.card_name != b.card_name || a.chosen_x != b.chosen_x
+                    || (!xd && a.hand_index != b.hand_index) || a.player_target != b.player_target
+                    || a.tutor_target != b.tutor_target || a.enchant_target != b.enchant_target
+                    || a.sac_source_id != b.sac_source_id || a.sac_victim_id != b.sac_victim_id
+                    || a.ability_mode != b.ability_mode || a.phyrexian_life != b.phyrexian_life)
+                { return false; }
+            }
+            return true;
+        };
+        auto blank = [](const TurnSolver::Plan& p)
+        {
+            TurnSolver::Plan b = p;
+            b.actions.clear();
+            // Fields DERIVED from (state, actions) at enumeration (ordering scores, the drop list, sort witnesses)
+            // differ between a plan and its sibling by construction; every DECISION field is compared.
+            b.value = 0; b.wins_this_turn = false; b.land_tie_key = -1; b.bp_base = -1; b.bp_self = -1;
+            b.would_drop.clear(); b.move_tier = 0; b.pump_waste = false; b.atk_forfeit = false;
+            return b;
+        };
+        std::unordered_multimap<std::uint64_t, std::size_t> singles;
+        std::vector<std::size_t> doubles;
+        for (std::size_t i = 0; i < plans.size(); ++i)
+        {
+            if (!admit[i] || plans[i].actions == nullptr || plans[i].plan == nullptr || plans[i].lazy != nullptr) { continue; }
+            int n = 0;
+            for (const Action& a : *plans[i].actions) { if (ShadesIsXDrainCast(a)) { ++n; } }
+            if (n == 1) { singles.emplace(key_of(*plans[i].land, *plans[i].actions), i); }
+            else if (n == 2) { doubles.push_back(i); }
+        }
+        std::size_t n_key = 0, n_acts = 0, n_drop = 0;
+        for (const std::size_t i : doubles)
+        {
+            const std::vector<Action>& acts = *plans[i].actions;
+            if (s.own_death_live)
+            {
+                int loss = 0;
+                for (const Action& a : acts)
+                {
+                    loss += 3 + std::max(0, a.phyrexian_life);
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                    if (d != nullptr) { loss += std::max(0, d->params.lose_life_on_resolve); }
+                }
+                if (life <= loss) { continue; }
+            }
+            std::size_t e[2] = { 0, 0 };
+            int ne = 0;
+            for (std::size_t k = 0; k < acts.size() && ne < 2; ++k) { if (ShadesIsXDrainCast(acts[k])) { e[ne++] = k; } }
+            int merged = acts[e[0]].chosen_x + acts[e[1]].chosen_x + 2;
+            if (lethal > 0 && merged >= lethal) { merged = lethal; }
+            bool dominated = false;
+            for (int keep = 1; keep >= 0 && !dominated; --keep)
+            {
+                std::vector<Action> target = acts;
+                target[e[keep]].chosen_x = merged;
+                target.erase(target.begin() + static_cast<std::ptrdiff_t>(e[1 - keep]));
+                const auto range = singles.equal_range(key_of(*plans[i].land, target));
+                for (auto it = range.first; it != range.second && !dominated; ++it)
+                {
+                    const std::size_t q = it->second;
+                    ++n_key;
+                    if (!admit[q] || !acts_equal(target, *plans[q].actions)) { continue; }
+                    ++n_acts;
+                    if (blank(*static_cast<const TurnSolver::Plan*>(plans[i].plan))
+                        == blank(*static_cast<const TurnSolver::Plan*>(plans[q].plan)))
+                    { dominated = true; }
+                }
+            }
+            if (dominated) { admit[i] = 0; ++n_drop; }
+        }
+        static const bool s_census = EnvOn("MTG_AXIS_CENSUS");   // diagnostic, DEFAULT OFF
+        if (s_census && doubles.size() >= 200)
+        {
+            std::fprintf(stderr, "[shades-xdrain] plans=%zu singles=%zu doubles=%zu key_hits=%zu acts_eq=%zu dropped=%zu\n",
+                         plans.size(), singles.size(), doubles.size(), n_key, n_acts, n_drop);
+        }
+    }
+    if (!ShadesDiscardPruneOn()) { return; }
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (!admit[i] || plans[i].actions == nullptr) { continue; }
+        for (const Action& a : *plans[i].actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.player_target != 0 || a.tutor_target.empty()) { continue; }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+            if (d == nullptr || d->params.discard_target_player_chosen_nonland <= 0) { continue; }
+            if (!ShadesFlashbackCard(CardDatabase::Instance().Lookup(a.tutor_target))) { admit[i] = 0; break; }
+        }
+    }
+}
+int ShadesProvider::PlanListPricePer() const
+{
+    static const bool on = EnvOn("MTG_SHADES_PLAN_PRICE", true);   // DEFAULT ON; =0 bills nothing
+    static const int per = std::max(1, EnvInt("MTG_SHADES_PLAN_PRICE_PER", 256));
+    return on ? per : 0;
+}
+
 bool WallsProvider::PlanListFilterLive(const GameState& s) const
 {
     const int me = s.active_player_index;

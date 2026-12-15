@@ -49434,7 +49434,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // ...and a mana RITUAL in hand cast first (Dark Ritual's net +2; HinataRitualNetBonus counts every
                 // in-hand burst ritual, Hinata or not -- its untap-ritual term needs Hinata and is 0 here). Both
                 // are upper bounds: an X only the producer can fund is rejected for any subset that does not cast it.
-                const int dpotential = XPotentialFromSamePlanProducers(state, i) + HinataRitualNetBonus(state, false);
+                int dpotential = XPotentialFromSamePlanProducers(state, i) + HinataRitualNetBonus(state, false);
+                // ...and a MANA ROCK in hand cast first (Sol Ring: {1} -> {C}{C}, net +1; 2026-12-15). Without it an X
+                // only a same-plan Sol Ring funds was never offered -- and the extort x-drain absorption (the EXTORT
+                // axis) relies on max X bounding the turn's mana. An upper bound (an enters-tapped rock over-credits;
+                // the subset payer rejects an X the plan cannot fund).
+                for (int k = 0; k < static_cast<int>(ap.hand.size()); ++k)
+                {
+                    if (k == i) { continue; }
+                    const CardDefinition* rd = CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(k)]);
+                    if (rd == nullptr || rd->card.IsLand() || !rd->params.mana_rock) { continue; }
+                    dpotential += std::max(0, std::max(1, rd->params.produces_amount) - rd->card.m_mana_cost.ManaValue());
+                }
                 if (dpotential >= dpips) { dmax = std::max(dmax, 0) + dpotential / dpips; }
                 if (dmax < 0) { continue; }   // cannot pay even the base -> uncastable now
                 const int heads = gamesetup::OpponentHeads();
@@ -109383,6 +109394,21 @@ static bool RfxFanShouldStop()
     SearchBudget* const d = TurnSolver::DecisionBudget();
     return d != nullptr && d->Overrun();
 }
+// EXTORT's segment fold (AppendSubdecisionAxes, "EXTORT"): does this card carry a mid-turn self life cost that is NOT
+// tied to a predictable trigger slot -- a pain / life-payment mana source, a Blood-cost tap, a shock or MDFC life
+// entry, a fetch's or a cycling's life, a token tap's life, Fastbond, a self-damaging sweeper / Price of Progress /
+// Sunspine Lynx, a life-total setter? (Phyrexian mana, pay-X-life and lose_life_on_resolve ARE slot-tied and read
+// per action.) MAINTENANCE BREADCRUMB: a new mid-turn self life cost belongs here.
+static bool ExtortIncidentalLifeCost(const CardDefinition* d)
+{
+    if (d == nullptr) { return false; }
+    const CardParams& q = d->params;
+    return q.tap_self_damage > 0 || q.tap_self_damage_any_mode || q.tap_is_life_payment || q.tap_blood_cost.has_value()
+        || q.etb_pay_life_to_untap > 0 || q.mdfc_back_pay_life > 0 || q.land_search_activation_life_cost > 0
+        || q.cycling_life_cost > 0 || q.tap_token_life_cost > 0 || q.land_play_damage_after_first > 0
+        || q.damage_per_nonbasic_land > 0 || q.etb_damage_each_player_per_nonbasic_land > 0
+        || q.each_player_life_becomes >= 0 || q.x_damage_each_creature_and_player;
+}
 static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, bool idle_pass = false,
                                   PbLazyLayout* pb_lazy = nullptr)
@@ -109399,6 +109425,41 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // drop-available path fanned EVERY axis, and every one of those variants was inert because no
     // continuation pin was ever installed.
     const bool cont_axes_only = g_bp_enum_depth > 0;
+    // MTG_AXIS_CENSUS (diagnostic, DEFAULT OFF; Shades 2026-12-15): prints the plan count entering and leaving this
+    // function whenever the output crosses an escalating per-thread watermark, so a fan that explodes is located by
+    // its size, not guessed. Inert (one static bool test) when off.
+    struct AxisCensus
+    {
+        const std::vector<TurnSolver::Plan>& v; std::size_t in; bool on;
+        AxisCensus(const std::vector<TurnSolver::Plan>& all_) : v(all_), in(all_.size()), on([] { static const bool b = EnvOn("MTG_AXIS_CENSUS"); return b; }()) {}
+        ~AxisCensus()
+        {
+            if (!on) { return; }
+            static thread_local std::size_t mark = 2000;
+            if (v.size() < mark) { return; }
+            mark = v.size() * 2;
+            std::size_t two_x = 0, pinned = 0, gy_pkg = 0, self_disc = 0, acts = 0;
+            for (const TurnSolver::Plan& p : v)
+            {
+                int xs = 0;
+                acts += p.actions.size();
+                for (const Action& a : p.actions)
+                {
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                    if (d == nullptr) { continue; }
+                    if (a.kind == Action::Kind::CastFromHand && d->params.x_drain_each_opponent) { ++xs; }
+                    if (a.kind == Action::Kind::CastFromGraveyard && !a.tutor_target.empty()) { ++gy_pkg; }
+                    if (a.kind == Action::Kind::CastFromHand && IsDiscardTargetPlayerSpell(d->params) && a.player_target == 0)
+                    { ++self_disc; }
+                }
+                if (xs >= 2) { ++two_x; }
+                if (p.mihail_pay_choice.IsPinned()) { ++pinned; }
+            }
+            std::fprintf(stderr, "[axis-census] AppendSubdecisionAxes in=%zu out=%zu two_xdrain=%zu pinned=%zu gy_pkg=%zu "
+                         "self_discard=%zu mean_acts=%.2f\n", in, v.size(), two_x, pinned, gy_pkg, self_disc,
+                         v.empty() ? 0.0 : static_cast<double>(acts) / static_cast<double>(v.size()));
+        }
+    } axis_census(all);
     // Keep both payments of Brainstorm on Skerry + Steam Vents. Mode 2
     // banks Vents's {U} before the draw; its ordinary sibling remains available.
     // Only the decision being committed needs this payment branch now. A future
@@ -115109,6 +115170,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     break;   // vary ONE graveyard tutor per variant
                 }
             }
+            if (axis_census.on && extra.size() >= 1000)
+            { std::fprintf(stderr, "[axis-census] ambition-pair in=%zu extra=%zu\n", all.size(), extra.size()); }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }
     }
@@ -115123,21 +115186,33 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // site fires FireOnCastTriggers), the extort instances we control at that cast: those on the battlefield now plus
     // those of extort permanents the plan cast EARLIER (a spell resolves before the next cast in a goldfish; a
     // permanent's own cast never triggers itself).
-    // THE LATEST-m FOLD (MTG_EXTORT_LATEST_FOLD, DEFAULT ON; =0 emits the full 2^bound binary fan). Every extort
-    // trigger has the same cost ({W/B}) and the same effect (each opponent loses 1, we gain 1), so a payment set is
-    // judged by WHEN its mana is spent and WHEN its life moves. Paying at a later trigger instead of an earlier one is
-    // never worse: (1) MANA -- within one main phase the pool only grows or is spent by the plan's own fixed casts
-    // (leftover mana floats; Swamp doubling only adds as more extort / Ghast / Gauntlet sources land), so a {W/B} the
-    // board can pay at trigger j it can still pay at any later trigger j' with the same casts paid in between, and
-    // the later payment can never make an intermediate cast unaffordable; (2) OPPONENT LIFE -- nothing in the plan
-    // reads it before the turn's win check, and a lethal drain wins on the same turn wherever it lands; (3) OUR LIFE --
-    // a gain only matters if a self-loss in between would kill us, which the guard below excludes. A breakpoint that
-    // truncates the plan only shortens the trigger prefix: the latest bits then fall past the last fired trigger and
-    // the variant pays the latest fired ones, so every COUNT of payments stays expressible. So only HOW MANY triggers
-    // pay is distinct: bound + 1 variants (the base declines all; variant m pays the last m) instead of 2^bound.
-    // LOW-LIFE GUARD: when own death is live and our life is not above the plan's possible self loss (every cast's
-    // lose_life_on_resolve and phyrexian life, plus a margin of 3 per action for incidental costs), the timing of
-    // the gains could decide survival, so that plan gets the full binary fan.
+    // THE SEGMENT FOLD (MTG_EXTORT_LATEST_FOLD, DEFAULT ON; =0 emits the full 2^bound binary fan, the verification
+    // hatch). Every extort trigger has the same cost ({W/B}) and the same effect (each opponent loses 1, we gain 1), so
+    // a payment set is judged only by WHEN its mana is spent and WHEN our life moves. Two facts:
+    //  (1) MANA -- paying at a later trigger instead of an earlier one is never worse: within one main phase the pool
+    //      only grows or is spent by the plan's own fixed casts (leftover mana floats; Swamp doubling only adds as
+    //      more Ghast / Nirkana / Gauntlet sources land), so a {W/B} the board can pay at trigger j it can still pay at
+    //      any later trigger j' with the same casts paid in between, and the later payment can never make an
+    //      intermediate cast unaffordable. OPPONENT LIFE has no reader before the turn's win check (a lethal drain
+    //      wins on the same turn wherever it lands).
+    //  (2) OUR LIFE -- a gain matters only at a later moment our life can FALL (own death, CR 704.5a). Between two such
+    //      moments only the COUNT of payments decides our life there.
+    // So the slots are cut into SEGMENTS at every predicted self-loss moment, and inside a segment only the count
+    // c_k matters, paid on the segment's LAST c_k slots (the mana-best placement of that count). The variants are
+    // every non-zero count vector: prod_k (s_k + 1) - 1 of them instead of 2^bound -- and when no self-loss can
+    // reach our life (own death not live, or life above the plan's whole predicted self loss) the slots are ONE
+    // segment, so it is bound variants (m = 1..bound, "pay the last m"). A breakpoint that truncates the plan only
+    // shortens the trigger prefix: the latest bits then fall past the last fired trigger, so every COUNT of the
+    // fired triggers is still expressed (some variants duplicate the base; never a gap).
+    // THE SELF-LOSS MOMENTS (predicted from the plan's actions, the Visionary precedent): a cast's Phyrexian life or
+    // a pay-X-life cost (paid at the cast, before its own triggers: the segment breaks BEFORE that cast's
+    // triggers) and its lose_life_on_resolve (Thoughtseize's 2, Grim Tutor's 3: after its triggers, which sit
+    // above it on the stack: the segment breaks AFTER them). INCIDENTAL costs (a pain or life-payment mana source,
+    // a fetch's or a cycling's life, a shock, Fastbond, a self-damaging sweeper, an armed damage-event deck) are
+    // not tied to a predictable slot: when any card we control, hold or can flash back carries one, EVERY cast
+    // boundary breaks a segment and the self-loss bound takes 3 per action (the conservative margin). MAINTENANCE
+    // BREADCRUMB: a NEW mid-turn self life cost must join ExtortIncidentalLifeCost, or a near-death survival line
+    // that pays an extort EARLIER could be missed (extort is carried by Crypt Ghast alone: Shades).
     // Stood down beside a Mihail / Visionary / Well source (one shared ordinal stream; no list runs both -- disclosed).
     if (!HumanPlayActive())
     {
@@ -115170,44 +115245,121 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         {
             if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
             static const bool s_latest_fold = EnvOn("MTG_EXTORT_LATEST_FOLD", true);
+            static const bool s_xdrain_absorb = EnvOn("MTG_EXTORT_XDRAIN_ABSORB", true);   // DEFAULT ON; =0 disables
             const int life = state.players[static_cast<std::size_t>(me)].life;
+            // INCIDENTAL self-loss sources within reach this turn (see the breadcrumb above). Only read with own death live.
+            bool incidental = state.dmg_events_armed;
+            if (state.own_death_live && !incidental)
+            {
+                const Player& pl = state.players[static_cast<std::size_t>(me)];
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (q.controller_index != me || q.def_absent) { continue; }
+                    if (ExtortIncidentalLifeCost(CardDatabase::Instance().LookupCached(q.card))) { incidental = true; break; }
+                }
+                for (std::size_t z = 0; z < 2 && !incidental; ++z)
+                {
+                    for (const Card& c : (z == 0 ? pl.hand : pl.graveyard))
+                    { if (ExtortIncidentalLifeCost(CardDatabase::Instance().LookupCached(c))) { incidental = true; break; } }
+                }
+            }
             std::vector<TurnSolver::Plan> extra;
+            std::vector<std::size_t> seg;   // per segment: its slot count (slots are consecutive, in order)
+            std::vector<std::size_t> cnt;   // the odometer: payments per segment
             for (std::size_t pi = 0, n = all.size(); pi < n; ++pi)
             {
                 const TurnSolver::Plan& p = all[pi];
                 if (p.mihail_pay_choice.IsPinned()) { continue; }
                 std::size_t sources = extort_now, bound = 0;
                 int self_loss = 0;
+                int xdrain_casts = 0;
+                std::size_t thru_xdrain = 0;   // slots up to and including the x-drain cast's own triggers
+                seg.assign(1, 0);
+                auto cut = [&seg]() { if (seg.back() != 0) { seg.push_back(0); } };
                 for (const Action& a : p.actions)
                 {
-                    self_loss += 3 + std::max(0, a.phyrexian_life);
-                    if (!is_cast(a)) { continue; }
+                    if (incidental) { self_loss += 3; }
+                    self_loss += std::max(0, a.phyrexian_life);
+                    if (!is_cast(a)) { if (incidental) { cut(); } continue; }
                     const CardDefinition* d = ActionCastDef(a);
                     if (d == nullptr) { continue; }
+                    const int pay_life = std::max(0, a.phyrexian_life)
+                                       + (d->params.pay_x_life_all_creatures_minus_x ? std::max(0, a.chosen_x) : 0);
+                    self_loss += pay_life - std::max(0, a.phyrexian_life);
+                    if (pay_life > 0 || incidental) { cut(); }
                     bound += sources;
-                    self_loss += std::max(0, d->params.lose_life_on_resolve);
+                    seg.back() += sources;
+                    if (d->params.x_drain_each_opponent && a.kind == Action::Kind::CastFromHand)
+                    { ++xdrain_casts; thru_xdrain = bound; }
+                    const int on_resolve = std::max(0, d->params.lose_life_on_resolve);
+                    self_loss += on_resolve;
+                    if (on_resolve > 0) { cut(); }
                     if (d->params.extort > 0 && !d->card.IsInstant() && !d->card.IsSorcery())
                     { sources += static_cast<std::size_t>(d->params.extort); }
                 }
                 if (bound == 0) { continue; }
-                const bool fold = s_latest_fold && (!state.own_death_live || life > self_loss + 3);
-                if (!fold)
+                if (!s_latest_fold)
                 {
                     MihailPayChoices choice;
                     choice.Pin(bound);
                     while (choice.Next()) { TurnSolver::Plan v = p; v.mihail_pay_choice = choice; extra.push_back(std::move(v)); }
                     continue;
                 }
-                for (std::size_t m = 1; m <= bound; ++m)
+                const bool no_risk = !state.own_death_live || life > self_loss;
+                if (no_risk && xdrain_casts >= 1 && s_xdrain_absorb)
                 {
+                    // THE X-DRAIN ABSORPTION (MTG_EXTORT_XDRAIN_ABSORB, DEFAULT ON; =0 keeps the plain fold). With an
+                    // Exsanguinate (x_drain_each_opponent: {X}{B}{B}, each opponent loses X, we gain it) in the plan -- the
+                    // LAST one if it casts two -- a payment at ITS OWN cast's triggers is the same mana at the same moment
+                    // as one more X (X is generic,
+                    // so the {W/B} that paid the trigger pays it), and a payment at an EARLIER cast's trigger spends that
+                    // mana sooner for the same drain and gain -- mana not spent then is still there at the Exsanguinate
+                    // (the pool only grows; fact (1)), and with no reachable self loss the gain's timing is moot (fact
+                    // (2)). So every variant paying a slot at or before the Exsanguinate is matched or beaten by the
+                    // SAME plan with a larger X, which the X branch offers (the full 0..max range, max an upper bound
+                    // on the turn's mana; a lethal X folds onto the smallest lethal one -- the game ends at that
+                    // resolution either way). Only the slots AFTER it are a decision: pay the last m of those.
+                    // Exsanguinate is the only x-drain card (Shades).
+                    seg.assign(1, bound - thru_xdrain);
+                    if (seg[0] == 0) { continue; }
+                }
+                else if (no_risk) { seg.assign(1, bound); }   // no reachable self loss
+                else if (seg.back() == 0) { seg.pop_back(); }
+                if (axis_census.on)
+                {
+                    static thread_local std::size_t emark = 64;
+                    if (bound >= emark || seg.size() > 2)
+                    {
+                        if (bound >= emark) { emark = bound * 2; }
+                        std::fprintf(stderr, "[axis-census] extort plan=%zu/%zu acts=%zu bound=%zu segs=%zu life=%d self_loss=%d\n",
+                                     pi, n, p.actions.size(), bound, seg.size(), life, self_loss);
+                    }
+                }
+                std::size_t seg_sum = 0;
+                for (std::size_t g : seg) { seg_sum += g; }
+                cnt.assign(seg.size(), 0);
+                for (;;)
+                {
+                    std::size_t k = 0;   // odometer successor, least significant segment first
+                    while (k < cnt.size() && cnt[k] == seg[k]) { cnt[k] = 0; ++k; }
+                    if (k == cnt.size()) { break; }
+                    ++cnt[k];
                     MihailPayChoices choice;
                     choice.Pin(bound);
-                    for (std::size_t b = bound - m; b < bound; ++b) { choice.bits[b] = 1; }
+                    // The segments tile the LAST seg_sum slots (all of them, except under the x-drain absorption).
+                    std::size_t off = bound - seg_sum;
+                    for (std::size_t j = 0; j < seg.size(); ++j)
+                    {
+                        for (std::size_t b = off + seg[j] - cnt[j]; b < off + seg[j]; ++b) { choice.bits[b] = 1; }
+                        off += seg[j];
+                    }
                     TurnSolver::Plan v = p;
-                    v.mihail_pay_choice = choice;
+                    v.mihail_pay_choice = std::move(choice);
                     extra.push_back(std::move(v));
                 }
             }
+            if (axis_census.on && extra.size() >= 1000)
+            { std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu\n", all.size(), extra.size()); }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }
     }
