@@ -29195,9 +29195,56 @@ inline void FireCombatDamageTeamCounters(GameState& state, int controller,
 // battlefield already attacking and were never declared (CR 508.4), so they must not trigger this --
 // which is why both call sites invoke it BEFORE FireAttackCreateTokens widens the index list.
 // Gated on the param, so every other deck is untouched.
-inline void ApplyAttackQuestCounters(GameState& state, int controller,
-                                     const std::vector<int>& declared_attacker_indices)
+struct AttackQuestTrigger
 {
+    Card source;
+    int controller = 0;
+    int attacker_num = 0;
+    int counters_to_add = 0;
+};
+
+// A duel captures these objects at declaration, before any attack trigger resolves. A watcher
+// leaving later cannot erase the already-created triggers; their effects still need that watcher
+// on the battlefield when they try to put counters on it.
+inline std::vector<AttackQuestTrigger> CaptureAttackQuestTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    std::vector<AttackQuestTrigger> out;
+    for (const Permanent& src : state.battlefield)
+    {
+        if (src.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+        if (!d || d->params.quest_counter_per_attacker <= 0) { continue; }
+        for (int idx : declared_attacker_indices)
+        {
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& attacker = state.battlefield[idx];
+            if (attacker.controller_index == controller)
+            { out.push_back({src.card, controller, attacker.card.m_number,
+                             d->params.quest_counter_per_attacker}); }
+        }
+    }
+    return out;
+}
+
+inline void ApplyAttackQuestCounters(GameState& state, int controller,
+                                     const std::vector<int>& declared_attacker_indices,
+                                     const std::vector<AttackQuestTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        for (const AttackQuestTrigger& trigger : *captured)
+        {
+            for (Permanent& src : state.battlefield)
+            {
+                if (src.card.m_number != trigger.source.m_number) { continue; }
+                PutQuestCounters(state, src, trigger.counters_to_add);
+                break;
+            }
+        }
+        return;
+    }
     if (declared_attacker_indices.empty()) { return; }
     // Count the declared attackers this player controls, then fire one trigger each. Counting first
     // keeps the loop safe: PutQuestCounters takes a reference into the battlefield vector, which
@@ -29851,9 +29898,51 @@ inline int CountAttackThresholdTeamPump(const GameState& state, int controller,
 // whose only creatures are non-blocking, non-attacking spawns (the etb_damage_any convention).
 // x1, NOT scaled by OpponentHeads(): a divided-target effect is not an "each opponent" effect.
 // Gated: an attacker leaving attack_trigger_damage_any at 0 is untouched -> other decks identical.
-inline void ApplyAttackTriggerDamage(GameState& state, int controller,
-                                     const std::vector<int>& attacker_indices)
+struct AttackDamageTrigger
 {
+    Card source;
+    int controller = 0;
+    int amount = 0;
+};
+
+inline std::vector<AttackDamageTrigger> CaptureAttackDamageTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackDamageTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& self = state.battlefield[idx];
+        if (self.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
+        if (d && d->params.attack_trigger_damage_any > 0)
+        { out.push_back({self.card, controller, d->params.attack_trigger_damage_any}); }
+    }
+    return out;
+}
+
+inline void ApplyAttackTriggerDamage(GameState& state, int controller,
+                                     const std::vector<int>& attacker_indices,
+                                     const std::vector<AttackDamageTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        const int opp = 1 - controller;
+        for (const AttackDamageTrigger& trigger : *captured)
+        {
+            const int dmg = trigger.amount;
+            state.players[opp].life -= dmg;
+            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+            if (g_play_event_sink)
+            {
+                EmitPlayEvent(state.turn_number, "damage",
+                              "\xE2\x9A\x94 " + trigger.source.m_name.str() + " attack trigger: "
+                              + std::to_string(dmg) + " to opponent");
+            }
+        }
+        return;
+    }
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int opp = 1 - controller;

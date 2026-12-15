@@ -645,3 +645,41 @@ TEST_CASE("Duel WP10a: a response that deals lethal damage ends the game at once
     CHECK(duelhook::t_priority == nullptr);
     CHECK_FALSE(duelhook::TurnOver());
 }
+
+TEST_CASE("Duel S1: declaration captures quest and damage triggers before either source changes")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Beastmaster Ascension", 10);
+    put(s, "Inferno Titan", 20);
+    const std::vector<int> declared{Find(s, 20)};
+    const auto quests = CaptureAttackQuestTriggers(s, 0, declared);
+    const auto damage = CaptureAttackDamageTriggers(s, 0, declared);
+    REQUIRE(quests.size() == 1);
+    REQUIRE(damage.size() == 1);
+    CHECK(quests[0].source.m_number == 10);
+    CHECK(quests[0].attacker_num == 20);
+    CHECK(quests[0].counters_to_add == 1);
+    CHECK(damage[0].source.m_number == 20);
+    CHECK(damage[0].amount == 3);
+
+    // The quest object is already on the stack, so changing control of its source does not erase
+    // it. Likewise, removing the Titan before its later helper runs does not erase its damage.
+    s.battlefield[static_cast<std::size_t>(Find(s, 10))].controller_index = 1;
+    ApplyAttackQuestCounters(s, 0, declared, &quests);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 10))].quest_counters == 1);
+    Erase(s, 20);
+    ApplyAttackTriggerDamage(s, 0, declared, &damage);
+    CHECK(s.players[1].life == 17);
+}

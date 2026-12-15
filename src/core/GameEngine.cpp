@@ -1467,18 +1467,32 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
 
+    // These two categories are the first consumers of the declaration batch. Capture both before
+    // either helper resolves: a later response to Beastmaster Ascension cannot erase Inferno
+    // Titan's already-triggered damage by removing the Titan from combat or the battlefield.
+    // Keep their priority points closed until every attack-trigger helper consumes this batch.
+    std::vector<AttackQuestTrigger> quest_triggers;
+    std::vector<AttackDamageTrigger> damage_triggers;
+    if (duelhook::t_priority != nullptr)
+    {
+        quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
+        damage_triggers = CaptureAttackDamageTriggers(state, state.active_player_index, atk_idx);
+    }
+
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
     // token block below, because tokens PUT onto the battlefield attacking were never declared
     // (CR 508.4) and must not trigger it. Mirrors TurnSolver::SimulateCombat (lockstep). Gated inert.
-    ApplyAttackQuestCounters(state, state.active_player_index, atk_idx);
+    ApplyAttackQuestCounters(state, state.active_player_index, atk_idx,
+                             duelhook::t_priority != nullptr ? &quest_triggers : nullptr);
     ApplyAttackHoneCounters(state, state.active_player_index, atk_idx);
 
     // Inferno Titan's attack half ("whenever this creature enters or attacks, it deals 3 damage"):
     // 3 to the opponent's face per attacking copy. Fired HERE, before the Adeline token block, for
     // the same CR 508.4 reason the quest counters above are -- a token PUT onto the battlefield
     // attacking was never declared and must not trigger it. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackTriggerDamage(state, state.active_player_index, atk_idx);
+    ApplyAttackTriggerDamage(state, state.active_player_index, atk_idx,
+                             duelhook::t_priority != nullptr ? &damage_triggers : nullptr);
 
     // Tectonic Giant's modal attack trigger ("choose one -- 3 damage to each opponent; or exile
     // the top two and play one"). Same CR 508.4 position as the two calls above. The MODE is the
