@@ -2617,6 +2617,11 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   syntax passed; the route jobs have not run. Results will be under
   `build/scratch/duel/stack_privacy/{tp,wire}/` and
   `routes.{ALL.DONE,STOPPED}`.
+  A source-pinned 23-job identity watcher PID **1208620** waits for this child
+  and its private-container parent to pass full units, checks both Release
+  binary provenances, and requires byte-identical `.wins` under
+  `stack_privacy/id/`. Its script syntax, Python syntax and manifest hash
+  passed; it has not run the jobs.
 * K remains live at K8 1,198, K4 1,195, K1 1,198 of 1,199 `.wins`; the M1
   Aria menu test build had reached 500/520 objects. Neither has a final
   verdict. The reference safety scan for the new 130th worktree is running.
