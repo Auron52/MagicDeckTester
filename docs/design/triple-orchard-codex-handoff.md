@@ -1,5 +1,21 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 both hard A/B gates pass; canonical regression active — 2026-12-15 02:36 UTC
+
+Actual confounded BOTTOM early stop02:35:02,4×1000/arm, mode3,
+seeds1004004/1005005/1006006/1007007. Lookahead4.52975→blind4.34800,
+delta-0.181750t/SE0.0077/t-23.62,4/4 favor blind; per-seed-0.164/-0.175/
+-0.199/-0.189. Existing one-sided min4/t<=-8 rule met, no sample weakening.
+Canonical says ACCEPTED: KEEP-0.207750 and BOTTOM-0.181750 both clear bar;
+actual regression(cmcburn,cmcburn2hg) started02:35:02 for visibility.
+Hard A/Bs pass; original regression/whole terminal/full evidence review/
+expanded R5 adoption gates remain. All per-seed/pooled/earlystop/manifests/
+physical wins retained in native logs/keepmodel_exh_{keep,bottom}_CMC_Burn_r1/.
+Read-only1240 returned normally on actual regression transition; rearm.
+Same actual1151/265185/SID265243, frozen native c9/0d3/cc85/policy/profile.
+Root sole owner/backup standby; next root02:43:28/shared02:48:57, separate
+04:00:28/03:07. No GT acceptance/native input/other engine/compiler changes.
+
 ## R5 KEEP passes; confounded BOTTOM active — 2026-12-15 02:28 UTC
 
 Actual canonical KEEP early stop02:26:59 after4×1000/arm, seeds4004/5005/
