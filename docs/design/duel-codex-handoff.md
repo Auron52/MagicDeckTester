@@ -4269,3 +4269,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `reference_safe_20261215_1449.log`. The primary checkout still has only
   the user's pre-existing benchmark and scratch-file changes outside this
   handoff.
+
+## 206. Codex continuation (2026-12-15 17:41 UTC)
+
+* Both corrected integration branches remain at their exact pushed commits
+  with Windows CI green. The Linux builds of the corrected M1+m2 parent and
+  public-array final child are still waiting in the FIFO small-job lane; no
+  local identity, route, seed-21 viewer, M1 focus or NC-off verdict exists.
+  The isolated main-2 hidden-stamp child has entered its Linux Release build
+  and reached 290/521 objects. The protection-projection Release build passed.
+  The combined S1 fixture Release build passed earlier; its units and route
+  gates remain queued. No source has been landed on `feature/control-mode`.
+* The Morph known-identity branch's 12-job Telepathy route batch and strict
+  verifier both passed (`morph_known_enterknown/tp/{DONE,verify.DONE}=rc=0`);
+  its remaining wire/Morph/known route batches are queued. The separate
+  Utvara declaration-time WIP completed its 23-job identity batch with
+  `utvara/id/DONE=rc=0`; its strict combined verifier waits for the queued
+  traced Dragons replays, so that WIP is not yet landing-ready.
+* A strict read-only audit of the broad K probe found **231/400** arm markers,
+  **57/100** complete four-arm states from 12 decks, 43 contested states, and
+  zero marker, candidate-count or sample-key errors. Relative to K32, first
+  choices differ in 25 at K4, 20 at K8 and 14 at K16. For the paired K4/K8
+  comparison, both match K32 in 31 states, only K4 in 1, only K8 in 6, and
+  neither in 19. The deck-ordered partial sample cannot decide default K;
+  the runner remains live. Disk has about 22 GiB free.
