@@ -42,3 +42,18 @@ recovery is separate from aggregate adoption.
 5. After all correctness gates, use canonical ALONE mulligan settings/scout,
 then generation with hard A/Bs and full adoption review. Read authoritative skills.
 No generation/admission PASS until actual receipts and all required gates exist.
+
+## Actual transition — 2026-12-15 06:35 UTC
+
+CMC artifacts and reviewed GT are shared at3e8e42649af1838f43d865298a0c829165ad3552,
+landed06:31:28. Final Release source82 check:1175physical turns/digests exact
+reviewedPGO source25,787scenariosPASS,global1772consistent/0stale/0missing.
+Coin source82 officialPGO now ACTUALLY RUNNING fromPRIMARY: driver536613,
+child536695/start76711371, actualexec87823/completion1671/progress1672 verified.
+Command: python3 /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/docs/design/coin-current-source-pgo-guard-20261215-codex.py --launch
+HOST logs/Coin_Flip_generation/r6-current-source-pgo-20261215. Compiler/LTO1,
+training32 forCoin/CMC/Donate, allinputs frozen, BIG14GiB/host4GiB guards.
+No runtime/overnight/tie-break completion claim. Backup observer108 replaces105
+with actual fire06:33:59 and newREADY/subsequentheartbeat/active re-poll verified.
+All narrow source/checker files committed at16918a3e7 and privatepushed; this
+ledger update awaits the next meaningful private batch. Root remains soleowner.
