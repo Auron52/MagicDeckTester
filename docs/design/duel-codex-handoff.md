@@ -3254,3 +3254,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   plus Utopia Sprawl line; K32 chose a fetch plus Wild Growth line. This
   is one state and cannot decide K convergence. The 400-arm runner remains
   live under the big job lock.
+
+## 159. Codex continuation (2026-12-15 06:10 UTC)
+
+* **The inherited Windows unit failures require a deterministic comparison.**
+  The two fixtures in `test_duel_human.cpp` and `test_duel_provider.cpp` set
+  `budget_ms = 5`. `AIEngine::DecisionBudget()` converts that setting through
+  `SearchBudget::FromVirtualMs`, which counts search work units; it is not a
+  five-millisecond wall-clock cutoff. Thus Windows runner speed alone does not
+  explain the changed choices. The pinned pre-Morph Linux reproduction at
+  `tpviewer_int/windows_fail_repro/gate.sh` remains queued in the small lane
+  behind the two Telepathy Release builds. Its exact test-case results will
+  decide whether to investigate a cross-platform viewer integration change
+  or a Windows-specific deterministic difference. Do not weaken the fixtures
+  from the Windows log alone.
+* The pinned Telepathy-viewer and Telepathy-primary Release builds remain live
+  at about 460/521 objects each. The Morph entry-identity child Windows CI
+  run 49472482594 remains in progress, as does its queued local gate. The
+  broad K4/K8/K16/K32 runner is live on the Antilife turn-four K32 arm.
+  No new gate verdict or default-K decision follows from these partial runs.
