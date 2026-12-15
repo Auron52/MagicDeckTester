@@ -1882,14 +1882,16 @@ The overnight tier was not run for this change. The full scenario suite also ran
 value leaf. The overnight rows resize to the FULL set just before the keep table is adopted. Smoke and regression GT
 will move when either artifact lands.
 
-## READY FOR MULLIGAN GENERATION -- hand-off to a full-thread machine (2026-12-15, Claude)
+## Mulligan generation hand-off -- NOT YET: USER references first (2026-12-15, Claude)
+
+**PRECONDITION (USER 2026-12-15): do NOT start the generation yet.** *"The references are an important correctness check we do first."* The USER is playing Buyback reference games in the viewer now. Each saved reference must replay and be matched by the search (no play drift, no missing options); any reference that fails is an engine/checker defect to fix first, and a fix that changes play moves the frozen commit below. Only when the USER's references are in and replay cleanly does the generation below go ahead, on a full-thread machine.
 
 USER 2026-12-15: *"we want to run mulligan profiles only where we can max out the threads. Since we are limited to 6
 here, it doesn't make sense."* A 6-core-pinned `mullgen.sh run` was started here at 05:54 UTC and stopped by the USER's
 instruction during its setting screen (phase F): nothing was written, so there is no journal or partial artifact to
 carry over. Start fresh on the full-thread machine:
 
-* **Frozen commit:** `c7445953c` on `phase-1-2-deck-analyzer` (or any later commit whose `HEAD:src` and
+* **Frozen commit (provisional, until the references are in):** `c7445953c` on `phase-1-2-deck-analyzer` (or any later commit whose `HEAD:src` and
   `decks/Buyback/` are unchanged; Rule 0 of `.claude/skills/mulligan-profile.md`). Buyback is in the suite
   (`suite_gate.py --require decks/Buyback` passes), official cost gate PASS 2.16x Hinata.
 * **Command (nothing else on the box):** `bash scripts/mullgen.sh run decks/Buyback fast` -- builds PGO, screens the
