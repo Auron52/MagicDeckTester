@@ -1479,6 +1479,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackMilitiaTrigger> militia_triggers;
     std::vector<AttackThresholdTrigger> threshold_triggers;
     std::vector<AttackUntapManaTrigger> untap_mana_triggers;
+    std::vector<AttackDoubleTeamTrigger> double_team_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1489,6 +1490,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         militia_triggers = CaptureAttackMilitiaTriggers(state, state.active_player_index, atk_idx);
         threshold_triggers = CaptureAttackThresholdTriggers(state, state.active_player_index, atk_idx);
         untap_mana_triggers = CaptureAttackUntapManaTriggers(state, state.active_player_index, atk_idx);
+        double_team_triggers = CaptureAttackDoubleTeamTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1568,7 +1570,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Kalonian Hydra: each DECLARED copy doubles the +1/+1 counters on every creature we control, after
     // every counter-putting attack trigger above (CR 603.3b, doubling-last dominant) and before anything
     // reads power. Mirrors SimulateOneCombatAfterTitan (lockstep, ONE shared helper). Param-gated inert.
-    ApplyAttackDoubleTeamCounters(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackDoubleTeamCounters(state, state.active_player_index, atk_idx, declared_n,
+                                  duelhook::t_priority != nullptr ? &double_team_triggers : nullptr);
 
     // Goblins attack-trigger self-pumps (Piledriver +2/+0 per other attacking Goblin; Muxus +1/+1
     // per other Goblin you control): applied at declare-attackers BEFORE the damage loop reads power,

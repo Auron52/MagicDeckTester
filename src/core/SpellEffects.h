@@ -5422,20 +5422,57 @@ inline void PerformUpkeepDoubleSelfCounters(GameState& state)
 // doubling resolves after every attack trigger that puts counters (CR 603.3b: ours to order, and
 // 2(c + a) >= 2c + a makes doubling-last dominant). The projection twin is CountAttackDoubleTeamCountersPump
 // (TurnSolver.cpp). Mandatory, untargeted: no decision. Returns the number of triggers that resolved.
+struct AttackDoubleTeamTrigger
+{
+    Card source;
+    int controller = 0;
+};
+
+inline std::vector<AttackDoubleTeamTrigger> CaptureAttackDoubleTeamTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackDoubleTeamTrigger> out;
+    const int bf = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf) { continue; }
+        const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+        if (a.controller_index != controller || a.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && d->params.attack_double_team_counters)
+        { out.push_back({a.card, controller}); }
+    }
+    return out;
+}
+
 inline int ApplyAttackDoubleTeamCounters(GameState& state, int controller, const std::vector<int>& atk_idx,
-                                         int declared_n)
+                                         int declared_n,
+                                         const std::vector<AttackDoubleTeamTrigger>* captured = nullptr)
 {
     int triggers = 0;
     std::string src_name;
-    const int bf = static_cast<int>(state.battlefield.size());
-    for (int k = 0; k < declared_n && k < static_cast<int>(atk_idx.size()); ++k)
+    if (captured != nullptr)
     {
-        const int i = atk_idx[static_cast<std::size_t>(k)];
-        if (i < 0 || i >= bf) { continue; }
-        const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
-        if (a.controller_index != controller || a.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
-        if (d != nullptr && d->params.attack_double_team_counters) { ++triggers; src_name = a.card.m_name.str(); }
+        for (const AttackDoubleTeamTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            ++triggers;
+            src_name = trigger.source.m_name.str();
+        }
+    }
+    else
+    {
+        const int bf = static_cast<int>(state.battlefield.size());
+        for (int k = 0; k < declared_n && k < static_cast<int>(atk_idx.size()); ++k)
+        {
+            const int i = atk_idx[static_cast<std::size_t>(k)];
+            if (i < 0 || i >= bf) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
+            if (a.controller_index != controller || a.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+            if (d != nullptr && d->params.attack_double_team_counters)
+            { ++triggers; src_name = a.card.m_name.str(); }
+        }
     }
     for (int t = 0; t < triggers; ++t)
     {

@@ -887,3 +887,30 @@ TEST_CASE("Duel S1: Raggadragga's untap trigger survives its watcher leaving")
     UntapManaAttackers(s, 0, numbers);
     CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 10))].tapped);
 }
+
+TEST_CASE("Duel S1: Kalonian Hydra's team doubling survives its attacker leaving")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Kalonian Hydra", 10);
+    put(s, "Llanowar Elves", 20);
+    AddPlusCounters(s.battlefield[static_cast<std::size_t>(Find(s, 20))], 1);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackDoubleTeamTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    Erase(s, 10);
+    CHECK(ApplyAttackDoubleTeamCounters(s, 0, declared, 1, &triggered) == 1);
+    CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(Find(s, 20))]) == 2);
+}
