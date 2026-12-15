@@ -31020,11 +31020,9 @@ static bool BuybackKarooRuleOn() // DEFAULT ON (USER 2026-12-14: "I would probab
 // lossy prune (USER 2026-12-14: "I don't think this deck cares about the convoke decision much as long as it isn't
 // searched").
 bool BuybackProvider::OffersConvokeArm(const GameState& s, const CardDefinition& def, const ManaCost& base_cost,
-                                       int green, int other) const
+                                       const ConvokeClasses& cc, int green, int other) const
 {
     if (!BuybackConvokeFreeFirstOn() || HumanPlayActive() || DecisionUnpruned()) { return true; }
-    const int me = s.active_player_index;
-    const ConvokeClasses cc = ClassifyConvokeBodiesEx(s, me, ConvokeRulesFor(def, s.phase == Phase::PostCombatMain));
     const bool after_combat = s.phase == Phase::PostCombatMain || s.phase == Phase::Ending;
     const int free_g = static_cast<int>(cc.free_green.size() + (after_combat ? cc.atk_green.size() : 0));
     const int free_o = static_cast<int>(cc.free_other.size() + (after_combat ? cc.atk_other.size() : 0));

@@ -62566,6 +62566,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     {
         const std::size_t initial = actions.size();
         // The deck's convoke-arm prune (DecisionProvider::OffersConvokeArm; default true -> nothing dropped). The
+        // provider reads the cast's classification `cc` below (computed once per cast, not per arm). The
         // no-convoke base itself is arm (0, 0); a dropped base is erased after the loop (indices stay valid in it).
         std::vector<std::size_t> base_dropped;
         for (std::size_t i = 0; i < initial; ++i)
@@ -62584,7 +62585,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 if (g == 0 && o == 0)
                 {
-                    if (arm_prov != nullptr && !arm_prov->OffersConvokeArm(state, *base.def, base.cost, 0, 0))
+                    if (arm_prov != nullptr && !arm_prov->OffersConvokeArm(state, *base.def, base.cost, cc, 0, 0))
                     { base_dropped.push_back(i); }
                     continue;
                 }
@@ -62593,7 +62594,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // Convoke taps a creature to pay exactly one mana. Do not offer taps beyond
                 // the remaining bill: those bodies cannot legally be tapped for this cast.
                 if (base.cost.ManaValue() - v.cost.ManaValue() != g + o) { continue; }
-                if (arm_prov != nullptr && !arm_prov->OffersConvokeArm(state, *base.def, base.cost, g, o)) { continue; }
+                if (arm_prov != nullptr && !arm_prov->OffersConvokeArm(state, *base.def, base.cost, cc, g, o)) { continue; }
                 v.convoke_green = g;
                 v.convoke_other = o;
                 actions.push_back(std::move(v));

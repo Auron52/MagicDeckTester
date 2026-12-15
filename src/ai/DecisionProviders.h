@@ -5840,7 +5840,7 @@ public:
     bool DropsPlainBuybackCast(const GameState& s, const CardDefinition& def) const override;
     // Perf part 5 (USER proposal, DEFAULT ON per the USER 2026-12-14): MTG_BUYBACK_CONVOKE_FREE_FIRST.
     bool OffersConvokeArm(const GameState& s, const CardDefinition& def, const ManaCost& base_cost,
-                          int green, int other) const override;
+                          const ConvokeClasses& cc, int green, int other) const override;
     // Perf part 5 (DEFAULT ON per the USER 2026-12-14): MTG_BUYBACK_KAROO_RULE -- the Chamber's return is the bounce order's front.
     std::vector<int> BounceSearchCandidates(const GameState& s, int controller, int self_index,
                                             const std::vector<int>& legal, int* why = nullptr) const override;

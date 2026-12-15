@@ -78,6 +78,7 @@
 #include <string>
 
 struct TopDisposition;   // core/GameLogger.h
+struct ConvokeClasses;   // core/SpellEffects.h (OffersConvokeArm)
 enum class LookKind;     // core/GameLogger.h
 #include <vector>
 
@@ -1549,9 +1550,11 @@ public:
     // no-convoke cast itself) only when this returns true. `base_cost` is the bill before any convoke tap. Restrict
     // only: a provider must never drop every arm of a castable spell it has not ruled out. Buyback (perf part 5,
     // MTG_BUYBACK_CONVOKE_FREE_FIRST, DEFAULT ON per the USER 2026-12-14): only arms that tap every free body the
-    // bill can take.
+    // bill can take. `cc` is the cast's body classification (ClassifyConvokeBodiesEx under ConvokeRulesFor(def,
+    // post-combat main)), computed ONCE per cast by the enumerator and shared by every arm -- re-classifying per arm
+    // cost ~5% CPU at d5 (Buyback perf part 6).
     virtual bool OffersConvokeArm(const GameState&, const CardDefinition&, const ManaCost& /*base_cost*/,
-                                  int /*green*/, int /*other*/) const { return true; }
+                                  const ConvokeClasses& /*cc*/, int /*green*/, int /*other*/) const { return true; }
     virtual bool OffersSuspend(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
     { return true; }
 
