@@ -3496,3 +3496,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   child CI **49487877178** is still in Release build, and both source-pinned
   local fixture gates remain queued. No production source or primary branch
   landing follows from this isolated red CI run.
+
+## 170. Codex continuation (2026-12-15 09:01 UTC)
+
+* **The combined fixture/Morph integration child is Windows green.** CI run
+  **49487877178** on clean pinned `wip/duel-human-block-fixture` commit
+  `a3453222c5ea4b8a2d50310b0f817a7a1aa2957d` passed Configure, Release
+  build, the full `ctest` unit target (**1/1**, 345 seconds), viewer line-build,
+  and viewer reference-safety checks. The successful unit step suppresses the
+  per-doctest case counts; the workflow verdict is a full unit pass, including
+  the repaired human and provider fixtures. Full workflow log:
+  `build/scratch/duel/human_block_fixture/windows_49487877178.log`.
+* A read-only `git merge-tree --write-tree feature/control-mode
+  wip/duel-human-block-fixture` exited 0 at current primary and produced
+  **`ff8c810193a3b7616bd9308b6a94c919045a6514`**. That merged tree keeps
+  the candidate's `src` tree `cdf3e61f8c35051a73770d0433b52226a48129b5`
+  and exact human/provider test blobs, and preserves the primary handoff.
+  This establishes a conflict-free transplant shape, not a landing gate: the
+  source-pinned local build, focused human/provider/Merfolk tests, full units,
+  and the viewer/Telepathy route checks remain queued or unfinished. Primary
+  has not been moved.
