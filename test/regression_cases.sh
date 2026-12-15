@@ -1497,7 +1497,7 @@ REGRESSION_CASES=(
   # the Crackle declared-count search where the second face changes lethality). No canaries here
   # (smoke owns them); the deep default-settings 2HG coverage is the OVERNIGHT block below.
   "hinata2hg  5  2002    75 30"
-  "cmcburn2hg 5 2002 50 20"
+  "cmcburn2hg 5 2002 75 20"
   "antilife2hg 5  2002   150 20"
   "minotaur2hg 5  2002   150 20"
   "goblins2hg 5  2002    75 60"
@@ -2170,10 +2170,10 @@ OVERNIGHT_CASES=(
   "cmcburn    3 5005  400 10"
   "cmcburn    3 6006  400 10"
   "cmcburn    3 7007  400 10"
-  "cmcburn    5 4004  300 20"
-  "cmcburn    5 5005  300 20"
-  "cmcburn    5 6006  300 20"
-  "cmcburn    5 7007  300 20"
+  "cmcburn    5 4004  425 20"
+  "cmcburn    5 5005  425 20"
+  "cmcburn    5 6006  425 20"
+  "cmcburn    5 7007  425 20"
   "th      0 4004 2000 0"
   "th      0  6006 2000 0"
   "th      0  8008 2000 0"
