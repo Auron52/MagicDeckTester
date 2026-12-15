@@ -99,3 +99,14 @@ Sparse expansion complete: all1615tracked deck/referencefiles nowpresent and
 checkoutclean before this ledger edit. Source82/testb1/scriptsbadc unchanged.
 Future actualPGO BUILD-volume import remains pending finalprovider/source.
 Root750/separate2h and standby115 live, rootsoleowner; no generation pass.
+
+## 2026-12-15 08:14 UTC — overnight passed; scalar memory issue isolated
+
+Source82 PGO overnight completed normal0 and strict review passed:9237 physical
+games,13 NEW initial GT rows,787 scenarios,344 fresh units/3360439 assertions,
+zero mismatch flags. Initial GT not promoted. R6 scalar six normal games1975
+decisions plus18 exact independent rechecks remain valid. R7 only remaining
+8003/gi2 and8004/gi3 stopped at8003/prefix10 on OWN3GiB limit with17.23GB host
+free, following Gambitx3/two Taverns. Full8 FALSE; no automatic retry.
+Independent production24k tie-break now actually running on unchanged source82,
+root driver575904,exec14498/completion1885. No settings/scout/generation yet.
