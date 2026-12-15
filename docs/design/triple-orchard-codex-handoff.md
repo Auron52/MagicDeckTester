@@ -1,5 +1,17 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 initial sampling complete; first adaptive wave — 2026-12-15 00:04 UTC
+
+Actual1200s native monitor: all311,768 seven-card and151,664 smaller-hand
+minimum sides sampled (sub100%); roll7=326,544 with spec7=14,776,
+rollsub155,240, subwave1x97,177, split447/3,576, journal463839/0s old,
+idle0%, cap30. Initial coverage complete, overall floor still incomplete:
+bottoming convergence/fixed refs, seven-card refinement and all canonical
+validation/adoption remain. Candidate absent, no guard/terminal/PASS/ETA
+revision. Read-only1167 completed normally on actual sub-floor+wave transition;
+actual whole canonical completion1151 and root750 explicitly yielded running
+at00:02. Root sole active owner/inputs unchanged. Timers/next checks below.
+
 ## Actual midnight two-hour check — 2026-12-15 00:02 UTC
 
 Actual rootTWO_HOUR00:00:28.161933 audited00:01:12.067786 with ACTIVE goal.
