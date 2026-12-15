@@ -131490,6 +131490,16 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         }
     }
     GameState s = state;
+    // Experimental EDF single-main lockstep: the executor still enters its empty
+    // post-combat pass and calls this go-off helper. Mirror that apply without
+    // opening a searched second main, so an explicit main-1 blink can leave a
+    // lethal loop for the executor's empty pass without hiding it from search.
+    static const bool s_edf_empty_m2_mirror = EnvOn("MTG_EDF_EMPTY_M2_MIRROR");
+    const bool empty_m2_goff = s_edf_empty_m2_mirror
+        && ResolveProvider(state).HasExtraLethalModel()
+        && EdfAutoGoOffAfterCasts(s, s.active_player_index);
+    if (empty_m2_goff && s.ActivePlayer().life > 0 && OpponentHasLost(s))
+    { return { state.turn_number, { { false, TurnSolver::Plan{} } } }; }
     if (!SimulateEndAndStartNextTurn(s)) { return { max_turns + 1, {} }; }
     ExpireStagedCards(s);
     // STATE CLOSURE -- the SINGLE-MAIN boundary, which is the one EldraziDisplacerFlicker uses.
@@ -131505,6 +131515,8 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     }
     TurnSolver::SearchLine tail_line =
         FSLineWin(s, DepthAcrossTurn(s, depth), max_turns, cutoff, second_main, tt, lc, budget);
+    if (empty_m2_goff)
+    { tail_line.phases.insert(tail_line.phases.begin(), { false, TurnSolver::Plan{} }); }
     if (DomActive() && dom_arch) { domin::RecordWin(*dom_arch, dprobe, tail_line.win_turn); }
     tail_line.boundary_doth = -2;   // nothing crossed here was fanned (a deeper level's pin is not this one's)
     tail_line.boundary_tutor = -2;
