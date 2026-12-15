@@ -5782,6 +5782,9 @@ public:
     bool OffersPumpShrinkTarget(const GameState& s, const Permanent& victim, bool shrink) const override;
     int EndOfTurnLoyaltyFold(const GameState& s, const Permanent& walker) const override;
     bool EndOfTurnLoyaltyFoldLive() const override;
+    //   (G) MTG_SHADES_GAUNTLET_BLACK (DEFAULT ON, a sound fold): Gauntlet of Power's colour axis restricted to BLACK while
+    //       the list's own cards prove no other colour can matter (definition in DecisionProviders.cpp).
+    std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).

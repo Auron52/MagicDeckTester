@@ -962,3 +962,38 @@ TEST_CASE("Shades Liliana: the end-of-turn fold turns an idle Liliana into her +
         CHECK(l->loyalty == 4);
     }
 }
+
+TEST_CASE("Shades Gauntlet colour fold: black only while the list proves no other colour matters; a non-black card opens the fan")
+{
+    const ShadesProvider prov;
+    const CardDefinition& g = ShDef("Gauntlet of Power");
+    const int black = static_cast<int>(Color::Black) + 1;
+    {
+        GameState s = ShBase(5);
+        s.m_provider = &prov;
+        ShLibrary(s, {"Crypt Ghast", "Nirkana Revenant", "Swamp", "Myriad Landscape", "Sol Ring"});
+        CHECK(GenericProvider().EtbChoiceCandidates(s, 0, g).size() == 5);   // the fan the fold removes
+        CHECK(prov.EtbChoiceCandidates(s, 0, g) == std::vector<int>{ black });
+        // Applied where the variants are built: every Gauntlet cast in the plan list is pinned black.
+        s.players[0].hand.push_back(ShCard("Gauntlet of Power", 410));
+        int casts = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Gauntlet of Power") { continue; }
+                ++casts;
+                CHECK((a.chosen_x == black || a.chosen_x == 0));   // 0: the enumeration ran outside the decision space
+            }
+        }
+        CHECK(casts >= 1);
+    }
+    // The proof is re-checked: a non-black basic land or a coloured non-black creature card anywhere -> the full fan.
+    for (const char* breaker : {"Forest", "Llanowar Elves"})
+    {
+        GameState s = ShBase(5);
+        s.m_provider = &prov;
+        ShLibrary(s, {"Crypt Ghast", breaker});
+        CHECK(prov.EtbChoiceCandidates(s, 0, g).size() == 5);
+    }
+}

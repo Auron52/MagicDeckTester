@@ -28890,6 +28890,56 @@ bool ShadesProvider::EndOfTurnLoyaltyFoldLive() const
     static const bool on = EnvOn("MTG_SHADES_LILIANA_NOIDLE", true);   // DEFAULT ON; =0 a turn may end with her idle
     return on;
 }
+// (G) THE GAUNTLET COLOUR FOLD (MTG_SHADES_GAUNTLET_BLACK, DEFAULT ON; =0 the full five-colour fan; fixer 6, 2026-12-15).
+// Gauntlet of Power's colour axis restricted to BLACK -- a SOUND DOMINANCE FOLD on the HydrasProvider green precedent, never
+// a pick. The colour does two things: (1) "Whenever a BASIC land is tapped for mana of the chosen color, its controller
+// adds an additional one mana of that color" and (2) "Creatures of the chosen color get +1/+1".
+//   (1) Every basic land this list holds is a Swamp ({B}; Liliana's -6 emblem keeps it {B}); Myriad Landscape is not basic
+//       and makes {C}; the opponent's lands never tap (GoldFishRunner). So only a black Gauntlet ever adds mana.
+//   (2) Every creature card in the list is black (Crypt Ghast, Nirkana Revenant) and the opponent's spawns are colourless,
+//       so only a black Gauntlet ever pumps anything (and only our own creatures).
+// Every non-black Gauntlet therefore leaves every board identical to no colour bonus at all, and black weakly dominates it
+// on both halves: nothing becomes unfindable at any budget. The proof is LIST-SPECIFIC, so it is re-checked at runtime over
+// the controller's cards in every zone (a basic land that makes a non-black colour, or a coloured non-black creature card,
+// returns the full fan: a screening arm changed the list). Human play never consults this hook; MTG_UNPRUNED /
+// MTG_UNPRUNE=etbcolor opens the full fan.
+std::vector<int> ShadesProvider::EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const
+{
+    std::vector<int> out = DecisionProvider::EtbChoiceCandidates(s, controller, def);
+    static const bool on = EnvOn("MTG_SHADES_GAUNTLET_BLACK", true);   // DEFAULT ON; =0 every colour
+    if (!on || !(def.params.land_tap_bonus > 0 && def.params.etb_choose_color)) { return out; }
+    if (DecisionUnpruned(UnprunedGate::EtbColor)) { return out; }
+    const int black = static_cast<int>(Color::Black) + 1;
+    if (std::find(out.begin(), out.end(), black) == out.end()) { return out; }
+    auto breaks_proof = [](const CardDefinition* d)
+    {
+        if (d == nullptr) { return false; }
+        if (d->card.IsLand())
+        {
+            if (!d->card.HasSupertype(Supertype::Basic)) { return false; }   // Gauntlet's bonus reads basic lands only
+            for (Color c : d->params.produces) { if (c != Color::Black && c != Color::Colorless) { return true; } }
+            return false;
+        }
+        if (!d->card.IsCreature()) { return false; }
+        for (int ci = 0; ci < 5; ++ci)
+        { if (ci != static_cast<int>(Color::Black) && d->card.HasColor(static_cast<Color>(ci))) { return true; } }
+        return false;
+    };
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    for (const std::vector<Card>* zone : { &me.hand, &me.graveyard, &s.exile })
+    {
+        for (const Card& c : *zone)
+        { if (breaks_proof(CardDatabase::Instance().LookupCached(c))) { return out; } }
+    }
+    for (std::size_t i = 0; i < me.library.size(); ++i)
+    { if (breaks_proof(CardDatabase::Instance().LookupCached(me.library.RawAt(i)))) { return out; } }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        if (breaks_proof(CardDatabase::Instance().LookupCached(p.card))) { return out; }
+    }
+    return { black };
+}
 
 bool WallsProvider::PlanListFilterLive(const GameState& s) const
 {
