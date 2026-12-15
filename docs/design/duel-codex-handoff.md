@@ -2611,6 +2611,12 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   classified; audit remaining fields before landing this child. Full stack
   patches intentionally carry exact riders to the authoritative active state;
   only the NC/search and public descriptor boundaries are redacted.
+  A separate source-pinned route watcher PID **1207422** waits for the child
+  unit gate, then runs the existing 12 Telepathy and 24 wire-stamp jobs with
+  strict peer fallback/split parity verifiers. Its input hashes and script
+  syntax passed; the route jobs have not run. Results will be under
+  `build/scratch/duel/stack_privacy/{tp,wire}/` and
+  `routes.{ALL.DONE,STOPPED}`.
 * K remains live at K8 1,198, K4 1,195, K1 1,198 of 1,199 `.wins`; the M1
   Aria menu test build had reached 500/520 objects. Neither has a final
   verdict. The reference safety scan for the new 130th worktree is running.
