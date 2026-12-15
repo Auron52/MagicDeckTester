@@ -260,7 +260,7 @@ PublicView Snapshot(const GameState& s)
                      : cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
             c.RehashName();
             c.m_number         = kProjBase + p.card.m_number;
-            c.m_public_known   = p.card.m_public_known;
+            c.m_public_known   = face_down && p.card.m_public_known;
             c.m_type_mask      = base->m_type_mask;
             c.m_supertype_mask = base->m_supertype_mask;
             c.m_color_mask     = base->m_color_mask;

@@ -517,8 +517,8 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.exile = s.exile;
     e.perms = s.battlefield;
     // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
-    // came from the list). A face-down card remains unseen: subtracting its real name would reveal its identity
-    // through the remaining counts, even though the public permanent / stack entry uses a generic face.
+    // came from the list). An unseen face-down card stays in the pool: subtracting its real name would reveal its
+    // identity through the remaining counts. A previously revealed face is already known and is subtracted.
     std::map<std::string, int> pool;
     for (const Card& c : mainboard) { ++pool[c.m_name.str()]; }
     std::set<int> taken;
