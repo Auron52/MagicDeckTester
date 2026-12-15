@@ -2454,3 +2454,33 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   land the BOC descriptors until a follow-up branch captures both helpers'
   sources and chosen targets before the first hook, passes focused cross-
   helper tests, and proves null-hook identity.
+
+## 128. Codex continuation (2026-12-15 00:52 UTC)
+
+* **Shared beginning-of-combat capture is implemented on an isolated WIP.**
+  `.claude/worktrees/duel-s1-boc-snapshot` at pushed
+  `wip/duel-s1-boc-snapshot` **`4f2200a87`** is based on Xenagos's
+  `720a14790`. On a real duel turn, `GameEngine::CombatPhase` now captures
+  both Ardenn and Xenagos source cards and chosen targets before either
+  helper opens priority. The helpers retain their established resolution
+  order, use stable card numbers, and read the live board for effect values
+  and target legality. Ardenn's attachment subset is recomputed at each
+  captured trigger's resolution, even when a prior trigger changed the
+  board without a response to this particular trigger. The null-hook path
+  chooses each target at its
+  previous resolution point, preserving rollout/goldfish decision timing.
+  Focused tests cover an Ardenn response removing Xenagos, one removing
+  Xenagos's already-chosen target (the descriptor must still open and then
+  fizzle), and Ardenn moving Equipment before Xenagos reads live power.
+  A fourth test covers a new Equipment piece arriving after Ardenn's target
+  choice and joining the subset at resolution. These tests are committed
+  but **not yet run**.
+* Source-pinned `s1boc_capture/after_xenagos.sh` PID **1172466** waits for the
+  S1 Xenagos unit gate, then builds Release `mtg` and `mtg-test` and runs
+  focused and full units. `s1boc_capture/id/after_units.sh` PID **1172497**
+  follows with strict 23-job goldfish/control `.wins` identity against the
+  Xenagos parent, including binary/source and manifest provenance checks.
+  Both scripts passed `bash -n`; no dynamic verdict exists. The WIP must
+  stay unedited while these pinned watchers run. This branch is not ready
+  to land until the gate and identity pass. The required reference safety
+  scan passed across **128** checkouts/worktrees after creating this WIP.
