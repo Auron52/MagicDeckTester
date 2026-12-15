@@ -3363,7 +3363,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   tree is the Morph entry-identity fix's
   **`cdf3e61f8c35051a73770d0433b52226a48129b5`**. `git diff --check`
   passed. This is a candidate, not a tested fix.
-* Windows CI run **49485976019** started on that exact commit. A source-pinned
+* Windows CI run **49485976019** started on that exact commit, with a live
+  `gh run watch --interval 60 --exit-status` watcher PID **1490557**. A source-pinned
   local Release `mtg-test` build, the provider and WP18 Merfolk focused
   cases, and full units are queued at
   `build/scratch/duel/provider_fixture_inert/gate.sh`, watcher PID
