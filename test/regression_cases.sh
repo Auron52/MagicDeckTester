@@ -118,6 +118,7 @@ declare -A DECK_FILE=(
   [treefolk]=decks/Treefolk/Treefolk.cod
   [walls]=decks/Walls/Walls.cod
   [blackdrain]="decks/Black Drain/Black Drain.cod"
+  [shades]=decks/Shades/Shades.cod
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -198,6 +199,7 @@ declare -A DECK_PROF=(
   [treefolk]=decks/Treefolk/Treefolk.profile.json
   [walls]=decks/Walls/Walls.profile.json
   [blackdrain]="decks/Black Drain/Black Drain.profile.json"
+  [shades]=decks/Shades/Shades.profile.json
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -982,6 +984,14 @@ SMOKE_CASES=(
   "blackdrain    3  1001   50 10"
   "blackdrain    5  1001  100 20"
   "blackdrain2hg 5  1001   25 20"
+  # shades (Shades): ADDED 2026-12-15 by the analysis (docs/design/analysis-Shades.md), all three tiers at once, at the
+  # Black Drain pre-keep-table ENTRY shape. ShadesProvider, no value_play block -> play rows are d5 b20. No keep table
+  # and no value leaf yet, so GT WILL move when they land. shades2hg: Exsanguinate and extort drain EACH opponent
+  # (x heads against one shared 30 team life), so the doubled drain changes the kill turn.
+  "shades        0  1001 1000  0"
+  "shades        3  1001   50 10"
+  "shades        5  1001  100 20"
+  "shades2hg     5  1001   25 20"
 )
 
 # regression: ~8-9 min pre-commit sweep -- two seeds at d3/d5, d0 single seed.
@@ -1699,6 +1709,12 @@ REGRESSION_CASES=(
   "blackdrain    5  2002  150 20"
   "blackdrain    5  3003  150 20"
   "blackdrain2hg 5  2002   75 20"
+  # shades: ENTRY set, two d5/b20 play blocks + one d3/b10 sanity row (see the SMOKE block).
+  "shades        0  2002 1000  0"
+  "shades        3  2002   50 10"
+  "shades        5  2002  150 20"
+  "shades        5  3003  150 20"
+  "shades2hg     5  2002   75 20"
   # Walls unlimited backstop (2026-12-01): 16 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
   # MTG_SLOW_GAME_MS=5000, 30001..30151 step 10, all 32 threads busy). The deck's budget-0 tail is heavy: 24 of 160
   # games hit the cap and blocks ran up to ~290 s. 30071 was the cheapest clean block (d3 17.5 s / 398K units, d5
@@ -1711,6 +1727,13 @@ REGRESSION_CASES=(
   # 5 games); keep it fixed. Disjoint from the overnight block (30081).
   "blackdrain       3 30091   5 0"
   "blackdrain       5 30091   5 0"
+  # Shades unlimited backstop (2026-12-15): 30 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
+  # MTG_SLOW_GAME_MS=5000, 30001..30291 step 10, 12 threads, plan-list work counted at the unlimited root). The deck's
+  # budget-0 tail is heavy: 17 of 60 blocks abandoned a game at the cap (~450-500 s each) and most others carry a
+  # 20-300 s game. Only 3 d3 blocks and 1 d5 block are clean (<= 15 s slowest). Regression takes the cleanest pair:
+  # d3 30081 (19.6 s / 85K units, slowest 9.4 s) and d5 30041 (29.0 s / 166K units, slowest 11.4 s). Keep them fixed.
+  "shades           3 30081   5 0"
+  "shades           5 30041   5 0"
 )
 
 # overnight: wide multi-seed sweep -- 4 seeds, large game counts for tight statistics.
@@ -3037,6 +3060,21 @@ OVERNIGHT_CASES=(
   "blackdrain2hg 5  5005  100 20"
   "blackdrain2hg 5  6006  100 20"
   "blackdrain2hg 5  7007  100 20"
+  # shades: overnight ENTRY set (2026-12-15, pre-keep-table; expand at the keep-table adoption): d0 4x2000, one d3
+  # b10 sanity row, d5 4x300 and shades2hg 4x75.
+  "shades        0  4004 2000  0"
+  "shades        0  6006 2000  0"
+  "shades        0  8008 2000  0"
+  "shades        0 10010 2000  0"
+  "shades        3  4004  125 10"
+  "shades        5  4004  300 20"
+  "shades        5  5005  300 20"
+  "shades        5  6006  300 20"
+  "shades        5  7007  300 20"
+  "shades2hg     5  4004   75 20"
+  "shades2hg     5  5005   75 20"
+  "shades2hg     5  6006   75 20"
+  "shades2hg     5  7007   75 20"
   # Walls unlimited backstop (2026-12-01): block 30151 from the same screen (d3 17.3 s / 335K units, d5 15.5 s /
   # 314K units for 5 games, slowest game 9.3 s). Disjoint from the regression block (30071).
   "walls            3 30151   5 0"
@@ -3045,4 +3083,9 @@ OVERNIGHT_CASES=(
   # 0.82 s / 25K units for 5 games). Disjoint from the regression block (30091).
   "blackdrain       3 30081   5 0"
   "blackdrain       5 30081   5 0"
+  # Shades unlimited backstop (2026-12-15): block 30091 from the same screen (d3 28.3 s / 126K units, slowest 7.9 s;
+  # d5 44.8 s / 242K units, slowest 22.3 s -- the screen had no second d5 block under ~15 s, and 30091 is the cheapest
+  # d5 block that finished every game). Disjoint from the regression blocks (30081 / 30041).
+  "shades           3 30091   5 0"
+  "shades           5 30091   5 0"
 )

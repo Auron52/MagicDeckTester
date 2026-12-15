@@ -31,6 +31,20 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   ~17.2 s gate. Fold spot-check at d8 b0 clean. Remaining: the Ambition package wave (not built); suite entry and the
   3x cost check through `suite_gate.py --cost` (this table is single-game, not the pooled tier measurement).
 
+- 2026-12-15 ~17:55 UTC (coordinator): HEAD 0568b5c7b (fixers 5+6 done; Stage 5f parts 5-6). All USER prunes plus the
+  sound M3 / Gauntlet-black / opponent-discard folds are default ON; unit tests green (Shades 21/21, filters 761/761,
+  pirates 20/20); Windows CI green on 50aa0a623 and 2af97c3ff. gi 35 recovers at d8 b0.
+  - **Backstop screen 2** (final code, plan-work counted; logs/shades/backstop/screen2-summary.txt): 17 of 60 blocks
+    abandoned a game at 2M units (~450-500 s each, so ~0.23 s per 1K units, ~10x the skill's ~45 s calibration --
+    deferred metering question). Clean d3: 30041 (15.0 s borderline), 30081, 30091. Clean d5: 30041 only.
+  - **Rows added to test/regression_cases.sh (uncommitted):** maps, smoke ENTRY (1001), regression ENTRY
+    (2002/3003) + backstop d3 30081 / d5 30041, overnight ENTRY (4004-10010) + backstop d3 30091 / d5 30091 (d5
+    slowest 22.3 s, the cheapest d5 block that finished every game; no second clean d5 block exists in 30001-30291).
+  - **RUNNING:** `suite_gate.py --cost decks/Shades` (MTG_PGO=0, under the heavy lock), log logs/shades/costgate.log,
+    rc in logs/shades/costgate.DONE.
+  - **NEXT:** if <= 3x Hinata: full smoke (shared end-step code moved), then smoke/regression/overnight
+    `--deck=shades,shades2hg`, inspect, accept, check_gt_logs, provider_audit --check, Stage 5, Stage 6, land.
+
 - 2026-12-15 ~14:10 UTC (coordinator): HEAD 50aa0a623.
   - **Done:**
     - Smoke 303/303 byte-identical at 0d08c2b4b.
