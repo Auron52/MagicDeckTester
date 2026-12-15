@@ -1594,3 +1594,64 @@ d5, the gate's seed and game index):
 
 `0ab379dc7` (the rulings: KAROO / CONVOKE default ON, spare-Anvil and no-spare-reducer deleted), `c27d8ce91` (the Anvil
 fix + fixtures), and this section. Local on `buyback-p6`; the parent lands.
+
+## Regression suite entry (2026-12-15, Claude): official gate FAIL at 3.23x Hinata, NOT added
+
+Scratch: `build/scratch/buyback/suite/` (`hoist/` identity + CPU, `bs/` backstop screen, `cost/` the gate). Kept on the
+host drive: `logs/buyback/suite-rows.patch` (the drafted rows, ready to re-apply), `suite-cost-gate.log`,
+`batch.log` and `regression_result_regression.txt` of the gate run, `suite-cost-2026-12-15.diff` (the
+`test/suite_cost.json` entries the gate wrote, reverted with the rows).
+
+### Convoke classification hoisted (byte-identical), `a40770285`
+
+`DecisionProvider::OffersConvokeArm` now takes the cast's `ConvokeClasses`, which CollectActions' noncreature convoke
+pass already computes once per cast under the same rules; `BuybackProvider` no longer re-runs
+`ClassifyConvokeBodiesEx` per (green, other) arm. Identity: 60 games (perf6 `bb_new` shape, seeds 22000+g, d5 g0-39 and
+d3 g0-19, b20, max_turns 8) give **60 / 60 identical digests and units** against the perf6/g binary, run concurrently
+(3 + 3 threads, same manifest), and against `perf6/g/out.txt`. CPU new / old in that run: **d5 0.981, d3 1.036, all
+0.995**, which is inside the noise. The reclassification does not account for part 6's "+5.1% CPU at 2.4% fewer
+units" reading. That reading was cross-arm within one batch, where the fix-only arm ran with different flags, so the
+per-node cost, if real, is somewhere else in the convoke-on path.
+
+### Rows drafted (NOT committed: the gate failed)
+
+The Donate / Keep Mana pre-artifact ENTRY shape at the deck's play setting (no `value_play` block, so the play rows are
+d5 b20): smoke `0 1001 1000`, `3 1001 10 b10`, `5 1001 40 b20`, `buyback2hg 5 1001 20 b20` (smoke-only 2HG canary,
+as the skill prescribes for a deck with no opponent-scaling card); regression `0 2002 1000`, `3 2002 15 b10`,
+`5 2002 60 b20`, `5 3003 60 b20`; overnight ENTRY `0` x4 seeds x2000, `3 4004 25 b10`, `5 4004..7007 300 b20`.
+
+**Unbudgeted backstop screen** (`bs/`): 28 blocks (30001..30541 step 20) x 3 games x d3 + d5, budget 0,
+`abandon_units 2000000`, `MTG_SLOW_GAME_MS=5000`. Budget-0 play is **degenerate on this deck: 87 of 168 games hit
+the 2M-unit cap**, and a finishing game costs up to ~320 core-s. gi0 finishes at both depths only in blocks 30081,
+30241, 30301, 30361, 30381 and 30501. 30361 is the only block where all six games finish. Drafted: regression
+`30081 x2` (d3 314k + 32k units, d5 25k + 15k), overnight `30241` gi0 and `30361` gi0 at both depths.
+
+### The official cost gate (`suite_gate.py --cost decks/Buyback`)
+
+This is ONE pooled regression run, `regression.sh --deck=buyback,hinata,hinata2hg`, on binary `a40770285` (Release,
+`MTG_PGO=0`), 24 workers, with the box otherwise idle (the push queue was empty). Batch makespan 711 s. The tier
+passed: 7 Hinata keys PASS and 6 Buyback keys NEW. Seeds were pooled per searched depth and budget; budget-0 rows
+are excluded from the cost metric.
+
+| Cell | Games | Wall ms/game (the gated metric) | CPU ms/game | Units/game | Wall x Hinata d5 b30 |
+|---|---:|---:|---:|---:|---:|
+| Hinata d5 b30 (s2002 + s3003) | 300 | 12,083 | 9,101 | 71,142 | 1.00x (the yardstick) |
+| Hinata d3 b10 | 75 | 9,797 | 6,650 | 49,647 | -- |
+| hinata2hg d5 b30 | 75 | 12,018 | 8,649 | 63,356 | -- |
+| **Buyback d5 b20** (s2002 + s3003) | 120 | **39,028** | 28,791 | 277,989 | **3.23x** |
+| Buyback d3 b10 | 15 | 17,941 | 14,661 | 120,634 | 1.48x |
+
+**VERDICT: FAIL.** Buyback is 3.23x Hinata (limit 3x). Each seed is over the limit on its own: s2002 39,408 ms/game
+(3.26x) and s3003 38,649 (3.20x). CPU reads 3.16x and units 3.91x, so no reading of this run is under 3x. Per the
+standing rule, Buyback is **not** added to the suite, no GT was accepted, and `test/suite_cost.json` is left
+unchanged. Getting the deck under 3x stays the first goal, ahead of the mulligan profile and the value leaf.
+
+**Why the ad-hoc gates read about 2.8x and this one reads 3.23x.** The shape is the same (d5 b20 against Hinata b30,
+max_turns 8). The seeds and the load are not. The suite's Buyback d5 seeds average **278k units/game**, against 199k
+on the perf6 block (22000+g). The s3003 block is the heavy one, at 327k units/game against 229k for s2002. Hinata does
+71k units/game here. The ad-hoc gates also read thread CPU at 6 workers, where this one reads thread wall at 24
+workers. Those are different contention regimes, though the CPU column (3.16x) shows contention is not what puts the
+deck over. The perf work has so far been measured on blocks lighter than the suite's.
+
+Unusual: Buyback d0 at s2002 averages 8.637 (1,000 games), which is near the max_turns+1 = 9 ceiling. The greedy
+runner rarely wins by T8, so d0 rows on this deck measure very little.
