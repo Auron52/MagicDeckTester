@@ -1,0 +1,100 @@
+{
+  "status": "COMPLETE",
+  "scope": "two complete fifth-population decks only",
+  "full_manifest_sha256": "65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103",
+  "deck_summed_turn_deltas": {
+    "AccomplishedAlchemist": 1,
+    "JumboCactuar": 1
+  },
+  "paired_seeds_per_deck": 1000,
+  "later_count": 8,
+  "recovered_count": 8,
+  "recovered": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533153,
+      "original_play_turn": 4,
+      "A_play_turn": 5,
+      "A_depth8_turn": 4,
+      "A_depth8_digest": "500f6df1c6cfbda4",
+      "A_depth8_units": 23964
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533165,
+      "original_play_turn": 5,
+      "A_play_turn": 6,
+      "A_depth8_turn": 5,
+      "A_depth8_digest": "b2274b1e42b469d3",
+      "A_depth8_units": 257585
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533463,
+      "original_play_turn": 5,
+      "A_play_turn": 7,
+      "A_depth8_turn": 5,
+      "A_depth8_digest": "5b3d8b40a9c36e02",
+      "A_depth8_units": 179613
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533526,
+      "original_play_turn": 5,
+      "A_play_turn": 6,
+      "A_depth8_turn": 5,
+      "A_depth8_digest": "dc9f11db0abc9442",
+      "A_depth8_units": 110566
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533538,
+      "original_play_turn": 5,
+      "A_play_turn": 6,
+      "A_depth8_turn": 5,
+      "A_depth8_digest": "3dc1e8d163533170",
+      "A_depth8_units": 240617
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533689,
+      "original_play_turn": 4,
+      "A_play_turn": 5,
+      "A_depth8_turn": 4,
+      "A_depth8_digest": "fe59ef2313491ff7",
+      "A_depth8_units": 46100
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533838,
+      "original_play_turn": 5,
+      "A_play_turn": 6,
+      "A_depth8_turn": 5,
+      "A_depth8_digest": "55f7ea7bd7f12d16",
+      "A_depth8_units": 118813
+    },
+    {
+      "deck": "JumboCactuar",
+      "seed": 1533316,
+      "original_play_turn": 4,
+      "A_play_turn": 5,
+      "A_depth8_turn": 4,
+      "A_depth8_digest": "e86970e6e7cc2183",
+      "A_depth8_units": 563
+    }
+  ],
+  "archive_receipts": {
+    "JumboCactuar-1533316": {
+      "files": 8,
+      "sha256": "eabd6ab289fbf9c6b1cf0efa5d1a0b453895abed877fad40ab190a663d9abf67"
+    },
+    "AccomplishedAlchemist-1533165": {
+      "files": 8,
+      "sha256": "64bc8db17b7eed876161741428ab2a569d3d0d70635ab9d6af5cc9027c116b23"
+    },
+    "AccomplishedAlchemist-pool6": {
+      "files": 24,
+      "sha256": "ea936aabcfefba83d4a3bc3d39e95c4902dfd26b334fcf104b6d3435f06d3623"
+    }
+  }
+}

@@ -103,6 +103,9 @@ in one pinned depth-8 batch with engine exit 0 and no divergence. All eight
 later games currently exposed in completed fifth-block pairs have recovered;
 the remaining deck rows could expose more. These are interim fifth-block
 findings, not the completed 69-deck result or a closed population recovery gate.
+An [independent complete-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/interim-complete-decks/report.md)
+reconciles all 1,000 paired seeds for each of Jumbo and Alchemist with the
+eight archived depth-8 receipts. Both decks still fail the per-deck rule.
 
 ## Unlimited recovery gate
 

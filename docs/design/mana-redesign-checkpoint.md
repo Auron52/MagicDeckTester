@@ -2044,3 +2044,14 @@ CPU saving or a recovery verdict.
   and archive assertion now pin 28/16. The fifth big run still occupies
   the slot; launch remains conditional on its terminal engine/analyzer
   result and a current memory check.
+- **Fifth-block two-deck recovery check (2026-12-15 ~13:19 UTC):**
+  An [independent interim checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/interim-complete-decks/report.md)
+  verified all 1,000 original/A win, digest and unit rows for both
+  Accomplished Alchemist and Jumbo Cactuar; their complete-deck turn sums
+  are each +1 under A. It enumerated exactly eight later games, rehashed
+  all three individual/pooled recovery archives and matched every
+  archived play row to the raw fifth-population rows. All eight exact
+  candidate depth-8/unlimited replays exited 0 without forecast divergence
+  and won by the original play turn. This closes recovery for these two
+  complete decks only. The other 67 decks and final all-deck checker remain
+  pending, and the per-deck quality gate still fails.
