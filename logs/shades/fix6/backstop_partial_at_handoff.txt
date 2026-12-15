@@ -1,0 +1,36 @@
+d3_s30001  played=5 avg=5.20 wall_ms=54936 units=325950 slowest>5s=23542 aband=- 
+d3_s30031  played=5 avg=6.20 wall_ms=188573 units=911863 slowest>5s=65543 aband=- 
+d3_s30041  played=5 avg=5.60 wall_ms=45639 units=188948 slowest>5s=14968 aband=- CLEAN
+d3_s30071  played=5 avg=5.40 wall_ms=126353 units=628694 slowest>5s=61863 aband=- 
+d3_s30081  played=5 avg=5.60 wall_ms=19575 units=85081 slowest>5s=9361 aband=- CLEAN
+d3_s30091  played=5 avg=5.40 wall_ms=28339 units=126097 slowest>5s=7881 aband=- CLEAN
+d5_s30001  played=5 avg=5.20 wall_ms=129078 units=644436 slowest>5s=75706 aband=- 
+d5_s30011  played=4 avg=6.00 wall_ms=691337 units=1338924 slowest>5s=418870 aband=[4] 
+d5_s30021  played=3 avg=5.00 wall_ms=857344 units=112923 slowest>5s=458768 aband=[2, 0] 
+d5_s30031  played=5 avg=6.20 wall_ms=398066 units=2100938 slowest>5s=129616 aband=- 
+d5_s30041  played=5 avg=5.60 wall_ms=28994 units=166313 slowest>5s=11396 aband=- CLEAN
+d5_s30051  played=4 avg=5.75 wall_ms=510005 units=334302 slowest>5s=449936 aband=[3] 
+d5_s30061  played=4 avg=4.50 wall_ms=604358 units=1581118 slowest>5s=366310 aband=[0] 
+d5_s30071  played=5 avg=5.40 wall_ms=384980 units=1942995 slowest>5s=315696 aband=- 
+d5_s30081  played=5 avg=5.60 wall_ms=47350 units=280514 slowest>5s=28359 aband=- 
+d5_s30091  played=5 avg=5.40 wall_ms=44837 units=241708 slowest>5s=22258 aband=- 
+d5_s30101  played=4 avg=5.75 wall_ms=1370069 units=3546927 slowest>5s=513474 aband=[2] 
+d5_s30111  played=4 avg=5.00 wall_ms=380115 units=327650 slowest>5s=327133 aband=[3] 
+d5_s30121  played=4 avg=5.50 wall_ms=681931 units=1172545 slowest>5s=414093 aband=[2] 
+d5_s30131  played=5 avg=5.20 wall_ms=194151 units=1085216 slowest>5s=183266 aband=- 
+d5_s30141  played=5 avg=5.80 wall_ms=50326 units=270580 slowest>5s=26351 aband=- 
+d5_s30151  played=5 avg=5.40 wall_ms=64933 units=344352 slowest>5s=36242 aband=- 
+d5_s30161  played=5 avg=5.60 wall_ms=123782 units=701888 slowest>5s=103082 aband=- 
+d5_s30171  played=5 avg=5.60 wall_ms=146002 units=861280 slowest>5s=63679 aband=- 
+d5_s30181  played=5 avg=5.00 wall_ms=89471 units=472677 slowest>5s=32036 aband=- 
+d5_s30191  played=5 avg=5.60 wall_ms=97718 units=527341 slowest>5s=57812 aband=- 
+d5_s30201  played=4 avg=5.50 wall_ms=464071 units=580588 slowest>5s=364161 aband=[0] 
+d5_s30211  played=4 avg=5.25 wall_ms=583726 units=976226 slowest>5s=338014 aband=[1] 
+d5_s30221  played=5 avg=5.80 wall_ms=207401 units=1068131 slowest>5s=153487 aband=- 
+d5_s30231  played=5 avg=5.40 wall_ms=249771 units=1146672 slowest>5s=161252 aband=- 
+d5_s30241  played=5 avg=5.80 wall_ms=244700 units=1512529 slowest>5s=96537 aband=- 
+d5_s30261  played=5 avg=5.40 wall_ms=187451 units=807264 slowest>5s=122893 aband=- 
+d5_s30271  played=5 avg=5.60 wall_ms=332553 units=1370910 slowest>5s=266491 aband=- 
+clean d3: ['d3_s30041', 'd3_s30081', 'd3_s30091']
+clean d5: ['d5_s30041']
+done jobs 33

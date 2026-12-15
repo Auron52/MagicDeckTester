@@ -377,6 +377,54 @@ Power 0, Liliana of the Dark Realms 1 (Ambition); Swamp 6 + one Swamp+Swamp pack
 Increasing Ambition 2; Exsanguinate 4 (+1 package); Nirkana 4; Crypt Ghast 2. With the prune: Exsanguinate 12, Nirkana 5,
 Ghast 2.
 
+## Stage 5f, part 6: M3 fold measured, gi 35, two more sound folds (fixer 6, 2026-12-15)
+
+Commits: 97687d1b4 (unit-test fixes), 637286558 (Gauntlet colour fold; M3 verified), 689d2e0d3 (opponent-discard fold).
+Outputs: `logs/shades/fix6/` (wide A/B `wide/`, compare `cmp.py`, gi 35 `g35/`, unit logs `unit*.log`).
+
+**Unit tests.** The three new TEST_CASEs from part 5 had never compiled and two failed: the hand tutor's axis pins
+`Plan::tutor_choice` (an index), not `Action::tutor_target`; and the main enumerator never emits the empty plan (the
+hosts append the pass), so the idle check now reads `TurnSolver::IdlePassWithAxes` (the EE grove precedent). Final:
+Shades TU 21/21 (2,147 assertions); name filters Liliana / Visionary / Well / Revelation / flashback / Donate /
+Thoughtseize / extort / Ambition / tutor / Hymn / discard 761/761; files black_drain / bloodsun / clerics_well /
+elves_provider / wellwisher / x_hydras / land_tap_bonus / pirates_provider 278/278 (pirates 20/20: the Linux
+confirmation of the 50aa0a623 CI fix).
+
+**(F) `MTG_SHADES_LILIANA_M3_FOLD`, DEFAULT ON, sound.** Card check: no card in the list has a dies trigger, a creature
+count, devotion, a toughness or power reader other than combat damage; Exsanguinate's X is mana. An opposing creature
+keeps every target. The entry-turn rule (L) is untouched (the fold only removes more -3s). One disclosed assumption,
+shared with (N): the +1 shuffles, and a useless -3 was the only way to avoid that shuffle; a shuffle is equal in
+expectation (USER: "The +1 is pure benefit."). Wide A/B d5 b20 (56 games): `allnom3` = old `all` 56/56 digests; `all`
+vs `allnom3` 56/56 digests identical, units 10.21M -> 9.89M (-3.1%; 21 games fewer units, none more), batch wall 126 s both.
+
+**gi 35 (seed 23261250) T5 -> T6 in the L+N arm.** Liliana never appears in the real game (opening Ghast, Gauntlet, 2
+Bauble, 3 Swamp; Liliana not drawn by T6). Single game d5 b20: base T5, L+N T6, N alone (T, L, M3 off) T6, T alone T5.
+So (N) moves it and only with the tutor prune off: the search's lookahead tutors Liliana with Diabolic Tutor (drawn T4),
+and the end-step +1 then shuffles inside those lines, re-pricing the T2 choice under the budget (crack Bauble vs cast
+the second one), one turn lost. With (T) on Liliana is not a tutor target and the game is the base game.
+**d8 b0:** base T5 (79.5 s), L+N T5 (79.6 s, the identical line), shipped all-on T5 (2.7 s). Recovers.
+
+**(G) `MTG_SHADES_GAUNTLET_BLACK`, DEFAULT ON, sound** (ShadesProvider::EtbChoiceCandidates; the Hydras green
+precedent). Gauntlet of Power's five-colour axis -> black: every basic is a Swamp, every creature card black, opponent
+spawns colourless, opponent lands never tap. Re-checked at runtime over every zone (a non-black basic or a coloured
+non-black creature card opens the fan); MTG_UNPRUNE=etbcolor opens it. Wide A/B: units 9.89M -> 9.06M (-8.4%), mean CPU
+20.7 -> 18.3 s, batch wall 123 -> 109 s; turns 314 -> 313 (gi 18 T6 -> T5), none slower; `=0` = previous digests 56/56.
+
+**(O) `MTG_SHADES_OPP_DISCARD_FOLD`, DEFAULT ON, sound** (ShadesProvider::OffersDiscardSpellTarget). Thoughtseize /
+Hymn at the opponent only while an extort trigger is reachable this turn (extort permanent of ours, extort card in
+hand, or Diabolic Tutor / Increasing Ambition in hand or Ambition in the graveyard with one in the library). Nothing
+reads the opponent's hand (re-checked: no Tourach watcher; spawns not land-gated, `freeturn::SpawnNeedsLand`), a cast
+spell is read only by extort. Wide A/B: digests 56/56 identical; units 9.06M -> 8.71M (-3.8%); mean CPU 19.3 -> 17.7 s.
+
+**Census (step 4, d5 b20, single-thread, shipped defaults before G/O; `build/scratch/shades/census6/`).** gi 145 / 84 /
+46 / 161: 36.9 / 38.3 / 36.6 / 23.0 s, all T6. Units split: plan-list price (u_plan_price) and lookahead candidates
+(u_la_cand) dominate; worst decisions 150-230K units vs the 18K budget (gi 84 T4 227K: Gauntlet x2 in hand -> fold G).
+Considered and NOT built: Exsanguinate X below max -- not dominated (leftover mana can fund a Myriad / Bauble crack or a
+later cast); it would be a lossy narrowing (default OFF, A/B first).
+
+**Backstop re-screen (budget 0, abandon 2M units, 5 games, MTG_PLAN_WORK_COUNT on, final code 689d2e0d3)**: running at
+handoff; see `logs/shades/fixer6-handoff.md` for the blocks found clean so far.
+
 ## Provisional deferrals (need USER sign-off)
 
 (none yet)
