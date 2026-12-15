@@ -1,5 +1,66 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CURRENT OWNER CHECKPOINT — 2026-12-15 11:01 UTC
+
+Root goal ACTIVE and sole final landing/profile/long-gate owner. User requires
+Triple in PRIMARY viewer for reference collection; no new exhaustive mulligan
+or value-leaf work. Orchard optimization is not a prerequisite.
+
+Combined candidate triple-viewer-readiness-codex source6b63bd916d387fd7efb42ac3a848d19021efab8b,
+test72527a521a6ff5bdbd0f5dddda29887d95047acf, scriptsf7346342062bc4fc5d530ab0f7f9f4934c4eda46
+FROZEN. Focused integrator handoff36905ec68 PUSHED at250K trigger:
+`docs/design/triple-viewer-readiness-handoff-20261215-codex.md` in candidate.
+Root explicitly TOOK OVER live SL2 unit driver645430/start78259751,
+SID645460/start78259930; root exact-PID waiter session11136/completion2220 READY.
+No relaunch. Official explicit mtg-test still compiling; full/focused/protocol
+results pending. Root will appoint fresh same-type verifier once slot releases.
+
+Actual official Release35/35 normal0 and fresh mtg/analyzer image hashes reviewed
+10:51 in BUILD scratch/triple-viewer-readiness-20261215/native-r1/release-reviewed.json.
+Original whole R1 driver intentionally transitioned after Release success, so its
+interrupted receipt is NOT fullunit PASS. New unit chain independently owns SL2.
+Root linebuild6196lines/1100refs PASS in scratch/codex-root-combined-viewer-ui-20261215.
+R1 DOM missing tldts never ran; actual R2 DOM4groups PASS with complete1838-file
+pinned offline jsdom in scratch/codex-root-combined-viewer-ui-r2-20261215.
+PRIMARY actual HTTP playthrough STILL OWED; no candidate server started.
+
+Final combined official PGO RUNNING: driver645793/start78264510,
+SID645887/start78265011, exec82776/completion2208 LIVE. Output PRIMARY
+logs/Triple_Triad_viewer/current-source-pgo-20261215 (BUILD-backed from creation).
+Two compiler/LTO jobs for measured memory, actual full32training, CMC48 compiler
+training only. Whole12GiB/host4GiB/swap10GiB/disk4GiB guards; SL2 companion allowed.
+At11:00 ownpeak8273489920bytes, source6b63; final linking in progress. No PGO pass yet.
+Prepared root terminalreviewer then baseline1000d5/b20 recipe (not exhaustive),
+whole-reference gate and final Coin default8 helpers. Default8 committed2a38b48aa
+PUSHED; checker ancestry82 is separately recorded from actual6b runtime data/engine.
+No default8 launch before actual combined terminalreview. No stale82/e9 evidence
+relabelled current.
+
+Current Windows49519860494 exact65bdb057d/source6b63 remains building;
+rootwatch643946/start78226898,child643948/start78226906,exec14058/completion2196.
+Old e9 CIwatch2063 separate; no duplicate current CI watcher.
+
+Root actualSTATUS10:56:27 observed; owneraudit11:01:02 PASS including new unit
+receipt and live exactidentities/allpins/viewer200. Timer4019788/start67159635,
+rootobserver750 LIVE; backup4095203/start68170506/observer138 LIVE. NextrootSTATUS
+11:25:27, separateTWO12:00:27; backup25min and separate11:07TWO active. No verified
+closed-host wake guarantee; current turn stays ACTIVE.
+
+Disk preservation completed10:54:57: FOUR inactive Sep3/4 Hinata diagnostic dirs,
+21files/2400004950bytes, original paths remain symlinks to byteverified BUILD
+copies, no references/journals touched. Root independently rehashed all21 original
+paths and fourreceipts11:00:44: scratch/preserved-host-logs-20261215-hinata-diag-r3/root-reviewed.json.
+Hostfree5.398GB11:00 with active builds, guards unchanged. Preservation43ee7cf33
+PUSHED. No deletion/reset of worktrees or protected PRIMARY inputs.
+
+NEXT: finish current PGO+unit chains; strict terminalreview; actual standard
+baseline profile (cost/discard extras separately disclosed UNRUN); safe PRIMARY
+landing preserving CRLF deck bytes; restart only after refsafe; actual HTTP
+choices/playthrough. Then final Coin current-source quality/production/settings
+work until only mulligan generation remains. 13 oldsource82 NEWGT rows acceptance
+still owed with explicit provenance; no current generation-ready claim.
+
+
 ## CRITICAL PATH CHANGED — 2026-12-15 10:38 UTC
 
 To meet the clarified user targets, root intentionally retired its OWN

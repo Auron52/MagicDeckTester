@@ -60,6 +60,8 @@ for path, active, checkout in (
      'RUNNING_OFFICIAL_RELEASE_AND_EXPLICIT_UNIT_BUILD', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Triple_Triad_viewer/current-source-pgo-20261215/receipt.json',
      'RUNNING_OFFICIAL_PGO', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('build/scratch/triple-viewer-readiness-20261215/unit-validation-r1/receipt.json',
+     'RUNNING_SMALL_LANE_UNIT_BUILD_AND_VALIDATION', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Coin_Flip_generation/menu-bound-build-r1-20261215/receipt.json',
      'RUNNING_RELEASE_BUILD', ROOT / '.claude/worktrees/coin-menu-bound-codex'),
     ('logs/Coin_Flip_generation/menu-bound-build-r2-20261215/receipt.json',
