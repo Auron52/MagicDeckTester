@@ -47,10 +47,10 @@ crack or a later cast): a lossy idea only, not built.
 - Stop rule: it is an agent experiment; it may be stopped once two disjoint clean blocks exist at d3 AND at d5.
 - At handoff (33/60 jobs; logs/shades/fix6/backstop_partial_at_handoff.txt): clean d3 = s30041 (5 g, 45.6 s, 189K units,
   slowest 15.0 s -- borderline), s30081 (19.6 s, 85K, slowest 9.4 s), s30091 (28.3 s, 126K, slowest 7.9 s);
-  clean d5 = s30041 only (29.0 s, 166K units, slowest 11.4 s). d5 is the problem: 30 of 30 d5 blocks done before
-  d3 started except s30251/30281/30291; 10 abandoned a game at 2M units (s30011,021,051,061,101,111,121,201,211, plus
-  s30251/30281 games), others have games of 20-130 s (s30031 slowest 130 s, s30071 316 s). A second clean d5 block
-  may not exist in 30001..30291; if none, report the per-block numbers rather than loosening anything.
+  clean d5 = s30041 only (29.0 s, 166K units, slowest 11.4 s). d5 is the problem: of 27 d5 blocks reported, 9 abandoned
+  a game at 2M units (s30011, 021, 051, 061, 101, 111, 121, 201, 211; s30251 and s30281 also abandoned a game, not yet
+  reported), and the rest have games of 20-316 s (e.g. s30031 slowest 130 s, s30071 316 s). A second clean d5 block may
+  not exist in 30001..30291; if none, report the per-block numbers rather than loosening anything.
 - Recommendation so far: d3 s30081 + s30091 (cleanest; s30041 borderline); d5 s30041 + (none yet).
 
 ## Remaining, in order
