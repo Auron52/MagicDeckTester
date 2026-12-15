@@ -1756,7 +1756,7 @@ restored with `git checkout --` (the tree shows only this ledger modified). The 
 | Cell | Games | ms/game (gated) | Units/game | Avg turn | Shipped setting, same rows (2026-12-15 gate, 24 workers) |
 |---|---:|---:|---:|---:|---|
 | Hinata d5 b30 (s2002 + s3003) | 300 | 5,563 | 71,142 | 5.42 / 5.67 | identical digests |
-| **Buyback d5 b20** (s2002 + s3003) | 120 | **9,941** | 212,177 | **6.533 / 6.483** | 277,989 units, 6.833 / 6.850 |
+| **Buyback d5 b20** (s2002 + s3003) | 120 | **9,941** | 212,094 | **6.533 / 6.483** | 277,989 units, 6.833 / 6.850 |
 | Buyback d3 b10 | 15 | 4,075 | 77,953 | 6.600 | 120,634 units, 7.067 |
 
 **VERDICT: PASS, 1.79x Hinata** (limit 3x), with the deck playing 0.3 turns faster on the gate's own rows.
