@@ -78,6 +78,10 @@ failed recovery. Five other older Alchemist later games have recovered.
 The three complete candidate populations use 6.65%, 7.08% and 6.92% more
 per-game thread CPU under A than the original arm, respectively. That is the A payment-solver cost
 within one candidate binary, not the incremental cost of the composite change.
+Pooled over their 414,000 games, original and A thread CPU are 298,002.3 s
+and 318,528.1 s: **A/original 1.06888**, or 20,525.7 s extra. EDF,
+UnpredictableCyclone, Gods and Alchemist account for 36.7% of that
+difference. The CPU pool has the same mixed Jumbo budget noted above.
 On a focused 200-game serial ABBA screen, the candidate used
 [4.98% fewer user-space instructions](../../logs/mana-proto-a/bpcomp1057-depth-guard/instr-match-complete/report.md)
 than frozen i137 while deterministic search units rose 3.13%; it is not an
