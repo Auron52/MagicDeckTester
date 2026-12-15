@@ -332,3 +332,20 @@ crosschecks against b50+bd4. Parent informed exact processes; no actual59cause
 claimed before normalterminal/raw audit. R1source/image/helpers/logs unchanged;
 sourcef36/test35e3/scripts6d49 frozen. CI49508915255/waiter156 and timer111/goal
 remain ACTIVE, parent /root backup explicitly active.
+
+## R2 controls NORMAL0 / recurring ownership check — 09:42:32 UTC
+
+Completion169 drained0; ONchild613108/start77840450, OFFchild612949 and driver612890
+all exited. Actual59cause and full raw audit recorded in attribution-r2design.
+Independent79pins+3images,2footers,59ON/0OFF, all8physical stdout/wins/units and
+original51values exact vs b50+bd4. Other28922 = contpending28922; eachdirtyflag27722,
+collect0, union28922, unattributed0. Both actual-ready0/68601. Parent informed;
+explicitly no further low-yield continuation-only activation compiler. Only
+read-only DVS-privatecopy/complete-output feasibility review now authorized.
+
+Timer111 actually fired09:42:26 and was serviced09:42:32: owner active, goalACTIVE,
+CIwatcher610802/start77803293+child610811/start77803297 live, completion156 verified,
+next recurring due10:07:26. Parent /root backup explicitly active in latest
+review instructions. No local engine/build remains active. CI49508915255 exact381
+still Releasecompiling; priorb50CI is separately preserved SUCCESS. No quality,
+activation or speed/adoption claim from counters.

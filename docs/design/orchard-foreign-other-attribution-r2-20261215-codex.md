@@ -86,3 +86,50 @@ n/nest/prev payload, privatize nested owner effects, scope Context and whole App
 per trial, keep strict public/direct seam and every other unsupported guard.
 That extension is not implemented here. DVS dirty maps remain strict regardless;
 clearing them without preserving dependency semantics could corrupt carry proofs.
+
+## Actual R2 validation verdict — 09:41:01 UTC
+
+Official guarded native build NORMAL0 at09:37:48, sourcef36/test35e3/scripts6d49,
+all6pins+3frozenimages rehashed, captured sessions drained, peak4,459,712,512bytes,
+no guard. Focused units NORMAL0 at09:39:31:35/35cases,2263/2263assertions,0failed,
+all11pins+3images rehashed, bothPIDs drained. Controls NORMAL0 at09:41:01:
+4newOFF+4newON physical games,4distinct, no baseline reruns. Independent raw audit
+79pins+3images,2four-job/four-game footers,59unique source-ordered ON/0OFF,
+all8physical stdout avg/FNVcase-digest/units and .wins/.units vs OFF/ON+b50+bd4
+PASS byte-exact. Original51counter values are identical to prior b50 controls.
+Recorded controls peak182,607,872bytes; no guard, allprocesses drained.
+
+| Actual isolated other-context field | Calls |
+|---|---:|
+| foreign_other | 28922 |
+| continuation observer | 28922 |
+| dirty vector | 27722 |
+| dirty metadata | 27722 |
+| dirty keys | 27722 |
+| dirty hard keys | 27722 |
+| collection memo | 0 |
+| known union | 28922 |
+| unattributed (none of six flags) | 0 |
+
+Each consumer still ready0/68601, declined68601. The continuation observer is a
+verified blocker on every measured OTHER call; DVS overlap is substantial. Zero
+unattributed does not exclude unlisted simultaneous predicates. These counters
+are pooled, not a per-deck ownership census. Within the original observed frames,
+parking continuation alone while keeping even one dirty guard strict can expose
+at most1200/137202context calls (<0.875%), potentially stillzero. Trial charges can
+change later budget trajectories, so this is an observed-frame bound, not a
+forecast for a new physical run or a speed claim.
+
+Root explicitly rejected another low-yield compiler for continuation-only parking.
+No activation change, no quality/adoption claim, and original Hinata2300 +12games/
++13turns adoption block persists. Sourcef36 WindowsCI49508915255 exacthead381842e3c
+is still pending under completion156. Earlier b50 CI49498801787 PASS remains a
+separate proof. Full immutable receipts/raw files are under primary
+logs/Orchard_hint_isolation/{build,units,controls}-r2-20261215 and BUILDscratch/
+codex-orchard-hint-isolation. R1helpers/images/logs remain byte-exact.
+
+Next authorized work is READ-ONLY feasibility of per-trial private incoming DVS
+payload copies plus complete observer-input/output comparison alongside private
+continuation ownership. No implementation/build/engine authorization follows from
+this result. Preserve all strict unsupported guards, no global ThreadState swap,
+no work/budget refund, no lifetime move that drops real continuation observations.
