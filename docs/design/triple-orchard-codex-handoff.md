@@ -1,5 +1,75 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CURRENT CHECKPOINT — 2026-12-15 09:56 UTC
+
+Root owns the same ACTIVE recovery goal. CMC Burn is complete and shared;
+Coin Flip is the immediate priority. No new mulligan/value-leaf generation has
+started. PRIMARY viewer remains on port 8081 with source82, HTTP200 and protected
+files verified at 09:55:37. Coin successor source is NOT landed in PRIMARY.
+
+Coin source e9c42b3882477bd3afcfa90235f7724f636b6e6b / test c0c30e5669214c6c80f4ae0186f705d050ceaa16 /
+scripts1608 is frozen in coin-menu-bound-codex, latest pushed helper commit
+49a5a497b. Native R2 completed normally at 09:50:12 (driver611238/child611268,
+exec80624, completion2059 drained0); root independently rehashed source/test/
+scripts against HEAD and recorded commit, plus all three image hashes. Frozen
+mtg SHA e3a44ea6a3ffffa530e87852b8103c63d8b83618f5b1d42263fbeb04eec278d9.
+Build receipt: logs/Coin_Flip_generation/menu-bound-build-r2-20261215/receipt.json.
+
+Focused R2 is actually running, helper49a5a497b, one small-lane worker with whole
+session3GiB / host8GiB guard (short development exception, no timing comparison).
+Command from candidate: bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- python3
+docs/design/coin-menu-focused-r2-20261215-codex.py --launch.
+Driver616630/start77928329, child616657/start77928548, exec17496, live completion
+2082. New BUILD-backed output logs/Coin_Flip_generation/menu-focused-r2-20261215.
+At09:55:22 it had passed native units and source82 bounded baseline, and was in
+candidate default full emission. Remaining actual checks: all single-cast
+alternatives retained, byte-exact repeated prefix, commit Stitch, reverse pair
+cast order, full-enum pins, visible tiny-cap failure, ten strict Coin references.
+Do not claim these passed before reviewing terminal outputs. Windows R2
+49509156338 exact765961a60 watcher2063 remains live; R1 Windows49503610254
+watcher2004 remains historical sourcef15. The f15 candidate omitted Stitch and
+is rejected irrespective of CI. No automatic retry of old production until
+actual new viewer/ref checks and autonomous equivalence support final freeze.
+
+Orchard agent owns f36/test35/scripts6d49. R2 native normal0, units35/2263,
+eight fresh OFF/ON physical controls all passed, all original51 counters and
+turns/digests/units byte-identical to preserved baselines. Added8 counters show
+foreign_other28922: cont_pending28922; dirty/meta/keys/hard each27722;
+collect0, union28922, unattributed0. Both wrapper ready counts remain ZERO out
+of68601 eligible contexts. Cont parking alone exposes at most1200 contexts
+(<0.875%); no gain predicted. Agent pushed feasibility56878339c: private DVS
+copies also encounter noncopyable cache provenance and destructor observer
+outputs, unresolved transitive escape closure and unmeasured O(D+M+K+H) copy
+cost. Root authorized read-only review only; NO new activation implementation
+or build. R2 Windows49508915255 exact381842e3c watcher agent156 pending;
+agent timer111 due10:07, root backup. Keep agent-owned files untouched.
+
+Third inactive diagnostic preservation completed normally09:50:05, actual
+exec71939/completion2077 drained0, retired driver615018. Seven Sep3/4 directories
+ship_cap_f05,r05,r10f04,r10f05,r10f06,r10leg,r25, 28 files,5845925089 bytes.
+Helper eaceae6a8 verifies before/copy/original/symlink hashes before unlinking
+old storage; no references/journals moved, original paths remain symlinks.
+Receipts/inventories build/scratch/preserved-host-logs-20261215-cg-diag-r2/NAME;
+root independently checked all seven normal receipts09:55. Host free immediate
+10.348GB,09:55 9.577GB; continue resource guards and new large outputs on BUILD.
+
+Root observer750 remains live, last actualSTATUS09:29:27; next09:58, separate
+TWO10:00. Ownership audit09:55:37 PASS. Standby actual shared09:54:00 returned
+09:54:14; replacement observer133 READY09:55:16, nextshared10:18:57 / TWO11:07.
+Backup continuity_backup is read-only, no takeover; no verified wake after
+host/session closure. Root keeps turn active through dependent stages.
+
+NEXT: review focused2082 and both actual CI results; then short frozen
+source82/e9 autonomous turn/digest/unit equivalence. Preserve failures and
+separate test assumptions from engine failures. Coordinate deliberate13NEW
+Coin overnight GT acceptance with active test pins. Build legitimate matched
+current PGO before long default-eight replay/generation. Recover production
+comparison with immutable old complete1000 job only after strict review and
+new resumable per-game journals; no partial-row metric claims. Finish settings,
+K/scout, mulligan adoption and value leaf, using Donate fallback if needed.
+
+The historical checkpoint below retains exact prior provenance.
+
 ## CURRENT CHECKPOINT — 2026-12-15 09:21 UTC
 
 09:39 source boundary: Coin successor765961a60/guard66e367d81 PUSHED,
