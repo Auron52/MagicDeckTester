@@ -3622,3 +3622,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Its local gate is queued. The reference-safety scan after that branch and
   handoff commit passed across **139** worktrees:
   `build/scratch/duel/reference_safe_20261215_public_pins_linkfix_0955.log`.
+
+## 176. Codex continuation (2026-12-15 10:07 UTC)
+
+* A read-only merge of the Windows-green combined fixture branch
+  `wip/duel-human-block-fixture` into `wip/duel-s1-tp-linkfix` found clean
+  production-source merges and one adjacent-test conflict in
+  `test/unit/test_duel_wire.cpp`. A new clean, pushed linear child
+  **`wip/duel-s1-fixture-integration` at
+  `b23e7d5c3bbacc25d3a957ae01985a4d46d03000`**, source tree
+  **`cc5588df5ab54d6824551ac087168eee32ccbd3c`**, resolves that conflict
+  by retaining both the public-stack descriptor test and Morph face-down
+  identity test. It also carries the provider and human fixture repairs.
+  `git diff --cached --check` passed before the commit. This is a combined
+  integration candidate, not a landing verdict.
+* Windows CI run **49514814396** is in progress on that exact commit,
+  watcher PID **1614390**. A source-pinned local gate at
+  `build/scratch/duel/s1_fixture_integration/gate.sh`, PID **1614618**,
+  waits for CI success before joining the small-job lane for Release build and
+  full units. The gate is syntax checked and live. Its route, identity and
+  D300 checks have not been prepared or run; the unsafe attack-trigger
+  prototype is not part of this integration.
