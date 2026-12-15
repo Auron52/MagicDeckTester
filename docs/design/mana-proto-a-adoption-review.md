@@ -86,8 +86,9 @@ A cap exit is inconclusive, not a failed recovery. Five other older Alchemist
 later games have recovered.
 Those five exact candidate depth-8 controls also match win turn, digest and
 units under a [smaller 8 GiB cache budget](../../logs/mana-proto-a/bpcomp1057-depth-guard/aa-cache8-controls-complete/report.md).
-That focused cache check preserves a retry option if the live 24 GiB run
-exhausts its cap; it does not resolve seed 1523401.
+An exact first-seed lower-cache replay is now running separately under a
+12 GiB RSS cap while the original 24 GiB retry continues. Neither has a
+recovery verdict yet; the five controls do not resolve seed 1523401.
 
 ## Cost and remaining checks
 

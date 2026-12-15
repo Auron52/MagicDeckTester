@@ -7,6 +7,23 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-15 03:49 UTC — parallel lower-cache AA check
+
+The five lower-cache AA d8/b0 controls are published and byte-identical
+in win turn, digest and units to their archived default-cache runs. To
+advance the remaining 1523401 gate without disturbing its live default-
+cache 24 GiB process, a distinct exact candidate A-only depth-8/unlimited
+replay started with `MTG_MEM_BUDGET_MB=8192` and a 12 GiB RSS cap. The
+job template, candidate binary/source and composite flags are otherwise
+unchanged. Driver PID 857112, engine PID 857130, scratch
+`S8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/`, exact PID waiter armed.
+Preflight had 37.97 GiB available. The two one-worker small-lane runs have
+combined hard caps of 36 GiB on a 47 GiB host; no big batch is active.
+This is a separate memory-setting diagnostic, not a duplicate default-
+cache run. Archive either terminal result with
+`archive-old-aa-first.py --mem-budget-mb 8192 --cap-gb 12` and compare it
+to the original 24 GiB attempt. Do not claim recovery from the controls.
+
 ## Codex continuation 2026-12-15 03:44 UTC — Alchemist cache controls
 
 While candidate AA 1523401 d8/b0 remains CPU active under its 24 GiB RSS

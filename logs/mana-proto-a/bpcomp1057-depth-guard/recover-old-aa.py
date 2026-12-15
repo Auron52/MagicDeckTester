@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Candidate A-only d8/b0 replay of one older fresh1059 Alchemist later seed.
 
-Usage: recover-old-aa.py [--preflight] [--cap-gb N] SEED
+Usage: recover-old-aa.py [--preflight] [--cap-gb N] [--mem-budget-mb 8192] SEED
 The archived candidate play replay is the exact job template and threshold.
 """
 
@@ -39,8 +39,9 @@ def sha256(path):
     return h.hexdigest()
 
 
-def preflight(seed, cap_gb):
+def preflight(seed, cap_gb, mem_budget_mb):
     assert seed in SEEDS and 1 <= cap_gb <= 36
+    assert mem_budget_mb in (None, 8192), 'only the verified 8 GiB cache-budget control is supported'
     assert sha256(BINARY) == BINARY_SHA and sha256(PLAY / 'manifest.json') == PLAY_MANIFEST_SHA
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=CANDIDATE, text=True).strip()
     assert source == SOURCE_TREE
@@ -56,8 +57,20 @@ def preflight(seed, cap_gb):
     job = copy.deepcopy(job)
     job.update(name=f'trial__AccomplishedAlchemist_{seed}_d8b0',
                depth=8, budget_ms=0, ignore_play_profile=True)
-    dest = S8 / f'bpcomp1057dg-oldaa-d8-{seed}-cap{cap_gb}'
+    suffix = f'-mem8-cap{cap_gb}' if mem_budget_mb else f'-cap{cap_gb}'
+    dest = S8 / f'bpcomp1057dg-oldaa-d8-{seed}{suffix}'
     assert not dest.exists(), f'output exists: {dest}'
+    if mem_budget_mb:
+        controls = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/aa-cache8-controls-complete'
+        control_meta = json.loads((controls / 'meta.json').read_text())
+        assert control_meta['status'] == 'COMPLETE' and control_meta['engine_own_exit'] == 0
+        assert control_meta['mem_budget_mb'] == 8192 and control_meta['rss_cap_gb'] == 8
+        assert control_meta['binary_sha256'] == BINARY_SHA and control_meta['source_tree'] == SOURCE_TREE
+        receipt = json.loads((controls / 'receipt.json').read_text())
+        assert receipt and all(sha256(controls / name) == digest
+                               for name, digest in receipt.items())
+        results = json.loads((controls / 'results.json').read_text())
+        assert len(results) == 5 and all(0 < row['wt'] <= 5 for row in results.values())
     meminfo = Path('/proc/meminfo').read_text()
     available_gb = int(next(line.split()[1] for line in meminfo.splitlines()
                             if line.startswith('MemAvailable:'))) / 1048576
@@ -69,12 +82,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--preflight', action='store_true')
     p.add_argument('--cap-gb', type=int, default=12)
+    p.add_argument('--mem-budget-mb', type=int,
+                   help='existing cache-memory budget; only the verified 8192 MiB control is accepted')
     p.add_argument('seed', type=int)
     a = p.parse_args()
-    old, trial, job, dest, available_gb = preflight(a.seed, a.cap_gb)
+    old, trial, job, dest, available_gb = preflight(a.seed, a.cap_gb, a.mem_budget_mb)
     print(json.dumps({'seed': a.seed, 'old_play_wt': old['wt'], 'A_play_wt': trial['wt'],
                       'output': str(dest), 'cap_gb': a.cap_gb,
-                      'mem_available_gb': available_gb,
+                      'mem_available_gb': available_gb, 'mem_budget_mb': a.mem_budget_mb,
                       'binary_sha256': BINARY_SHA, 'source_tree': SOURCE_TREE}), flush=True)
     if a.preflight:
         return
@@ -85,6 +100,7 @@ def main():
             'binary': str(BINARY), 'binary_sha256': BINARY_SHA, 'source_tree': SOURCE_TREE,
             'play_manifest_sha256': PLAY_MANIFEST_SHA, 'play_old_wt': old['wt'],
             'play_A_wt': trial['wt'], 'rss_cap_gb': a.cap_gb,
+            'mem_budget_mb': a.mem_budget_mb,
             'preflight_mem_available_gb': available_gb, 'workers': 1,
             'shared_engine_flags': {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1'},
             'scope': 'candidate A-only d8/unlimited recovery of older fresh1059 AA later seed'}
@@ -95,6 +111,8 @@ def main():
             env.pop(key)
     env.update(MTG_BP_DEV_SEQ_ALL='1', MTG_DVS_DEFER_DEPTH_GUARD='1', MTG_FD_ORACLE='1',
                MTG_MANA_SOLVER_PLAY_STATS='1', MTG_DUMP_UNITS='1')
+    if a.mem_budget_mb:
+        env['MTG_MEM_BUDGET_MB'] = str(a.mem_budget_mb)
     cmd = ['bash', 'scripts/box_lane.sh', '--slots', '1', '--cap-gb', str(a.cap_gb), '--',
            str(BINARY), '--batch', str(dest / 'manifest.json'), '--threads', '1',
            '--game-log-dir', str(dest / 'wins'), '--game-trace-dir', str(dest / 'traces')]

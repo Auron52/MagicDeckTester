@@ -32,14 +32,19 @@ def sha256(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cap-gb', type=int, default=12)
+    parser.add_argument('--mem-budget-mb', type=int)
     args = parser.parse_args()
     assert 1 <= args.cap_gb <= 36
-    source = S8 / f'bpcomp1057dg-oldaa-d8-1523401-cap{args.cap_gb}'
-    dest = DEST_ROOT / ('1523401' if args.cap_gb == 12 else f'1523401-cap{args.cap_gb}')
+    assert args.mem_budget_mb in (None, 8192)
+    suffix = f'-mem8-cap{args.cap_gb}' if args.mem_budget_mb else f'-cap{args.cap_gb}'
+    source = S8 / f'bpcomp1057dg-oldaa-d8-1523401{suffix}'
+    dest = DEST_ROOT / (f'1523401{suffix}' if args.mem_budget_mb else
+                        '1523401' if args.cap_gb == 12 else f'1523401-cap{args.cap_gb}')
     assert not dest.exists(), f'archive exists: {dest}'
     meta = json.loads((source / 'meta.json').read_text())
     assert meta['status'] in ('COMPLETE', 'FAILED'), 'source replay still running'
     assert meta['seed'] == 1523401 and meta['rss_cap_gb'] == args.cap_gb and meta['workers'] == 1
+    assert meta.get('mem_budget_mb') == args.mem_budget_mb
     assert meta['binary'] == str(S8 / 'bpcomp1057/mtg-bpc1-dg')
     assert meta['binary_sha256'] == BINARY_SHA and sha256(Path(meta['binary'])) == BINARY_SHA
     assert meta['source_tree'] == SOURCE_TREE
@@ -57,6 +62,8 @@ def main():
     common = {k: v for k, v in job.items() if k not in ('name', 'depth', 'budget_ms', 'ignore_play_profile')}
     assert common == {k: v for k, v in play_job.items() if k != 'name'}
     err = (source / 'batch.err').read_text()
+    if args.mem_budget_mb:
+        assert 'budget=8192MB' in err
     banners = re.findall(r'depth=8 budget=0ms source=cli', err)
     assert len(banners) == meta['cli_banners'] == 1
     fd_lines = [line for line in err.splitlines() if '[fd-diverge]' in line]
@@ -84,7 +91,8 @@ def main():
     for name in ('wins', 'traces'):
         if (source / name).exists():
             shutil.copytree(source / name, stage / name)
-    receipt = {'scope': f'candidate older AA 1523401 A-only d8 recovery cap {args.cap_gb} GiB',
+    receipt = {'scope': f'candidate older AA 1523401 A-only d8 recovery cap {args.cap_gb} GiB '
+                        f'cache budget {args.mem_budget_mb or "default"} MiB',
                'files': {str(p.relative_to(stage)): sha256(p) for p in sorted(stage.rglob('*')) if p.is_file()}}
     (stage / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
     stage.rename(dest)
