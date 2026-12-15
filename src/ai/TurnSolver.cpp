@@ -105729,6 +105729,9 @@ private:
     }
     void PromoteComposite(std::size_t tmpl, int at, const std::vector<int>& pre)
     {
+        // Most shipped-scope openings have no full composite slot pending.
+        // Avoid hashing the candidate key until the index can contain a match.
+        if (m_pending_full_hashes.empty()) { return; }
         const auto pending = m_pending_full_hashes.find(PendingFullHash(tmpl, at, pre));
         if (pending == m_pending_full_hashes.end()) { return; }
         for (std::size_t i = 0; i < m_deferred_all.size(); ++i)
