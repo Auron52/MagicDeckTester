@@ -2190,3 +2190,16 @@ CPU saving or a recovery verdict.
   archive checker before attributing the large serial difference; the
   earlier 24-worker full-population comparison had a different cache
   configuration and concurrent load.
+- **CPU comparison load confound found (2026-12-15 ~15:31 UTC):**
+  The first fixed pass ran 11:17:54–12:05:54 UTC, while the fifth 28-worker
+  full population did not start until 11:42:02. Both variant passes ran
+  wholly under that large run or its sixth-block successor. On the first
+  eight Gods jobs, in-game thread CPU is 391,188 ms for fixed pass one,
+  995,244 and 987,755 ms for the two variant passes, and 958,899 ms for
+  the still-running fixed pass two. All eight jobs' `.wins` and `.units`
+  files are byte-identical across the four passes. The final first-pass
+  Gods win file was written at 11:24:27, before the large concurrent
+  load; these data cannot
+  attribute the first-pass difference to the source variant. The final
+  pass and complete row verifier remain pending. Report run timing and
+  load alongside any ABBA ratio, and compare passes under like load.
