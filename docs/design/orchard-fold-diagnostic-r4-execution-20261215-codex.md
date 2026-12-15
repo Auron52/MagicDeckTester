@@ -38,3 +38,27 @@ Stop before Coin's ALONE settings/scout/generation starts. Investigate attributi
 before proposing populated caller-frame isolation, previous-map restoration,
 accepted/static-rejected/BP/lethal/sibling tests, all work charges and unhandled
 declines. Those repairs and the original quality/cost gates remain UNRUN.
+
+## Prepared native controls, 06:55 UTC
+
+Added official one-compiler Release build guard and a separate short control
+runner; both Python byte-compilation and diff whitespace checks PASS. Neither
+has launched. Build requires Coin's successful terminal provenance review, then
+one admitted small-lane slot/cap6GiB. Controls require that build receipt and use
+one slot/cap4GiB with8GiB host reserve. Four distinct existing census inputs (one
+solo and one2HG per deck) each run under source407 old PGO, R4 Release diagnostics
+OFF, and R4 Release diagnostics ON:12 physical games. Actual per-game turn,
+digest and work bytes must agree across all three; R4 ON must print all47
+counters. Comparison concerns deterministic work, never PGO/Release wall time.
+No ID-hint disabling or fold behavior change. A failure is immutable/preserved,
+with no automatic retry or policy verdict. Both optional stages must retire
+before Coin's ALONE generation-setting stage. Commit cc6512a47 WindowsCI
+49481462695 is still building; waiter1696 is active, no pass claim.
+
+Prepared commands from PRIMARY (UNLAUNCHED):
+```
+bash scripts/box_lane.sh --slots 1 --cap-gb 6 -- python3 .claude/worktrees/orchard-recover-claude/docs/design/orchard-diagnostic-build-guard-20261215-codex.py --launch
+bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 .claude/worktrees/orchard-recover-claude/docs/design/orchard-fold-path-controls-20261215-codex.py --launch
+```
+Register actual exec/waiter/child starttime before claiming either live. Root
+status and2h observers cover ownership; completion waiters are required separately.
