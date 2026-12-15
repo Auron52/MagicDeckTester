@@ -33,6 +33,16 @@ assert '=== BATCH done (3 jobs, 144 games) ===' in training
 rows = re.findall(r'^(.+?): played=(\d+) avg=([0-9.]+) digest=([0-9a-f]+) .*? units=(\d+)', training, re.M)
 assert len(rows) == 3 and {row[0] for row in rows} == {j['name'] for j in jobs}
 assert all(int(row[1]) == 48 for row in rows)
+baseline = PRIMARY / 'logs/Coin_Flip_generation/r6-current-source-pgo-20261215'
+old = json.loads((baseline / 'receipt.json').read_text())
+assert old['stage'] == 'COMPLETE_CURRENT_SOURCE_PGO'
+assert old['trees']['src'] == '82fe9c4cabdb79991b4363ecc66f38fd036751fb'
+for name in ('train.manifest.json', 'train.log'):
+    assert sha(baseline / name) == old['training_receipts'][name]
+assert json.loads((baseline / 'train.manifest.json').read_text())['jobs'] == jobs
+old_rows = re.findall(r'^(.+?): played=(\d+) avg=([0-9.]+) digest=([0-9a-f]+) .*? units=(\d+)',
+                      (baseline / 'train.log').read_text(), re.M)
+assert sorted(rows) == sorted(old_rows), 'Matching training inputs must retain autonomous fingerprints'
 log = (OUT / 'build.log').read_text()
 assert 'PGO+LTO' in log and '>>> done:' in log
 report = {'reviewed': datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -40,6 +50,7 @@ report = {'reviewed': datetime.datetime.now(datetime.timezone.utc).isoformat(),
           'all_frozen_inputs_and_protected_files_exact': True, 'normal_training_jobs': 3,
           'training_games': 144, 'training_evidence': 'Canonical aggregate job counts/digests; no per-game dump requested',
           'training_rows': rows, 'immutable_binaries_verified': r['binaries'],
+          'baseline_source': old['trees']['src'], 'training_144_game_fingerprints_match_source82': True,
           'build_warnings_preserved': sum('warning:' in line for line in log.splitlines()),
           'peak_committed_bytes': r['peak_committed_bytes'], 'ready_for_coin_verification': True,
           'coin_correctness_or_generation_pass': False}
