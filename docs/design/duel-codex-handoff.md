@@ -4539,3 +4539,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The broad K probe reached 342/400 arm markers with its runner still live.
   The corrected final integration and Telepathy direct-export gates are
   queued. No source was landed on `feature/control-mode`.
+
+## 216. Codex continuation (2026-12-15 23:15 UTC)
+
+* The required post-choose-child reference scan passed **150**
+  checkouts/worktrees at
+  `build/scratch/duel/reference_safe_20261215_2309.log`.
+* The fifth pushed attack-capture WIP child is
+  `wip/duel-s1-attack-militia-snapshot` at exact
+  **`4a7c70acdbb3ed863b4d89ae150541414820edb9`** (`src` tree
+  `ac4a8dec0ddb4129b83ca4ed2082813d527c1d50`, `test` tree
+  `875e92c608b24c745554ff7427a7b951ae9aa7b7`). It records one
+  Militia's Pride trigger per declared nontoken attacker and Pride watcher
+  at declaration, retaining both stable card numbers. The duel-hook
+  resolution path pays the optional {W} and creates its tapped attacking
+  token even after the nonattacking Pride source leaves; the null-hook
+  resolver remains unchanged. Its focused test removes the Pride before
+  resolution and checks the payment, token and attacking list. `git diff
+  --check` passed. Exact-commit Windows CI run **49671767647** has a
+  60-second watcher; source-pinned Linux gate PID **2037619** waits for CI
+  and the choose-one parent, then build, five focused cases and full units.
+  No attack priority point is open yet; §3.3's remaining categories and a
+  duel-digest audit are required before landing any S1 attack trigger.
+* The broad K probe reached 345/400 markers with its runner live. The
+  Telepathy direct-export correction and combined integration gates remain
+  pending; no source was landed on the primary branch.
