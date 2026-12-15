@@ -2,6 +2,18 @@
 
 ## OWNER / OBSERVER CHECKPOINT — 2026-12-15 19:04 UTC
 
+19:30 STATUS update: root actual fire19:26:37.935271, strict audit PASS observed
+19:27:26.932494, normal0; BUILD rb/postcompact-owner-check-1927.stdout.json.
+All pins/trees/reference gate exact, only Donate live; whole4.798GB/peak4.813GB,
+host15.53GB/swap25.77GB/HOST245.82GB/BUILD688.74GB, no guard. Standby actual
+fire19:28:31.612157; its first process snapshot preceded the fire, so it repeated
+the full ownership audit after the fire at19:29:24.992397 (fresh scout receipt
+19:29:24.736224), all exact identities live/nonzombie. Evidence BUILD
+rb/standby-postcompact-20261215-status-1928.json postfire_ownership_audit.
+Root next STATUS19:55:37/TWO21:09:37; standby STATUS19:53:31.611/TWO21:10:01.615.
+Root timer129 independently LIVE19:27. Monitor56881 last16800s/690418 journal
+records;32c2feb49 push verified normal0. Root sole owner, no phase/source change.
+
 19:11 TWO update: actual root fire19:09:37.927934; strict audit PASS observed
 19:10:02.911525, normal0, BUILD rb/postcompact-owner-check-1910-two-hour.stdout.json.
 All pins/trees/reference gate exact; Donate remains sole BIG, whole/peak4.796GB,
