@@ -1,6 +1,46 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## OWNER / OBSERVER CHECKPOINT — 2026-12-15 19:04 UTC
+
+Root remains sole active owner. Root STATUS actual18:57:37.931939 was serviced
+with a strict audit PASS18:59:05.897746, normal0; BUILD
+rb/postcompact-owner-check-1859.stdout.json. All15 R6 pins, current trees and
+reference gate match; Donate25883/start852875 ->25942/start853310 remains the
+only live BIG run. Whole/peak4.791GB, host available15.53GB, swap25.77GB,
+HOST free244.97GB /BUILD688.74GB; no guard. Completion213 independently LIVE
+19:02, root timer129 independently LIVE18:58. Source-comparison77abe69bf
+push verified normal0. No source, recipe, phase, GT or artifact change.
+
+Read-only observer43088 ended normally19:02:56. Renewed exact command:
+python3 -u /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/donate-scout-progress-20261215.py
+PID72306/start2389271/session56881,72x50s until~20:02:19. First snapshot
+19:03:09: scout15300s/631140 journal records, native journal31.45MB. Observer
+reads BUILD logs/receipt and HOST journal stat only; never engine/phase actions.
+
+Standby STATUS actual fire19:03:01.621910 (later than prior estimate), serviced
+19:03:08: exact root, standby and Donate identities live/nonzombie, fresh
+receipt, no takeover. BUILD rb/standby-postcompact-20261215-status-1903.json.
+Next root STATUS19:26:37/TWO19:09:37; backup STATUS19:28:01.621/TWO19:10:01.614.
+Active turn/timers remain required; no durable closed-host wake guarantee.
+
+Next: healthy scout normal terminal -> drain213/session44931 -> strict physical,
+projection and slow-cell review + real HOST archive -> Coin-only BOTH,
+overnight (including old82 comparison), tiebreak, changed-game and quality/GT
+verdicts before full Donate generation or Triple memory diagnosis. Prepared
+Coin gates and comparison against new6b remain UNRUN. Preserve all other trees
+and protected PRIMARY files; no cleanup or viewer beside the scout.
+
 ## COIN OLD-SOURCE COMPARISON PREPARED — 2026-12-15 18:38 UTC
+
+18:59 owner audit PASS (normal0): actual root STATUS fire18:57:37.931939,
+observed18:59:05.897746, BUILD rb/postcompact-owner-check-1859.stdout.json.
+All15 pins/current trees/reference gate exact; only live BIG owner remains
+Donate25883/25942. Whole/peak4,790,898,688 bytes, host available15,527,489,536,
+swap25,768,759,296, HOST free244,969,312,256 /BUILD688,743,923,712. No guard.
+Root next STATUS19:26:37/TWO19:09:37; backup STATUS19:02:31.628/TWO19:10:01.614.
+77abe69bf pushed normally; source-comparison helper final review PASS. Monitor
+43088 still live through~19:02:56, last15000s/621324 journal records. No phase
+or source change; root remains sole owner.
 
 Root remains sole owner;836093df9 push drained normally. Timer129/completion213
 independently verified LIVE18:33; monitor43088 live, current13500s/559469 journal
