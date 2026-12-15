@@ -2582,7 +2582,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 ## 132. Codex continuation (2026-12-15 01:40 UTC)
 
 * **Stack-rider privacy has a pushed child WIP, not a dynamic verdict.**
-  `wip/duel-stack-privacy` at `adf34e168` in the clean persistent worktree
+  `wip/duel-stack-privacy` at `75683bf3b` in the clean persistent worktree
   `.claude/worktrees/duel-stack-privacy` builds on the pinned private-container
   child `493f0ce17`. `wire::PublicStackEntryToJson` removes searched future
   resolution riders from public stack exports and window-site spell descriptors;
@@ -2592,20 +2592,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   authoritative patch; a focused `WindowPatchCheck` asserts that round-trip.
   Public cast choices (X, targets, splice count) remain, as do overloaded
   `tutor_target` encodings for announced burn targets and for Surgical
-  Extraction, Life from the Loam, Force of Vigor and Walk the Aeons. Focused
+  Extraction, Life from the Loam, Force of Vigor and Walk the Aeons. A follow-up
+  static audit also identified and redacted Galvanic Alchemist's soulbond
+  partner, Nova Chaser's champion exile and Expropriate's votes/choice, which
+  ride overloaded `chosen_x` and `enchant_target` fields. Focused
   units assert redaction, public cast choices, NC model equality and real-state
   immutability. `git diff --check` and script syntax passed; **the source has
   not compiled or run tests yet**.
 * The source-pinned small-lane build and unit watcher for this child is live as
-  PID **1203556**, running `stack_privacy/gate.sh`; it queues a Release `mtg`
+  PID **1206009**, running `stack_privacy/gate.sh`; it queues a Release `mtg`
   and `mtg-test` build, two focused units and full units, with output markers
   under `build/scratch/duel/stack_privacy/`. Two other worktree builds were
   active at launch, so this build is waiting its turn. Route parity, 23-job
   identity and integration with S1 still need separate gates after compilation.
-  The `tutor_target` field is overloaded and other StackEntry fields also
-  have card-specific meaning (for example `chosen_x` is a public X on one
-  spell and an as-enters soulbond pin on another). The above classification
-  is a first audited set, not a claim that every private stack choice is now
+  The `tutor_target`, `chosen_x` and `enchant_target` fields are overloaded;
+  their classification is a first audited set, not a claim that every private
+  stack choice is now
   classified; audit remaining fields before landing this child. Full stack
   patches intentionally carry exact riders to the authoritative active state;
   only the NC/search and public descriptor boundaries are redacted.
