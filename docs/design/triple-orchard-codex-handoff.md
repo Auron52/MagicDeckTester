@@ -3957,3 +3957,33 @@ Initial conservative preflight rejected an archived keepmodel copy before ANY
 mutation; corrected scope distinguishes archived profile copies from journals.
 Recovered host free9350938624bytes at07:37:55. No evidence deleted. Superseded
 read-only whole-log du scans retired by exact PID; no engine/run canceled.
+
+### Source82 PGO COMPLETE; Coin verification launched — 07:45 UTC
+
+Official source82 PGO normal0 at07:43:38, snapshots/stamps reviewed07:44:00:
+3normaljobs/144traininggames, allpins/protectedfiles exact, peak5073969152bytes,
+no guard. mtgSHA b1dd92c0ff65aec518c5fc89b4334b5552ecbba5dfdaa7fcd7203e90cbe2b16d;
+analyzerSHA01eacbfdba5013dede42bb3e1856a98cd807905e823b0aa2b279b543aa78b98e.
+PGO completion1671 normal0 and progress1672 fully drained. Terminal-reviewed
+receipt permits verification, NOT correctness/generation adoption.
+
+Coin canonical overnight+NONCONV+FD BIG actually RUNNING: driver552933/start
+77142157, child553012/start77142572, exec45501/completion1816 READY. Command
+python3 docs/design/coin-current-source-verification-20261215-codex.py overnight
+--launch (helper in this worktree; executes PRIMARY canonical tier). Output
+PRIMARY logs/Coin_Flip_generation/r6-overnight-20261215. 13NEWrows/9237physical
+expected; full counts/flags/initialGT review owed. Timer4019788/root750 and
+separate twohour remain live; owner-registration.json records actual identities.
+
+Coin scalar smalllane actually RUNNING: driver553210/start77144652, worker
+553238/start77144824, exec97809/completion1819 READY, one slot/cap3 via box_lane.
+Output r6-runtime-invariants-20261215; exact command above in prepared section.
+Seed7001 completed25decisions/0flags; seed7002 reached402 scalar decisions by
+07:44:52 using persistent transport. Full8/independentstateless checks still owed.
+Root07:44:52 forward owner audit PASS incl both live lanes and fresh heartbeats.
+No further local build launched; optional Orchard can follow scalar when memory
+permits. Production24k tie-break remains UNLAUNCHED and mandatory beforegen.
+
+Narrow Coin sparse expansion completed: all1615trackeddeck/referencefiles now
+present, clean tree, hostfree8440258560bytes. Future actualPGO import into its
+BUILD-volume layout remains pending final provider/source decision.
