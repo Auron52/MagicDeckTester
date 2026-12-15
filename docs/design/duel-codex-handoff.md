@@ -3017,3 +3017,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checkouts/worktrees: every untracked or modified reference is on origin
   or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_gate_poll.log`).
+
+## 148. Codex continuation (2026-12-15 04:05 UTC)
+
+* **The fixed S1 D300 fixture now has complete source coverage.**
+  `s1final/make_manifest300.py` regenerated its unchanged manifest from the
+  pinned K A/B manifest (source SHA-256
+  `d8e373d386ca97fc94d30a87a7e1ade36eb0acaa0f0ee29565e8297b89d9a49e`).
+  A strict read-only audit matched every selected `S1__` configuration to
+  its `K4__` source, required digest-verified `.wins`/`[duel]` evidence from
+  `rep2.py`, and found **300/300** completed sources, 15 for each of the 20
+  opponent decks. The frozen fixture is
+  `build/scratch/duel/s1final/manifest300.json` (SHA-256
+  `adac18e8eaf758c8b0f46b24427bb858c3e47cc10ae6a74ddcb272a99610a9ff`).
+  The manifest generator and `verify300.py` compile as Python. This proves
+  the source set is ready, not that a candidate S1 package passes the 300
+  duel identity gate; no base/candidate D300 batch has run. The S1 priority
+  Release build and cast-trigger legality Release build remain active in the
+  two small-lane slots.
