@@ -307,4 +307,20 @@ TEST_CASE("Duel wire: public stack descriptors omit resolution choices but keep 
     e.source.m_number = 12346;
     e.tutor_target = "101,102";
     CHECK(duel::wire::PublicStackEntryToJson(s, e).at("tutor_target") == "101,102");
+
+    const CardDefinition* alchemist = CardDatabase::Instance().Lookup("Galvanic Alchemist");
+    REQUIRE(alchemist != nullptr);
+    e.source = alchemist->card;
+    e.chosen_x = 77;   // a soulbond partner pin, not an X cost
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("x"));
+    const CardDefinition* chaser = CardDatabase::Instance().Lookup("Nova Chaser");
+    REQUIRE(chaser != nullptr);
+    e.source = chaser->card;
+    e.enchant_target = 88;   // champion exile choice on entering
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("enchant_target"));
+    const CardDefinition* expropriate = CardDatabase::Instance().Lookup("Expropriate");
+    REQUIRE(expropriate != nullptr);
+    e.source = expropriate->card;
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("x"));
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("enchant_target"));
 }
