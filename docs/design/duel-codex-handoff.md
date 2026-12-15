@@ -3516,3 +3516,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   source-pinned local build, focused human/provider/Merfolk tests, full units,
   and the viewer/Telepathy route checks remain queued or unfinished. Primary
   has not been moved.
+
+## 171. Codex continuation (2026-12-15 09:05 UTC)
+
+* **The Morph-fixed production tree has a source-pinned route gate queued.**
+  `build/scratch/duel/morph_known_enterknown/routes_after_build.sh` waits for
+  the existing `fbe8f8dca` Release `mtg`/`mtg-test` build marker under watcher
+  PID **1397336**, then checks the exact commit, clean `src`/`test`, source tree
+  `cdf3e61f8c35051a73770d0433b52226a48129b5`, binary provenance, card
+  data, four manifest hashes, and six verifier hashes. It will run **12**
+  Telepathy, **24** peer-fallback/split wire, **6** Morph, and **6**
+  known-Morph route jobs in sequence through the small-job lane, recording
+  batch, strict route, and face-down coverage verdicts separately even if one
+  comparison fails. `bash -n` passed; the detached watcher PID **1565788** is
+  live and waiting for the build. It waits on `build.DONE`, so these route
+  diagnostics can still run if unrelated inherited Linux unit fixtures fail;
+  a route pass alone will not authorize landing.
