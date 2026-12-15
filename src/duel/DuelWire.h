@@ -125,7 +125,7 @@ struct PublicExport
     // the stack, a staged card dropped at its expiry (Light Up the Stage). All public; without them the importer counted
     // them HIDDEN and its pool held more cards than the hand and library (a real hidden card dropped instead).
     std::vector<int> limbo;
-    // The stack (StackEntry codec, its permanent targets as card numbers; decoded against the imported battlefield).
+    // Public stack descriptors (resolution-only search riders omitted; permanent targets by card number).
     json stack = json::array();
 };
 // `mainboard` = the exporter's open list (the unseen pool's source); may be empty (unseen left empty). `universe` (may be
@@ -155,12 +155,17 @@ CombatView CombatFromJson(const json& j);
 std::vector<int> IndicesOf(const GameState& s, const std::vector<int>& nums);
 
 // ---- a spell / ability on the stack (spec 3.5: the AfterCast / EtbTrigger window's `spell`) -------------------------
-// Every StackEntry member travels (sent only when it differs from its default; the size guard in DuelWire.cpp trips on
+// The full codec carries every StackEntry member (sent only when it differs from its default; the size guard trips on
 // a new member). A Permanent target travels as the CARD NUMBER at its index in `s` (the asking side's state) and is
 // re-found by number in the receiver's state; a target whose number is not there throws ProtocolGap. Ulamog's cast
 // triggers (CastExileTargets / CastDestroyTarget) already store card numbers in permanent_index and travel raw.
+// PublicStackEntryToJson omits private resolution choices for exports and window sites; state patches use the full codec.
 json StackEntryToJson(const GameState& s, const StackEntry& e);
 StackEntry StackEntryFromJson(const GameState& s, const json& j);
+// Search choices made for a later resolution are not part of the public stack descriptor.
+// Keep StackEntryToJson complete for authoritative state patches.
+void ClearPrivateStackRiders(StackEntry& e);
+json PublicStackEntryToJson(const GameState& s, const StackEntry& e);
 
 // ---- patch edits (spec 3.6) ---------------------------------------------------------------------------------------
 struct Edit

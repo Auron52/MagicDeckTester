@@ -256,3 +256,55 @@ TEST_CASE("Duel wire: a StackEntry round-trips, permanent targets re-found by ca
     const StackEntry d{};
     CHECK(duel::wire::StackEntryFromJson(s, duel::wire::StackEntryToJson(s, d)) == d);
 }
+
+TEST_CASE("Duel wire: public stack descriptors omit resolution choices but keep cast choices")
+{
+    GameState s = RichState();
+    StackEntry e{};
+    e.type = StackEntry::EntryType::Spell;
+    e.source = s.battlefield[0].card;
+    e.controller_index = 0;
+    e.chosen_x = 3;
+    e.splice_count = 1;
+    e.targets.push_back(Target{ Target::Type::Player, 1, -1, -1 });
+    e.devour_count = 2;
+    e.ponder_keep = 1;
+    e.tutor_target = "Island";
+    e.chosen_float_color = "blue";
+    e.land_put_credit.green = 1;
+    e.dies_tuck = 1;
+    e.legend_keep = 2;
+    e.scry_pin = 1;
+    e.browbeat_flip = 1;
+    const json full = duel::wire::StackEntryToJson(s, e);
+    const json public_entry = duel::wire::PublicStackEntryToJson(s, e);
+    for (const char* key : { "devour", "ponder_keep", "tutor_target", "float_color", "land_put_credit",
+                             "dies_tuck", "legend_keep", "scry_pin", "browbeat_flip" })
+    {
+        CHECK(full.contains(key));
+        CHECK_FALSE(public_entry.contains(key));
+    }
+    CHECK(public_entry.at("x") == 3);
+    CHECK(public_entry.at("splice") == 1);
+    CHECK(public_entry.at("targets") == full.at("targets"));
+    s.stack.push_back(e);
+    const auto exported = duel::wire::ExportOf(s, {}, "test");
+    REQUIRE(exported.stack.size() == 1);
+    CHECK(exported.stack[0] == public_entry);
+    CHECK(s.stack[0].tutor_target == "Island");
+
+    // The burn pin carries an announced target. A private prefix on the same
+    // overloaded field must not hide the target from the response menu.
+    const CardDefinition* bolt = CardDatabase::Instance().Lookup("Lightning Bolt");
+    REQUIRE(bolt != nullptr);
+    e.source = bolt->card;
+    e.source.m_number = 12345;
+    e.tutor_target = "private-choice|@burn/12/-2/-1";
+    CHECK(duel::wire::PublicStackEntryToJson(s, e).at("tutor_target") == "@burn/12/-2/-1");
+    const CardDefinition* loam = CardDatabase::Instance().Lookup("Life from the Loam");
+    REQUIRE(loam != nullptr);
+    e.source = loam->card;
+    e.source.m_number = 12346;
+    e.tutor_target = "101,102";
+    CHECK(duel::wire::PublicStackEntryToJson(s, e).at("tutor_target") == "101,102");
+}

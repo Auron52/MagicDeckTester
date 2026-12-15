@@ -1064,7 +1064,7 @@ json SiteToJson(const GameState& s, const duelhook::WindowSite& site)
     j["declared_n"] = site.declared_n;
     j["exalted_bonus"] = site.exalted_bonus;
     if (site.blocks != nullptr) { j["blocks"] = *site.blocks; }
-    if (site.spell != nullptr) { j["spell"] = wire::StackEntryToJson(s, *site.spell); }
+    if (site.spell != nullptr) { j["spell"] = wire::PublicStackEntryToJson(s, *site.spell); }
     return j;
 }
 // A decoded site on the receiver's state `xs` (the attackers re-found by number); `site` points into this object.

@@ -2071,6 +2071,7 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
     // As PlayForecast's NC copy: a fetch / tutor shuffle inside the model does not land on the real post-shuffle order.
     nclib::RekeySalts(m, nclib::Mix(seed, 0x4E434D53ull));
     ClearPrivatePins(m);
+    for (StackEntry& e : m.stack) { wire::ClearPrivateStackRiders(e); }
     return m;
 }
 
@@ -2840,13 +2841,14 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
 }
 
 // NON-CLAIRVOYANT DUELS (docs/design/duel-nc.md section 2.8): the OWNER's private plan pins riding its state (every
-// GameState::scripted_* field: a next-upkeep tutor or land search, a Herald's Horn take/leave mask, an echo, a boundary
-// dredge / Klothys / Keranos pick, an end-step face-up, ...). The forecaster's model of the opponent must not read what
+// GameState::scripted_* field, plus dies_tuck_pin: a next-upkeep tutor or land search, a Herald's Horn take/leave
+// mask, an echo, a boundary dredge / Klothys / Keranos pick, an end-step face-up, ...). The forecaster's model must not read what
 // the opponent privately decided, so its copy starts unpinned (each field's default = the playout's default rule).
 // The list is every scripted_* member of GameState (regenerate it when one is added).
 static void ClearPrivatePins(GameState& s)
 {
     static const GameState kFresh{};
+    s.dies_tuck_pin = kFresh.dies_tuck_pin;
     s.scripted_demon_trigger = kFresh.scripted_demon_trigger;
     s.scripted_early_ondemand_crack = kFresh.scripted_early_ondemand_crack;
     s.scripted_miracle_choice = kFresh.scripted_miracle_choice;
