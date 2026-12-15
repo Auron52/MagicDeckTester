@@ -3371,3 +3371,5 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   **1488475**. Its shell syntax passed and the watcher is live. The running
   Windows fixture diagnostic and pre-Morph Linux repro remain unchanged;
   their verdicts are still needed before attributing the old divergence.
+* The reference-safety scan passed across **138** worktrees after adding the
+  fixture branch: `build/scratch/duel/reference_safe_20261215_provider_fixture_0714.log`.
