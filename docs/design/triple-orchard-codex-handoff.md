@@ -2,6 +2,19 @@
 
 ## LIVE R6 / CACHE LEAD CORRECTED — 2026-12-15 13:32 UTC
 
+13:46 follow-up: R6 first real completion milestone50/1000 present, gi52/53
+finished after it. Actualdriver4270/child4322 stilllive394%CPU, own7951409152,
+peak10318942208, hostavailable12270653440, HOSTfree246226468864. No guard.
+PreparedHTTP/helper checkpointdd4a451bb PUSHED. PRIMARY remainsuntouched.
+PRIMARY attributes explicitly eolLF/coreautocrlfunset. Tested the precise
+track-existing-CRLF-input then rebase-only-new-unpublished-add-onto-candidate
+sequence in independent tiny BUILD Git fixture: before/addcommit/afterrebase
+ALL SHA b395ecaa..., candidateidenticaldeck add causednewlocalcommitto drop,
+HEAD becamecandidate andworkingCRLFbytes stayedexact. Evidence BUILD scratch/
+triple-primary-eol-simulation-20261215/receipt.json. This validatesmechanism,
+NOTactualPRIMARYlanding; repeat protectedhash/indexblob/ancestrychecks before
+andafter realoperation. No backup/restoreoverwrite ofprotectedfile needed.
+
 13:44 follow-up: b7117d86f strictbaseline helper PUSHED, prepared only. New
 triple-primary-http-walk-20261215-codex.js prepared/dryrun+syntax PASS, NOTrun.
 It requires actual PRIMARY node PID/start/cwd, source6b, exactreviewed PGO image
