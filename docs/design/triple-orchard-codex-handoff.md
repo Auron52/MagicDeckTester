@@ -1,6 +1,35 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+## DONATE RECOMMEND SCOUT LIVE — 2026-12-15 14:48 UTC
+
+Native3186a4a9d profile-contract commit PUSHED/remoteverified; broad8bcf31670
+PUSHED. Keep nativeHEAD3186a4a9d frozen through scout/generation (source82,
+testb1,scriptse81). All current stage updates live in this BROADledger; do not
+churn nativeHEAD for documentation during measurement. No bucket policy added.
+
+Scout launched14:47:08 driver25883/start852875, child25942/start853310,
+session44931/completionfunctions213 VERIFIED RUNNING. Exact frozenhelper572617...
+passed real settings predecessor review/receipt/logSHA, fullinputchain and current
+profile44923e.../siblinginventory. Output logs/Donate_mullgen/fallback-20261215/
+scout/{receipt.json,phase.log}, BUILD-backed fromcreation; root soleowner.
+Whole14GiB/initial18/host4/swap10/disk4, actual32cores, ALONE. Initialpeak2.09GB.
+The real d1/b1 digest is7923f378bab85c02. Log actuallyreports equivalencecache
+MISMATCH and 400probe discovery atplaydepth5, as predicted; no fingerprint edits
+or extraengine. Nativesettings discovery cache SHA2a4334cd... was independently
+archived toHOST fallback-reviews-20261215/settings/discovery-cache.json before
+this canonical cache rewrite. Settingsreview/meta/signatures remain retrievable.
+
+Next: await normalterminal and strictreview BEFORE generate. Verify K20 and all
+classes/inputs/digests, actual recommend pilot records and fast projection/slow
+cells; no unexpected runtimeprofile/adoption. Bind actualreceipt+phase.logSHA in
+HOST scout/terminal-reviewed.json with proceed_to=generate only after review.
+Then explicitly canonicalfast through samehelper; stage canonicalrunlogs and
+test/logs onBUILD; journals/raw/artifacts stay nativeHOST. Need physical A/B,
+regression/changedgames and artifact review after eventualgeneration; zeroexit
+is not adoption proof. Root/standby timers unchanged, nextbackup14:51:01,
+root15:05:37 and separateTWO15:09. No closed-conversation wake guarantee.
+
 ## DONATE SETTINGS K20 REVIEWED — 2026-12-15 14:46 UTC
 
 Settings normal0 completed14:43:58. Driver19227/child19286 are gone, session
