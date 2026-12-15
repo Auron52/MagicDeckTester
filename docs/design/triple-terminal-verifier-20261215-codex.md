@@ -12,10 +12,16 @@ Only this verifier report belongs to this agent. Main handoff/integration docs,
 BROAD checkout, all running processes, references, decks, build.lock and run4.pid
 belong to root/other agents. Never modify or launch their work.
 
-Current stage: read-only checker/guard review; unit R2 has not launched.
+Current stage: checker/guard review complete; unit R2 running under root;
+supplemental exact8 human-only runner PREPARED, never launched by this verifier.
 Root PGO R2 driver `654505` start `78384994`, owned SID `654640` start
 `78385541`, exact-PID completion waiter root cell2255/session93519 READY.
 Root serializes unit R2 after PGO for disk peak. Do not launch duplicates.
+Update: root admitted unit R2 after additional lossless stderr compression,
+driver656225/start78403363, SID656264/start78403557, root completion2262/
+session12496 READY. Root permits the two guarded processes concurrently after
+measured disk headroom. This verifier's read-only receipt observer session19293
+only reports R2 state changes; no runtime/build/server/CI launched.
 
 Verifier status timer: active functions.exec cell3, recurring 30-minute status
 notification; printed armed/live. Root provides same-type backup. These only
@@ -161,3 +167,24 @@ assertions logged from each case and each guarded branch; source and binary
 hashes unchanged; owned session empty; no guard fired. Dynamic assertion count
 is measured from the actual footer, not predicted from static macros. This is
 supplementary unit evidence, not a substitute for PRIMARY HTTP choices.
+
+### Supplemental runner prepared
+
+`docs/design/triple-human-only-validation-20261215-codex.py` is prepared only.
+Root explicitly owns launch, exact-PID completion/status watcher and backup.
+It requires normal R2 complete/no guard/all4stages rc0/unchanged logs, snapshot,
+pins and frozen trees before admitting the single fresh SL1 process. Pins include
+the helper itself, normal R2 receipt/stage receipts/snapshot, all three source
+files for the exact8 cases, inherited R2 pins and protected PRIMARY three files.
+Output is immutable BUILD `human-only-validation-r1`; no build step.
+Initial floors8GiBavailable/10GiBswap/6GiBdisk, runtime own4GiB ceiling and
+host4GiB/swap10GiB/disk4GiB floors; same verified pidfd session guard, no timeout.
+Child independently asserts both mode values before invoking the snapshot and
+records them. Success requires normal8/8footer, measured assertion footer,
+successful assertions and a human-branch expression in each case's log section,
+source/pins exact and owned session empty. Nothing auto-retries or overwrites.
+
+Preparation validation: py_compile PASS with pyc on BUILD; checked doctest
+console/parser implementation; synthetic log parser accepts expected formatting
+and rejects zero-case, missing human-branch marker and wrong-scope examples.
+`git diff --check` PASS. These are helper checks, not engine test results.
