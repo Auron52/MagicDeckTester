@@ -16,6 +16,15 @@ has changed.
 | [Fresh 1526000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/report.md) | Same comparison-only settings | **3 / 65 / 1** | 15 / 5 / 0 / 0 | **Goblins +1** summed turn |
 
 Each complete population is 69 decks × 1,000 paired fresh seeds per arm.
+Across these three non-overlapping blocks, six decks improve, 61 tie and
+two worsen on summed turns over 3,000 seeds per deck: Elves −47,
+EldraziDisplacerFlicker −13, Bruna −5, NivMizzetCombo −3,
+AccomplishedAlchemist −2 and UnpredictableCyclone −1; **Dragonstorm +2**
+and **Goblins +1**. This pooled count mixes Jumbo's shipped 20 ms setting
+in the first block with comparison-only 24 ms in the later two; Jumbo is
+tied in all three. The two failing decks use their shipped budgets in
+every block.
+
 The 1524000 candidate's clean deck count does not erase the separate
 [5,000-seed matched Jumbo result](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-i137five-complete/report.md):
 at its shipped 20 ms profile, Jumbo is +2 under A with no offsetting earlier
