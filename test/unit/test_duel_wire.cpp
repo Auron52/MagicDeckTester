@@ -353,6 +353,11 @@ TEST_CASE("Duel wire: a face-down identity stays private on public routes")
     p.card.m_number = 77;
     p.owner_index = 0;
     p.controller_index = 0;
+    REQUIRE(CardDatabase::Instance().LookupCached(p.card) == face);
+    Card public_card = p.card;
+    duel::wire::HideFaceDownCardIdentity(public_card);
+    CHECK(CardDatabase::Instance().LookupCached(public_card)
+          == CardDatabase::Instance().Lookup("Face-down creature"));
     s.battlefield = { p };
 
     StackEntry spell;

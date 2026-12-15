@@ -120,8 +120,7 @@ void HideFaceDownCardIdentity(Card& c)
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
     if (def == nullptr || def->params.face_down_real_name.empty()) { return; }
-    c.m_name = "Face-down creature";
-    c.RehashName();
+    c.Rename("Face-down creature");
 }
 
 std::string Hex64(std::uint64_t v)
