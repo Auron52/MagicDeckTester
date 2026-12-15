@@ -115,3 +115,33 @@ No CI pass claim. Recurring25-minute cell26 remains active, parent backup
 notified and active. No local engine/build; await actual compiler headroom and
 parent admission while continuing source/test review. On red CI pivot to its
 precise compiler/test failure, preserve that immutable run, fix and rerun.
+
+## Prepared next native checks — 2026-12-15
+
+Parent requested preparing actual51-counter validation while local admission
+is unavailable. New `orchard-hint-isolation-validation-20261215-codex.py` is
+UNLAUNCHED. Python syntax check PASS. Its separate units phase requires normal
+frozen build receipt/images, runs current mtg-regression-test filtered Orchard,
+and requires actual positive test count plus normal success. Controls require
+that unit receipt and unchanged native images. Each phase has separate immutable
+output, one small-lane worker,4GiB own/8GiB host reserve/10GiB swap/4GiB disk
+guards, source/test/script and file pins, actual owner session records, no retry.
+
+Controls pool all four existing solo/2HG Hinata/Stuffy jobs into one manifest per
+diagnostic arm, OFF then ON (8 new physical games). ON requires exactly51 unique
+source-ordered counters, OFF zero; all per-game wins/digests/units must match
+between candidate arms and stdout's physical counts/work must agree. Each
+consumer's calls partition into gate-declined plus actual isolated ready/declined.
+The four old bd4 R4-off baseline physical files are reused, all original20pins
+and corresponding new checkout deck/apparatus bytes checked. Baseline/candidate
+changes are reported, never treated as a quality/adoption result. No rerun of
+old games, wall comparison, disabled hints, or relaxed unsupported guard.
+
+Exact future commands, ONLY after root resource admission:
+```
+bash scripts/box_lane.sh --slots 1 --cap-gb 6 -- python3 docs/design/orchard-hint-isolation-build-guard-20261215-codex.py --launch
+bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 docs/design/orchard-hint-isolation-validation-20261215-codex.py units --launch
+bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 docs/design/orchard-hint-isolation-validation-20261215-codex.py controls --launch
+```
+Every actual launch still requires PID/starttime registration and a completion
+waiter; these prepared commands are not a running process or a result.
