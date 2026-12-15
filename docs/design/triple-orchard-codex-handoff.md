@@ -1,5 +1,44 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC shipping tiers reviewed; overnight follow-up prepared — 2026-12-15 06:00 UTC
+
+Shipping1549 actualwrapperexit0; underlying canonical --both expected1 on six
+changed fingerprints, normal9jobs/2,625games. Completed05:53:30; peak10,615,742,464/
+no guard.344unitcases/3,360,439assertions PASS;787scenariosPASS; full1,102refs:
+456ok/645repaired/1beaten, zeroeveryfailure category,0statelessfallbacks/22,638steps.
+All2suboptimalrequirebeatPASS. Source/test/scripts/pins/protected3/viewer200 exact.
+
+Per-game: smokeall1,175turnsunchanged/6digests; regression1,450games has3slower
+and0faster, 16digests (3slower+13same-score). Slower cmcburn_regression_d5_s3003
+gi49/119/120 seeds3052/3122/3123 eachT5->T6. Canonical classifier actual84440 normal0,
+6physicalreplays: allT5 at BOTH4x/b80 and16x/b320, noPERSISTS. No structural line loss.
+
+Generic explain oldbinary reads CURRENTsidecar, so its oldT6 was not the real old
+policy. Corrected22changedgames/44jobs on samecurrentPGO with oldvariant omitting
+only livevalue and newactualprofile: everyphysicalturn+digest exact committedoldGT
+and newshipping. First44batch12932 requested only wins (not trace flag), retained
+as physicalproof; changed-lines-reviewed.json's old trace_root field points to
+wins and DOES NOT claim actual action traces. Forward44batch62542 normal0 included
+--game-trace-dir;44JSONtraces exactsamephysical outcomes, openinghands+mulligan
+choices identical for all22pairs. Full first-action differences reviewed; three
+slowers choose early shocks/fetch over early Krosan/Savai, delaypayoffone turn;
+allhigherbudgetrecover. 19same-score differences are legal land/cast sequencing.
+HOST changed-traces-reviewed.json includes eachverdict, BUILD trace root
+build/scratch/cmc-valueleaf-changed-lines-20261215/traces. Preservebothbatches.
+Smoke searchedunits source25Releasebaseline archive676,823->467,027 (.690x);
+d3 15.0% MORE, playd5 .561x,2HG .582x. No misleading quality-improvement claim.
+
+Existingovernightcases will also see this new d6block; standing known-drift rule
+requires updating them, despite no trust move. Prepared/pycompiled, unlaunched:
+python3 /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/docs/design/cmc-valueleaf-overnight-guard-20261215-codex.py --launch
+SamePGO/source/test6ef/scripts1608/provenancefinal; command canonical
+bash test/regression.sh --overnight --deck=cmcburn,cmcburn2hg, fullauto32,
+14GiB BIGguard/compiler1. HOST logs/CMC_Burn_valueleaf/r3-shipping-overnight-20261215.
+Run BEFORE lease, then inspect allchanged/slow games+classify before ANYaccept.
+No GTaccepted/artifactlanded/goalcomplete. Mainownership timers remain root750/
+backup102; currentrunningstageisnone until actualnextlaunch. Next rootseparate06:00,
+rootSTATUS06:06:28/shared06:08:57/separate07:07. Continueactive, no closedhostwake.
+
 ## CMC canonical leaf complete; shipping tiers prepared — 2026-12-15 05:49 UTC
 
 
