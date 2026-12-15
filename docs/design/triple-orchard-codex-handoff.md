@@ -2,6 +2,17 @@
 
 ## CMC canonical leaf complete; shipping tiers prepared — 2026-12-15 05:49 UTC
 
+
+05:49 shipping actual LAUNCHED: driver470025/start76452477, childSID470077/
+start76452765, actualexec54527/completion1549 ARMED. owner-registration.json
+saved HOST OUT; stage-specific cmc-valueleaf-shipping-owner-check-20261215-codex.py
+normal0 at05:49:43.166813 (fullpins/protected3/refclean/viewer200). Unit-target
+build active atonecompiler, quiet harness log is expected before its banner;
+actualcase simulations will useauto32PGO. Originalcanonical1487 fully drained,
+not live. DisabledlearnedmodelSHA876a5c439f04af548de59787e8d8d24ee81cd65f7c6a05beb888b7b57213058c.
+Wait1549 to terminal, then normal9jobs/2,625physicalgames +scenario/unit/reference
+reports and every searched slower classification before accept/landing. No PASSyet.
+
 Actual1487 drained, stored cmc_leaf_r3_final_result has exit_code0 and full
 canonical terminal output. R3 finished05:46:20.766736; driver439215/SID439269
 retired. All16markers present, peak9,887,219,712/no guard. Full read-only terminal
