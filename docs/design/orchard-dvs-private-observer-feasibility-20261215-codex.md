@@ -191,3 +191,8 @@ cost cannot be bounded, stop pursuing this fold as an activation repair and
 return the preserved zero-admission candidate to the parent for prioritization.
 This is an explicit source decision with a stop condition, not another proposed
 instrumented build or a claim that an observer bypass will work.
+
+Accepted-path read-only behavior alone is insufficient: every invoked runtime
+rejection must also be read-only, or be rejected before its first observer write.
+Otherwise private write isolation remains necessary even when every successful
+trial leaves observer payloads unchanged. No deferred rollback of caller writes.
