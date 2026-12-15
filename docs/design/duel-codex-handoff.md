@@ -4139,3 +4139,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Linux gates and downstream source-pinned checks remain queued. The
   four-arm K probe is live at 131/400 `PROBED` markers; no default-K
   decision is supported yet.
+
+## 201. Codex continuation (2026-12-15 13:15 UTC)
+
+* The standalone Telepathy branch's source-pinned identity arm completed:
+  `tpprimary/identity/DONE=rc=0` and `verify.DONE=rc=0` report **23/23**
+  exact goldfish/control outcomes and play digests against baseline. This
+  branch already passed Windows CI and Linux full units. Its Telepathy-on
+  and parity routes still have no verdict, and the integrated final child
+  has its own identity and route gates queued.
+* A strict read-only audit using the pinned broad-probe reporter's `arm`
+  verifier found **135/400** markers and **33/100** complete four-arm real
+  states, with **zero** marker, candidate-count or sample-key errors. Of
+  those 33 states, 25 have a contested choice. Relative to K32, the first
+  recorded choice differs in 16 at K4, 12 at K8 and 10 at K16. This is a
+  partial, order-biased sample; the 400-arm runner PID `1398581` remains
+  live, and no default-K decision follows.
+* The small-job lane is moving: the S1 upkeep Release build and combined
+  fixture Release build are active; main-2 and later builds are waiting in
+  admission order. The M1+m2 integration and public-array Windows runs
+  remain in Release build. The post-commit reference-safety scan passed
+  **143 worktrees** at `reference_safe_20261215_1302.log`.
