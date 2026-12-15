@@ -3791,3 +3791,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   correctness sweep or a play-server session. Shell syntax passed and the
   watcher is live. The older `viewer_c17` split arm still waits in the FIFO,
   so neither old-source attribution nor final-source parity has a verdict.
+
+## 183. Codex continuation (2026-12-15 11:10 UTC)
+
+* The fixed combined candidate `eac531492` still has no terminal Windows or
+  local gate verdict. Its Windows run 49518173138 remains in the Release build
+  step; the source-pinned local build, units, identity, route and offline viewer
+  watchers remain live. The public-pins and S1/Telepathy linkfix Windows runs
+  49512336976 and 49514253442 are likewise still building.
+* A read-only strict audit of the live broad K probe passed **27/100** complete
+  four-arm states with **110** arm markers. Each completed state's marker,
+  candidate-count line and four-way sample key passed the report verifier.
+  Among those 27 states, K4 and K8 chose differently in 6, K4 and K32 in 13,
+  and K8 and K32 in 9. This partial sample does not decide the default K or
+  establish per-deck convergence; the 400-arm runner remains live.
+* The S1 beginning-of-combat snapshot branch `4f2200a87` needs no separate
+  source transplant into the fixed combined candidate. A read-only
+  `git merge-tree --write-tree eac531492 4f2200a87` reported two textual
+  conflicts in `DuelRunner.cpp`, but its virtual result differs from `eac531492`
+  only by those conflict-marker lines. The combined candidate already has the
+  BOC source and unit-test content. Its excluded attack-damage priority
+  prototype `091e36c5d` is not an ancestor of either branch and remains
+  outside the candidate; the declaration-wide trigger batch is still required.
+* The session-close reference-safety check passed across **140** worktrees at
+  `build/scratch/duel/reference_safe_20261215_goal_1100.log`. The primary
+  checkout still has only the user's pre-existing `test/ref_bench.json` and
+  `o1/r1/r2/r8` scratch-file changes besides this handoff edit.
