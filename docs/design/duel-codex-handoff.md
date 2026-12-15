@@ -2492,9 +2492,11 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   wip/duel-s1-boc-snapshot` exited 1 with two content conflicts in
   `src/duel/DuelRunner.cpp` (tentative tree
   `062513c90745f37be7fb222957bf5c825761d03b`). The first is the
-  `GenericWindow` signature: keep S1's `duelhook::PrioritySite&` and its
-  `site.kind == Window` guard, plus the Telepathy hand mark and `AgreeProbe`
-  forward declaration/body below that guard. The second is hook installation:
+  `GenericWindow` signature: keep S1's `duelhook::PrioritySite&`, move the
+  Telepathy revealed-hand mark **before** the `site.kind == Window` guard
+  (the new S1 priority points also reveal the live hand), then keep
+  `AgreeProbe` and legacy menu handling below that guard. Include the
+  `AgreeProbe` forward declaration. The second is hook installation:
   install `duelhook::t_priority = &GenericWindow` on every real duel turn for
   S1 descriptors, but set `t_resp = &Y.resp` when **any** of a named legacy
   window, an agreement probe, or a Telepathy-revealed hand needs the context.
@@ -2504,8 +2506,41 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   plan, not a passing combined build. Each branch still has its own
   source-pinned gates; resolve the conflict on an integration branch after
   their dynamic verdicts, then run combined units and route checks.
+  **An auto-merged file also needs a manual API migration:**
+  `src/duel/DuelSplit.inc`'s Telepathy wrapper still names `WindowFn`,
+  `WindowSite`, and `t_window` in five lines. Convert those to `PriorityFn`,
+  `PrioritySite`, and `t_priority`; preserve the wrapper's forwarding to
+  its installed inner hook and its cleanup after `Y.Uninstall`. A
+  `git grep` of the tentative merge tree found these five stale names plus
+  the conflicted `GenericWindow` signature. A clean conflict resolution
+  alone would therefore not prove the combined source compiles.
 * The K batch remains live at 00:58 UTC with K8 1,198/1,199, K4
   1,195/1,199, and K1 1,176/1,199 `.wins`; the final comparison is still
   incomplete. The M1 Aria `mtg` build passed but its `mtg-test` build is
   still running (Ninja PID 1082552). No queued Telepathy, split viewer,
   Wurm or S1 gate has a terminal verdict yet.
+
+## 130. Codex continuation (2026-12-15 01:06 UTC)
+
+* **Four non-scalar NC plan pins were retained by the in-process responder
+  model.** `ClearPrivatePins` cleared 42 scalar `scripted_*` fields but
+  omitted `scripted_mihail_pay_choice`, `scripted_boundary_dredge`,
+  `scripted_prophets_sac`, and `scripted_combat_reflect`. `PatchPut` skips
+  these container types, so split scratch imports did not receive them,
+  while `NcModelOf` kept the real active side's choices. The source inventory
+  now finds all **46/46** declared `scripted_*` fields cleared, with the four
+  containers explicitly reset in isolated child branch
+  `wip/duel-private-containers` at pushed **`493f0ce17`**. A focused unit
+  creates two active states differing in all four private containers and
+  checks that both NC models have empty/unpinned choices without mutating
+  the originals. This source and test are committed but not yet run.
+* Source-pinned `private_containers/after_public_units.sh` PID **1180806**
+  waits for the parent public-pins full-unit marker. It then builds Release
+  `mtg`/`mtg-test`, runs focused and full units, checks 23 exact
+  goldfish/control `.wins` against the parent with binary/source provenance,
+  and runs the 12 Telepathy and 24 wire-stamp route jobs through their strict
+  parity verifiers. Script syntax, Python syntax and input hashes passed;
+  there is no dynamic verdict. The child worktree is clean and must remain
+  pinned while the watcher runs. A read-only merge-tree with the S1 BOC
+  branch still has only the two `DuelRunner.cpp` hook conflicts described in
+  section 129; the new container clears introduce no additional conflict.
