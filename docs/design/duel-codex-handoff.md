@@ -3013,3 +3013,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   no PGO build or convergence arm has run. K8 Landfall e076_g03 remains
   the sole live K A/B job, so the strict final report and the user's K
   decision still await its completion.
+* The current reference safety scan passed across **134**
+  checkouts/worktrees: every untracked or modified reference is on origin
+  or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_gate_poll.log`).
