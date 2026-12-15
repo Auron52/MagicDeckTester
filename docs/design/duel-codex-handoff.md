@@ -3715,3 +3715,40 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   structural evidence did not override the Windows compile failure. The
   reference-safety scan after the new worktree passed across **140** trees at
   `build/scratch/duel/reference_safe_20261215_s1_combo_1011.log`.
+
+## 180. Codex continuation (2026-12-15 10:37 UTC)
+
+* **The isolated S1 priority-hook migration passed its pinned Linux full
+  units.** `s1priority/ALL.DONE=rc=0` follows Release build and
+  `units.DONE=rc=0`: **4,696/4,696** cases and
+  **3,733,855/3,733,855** assertions passed on `wip/duel-s1-priority`
+  commit `a772b5c32`. Its exact-commit Windows CI had already passed.
+  The existing 23-job goldfish/control identity watcher PID **746332**, ten-
+  deck split parity watcher PID **746391**, and duel watcher PID **929774**
+  remain live and must give their own verdicts before this scaffold lands.
+* The latest combined S1/Morph/fixture/precheck candidate `eac531492` has a
+  source-pinned **23-job goldfish/control identity** watcher at
+  `s1_fixture_hookfix/identity_after_units.sh`, PID **1629060**. It waits
+  for the candidate's full units, pins the S0 control binary, manifest, cards,
+  source and candidate binary, then runs paired batches and requires exact
+  `.wins` coverage and byte equality. Shell syntax and verifier compilation
+  passed; no identity result exists. Its read-only merge-tree with current
+  primary exited 0 (tree `c6ff0c15bcc2c30ba320b12ce4e711bfee6ce1d0`)
+  and retained candidate `src` tree `49c6a13852df444c001eeaf0108bbe3b23b1a180`.
+* **The first pre-Morph Linux human-fixture repro marker is invalid as
+  coverage.** `tpviewer_int/windows_fail_repro/human.DONE=rc=0` ran **zero**
+  doctest cases: the exact case name contains commas, which doctest treats as
+  filter separators. A separate source- and binary-hash-pinned wildcard
+  rerun (`--test-case='Duel human side: the defender*'`) is queued at
+  `tpviewer_int/windows_fail_repro/human_glob.sh`, watcher PID **1630582**;
+  it requires exactly one executed test and records a pass or failure.
+  The old provider case is also queued. Do not treat the old human rc=0 as a
+  platform pass. This repro does not change the already Windows-green fixed
+  human/provider fixture branch.
+* The seed-21 viewer private-state diagnostic's in-process arm passed
+  (`viewer_c17/inproc/run.DONE=rc=0`) and recorded an opening B hand and
+  first-turn digest. Its split arm is **waiting on the small-lane FIFO**,
+  not yet executing; no first-divergence verdict exists. The broad K probe
+  passed a read-only strict arm audit at **25/100** complete four-arm states,
+  with no marker, candidate-count or sample-key errors. Its 400-arm runner
+  remains live; no default-K decision follows from this partial sample.
