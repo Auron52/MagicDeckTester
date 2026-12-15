@@ -56,6 +56,10 @@ for path, active, checkout in (
      'RUNNING_SCALAR_PROTOCOL', ROOT / '.claude/worktrees/coin-forward-readiness-codex'),
     ('logs/Coin_Flip_generation/menu-current-source-pgo-20261215/receipt.json',
      'RUNNING_OFFICIAL_PGO', ROOT / '.claude/worktrees/coin-menu-bound-codex'),
+    ('build/scratch/triple-viewer-readiness-20261215/native-r1/receipt.json',
+     'RUNNING_OFFICIAL_RELEASE_AND_EXPLICIT_UNIT_BUILD', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('logs/Triple_Triad_viewer/current-source-pgo-20261215/receipt.json',
+     'RUNNING_OFFICIAL_PGO', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Coin_Flip_generation/menu-bound-build-r1-20261215/receipt.json',
      'RUNNING_RELEASE_BUILD', ROOT / '.claude/worktrees/coin-menu-bound-codex'),
     ('logs/Coin_Flip_generation/menu-bound-build-r2-20261215/receipt.json',
@@ -84,6 +88,8 @@ for path, active, checkout in (
     if (lane['stage'] != active and (lane.get('commit') or lane.get('head'))
             and path.startswith(('logs/Coin_Flip_generation/menu-bound-build-',
                                  'logs/Coin_Flip_generation/menu-current-source-pgo-',
+                                 'build/scratch/triple-viewer-readiness-20261215/native-',
+                                 'logs/Triple_Triad_viewer/current-source-pgo-',
                                  'logs/Orchard_hint_isolation/build-'))):
         tree_ref = lane.get('commit') or lane['head']
     for key, expected in expected_trees.items():
@@ -93,10 +99,11 @@ for path, active, checkout in (
         if lane['stage'] != active:
             break
         try:
-            driver = Path(f"/proc/{lane['pid']}/stat").read_text().split(') ', 1)[1].split()
+            driver_pid = lane.get('pid') or lane['driver_pid']
+            driver = Path(f"/proc/{driver_pid}/stat").read_text().split(') ', 1)[1].split()
             assert driver[0] != 'Z'
             if lane.get('driver_starttime'):
-                identity(lane['pid'], lane['driver_starttime'])
+                identity(driver_pid, lane['driver_starttime'])
             if lane.get('child_pid'):
                 identity(lane['child_pid'], lane['child_starttime'])
         except FileNotFoundError:
