@@ -2887,3 +2887,30 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the sampling worktree was added: every untracked or modified reference is
   on origin or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_morph_sampling.log`).
+
+## 143. Codex continuation (2026-12-15 03:25 UTC)
+
+* The K4 Hydras long-tail job completed. The strict partial reporter now
+  verifies **3,596/3,597** `.wins`, `[duel]` rows, and job digests
+  (`nckK/ab/rep2.partial.0324.txt`). K4/K1 is complete at **1,199** matched
+  pairs: EE difference **+0.75 percentage points**, 95% interval **−1.68 to
+  +3.18**, CPU **3.99×**. K8/K4 has **1,198/1,199** pairs, **+0.75 points**
+  (interval **−1.45 to +2.95**), CPU **1.91×**. K8/K1 has **1,198/1,199**
+  pairs, **+1.42 points** (interval **−1.22 to +4.06**), CPU **7.62×**.
+  Only K8 Landfall e076_g03 is missing. The batch, final reporter, PGO
+  builder, and broad K32 convergence watcher remain live. These are still
+  partial figures; the user's K4/K8 choice awaits the final report and
+  convergence evidence.
+* Read-only source review of the sampling WIP found that `DeterminiseSample`
+  is called on probe, model, or scratch copies, so its hidden-card exchange
+  does not directly mutate the real duel state. `FovSeed` derives its seed
+  from public turn/window/salt values, matching the focused swapped-identity
+  test's intended boundary. `ImportScratch` compares a patch against its own
+  sampled scratch base. This review does not establish runtime privacy or
+  parity; the pinned build, unit, route, identity, and face-down coverage
+  gates remain queued. The existing `deck_has_morph` trait covers only a
+  mainboard, so it is not a safe blanket gate for skipping the sampling scan
+  in constructed or sideboard states without further evidence.
+* The fresh reference safety scan passed across **133** checkouts/worktrees:
+  every untracked or modified reference is on origin or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_sampling_review.log`).
