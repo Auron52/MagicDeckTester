@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "viewer-sprout",
-   "head_since": "2026-12-15T10:01:57Z",
-   "heartbeat": "2026-12-15T10:42:45Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:viewer-sprout",
-   "joined": "2026-12-15T10:01:57Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
