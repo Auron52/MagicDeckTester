@@ -136,3 +136,25 @@ and requested identity/telemetry/doc tightening, all included. Full1102 gate is
 still root-owned and UNRUN for this checker until root schedules it.
 No C++/scripts/CMake/runtime inputs/reference/GT edits. Root baseline R3 may run
 beside this lane; root owns all full-gate scheduling and final deployment.
+
+## Final scoped handoff — root accepted
+
+Checker fix commit `2dd3fa2c7aacfde55bef53cac92ba973045e8b84` is pushed to
+`origin/wip/triple-viewer-readiness-codex`. Final runtime source remains
+`6b63bd916d387fd7efb42ac3a848d19021efab8b`, scripts remain
+`f7346342062bc4fc5d530ab0f7f9f4934c4eda46`. Checker test tree is now
+`692dfb8df0f672d9c9ef5bc83499fa8b813c4826`, distinct from official PGO build's
+test72527 provenance. Checker bytes/engine do not change in this docs handoff.
+
+Root independently reviewed final service and44Python unit checks, accepted the
+scoped repair and launched the **root-owned** full1102 gate R2 with actual6b PGO
+and checker692dfb (root session18867/completion2373 live at handoff). No full-gate
+PASS is claimed here. Root owns its outcome, baseline, PRIMARY viewer and Coin.
+This agent's classification/checker objective is achieved; no local processes or
+required work remain. Timer5 may be retired and scoped goal marked complete.
+
+Reference safety: root all215-checkout scan2277 normal0 (~11:30), fresh PRIMARY
+references status clean11:42; root confirmed no agent/root reference edits since
+and explicitly requested no duplicate scan. Agent's final local
+`git status --porcelain -- references` is clean. Root remains active with its own
+goal/timers/backup through all remaining parent stages.
