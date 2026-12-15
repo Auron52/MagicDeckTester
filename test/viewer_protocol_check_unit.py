@@ -117,5 +117,45 @@ chk(v.remap_candidate_index(1, recorded, reordered) == 2,
 chk(v.remap_candidate_index(0, recorded, reordered) == 0,
     "the reserved decline index remains 0")
 
+# 7. LEGACY BUYBACK PINS (Buyback s1_gi0 / s2_gi1, recorded before aaf229673). A `cast=<card>` step from a
+#    pin whose committed plan BOUGHT BACK that cast gains `+buyback` (the current engine refuses the bare step
+#    for a bought-back cast); the k-th token pairs with the k-th action of the card; a pin that already says
+#    `+buyback`, or whose plan bought nothing back, is untouched.
+wp = {"index": 6, "actions": [{"card": "Birds of Paradise"},
+                              {"card": "Whispers of the Muse", "tutor_target": "buyback:mana"}]}
+chk(v.legacy_buyback_cast_order(["**", "cast=Birds of Paradise", "cast=Whispers of the Muse"], wp)
+    == ["**", "cast=Birds of Paradise", "cast=Whispers of the Muse+buyback"],
+    "a legacy bought-back step gains +buyback; the plain cast beside it does not")
+two = {"actions": [{"card": "Whispers of the Muse"}, {"card": "Whispers of the Muse", "tutor_target": "buyback:mana"}]}
+chk(v.legacy_buyback_cast_order(["**", "cast=Whispers of the Muse", "cast=Whispers of the Muse"], two)
+    == ["**", "cast=Whispers of the Muse", "cast=Whispers of the Muse+buyback"],
+    "two casts of one card pair with the plan's actions in order")
+new = ["**", "cast=Sprout Swarm+buyback", "need=G"]
+chk(v.legacy_buyback_cast_order(new, {"actions": [{"card": "Sprout Swarm", "tutor_target": "buyback:mana"}]}) == new,
+    "a post-aaf229673 pin (already +buyback) is untouched")
+plain = ["**", "cast=Sprout Swarm", "need=G"]
+chk(v.legacy_buyback_cast_order(plain, {"actions": [{"card": "Sprout Swarm"}]}) == plain,
+    "a pin whose plan bought nothing back is untouched")
+sd = [{"chosen": 6, "cast_order": ["**", "cast=Birds of Paradise", "cast=Whispers of the Muse"],
+       "decision": {"type": "main_phase", "turn": 6, "main_ordinal": 10, "plans": [wp], "me": {}}}]
+sca = v.side_channel_args(sd)
+chk(sca[sca.index("--cast-order") + 1] == "10:**|cast=Birds of Paradise|cast=Whispers of the Muse+buyback",
+    f"side_channel_args rebuilds the legacy pin with +buyback ({sca})")
+
+# 8. CONVOKE COUNT (aaf229673 renamed the convoke arm's summary). A recorded 1-body arm re-anchors to the
+#    current 1-body arm, not the 0-body twin the (land, casts) tier also returns.
+rec = {"summary": "land=none; cast: Sprout Swarm (convoke: choose exact creature at cast) → buyback:mana",
+       "land": None, "casts": ["Sprout Swarm"],
+       "actions": [{"card": "Sprout Swarm", "convoke": {"pip": 1, "other": 0}, "tutor_target": "buyback:mana"}]}
+cur = [{"summary": "land=none; cast: Sprout Swarm → buyback:mana", "land": None, "casts": ["Sprout Swarm"],
+        "actions": [{"card": "Sprout Swarm", "tutor_target": "buyback:mana"}]},
+       {"summary": "land=none; cast: Sprout Swarm (convoke: 1/1 Saproling Token) → buyback:mana", "land": None,
+        "casts": ["Sprout Swarm"],
+        "actions": [{"card": "Sprout Swarm", "convoke": {"pip": 1, "other": 0}, "tutor_target": "buyback:mana"}]}]
+chk(v.find_plan(rec, cur, recorded_index=0) == 1, "the recorded convoke count picks the 1-body arm")
+chk(v.find_plan(cur[0], cur, recorded_index=1) == 0, "a recorded 0-body cast keeps the 0-body arm")
+chk(bool(v._CONVOKE_BODY_SRC.search("Sprout Swarm (convoke green #1)"))
+    and not v._CONVOKE_BODY_SRC.search("Brainstorm (put back: top)"), "the dead convoke-body frame is recognised")
+
 print("FAIL (%d)" % len(fails) if fails else "PASS")
 sys.exit(1 if fails else 0)

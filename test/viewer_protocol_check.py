@@ -622,6 +622,57 @@ def recording_rule_args(ref, orchard_tap=False):
     return args
 
 
+# ---- LEGACY BUYBACK STEP TOKENS (aaf229673, 2026-12-15) ------------------------------------------
+#
+# Until aaf229673 a mana-buyback cast was a MODE of the plan: the viewer's queued step said only
+# `cast=Sprout Swarm`, and the plan the human committed carried the bought-back action
+# (`tutor_target: "buyback:mana"`). aaf229673 put buyback on the LINE, the kicker shape: the step token
+# now says `cast=Sprout Swarm+buyback`, and TurnSolver's HumanStepMatches treats a bought-back and a
+# plain cast of a card with a buyback cost as DIFFERENT steps. So a recorded `--cast-order` pin from
+# before that commit names a step that "matches nothing in the committed plan -- it was NOT applied":
+# the bought-back cast silently drops out of the turn (Buyback s1_gi0 T5's twenty Sprout Swarms, s2_gi1
+# T6's Whispers of the Muse, which then never drew the T7 Island).
+#
+# The recorded pin carries the human's intent in the PLAN it was committed with, so translate it: the
+# k-th `cast=<card>` token of the pin gets `+buyback` iff the k-th action of that card in the recorded
+# plan was bought back (the pre-aaf229673 matcher claimed a card's actions in plan order, which is
+# exactly that pairing). A token that already says `+buyback` (every recording since aaf229673) is
+# left alone, and a recording whose plan bought nothing back passes through unchanged -- so this only
+# ever rewrites a pin the current engine would refuse.
+_CONVOKE_BODY_SRC = re.compile(r" \(convoke (?:green|generic) #\d+\)$")
+_STEP_TAILS = re.compile(r"(\+kickedx\d+|\+kicked|\+adventure|\+buyback|\+facedownup|\+facedown|[#@*]\d+)+$")
+
+
+def legacy_buyback_cast_order(tokens, recorded_plan):
+    if not tokens or not recorded_plan or any("+buyback" in str(t) for t in tokens):
+        return tokens
+    bought = {}
+    for a in recorded_plan.get("actions") or []:
+        if a.get("card"):
+            bought.setdefault(a["card"], []).append(a.get("tutor_target") == "buyback:mana")
+    if not any(any(v) for v in bought.values()):
+        return tokens
+    out, seen = [], {}
+    for t in tokens:
+        verb, eq, val = str(t).partition("=")
+        if eq and verb == "cast":
+            name = _STEP_TAILS.sub("", val)
+            k = seen.get(name, 0)
+            seen[name] = k + 1
+            flags = bought.get(name) or []
+            if k < len(flags) and flags[k]:
+                t = t + "+buyback"
+        out.append(t)
+    return out
+
+
+def _recorded_plan(dec, chosen):
+    rec = chosen[0] if isinstance(chosen, list) and chosen else chosen
+    if not isinstance(rec, int) or rec < 0:
+        return None
+    return next((pp for pp in (dec.get("plans") or []) if pp.get("index") == rec), None)
+
+
 def side_channel_args(decisions, pin_lines=False, ordmap=None):
     """Reconstruct the keyed side-channel args a reference used, so a saved reordered/held game replays
     faithfully: --firebreathe "turn:count", --storage-hold "turn:num:val", --cast-order "ord:A|B" (the
@@ -650,7 +701,8 @@ def side_channel_args(decisions, pin_lines=False, ordmap=None):
             _o = dec.get("main_ordinal")
             _o = om(_o) if isinstance(_o, int) and _o >= 0 else _o
             if _o is not None:
-                co.append(f'{_o}:' + "|".join(d["cast_order"]))
+                toks = legacy_buyback_cast_order(d["cast_order"], _recorded_plan(dec, d.get("chosen")))
+                co.append(f'{_o}:' + "|".join(toks))
         # FULL-ENUM: this frame was re-enumerated with the named cards PINNED into the viewer
         # plan-space valve's keep set (the player's "play it anyway" override for a rules-legal line
         # the valve had dropped). It MUST be reconstructed, NAMES AND ALL: `chosen` is a positional
@@ -1407,6 +1459,21 @@ def find_plan(recorded, plans, recorded_index=None, prefer=None, mdfc_face=None)
     # before the field exists has no src_num while the current emission does -- so the narrowing
     # matched only the plans with NO board activation, i.e. exactly the wrong subset. A new field
     # must never invalidate an old recording; it may only refine one that carries it.
+    # CONVOKE COUNT (aaf229673, 2026-12-15). A noncreature cast-time convoke spell's arms (Sprout Swarm: 0 or
+    # 1 Saproling tapped for its {G}) differ only in the action's `convoke` {pip, other} -- not in
+    # action_sig -- and their SUMMARY changed with that commit ("(convoke: choose exact creature at cast)"
+    # became the named bodies), so a recording from before it falls to the (land, casts) tier with every arm
+    # in `hits`. The recorded action states the count it paid; keep the arm that pays the same. Absent
+    # `convoke` = no body tapped, in every era. Inert unless the hits actually differ in convoke count.
+    if len(hits) > 1:
+        def _conv(pl):
+            return tuple(sorted((str(a.get("card")), int((a.get("convoke") or {}).get("pip", 0) or 0),
+                                 int((a.get("convoke") or {}).get("other", 0) or 0))
+                                for a in (pl.get("actions") or [])))
+        if len({_conv(plans[i]) for i in hits}) > 1:
+            n_cv = [i for i in hits if _conv(plans[i]) == _conv(recorded)]
+            if n_cv:
+                hits = n_cv
     if len(hits) > 1:
         rec_acts = recorded.get("actions") or []
         if any("src_num" in a for a in rec_acts):
@@ -1937,6 +2004,9 @@ def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
     freecast_done = {}
     hand_checked = False
     first_board_div = None   # see the tracker below: the CAUSE frame, not the symptom frame
+    # Recorded convoke-body picks whose frames the engine no longer emits (see _declined): (frame, the
+    # permanent number the human tapped). Verified on the next aligned board, then cleared.
+    convoke_expect = []
 
     def stale_pass_frame(entry, dec):
         """§2a compat (TREASURE_PAY_COMPAT): is this recorded frame a PASS on a main-phase decision
@@ -2086,6 +2156,15 @@ def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
                 if (rd_.get("type") == "free_cast" and always_taken_free_cast(rd_.get("source"))
                         and rec.get("chosen") != -1):
                     return True
+                # Sprout Swarm's per-creature convoke picker ("Sprout Swarm (convoke green #1)") was
+                # DELETED by aaf229673 (USER 2026-12-15: "I probably shouldn't be asked to choose
+                # creatures to tap from a dialog"): the cast now taps free bodies first by itself. The
+                # count it pays is on the plan (find_plan's convoke tier), so the dead frame only named
+                # WHICH body -- skippable, but not on trust: the body it named is checked below
+                # (convoke_expect) on the next aligned board, by permanent number, and a different body
+                # tapped is reported as board-diverged rather than silently accepted.
+                if rd_.get("type") == "dig" and _CONVOKE_BODY_SRC.search(str(rd_.get("source") or "")):
+                    return True
                 return False
             j = next((k for k in range(ri + 1, len(kept))
                       if frame_ident(kept[k]["decision"]) == frame_ident(dec)
@@ -2093,8 +2172,17 @@ def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
             if j is not None and all(_declined(kept[k]) for k in range(ri, j)):
                 for k in range(ri, j):
                     rk = kept[k]["decision"]
+                    convoke_body = (rk.get("type") == "dig"
+                                    and bool(_CONVOKE_BODY_SRC.search(str(rk.get("source") or ""))))
+                    if convoke_body:
+                        ch = kept[k].get("chosen")
+                        ch = ch[0] if isinstance(ch, list) and ch else ch
+                        ex = rk.get("examined") or []
+                        num = (ex[ch].get("number") if isinstance(ch, int) and 0 <= ch < len(ex) else None)
+                        convoke_expect.append((frame_ident(rk), num))
                     why = ("count moved into the plan" if rk.get("type") == "replicate"
                            else "now always taken" if always_taken_free_cast(rk.get("source"))
+                           else "convoke body now tapped automatically" if convoke_body
                            else "declined")
                     vanished.append(f"{frame_ident(kept[k]['decision'])}({why})")
                 ri = j
@@ -2175,6 +2263,28 @@ def _walk_reference(path, collect, valve, pin_lines, sess, orchard_tap=False):
             continue
 
         rd = kept[ri]["decision"]
+        # SKIPPED CONVOKE-BODY FRAMES, VERIFIED (see _declined). The engine now chose the bodies itself;
+        # the skip is lossless only if it tapped the very creatures the human picked. Saprolings share a
+        # name, so board_key cannot see the difference -- compare by permanent NUMBER: the whole board
+        # (name, number, tapped) must equal the recorded one, and each picked body must be tapped.
+        if convoke_expect and rd.get("me", {}).get("battlefield") is not None \
+                and dec.get("me", {}).get("battlefield") is not None:
+            def _num_board(st):
+                return sorted((str(pp.get("name")), pp.get("num", -1) if pp.get("num") is not None else -1,
+                               bool(pp.get("tapped")))
+                              for pp in st.get("me", {}).get("battlefield", []))
+            tapped_now = {pp.get("num") for pp in dec["me"]["battlefield"] if pp.get("tapped")}
+            missing = [(f, n) for f, n in convoke_expect if n is not None and n not in tapped_now]
+            if missing or _num_board(rd) != _num_board(dec):
+                rb, cb = _num_board(rd), _num_board(dec)
+                only_ref = [f"{n}#{k}{'(T)' if t else ''}" for n, k, t in rb if (n, k, t) not in cb]
+                only_now = [f"{n}#{k}{'(T)' if t else ''}" for n, k, t in cb if (n, k, t) not in rb]
+                return True, "board-diverged", (
+                    f"the convoke body the engine tapped automatically is not the one the reference picked "
+                    f"at {convoke_expect[0][0]} (picked #{[n for _, n in convoke_expect]}, untapped now: "
+                    f"{[n for _, n in missing]}); board at {frame_ident(dec)}: ref-only {only_ref} vs now "
+                    f"{only_now}")
+            convoke_expect = []
         # Translate the recording's ordinal for this frame into the replay's (see OrdinalMap). The
         # frame's own pick has not been applied yet, so its pins take effect from the NEXT replay.
         if rd.get("type") == "main_phase" and ordmap.learn(rd.get("main_ordinal"), dec.get("main_ordinal")):

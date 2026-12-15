@@ -113,3 +113,57 @@ categories). shuffle-dead and mull-drift are accepted classes and never gate.
 - `logs/viewer_checks/probe_*.log` — per-reference stuck-frame dumps used for root-causing.
 - `scripts/ref_line_replay.py` — now imports the shared `plan_key`/`find_plan` from the check.
   *(2026-09-03: moved to `scripts/attic/ref_line_replay.py`, 85fe9044.)*
+
+## 2026-12-15: Buyback s1_gi0 / s2_gi1 after the buyback-badge / auto-convoke viewer change (aaf229673)
+
+Both references were hand-played on the viewer before aaf229673 and replayed on the engine before it
+(s1: ok, win T6). After it, the sweep read s1 as **play-drift** (no win vs T6; "8 decision(s) the ref
+predates answered by engine default ... 48/74 recorded decisions unused") and s2 as **shuffle-dead** at
+T7 ("recorded plan 'land=Island; cast: Whispers of the Muse → buyback:mana' no longer enumerated (nplans
+6->2); hand differs (ref-only ['Island'])"). Neither was an engine regression and neither was a lost
+plan: aaf229673 changed two protocol shapes the recordings use, and the checker did not translate them.
+
+**Cause 1 -- the buyback step token (s2's first divergence, and s1's from T5 decision 32 on).** Until
+aaf229673 a mana buyback was a MODE of the plan: the viewer's queued step said `cast=Whispers of the
+Muse`, the committed plan carried `tutor_target: "buyback:mana"`, and the recording's `cast_order` (the
+`--cast-order` pin the checker rebuilds) says only that. aaf229673 moved buyback onto the line (the
+kicker shape, `cast=<card>+buyback`), and `HumanStepMatches` now treats a bought-back and a plain cast of
+a buyback card as different steps -- so the legacy pin's step "matches nothing in the committed plan --
+it was NOT applied" and the bought-back cast silently drops out of the turn. s2: T6 decision 26 commits
+"Birds of Paradise, Whispers of the Muse → buyback:mana" with pin `**|cast=Birds of Paradise|cast=Whispers
+of the Muse`; only Birds was cast, Whispers never drew Capsize, every later draw came one card late, and at
+T7 decision 32 the Island the second Whispers drew was not there. The "nplans 6->2" is downstream of that
+missed draw, not an enumeration loss.
+
+**Cause 2 -- the deleted per-creature convoke picker (s1's first divergence).** Pre-aaf229673 each convoked
+Sprout Swarm raised a dig frame "Sprout Swarm (convoke green #1)" naming the Saproling to tap; aaf229673
+deleted it (the cast taps free bodies first by itself). s1 T5 decision 28 casts the 1-body arm, the engine
+taps Saproling #1000 and returns straight to the next main-phase frame, but the walk still held the recorded
+dig frame (decision 29) at `ri`. The deletion branch only skipped DECLINED frames, so the next main-phase
+frame was answered as an inserted PASS, the turn ended with 22 recorded Sprout casts stranded, and the game
+never won. Also from that commit, the convoke arm's summary changed ("(convoke: choose exact creature at
+cast)" became the named bodies), so the recorded plan fell to the (land, casts) tier, where the 0- and
+1-body arms are indistinguishable.
+
+**Fix (checker only, `test/viewer_protocol_check.py`; no engine change):**
+1. `legacy_buyback_cast_order` (applied in `side_channel_args`): the k-th `cast=<card>` token of a recorded
+   pin gains `+buyback` iff the k-th action of that card in the recorded plan was bought back (the old
+   matcher claimed a card's actions in plan order). A pin that already says `+buyback` (every recording
+   since aaf229673) or whose plan bought nothing back is untouched, so it only rewrites a pin the engine
+   would refuse.
+2. `find_plan` CONVOKE COUNT tier: among equal hits, keep the arm whose per-action `convoke` {pip, other}
+   equals the recorded one (absent = 0). Inert unless the hits differ in convoke count.
+3. The deletion branch skips a recorded "<card> (convoke green|generic #N)" dig frame, but VERIFIES it:
+   the body it named (examined[chosen].number) must be tapped on the next aligned board, and that board
+   must equal the recorded one by (name, permanent number, tapped) -- Saprolings share a name, so the
+   usual `board_key` could not see a different body. A mismatch reports `board-diverged`.
+
+(1) and (3) are load-bearing, measured: without (1), s1 goes board-diverged at T5 (the pinned frames drop
+their cast) and s2 stays shuffle-dead; without (3), s1 is play-drift as before and s2 reads a FALSE
+`repaired` (its no-win outcome reproduced with 33/72 recorded picks stranded -- the false-green class).
+(2) changes neither reference today (where both arms are offered, the recorded index still lands on the
+recorded count); it is kept so the old convoke summaries resolve by content rather than by index luck.
+With all three both references replay
+`repaired` to their recorded outcome (s1 won T6; s2 no win by T8), and every main-phase frame of both
+(42 and 48) matches the recording exactly in board (name, number, tapped), hand and life totals. Unit
+cases: `test/viewer_protocol_check_unit.py` sections 7-8.
