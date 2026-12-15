@@ -230,3 +230,26 @@ validation remains UNRUN pending root admission. Candidate clean and all15
 integration commits through65bdb057d pushed only to the named WIP branch.
 Reference-safety scanner is read-only exec session4178, completion waiter42;
 status timer10 remains armed. Root remains backup and sole landing owner.
+
+## Root runtime admission — 2026-12-15 10:38 UTC
+Root explicitly retired superseded e9-only PGO as its own experiment (not a PGO
+pass or engine failure), releasing ALONE. Admitted guarded current combined
+Release default plus explicit-unit development build. Committed helper4bfb5980d,
+command `python3 docs/design/triple-viewer-native-build-20261215-codex.py --launch`.
+Driver640117/start78190009, childSID640300/start78190644, exec57859/completion51.
+Output BUILD `scratch/triple-viewer-readiness-20261215/native-r1`.
+OwnSID cap12GiB, hostavailable4GiB/swapfree10GiB/hostdisk4GiB floors,
+initialavailable16GiB/hostdisk6GiB; two compiler workers with staged heavy objects.
+Initial MemAvailable20.48GB/SwapFree24.46GB/disk7.42GB; nproc32. Full source/test/
+scripts/deck/protected input pins are in receipt. Root remains backup, timer10.
+
+Root refined scheduling AFTER launch: retain strict ALONE during R1; when the
+first official Release actually succeeds and second command begins, snapshot
+fresh native/analyzer images and log/provenance, then optionally retire only our
+owned development wrapper by verified PID/starttime/session. Preserve intentional
+interruption receipt, never call it full-build PASS. Verify exact session empty
+and release BIG before new immutable small-lane2 incremental unit build (own8GiB,
+host4GiB, explicit rootPGO companion permitted). If transition is not clean, let
+both R1 phases finish; correctness takes priority. No source mutation through
+build or long analysis launch. Root owns finalPGO/ref/Coin8 and baseline1000d5
+recipe, with cost/discard extras tracked separately if not run.
