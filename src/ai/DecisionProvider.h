@@ -5934,6 +5934,13 @@ public:
     // in human play nor under MTG_UNPRUNED. When every name is refused, the self-target cast is not offered.
     virtual bool OffersSelfDiscardName(const GameState&, const CardDefinition& /*spell*/, const std::string& /*name*/) const
     { return true; }
+    // ExtortSpareFold -- may the EXTORT axis (TurnSolver.cpp AppendSubdecisionAxes, CardParams::extort) replace a plan's
+    // "pay the last m" variants by ONE pay-when-spare variant (MihailPayChoices::SetPaySpare: each trigger pays while the
+    // rest of the plan stays payable)? A provider DECLARES this as a dominance fold for its card pool: mana a plan leaves
+    // unspent in the phase has no use worth more than an extort drain (1 drain + 1 gain per mana). The engine still
+    // excludes plans the declaration cannot cover (a mid-line hand entry, a loyalty activation, a land played after
+    // the casts, a reachable own-death). Default false -> byte-identical. Never consulted in human play.
+    virtual bool ExtortSpareFold(const GameState&) const { return false; }
     // SearchesShockLandPay -- does the autonomous land DROP search a shock land's "As this land enters, you may pay N
     // life. If you don't, it enters tapped." (etb_pay_life_to_untap) as two land options, pay / tapped (the land-entry
     // pin, LandShockPayPinned in SpellEffects.h), instead of the engine rule "pay whenever life stays above 0"?

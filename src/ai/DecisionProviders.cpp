@@ -28721,10 +28721,36 @@ void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanVie
         }
     }
 }
+// THE EXTORT SPARE FOLD (MTG_SHADES_EXTORT_SPARE, DEFAULT ON; =0 keeps the "pay the last m" fan; 2026-12-15). Each
+// extort trigger is "pay {W/B}: each opponent loses 1, you gain 1". For THIS card pool, a plan's extort payments are
+// dominated by paying every trigger the plan can fund without starving its own later casts (the pay-when-spare
+// variant), because mana the plan leaves unspent in the phase has no better use this turn:
+//  * combat: Nirkana Revenant's {B}: +1/+1 is at best 1 damage per mana with no life gain -- an extort payment is the
+//    same drain plus the gain, and the payments are capped by the trigger count, so the pump keeps whatever is left;
+//  * the second main: anything castable there from the untapped lands is castable in this main as part of the
+//    superset plan (no draw, no combat trigger and no blocker in this list makes a post-combat cast differ), and that
+//    plan carries its own spare variant;
+//  * our life only rises and the opponent's only falls, and neither has a reader before the win check except our own
+//    death, which the engine guards (no fold with a reachable self loss).
+// The engine excludes what this argument does not cover: a mid-line HAND ENTRY (Diabolic Tutor, Increasing Ambition,
+// a draw) -- the breakpoint continuation may want the mana for the found card --, a loyalty activation (Liliana's +1
+// puts a Swamp in hand; -6 adds mana), and a land played after the casts. The base (decline all) stays. Restricts
+// only; never in human play.
+bool ShadesProvider::ExtortSpareFold(const GameState&) const
+{
+    static const bool on = EnvOn("MTG_SHADES_EXTORT_SPARE", true);   // DEFAULT ON; =0 keeps the latest-m fan
+    return on;
+}
+// THE PLAN-LIST PRICE, CALIBRATED (2026-12-15): ONE unit per materialised plan (was 1 per 256). A unit is one simulated
+// turn-step; materialising a Shades plan (a Plan copy through the extort / package / X axes, then the provider filter)
+// costs the same order of wall as a turn-step, so 1/256 left ~99.6% of the plan-building work unbilled: a 10-20 ms
+// budget ran 30-117 s games (decisions at 10x budget in units and far more in wall). Re-pricing only (inert at an
+// unlimited budget). Paired d5 b20 A/B, 8 games (logs/shades/fix2/ab_per1): mean 42.0 s -> 16.9 s, every win turn
+// identical. MTG_SHADES_PLAN_PRICE_PER overrides.
 int ShadesProvider::PlanListPricePer() const
 {
     static const bool on = EnvOn("MTG_SHADES_PLAN_PRICE", true);   // DEFAULT ON; =0 bills nothing
-    static const int per = std::max(1, EnvInt("MTG_SHADES_PLAN_PRICE_PER", 256));
+    static const int per = std::max(1, EnvInt("MTG_SHADES_PLAN_PRICE_PER", 1));
     return on ? per : 0;
 }
 

@@ -602,3 +602,36 @@ TEST_CASE("Extort affordability bound: no variant pays more triggers than the pl
     CHECK_FALSE(two_pinned);
     CHECK(one_pinned);
 }
+
+TEST_CASE("Extort spare fold (Shades provider): one pay-when-spare variant; a tutor plan keeps the latest-m fan")
+{
+    const ShadesProvider prov;
+    GameState s = ShBase(4);
+    s.m_provider = &prov;
+    ShPut(s, "Crypt Ghast", 200);
+    s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 401));
+    s.players[0].hand.push_back(ShCard("Diabolic Tutor", 402));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp"});
+    int spare = 0, pinned_plain = 0, pinned_tutor = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        const bool tutor = ShCasts(p, "Diabolic Tutor");
+        const bool plain = !tutor && ShCasts(p, "Thoughtseize") && ShCasts(p, "Dark Ritual");
+        if (p.mihail_pay_choice.PaySpare() && !p.mihail_pay_choice.IsPinned())
+        {
+            CHECK_FALSE(tutor);   // a hand entry mid-line keeps the fan
+            if (plain)
+            {
+                ++spare;
+                GameState ro = s;
+                TurnSolver::ApplyPlan(ro, p, true);
+                CHECK(ro.players[1].life < 20);   // the spare variant really pays (8+ mana, 2 triggers)
+            }
+        }
+        if (p.mihail_pay_choice.IsPinned()) { if (plain) { ++pinned_plain; } if (tutor) { ++pinned_tutor; } }
+    }
+    CHECK(spare >= 1);
+    CHECK(pinned_plain == 0);
+    CHECK(pinned_tutor >= 1);
+}

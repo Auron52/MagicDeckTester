@@ -115345,7 +115345,28 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 return pool + floating + hand_pot - cost;
             };
-            std::size_t n_afford_drop = 0;
+            std::size_t n_afford_drop = 0, n_spare = 0;
+            // THE SPARE FOLD (DecisionProvider::ExtortSpareFold; ShadesProvider MTG_SHADES_EXTORT_SPARE). A plan the
+            // provider's dominance covers gets ONE pay-when-spare variant instead of the latest-m fan: unpinned with
+            // MihailPayChoices::PaySpare, so ResolveExtortTrigger pays each trigger whose {W/B} leaves the rest of the
+            // line payable (PayDrawPlayoutSpare; the reserve is the plan's non-cast spends, MarkPlayoutPayDraw's rule;
+            // no combat-pump hold: a pump is worth no more than the drain). Excluded here (full fan): a hand entry mid-line
+            // (a tutor, a graveyard package, a draw), a loyalty activation, a land played after the casts.
+            const bool spare_fold = ResolveProvider(state).ExtortSpareFold(state);
+            auto spare_ok = [&](const TurnSolver::Plan& p) -> bool
+            {
+                if (!p.land_to_play.empty() && p.land_slot != 0) { return false; }
+                for (const Action& a : p.actions)
+                {
+                    if (a.kind == Action::Kind::ActivateLoyalty || a.is_draw) { return false; }
+                    if (!is_cast(a)) { continue; }
+                    const CardDefinition* d = ActionCastDef(a);
+                    if (d == nullptr) { return false; }
+                    if (IsLibraryTutor(d->params) || d->params.tutor_to_hand || d->params.tutor_count_from_graveyard > 0)
+                    { return false; }
+                }
+                return true;
+            };
             std::vector<TurnSolver::Plan> extra;
             std::vector<std::size_t> seg;   // per segment: its slot count (slots are consecutive, in order)
             std::vector<std::size_t> cnt;   // the odometer: payments per segment
@@ -115422,6 +115443,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 for (std::size_t g : seg) { seg_sum += g; }
                 const long long afford = afford_of(p);
                 if (afford <= 0) { n_afford_drop += 1; continue; }
+                if (spare_fold && no_risk && spare_ok(p))
+                {
+                    TurnSolver::Plan v = p;
+                    ManaCost reserve;
+                    for (const Action& a : p.actions) { AddManaCost(reserve, a.cost); }
+                    SubManaCost(reserve, LineCastCostTotal(p.actions));
+                    v.mihail_pay_choice.SetPaySpare(/*pre_combat=*/false, reserve);
+                    extra.push_back(std::move(v));
+                    ++n_spare;
+                    continue;
+                }
                 cnt.assign(seg.size(), 0);
                 for (;;)
                 {
@@ -115451,8 +115483,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             if (axis_census.on && extra.size() + n_afford_drop >= 1000)
             {
-                std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu afford_dropped=%zu\n", all.size(), extra.size(),
-                             n_afford_drop);
+                std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu afford_dropped=%zu spare=%zu\n", all.size(),
+                             extra.size(), n_afford_drop, n_spare);
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }

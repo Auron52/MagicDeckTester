@@ -5754,6 +5754,8 @@ public:
     // per-plan drop of that survivor lost the Ambition line too (test_shades_cards "self-target discard", 2026-12-15).
     bool OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell, bool at_opponent) const override;
     bool OffersSelfDiscardName(const GameState& s, const CardDefinition& spell, const std::string& name) const override;
+    // THE EXTORT SPARE FOLD (MTG_SHADES_EXTORT_SPARE; see DecisionProvider::ExtortSpareFold and the definition).
+    bool ExtortSpareFold(const GameState& s) const override;
     bool PlanListFilterLive(const GameState& s) const override;
     void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
     // The single-Exsanguinate verdict reads only a plan's actions and fields, so it commutes with the axes: applied to the
@@ -5761,7 +5763,7 @@ public:
     bool PlanListFilterBeforeAxes(const GameState& s) const override { return PlanListFilterLive(s); }
     bool PlanListAdmitReadsLazyViews(const GameState&) const override { return true; }
     // THE PLAN-LIST PRICE (MTG_SHADES_PLAN_PRICE, DEFAULT ON; =0 off; MTG_SHADES_PLAN_PRICE_PER plans per unit, default
-    // 256): every m1 plan list bills the decision budget for the plans it materialised (DecisionProvider::
+    // 1): every m1 plan list bills the decision budget for the plans it materialised (DecisionProvider::
     // PlanListPricePer). A re-pricing only, inert at an unlimited budget.
     int PlanListPricePer() const override;
 };
