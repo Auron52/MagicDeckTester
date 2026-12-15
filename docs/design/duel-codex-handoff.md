@@ -3752,3 +3752,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   passed a read-only strict arm audit at **25/100** complete four-arm states,
   with no marker, candidate-count or sample-key errors. Its 400-arm runner
   remains live; no default-K decision follows from this partial sample.
+
+## 181. Codex continuation (2026-12-15 10:44 UTC)
+
+* **Telepathy-primary passed its local Release build and full Linux units.**
+  The source-pinned `wip/duel-telepathy-primary-landing` commit `8d9fe6db4`
+  has `tpprimary/build.DONE=rc=0` and `units.DONE=rc=0`:
+  **4,702/4,702** cases and **3,734,358/3,734,358** assertions passed.
+  Its exact-commit Windows run **49366907209** had already passed. The gate
+  watcher PID **911678** is live and has moved to the **23-job identity,
+  21-job Telepathy-on, then 8-job split-parity** batches; no strict batch
+  verdict exists yet. This is not authorization to land before those checks.
+* **The older Telepathy/viewer landing branch's Linux full suite reproduced
+  the two known fixture failures.** On pinned `fc67fc860`,
+  `tpviewer_landing/units.DONE=rc=1` reports **4,703/4,705** cases and
+  **3,734,509/3,734,517** assertions passing. The only failing cases are
+  human `saw_block` at `test_duel_human.cpp:154` and the Stompy/Merfolk
+  provider identity assertions at `test_duel_provider.cpp:188-201`.
+  Its gate stopped before route comparisons. The combined fixture branch
+  already repaired both premises and passed Windows; its source-pinned local
+  gate still awaits the lane. This Linux failure is evidence of inherited
+  fixture behavior, not a new Telepathy parity verdict.
+* The required reference-safety scan passed across **140** worktrees after
+  the hookfix branch and latest gate scripts:
+  `build/scratch/duel/reference_safe_20261215_s1_hookfix_1037.log`.
