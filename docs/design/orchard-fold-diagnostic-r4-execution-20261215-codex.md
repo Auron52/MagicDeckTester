@@ -93,3 +93,30 @@ isolated wrapper can preserve its strict contract. No isolation wrapper or tests
 have been implemented here, no candidate fold has been forced, and no quality or
 cost claim follows from this static analysis. The historical Hinata held-out
 quality failure remains blocking even if these new counters validate the cause.
+
+## Actual CI success and native resource stop — 2026-12-15 08:03 UTC
+
+WindowsCI49481462695/cc6512a473bf389bb549111d0f22ca77e3227db0 completedSUCCESS,
+normalwatch1696 drainedrc0. Releasebuild, ctest fullunit target1/1PASS172.68s,
+viewerline-build andrefsafety PASS. MetadataPRIMARY
+logs/Orchard_fold_path/r4-20261215/windows-ci-terminal.json; complete104KiB log
+BUILD scratch/claude-orchard/r4-windows-ci-20261215/full.log SHA
+7fe85fdb63f48a38ff6503bf6d98aec47e7b7c014c4609ec7292d69d34a1e494.
+
+Nativeone-slotRelease attemptdriver554011/child554083/start77157003 ran beside
+Coin BIG with own6GiB/host8GiB guards. Hostreserve fired07:49:52: available
+8586608640, own3532746752. Completion1826 drainedrc1, original r4-native-release-
+build-20261215 attempt preserved, no nativecompiler/runtime verdict. No retries
+launched. Next requires a NEW immutable attempt after observed spare memory;
+update unlaunchedcontrols to its verifiedimage. Original controlsBUILD points at
+failedoriginal and MUSTNOT be launched yet. Coin BIG remainspriority; no second
+BIG. Root soleowner, currentgoalACTIVE, timer4019788/750 and backup117 live.
+No repair/adoption/quality claim; instrumentation only and strict guards intact.
+
+08:07 preparation: new orchard-diagnostic-build-guard-r2-20261215-codex.py
+UNLAUNCHED, requires Coinovernightterminal plus14GiBavailable, oldresource-stop
+receipt pinned; same6GiBown/8GiBhost and samebd4/aa3/6d49. Newoutput
+r4-native-release-build-r2-20261215; originalattempt/helper unchanged.
+Unlaunched controls BUILD updatedtoR2 and requires its actualnormal0verified
+image. Both pycompile/diffcheckPASS; no native retry/controlresultyet.
+Exact future command: `bash scripts/box_lane.sh --slots 1 --cap-gb 6 -- python3 .claude/worktrees/orchard-recover-claude/docs/design/orchard-diagnostic-build-guard-r2-20261215-codex.py --launch`.

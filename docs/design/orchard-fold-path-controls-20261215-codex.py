@@ -5,7 +5,7 @@ from pathlib import Path
 PRIMARY = Path('/workspaces/MagicDeckTester')
 ROOT = PRIMARY / '.claude/worktrees/orchard-recover-claude'
 OUT = PRIMARY / 'logs/Orchard_fold_path/r4-native-controls-20261215'
-BUILD = PRIMARY / 'logs/Orchard_fold_path/r4-native-release-build-20261215'
+BUILD = PRIMARY / 'logs/Orchard_fold_path/r4-native-release-build-r2-20261215'
 OLD = PRIMARY / 'build/scratch/claude-orchard/mtg-codex23-pgo'
 INPUT = PRIMARY / 'build/scratch/claude-orchard/codex26-census-r2'
 HELPER = PRIMARY / 'build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py'
