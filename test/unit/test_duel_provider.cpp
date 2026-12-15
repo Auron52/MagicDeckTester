@@ -181,7 +181,21 @@ TEST_CASE("Duel provider: duel classes whose hooks are inert preserve the duel o
         c.game_index = 0;
         c.max_turns = 15;
         c.job = "unit-dp";
-        return duel::RunDuel(c);
+        const char* route = duel_prov ? (key.empty() ? "duel" : "duel-shared") : "gold";
+        c.log = true;
+        c.on_half_turn = [route](int round, bool a_moved, const GameState&, const GameState&,
+                                 const std::string& ad, const std::string& bd)
+        {
+            std::fprintf(stderr, "[provider-fixture-diag] route=%s round=%d side=%c a_state=%s b_state=%s\n",
+                         route, round, a_moved ? 'A' : 'B', ad.c_str(), bd.c_str());
+        };
+        std::fprintf(stderr, "[provider-fixture-diag] route=%s begin\n", route);
+        const duel::DuelResult result = duel::RunDuel(c);
+        std::fprintf(stderr, "[provider-fixture-diag] route=%s winner=%d round=%d a_log=%llu b_log=%llu\n",
+                     route, result.winner, result.round,
+                     static_cast<unsigned long long>(result.a_digest),
+                     static_cast<unsigned long long>(result.b_digest));
+        return result;
     };
     const duel::DuelResult gold = run(false, "");
     const duel::DuelResult dpr = run(true, "");

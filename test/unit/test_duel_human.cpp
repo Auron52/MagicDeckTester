@@ -15,6 +15,7 @@
 #include "duel/DuelRunner.h"
 #include "runner/GoldFishRunner.h"
 
+#include <cstdio>
 #include <memory>
 #include <set>
 #include <string>
@@ -133,6 +134,8 @@ TEST_CASE("Duel human side: the defender's decisions are asked, pass is always o
     {
         ScriptedHuman h1(/*act=*/true);
         const duel::DuelResult r1 = RunHuman(h1, ee, opp, s, s + 100);
+        std::fprintf(stderr, "[human-fixture-diag] seed=%llu winner=%d round=%d asks=%s\n",
+                     static_cast<unsigned long long>(s), r1.winner, r1.round, h1.log.c_str());
         CHECK(h1.installs == 1);
         CHECK(h1.bound);
         for (const std::string& l : h1.first_labels)
