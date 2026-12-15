@@ -62,3 +62,34 @@ bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 .claude/worktrees/orcha
 ```
 Register actual exec/waiter/child starttime before claiming either live. Root
 status and2h observers cover ownership; completion waiters are required separately.
+
+## Read-only repair analysis, 2026-12-15 07:14 UTC — NOT implemented
+
+Source inspection confirms IdHintScope owns a per-decision map when g_idh_map is
+null and no rollout nest is active. Its destructor also moves that map into
+idhgame::t_prev when the default-ON cross-decision hint is enabled. Consequently
+restoring only the pointer after a nested proof is insufficient: a proof can
+replace the caller's previous-decision map. Existing full ThreadState swap covers
+that map, but wholesale thread-state restore is not the proposed solution: it
+includes computational state/work whose proof cost must remain charged.
+
+If actual R4 consumer counters attribute the declines to these search frames,
+the next implementation should isolate only supported search-frame state, with
+per-trial restoration of the populated caller payloads and previous-hint map.
+Keep ForeignContext/Context conservative internally: a trial's own detached
+context must still decline every other unsupported foreign apply/BP/rollout/
+observer/request/payment frame. Do not disable ID hints for real play, remove
+the guards, or treat the seven diagnostic frame counters as exclusive categories.
+Their pointers and payloads can overlap. The relevant standard scope is
+TurnSolver.cpp:IdHintScope; the consumer-specific counter site is
+orchardproof::CountSearchFrames, not aggregate provider/search counters.
+
+Required before any behavioral adoption: populated map and other frame payload
+sentinels; nested IdHintScope destructors; accepted, static-rejected,
+breakpoint-rejected and lethal trials; repeated siblings; exact caller pointer
+AND content restoration; actual budget/work charges retained. The current direct
+foreign-context rejection seam remains useful as a negative control. A separately
+isolated wrapper can preserve its strict contract. No isolation wrapper or tests
+have been implemented here, no candidate fold has been forced, and no quality or
+cost claim follows from this static analysis. The historical Hinata held-out
+quality failure remains blocking even if these new counters validate the cause.
