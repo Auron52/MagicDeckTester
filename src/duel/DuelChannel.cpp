@@ -1553,6 +1553,25 @@ static void NcPublicHandStamps(GameState& s, int player, const std::vector<int>&
             if (n >= 0 && n < 128) { s.m1start_hand_mask[n >> 6] |= 1ULL << (n & 63); }
         }
     }
+    // A main-2 stager snapshots held cards (and, for one provider, public
+    // lands). Keep the public bits, but remap any hidden held-card bits to the
+    // sampled hand just as the main-1 held stamp does.
+    if (s.m2_stage_turn == seq)
+    {
+        std::size_t held = 0;
+        for (int n : hidden)
+        {
+            if (n < 0 || n >= 128) { continue; }
+            std::uint64_t& w = s.m2_prestaged_mask[n >> 6];
+            const std::uint64_t bit = 1ULL << (n & 63);
+            if ((w & bit) != 0) { ++held; w &= ~bit; }
+        }
+        for (std::size_t i = first_sampled; i < hand.size() && i < first_sampled + held; ++i)
+        {
+            const int n = hand[i].m_number;
+            if (n >= 0 && n < 128) { s.m2_prestaged_mask[n >> 6] |= 1ULL << (n & 63); }
+        }
+    }
     if (s.m1_hand_turn == seq)
     {
         std::uint8_t k = 0;

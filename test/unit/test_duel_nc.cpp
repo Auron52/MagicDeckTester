@@ -262,6 +262,10 @@ TEST_CASE("duel NC: the model of the active side keeps only the counts of its ha
         for (int i = 0; i < 4; ++i) { s.m1start_hand_mask[0] |= 1ULL << p.hand[static_cast<std::size_t>(i)].m_number; }
         s.m1start_hand_mask[0] |= 1ULL << 3;
         s.m1start_hand_turn = s.TurnSeq();
+        // The first main-2 stager found three held cards plus a public land.
+        for (int i = 0; i < 3; ++i) { s.m2_prestaged_mask[0] |= 1ULL << p.hand[static_cast<std::size_t>(i)].m_number; }
+        s.m2_prestaged_mask[0] |= 1ULL << 3;
+        s.m2_stage_turn = s.TurnSeq();
         s.m1_hand[0] = p.hand[1].m_number;   // a hidden card declined at main 1
         s.m1_hand[1] = 3;                      // a public one
         s.m1_hand_n = 2;
@@ -274,8 +278,10 @@ TEST_CASE("duel NC: the model of the active side keeps only the counts of its ha
     const GameState a = make(0), b = make(0x9E3779B9ull);
     REQUIRE(a.players[0].hand[0].m_number != b.players[0].hand[0].m_number);   // the real hands differ
     REQUIRE(a.m1start_hand_mask[0] != b.m1start_hand_mask[0]);
+    REQUIRE(a.m2_prestaged_mask[0] != b.m2_prestaged_mask[0]);
     const GameState ma = duel::NcModelOfPlayer(a, 0, 4711), mb = duel::NcModelOfPlayer(b, 0, 4711);
     CHECK(ma.m1start_hand_mask[0] == mb.m1start_hand_mask[0]);
+    CHECK(ma.m2_prestaged_mask[0] == mb.m2_prestaged_mask[0]);
     CHECK(ma.m1_hand == mb.m1_hand);
     CHECK(ma.combat_hand == mb.combat_hand);
     CHECK(ma.players[0].first_draw_card_number_this_turn == 1);
@@ -286,6 +292,11 @@ TEST_CASE("duel NC: the model of the active side keeps only the counts of its ha
     for (const Card& c : h) { held += ma.HeldSinceMain1(c) ? 1 : 0; }
     CHECK(held == 4);                                             // the count is kept, on the model's own cards
     CHECK((ma.m1start_hand_mask[0] >> 3 & 1ULL) == 1ULL);         // the public bit stays
+    CHECK((ma.m2_prestaged_mask[0] >> 3 & 1ULL) == 1ULL);         // a public land stays too
+    int prestaged = 0;
+    for (const Card& c : h)
+    { prestaged += ((ma.m2_prestaged_mask[c.m_number >> 6] >> (c.m_number & 63)) & 1ULL) != 0; }
+    CHECK(prestaged == 3);                                       // hidden count follows the sampled hand
     CHECK(ma.m1_hand_n == 1);                                     // which hidden card was declined is not known
     CHECK(ma.m1_hand[0] == 3);
     CHECK(ma.combat_hand[0] == h.back().m_number);                // one combat arrival, named on the model's hand
@@ -492,6 +503,9 @@ TEST_CASE("duel NC: split hand stamps respect a viewer's Telepathy and remap onl
     const int seq = real.TurnSeq();
     real.m1start_hand_mask[1] = (1ULL << (100 - 64)) | (1ULL << (120 - 64));
     real.m1start_hand_turn = seq;
+    real.m2_prestaged_mask[0] = 1ULL << 3;   // a public land
+    real.m2_prestaged_mask[1] = (1ULL << (100 - 64)) | (1ULL << (120 - 64));
+    real.m2_stage_turn = seq;
     real.m1_hand[0] = 100;
     real.m1_hand[1] = 102;
     real.m1_hand_n = 2;
@@ -504,10 +518,14 @@ TEST_CASE("duel NC: split hand stamps respect a viewer's Telepathy and remap onl
     const duel::wire::json known_off = duel::PublicHandStampsOf(real, false, true);
     CHECK(hidden.at("held_public").empty());
     CHECK(hidden.at("held_hidden_n").get<int>() == 2);
+    CHECK(hidden.at("m2_public").get<std::vector<int>>() == std::vector<int>{ 3 });
+    CHECK(hidden.at("m2_hidden_n").get<int>() == 2);
     CHECK(hidden.at("m1_public").empty());
     CHECK((hidden.at("combat_slots").get<std::vector<int>>() == std::vector<int>{ -1, 0 }));
     CHECK(revealed.at("held_public").get<std::vector<int>>() == std::vector<int>{ 100 });
     CHECK(revealed.at("held_hidden_n").get<int>() == 1);
+    CHECK((revealed.at("m2_public").get<std::vector<int>>() == std::vector<int>{ 3, 100 }));
+    CHECK(revealed.at("m2_hidden_n").get<int>() == 1);
     CHECK((revealed.at("m1_public").get<std::vector<int>>() == std::vector<int>{ 100, 102 }));
     CHECK((revealed.at("combat_slots").get<std::vector<int>>() == std::vector<int>{ 103, 0 }));
     CHECK(known_off == hidden);   // NC known-off deliberately ignores the revealed hand
@@ -520,8 +538,11 @@ TEST_CASE("duel NC: split hand stamps respect a viewer's Telepathy and remap onl
     } guard;
     GameState imported = real;
     imported.m1start_hand_mask[1] = ~0ULL;
+    imported.m2_prestaged_mask[0] = imported.m2_prestaged_mask[1] = ~0ULL;
     duel::ApplyPublicHandStamps(imported, revealed, true);
     CHECK(imported.m1start_hand_mask[1] == (1ULL << (100 - 64)));
+    CHECK(imported.m2_prestaged_mask[0] == (1ULL << 3));
+    CHECK(imported.m2_prestaged_mask[1] == (1ULL << (100 - 64)));
     CHECK(imported.m1_hand_n == 2);
     CHECK(imported.m1_hand[0] == 100);
     CHECK(imported.m1_hand[1] == 102);
@@ -532,6 +553,8 @@ TEST_CASE("duel NC: split hand stamps respect a viewer's Telepathy and remap onl
     { sampled.players[0].hand[i].m_number = 105 + static_cast<int>(i); }
     duel::ApplyPublicHandStamps(sampled, hidden, false);
     CHECK(sampled.m1start_hand_mask[1] == ((1ULL << (105 - 64)) | (1ULL << (106 - 64))));
+    CHECK(sampled.m2_prestaged_mask[0] == (1ULL << 3));
+    CHECK(sampled.m2_prestaged_mask[1] == ((1ULL << (105 - 64)) | (1ULL << (106 - 64))));
     CHECK(sampled.m1_hand_n == 0);
     CHECK(sampled.combat_hand[0] == 109);
     CHECK(sampled.combat_hand[1] == 0);
