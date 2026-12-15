@@ -1,5 +1,18 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Expanded tableON actually running — 2026-12-15 03:09 UTC
+
+Actual forward runner start03:09:09.330733, driver339074/start75492140,
+childSID339143/start75492843,execsession27158,completion1299 armed and verified
+running. Native sourcec9/test7bcb318/scriptscc85/PGObdcd/list/profile/policy
+frozen. Same full32/ALONE/BIG/14GiB ownSID/host4/swap10/disk4 guard contract;
+full25cases/14,325 physical games, pooled3tiers. Default tableON (no global
+table override). No table adoption or GT promotion for this run. Owner helper
+cmc-adoption-table-on-owner-check-r5-20261215-codex.py checks actual new IDs.
+Next actual terminal -> preserve/review all25 outcomes/fingerprints -> changed
+searched slower/same-hand bottom-residue attribution -> deliberate adoption.
+Root sole owner, backup read-only. Active turn retained/no closed-host wake.
+
 ## Ten-cache-digest attribution measured; expanded baseline accepted — 2026-12-15 03:10 UTC
 
 Targeted diagnostic actual normal0 at03:02:15: driver337086, default337140,
