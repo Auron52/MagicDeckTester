@@ -52,6 +52,16 @@ reference/suboptimal stages and fresh911-case scoped unit run. All gates remain
 UNRUN: syntax/defaultdry, synthetic parser fixtures and independent wrapper
 review establish preparation only. No GT is accepted by these helpers.
 
+The preserved source82 overnight run contains all9237 outcomes for the same13
+jobs. The read-only `coin-overnight-source-comparison-20261215-codex.py
+--review-old` revalidates its archive/input/image chain and physical records;
+`--compare` additionally requires the new6b strict physical review, then reports
+all changed games and the1200-game production subset separately. The earlier
+rows remain NEW in committed GT: this comparison is supporting quality evidence,
+not acceptance. Only manifest jobs count; unrelated stale archive members do not.
+The archived Release label is inaccurate for the old run, whose actual preserved
+snapshot bytes match the pinned official PGO image. Current comparison is UNRUN.
+
 Coin `both` creates BUILD-backed canonical smoke/regression/combined symlinks.
 If the later full shared gate needs those canonical paths, first finish/review
 and preserve Coin's immutable receipt/logs/results, then deliberately remove

@@ -1,5 +1,42 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## COIN OLD-SOURCE COMPARISON PREPARED — 2026-12-15 18:38 UTC
+
+Root remains sole owner;836093df9 push drained normally. Timer129/completion213
+independently verified LIVE18:33; monitor43088 live, current13500s/559469 journal
+records, whole4.738GB/peak4.754GB/no guard. Healthy Donate scout still sole BIG;
+no phase, recipe, source, GT or artifact change. Root STATUS18:57:37/TWO19:09:37;
+standby STATUS18:37:31.611/TWO19:10:01.614 pending actual service.
+
+Standby STATUS actually fired18:37:31.628528, serviced18:38:01: exact root,
+standby and Donate PID/start identities live, fresh receipt, no takeover. BUILD
+rb/standby-postcompact-20261215-status-1837.json; next STATUS19:02:31.628060,
+TWO19:10:01.614198. Observer15 independently verified live.
+
+Added read-only coin-overnight-source-comparison-20261215-codex.py. Default dry;
+--review-old revalidates all9237 physical source82 outcomes/13 manifest jobs,
+archive SHA, all prior receipt pins, actual preserved PGO image/snapshot, footer
+FNV, averages/env and unchanged profile/normalized deck. Actual old-only normal0
+18:36:21 output BUILD rb/coin-old82-overnight-revalidated-20261215.json;
+later production-summary edit means this report predates the final helper hash.
+Final tightened --review-old normal0 output is
+BUILD rb/coin-old82-overnight-revalidated-20261215-r2.json. Independent standby
+review PASS after exact matrix/manifest semantics, archived actual play routes
+and duplicate env checks were added. This final report binds the final helper.
+PRIMARY Coin deck26CRLF vs candidate LF is normalized exact; no bytes changed.
+Tar contains unrelated stale members; only13 manifest jobs used. Archived
+metadata binary_kind=Release is mislabelled; actual snapshot SHA b1dd92...
+matches official PGO.
+
+--compare remains UNRUN: first invokes strict new6b overnight physical reader,
+requires identical job semantics, reports all changed games/slow identities and
+1200 production games separately from d0/backstops, footer units reported only.
+No old82 rerun needed for this comparison. No GT accept/quality adoption from
+old-only revalidation. No actual --compare or new engine phase was run.
+Next order unchanged: Donate normal terminal/physical projection review/HOST
+archive -> Coin BOTH/overnight/tiebreak including this source comparison ->
+quality/GT.
+
 ## OWNER STATUS / READ-ONLY OBSERVER RENEWED — 2026-12-15 18:04 UTC
 
 18:30 root STATUS update: actualfire18:28:37.911062, strict audit PASS
