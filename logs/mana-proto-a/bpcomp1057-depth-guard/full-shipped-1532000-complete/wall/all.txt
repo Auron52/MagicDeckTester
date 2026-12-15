@@ -1,0 +1,7 @@
+base arm: old   pairs: 6900   jobs with results: 13800
+
+trial vs old: 6900 paired jobs (3450 old-first, 3450 trial-first), digests differing 360
+  metric   naive    old-1st  trial-1st  BALANCED  order f   per-job old / trial
+  ms       1.071      1.070      1.071     1.071    1.000   17,238 / 18,455
+  cpu      1.071      1.071      1.070     1.071    1.000   15,978 / 17,105
+  units    1.001      1.002      1.001     1.001       --   228,886 / 229,220

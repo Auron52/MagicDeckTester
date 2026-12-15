@@ -1,0 +1,29 @@
+{
+  "status": "COMPLETE",
+  "population": "full-shipped-1532000",
+  "population_receipt_sha256": "f562070dc7246aaf7c28af77c18cfb7c7c5489895e048cde17d8cf33cec34a8d",
+  "later_count": 2,
+  "recovered_count": 2,
+  "recoveries": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1532750,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "a1afb08768c4e2d5",
+      "A_d8_units": 5616,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1532759,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "9419b6ce035aac82",
+      "A_d8_units": 8985,
+      "receipt_files": 8
+    }
+  ]
+}

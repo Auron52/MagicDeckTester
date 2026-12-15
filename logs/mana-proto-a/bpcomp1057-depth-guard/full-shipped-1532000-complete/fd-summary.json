@@ -1,0 +1,114 @@
+{
+  "lines": 26,
+  "games": 13,
+  "classes": {
+    "both": 13
+  },
+  "interleaving_repairs": 0,
+  "by_game": [
+    {
+      "job_suffix": "Auras_fresh_c63",
+      "seed": 1532638,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Auras_fresh_c91",
+      "seed": 1532918,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Gods_fresh_c69",
+      "seed": 1532691,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Gods_fresh_c73",
+      "seed": 1532731,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Gods_fresh_c90",
+      "seed": 1532904,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "MartyrLifegain_fresh_c86",
+      "seed": 1532863,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "MidrangeBurn_fresh_c65",
+      "seed": 1532651,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c35",
+      "seed": 1532359,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Snow_fresh_c91",
+      "seed": 1532916,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c5",
+      "seed": 1532050,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c64",
+      "seed": 1532642,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c69",
+      "seed": 1532697,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c98",
+      "seed": 1532987,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    }
+  ]
+}

@@ -1805,3 +1805,23 @@ CPU saving or a recovery verdict.
   **Dragonstorm remains +2, Goblins +1** under A. The strict per-deck gate
   still fails. Fourth all-deck analysis and other later-game checks remain
   pending.
+- **Fourth full population and recovery gate complete (2026-12-15 ~08:50 UTC):**
+  The exact pinned candidate finished the fourth 69-deck × 1,000 paired-seed
+  population at shipped play settings, including Jumbo at 20 ms. Engine and
+  analyzer exited 0; the [full archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-complete/report.md)
+  verifies all 13,800 jobs and 138,000 games. Six decks improve, 63 tie,
+  none worsen; 27 A games win earlier, two later, one recovers a previously
+  unwon game. All 26 forecast-divergence lines cover 13 games in both arms,
+  with no A-only divergence. The [all-deck depth-8 checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/all-deck-summary/report.md)
+  verifies both later Alchemist games recover by the original play turn,
+  exact paired rows, replay exit 0, no replay divergence and SHA receipts.
+  All 23 later games in the four new full candidate populations therefore
+  recover at depth 8/unlimited. The older 1523401 AA tail remains open.
+  Pooled across the four full populations (552,000 games), eight decks
+  improve, 59 tie and two worsen: **Dragonstorm +2, Goblins +1**. Their
+  separate 5,000-seed shipped-setting remeasure has no win-turn changes,
+  leaving each deficit unchanged over 9,000 paired seeds. A/original
+  within-run thread CPU is 1.07053 in this population and 1.06932 pooled;
+  this does not isolate the composite's incremental cost. Adoption remains
+  on hold, with no shared default, profile, ground truth, ledger or reference
+  change.

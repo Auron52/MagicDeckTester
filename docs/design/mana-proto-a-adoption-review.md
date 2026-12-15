@@ -14,37 +14,32 @@ has changed.
 | [Fresh 1524000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/report.md) | Shipped profiles | 5 / 64 / 0 | 35 / 6 / 1 / 0 | None in this block |
 | [Fresh 1525000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1525000-complete/report.md) | Jumbo comparison-only 24 ms; others shipped | **4 / 64 / 1** | 37 / 10 / 0 / 0 | **Dragonstorm +2** summed turns |
 | [Fresh 1526000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/report.md) | Same comparison-only settings | **3 / 65 / 1** | 15 / 5 / 0 / 0 | **Goblins +1** summed turn |
+| [Fresh 1532000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-complete/report.md) | Shipped profiles | 6 / 63 / 0 | 27 / 2 / 1 / 0 | None in this block |
 
-The fourth full candidate population, seeds 1532000–1532999, began at
-06:29 UTC with **all shipped play profiles**. Its result is pending; no row
-from it is included in this table. Two fully paired Accomplished Alchemist
-later games, 1532750 (T5→T6) and 1532759 (T4→T5), have already recovered
-to the original turn at depth 8/unlimited on the pinned candidate. Their
-[independent replay receipts](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/)
-are archived; the complete population and any further later games remain
-to be checked. Dragonstorm and Goblins have each completed their entire
-1,000-seed fourth-block deck. The [interim per-deck archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-failing-decks-interim/report.md)
-verifies every paired win/unit row and job summary: both decks tie on summed
-turns, with no win-turn changes.
+The fourth full population uses **all shipped play profiles**. Its complete
+archive verifies 13,800 jobs and 138,000 games, including Jumbo Cactuar at
+20 ms. Its 26 forecast-divergence lines cover 13 games in both arms, with
+none A-only or original-only. The two A-later Accomplished Alchemist games
+recover under exact candidate depth-8/unlimited replays, as reconciled by
+the [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/all-deck-summary/report.md).
 
 Each complete population is 69 decks × 1,000 paired fresh seeds per arm.
-Across these three non-overlapping blocks, six decks improve, 61 tie and
-two worsen on summed turns over 3,000 seeds per deck: Elves −47,
-EldraziDisplacerFlicker −13, Bruna −5, NivMizzetCombo −3,
-AccomplishedAlchemist −2 and UnpredictableCyclone −1; **Dragonstorm +2**
-and **Goblins +1**. This pooled count mixes Jumbo's shipped 20 ms setting
-in the first block with comparison-only 24 ms in the later two; Jumbo is
-tied in all three. The two failing decks use their shipped budgets in
-every block.
+Across these four non-overlapping blocks, eight decks improve, 59 tie and
+two worsen on summed turns over 4,000 seeds per deck: Elves −63,
+EldraziDisplacerFlicker −15, Bruna −7, AccomplishedAlchemist −6,
+NivMizzetCombo −3, and Fungus, TreasureHunt and UnpredictableCyclone −1
+each; **Dragonstorm +2** and **Goblins +1**. This pooled count mixes
+Jumbo's shipped 20 ms setting in the first and fourth blocks with
+comparison-only 24 ms in the middle two; Jumbo is tied in all four. The
+two failing decks use their shipped budgets in every block.
 
 A separate [fresh 5,000-seed paired remeasure](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-complete/report.md)
 of Dragonstorm and Goblins uses the same candidate and each deck's shipped
 play settings. Both decks are net **0** in that block, with no A-earlier or
 A-later game among its 10,000 paired seeds. The [all-later checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-recover/all-deck-summary/report.md)
 verifies the complete block and finds no new depth-8 replay to run. Across
-the three complete populations, this focused block, and the fourth
-population's complete [Dragonstorm/Goblins rows](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-failing-decks-interim/report.md),
-each deck has **9,000** non-overlapping paired seeds: **Dragonstorm remains
+the four complete populations and this focused block, each deck has
+**9,000** non-overlapping paired seeds: **Dragonstorm remains
 +2 and Goblins +1** in summed turns. Their budgets are unchanged across
 these blocks. The two fresh remeasures show that the deficits are rare;
 neither meets the literal net-≤0 per-deck gate.
@@ -91,6 +86,12 @@ The [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1
 reconciles all five later games against the completed population and their
 receipts. Its 31 forecast-divergence lines cover 16 games: 15 in both arms,
 one original-only and none A-only.
+The fourth population's two Alchemist later games, 1532750 and 1532759,
+recover T5 and T4 respectively. The [fourth all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/all-deck-summary/report.md)
+verifies both SHA-256 receipts, their exact paired play rows, engine exit 0,
+and no forecast divergence. Thus **all 23 A-later games in the four new full
+populations recover** by the original turn at depth 8/unlimited. The separate
+older Alchemist seed below remains open.
 
 An older Accomplished Alchemist later game, seed 1523401, remains unresolved:
 frozen-i137 attempts hit memory caps without a win row. The exact candidate
@@ -115,25 +116,24 @@ at finite budget. The added ordering lever defaults off. This is a source-delta
 audit for the candidate, not a proof that every pre-existing search path meets
 the no-greedy requirement.
 
-The three complete candidate populations use 6.65%, 7.08% and 6.92% more
-per-game thread CPU under A than the original arm, respectively. That is the A payment-solver cost
-within one candidate binary, not the incremental cost of the composite change.
-Pooled over their 414,000 games, original and A thread CPU are 298,002.3 s
-and 318,528.1 s: **A/original 1.06888**, or 20,525.7 s extra. EDF,
-UnpredictableCyclone, Gods and Alchemist account for 36.7% of that
-difference. The CPU pool has the same mixed Jumbo budget noted above.
-The largest five deck contributions, pooled from those three published
+The four complete candidate populations use 6.65%, 7.08%, 6.92% and 7.05%
+more per-game thread CPU under A than the original arm, respectively. That
+is the A payment-solver cost within one candidate binary, not the incremental
+cost of the composite change. Pooled over their 552,000 games, original and
+A thread CPU are 408,247.8 s and 436,549.4 s: **A/original 1.06932**, or
+28,301.5 s extra. The CPU pool has the same mixed Jumbo budget noted above.
+The largest five deck contributions, pooled from those four published
 `result.json` files, are:
 
 | Deck | Extra A thread CPU | A/original CPU | A/original units |
 |---|---:|---:|---:|
-| EldraziDisplacerFlicker | 2,221.8 s | 1.306 | 1.051 |
-| UnpredictableCyclone | 1,849.7 s | 1.169 | 1.003 |
-| Gods | 1,801.9 s | 1.056 | 1.000 |
-| AccomplishedAlchemist | 1,661.2 s | 1.367 | 1.006 |
-| Snow | 1,470.5 s | 1.097 | 1.000 |
+| EldraziDisplacerFlicker | 3,394.7 s | 1.344 | 1.048 |
+| Gods | 2,498.9 s | 1.056 | 1.000 |
+| UnpredictableCyclone | 2,475.1 s | 1.166 | 1.003 |
+| AccomplishedAlchemist | 2,120.7 s | 1.344 | 1.005 |
+| Snow | 2,017.0 s | 1.099 | 1.000 |
 
-These five account for 43.9% of the pooled extra CPU. Units are the
+These five account for 44.2% of the pooled extra CPU. Units are the
 deterministic search charge; their ratios do not explain CPU time by
 themselves.
 The focused 5,000-seed failing-deck remeasure has within-run A/original
@@ -166,7 +166,7 @@ cost estimate, not support for changing Jumbo's shipped profile.
 Earlier frozen-A profiling on fresh1036 attributed about 1,248 s of added
 CPU to `AskImpl` gate checks and estimated 1,400–2,000 s in
 `ResourceAugmentWalkExtra`; these are historical site estimates, not a
-breakdown of the current candidate's 20,525.7 s excess. Gate checks are
+breakdown of the current candidate's pooled 28,301.5 s excess. Gate checks are
 repeated for many board/subset pairs, while `WalkExtra` rebuilds candidate
 summaries even when it admits nothing. Cutting the subset questions changes
 which lines can enter the search and needs a sound coverage argument. Exact
