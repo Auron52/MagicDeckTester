@@ -67,3 +67,13 @@ ForeignContext decision for every remaining nonzero predicate, with overlap and
 an explicit unattributed invariant; preserve this b50 proof result separately.
 No new source/build/engine attempt has begun at this checkpoint. ACTIVE goal and
 timer111 remain through investigation/CI, parent /root backup confirmed09:23.
+
+## Later actual Windows proof for b50
+
+CI49498801787 completedSUCCESS2026-12-15T09:30:31Z at exacthead3e10d9783.
+Release build, fullctestunit1/1 (127.98sec), viewerlinebuild and reference-safety
+steps all PASS. Full logs/metadata are preserved under persistentBUILDscratch/
+codex-orchard-hint-isolation/windows-ci-49498801787; HOSTterminal.json records
+SHApins. This completes compiled/full-unit proof for the b50hint-isolation
+candidate. The59counter successor f36 is separate and still under validation;
+no quality/adoption/performance claim follows from either source's compile pass.

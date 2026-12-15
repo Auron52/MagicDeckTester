@@ -273,3 +273,29 @@ orchard-foreign-other-attribution-r2-20261215-codex.md. Await root review of dif
 pins and separate stage admission before next build. No new source pushed yet;
 CI49498801787 still b50 proof, waiter61 live. Goal/timer111 ACTIVE, root backup
 confirmed by its latest explicit R2 authorization. No new engine/build after completed51countercontrols.
+
+## R2 build RUNNING; b50 Windows CI PASS — 09:35 UTC
+
+Root reviewed7377full39line C++ delta, pins and guards; authorized push and exactly
+one guarded r2build after fresh admission. Actual head381842e3c/sourcef36/test35e3/
+scripts6d49 pushed. Admission09:33:19 MemAvailable20,500,656,128;
+SwapFree24,471,330,816; HOSTfree6,726,246,400bytes. Build-r2 started09:33:31,
+driver610511/start77798456, child610539/start77798629, exec42132,
+completion153 armed/verified live. Receipt logs/Orchard_hint_isolation/
+build-r2-20261215/receipt.json; raw BUILDscratch/codex-orchard-hint-isolation/
+build-r2-20261215/build.log. No r2unit/control engine admitted before normalbuild
+review. R1images/helpers/evidence remain unchanged.
+
+Actual prior WindowsCI49498801787 completedSUCCESS09:30:31 at exact3e10d9783
+(sourceb50/test35e3): Release PASS; fullctestunit1/1 PASS127.98sec; viewerlinebuild
+and reference-safety steps PASS. Full log+terminal metadata stored onBUILDscratch/
+codex-orchard-hint-isolation/windows-ci-49498801787; HOSTterminal.json contains
+SHApins. Completion61 drained normally. Expected fake-remote failure messages
+inside reference-safety's negative test culminate in reference backup check:PASS.
+This proves the b50candidate, not laterf36counters or quality/adoption.
+
+Actual new CI49508915255 created09:33:21 exacthead381842e3c/sourcef36, IN_PROGRESS.
+Watcher610802/start77803293 and ghchild610811/start77803297 live, exec16175,
+completion156 armed/verified, ghinterval60. HOSTwatcher.json in windows-ci-49508915255;
+raw watchlog onBUILDscratch/codex-orchard-hint-isolation/windows-ci-49508915255.
+Timer111/goal ACTIVE; parent backup informed all exact processes and distinctions.
