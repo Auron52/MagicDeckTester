@@ -1,5 +1,5 @@
 """Audit active Coin PGO ownership, forward pins, timers and viewer without engine work."""
-import datetime, hashlib, json, subprocess, urllib.request
+import datetime, hashlib, json, subprocess, time, urllib.request
 from pathlib import Path
 
 ROOT = Path('/workspaces/MagicDeckTester')
@@ -63,15 +63,34 @@ for path, active, checkout in (
     expected_trees = lane.get('trees') or {'src': lane['source'], 'test': lane['test']}
     for key, expected in expected_trees.items():
         assert subprocess.check_output(['git', 'rev-parse', 'HEAD:' + key], cwd=checkout, text=True).strip() == expected
-    if lane['stage'] == active:
-        driver = Path(f"/proc/{lane['pid']}/stat").read_text().split(') ', 1)[1].split()
-        assert driver[0] != 'Z'
-        if lane.get('driver_starttime'):
-            identity(lane['pid'], lane['driver_starttime'])
-        if lane.get('child_pid'):
-            identity(lane['child_pid'], lane['child_starttime'])
+    for observation_attempt in range(3):
+        lane = json.loads(receipt_path.read_text())
+        if lane['stage'] != active:
+            break
+        try:
+            driver = Path(f"/proc/{lane['pid']}/stat").read_text().split(') ', 1)[1].split()
+            assert driver[0] != 'Z'
+            if lane.get('driver_starttime'):
+                identity(lane['pid'], lane['driver_starttime'])
+            if lane.get('child_pid'):
+                identity(lane['child_pid'], lane['child_starttime'])
+        except FileNotFoundError:
+            # Serial controls can retire one child between our receipt snapshot
+            # and /proc read. Require a newer receipt/identity; never bless the
+            # vanished snapshot merely because a transition was possible.
+            if observation_attempt == 2:
+                raise
+            time.sleep(.5)
+            continue
         last = lane.get('last_observed') or lane.get('step_started')
-        assert last and (now - datetime.datetime.fromisoformat(last)).total_seconds() < 15, path
+        if path.endswith('r4-native-controls-20261215/receipt.json'):
+            # Immutable short-control helper saves at arm boundaries; its inner
+            # .25s guard does not flush every observation. Use live driver/child
+            # identities above, not its old boundary timestamp, for this lane.
+            lane['live_identity_observed'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        else:
+            assert last and (now - datetime.datetime.fromisoformat(last)).total_seconds() < 15, path
+        break
     lanes[path] = {k: lane.get(k) for k in ('stage', 'pid', 'child_pid', 'last_observed', 'phase', 'current_seed', 'prefix_length', 'deck', 'arm')}
 audit['lanes'] = lanes
 with (RB / 'codex-root-ownership-checks.jsonl').open('a') as output:

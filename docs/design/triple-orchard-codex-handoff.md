@@ -1,64 +1,73 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## CURRENT CHECKPOINT — 2026-12-15 08:03 UTC
+## CURRENT CHECKPOINT — 2026-12-15 08:20 UTC
 
-This checkpoint supersedes historical status entries below. Owner Codex `/root`,
-same ACTIVE goal: finish Triple/Orchard implementation and verification, Coin
-artifacts, with authorized fallback work. Root remains active; no verified wakeup
-after host/session closure. Read-only standby `/root/continuity_backup` is live.
+This checkpoint supersedes historical entries below. Codex `/root` owns the same
+ACTIVE goal. Root remains active; no verified wakeup after session/host closure.
+Read-only standby `/root/continuity_backup` is acknowledged and live.
 
-- **CMC complete/shared** at3e8e42649: approved17buckets and mulligan adopted;
-  valueleaf workflow complete, learned model DISABLED, adopted leaflessd6/b20.
-  Final current-source smoke1175physical exact,787scenarios. Do not regenerate.
-- **Coin source82 PGO complete** normal0/144traininggames; terminal-reviewed07:44.
-  Coin344unitcases/3360439assertions PASS. No generatedmulligan/learnedleafyet.
-- **Coin overnight is the sole live BIG**: driver552933/start77142157,
-  child553012/start77142572, actualexec45501/completion1816 READY/live.
-  Output `logs/Coin_Flip_generation/r6-overnight-20261215`, expected13NEWrows/
-  9237physical. Currentengine554098; firstheartbeat32/32busy, RSS9.5GiB;
-  actualownpeak now~11.1GB, no resourceguard/detectorflags sofar. Not a PASS.
-- **Coin scalar six complete, two still owed**. R6 stopped07:53:12 on8GiB
-  hostreserve, NOT own3GiBcap; completion1819 drainedrc1. Independent review
-  `r6-runtime-invariants-20261215/partial-reviewed.json`:1975decisions and18
-  stateless-prefix comparisons exact, six normalresults. Full8FALSE.
-  R7 helpers prepared/pushed, UNLAUNCHED, only8003/gi2 and8004/gi3, inheriting
-  exact six source/binary/input-frozen results with per-game provenance. Admission:
-  >=14GiBavailable AND overnightown<3GiB or terminal; retains3GiBown/8GiBhost.
-- **Orchard R4 diagnostic CI PASSED** run49481462695/cc6512a47: WindowsRelease,
-  fullunit target (ctest1/1,172.68s), viewerline-build andrefsafety checks.
-  Native build attempt stopped07:49:52 on8GiBhostreserve, own3.53GB<6GiB;
-  completion1826 drainedrc1, logs preserved. No nativebinary/control/parity or
-  quality/adoption claim. Do not rerun its immutable original output.
-  Private sourcebd4/testaa3/scripts6d4939; originalHS6branch stays3012unchanged.
-- **Triple/Orchard quality/cost still blocked**; no profile/valueleaf/admission.
-  Hinata heldout quality losses remain unresolved. R4 is counters-only; never
-  disable IDhints/remove foreign guards merely to force branchfolding.
+- **CMC complete/shared** at 3e8e42649: approved 17 buckets, mulligan adopted;
+  learned value model disabled after its measured loss, adopted leafless d6/b20.
+  Final current-source smoke: 1,175 physical games exact, 787 scenarios PASS.
+- **Coin official source82 PGO complete**, 144 training games normal0, immutable
+  game image SHA b1dd92c0ff65aec518c5fc89b4334b5552ecbba5dfdaa7fcd7203e90cbe2b16d.
+- **Coin overnight COMPLETE, strictly reviewed PASS** at 08:06:53:
+  13 NEW initial rows / 9,237 physical games, 787 scenarios, 344 freshly built
+  unit cases / 3,360,439 assertions, zero mismatch-detector flags. Current PGO
+  verified by image SHA despite misleading Release path banner. Archive and
+  physical-reviewed.json under logs/Coin_Flip_generation/r6-overnight-20261215.
+  Completion1816 drained normal0. Initial GT not promoted; no generation claim.
+- **Coin scalar: six complete, two still owed.** R6 six reviewed normal games,
+  1,975 decisions and 18 byte-exact independent stateless prefix comparisons.
+  R7 launched after overnight ended; seed8003/gi2/prefix10 exceeded its OWN
+  3GiB cap at 08:07:04 (3,226,583,040 bytes, host17,234,100,224 available).
+  This independently reproduces menu memory growth after Fiery Gambit x3 with
+  two Taverns; exact cause under investigation. No extra completed game; full
+  eight-game gate FALSE. R7 immutable evidence preserved;1870 drainedrc1.
+- **Coin 24k tie-break ACTUALLY RUNNING**, independent verification on unchanged
+  source82/current PGO. Driver575904/start77317767, child575987/start77318178,
+  exec14498/completion1885 verified live. Output r6-tiebreak-20261215, production
+  12x1000x2 arms, default full machine concurrency, own14GiB/host4GiB guards.
+  This is not a scalar pass or generation authorization. No source edit while
+  pinned run active. Every slower game still requires structural recovery.
+- **Orchard diagnostic Windows CI PASSED** run49481462695/cc6512a47, including
+  full unit ctest1/1 and viewer build. Native R2 official short Release build
+  normal0 at08:11:01, peak4,453,425,152 bytes;1873 drained0. Image SHA
+  5c5a0dbec9027578cf0267f2868f632e7cb1d18470b4d785665c74e08cfbaa2e.
+  **12 physical controls COMPLETE** normal0 at08:17:06; turns/digests/units
+  byte-exact across old/OFF/ON over four distinct games; peak180,297,728 bytes;
+  driver575742/start77314069, exec10748/completion1884 drained0. Output
+  logs/Orchard_fold_path/r4-native-controls-20261215. Diagnostic only, no quality
+  or adoption claim. Sourcebd4/testaa3/scripts6d4939, originalHS6 stays3012.
+- **Triple/Orchard quality and cost still blocked.** Hinata held-out quality
+  losses unresolved; R4 only explains why folds decline. Do not disable ID hints
+  or remove foreign guards to manufacture folding. No artifacts/admission.
 
-NEXT: watch1816 normalterminal and review ALL13/9237 physical outputs/flags and
-initialGT (there is no oldCoin overnightGT). Launch remaining scalar only after
-its actual admission; retain six reviewed games. Prepared nativeOrchardR2 helper requires Coin overnight terminal and14GiBavailable;
-launch only after admission. Unlaunched12physicalcontrols now point at R2 and
-require its VERIFIED successful image. Original failedattempt remains unchanged.
-After Coin correctness gates, run canonical24k production tie-break and all
-structural recoveries, then ALONEsettings/K/scout -> FASTmullgen/adoption -> leaf.
-No-sign requires fresh extension, not a pass. CMC fallback already complete.
+NEXT: diagnose Coin scalar menu allocation; review 24k physical results, all
+slower games and every flag; deliberately review/promote initial overnight GT.
+Read Orchard OFF/ON attributed counters (exact .wins/.units parity passed).
+Read-only Stage5 verdict delegated to /root/orchard_r4_counter_verdict, root
+explicit same-type backup; agent25-minute timer2 verified. Root sole writer.
+First Coin memory diagnostic repeated exactprefix, logged valve estimate:
+178753 payable positions ->59772 kept, yet memory2.70GB before intentional
+2.5GiB diagnostic stop. No full game/pass. Direct gdb attach denied by Yama;
+its rc0 did NOT mean a stack was captured. Parent-gdb helper prepared, but
+11GiB host admission failed before output/engine creation. Do not auto-retry
+scalar or raise its cap. Actual probe exec84606/completion1896 drained0;
+logs/Coin_Flip_generation/menu-8003-memory-probe-20261215 preserves evidence.
+Then complete Coin scalar gate and ALONE settings/K/scout -> FAST mulligan
+adoption -> value leaf. No-sign needs fresh held-out extension. CMC is complete.
 
-Exact LIVE BIG command (already running; DO NOT duplicate):
-`python3 .claude/worktrees/triple-triad-codex/docs/design/coin-current-source-verification-20261215-codex.py overnight --launch`
-Prepared remaining scalar command (check admission first):
-`bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- python3 .claude/worktrees/triple-triad-codex/docs/design/coin-runtime-invariants-r7-20261215-codex.py --launch`
-
-Root timer4019788/start67159635, observer750 fresh. ActualTWO08:00:27.594307
-and STATUS08:02:27.592458 observed; owneraudit08:01:23 PASS, goalACTIVE08:00:29.
-Backup4095203/start68170506 observer117, actualshared07:48:59; next08:13:57,
-separate09:07. Root nextSTATUS08:31:28, separate10:00. Completion waiters are
-additional to timers. PRIMARY viewer110960/start70658088/8081 HTTP200.
-Protected other-agent files: PRIMARYbuild.lock/run4.pid/TripleTriad.cod untouched;
-never delete/move any reference. No worktree cleanup. All own helpers/ledgers
-under broadTriple, narrowCoin and privateOrchard checkouts; no source edits live.
-Coin narrow nowhasall1615trackeddeck/ref files; actualPGO import still pending
-finalsource/provider. Host logarchive preserved atBUILD with originalpathsymlink,
-receipt `build/scratch/preserved-host-logs-20261215/receipt.json`.
+Root timer4019788/start67159635, observer750 fresh08:13; actual separateTWO
+08:00:27 and STATUS08:02:27 observed, nextSTATUS08:31:28 / TWO10:00.
+Backup4095203/start68170506 observer119; actualshared08:13:59 returned117;
+forward owneraudit08:14:28 PASS, next08:38:57 /
+separate09:07. Completion waiters supplement both recurring timers. PRIMARY
+viewer110960/start70658088/8081, protected build.lock/run4.pid/TripleTriad.cod
+untouched. Never delete/move references; no worktree cleanup. Owner registrations
+record current sessions. Coin narrow has all1615 tracked deck/reference files;
+PGO import awaits final source. Archived inactive logs preserved through symlink
+with verified receipt build/scratch/preserved-host-logs-20261215/receipt.json.
 
 ---
 
@@ -4140,3 +4149,14 @@ oldresource-only stopreceipt pinned,14GiBavailable. Originalhelper unchanged.
 Prepared controls BUILD now pointsR2 and stillrequires successfulverifiedimage.
 Pycompile/diffchecksPASS. Forwardownerhelper watches optionalR2 path.
 WindowsCIterminal1696 drained0 andfullCIreceipt/log preserved, no runtimeclaim.
+
+## 2026-12-15 08:20 UTC — owner-audit metadata correction
+
+Earlier owner audit caught a vanished serial child at an arm transition, then
+rejected an old boundary timestamp. Source inspection showed short controls
+check resources every.25s but only flush receipt at arm boundaries. Updated
+READ-ONLY owner helper to require a fresh child/receipt after vanished-process
+race and use actual live child identity for this immutable short helper. Other
+lanes retain15-second receipt freshness. This changes no engine/guard/result.
+Previous commit/push chain aborted before any commits on that audit failure;
+now retry bookkeeping after real controls normal terminal, not a guard bypass.
