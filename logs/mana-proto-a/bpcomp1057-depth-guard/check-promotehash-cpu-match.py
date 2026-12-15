@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tarfile
+import datetime
 from collections import Counter
 from pathlib import Path
 
@@ -19,6 +20,8 @@ VARIANT_WT = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-pr
 S8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
 BASE = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard'
 SOURCE = S8 / 'promotehash-cpu-match-1532000'
+FIFTH = S8 / 'bpcomp1057dg-full-shipped-1533000'
+SIXTH = S8 / 'bpcomp1057dg-full-shipped-1534000'
 DEST = BASE / 'promotehash-cpu-match-complete'
 FIXED_MANIFEST = BASE / 'full-shipped-1532000-complete/manifest.json'
 FIXED_GAMES = BASE / 'full-shipped-1532000-complete/all-games.json.gz'
@@ -174,9 +177,26 @@ def main():
     assert math.isclose(result['variant_fixed_abba_ratio'], ratio, rel_tol=1e-12)
     assert math.isclose(result['fixed_repeat_ratio'], totals['fixed2'] / totals['fixed1'], rel_tol=1e-12)
     assert math.isclose(result['variant_repeat_ratio'], totals['variant2'] / totals['variant1'], rel_tol=1e-12)
+    fifth_start = json.loads((FIFTH / 'meta.json').read_text())['started_utc']
+    sixth_start = json.loads((SIXTH / 'meta.json').read_text())['started_utc']
+    first_gods_end = max(datetime.datetime.fromtimestamp(
+        (SOURCE / 'fixed1/wins' / f'{arm}__Gods_fresh_c{chunk}.wins').stat().st_mtime,
+        datetime.timezone.utc) for arm in ('old', 'trial') for chunk in range(4))
+    first_gods_end_text = first_gods_end.isoformat()
+    assert meta['started_utc'] < first_gods_end_text < fifth_start
+    assert fifth_start < meta['runs']['fixed1']['completed_utc']
+    assert fifth_start < meta['runs']['variant1']['completed_utc'] < sixth_start
+    assert sixth_start < meta['runs']['variant2']['completed_utc']
+    load_timeline = {'fixed1_started_utc': meta['started_utc'],
+                     'fixed1_first_eight_Gods_finished_utc': first_gods_end_text,
+                     'fifth_big_run_started_utc': fifth_start,
+                     'sixth_big_run_started_utc': sixth_start,
+                     'pass_completed_utc': {label: meta['runs'][label]['completed_utc']
+                                            for label in ORDER}}
     report = {'status': 'COMPLETE', 'scope': 'five highest extra-A-CPU decks, eight ten-game chunks per arm',
               'games_per_pass': 800, 'pass_cpu_ms': totals,
               'variant_fixed_abba_ratio': ratio,
+              'causal_cpu_ratio_established': False, 'load_timeline': load_timeline,
               'fixed_repeat_ratio': result['fixed_repeat_ratio'],
               'variant_repeat_ratio': result['variant_repeat_ratio'],
               'per_deck_cpu_ms_two_passes': deck_cpu,
@@ -207,6 +227,14 @@ def main():
     lines += ['', f'Variant/fixed geometric ABBA ratio: **{ratio:.6f}**.',
               f'Fixed repeat ratio: {result["fixed_repeat_ratio"]:.6f}; '
               f'variant repeat ratio: {result["variant_repeat_ratio"]:.6f}.',
+              'This ABBA ratio is **load-confounded**, so it is not a causal',
+              'source cost estimate. The first fixed pass began before the',
+              'fifth 28-worker population; its first eight Gods jobs finished',
+              f'at {first_gods_end_text}, before that population started at',
+              f'{fifth_start}. Both variant passes ran under a 28-worker',
+              'population, and the fixed repeat began under the sixth.',
+              'A separate like-load',
+              '24-worker ABBA follow-up is prepared after the sixth finishes.',
               f'Forecast-divergence lines per pass: {len(fd_baseline)}.', '',
               'Two-pass A/original CPU totals: fixed '
               f'{arm_totals["fixed"]["trial"]:,}/{arm_totals["fixed"]["old"]:,} ms; '
@@ -223,8 +251,8 @@ def main():
     lines += ['', 'This is a focused incremental CPU sample, not an all-deck',
               'CPU estimate or a new held-out quality population. The two',
               'repeat ratios show observed timing drift. The full same-seed',
-              'identity archive is the prerequisite for interpreting this',
-              'sample as a source-only cost comparison.',
+              'identity archive establishes matching game rows, while the',
+              'load timeline prevents a source-only CPU conclusion here.',
               '`runs.tar.gz` preserves all pass streams and 640 win/unit files.',
               'SHA-256 hashes are in `receipt.json`.']
     (stage / 'report.md').write_text('\n'.join(lines) + '\n')

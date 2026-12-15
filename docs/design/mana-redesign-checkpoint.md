@@ -2294,3 +2294,10 @@ CPU saving or a recovery verdict.
   this narrows the investigation without proving which search or payment
   step loses the turn-3 continuation. A fix must preserve A's useful lines
   in other seeds as required by the adoption bar.
+- **Isolated fast-empty unit build resumed again (2026-12-15 ~16:17 UTC):**
+  After the EDF exact replays, original-arm control and ablation screens
+  finished, core 3's one lane slot reopened. The Release `mtg-test` target
+  resumed from the partial objects in the fast-empty worktree, shell PID
+  1077684, box-lane PID 1077686, exec session 96585, log
+  `S8/promotehash-fastempty-test-build-resume3.log`. Keep recovery work
+  ahead of this build if another sixth-block later/lost game appears.
