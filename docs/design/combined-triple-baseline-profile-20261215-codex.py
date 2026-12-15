@@ -57,7 +57,8 @@ r = {'owner': '/root', 'backup': '/root/continuity_backup', 'pid': os.getpid(),
      'recipe': {'games':1000,'depth':5,'budget_ms':20,'seed':2215001,
                 'max_turns':8,'hand_score_gate':'NO_GATE','keep':'static_default'},
      'cost_and_discard_diagnostics':'UNRUN_SEPARATE_GATES',
-     'exhaustive_mulligan_or_valueleaf_generation':False}
+     'exhaustive_mulligan_or_valueleaf_generation':False,
+     'resource_policy':'Whole12GiB cap plus host4GiB floor; initial16GiB=cap+reserve. This is a tighter cap than prepared14GiB, permits bounded SL2 compiler companion; full actual affinity unchanged.'}
 def save():
     tmp=OUT/'receipt.json.tmp'; tmp.write_text(json.dumps(r,indent=2)+'\n'); tmp.replace(OUT/'receipt.json')
 child,start,done=None,None,False
@@ -72,14 +73,14 @@ save();print(json.dumps({'READY':True,'pid':os.getpid()}),flush=True)
 with (P/'build/scratch/claude_box.lock').open('a') as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
     m=mem()
-    assert m['MemAvailable']>=18*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
+    assert m['MemAvailable']>=16*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
     workers=int(subprocess.check_output(['nproc'],text=True));assert workers>0
     env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_'))
          and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS','REGRESSION_GT','REGRESSION_GT_LOGS')}
-    env['MTG_RSS_CAP_GB']='14'
+    env['MTG_RSS_CAP_GB']='12'
     command=[str(PGO/'mtg-analyze'),'decks/Triple Triad/Triple Triad.cod',
              '--cards-json','src/cards/data/cards.json','--seed','2215001']
-    r.update(command=command,actual_nproc=workers,environment={'MTG_RSS_CAP_GB':'14'})
+    r.update(command=command,actual_nproc=workers,environment={'MTG_RSS_CAP_GB':'12'})
     frozen()
     with (OUT/'analysis.json').open('w') as out,(OUT/'analysis.stderr').open('w') as err:
         child=subprocess.Popen(command,cwd=R,env=env,stdout=out,stderr=err,start_new_session=True)
@@ -92,7 +93,7 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
             r.update(last_observed=now(),committed_bytes=used,host_available_bytes=m['MemAvailable'],
                      host_swap_free_bytes=m['SwapFree'],host_disk_free_bytes=shutil.disk_usage(P).free)
             r['peak_committed_bytes']=max(r['peak_committed_bytes'],used)
-            if used>14*GIB or m['MemAvailable']<4*GIB or m['SwapFree']<10*GIB or shutil.disk_usage(P).free<4*GIB:
+            if used>12*GIB or m['MemAvailable']<4*GIB or m['SwapFree']<10*GIB or shutil.disk_usage(P).free<4*GIB:
                 r.update(stage='GUARD_STOP_PRESERVE',guard_fired=now());save()
                 guard.signal_owned_session(child.pid,start,signal.SIGKILL);child.wait()
                 raise RuntimeError('Own-session resource guard; preserve and review before any recovery')
