@@ -1,5 +1,46 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## ACTIVE VIEWER INTEGRATION — 2026-12-15 10:31 UTC
+
+Root goal remains ACTIVE. Latest user clarification means Triple Triad must be
+playable in the RUNNING PRIMARY viewer so the user can save references; Coin
+must have no remaining blocker except actual mulligan generation. No new
+mulligan or value-leaf generation is authorized by current priority.
+
+Stage2 integrator `/root/triple_viewer_integration` owns
+`.claude/worktrees/triple-viewer-readiness-codex`, branch
+`wip/triple-viewer-readiness-codex`, from exact Coin base ab6793322.
+Its git-tracked handoff is
+`docs/design/triple-viewer-readiness-integration-20261215-codex.md`.
+Root is its explicit same-type backup; integrator goal ACTIVE, verified25min
+status timer10. Root backup continuity_backup acknowledges this assignment.
+Prerequisites C1..C5, selected80path core192476787 and post-core corrections
+through1c1d97c99 are staged. New source6b63bd916d387fd7efb42ac3a848d19021efab8b,
+test72527a/scriptsf734; zero reference/GT/server/refsafe changes. No historical
+logs imported. These are static observations, NOT a successful new build.
+Root final landing/PRIMARY viewer remains exclusive. Protected PRIMARY deck
+bytes/build.lock/run4.pid remain untouched. Integrator checking Coin preservation
+and preparing baseline play-profile / native / actual viewer verification plan.
+Baseline analyzer profile is required for playing, allowed by analyze-deck Stage4;
+it does not generate an exhaustive mulligan policy.
+
+Coin current e9 PGO625290/625379 still RUNNING, completion2116 verifiedlive10:29;
+training in progress after instrumented37/37 build. Guard strict ALONE remains:
+NO companion engine/compiler/probe before actual terminal normal+root review.
+Focused R3 and175game/arm autonomous parity PASS; Windows49509156338 still
+pending with live2063. Default-eight prepared/unlaunched. Source82 production23k
+recovery remains UNLAUNCHED; do not spend a long run against an engine that will
+be superseded by Triple integration and mislabel that as final readiness.
+Final shared engine needs its own applicable Coin/whole-reference verification.
+
+Root timer750 actual STATUS10:27:27 verified in persisted heartbeat; separateTWO
+last10:00:27. Ownership audit10:29:38 PASS protected/source/all old lane pins,
+PRIMARY HTTP200 and fresh owner/standby heartbeats. No verified closed-host
+wakeup guarantee: current root turn stays active. Next: review current Coin PGO,
+then admit measured Triple build and Coin default-eight; final shared-source
+correctness/quality/Windows and PRIMARY deployment before claiming milestone.
+
+
 ## CLARIFIED USER TARGETS — 2026-12-15 10:21 UTC
 
 USER: "As-in, I want Coin Flip and Triple Triad fully at the \"waiting to generate mulligan profile\" stage, though waiting on the user for references would be the more appropriate stage for Triple Triad."
