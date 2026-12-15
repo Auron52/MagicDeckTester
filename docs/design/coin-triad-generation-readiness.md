@@ -61,7 +61,7 @@ reference/suboptimal stages and fresh911-case scoped unit run. BOTH finished
 normally and passed strict physical/quality review at22:11 UTC:13jobs/2247games,
 zero changed games/NEW rows/detector flags/slowdowns,787 scenarios and all1102
 references. Its HOST verdict archive is `logs/Coin_Flip_generation/
-combined-reviews-20261215/both/`. Overnight finished normally22:35 and strict physical/source comparison passed: all9237 outcomes/digests equal old82, including1200 production games. HOST overnight verdict is preserved beside BOTH. The incremental unit build is bridged to the identical freshly linked BOTH image with pinned evidence and a fresh911-case execution. Tiebreak remains UNRUN, prepared next. No GT is accepted by these helpers. See the handoff for completion watcher
+combined-reviews-20261215/both/`. Overnight finished normally22:35 and strict physical/source comparison passed: all9237 outcomes/digests equal old82, including1200 production games. HOST overnight verdict is preserved beside BOTH. The incremental unit build is bridged to the identical freshly linked BOTH image with pinned evidence and a fresh911-case execution. Tiebreak RUNNING22:43: driver141491/start3706434, child141593/start3706886, exec81148,12blocks/12000pairs/24000physical games. Exact-PID waiter982 verified. No GT is accepted by these helpers. See the handoff for completion watcher
 and timer identities. Synthetic parser fixtures establish preparation only.
 
 The preserved source82 overnight run contains all9237 outcomes for the same13

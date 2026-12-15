@@ -1,6 +1,21 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## COIN OVERNIGHT REVIEWED / TIEBREAK NEXT — 2026-12-15 22:44 UTC
+## COIN OVERNIGHT REVIEWED / TIEBREAK RUNNING — 2026-12-15 22:43 UTC
+
+Tiebreak launched22:42:41.700928: driver141491/start3706434,
+child141593/start3706886, mainexec81148. Exact-PID completion waiter
+141692/start3708634/session7558/functions982 independently LIVE22:43:22.
+Observer141747/start3710563/session87083, same read-only observer script with
+argument tiebreak,72x50s from22:43:21 through~23:42. One BIG/fullactual32/no
+engine or compiler companion; first whole/peak3.489GB/no guard. Backup notified.
+Do not double-poll main81148 until waiter982 ends; then strict physical paired
+review/signbar and unlimited original-depth worse-pair replays. 49d0a2fe8 pushed0.
+
+Independent backup final narrow bridge/actual overnight review PASS received:
+all13/9237 physical records/digests independently parsed and equal old82 archive,
+production1200 unchanged, image/empty SID/fresh911 cases verified. Source code
+confirms RSS warning fires at3/4 cap, abort is separate. Full bounded cache with
+refusals preserves outcomes for this sample; no universal cache claim made.
 
 Root sole owner, active turn retained. Overnight driver120805/child120886 ended
 normally: child22:35:08.103438, final22:35:09.721892. Main98852, exact-PID waiter934
@@ -33,10 +48,10 @@ refusals with all outcomes complete and identical. Per-game units not verified.
 BUILD rb/coin-overnight-old82-versus-new6b-20261215.json contains full comparison
 and physical audit; coin-combined-overnight-physical-20261215.json extracted.
 
-Next exact root command from BROAD:
+Exact launched root command from BROAD:
 python3 -u docs/design/combined-coin-canonical-verification-20261215-codex.py tiebreak --launch
 Production12blocks x1000pairs/24000games, one BIG/fullactualnproc/no companion.
-Arm exact-PID/start completion waiter, update identities here, notify backup.
+Exact-PID/start completion waiter is armed and verified above; backup notified.
 After completion strict paired physical review and quality/sign bar; NO_SIGN is
 not PASS, extend as instructed. Every worse pair needs both-arm unlimited replay
 at original winning depth. No GT acceptance or generation-ready claim yet.
