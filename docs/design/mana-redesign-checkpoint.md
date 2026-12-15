@@ -2458,3 +2458,23 @@ CPU saving or a recovery verdict.
   a reliable saving from one run. The mirror remains an isolated repair
   candidate; the pinned composite candidate and **HOLD** verdict stay
   unchanged.
+- **EDF mirror six published blocks and exact recoveries complete
+  (2026-12-15 ~19:14 UTC):** The isolated per-job mirror source
+  `0b8259f81` ran all 6,000 EDF seeds
+  from the six published 69-deck populations in one 600-job, 32-worker
+  pooled Release batch. Engine and independent checker exited 0. Every
+  printed job, game win/digest/unit row, CPU record and forecast line
+  reconciles to archived original/A data. Mirror-on EDF is 28 earlier,
+  five later/lost, net **−23** summed turns versus original. Relative to
+  published A, it improves 1526339 and the known 1534977 seed, with no
+  newly later game. The one forecast-divergence seed is shared by all
+  three arms. All five mirror-on later/lost EDF seeds recover by the
+  original play turn at exact depth 8/budget 0, including 1533865 T7
+  versus original T8; the five-job engine exited 0 with no forecast
+  divergence. The [archive verifier](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-heldout-six-complete/report.md)
+  passed all 6,000 play rows and five raw depth-8 rows against published
+  baselines. The session safety audit exited 0 after scanning 152
+  checkouts/worktrees. This is EDF-only comparison evidence;
+  Dragonstorm +3, Goblins +1 and Jumbo +1 still block adoption under
+  the full six-population gate. The main prototype source tree remains
+  `af72a96edba169359c4d9b0ca5653be1109c6c9a`.

@@ -208,6 +208,22 @@ This exploratory deck screen supports keeping the mirror as a separate
 repair candidate. It does not remove the published composite candidate's
 three worse decks or its unrecovered EDF 1534977 game.
 
+The isolated mirror also [replayed EDF on all six published held-out
+blocks](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-heldout-six-complete/report.md):
+600 jobs and 6,000 paired seeds at the shipped play setting, checked
+against every original and A game row. Against original, mirror-on EDF has
+28 earlier and five later/lost games, net **−23** summed turns. Relative
+to published A, it wins one turn sooner at 1526339 and 1534977, with
+**zero new later games**. It retains the original turn-3 digest at 1534977.
+The only forecast-divergence seed occurs in all three arms. All five
+mirror-on EDF later games recover at exact depth 8/unlimited, including
+the former A-lost seed 1533865 (T7 versus original play T8). The
+[archived raw replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-heldout-six-complete/report.md)
+has engine exit 0, no depth-8 forecast divergence, and an independent
+6,000-play/5-recovery verifier. This is an EDF-only source comparison;
+the three worse decks in the full populations still block adoption of
+either the fixed composite candidate or a candidate that adds this mirror.
+
 ## Unlimited recovery gate
 
 All six A-later games in fresh 1524000 have [exact candidate depth-8,
