@@ -67,6 +67,16 @@ That game recovers at depth 8. A focused [60–200 ms grid](../../logs/mana-prot
 is nonmonotonic: A wins turn 3 at 80 and 200 ms, but turn 4 at 60 and 120 ms.
 It does not justify changing the deck's profile.
 
+The archived per-game telemetry gives original/A thread CPU of
+12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm
+1525413, and 2.119/2.236 s for Goblins 1526322. The first A-later game uses
+less aggregate CPU under A, so a deck-wide CPU ratio cannot explain each
+finite-budget loss by itself. These whole-game totals do not identify the
+decision where the winning line was displaced. The raw records are in the
+[second](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1525000-complete/batch.err.gz)
+and [third](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/batch.err.gz)
+population engine streams.
+
 ## Unlimited recovery gate
 
 All six A-later games in fresh 1524000 have [exact candidate depth-8,
