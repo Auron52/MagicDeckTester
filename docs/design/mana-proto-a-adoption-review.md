@@ -153,6 +153,10 @@ smaller cache, put more than 93% of sampled cycles in composite-slot promotion
 and its vector comparison. This is a narrow tail snapshot, not an all-deck
 cost estimate. The current candidate binary remains fixed while an isolated
 source variant tests an exact negative filter for that scan.
+The isolated variant (`b399ad4c3`) has a [focused identity receipt](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-identity-complete/report.md):
+all seven EDF composite play jobs and six depth-8 jobs match the candidate's
+win turns, digests, deterministic units and forecast-divergence lines. This
+does not establish an all-deck CPU saving or change the adoption candidate.
 
 The older Alchemist depth-8 verdict remains open. Until it is resolved and
 the per-deck quality deficits are addressed,

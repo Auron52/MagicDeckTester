@@ -1673,3 +1673,22 @@ native-tailOFF / cache-policy merge / failed early-walk experiments.
 Fresh refs1015 collected unified58480 own0:all145safe22:45UTC. CI985/1000
 PIDs4097967/4128285 still live at22:45; pending, not passed. No local owner
 remains after archive1016 completes.
+
+## Mana prototype A composite tail, 2026-12-15
+
+The [provisional adoption review](mana-proto-a-adoption-review.md) still holds
+the current candidate: Dragonstorm is +2 and Goblins +1 summed turns over
+8,000 paired shipped-setting seeds per deck. All later games in the three new
+69-deck candidate populations recover at depth 8/unlimited; older Alchemist
+1523401 remains unresolved. Its exact candidate 24 GiB and lower-cache 12 GiB
+replays remain live on the fixed `bdf6b271` candidate binary with no win row.
+
+Two attached 20-second perf captures on those exact processes each place
+over 93% of sampled cycles in the composite-slot promotion loop and its
+vector comparisons; [raw samples and SHA receipt](../../logs/mana-proto-a/bpcomp1057-depth-guard/aa1523401-promote-hotspot/report.md)
+are pushed. An isolated source branch `wip/mana-proto-a-promotehash-20261215`
+at `b399ad4c3` adds a negative hash filter while keeping the original exact
+slot comparison and ordering. Its [first focused replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-identity-complete/report.md)
+matches the measured candidate on all 13 EDF composite play/depth-8 jobs,
+including deterministic units and forecast divergences. The variant is not
+the adoption candidate; its unit build and broader validation are pending.
