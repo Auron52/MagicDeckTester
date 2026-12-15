@@ -4461,3 +4461,10 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   creation of the hone child worktree. The broad K probe reached 336/400
   markers with its runner live. Final integration gates remain queued;
   no integration source or split-viewer default was landed.
+* After the hone worktree was created, the mandatory reference scan passed
+  **148** checkouts/worktrees at
+  `build/scratch/duel/reference_safe_20261215_2253.log`. A fresh
+  `git merge-tree --write-tree HEAD 89129df2435` at the primary docs-only
+  tip was conflict-free; the prospective merged `src` and `test` trees
+  exactly equal the final public-array child's trees. This is merge-shape
+  evidence only; it does not replace the pending runtime gates.
