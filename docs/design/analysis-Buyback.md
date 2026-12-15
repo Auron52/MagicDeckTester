@@ -1956,3 +1956,39 @@ stopped replaying on it; the replay checker now maps their old-era cast orders a
 no timeout), `aaf229673` (buyback badge on the card, convoke paid free-bodies-first with no dialog, attacker convoked
 only when the line needs its mana, loop a bought-back cast with no prompts, removing a queued permanent removes what
 is queued on it), `ce12e9461` (search-backed cantrip defaults computed asynchronously; saves/replays never run them).
+
+## `MTG_BUYBACK_EXPLORATION_NEEDS_LAND` turned ON by default (2026-12-15, Claude)
+
+USER ruling (2026-12-15, answering "MTG_BUYBACK_EXPLORATION_NEEDS_LAND on?"): *"1. That seems fine if you want to do
+it."* The parent adopted it. The flag (PERF part 5, proposal 3: autonomous search does not cast Exploration while the
+hand holds no land; measured on g3's seeds 22000+g at net -3 game-turns, 3 better / 0 worse, no cost change) now reads
+`EnvOn("MTG_BUYBACK_EXPLORATION_NEEDS_LAND", true)`; `=0` restores the cast. It sits in `BuybackProvider::OffersCastNow`
+behind `!HumanPlayActive() && !DecisionUnpruned()`, so human play and `MTG_UNPRUNED` are untouched. Fixture
+`buyback_exploration_needs_land_on` now runs at the default; `_off` sets the flag to `0`.
+
+* **Identity of the off path:** with `MTG_BUYBACK_EXPLORATION_NEEDS_LAND=0`, the new binary and the pre-change binary
+  (built from `11ad4fba4`) gave identical digests and units on 12 / 12 Buyback d5 b20 games (seeds 2002+g, g = 0..11).
+* **Scenarios:** 789 / 789 pass (both tier runs).
+* **Ground truth** (filtered accepts, `--smoke --deck=buyback,buyback2hg` and `--deck=buyback,buyback2hg`). The
+  searched rows move digest only. Per-game audit: searched 0 slower / 0 faster with 13 play changes at the same score.
+  Some of those are mulligan divergences, because the bottom play-out plays with the prune. d0 (the greedy runner obeys
+  the provider too): smoke 2 slower / 1 faster, both slower games (gi340, gi870) go T8 -> unwon. In each the first difference is the prune itself (no T2
+  Exploration with no land in hand), and a fetch shuffle then diverges the draws. USER: small d0 regressions are acceptable;
+  regression 0 slower / 1 faster.
+
+| Key | Before | After | avg delta |
+|---|---|---|---|
+| buyback_smoke_d0_s1001 | 8.5670/cf229d820d0bb3ed | 8.5680/f93689e6f5f2b240 | +0.0010 |
+| buyback_smoke_d3_s1001 | 6.9000/4979d041c68b78d7 | 6.9000/454ff24423d2e4da | 0 |
+| buyback_smoke_d5_s1001 | 6.4000/cbb7ae2191651485 | 6.4000/1cd84edc52fc0c74 | 0 |
+| buyback2hg_smoke_d5_s1001 | 7.0500/f7f76de90b0eb136 | 7.0500/0e0df9185b12c33b | 0 |
+| buyback_regression_d0_s2002 | 8.6370/af1815344415efce | 8.6360/bb1aae82dc825278 | -0.0010 |
+| buyback_regression_d3_s2002 | 6.6000/fa6f9fabeada05c3 | 6.6000/5144f1397a55183a | 0 |
+| buyback_regression_d5_s2002 | 6.5333/accd66ac52ff6458 | 6.5333/f6b382f7e38caeec | 0 |
+| buyback_regression_d5_s3003 | 6.4833/5557390797e51c59 | 6.4833/a2f02cfb1ee48549 | 0 |
+
+The backstop rows (`d3_s30081`, `d5_s30081`) are unchanged. `test/check_gt_logs.py`: 1,772 consistent, 0 stale. The
+overnight rows are left for the periodic overnight run. Reference replay: the full VPC in the regression run gave 0
+play-drift / 0 shuffle-dead over 1,112 references. The 10 USER Buyback references are checked individually below.
+All 10 replay: s3, s4, s6, s7, s8, s9 and s10 `ok`; s1, s2 and s5 `repaired` (as before). None is play-drift or
+shuffle-dead.

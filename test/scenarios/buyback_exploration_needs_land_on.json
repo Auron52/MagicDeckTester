@@ -24,9 +24,6 @@
   "budget_ms": 20,
   "max_turns": 3,
   "validate_line": "cast=Exploration",
-  "env": {
-    "MTG_BUYBACK_EXPLORATION_NEEDS_LAND": "1"
-  },
   "expect_verdict": "legal_not_enumerated",
-  "comment": "Perf part 5 candidate 3 (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT OFF; USER proposal under measurement): with no land in hand Exploration is not cast."
+  "comment": "Perf part 5 candidate 3 (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT ON since USER 2026-12-15: \"1. That seems fine if you want to do it.\"): with no land in hand Exploration is not cast."
 }

@@ -31000,12 +31000,13 @@ bool BuybackProvider::DropsPlainBuybackCast(const GameState& s, const CardDefini
 // ---- PERF PART 5 (2026-12-14): the USER's proposals from part 3, BUILT FOR MEASUREMENT; each a provider restriction
 // only, inert in human play and under MTG_UNPRUNED. USER ruling 2026-12-14 (analysis-Buyback.md, "PERF, part 6"): "I
 // would probably turn on 4" and "your rule in 1 is fine" -> CONVOKE_FREE_FIRST and KAROO_RULE are DEFAULT ON (=0
-// disables); EXPLORATION_NEEDS_LAND stays DEFAULT OFF (=1 enables) pending the USER. The no-spare-reducer prune (measured
+// disables). USER ruling 2026-12-15 (asked "MTG_BUYBACK_EXPLORATION_NEEDS_LAND on?"): "1. That seems fine if you want to
+// do it." -> EXPLORATION_NEEDS_LAND is DEFAULT ON too (=0 disables). The no-spare-reducer prune (measured
 // worse, g77 T7 -> T9 not recovering) and the Anvil-imprints-a-spare-Anvil amendment ("I would not do 5") were deleted.
 static bool BuybackConvokeFreeFirstOn() // DEFAULT ON (USER 2026-12-14); =0 disables
 { static const bool env = EnvOn("MTG_BUYBACK_CONVOKE_FREE_FIRST", true); return heurarm::Flag(heurarm::BUYBACK_CONVOKE_FREE_FIRST, env); }
-static bool BuybackExplorationNeedsLandOn() // DEFAULT OFF pending the USER; =1 enables
-{ static const bool env = EnvOn("MTG_BUYBACK_EXPLORATION_NEEDS_LAND"); return heurarm::Flag(heurarm::BUYBACK_EXPLORATION_NEEDS_LAND, env); }
+static bool BuybackExplorationNeedsLandOn() // DEFAULT ON (USER 2026-12-15: "1. That seems fine if you want to do it."); =0 disables
+{ static const bool env = EnvOn("MTG_BUYBACK_EXPLORATION_NEEDS_LAND", true); return heurarm::Flag(heurarm::BUYBACK_EXPLORATION_NEEDS_LAND, env); }
 static bool BuybackKarooRuleOn() // DEFAULT ON (USER 2026-12-14: "I would probably turn on 4"); =0 disables
 { static const bool env = EnvOn("MTG_BUYBACK_KAROO_RULE", true); return heurarm::Flag(heurarm::BUYBACK_KAROO_RULE, env); }
 
@@ -31077,7 +31078,8 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
         const Player& cpl = s.players[static_cast<std::size_t>(controller)];
         if (def.card.m_name == BB_NAME("Semblance Anvil") && BuybackAnvilInstantOnlyOn()
             && !BuybackHandHasImprintableInstant(cpl)) { return false; }
-        // 3. No Exploration with no land in hand (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT OFF).
+        // 3. No Exploration with no land in hand (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT ON since the USER's
+        // 2026-12-15 ruling: "1. That seems fine if you want to do it."; =0 restores the cast).
         if (def.card.m_name == BB_NAME("Exploration") && BuybackExplorationNeedsLandOn() && !BuybackHandHasLand(cpl))
         { return false; }
     }

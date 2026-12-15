@@ -24,6 +24,9 @@
   "budget_ms": 20,
   "max_turns": 3,
   "validate_line": "cast=Exploration",
+  "env": {
+    "MTG_BUYBACK_EXPLORATION_NEEDS_LAND": "0"
+  },
   "expect_verdict": "accept",
-  "comment": "Twin of buyback_exploration_needs_land_on at the default (off): Exploration is cast with no land in hand."
+  "comment": "Twin of buyback_exploration_needs_land_on with the flag explicitly OFF (=0): Exploration is cast with no land in hand."
 }
