@@ -3306,3 +3306,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   hook" comment is not proof. The original Morph
   child CI run **49472482594** remains in
   progress. No Windows diagnosis is inferred yet.
+
+## 161. Codex continuation (2026-12-15 06:52 UTC)
+
+* **The Morph entry-identity fix cleared its Windows unit failure.** CI run
+  **49472482594**, pinned to `fbe8f8dcabee1a5f69b52bd0bc6db8b0ee76069f`,
+  passed Configure and Release build. Its unit stage finished with **4710/4712
+  cases passed** and exactly two failing cases: the pre-existing human Giants
+  seed block assertion in `test_duel_human.cpp:154`, and the pre-existing
+  Stompy/Merfolk goldfish-vs-duel identity assertions in
+  `test_duel_provider.cpp:188-201`. The Morph `m_public_known` assertion that
+  failed in the parent `0c85df935` run is absent from this failure log. The
+  Windows run is red, so this is focused evidence for the Morph fix, not a
+  landing gate pass. The pinned local Morph gate remains queued.
+* The provider identity fixture's mismatch has a concrete risk in its own
+  setup. A WP16 comment says side B is Mill, whose class was empty at that
+  point, but the code actually loads Merfolk. Later commit `b9af802e6`
+  implemented Merfolk's `KickedIslandizeTargets` duel hook, and the deck has
+  four Tide Shapers. This makes the fixture's stated inert-hook premise
+  suspect; whether that hook causes the observed divergence awaits the
+  per-half-turn Windows diagnostic and the exact Linux repro. Neither test
+  assertion has been changed. The Windows diagnostic CI run **49481273226**
+  is still building at this checkpoint.
+* The reference-safety scan passed across **137** worktrees:
+  `build/scratch/duel/reference_safe_20261215_ci_wait_0645.log` reports every
+  untracked or modified reference is on origin or the autosave branch.
