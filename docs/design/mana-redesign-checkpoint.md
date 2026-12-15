@@ -2258,3 +2258,23 @@ CPU saving or a recovery verdict.
   that does not waive the per-game recovery rule. The full sixth archive,
   all-deck checker and root-cause analysis remain pending; keep adoption on
   hold. The fast-empty unit build remains paused at its partial objects.
+- **EDF 1534977 first realized action difference (2026-12-15 ~16:06 UTC):**
+  The archived original and A depth-8 traces have the same opening hand,
+  turn-1 Brushland and Wild Growth. In turn-2 first main, the original
+  plays Adarkar Wastes, casts Cloud of Faeries, untaps Brushland and Wastes,
+  then casts Emiel the Blessed. A instead plays Aether Hub, casts Cloud,
+  untaps Brushland and Hub, and does not cast Emiel until turn 3. The A
+  play and depth-8 digests are identical, as are the original play and
+  depth-8 digests; deeper search reduces A's search units but does not
+  change its realized line. This locates the play divergence at the turn-2
+  land choice, but does not yet establish which candidate search or mana
+  decision excluded or down-ranked the original line.
+- **Prepared sixth recovery census (2026-12-15 ~16:06 UTC):**
+  The [dedicated checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/check-full-shipped-1534000-recoveries.py)
+  will recompute all later/lost games from the complete 69,000 paired
+  per-game rows, verify every replay's file receipt and exact play rows,
+  and report both recovered and unrecovered outcomes. It checks the
+  original-arm EDF control for the known failure. Its row-reconciliation
+  function was exercised against the fifth complete population and found
+  exactly its ten published later/lost games across all 69 decks. The
+  sixth archive and actual checker run await the full population's exit.
