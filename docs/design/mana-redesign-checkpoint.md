@@ -2146,3 +2146,15 @@ CPU saving or a recovery verdict.
   time; it is comparison-only and will be interrupted if a sixth-block
   depth-8 recovery needs that last lane slot. The running fixed/variant
   ABBA binaries and exact old-AA replays are untouched.
+- **Fast-empty engine built; unit target in progress (2026-12-15 ~15:00 UTC):**
+  The isolated Release `mtg` build exited 0 after 38 steps. Binary
+  `mana-proto-a-promotehash-fastempty/build/Release/mtg` hashes to
+  `85edd4f200c7371edcc321e7ef2fc0f0d8016f931a416ec7b5558bb3f611439c`
+  against the unchanged source tree `36a31877593f0a812c37a1d69d38903a914b9dba`.
+  The full unit executable target is now building through `./build.sh` in
+  the same one-core lane slot (core 3, cap 4 GiB); shell PID 1059173,
+  box-lane PID 1059175, exec session 54576, log
+  `S8/promotehash-fastempty-test-build.log`. After build exit 0, run the
+  full unit executable and verify a same-row CPU screen before assessing
+  this source variant. The sixth heldout run remains higher priority if it
+  exposes a later/lost recovery target.
