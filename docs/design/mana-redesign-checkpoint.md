@@ -7,6 +7,26 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-15 03:06 UTC — fresh failing-deck remeasure
+
+While the exact Alchemist 1523401 d8/b0 24 GiB retry runs, a focused
+candidate remeasure is testing the two decks that failed the last three
+complete populations: Dragonstorm (+2 pooled turns) and Goblins (+1).
+The fresh range 1527000–1531999 was unused in prior archives. It is 5,000
+paired seeds per deck, 20,000 games total at each deck's shipped play depth
+and budget, cloned from the pinned 1526000 manifest with only seed, game
+index and chunk name changed. Both arms share the exact composite binary,
+source and flags. Driver PID 843507, engine PID 843559, output
+`S8/bpcomp1057dg-failing-decks-fresh-1527000/`; exact PID waiter is armed.
+This uses two small-lane workers and an 8 GiB engine cap because the older
+Alchemist d8 job occupies another lane slot and can grow toward 24 GiB.
+Available memory at launch was 41.63 GiB. The separate
+`archive-failing-decks-fresh.py` verifier must check all jobs and 20,000
+win/unit rows, CPU, banners, flags and manifest identity before publication.
+Any A-later game in this new block then needs an exact candidate d8/b0
+recovery replay. No profile/default or adoption decision follows from a
+provisional run.
+
 ## Codex continuation 2026-12-15 02:50 UTC — older Alchemist retry
 
 The exact candidate A-only depth-8/unlimited Accomplished Alchemist seed
