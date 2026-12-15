@@ -82,6 +82,7 @@ def preserve(name,expected_bytes):
                    host_free_bytes=shutil.disk_usage(ROOT).free, finished=now(),
                    returncode=0, original_path_all_bytes_verified=True)
     save('COMPLETE_VERIFIED_PRESERVATION')
-for name,size in [('hin_r40', 600016835), ('hin_r40f04', 600016835), ('hin_r40leg', 600016805), ('hinata_ctl', 599954475)]:
+items = [('hin_r40', 600016835), ('hin_r40f04', 600016835), ('hin_r40leg', 600016805), ('hinata_ctl', 599954475)]
+for name,size in items:
     preserve(name,size)
-print(json.dumps({"COMPLETE_ALL_FOUR":True,"preserved_bytes":2399994950,"host_free_bytes":shutil.disk_usage(ROOT).free}),flush=True))
+print(json.dumps({"COMPLETE_ALL_FOUR":True,"preserved_bytes":sum(size for _,size in items),"host_free_bytes":shutil.disk_usage(ROOT).free}),flush=True)
