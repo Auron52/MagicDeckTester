@@ -1,5 +1,5 @@
 """Read-only terminal review; never accepts GT or runs an engine."""
-import datetime, hashlib, importlib.util, json, subprocess
+import datetime, hashlib, importlib.util, json, re, subprocess
 from pathlib import Path
 
 ROOT = Path('/workspaces/MagicDeckTester')
@@ -27,6 +27,19 @@ got, gt = env(OUT / 'smoke.env'), env(ROOT / 'test/regression_gt.txt')
 jobs = json.loads((ROOT / 'test/logs/smoke/manifest.json').read_text())['jobs']
 assert {j['name'] for j in jobs} == set(got), 'Missing/extra smoke result'
 assert all(k in gt for k in got), 'Unexpected new smoke case'
+batch = (ROOT / 'test/logs/smoke/batch.log').read_text()
+assert f"=== BATCH done ({len(jobs)} jobs, {sum(j['games'] for j in jobs)} games) ===" in batch
+batch_rows = re.findall(r'^([A-Za-z0-9_]+): played=(\d+) avg=([0-9.]+) digest=([0-9a-f]+) ', batch, re.M)
+assert len(batch_rows) == len(jobs) and {row[0] for row in batch_rows} == set(got)
+by_name = {job['name']: job for job in jobs}
+for key, games, average, digest in batch_rows:
+    assert int(games) == by_name[key]['games'] and got[key] == f'{average}/{digest}'
+assert (ROOT / 'test/logs/smoke/side/scen.rc').read_text().strip() == '0'
+scenario = re.search(r'Scenarios: (\d+) passed, 0 failed, 0 error  \((\d+) total\)',
+                     (ROOT / 'test/logs/smoke/side/scen.out').read_text())
+assert scenario and scenario[1] == scenario[2] and int(scenario[1]) > 0
+assert sha(ROOT / 'test/logs/smoke/mtg.run') == receipt['binary_sha256']
+assert sha(OUT / 'cmc-shared-landing-smoke-20261215.tar.gz') == receipt['smoke_archive_sha256']
 native = env(OLD / 'final-results/smoke.env')
 native_jobs = json.loads((OLD / 'tier-evidence/smoke/manifest.json').read_text())['jobs']
 semantic = lambda j: {k: v for k, v in j.items() if k != 'weight'}
@@ -54,10 +67,12 @@ for job in jobs:
 assert physical == 1175 and len(cases) == 4
 mismatches = {k: {'expected': gt[k], 'got': v} for k, v in got.items() if gt[k] != v}
 unrelated = {k: v for k, v in mismatches.items() if not is_cmc(k)}
+summary = re.search(r'Result: (\d+) passed, (\d+) failed, (\d+) new', (OUT / 'smoke-result.txt').read_text())
+assert summary and tuple(map(int, summary.groups())) == (len(jobs) - len(mismatches), len(mismatches), 0)
 report = {'checked': datetime.datetime.now(datetime.timezone.utc).isoformat(),
           'measured_current_source': receipt['trees']['src'],
           'native_adoption_source': 'c9aec00fb0c0af967049a904d9ab6256edc08f6b',
-          'smoke_jobs': len(jobs), 'cmc_physical_games_exact': physical,
+          'smoke_jobs': len(jobs), 'scenarios_passed': int(scenario[1]), 'cmc_physical_games_exact': physical,
           'cmc_cases': cases, 'mismatches': mismatches, 'unrelated_mismatches': unrelated,
           'archive_sha256': receipt['smoke_archive_sha256'],
           'passed': not unrelated, 'gt_accepted': False}

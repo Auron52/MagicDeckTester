@@ -2,6 +2,18 @@
 
 ## Current shared-source landing validation running — 2026-12-15 03:40 UTC
 
+04:01 continuity: actual separate root TWO_HOUR_CHECK04:00:27.860221 audited
+04:01:02.398536 with goal ACTIVE and live exact ownership/process/tree checks.
+Full smoke continues normally (peak11,194,621,952bytes; no guard); actual787
+scenarios PASS0fail/error. Current shared c4b WindowsCI49443598871 SUCCESS,
+queried directly. Progress observer1374 completed on timer change; replacement
+1409 armed and verified notifying; completion1366/16953 unchanged. Terminal
+reviewer strengthened to require normal303-job/93,285-game batch footer,
+every completed job's emitted fingerprint, scenario terminal0, matching binary
+and archive hashes and internally consistent result counts before parity verdict.
+These are read-only evidence checks, not another engine run. Next sharedownership
+04:03:57/rootstatus04:10:28, separate root06:00/shared05:07.
+
 03:53 update: actual Release build returned0 at03:51:50.421503. Full smoke
 childSID373215/start75748688 now runs303 manifest jobs/93,285 physical games
 at32workers under the same driver368258/1366 completion/16953exec. No guard
