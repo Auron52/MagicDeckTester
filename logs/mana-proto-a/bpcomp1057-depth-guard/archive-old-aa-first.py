@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Validate and archive terminal candidate d8 replay of older AA seed 1523401."""
+"""Validate and archive a terminal candidate d8 replay of older AA seed 1523401."""
 
+import argparse
 import hashlib
 import json
 import re
@@ -12,8 +13,7 @@ from pathlib import Path
 MAIN = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
 CANDIDATE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd')
 S8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
-SOURCE = S8 / 'bpcomp1057dg-oldaa-d8-1523401-cap12'
-DEST = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-d8/1523401'
+DEST_ROOT = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-d8'
 PLAY = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-play'
 JOB = 'trial__AccomplishedAlchemist_1523401_d8b0'
 BINARY_SHA = 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
@@ -30,10 +30,16 @@ def sha256(path):
 
 
 def main():
-    assert not DEST.exists(), f'archive exists: {DEST}'
-    meta = json.loads((SOURCE / 'meta.json').read_text())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cap-gb', type=int, default=12)
+    args = parser.parse_args()
+    assert 1 <= args.cap_gb <= 36
+    source = S8 / f'bpcomp1057dg-oldaa-d8-1523401-cap{args.cap_gb}'
+    dest = DEST_ROOT / ('1523401' if args.cap_gb == 12 else f'1523401-cap{args.cap_gb}')
+    assert not dest.exists(), f'archive exists: {dest}'
+    meta = json.loads((source / 'meta.json').read_text())
     assert meta['status'] in ('COMPLETE', 'FAILED'), 'source replay still running'
-    assert meta['seed'] == 1523401 and meta['rss_cap_gb'] == 12 and meta['workers'] == 1
+    assert meta['seed'] == 1523401 and meta['rss_cap_gb'] == args.cap_gb and meta['workers'] == 1
     assert meta['binary'] == str(S8 / 'bpcomp1057/mtg-bpc1-dg')
     assert meta['binary_sha256'] == BINARY_SHA and sha256(Path(meta['binary'])) == BINARY_SHA
     assert meta['source_tree'] == SOURCE_TREE
@@ -41,7 +47,7 @@ def main():
     assert meta['play_manifest_sha256'] == PLAY_SHA and sha256(PLAY / 'manifest.json') == PLAY_SHA
     assert (meta['play_old_wt'], meta['play_A_wt']) == (4, 5)
     assert meta['shared_engine_flags'] == {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1'}
-    manifest = json.loads((SOURCE / 'manifest.json').read_text())
+    manifest = json.loads((source / 'manifest.json').read_text())
     assert len(manifest['jobs']) == 1
     job = manifest['jobs'][0]
     assert job['name'] == JOB and job['seed'] == job['game_index'] == 1523401 and job['games'] == 1
@@ -50,13 +56,13 @@ def main():
                     if x['name'] == 'trial__AccomplishedAlchemist_1523401_play')
     common = {k: v for k, v in job.items() if k not in ('name', 'depth', 'budget_ms', 'ignore_play_profile')}
     assert common == {k: v for k, v in play_job.items() if k != 'name'}
-    err = (SOURCE / 'batch.err').read_text()
+    err = (source / 'batch.err').read_text()
     banners = re.findall(r'depth=8 budget=0ms source=cli', err)
     assert len(banners) == meta['cli_banners'] == 1
     fd_lines = [line for line in err.splitlines() if '[fd-diverge]' in line]
     assert fd_lines == meta['fd_lines']
-    wins = SOURCE / 'wins' / (JOB + '.wins')
-    units = SOURCE / 'wins' / (JOB + '.units')
+    wins = source / 'wins' / (JOB + '.wins')
+    units = source / 'wins' / (JOB + '.units')
     assert wins.exists() == units.exists(), 'partial win/unit pair'
     result = None
     if wins.exists():
@@ -70,20 +76,20 @@ def main():
         assert meta['engine_own_exit'] == 0 and result is not None
     else:
         assert meta['engine_own_exit'] != 0 or result is None
-    stage = DEST.with_name(DEST.name + '-staging')
+    stage = dest.with_name(dest.name + '-staging')
     assert not stage.exists(), f'staging exists: {stage}'
     stage.mkdir()
     for name in ('manifest.json', 'meta.json', 'batch.out', 'batch.err'):
-        shutil.copy2(SOURCE / name, stage / name)
+        shutil.copy2(source / name, stage / name)
     for name in ('wins', 'traces'):
-        if (SOURCE / name).exists():
-            shutil.copytree(SOURCE / name, stage / name)
-    receipt = {'scope': 'candidate older AA 1523401 A-only d8 recovery',
+        if (source / name).exists():
+            shutil.copytree(source / name, stage / name)
+    receipt = {'scope': f'candidate older AA 1523401 A-only d8 recovery cap {args.cap_gb} GiB',
                'files': {str(p.relative_to(stage)): sha256(p) for p in sorted(stage.rglob('*')) if p.is_file()}}
     (stage / 'receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
-    stage.rename(DEST)
+    stage.rename(dest)
     verdict = ('recovers' if meta['recovered'] else 'does not recover') if meta['status'] == 'COMPLETE' else 'inconclusive'
-    print(json.dumps({'archive': str(DEST), 'engine_exit': meta['engine_own_exit'],
+    print(json.dumps({'archive': str(dest), 'engine_exit': meta['engine_own_exit'],
                       'result': result, 'verdict': verdict, 'fd_count': len(fd_lines)}))
 
 

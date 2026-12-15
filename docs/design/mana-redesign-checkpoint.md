@@ -1220,6 +1220,10 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   the candidate's terminal first-seed output, exact play template, binary,
   CLI banner, FD lines and win/unit pair before archiving it. It will
   treat a cap exit without a successful engine completion as inconclusive.
+  The verifier now accepts `--cap-gb N` with separate archive paths per
+  cap, so a terminal 12 GiB attempt can be retained before a higher-cap
+  retry without overwriting evidence. Do not start a retry while the
+  current exact process is live.
 - **Five frozen-i137 fresh1059 AA d8 recoveries (2026-12-14 ~17:02 UTC):**
   separate exact frozen A-only depth-8/unlimited replays of 1523453,
   1523669, 1523850, 1523885 and 1523948 all exit 0, one CLI banner
