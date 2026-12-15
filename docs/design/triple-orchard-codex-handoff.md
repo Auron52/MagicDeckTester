@@ -2,6 +2,17 @@
 
 ## CMC leaf phase0 memory stop reviewed; forward resume prepared — 2026-12-15 04:53 UTC
 
+04:54 actual R2 LAUNCHED: driver422262/start76118425, childSID422315/start76118721,
+exec45613/completion1476 ARMED/verified; owner-registration.json in R2 HOST OUT.
+Root audit04:53:41 PASS and goal ACTIVE, all frozenpins/protected3/viewer200/
+refclean. Progress1478 ARMED and verified45sec notifications; old1463 drained.
+Canonical Release target build completed04:53:49, fingerprint now starting.
+THREADS16 applies to this fullsmoke after measured memory failure; leaf batches
+still auto32. Next action: audit shared04:53:57 fire, watch actual1476; when
+00_freeze appears, independently review normal fullsmoke/footer/results and copy
+its final evidence from BUILD to HOST. Continue canonical stages to real terminal,
+then DECISIONS/shipping review. No leaf model or adoption claimed yet.
+
 R1 actual1461/44284 terminal1 at04:50:38: own-session committed memory
 15,053,160,448 bytes exceeded14GiB during canonical full-suite fingerprint;
 hostavailable5,631,021,056/disk7,419,580,416 did not bind. Driver405207 and
