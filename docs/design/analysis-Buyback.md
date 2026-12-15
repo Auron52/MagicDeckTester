@@ -1440,16 +1440,17 @@ Arms: `base` = the shipped default; `cv` / `nr` / `ex` / `ka` / `an` = proposals
 `ex` and `ka` have no slower game.
 
 **Recovery of the slower games** (`perf5/rec/`: single jobs, base vs the lever's arm, the gate's seeds and game
-indices; d5 b100 / b200 in one batch, then d8 `--budget-ms 0` in another; "running" = the d8 b0 batch
-`perf5/rec/mB.json` was still running at this commit, results to `perf5/rec/outB.txt`, marker `perf5/rec/B.DONE`):
+indices; d5 b100 / b200 in one batch, then d8 `--budget-ms 0` in another, `perf5/rec/outB.txt`; that batch was
+stopped (rc 143) after four of its eight jobs finished, so g171 and g17 have no d8 b0 row; both already recover at a
+finite budget):
 
 | Arm | Game | b20 base / arm | b100 base / arm | b200 base / arm | d8 b0 base / arm | Verdict |
 |---|---|---|---|---|---|---|
-| cv | g171 | 8 / 9 | 9 / 9 | 8 / 8 | running | recovers at b200 (budget order) |
-| nr | g77 | 7 / 9 | 7 / 9 | 7 / 9 | running | **does not recover** at b100 / b200 |
+| cv | g171 | 8 / 9 | 9 / 9 | 8 / 8 | not finished | recovers at b200 (budget order) |
+| nr | g77 | 7 / 9 | 7 / 9 | 7 / 9 | 7 / 7 | recovers only at d8 b0 (2.7x the base's CPU there); slower at every finite budget tried |
 | nr | g146 | 5 / 6 | 5 / 6 | 5 / 6 | 5 / 5 | recovers at d8 b0 only |
-| an | g17 | 7 / 8 | 8 / 8 | 8 / 8 | running | recovers at b100 (the base's T7 is budget luck: base is T8 at b100 and b200) |
-| an | g118 | 8 / 9 | 8 / 9 | 8 / 9 | running | **does not recover** at b100 / b200 |
+| an | g17 | 7 / 8 | 8 / 8 | 8 / 8 | not finished | recovers at b100 (the base's T7 is budget luck: base is T8 at b100 and b200) |
+| an | g118 | 8 / 9 | 8 / 9 | 8 / 9 | 8 / 8 | recovers only at d8 b0 (1.9x the base's CPU there); slower at every finite budget tried |
 
 ### Recommendations (the USER decides; nothing is turned on)
 
@@ -1459,7 +1460,7 @@ indices; d5 b100 / b200 in one batch, then d8 `--budget-ms 0` in another; "runni
    most defensible of the five on deck knowledge (a sick Saproling has nothing else to do this turn), so if the USER
    wants it for search legibility it is harmless; it buys no gate margin.
 2. **No spare reducer (`MTG_BUYBACK_NO_SPARE_REDUCER`): do not adopt.** The only arm that is worse on quality (net +3,
-   0 better / 2 worse), and g77 (T7 -> T9) does not recover at b100 or b200. CPU -3.5% d5 / -2.2% d3. Most likely
+   0 better / 2 worse), and g77 (T7 -> T9) stays slower at b100 and b200 (it recovers only at d8 b0). CPU -3.5% d5 / -2.2% d3. Most likely
    mechanism (not yet traced): the extra Crystal / Anvil the rule refuses still cheapens Whispers of the Muse's
    buyback {5}, i.e. the draw engine, which the proposal treated as worthless.
 3. **Exploration needs a land in hand (`MTG_BUYBACK_EXPLORATION_NEEDS_LAND`): neutral-to-good, no cost effect.** Net -3
@@ -1469,8 +1470,8 @@ indices; d5 b100 / b200 in one batch, then d8 `--budget-ms 0` in another; "runni
    (1 better, 0 worse), CPU -2.9% d5 / -1.5% d3, units -1.9% / -1.6%; 195 of 200 games unchanged. Adoptable; it is the
    cleanest of the four. The rule it uses is stated in the table above (the d0 runner's own pick).
 5. **The Anvil-on-Anvil amendment (`MTG_BUYBACK_ANVIL_SPARE_ANVIL`): do not adopt.** It was proposed because perf3/g1 g29
-   won T7 with it vs T8 without. On these 200 fresh seeds it is net 0 (1 better / 2 worse), and g118 (T8 -> T9) does
-   not recover at b100 / b200. The USER's rule ("No, it should not be cast unless it can imprint an instant") measures
+   won T7 with it vs T8 without. On these 200 fresh seeds it is net 0 (1 better / 2 worse), and g118 (T8 -> T9)
+   stays slower at b100 / b200 (it recovers only at d8 b0). The USER's rule ("No, it should not be cast unless it can imprint an instant") measures
    no worse than the amendment on held-out games, so the rule stands as ruled.
 6. **All of 1-4 together:** net -2 (6 better / 3 worse, the three worse games being the `nr` and `cv` ones), CPU -3.0%
    d5 / -2.2% d3. Without `nr`, the combination's worse games reduce to g171, which recovers.
