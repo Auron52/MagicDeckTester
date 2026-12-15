@@ -39,8 +39,10 @@ DECKS = {'EldraziDisplacerFlicker', 'Gods', 'UnpredictableCyclone',
          'AccomplishedAlchemist', 'Snow'}
 ORDER = ('fixed1', 'variant1', 'variant2', 'fixed2')
 CPU_CORE = 2
+ENGINE_FLAGS = {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1',
+                'MTG_DUMP_UNITS': '1', 'MTG_FD_ORACLE': '1'}
 JOB_RE = re.compile(r'(old|trial)__(.+)_fresh_c(\d+)')
-ROW_RE = re.compile(r'^(\S+): played=(\d+) avg=\S+ digest=\S+ ms=\d+ units=(\d+) cpu=(\d+)$')
+ROW_RE = re.compile(r'^(\S+): played=(\d+) avg=\S+ digest=\S+ ms=\d+ units=(\d+) cpu=(\d+)(?: .*)?$')
 
 
 def sha256(path):
@@ -141,8 +143,10 @@ def main():
     (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     meta = {'status': 'RUNNING', 'started_utc': utcnow(), 'order': ORDER,
             'cpu_affinity': [CPU_CORE], 'jobs_per_pass': 80, 'games_per_pass': 800,
+            'engine_flags': ENGINE_FLAGS,
             'decks': sorted(DECKS), 'source_manifest_sha256': SOURCE_SHA,
             'identity_archive_sha256': sha256(IDENTITY),
+            'runner_sha256': sha256(Path(__file__)),
             'binary_sha256': {key: item[1] for key, item in BINARIES.items()},
             'background_pids_at_start': background_pids(),
             'runs': {}}
@@ -154,8 +158,7 @@ def main():
             folder = OUT / label
             folder.mkdir()
             env = {key: value for key, value in os.environ.items() if not key.startswith('MTG_')}
-            env.update(MTG_BP_DEV_SEQ_ALL='1', MTG_DVS_DEFER_DEPTH_GUARD='1',
-                       MTG_DUMP_UNITS='1', MTG_FD_ORACLE='1')
+            env.update(ENGINE_FLAGS)
             cmd = ['bash', 'scripts/box_lane.sh', '--slots', '1', '--cap-gb', '8', '--',
                    str(binary), '--batch', str(OUT / 'manifest.json'), '--threads', '1',
                    '--game-log-dir', str(folder / 'wins')]

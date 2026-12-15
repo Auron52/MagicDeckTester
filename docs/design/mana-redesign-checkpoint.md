@@ -1867,4 +1867,8 @@ CPU saving or a recovery verdict.
   another held-out quality population. It has not run; the variant full
   batch and Bloom build are still active. A read-only interim comparison
   of 73,340 completed variant games found zero win-turn, digest or unit
-  differences; the final identity verifier still governs.
+  differences; the final identity verifier still governs. Before launch,
+  the CPU summary parser was checked against all 13,800 published fourth-
+  population job summaries, including Cyclone's trailing diagnostics;
+  the [archive verifier](../../logs/mana-proto-a/bpcomp1057-depth-guard/check-promotehash-cpu-match.py)
+  will independently check all four passes and raw rows.
