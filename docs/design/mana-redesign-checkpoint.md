@@ -1090,6 +1090,23 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   all-deck CPU or the adoption gate. `check-cpu-match.py` is prepared to
   verify every terminal per-game row against the published q1 archives and
   publish the serial CPU receipt; it must not run while the replay is live.
+- **Matched CPU measurement launched with isolated background tail
+  (2026-12-15):** after the third 69-deck batch completed, the exact
+  1523401 Alchemist d8 retry was still using one search thread and about
+  6 GiB RSS, with 36 GiB available. Its four threads were pinned from
+  affinity `0-31` to sibling CPUs `0,1` on physical core 0; restore its
+  original affinity after the CPU measurements if it remains live.
+  The serial q1 frozen/candidate/candidate/frozen CPU runner is pinned to
+  CPU 2 on a separate physical core. Its revised preflight verifies the
+  live Alchemist PID 676305 and exact manifest/binary, both terminal
+  full-b24 populations, both source trees and binary hashes, and 80 jobs
+  / 800 games per pass. Runner PID 811244; scratch
+  `S8/bpcomp1057dg-cpu-match/`. The checker will retain the tail state
+  and CPU affinity and report ABBA repeat drift; one background search
+  thread can still affect shared-cache timing, so the result is a
+  focused matched estimate, not a quiet-machine all-deck CPU verdict.
+  The Jumbo 20/24-ms CPU runner has the same preflight and isolation
+  policy and remains unlaunched until this sample finishes.
 - **Matched instruction screen complete (2026-12-14 ~18:30 UTC):**
   `bpcomp1057-depth-guard/run-instr-match.py` pins the frozen and candidate
   Release binaries/source trees and the q1 manifest, selects one ten-game

@@ -50,6 +50,11 @@ def main():
     assert meta['status'] == 'COMPLETE', 'CPU replay is still running or failed'
     assert tuple(meta['order']) == ORDER and set(meta['runs']) == set(ORDER)
     assert meta['jobs_per_run'] == 80 and meta['games_per_run'] == 800
+    assert meta['cpu_affinity'] == [2]
+    tail = meta['background_tail_at_start']
+    assert tail['status'] in ('RUNNING', 'COMPLETE', 'FAILED')
+    if tail['status'] == 'RUNNING':
+        assert tail['pid'] == 676305 and set(tail['affinity']) <= {0, 1}
     assert meta['source_manifest_sha256'] == '30ee35a5128312f92be8109ce9688d982c93254588c645c6f333c59655248523'
     assert meta['binary_sha256'] == {arm: pair[1] for arm, pair in BINARIES.items()}
     for binary, expected in BINARIES.values():
@@ -137,6 +142,8 @@ def main():
               f'(ratio {result["candidate_over_frozen_units_ratio"]:.6f}); '
               f'{win_changes} win-turn and {digest_changes} digest changes.',
               'This is a focused matched q1 CPU sample. It is not an all-deck CPU estimate or the adoption gate.',
+              f'CPU passes were pinned to core 2. Alchemist d8 tail at start: {tail}.',
+              'The one-core background tail is recorded; ABBA repeat ratios show observed drift but cannot prove zero shared-cache interference.',
               '`runs.tar.gz` preserves all pass streams and 640 win/unit files; `receipt.json` hashes the archive.']
     (stage / 'report.md').write_text('\n'.join(lines) + '\n')
     (stage / 'receipt.json').write_text(json.dumps(

@@ -54,6 +54,11 @@ def main():
     meta = json.loads((SOURCE / 'meta.json').read_text())
     assert meta['status'] == 'COMPLETE' and tuple(meta['order']) == ORDER
     assert meta['jobs_per_pass'] == 80 and meta['games_per_pass'] == 800
+    assert meta['cpu_affinity'] == [2]
+    tail = meta['background_tail_at_start']
+    assert tail['status'] in ('RUNNING', 'COMPLETE', 'FAILED')
+    if tail['status'] == 'RUNNING':
+        assert tail['pid'] == 676305 and set(tail['affinity']) <= {0, 1}
     assert set(meta['chunks']) == CHUNKS and set(meta['runs']) == set(ORDER)
     assert meta['source_manifest_sha256'] == sha256(BASE / 'manifest.json') == BASE_SHA
     assert meta['binary_sha256'] == sha256(BINARY) == BINARY_SHA
@@ -166,6 +171,8 @@ def main():
               f'Budget changes: original {budget_changes["old"]}; A {budget_changes["trial"]}.',
               'This focused CPU sample measures the budget change on these 400 seeds.',
               'It is not an all-deck CPU estimate or an adoption decision.',
+              f'CPU passes were pinned to core 2. Alchemist d8 tail at start: {tail}.',
+              'The one-core background tail is recorded; ABBA repeat ratios show observed drift but cannot prove zero shared-cache interference.',
               '`runs.tar.gz` preserves every pass stream and win/unit row.', '']
     (stage / 'report.md').write_text('\n'.join(lines))
     (stage / 'receipt.json').write_text(json.dumps({str(path.relative_to(stage)): sha256(path)

@@ -20,6 +20,8 @@ SOURCE_SHA = 'a46450423489944476e3d4e94854c666936a2043fe85e8b8f4a23dadcb01db0e'
 BINARY_SHA = 'bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4'
 SOURCE_TREE = '949c0e3d77b59231a04f6c6305b34a6a76b31b12'
 ORDER = ('b20_1', 'b24_1', 'b24_2', 'b20_2')
+CPU_CORE = 2
+AA_PID = 676305
 CHUNKS = set(range(0, 20)) | set(range(100, 120))
 JOB_RE = re.compile(r'(old|trial)__JumboCactuar_fresh_c(\d+)')
 ROW_RE = re.compile(r'^(\S+): played=(\d+) avg=\S+ digest=\S+ ms=\d+ units=(\d+) cpu=(\d+)$')
@@ -41,11 +43,21 @@ def preflight():
     assert not OUT.exists(), OUT
     assert sha256(SOURCE) == SOURCE_SHA and sha256(BINARY) == BINARY_SHA
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=CANDIDATE, text=True).strip() == SOURCE_TREE
-    for name in ('bpcomp1057dg-oldaa-d8-1523401-cap12',
-                 'bpcomp1057dg-full-b24-1525000',
+    for name in ('bpcomp1057dg-full-b24-1525000',
                  'bpcomp1057dg-full-b24-1526000'):
         meta = json.loads((S8 / name / 'meta.json').read_text())
-        assert meta['status'] in ('COMPLETE', 'FAILED'), f'{name} is not terminal'
+        assert meta['status'] == 'COMPLETE', f'{name} is not complete'
+    aa_name = 'bpcomp1057dg-oldaa-d8-1523401-cap12'
+    aa = json.loads((S8 / aa_name / 'meta.json').read_text())
+    assert aa['status'] in ('RUNNING', 'COMPLETE', 'FAILED')
+    background_tail = {'status': aa['status']}
+    assert os.sched_getaffinity(0) == {CPU_CORE}, 'CPU replay must be pinned to core 2'
+    if aa['status'] == 'RUNNING':
+        command = Path(f'/proc/{AA_PID}/cmdline').read_bytes().replace(b'\0', b' ').decode()
+        assert str(S8 / aa_name / 'manifest.json') in command
+        assert str(BINARY) in command
+        assert os.sched_getaffinity(AA_PID) <= {0, 1}, 'Alchemist tail must use physical core 0'
+        background_tail.update(pid=AA_PID, affinity=sorted(os.sched_getaffinity(AA_PID)))
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
                          if line.startswith('MemAvailable:'))) / 1048576
     assert available >= 8, f'insufficient memory headroom: {available:.2f} GiB'
@@ -55,7 +67,7 @@ def preflight():
     assert {JOB_RE.fullmatch(job['name']).group(1) for job in selected} == {'old', 'trial'}
     assert {int(JOB_RE.fullmatch(job['name']).group(2)) for job in selected} == CHUNKS
     assert all('budget_ms' not in job and job['games'] == 10 for job in selected)
-    return selected, available
+    return selected, available, background_tail
 
 
 def collect_run(directory, jobs):
@@ -84,12 +96,13 @@ def collect_run(directory, jobs):
 
 
 def main():
-    jobs, available = preflight()
+    jobs, available, background_tail = preflight()
     OUT.mkdir(exist_ok=False)
     meta = {'status': 'RUNNING', 'started_utc': utcnow(), 'order': ORDER,
             'source_manifest_sha256': SOURCE_SHA, 'binary_sha256': BINARY_SHA,
             'source_tree': SOURCE_TREE, 'chunks': sorted(CHUNKS), 'jobs_per_pass': 80,
             'games_per_pass': 800, 'available_gb_at_start': available,
+            'cpu_affinity': [CPU_CORE], 'background_tail_at_start': background_tail,
             'shared_engine_flags': {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1'},
             'runs': {}}
     (OUT / 'meta.json').write_text(json.dumps(meta, indent=2) + '\n')
