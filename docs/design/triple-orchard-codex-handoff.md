@@ -2,6 +2,14 @@
 
 ## DONATE SCOUT REVIEWED / COIN BOTH RUNNING — 2026-12-15 21:59 UTC
 
+Read-only Coin observer: python3 -u
+/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/coin-canonical-progress-20261215.py both
+PID100605/start3452761/session23900, first22:00:23.441266,72x50s through~22:59:33.
+Reads only BUILD receipt/run log, reports resource/phase changes, never launches
+an engine or next phase. Gate currently rebuilds fresh scoped unit target via
+official build.sh at the canonical one-build-job memory setting; batch uses32.
+98b5e4019 pushed normal0. Root sole owner, no engine/compiler companion.
+
 Coin BOTH launched from BROAD with the exact command below. Driver99797/
 start3435874, child100119/start3444178, exec87889; READY/CHILD_READY observed,
 receipt RUNNING_CANONICAL_VERIFICATION fresh21:59:04.779552, actualnproc32,
@@ -33,8 +41,8 @@ the actual command used the explicitly pinned official PGO analyzer.
 Feasibility: native FAST rough guide138.8h / COMPLETE upper guide277.6h versus8h
 overnight. Full Donate generation is not approved now; root verdict proceed_to=
 coin_verification. Preserve the reusable R=1 probe; no seed/sample/recipe cuts.
-Next root launch: python3 docs/design/combined-coin-canonical-verification-20261215-codex.py both --launch
-from BROAD; exact identities/session/completion waiter will be recorded immediately.
+Current root command: python3 docs/design/combined-coin-canonical-verification-20261215-codex.py both --launch
+from BROAD; exact identities/session/completion waiter are recorded above.
 Then physical/flag review -> Coin overnight+old82 comparison -> tiebreak -> changed
 games/quality/GT before Triple diagnostic/baseline/viewer or any full Donate.
 Root129 still active, next STATUS22:20:38/TWO23:09:38; backup next actual STATUS
