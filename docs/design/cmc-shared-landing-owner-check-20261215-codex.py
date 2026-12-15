@@ -16,7 +16,7 @@ assert not r.get('guard_fired')
 processes={}
 for pid,start in {4019788:'67159635',4095203:'68170506',110960:'70658088',368258:'75674097',r['child_pid']:r['child_starttime']}.items():
  p=Path(f'/proc/{pid}/stat');s=p.read_text().split(') ',1)[1].split() if p.exists() else None
- if terminal and pid in (368258,r['child_pid']):
+ if (terminal and pid in (368258,r['child_pid'])) or (pid==r['child_pid'] and r['phase'] in r.get('phases',{})):
   assert s is None or s[19]!=start or s[0]=='Z'
   processes[str(pid)]={'expected_retired':True,'starttime':start}
  else:

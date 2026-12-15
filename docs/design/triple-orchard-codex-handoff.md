@@ -28,14 +28,21 @@ HOST logs/CMC_Burn_mullgen/r5-shared-landing-20261215. NoPGOtrain underlease.
 Fullsmoke may report expectedCMCtable GT differences; compare all physicalCMC
 wins/digests to nativeON, inspect any other mismatch. NoautoGTaccept.
 
-Global reference scanner actualexec38791/completion1367 running separately,
-logrb/cmc-landing-reference-safety-20261215.log; mustPASS beforelanding.
+Global reference scanner actualexec38791/completion1367 finished normally0:
+211 checkout(s), every untracked/modified reference protected on origin/autosave.
+Log rb/cmc-landing-reference-safety-20261215.log, actual completion drained.
+At03:46 root resumed after compaction, verified goal ACTIVE, owner/process/tree/
+protected-file audit PASS, viewerHTTP200. Release build continues normally;
+actual completion1366/session16953 and root observer750 verified RUNNING.
+New read-only45sec landing progress observer1374 armed and verified notifying.
+Latest root status03:41:27.860159 audited03:46:22; standby03:38:58 unchanged.
+Standby remains assigned/readonly; notified of current status and scannerPASS.
 Next build/fullsmoke terminal->strictcurrentCMCparity/otherdeckreview->deliberate
 CMC-only promotion of preserved results/GTconsistency->queue land+CIwatch->
 current-source officialPGO and canonical CMC valueleaf. Do not duplicateold
 generation/adoption/correctness sweeps. RootgoalACTIVE/soleowner/backupreadonly.
-Actual shared03:38:58 auditedroot03:39:45+ACTIVEgoal/backup03:39:20; nextroot
-03:41:28/shared04:03:57, separate04:00/05:07. Both observercells750/58 live.
+Actual shared03:38:58 auditedroot03:46:22+ACTIVEgoal/backup03:39:20; nextroot
+04:10:28/shared04:03:57, separate04:00/05:07. Both observercells750/58 live.
 No verified closed-host continuation; active turn retained.
 
 ## CMC mulligan adopted privately; leaf metadata next — 2026-12-15 03:31 UTC
