@@ -144,6 +144,60 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     { CHECK(r.players[0].library.RawAt(i).m_number != r.players[0].staged_cards.front().card.m_number); }
 }
 
+TEST_CASE("Duel proc: a face-down permanent imports as an unknown public 2/2")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist morph = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Morph/Morph.cod"));
+    GameState s = GoldFishRunner::SetupGame(morph, 21, 4);
+    duel::PrepareDuelState(s);
+    Card real;
+    std::vector<Card> remaining;
+    for (const Card& c : s.players[0].library)
+    {
+        if (real.m_name.str().empty() && c.m_name.str() == "Den Protector") { real = c; }
+        else { remaining.push_back(c); }
+    }
+    REQUIRE_FALSE(real.m_name.str().empty());
+    s.players[0].library.assign(remaining.begin(), remaining.end());
+    const CardDefinition* fd = CardDatabase::Instance().Lookup("Den Protector (Face-down)");
+    REQUIRE(fd != nullptr);
+    Permanent p;
+    p.card = fd->card;
+    p.card.m_number = real.m_number;
+    s.battlefield.push_back(p);
+
+    const duel::wire::json exp = duel::wire::ExportToJson(duel::wire::ExportOf(s, morph.mainboard, "morph"));
+    CHECK(exp.at("perms").at(0).at("card").at("name") == "Face-down creature");
+    const duel::wire::PublicExport e = duel::wire::ExportFromJson(exp);
+    std::vector<std::string> fid;
+    const GameState model = duel::proc::ImportScratch(e, morph, 21, 4, 99, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    REQUIRE(model.battlefield.size() == 1);
+    CHECK(model.battlefield[0].card.m_name.str() == "Face-down creature");
+    CHECK(model.battlefield[0].card.m_number == real.m_number);
+    const CardDefinition* public_face = CardDatabase::Instance().LookupCached(model.battlefield[0].card);
+    REQUIRE(public_face != nullptr);
+    CHECK(public_face->card.m_power == 2);
+    CHECK(public_face->card.m_toughness == 2);
+    CHECK(s.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+
+    // The same physical card was revealed in hand before it was cast face down.
+    s.battlefield[0].card.m_public_known = true;
+    const duel::wire::json known_exp = duel::wire::ExportToJson(
+        duel::wire::ExportOf(s, morph.mainboard, "morph"));
+    CHECK(known_exp.at("perms").at(0).at("card").at("name") == "Den Protector (Face-down)");
+    const duel::wire::PublicExport known_e = duel::wire::ExportFromJson(known_exp);
+    fid.clear();
+    const GameState known_model = duel::proc::ImportScratch(
+        known_e, morph, 21, 4, 99, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    REQUIRE(known_model.battlefield.size() == 1);
+    CHECK(known_model.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+    CHECK(known_model.battlefield[0].card.m_public_known);
+    CHECK(known_model.battlefield[0].card.m_power == 2);
+    CHECK(known_model.battlefield[0].card.m_toughness == 2);
+}
+
 TEST_CASE("Duel proc: a card a wish took from the sideboard is in the rebuilt hidden pool, not the sideboard")
 {
     CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));

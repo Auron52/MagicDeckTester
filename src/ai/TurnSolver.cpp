@@ -79943,6 +79943,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // of 0, so ResolveEnchantTarget returned 0 and AuraBonusFor matched every aura (att 0)
         // against every creature (m_number 0) -- a systematic aura over-count vs the executor.
         const int cast_number = cast_card->m_number;
+        const bool cast_public_known = cast_card->m_public_known;
         if (IsFireblastAlternative(def, tutor_target)
             && !PayFireblastAlternative(state, state.active_player_index, tutor_target)) { return; }
         if (IsWalkBuyback(def, tutor_target)
@@ -81036,6 +81037,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             Permanent perm;
             perm.card              = def.card;
             perm.card.m_number     = cast_number;   // preserve per-copy ID (mirror EffectHandler)
+            perm.card.m_public_known = cast_public_known;
             perm.controller_index  = state.active_player_index;
             perm.owner_index       = state.active_player_index;
             perm.entered_this_turn = true;

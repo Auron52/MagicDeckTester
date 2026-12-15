@@ -1,6 +1,7 @@
 // The duel wire protocol v1 codecs (DuelWire.h; docs/design/duel-protocol-v1.md).
 #include "DuelWire.h"
 
+#include "../cards/CardDatabase.h"
 #include "../core/GameState.h"
 #include "../core/SubtypeRegistry.h"
 
@@ -114,6 +115,13 @@ std::string SubtypeName(std::uint16_t id)
     return *one.begin();
 }
 }  // namespace
+
+void HideFaceDownCardIdentity(Card& c)
+{
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+    if (def == nullptr || def->params.face_down_real_name.empty() || c.m_public_known) { return; }
+    c.Rename("Face-down creature");
+}
 
 std::string Hex64(std::uint64_t v)
 {
@@ -259,6 +267,18 @@ json PermToJson(const Permanent& p)
     return j;
 }
 
+namespace
+{
+json PublicPermToJson(const Permanent& p)
+{
+    Permanent public_perm = p;
+    HideFaceDownCardIdentity(public_perm.card);
+    if (public_perm.card.m_name.str() != p.card.m_name.str())
+    { public_perm.copy_printed_name = ""; }
+    return PermToJson(public_perm);
+}
+}  // namespace
+
 Permanent PermFromJson(const json& j)
 {
     Permanent p{};
@@ -291,7 +311,7 @@ json ViewToJson(const PublicView& v)
     j["life"] = v.life;
     j["poison"] = v.poison;
     json perms = json::array();
-    for (const PubPerm& pp : v.perms) { perms.push_back(PermToJson(pp.perm)); }
+    for (const PubPerm& pp : v.perms) { perms.push_back(PublicPermToJson(pp.perm)); }
     j["perms"] = std::move(perms);
     if (v.has_library)
     {
@@ -352,10 +372,12 @@ json MsgToJson(const Msg& m)
     j["kind"] = MsgKindWire(m.kind);
     j["number"] = m.number;
     j["amount"] = m.amount;
-    j["name"] = m.name;
+    const CardDefinition* named = CardDatabase::Instance().Lookup(m.name);
+    j["name"] = named != nullptr && !named->params.face_down_real_name.empty()
+        ? "Face-down creature" : m.name;
     if (m.link != 0) { j["link"] = m.link; }
     if (m.src_life != 0) { j["src_life"] = m.src_life; }
-    if (m.kind == MsgKind::Gift) { j["gift"] = PermToJson(m.gift); }
+    if (m.kind == MsgKind::Gift) { j["gift"] = PublicPermToJson(m.gift); }
     if (!m.life_ev.empty())
     {
         json a = json::array();
@@ -495,16 +517,25 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.exile = s.exile;
     e.perms = s.battlefield;
     // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
-    // came from the list).
+    // came from the list). An unseen face-down card stays in the pool: subtracting its real name would reveal its
+    // identity through the remaining counts. A previously revealed face is already known and is subtracted.
     std::map<std::string, int> pool;
     for (const Card& c : mainboard) { ++pool[c.m_name.str()]; }
+    std::set<int> taken;
     auto take = [&](const Card& c)
     {
         if (c.m_number >= kProjBase) { return; }
-        auto it = pool.find(c.m_name.str());
-        if (it != pool.end() && it->second > 0) { --it->second; }
+        if (taken.count(c.m_number) != 0) { return; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+        if (def != nullptr && !def->params.face_down_real_name.empty() && !c.m_public_known) { return; }
+        const std::string name = def != nullptr && !def->params.face_down_real_name.empty()
+                               ? def->params.face_down_real_name : c.m_name.str();
+        auto it = pool.find(name);
+        if (it != pool.end() && it->second > 0) { --it->second; taken.insert(c.m_number); }
     };
     for (const Permanent& p : s.battlefield) { if (p.owner_index == 0 && !p.is_token) { take(p.card); } }
+    for (const StackEntry& se : s.stack)
+    { if (se.type == StackEntry::EntryType::Spell && se.controller_index == 0) { take(se.source); } }
     for (const Card& c : s.players[0].graveyard) { take(c); }
     for (const Card& c : s.exile) { take(c); }
     for (const StagedCard& c : s.players[0].staged_cards) { take(c.card); }
@@ -596,7 +627,7 @@ json ExportToJson(const PublicExport& e)
     for (const Card& c : e.exile) { ex.push_back(CardToJson(c)); }
     j["exile"] = std::move(ex);
     json perms = json::array();
-    for (const Permanent& p : e.perms) { perms.push_back(PermToJson(p)); }
+    for (const Permanent& p : e.perms) { perms.push_back(PublicPermToJson(p)); }
     j["perms"] = std::move(perms);
     j["unseen"] = e.unseen;
     j["next_token"] = e.next_token_number;
@@ -817,6 +848,7 @@ void ClearPrivateStackRiders(StackEntry& e)
     // announced X, modes, targets, alternative costs and splice count remain public.
     e.devour_count.reset();
     e.ponder_keep.reset();
+    e.face_up_on_resolve = false;
     // tutor_target is overloaded: most values select a card or outcome at
     // resolution, but these encodings record announced cast targets/costs.
     // Fixed burn may append its public target to a private prefix.
@@ -846,6 +878,7 @@ json PublicStackEntryToJson(const GameState& s, const StackEntry& e)
 {
     StackEntry public_entry = e;
     ClearPrivateStackRiders(public_entry);
+    HideFaceDownCardIdentity(public_entry.source);
     return StackEntryToJson(s, public_entry);
 }
 
@@ -917,7 +950,7 @@ json EditToJson(const Edit& e)
         case Edit::Op::Life:
             j["seat"] = e.seat; j["delta"] = e.amount; break;
         case Edit::Op::Perm:
-            j["perm"] = PermToJson(e.perm); break;
+            j["perm"] = PublicPermToJson(e.perm); break;
         default:
             j["n"] = e.n; break;
     }

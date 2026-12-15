@@ -165,6 +165,9 @@ StackEntry StackEntryFromJson(const GameState& s, const json& j);
 // Search choices made for a later resolution are not part of the public stack descriptor.
 // Keep StackEntryToJson complete for authoritative state patches.
 void ClearPrivateStackRiders(StackEntry& e);
+// Replace a synthesized face-down card's name with the public, nameless 2/2 face.
+// The caller retains the original card in the owner's authoritative state.
+void HideFaceDownCardIdentity(Card& c);
 json PublicStackEntryToJson(const GameState& s, const StackEntry& e);
 
 // ---- patch edits (spec 3.6) ---------------------------------------------------------------------------------------

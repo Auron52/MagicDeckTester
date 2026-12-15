@@ -18,11 +18,32 @@
 #include <functional>
 #include <cstdio>
 #include <optional>
+#include <random>
+#include <set>
 
 namespace duel
 {
 namespace
 {
+std::vector<Card> RealFaceDownCards(const GameState& s, int player)
+{
+    std::vector<Card> out;
+    std::set<int> seen;
+    auto add = [&](const Card& c)
+    {
+        if (IsProjection(c.m_number)) { return; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->params.face_down_real_name.empty() || c.m_public_known) { return; }
+        if (!seen.insert(c.m_number).second) { return; }
+        const CardDefinition* real = CardDatabase::Instance().Lookup(d->params.face_down_real_name);
+        if (real != nullptr) { out.push_back(real->card); }
+    };
+    for (const Permanent& p : s.battlefield) { if (p.owner_index == player) { add(p.card); } }
+    for (const StackEntry& e : s.stack)
+    { if (e.type == StackEntry::EntryType::Spell && e.controller_index == player) { add(e.source); } }
+    return out;
+}
+
 bool CreatureNow(const Permanent& p) { return p.card.IsCreature() || p.is_animated; }
 
 int FindBf(const GameState& s, int number)
@@ -153,7 +174,19 @@ void MarkRevealedHand(GameState& s, int player)
 
 std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed)
 {
-    const Player& p = s.players[0];
+    GameState model;
+    const GameState* read = &s;
+    if (t_nc_canon)
+    {
+        const std::vector<Card> faces = RealFaceDownCards(s, 0);
+        if (!faces.empty())
+        {
+            model = s;
+            SampleFaceDownHiddenCards(model, 0, seed, faces);
+            read = &model;
+        }
+    }
+    const Player& p = read->players[0];
     Library pool;
     // NC public card knowledge (t_nc_known, duel-nc.md 7.5 / 7.8): the hand cards the viewer KNOWS are not in the pool
     // the library is drawn from (they are in the hand), so only the unknown share of the hand is drawn off it.
@@ -202,6 +235,8 @@ PublicView Snapshot(const GameState& s)
         const bool creature = CreatureNow(p);
         std::optional<Card> printed;
         const Card* base = &p.card;
+        const CardDefinition* own_def = CardDatabase::Instance().LookupCached(p.card);
+        const bool face_down = own_def != nullptr && !own_def->params.face_down_real_name.empty();
         if (s.deck_has_type_statics)
         {
             printed.emplace(p.card);
@@ -215,15 +250,17 @@ PublicView Snapshot(const GameState& s)
         }
         else
         {
-            const CardDefinition* pd = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+            const CardDefinition* pd = p.def_absent ? nullptr : own_def;
             const bool cross = pd != nullptr && CrossSideCard(*pd);   // E3: keeps its definition (see the header)
             // WP9 (R2-23): a conditional static the other side can change (Serra Ascendant's life, Heliod's / Daxos's
             // devotion) travels as the live twin, "<name> (opp)", and is re-evaluated in the other state (CR 611.3).
             const CardDefinition* twin = (!cross && pd != nullptr) ? pd->duel_live_twin : nullptr;
             Card c;
-            c.m_name = cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
+            c.m_name = face_down ? (p.card.m_public_known ? p.card.m_name.str() : "Face-down creature")
+                     : cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
             c.RehashName();
             c.m_number         = kProjBase + p.card.m_number;
+            c.m_public_known   = face_down && p.card.m_public_known;
             c.m_type_mask      = base->m_type_mask;
             c.m_supertype_mask = base->m_supertype_mask;
             c.m_color_mask     = base->m_color_mask;
@@ -320,7 +357,7 @@ PublicView Snapshot(const GameState& s)
         if (PermanentHasShroud(p, s)) { q.card.AddKeyword(Keyword::Hexproof); }
         // WP6 (R2-29): a Phantasmal Image copy keeps its printed name, so its "becomes the target -> sacrifice"
         // exception fires when the other side targets the projection (SacrificeTargetedImageCopy).
-        q.copy_printed_name = p.copy_printed_name;
+        if (!face_down) { q.copy_printed_name = p.copy_printed_name; }
         q.controller_index  = 1;
         q.owner_index       = 1;
         q.tapped            = p.tapped;
@@ -1544,8 +1581,82 @@ static void NcPublicHandStamps(GameState& s, int player, const std::vector<int>&
 
 void Determinise(GameState& s, int player, std::uint64_t seed) { DeterminiseSample(s, player, seed, 0); }
 
+void SampleFaceDownHiddenCards(GameState& s, int player, std::uint64_t seed, const std::vector<Card>& face_reals)
+{
+    if (!t_nc_canon || face_reals.empty()) { return; }
+    Player& p = s.players[static_cast<std::size_t>(player)];
+    std::vector<Card> identities;
+    identities.reserve(face_reals.size() + p.hand.size() + p.library.size());
+    for (const Card& c : face_reals)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && (d->params.morph_cost.has_value() || d->params.megamorph_cost.has_value()))
+        { identities.push_back(d->card); }
+    }
+    const std::size_t face_count = identities.size();
+    if (face_count == 0) { return; }
+    std::vector<Card*> hidden_morphs;
+    const bool revealed = t_nc_known && HandRevealed(s, player);
+    auto add_hidden = [&](Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !(d->params.morph_cost.has_value() || d->params.megamorph_cost.has_value())) { return; }
+        hidden_morphs.push_back(&c);
+        identities.push_back(d->card);
+    };
+    for (Card& c : p.hand)
+    { if (!t_nc_known || !(revealed || c.m_public_known || c.m_is_staged)) { add_hidden(c); } }
+    const bool top_known = t_nc_known && !p.library.empty() && p.library.KnownTopRun() >= 1
+                        && p.library.RawAt(0).m_public_known;
+    for (std::size_t i = top_known ? 1 : 0; i < p.library.size(); ++i)
+    { add_hidden(p.library.RawAt(i)); }
+    std::sort(identities.begin(), identities.end(), [](const Card& a, const Card& b)
+    { return a.m_name.str() < b.m_name.str(); });
+    std::sort(hidden_morphs.begin(), hidden_morphs.end(), [](const Card* a, const Card* b)
+    { return a->m_number < b->m_number; });
+    std::mt19937_64 rng(seed ^ 0x4D4F525048464143ull);
+    std::shuffle(identities.begin(), identities.end(), rng);
+    for (std::size_t i = 0; i < hidden_morphs.size(); ++i)
+    {
+        Card& slot = *hidden_morphs[i];
+        Card sampled = identities[face_count + i];
+        sampled.m_number = slot.m_number;
+        sampled.m_public_known = slot.m_public_known;
+        sampled.m_is_staged = slot.m_is_staged;
+        sampled.m_impulse_no_land = slot.m_impulse_no_land;
+        sampled.m_staged_expiry = slot.m_staged_expiry;
+        slot = sampled;
+    }
+}
+
 void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample)
 {
+    if (t_nc_canon)
+    {
+        const std::vector<Card> faces = RealFaceDownCards(s, player);
+        if (!faces.empty())
+        {
+            SampleFaceDownHiddenCards(s, player, seed, faces);
+            for (Permanent& p : s.battlefield)
+            {
+                if (p.owner_index != player) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d != nullptr && !d->params.face_down_real_name.empty() && !p.card.m_public_known)
+                { p.card.Rename("Face-down creature"); }
+            }
+            for (StackEntry& e : s.stack)
+            {
+                if (e.controller_index != player) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+                if (d != nullptr && !d->params.face_down_real_name.empty() && !e.source.m_public_known)
+                {
+                    e.source.Rename("Face-down creature");
+                    e.face_up_on_resolve = false;
+                    e.tutor_target.clear();
+                }
+            }
+        }
+    }
     Player& p = s.players[static_cast<std::size_t>(player)];
     const std::size_t h = p.hand.size();
     std::vector<int> hidden_nums;   // NC: the hidden pool's numbers (NcPublicHandStamps)
