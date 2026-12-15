@@ -2516,8 +2516,9 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   alone would therefore not prove the combined source compiles.
 * The K batch remains live at 00:58 UTC with K8 1,198/1,199, K4
   1,195/1,199, and K1 1,176/1,199 `.wins`; the final comparison is still
-  incomplete. The M1 Aria `mtg` build passed but its `mtg-test` build is
-  still running (Ninja PID 1082552). No queued Telepathy, split viewer,
+  incomplete. The separate `m1aria` Release `mtg` compile passed;
+  `m1ariamenu/gate.sh` is still building its `mtg-test` target (Ninja PID
+  1082552) before its focused and full-unit checks. No queued Telepathy, split viewer,
   Wurm or S1 gate has a terminal verdict yet.
 
 ## 130. Codex continuation (2026-12-15 01:06 UTC)
@@ -2534,7 +2535,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   creates two active states differing in all four private containers and
   checks that both NC models have empty/unpinned choices without mutating
   the originals. This source and test are committed but not yet run.
-* Source-pinned `private_containers/after_public_units.sh` PID **1180806**
+* Source-pinned `private_containers/after_public_units.sh` PID **1186839**
   waits for the parent public-pins full-unit marker. It then builds Release
   `mtg`/`mtg-test`, runs focused and full units, checks 23 exact
   goldfish/control `.wins` against the parent with binary/source provenance,
@@ -2544,3 +2545,36 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   pinned while the watcher runs. A read-only merge-tree with the S1 BOC
   branch still has only the two `DuelRunner.cpp` hook conflicts described in
   section 129; the new container clears introduce no additional conflict.
+
+## 131. Codex continuation (2026-12-15 01:13 UTC)
+
+* **The NC privacy audit has an additional stack-rider boundary.**
+  `GameState::dies_tuck_pin` is a transient searched Ilharg "may" choice,
+  yet `AllScalarsOf` exports it and `NcModelOf` keeps it. More broadly,
+  `DuelWire.cpp::StackEntryToJson` sends `dies_tuck`, `legend_keep`,
+  `scry_pin`, `browbeat_flip`, `ponder_keep`, `tutor_target`,
+  `chosen_float_color`, `land_put_credit`, `devour_count`, and other riders
+  on public stack entries, while `NcModelOf` copies the same entries.
+  Ponder's keep/shuffle and a tutor's library target are clear examples of
+  future private choices; X, targets, alternative costs and other cast
+  choices are public. A scalar-only `dies_tuck_pin` clear would
+  leave its stack rider exposed. Classify each stack rider at its rules
+  choice point and redact private ones in **both** the in-process NC model
+  and split public export, with tests of actual stack entries and route
+  parity. No source patch for these riders was made in this turn. The
+  codec is also used by `StatePatchOf` to round-trip stack changes and by
+  `SiteToJson` for response objects. A blanket deletion from
+  `StackEntryToJson` would lose the active side's rider values when a
+  response patch replaces its stack. Use a public descriptor at the
+  visibility boundary and preserve or reattach the real private riders on
+  patch application; prove exact patch round-trips before landing. The
+  `wip/duel-private-containers` source remains pinned at `493f0ce17`;
+  its watcher was restarted unchanged at PID 1186839 after this audit.
+* `nckK/ab/rep2.partial.0108.txt` strictly verified 3,588/3,597 jobs:
+  K8 versus K4 has 1,194/1,199 pairs, +0.84 percentage points EE wins
+  (95% interval −1.37 to +3.04) at 2.13× CPU; K4 versus K1 has
+  1,191/1,199 pairs, +0.50 points (−1.93 to +2.93) at 3.65× CPU. This is
+  a **partial diagnostic, not a default-K verdict**. The K batch remains
+  live with its last Landfall/Hydras/Snow/Merfolk Turns jobs.
+* The required reference safety scan passed across **129**
+  checkouts/worktrees after the private-container child was created.
