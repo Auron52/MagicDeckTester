@@ -553,6 +553,15 @@
    "total_core_ms": 173967,
    "worst_case": "selesnyav22hg_regression_d5_b20"
   },
+  "shades": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 4409.7422,
+   "jobs": 7,
+   "key": "shades",
+   "tier": "regression",
+   "total_core_ms": 1669271,
+   "worst_case": "shades2hg_regression_d5_b20"
+  },
   "shadowborn": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 1074.6467,
