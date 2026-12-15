@@ -7,6 +7,20 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-15 03:44 UTC — Alchemist cache controls
+
+While candidate AA 1523401 d8/b0 remains CPU active under its 24 GiB RSS
+cap, five other exact older AA d8/b0 candidate replays were run with the
+existing `MTG_MEM_BUDGET_MB=8192` cache budget and an 8 GiB RSS cap.
+All five exited 0 and reproduced the archived default-cache win turn,
+digest and deterministic units exactly, with no forecast divergence.
+The independent verifier checked the five pinned job templates, source,
+binary, CLI banners, outputs and a 21-file SHA receipt. Archive:
+`logs/mana-proto-a/bpcomp1057-depth-guard/aa-cache8-controls-complete/`.
+This is a scoped memory-tuning control, not a first-seed recovery verdict;
+the live 24 GiB process remains untouched. It supports trying a smaller
+cache budget only if that run reaches its cap. No shared default changed.
+
 ## Codex continuation 2026-12-15 03:38 UTC — failing-deck remeasure complete
 
 The pinned Dragonstorm/Goblins fresh 1527000–1531999 run exited 0. The

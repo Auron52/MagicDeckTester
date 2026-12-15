@@ -84,6 +84,10 @@ depth-8/unlimited [12 GiB attempt](../../logs/mana-proto-a/bpcomp1057-depth-guar
 also exited 137 without a win row after 10 hours. Its 24 GiB retry is running.
 A cap exit is inconclusive, not a failed recovery. Five other older Alchemist
 later games have recovered.
+Those five exact candidate depth-8 controls also match win turn, digest and
+units under a [smaller 8 GiB cache budget](../../logs/mana-proto-a/bpcomp1057-depth-guard/aa-cache8-controls-complete/report.md).
+That focused cache check preserves a retry option if the live 24 GiB run
+exhausts its cap; it does not resolve seed 1523401.
 
 ## Cost and remaining checks
 

@@ -1,0 +1,67 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T03:42:01.982323+00:00",
+  "scope": "exact candidate AA d8 control replay at 8 GiB cache budget",
+  "seeds": [
+    1523453,
+    1523669,
+    1523850,
+    1523885,
+    1523948
+  ],
+  "prior": {
+    "1523453": {
+      "result": {
+        "wt": 4,
+        "digest": "0a7514459d9551d5",
+        "units": 41337
+      },
+      "manifest_sha256": "6b35e5d6ba93e4c8c3be4ac6561747d9a226c537ffe37c08002e7eef2ef0e84c"
+    },
+    "1523669": {
+      "result": {
+        "wt": 5,
+        "digest": "437494697d20f5d4",
+        "units": 37581
+      },
+      "manifest_sha256": "13a630e1d0c66ce53068c90c06323442683bce85b332173b0cfb50e8cb7267c3"
+    },
+    "1523850": {
+      "result": {
+        "wt": 5,
+        "digest": "5019f2d495865b07",
+        "units": 3873
+      },
+      "manifest_sha256": "7103396f5140b39b4f9e8cfa323ee8d2f3eac8302850ed5289c2c23bbe045473"
+    },
+    "1523885": {
+      "result": {
+        "wt": 4,
+        "digest": "c45f67c2430342df",
+        "units": 133412
+      },
+      "manifest_sha256": "8d4104528bda77136ce614d83702314e7f414f40a14528e64c6629382f7123ca"
+    },
+    "1523948": {
+      "result": {
+        "wt": 5,
+        "digest": "d81936980ff6e9f9",
+        "units": 95562
+      },
+      "manifest_sha256": "c85586b7994959c2caa66075f54c2579fe05290114955f8acf40efb9234e0b0b"
+    }
+  },
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "manifest_sha256": "94783c0b28005f5f98df8be48cb5af81092f75a546f81be1db5c1a7e1dd93ebd",
+  "workers": 1,
+  "rss_cap_gb": 8,
+  "mem_budget_mb": 8192,
+  "available_gb_at_start": 37.996585845947266,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "engine_own_exit": 0,
+  "completed_utc": "2026-12-15T03:42:38.713475+00:00"
+}
