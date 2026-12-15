@@ -142454,6 +142454,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     long long    c_prev2      = 0;       // cost of pass k-2
     bool         have_prev    = false;
     bool         have_prev2   = false;
+    // MTG_LA_PASS_TRACE=<seed> (diagnostic, default OFF): print this real
+    // decision's per-pass work and start-gate estimate. The turn selector
+    // defaults to 2 for the Dragonstorm fallback investigation.
+    static const int s_la_pass_seed = EnvInt("MTG_LA_PASS_TRACE", 0);
+    static const int s_la_pass_turn = EnvInt("MTG_LA_PASS_TRACE_TURN", 2);
+    const bool la_pass_trace = s_la_pass_seed > 0 && enforce_budget
+        && state.game_seed == static_cast<unsigned long long>(s_la_pass_seed)
+        && state.turn_number == s_la_pass_turn && g_cs_solver_nest == 1
+        && g_rollout_nest == 0;
 
     // ---- COMBAT-PIN MAIN-PHASE SHARE (perf, 2026-10-15) -----------------------------------------
     // Primeval Titan's attack pick (Plan::attack_land_search_choice), the in-combat Khalni crack
@@ -142607,11 +142616,23 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                             ? static_cast<double>(c_prev) / static_cast<double>(c_prev2)
                             : kDefaultGrowth;
             double estimate = static_cast<double>(c_prev) * ratio;
+            if (la_pass_trace)
+            {
+                std::fprintf(stderr, "[la-pass] T%d d%d before=%lld remaining=%lld prev=%lld prev2=%lld ratio=%.6f estimate=%.2f gate=%.2f %s\n",
+                             state.turn_number, sub_depth, budget->Used(), remaining_at_start,
+                             c_prev, c_prev2, ratio, estimate,
+                             kStartGateAlpha * static_cast<double>(remaining_at_start),
+                             estimate > kStartGateAlpha * static_cast<double>(remaining_at_start) ? "SKIP" : "ENTER");
+            }
             if (estimate > kStartGateAlpha * static_cast<double>(remaining_at_start))
             {
                 break;
             }
         }
+        else if (la_pass_trace)
+        { std::fprintf(stderr, "[la-pass] T%d d%d before=%lld remaining=%lld ENTER\n",
+                       state.turn_number, sub_depth, budget != nullptr ? budget->Used() : 0,
+                       remaining_at_start); }
 
         long long used_before     = budget ? budget->Used() : 0;
         Plan      pass_best        = candidates.front();
@@ -144900,6 +144921,10 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
 
         if (pass_aborted)
         {
+            if (la_pass_trace)
+            { std::fprintf(stderr, "[la-pass] T%d d%d ABORT used=%lld delta=%lld\n",
+                           state.turn_number, sub_depth, budget != nullptr ? budget->Used() : 0,
+                           budget != nullptr ? budget->Used() - used_before : 0); }
             if (trace_this)
             {
                 std::cerr << "  [T" << state.turn_number << " ABORTED — keeping pass "
@@ -144927,6 +144952,10 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // Record this completed pass's cost for the next pass's estimate.
         if (budget)
         {
+            if (la_pass_trace)
+            { std::fprintf(stderr, "[la-pass] T%d d%d COMMIT used=%lld delta=%lld win=%d value=%d\n",
+                           state.turn_number, sub_depth, budget->Used(), budget->Used() - used_before,
+                           pass_best_win, static_cast<int>(pass_best.value)); }
             c_prev2    = c_prev;
             have_prev2 = have_prev;
             c_prev     = budget->Used() - used_before;
