@@ -16,8 +16,13 @@ has changed.
 | [Fresh 1526000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/report.md) | Same comparison-only settings | **3 / 65 / 1** | 15 / 5 / 0 / 0 | **Goblins +1** summed turn |
 
 The fourth full candidate population, seeds 1532000–1532999, began at
-06:29 UTC with **all shipped play profiles**. Its result and later-game
-depth-8 checks are pending; no row from it is included in this table.
+06:29 UTC with **all shipped play profiles**. Its result is pending; no row
+from it is included in this table. Two fully paired Accomplished Alchemist
+later games, 1532750 (T5→T6) and 1532759 (T4→T5), have already recovered
+to the original turn at depth 8/unlimited on the pinned candidate. Their
+[independent replay receipts](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/)
+are archived; the complete population and any further later games remain
+to be checked.
 
 Each complete population is 69 decks × 1,000 paired fresh seeds per arm.
 Across these three non-overlapping blocks, six decks improve, 61 tie and
@@ -187,9 +192,11 @@ has one FIT shallow-rollout case with three failing assertions. The same case
 fails alone. A freshly rebuilt [fixed-candidate control](../../logs/mana-proto-a/bpcomp1057-depth-guard/fixed-fit-control/report.md)
 fails with normalized stdout identical to the variant's: turn 6 with two
 committed phases, where the older test expected one. The hash index did not
-introduce this failure. The source's `held_verified` predicate treats that
-line as searched through turn 6, but its phases have not been independently
-executed here; neither source has a green full suite from this evidence.
+introduce this failure. A [revised fixed-candidate test](../../logs/mana-proto-a/bpcomp1057-depth-guard/fixed-fit-replay-control/report.md)
+executes both phases and verifies a turn-6 win. With this test-only change
+(`841e0598e`), the fixed candidate's complete unit suite passes 4,867/4,867
+cases and 3,858,795/3,858,795 assertions. The separate variant still needs
+the same corrected test and a fresh full-suite run before claiming green.
 Two [short variant perf snapshots](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-perf-samples/report.md)
 at about 8 and 20 minutes into its isolated AA replay show no dominant
 promotion scan. They were taken at different search stages from the fixed

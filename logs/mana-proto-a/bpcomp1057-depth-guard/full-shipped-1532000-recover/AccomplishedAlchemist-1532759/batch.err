@@ -1,0 +1,12 @@
+box_lane: 07:43 running on 1 slot(s), MTG_RSS_CAP_GB=8: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1532000-recover-AccomplishedAlchemist-1532759-cap8/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1532000-recover-AccomplishedAlchemist-1532759-cap8/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1532000-recover-AccomplishedAlchemist-1532759-cap8/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__AccomplishedAlchemist_1532759_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=8.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__AccomplishedAlchemist_1532759_d8b0 gi=0 seed=1532759 lever=2 binds=0 reads=860832 game_ns=4248345259 ggi=1532759 wt=4 fp=4254996071053736107 gate=734441/655/727758/6028/16959/465322894 rgate=0/6162/250/0/0/4232/0/706838/0 tgate=0/175842552/7471272/0/0/119848191/0/135424068/26736811 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=734441/706838/4471/7412 pc=0/0/0/0/0/0/0/0 repair=1472/1472/1341100095 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/7M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=2 nowin_stores=349 widened=56 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=212 stores=430 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=78 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=432 clears=0
+[solve-memo] hits=0 misses=0 clears=0

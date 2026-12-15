@@ -1765,5 +1765,23 @@ CPU saving or a recovery verdict.
   attributes this failure to the fixed candidate baseline, not the hash
   index. The source treats T6 with two committed phases from turn 5 as a
   verified horizon, suggesting a stale test expectation; the returned
-  phases still need an execution check before revising that test. Neither
-  full unit suite is green from this control alone.
+  phases still needed an execution check before revising that test. That
+  check and the resulting full-suite receipt are recorded below.
+- **Fixed-candidate FIT execution and full units (2026-12-15 ~07:43 UTC):**
+  Test-only candidate commit `841e0598e` replays the two returned searched
+  phases, including combat and turn transition, and verifies the opponent
+  loses on the reported turn 6. The focused case passes 12/12 assertions.
+  The incremental Release `mtg-test` build exited 0, and the complete suite
+  passes **4,867/4,867 cases, 3,858,795/3,858,795 assertions**. The engine
+  source tree remains `949c0e3d`; binary SHA and raw streams are in the
+  [fixed FIT replay archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/fixed-fit-replay-control/report.md).
+  The isolated promotion-index variant still needs this corrected test and
+  its own full-suite rerun; no adoption gate changes.
+- **Fourth-population first later-game recoveries (2026-12-15 ~07:44 UTC):**
+  Fully paired shipped-setting Accomplished Alchemist seeds 1532750 and
+  1532759 are A-later at play settings (T5→T6 and T4→T5). Exact candidate
+  A-only depth-8/unlimited replays under separate one-slot 8 GiB caps
+  exited 0 and won on T5 and T4 respectively, with no forecast divergence.
+  [Pinned per-seed archives](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/)
+  are published. The population is still running; all later games must be
+  found and replayed before its recovery gate is complete.

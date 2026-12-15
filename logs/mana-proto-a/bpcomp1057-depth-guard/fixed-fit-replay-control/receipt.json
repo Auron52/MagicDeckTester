@@ -1,0 +1,15 @@
+{
+  "candidate_commit": "841e0598ede9f53f24f028e84809760cf2af31a5",
+  "candidate_source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "test_blob": "99a1026364807f4624531a18ef2f29a6aa349fa4",
+  "mtg_test_sha256": "b2f1e0d313307f9c42987c8cab3fa6bc22a18b8474e2bf2bef2e19dc8e919b66",
+  "focused_exit": 0,
+  "full_exit": 0,
+  "artifacts_sha256": {
+    "build.log.gz": "22373b3cc9493c1db10197d5a6acd2de2f5f651fde1908a68f7fa135cc5ce49b",
+    "fitunit.err.gz": "048ee17028cf53d024a2bbdb7fa96f090bae6723042fb76d95b1ac29b56af098",
+    "fitunit.out.gz": "7a2cb67bb4f12bb76818a01a040d3272eee7935e70845e5db0005bd4fb3d7e05",
+    "fullunit.err.gz": "cb9bc5db216367cdc917d453a34d59c493d0b2d72c90f9547f14cfcd18fdaf56",
+    "fullunit.out.gz": "aaca625419a9bb48d51eda726bddc79141a8f9605e98a2c01bd806f0a4498276"
+  }
+}
