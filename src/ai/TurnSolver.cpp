@@ -142463,6 +142463,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         && state.game_seed == static_cast<unsigned long long>(s_la_pass_seed)
         && state.turn_number == s_la_pass_turn && g_cs_solver_nest == 1
         && g_rollout_nest == 0;
+    // MTG_LA_CAND_TRACE=<seed> (diagnostic, default OFF): attribute
+    // root fallback pass-2/3 work to candidates, including early skips.
+    static const int s_la_cand_seed = EnvInt("MTG_LA_CAND_TRACE", 0);
+    static const int s_la_cand_turn = EnvInt("MTG_LA_CAND_TRACE_TURN", 2);
+    const bool la_cand_trace = s_la_cand_seed > 0 && enforce_budget
+        && state.game_seed == static_cast<unsigned long long>(s_la_cand_seed)
+        && state.turn_number == s_la_cand_turn && g_cs_solver_nest == 1
+        && g_rollout_nest == 0;
 
     // ---- COMBAT-PIN MAIN-PHASE SHARE (perf, 2026-10-15) -----------------------------------------
     // Primeval Titan's attack pick (Plan::attack_land_search_choice), the in-combat Khalni crack
@@ -143413,6 +143421,24 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         }
         for (std::size_t ci = 0; ci < n_cands; ++ci)
         {
+            struct CandidateCostTrace
+            {
+                bool active;
+                SearchBudget* budget;
+                long long before;
+                int depth;
+                std::size_t index;
+                const Plan* plan = nullptr;
+                ~CandidateCostTrace()
+                {
+                    if (!active) { return; }
+                    std::fprintf(stderr, "[la-cand] d%d ci=%zu before=%lld delta=%lld plan=%s\n",
+                                 depth, index, before, budget->Used() - before,
+                                 plan != nullptr ? PlanDesc(*plan).c_str() : "<pre-plan skip>");
+                }
+            } candidate_cost_trace{la_cand_trace && budget != nullptr
+                                       && sub_depth >= 2 && sub_depth <= 3,
+                                   budget, budget != nullptr ? budget->Used() : 0, sub_depth, ci};
             if (EtChainTrialBudgetExceeded())
             {
                 g_et_chain_trial_aborted = true;
@@ -143486,6 +143512,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 }
             }
             const Plan& plan = cands.At(ci, pb_syn);
+            if (candidate_cost_trace.active) { candidate_cost_trace.plan = &plan; }
             // MTG_NESTED_EXH_AXIS: a Ponder order variant at rank >= W, once the decision budget is spent.
             if (nested_exh_w > 0 && plan.ponder_choice >= nested_exh_w && budget->Exhausted())
             {
