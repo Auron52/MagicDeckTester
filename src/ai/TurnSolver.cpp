@@ -99071,8 +99071,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     {
         if (red_gate && SelGateExactRefuses(*emit_gate, s))
         {
-            if (emit_gate_pay && manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, state, cands, s,
-                                                                is_pre_combat && augment_haste_chain, fresh_tag ? 1 : 0))
+            // The fresh-spend tag is decided later inside eval_and_push. Do
+            // not prune that family from an earlier, tagless A probe.
+            if (emit_gate_pay && (fresh_tag_possible
+                                  || manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, state, cands, s,
+                                                                   is_pre_combat && augment_haste_chain)))
             {
                 eval_and_push(s);
                 return;
