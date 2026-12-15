@@ -2662,3 +2662,11 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   gates still need dynamic verdicts, followed by combined identity and route
   parity checks before this integration can land. A reference safety scan for
   the new 131st worktree is running.
+  The combined 12 Telepathy and 24 wire-stamp route watcher is live as PID
+  **1216274**; it waits for integration units and then applies the existing
+  strict peer fallback/split verifier with zero split gaps, reporting any
+  in-process differences separately. The 23-job goldfish/control identity
+  watcher PID **1217000** waits for both integration and S1 BOC parent units,
+  checks exact Release provenance, then requires byte-identical `.wins`
+  against S1 BOC. The scripts and Python verifier passed syntax checks; no
+  route or identity job has run.
