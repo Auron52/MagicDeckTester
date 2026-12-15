@@ -3041,3 +3041,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checkouts/worktrees: every untracked or modified reference is on origin
   or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_s1preflight.log`).
+
+## 149. Codex continuation (2026-12-15 04:20 UTC)
+
+* **The S1 priority-hook Release build passed.**
+  `s1priority/build.DONE` is `rc=0` after all **520/520** build steps,
+  producing `mtg` and `mtg-test` from the clean pinned worktree at
+  `a772b5c322549d19b3b6aa4d91333986ccd50cb5` (source tree
+  `380937f64d5b65638d64ba5cfd316ad6fa373f61`). The gate watcher
+  PID **718173** is live; its full-unit child is waiting in the small lane
+  with a zero-byte `units.log`, so this is a build result only. The
+  cast-trigger legality Release build remains active, at about 489/520
+  objects at this checkpoint. No S1 unit, identity, parity, or D300 verdict
+  follows from the build pass.
+* The reference safety scan passed across **134** checkouts/worktrees:
+  every untracked or modified reference is on origin or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_s1build_wait.log`).
