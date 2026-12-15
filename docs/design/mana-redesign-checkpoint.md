@@ -1930,3 +1930,18 @@ CPU saving or a recovery verdict.
   original/A thread CPU of 12.595/10.735 s for Dragonstorm 1525305,
   7.771/24.680 s for Dragonstorm 1525413 and 2.119/2.236 s for Goblins
   1526322. These whole-game totals do not localize the finite-budget loss.
+- **Fifth fixed-candidate held-out population launched (2026-12-15 ~11:42 UTC):**
+  A dry-run 69-deck × 1,000 paired-seed manifest for unused seeds
+  1533000–1533999 matches every job in the published shipped-settings
+  1532000 block after adding 1,000 only to `seed` and `game_index`. All
+  381 hashed inputs, profiles, shared flags and budget overrides match.
+  The new manifest SHA-256 is
+  `65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103`;
+  candidate binary SHA-256 remains `bdf6b271`, source tree `949c0e3d`.
+  The [pinned launch chain](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-full-shipped-1533000.sh)
+  started 24 workers on cores 4–27 under a 12 GiB process cap, keeping core 2
+  free for the serial matched CPU replay. Driver PID 1011073, engine PID
+  1011141 and outer PID 1011071 were verified live, with an exact-PID waiter.
+  The run will analyze and then require exact depth-8/unlimited recovery for
+  every A-later game. It is a new held-out quality block, not an adoption or
+  shared-profile/default/ground-truth/ledger/reference change.
