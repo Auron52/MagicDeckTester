@@ -1,5 +1,63 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CURRENT CHECKPOINT — 2026-12-15 10:05 UTC
+
+Root same ACTIVE goal. Coin e9/testc0/scripts1608 remains frozen; candidate
+latest pushed b07d06478. Focused R3 NORMAL0 finished09:58:04, driver618095 /
+child618152(start77942433), exec14696/completion2093 drained0. Root rehashed26
+pins: native344 cases, all25 baseline single-cast alternatives (17 Gamble),
+physical state exact, independent prefix byte exact, actual Stitch cast,
+Tavern→Efreet order using physical idx, pins, visible tiny-cap diagnostic,
+all10strict references/438interactive steps/0 drift/0 gaps PASS. Original R2
+failed only the alphabetical-JSON-row ordering assertion; preserved immutable.
+R3 whole-session peak444014592bytes. This is focused evidence, not full8.
+
+Short autonomous parity NORMAL0 finished10:02:07, actual full32worker pooled
+batch per arm,9jobs/175games each across Coin d0/d3/d5 +2HG, CMC d3/d5,
+Donate d3. Source82PGO vs e9Release: every per-game turn/digest/unit byte exact,
+all expected indices present. Root independently rehashed14pins and recomputed
+all18normal footer averages/FNV digests/unit sums. Driver622336/start77962864,
+child622410/start77963183, exec80391/completion2105 drained0, peak1828413440.
+Output logs/Coin_Flip_generation/menu-autonomous-parity-20261215. No compiler
+wall comparison or claim that a short sample proves universal equivalence.
+
+Actual official current e9 PGO is RUNNING, committed helperb07d06478:
+python3 docs/design/coin-menu-current-source-pgo-20261215-codex.py --launch
+from coin-menu-bound-codex. Driver625290/start77981646, child625379/start77982170,
+exec25355/live completion2116. Output logs/Coin_Flip_generation/
+menu-current-source-pgo-20261215 is BUILD-backed from creation. One BIG lock,
+strictly ALONE engine/compiler (do NOT start companion engines/builds), own14GiB/
+host4GiB, initial18GiB/Swap10/disk6, guard disk4. Two compiler/LTO workers based
+on prior one-worker PGO peak5.074GB (planning estimate, not a bound); training
+uses actual nproc32 on Coin/CMC/Donate. Native/source/config/deck inputs pinned;
+no source/test/profile mutation during build. Stage1 instrumented configure at
+10:04:29, no guard, host20.1GB/disk9.37GB. Current PGO normal review and long
+full-default-eight/broader reference gates remain owed before generation.
+
+Windows R1 49503610254 SUCCESS10:00:06 exact92c23061c/sourcef15/testc0:
+Release/full unit/viewer-line/reference-safety all success. Completion2004
+normal0 drained. It remains a REJECTED f15 viewer coverage candidate. Current
+R2 Windows49509156338 exact765961a60 began10:00:09, Release-building from
+10:01:14, watcher2063 live; do not substitute R1 success for current R2.
+
+Root actualSTATUS09:58:27 and separateTWO10:00:27 verified in timer log and
+live750 heartbeat; ownership audit10:01:26 PASS. NextSTATUS10:27:27, TWO12:00.
+Standby133 acknowledged09:57 batch, nextshared10:18:57/TWO11:07. Orchard agent
+read-only feasibility complete56878339c, R2CI49508915255 still pending. Fresh
+all214worktree reference scan NORMAL0 10:03:00, log SHA
+23f9144f2da8339127e4966d3c24aef55bfd7345a7d9eceb4c212ea1fce369cf.
+No Orchard activation or further build authorized. CMC complete, Donate ready,
+Triple blocked, old24k/R10 stopped and immutable. No closed-host wake guarantee.
+
+NEXT: review actual PGO2116 and Windows2063; prepare current default-eight
+scalar worker with explicit engine/checker provenance and compact BUILD outputs.
+Recover production comparison with durable per-game resume journals and only
+strictly verified old complete1000job reuse. Deliberate13NEWGT acceptance still
+owed; coordinate source/test/pin boundaries. Then final settings/K/scout,
+mulligan adoption and value leaf; no automatic artifact admission.
+
+Historical checkpoints follow.
+
 ## CURRENT CHECKPOINT — 2026-12-15 09:56 UTC
 
 Root owns the same ACTIVE recovery goal. CMC Burn is complete and shared;

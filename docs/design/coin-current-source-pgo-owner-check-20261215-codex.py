@@ -54,6 +54,8 @@ for path, active, checkout in (
      'RUNNING_SCALAR_PROTOCOL', ROOT / '.claude/worktrees/coin-forward-readiness-codex'),
     ('logs/Coin_Flip_generation/r10-bounded-runtime-invariants-20261215/receipt.json',
      'RUNNING_SCALAR_PROTOCOL', ROOT / '.claude/worktrees/coin-forward-readiness-codex'),
+    ('logs/Coin_Flip_generation/menu-current-source-pgo-20261215/receipt.json',
+     'RUNNING_OFFICIAL_PGO', ROOT / '.claude/worktrees/coin-menu-bound-codex'),
     ('logs/Coin_Flip_generation/menu-bound-build-r1-20261215/receipt.json',
      'RUNNING_RELEASE_BUILD', ROOT / '.claude/worktrees/coin-menu-bound-codex'),
     ('logs/Coin_Flip_generation/menu-bound-build-r2-20261215/receipt.json',
@@ -79,10 +81,11 @@ for path, active, checkout in (
     # to the reviewed successor. Verify its recorded commit, never relabel its
     # immutable images as the successor's source. Active builds remain HEAD-bound.
     tree_ref = 'HEAD'
-    if (lane['stage'] != active and lane.get('commit')
+    if (lane['stage'] != active and (lane.get('commit') or lane.get('head'))
             and path.startswith(('logs/Coin_Flip_generation/menu-bound-build-',
+                                 'logs/Coin_Flip_generation/menu-current-source-pgo-',
                                  'logs/Orchard_hint_isolation/build-'))):
-        tree_ref = lane['commit']
+        tree_ref = lane.get('commit') or lane['head']
     for key, expected in expected_trees.items():
         assert subprocess.check_output(['git', 'rev-parse', tree_ref + ':' + key], cwd=checkout, text=True).strip() == expected
     for observation_attempt in range(3):
