@@ -3181,3 +3181,44 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   training-stage result, not a validated PGO binary: `pgo_build.DONE` and
   the `PGO/SRC_TREE` final-stamp check still await the optimized build. The
   broad K4/K8/K16/K32 watcher PID **927920** remains live and waiting.
+
+## 156. Codex continuation (2026-12-15 05:40 UTC)
+
+* **Windows now links the Morph branch, then finds three unit failures.**
+  `wip/duel-morph-known-winlink` CI run **49463998237** completed with a
+  successful Release build and failed `Unit tests`: 4,709/4,712 test cases
+  passed. The failures are (1) `test_duel_human.cpp:154`, no `duel_block`
+  ask for the seed-11..14 Giants fixture; (2) `test_duel_provider.cpp:188-201`,
+  goldfish-provider versus duel-provider outcome/digest identity; and
+  (3) `test_morph.cpp:255`, a revealed Den Protector's battlefield
+  `m_public_known` was false after its face-down cast. The first two also
+  failed in pre-Morph `wip/duel-tpviewer-int` Windows run **49255485983**
+  and prepared `wip/duel-tpviewer-landing` run **49358359317**, while the
+  Telepathy-only landing CI run **49366907209** passed. Thus the human/provider
+  failures belong to the viewer integration lineage, not the Morph change.
+* The Morph-specific failure has a direct executor/rollout cause:
+  `AIEngine::CastFaceDownFromHand` preserves the hand card's public-known
+  flag in the stack entry, and `TurnSolver::ApplyPlanDirect` preserves it on
+  the entering permanent, but `EffectHandler::EnterBattlefield` rebuilt the
+  permanent from `def.card` and copied only `m_number`. New clean, pushed
+  child branch/worktree `wip/duel-morph-known-enterknown` is at
+  **`fbe8f8dcabee1a5f69b52bd0bc6db8b0ee76069f`**, source tree
+  **`cdf3e61f8c35051a73770d0433b52226a48129b5`**. Its one-line fix
+  copies `entry.source.m_public_known` onto the entering permanent; the
+  existing Morph test checks the stack and battlefield. `git diff --check`
+  passed. New Windows CI run **49472482594** is in progress.
+* The superseded `morph_known_winlink/gate.sh` group **1338436**, including
+  its sole queued lane waiter, was terminated **before lane admission**;
+  its `build.log` was still empty and all group processes were verified
+  gone. Its scratch `STOPPED` records the supersession. A new source-pinned
+  build, four focused Morph/wire/NC/proc units, and full-unit gate is queued
+  at `morph_known_enterknown/gate.sh`, watcher PID **1397336**. `bash -n`
+  passed; no local result exists yet.
+* The clean pre-Morph `wip/duel-tpviewer-int` Release binary reports exact
+  commit `c3ea072bc` and source tree `8a8233a680c30848db7806657e157701ce8e931e`.
+  A source-pinned two-case Linux repro of the inherited human/provider unit
+  failures is queued in the small lane at
+  `tpviewer_int/windows_fail_repro/gate.sh`, PID **1398256**. Its shell
+  syntax passed; no Linux verdict exists yet. This test retains the exact
+  fixtures, so a pass would isolate a Windows-specific integration issue,
+  while a failure would establish a cross-platform regression.
