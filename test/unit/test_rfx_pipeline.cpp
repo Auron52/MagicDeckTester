@@ -38,6 +38,10 @@ extern std::array<long long, 3> OrchardIdentityProofForTest(const GameState&, co
 extern std::array<int, 3> OrchardCompletedListEligibilityForTest(int);
 extern std::array<long long, 3> OrchardIdentitySearchFrameForTest(const GameState&, const TurnSolver::Plan&, int);
 extern std::array<long long, 6> OrchardIdentityCacheBoundaryForTest(const GameState&, bool);
+extern std::array<long long, 9> OrchardIdentityHintIsolationForTest(const GameState&, const TurnSolver::Plan&,
+                                                                 int, bool, GameState*);
+extern std::array<long long, 4> OrchardIdentityHintConsumersForTest(const GameState&,
+                                                                 std::vector<TurnSolver::Plan>&);
 
 namespace
 {
@@ -4360,6 +4364,79 @@ TEST_CASE("Orchard identity folds decline caller-owned search frames before appl
     }
 }
 
+TEST_CASE("Orchard hint-isolated proofs preserve populated maps nested owners and sibling trials")
+{
+    GameState initial = ArmedState();
+    initial.deck_has_dredge = false;
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23871);
+    const char* spell = "Lightning Bolt";
+    bool accepted = true, runtime_only = false, lethal = false, spirit_lethal = false;
+    SUBCASE("ordinary accepted proof") {}
+    SUBCASE("static breakpoint rejection") { spell = "Ponder"; accepted = false; }
+    SUBCASE("runtime breakpoint rejection") { spell = "Ponder"; accepted = false; runtime_only = true; }
+    SUBCASE("ordinary lethal") { lethal = true; }
+    SUBCASE("Spirit trigger lethal") { spirit_lethal = true; }
+    HandRfx(initial, spell, 23872);
+    for (int i = 0; i < 8; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23880 + i; initial.players[0].library.push_back(c); }
+    if (lethal) { initial.players[1].life = 3; }
+    if (spirit_lethal)
+    { PutRfx(initial, "Suture Priest", 23873); initial.players[1].life = 1; }
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(HandCastRfx(initial, spell));
+    GameState result;
+    const auto proof = OrchardIdentityHintIsolationForTest(initial, plan, 0, runtime_only, &result);
+    CHECK(proof[0] == (accepted ? 1 : 0));
+    CHECK(proof[1] == 1); // every map field, node address and receipt survives A/B/A
+    CHECK(proof[5] == 1); // real owning/borrowed destructors and previous-map fallback
+    CHECK(proof[6] == 1); // the original direct seam still rejects populated hints
+    CHECK(proof[7] == (accepted ? 7 : 2));
+    CHECK(proof[8] == 1); // both A trials return the same complete board
+    if (accepted || runtime_only)
+    {
+        CHECK(proof[2] > 0);
+        CHECK(proof[3] > 0);
+        CHECK(proof[4] > 0);
+    }
+    else { CHECK(proof[2] == 0); CHECK(proof[3] == 0); CHECK(proof[4] == 0); }
+    if (accepted)
+    {
+        if (lethal || spirit_lethal) { CHECK(result.players[1].life <= 0); }
+        else { CHECK(result.players[1].life == initial.players[1].life - 3); }
+        if (spirit_lethal)
+        { CHECK(std::any_of(result.battlefield.begin(), result.battlefield.end(), [](const Permanent& p)
+            { return p.controller_index == 1 && p.is_token; })); }
+    }
+}
+
+TEST_CASE("Orchard hint isolation keeps unsupported foreign contexts strict")
+{
+    GameState initial = ArmedState();
+    initial.deck_has_dredge = false;
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 23891);
+    HandRfx(initial, "Lightning Bolt", 23892);
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.actions.push_back(HandCastRfx(initial, "Lightning Bolt"));
+    // request, shared-preplan, main2, observers, apply, BP, rollout, oracle,
+    // payment audit and another search frame, each combined with populated hints.
+    for (int input = 1; input <= 14; ++input)
+    {
+        INFO("foreign context ", input);
+        const auto proof = OrchardIdentityHintIsolationForTest(initial, plan, input, false, nullptr);
+        CHECK(proof[0] == 0);
+        CHECK(proof[1] == 1);
+        CHECK(proof[2] == 0); CHECK(proof[3] == 0); CHECK(proof[4] == 0);
+        CHECK(proof[5] == 1); CHECK(proof[6] == 1);
+        CHECK(proof[7] == 0); CHECK(proof[8] == 1);
+    }
+}
+
 TEST_CASE("Orchard identity folds preserve every actual outcome")
 {
     GameState initial = ArmedState();
@@ -4400,6 +4477,14 @@ TEST_CASE("Orchard identity folds preserve every actual outcome")
     }
     const auto folded = TurnSolver::EnumerateMainPlans(initial, false);
     REQUIRE(folded.size() < full.size());
+    auto populated = full;
+    const auto hint_trial = OrchardIdentityHintConsumersForTest(initial, populated);
+    CHECK(hint_trial[0] == 1);
+    CHECK(hint_trial[1] > 0); CHECK(hint_trial[2] > 0); CHECK(hint_trial[3] > 0);
+    CHECK(populated.size() == folded.size());
+    auto sibling = full;
+    CHECK(OrchardIdentityHintConsumersForTest(initial, sibling)[0] == 1);
+    CHECK(sibling == populated);
     const auto outcomes = [&](const auto& plans)
     {
         std::vector<GameState> out;
@@ -4419,6 +4504,9 @@ TEST_CASE("Orchard identity folds preserve every actual outcome")
     };
     covers(before, after);
     covers(after, before);
+    const auto with_hints = outcomes(populated);
+    covers(before, with_hints);
+    covers(with_hints, before);
 }
 
 TEST_CASE("Orchard prefix state fold preserves every physical outcome and prefix value")

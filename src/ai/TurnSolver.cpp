@@ -104504,6 +104504,9 @@ namespace orchardproof
 {
 static bool SearchFramesInstalled();
 static void CountSearchFrames(bool route);
+static std::optional<std::vector<std::int64_t>> HintIsolatedContext(const GameState& state);
+static std::optional<GameState> HintIsolatedApply(const GameState& state, const TurnSolver::Plan& plan, bool pre,
+                                               const std::vector<std::int64_t>& context, bool runtime_only = false);
 // Terminal board equality is useful only when neither line has an earlier continuation menu.
 // Do not borrow a caller's live apply, observer, request, or payment frame for these trials.
 static bool ForeignContext()
@@ -104713,8 +104716,9 @@ static std::optional<GameState> Apply(const GameState& state, const TurnSolver::
 
 // Direct test seam: whole enumeration has other probes, so it cannot attribute receipt changes
 // to this proof. Runtime-only exercises rejection when the static classifier missed a site.
-std::array<long long, 3> OrchardIdentityProofForTest(const GameState& state, const TurnSolver::Plan& plan,
-                                                   bool pre, int input, bool runtime_only, GameState* result)
+static std::array<long long, 3> OrchardIdentityProofTestImpl(const GameState& state, const TurnSolver::Plan& plan,
+                                                           bool pre, int input, bool runtime_only,
+                                                           GameState* result, bool isolate_hint)
 {
     orchardproof::Receipts restore;
     g_apd_last_dug = true; g_apd_last_putback_w = 1901; g_apd_last_putback_i = 1902;
@@ -104753,8 +104757,10 @@ std::array<long long, 3> OrchardIdentityProofForTest(const GameState& state, con
     if (input == 2) { t_pps_share = &share; t_pps_target = &state; }
     if (input == 3) { t_m2_tail_seen0_in = 17; }
     const auto before = workctr::t_n[workctr::kApply];
-    const auto context = orchardproof::Context(state);
-    const auto board = context ? orchardproof::Apply(state, plan, pre, *context, runtime_only) : std::nullopt;
+    const auto context = isolate_hint ? orchardproof::HintIsolatedContext(state) : orchardproof::Context(state);
+    const auto board = !context ? std::nullopt : isolate_hint
+        ? orchardproof::HintIsolatedApply(state, plan, pre, *context, runtime_only)
+        : orchardproof::Apply(state, plan, pre, *context, runtime_only);
     if (board && result != nullptr) { *result = *board; }
     const bool preserved = g_apd_last_dug && g_apd_last_putback_w == 1901 && g_apd_last_putback_i == 1902
         && pbfan::t_last_top == 1903 && pbfan::t_last_second == 1904
@@ -104779,6 +104785,10 @@ std::array<long long, 3> OrchardIdentityProofForTest(const GameState& state, con
         && g_draw_ping_stack.empty() && g_opp_loss_gains.empty() && g_dies_counter_lki.empty();
     return { board ? 1 : 0, preserved ? 1 : 0, workctr::t_n[workctr::kApply] - before };
 }
+
+std::array<long long, 3> OrchardIdentityProofForTest(const GameState& state, const TurnSolver::Plan& plan,
+                                                 bool pre, int input, bool runtime_only, GameState* result)
+{ return OrchardIdentityProofTestImpl(state, plan, pre, input, runtime_only, result, false); }
 
 // ORCHARD TAP SAME-STATE FOLD (MTG_ORCHARD_TAP_SAME_STATE; a sound state-identity fold, DEFAULT ON, heurarm slot).
 // An explicit Orchard pre-cast tap is often the tap the payer makes anyway: {Suture Priest, tap Orchard#24} and
@@ -104823,7 +104833,7 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
 {
     orchfoldpath::Hit(orchfoldpath::same_calls);
     if (!OrchardTapSameStateOn()) { orchfoldpath::Hit(orchfoldpath::same_gate_declined); return; }
-    const auto context = orchardproof::Context(state);
+    const auto context = orchardproof::HintIsolatedContext(state);
     if (!context)
     {
         orchfoldpath::Hit(orchfoldpath::same_context_declined);
@@ -104874,12 +104884,12 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
             auto bj = bare_board.find(j);
             if (bj == bare_board.end())
             {
-                auto b = orchardproof::Apply(state, plans[j], is_pre_combat, *context);
+                auto b = orchardproof::HintIsolatedApply(state, plans[j], is_pre_combat, *context);
                 if (b) { for (Permanent& q : b->battlefield) { q.mana_flex = 0; } }
                 bj = bare_board.emplace(j, std::move(b)).first;
             }
             if (!bj->second) { continue; }
-            auto a = orchardproof::Apply(state, plans[i], is_pre_combat, *context);
+            auto a = orchardproof::HintIsolatedApply(state, plans[i], is_pre_combat, *context);
             if (!a) { continue; }
             for (Permanent& q : a->battlefield) { q.mana_flex = 0; }
             if (boardid::BoardsEqual(*a, *bj->second)) { drop[i] = 1; ++ndrop; break; }
@@ -104914,7 +104924,7 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
     if (HumanPlayActive() || manaoracle::t_hook != nullptr || g_deferred_orchard_spirits != nullptr
         || !heurarm::Flag(heurarm::ORCHARD_ROUTE_DEDUP, env))
     { orchfoldpath::Hit(orchfoldpath::route_gate_declined); return; }
-    const auto context = orchardproof::Context(state);
+    const auto context = orchardproof::HintIsolatedContext(state);
     if (!context)
     {
         orchfoldpath::Hit(orchfoldpath::route_context_declined);
@@ -104987,10 +104997,10 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
             auto cached = ordinary_boards.find(j);
             if (cached == ordinary_boards.end())
             {
-                cached = ordinary_boards.emplace(j, orchardproof::Apply(state, plans[j], pre, *context)).first;
+                cached = ordinary_boards.emplace(j, orchardproof::HintIsolatedApply(state, plans[j], pre, *context)).first;
             }
             if (!cached->second) { continue; }
-            const auto b = orchardproof::Apply(state, p, pre, *context);
+            const auto b = orchardproof::HintIsolatedApply(state, p, pre, *context);
             if (!b || !boardid::BoardsEqual(*cached->second, *b)) { continue; }
             if (verify) { orchroute::verified.fetch_add(1, std::memory_order_relaxed); }
             drop[i] = 1;
@@ -130747,6 +130757,42 @@ struct IdHintScope   // installs this decision's hint map unless an enclosing de
     IdHintScope(const IdHintScope&) = delete;
     IdHintScope& operator=(const IdHintScope&) = delete;
 };
+namespace orchardproof
+{
+// Proof trials are not decision siblings: they must neither borrow a caller's hint
+// payload nor publish a nested decision's map as that caller's previous decision.
+// Park the caller map intact (including its nodes), and swap out the previous map.
+// Nested IdHintScope destructors run before this scope restores either owner.
+// No work, budget, truncation or other search-frame state belongs in this scope.
+struct HintTrialScope
+{
+    IdHintMap* caller = g_idh_map;
+    IdHintMap previous;
+    HintTrialScope()
+    {
+        g_idh_map = nullptr;
+        previous.swap(idhgame::t_prev);
+    }
+    ~HintTrialScope()
+    {
+        g_idh_map = caller;
+        previous.swap(idhgame::t_prev);
+    }
+    HintTrialScope(const HintTrialScope&) = delete;
+    HintTrialScope& operator=(const HintTrialScope&) = delete;
+};
+static std::optional<std::vector<std::int64_t>> HintIsolatedContext(const GameState& state)
+{
+    HintTrialScope hints;
+    return Context(state); // every unsupported foreign frame remains strict
+}
+static std::optional<GameState> HintIsolatedApply(const GameState& state, const TurnSolver::Plan& plan, bool pre,
+                                               const std::vector<std::int64_t>& context, bool runtime_only)
+{
+    HintTrialScope hints; // whole trial, including static rejection and nested scopes
+    return Apply(state, plan, pre, context, runtime_only);
+}
+}
 namespace ooprobe
 {
 inline std::atomic<long long> passes{0}, real_u{0}, a_u{0}, b_u{0}, a_mm{0}, b_mm{0}, b_plan_mm{0}, a_unit_mm{0};
@@ -140076,6 +140122,140 @@ std::array<long long, 3> OrchardIdentitySearchFrameForTest(const GameState& stat
         && probe.empty() && oracle.empty() && hint.empty() && profile.empty();
     if (!preserved) { result[1] = 0; }
     return result;
+}
+
+// Local seam exercises the production wrappers with populated caller maps. Return:
+// A accepted, receipts/maps preserved, A apply/payment/priced work, nested ownership,
+// strict direct rejection, A/B/A accepted mask, repeated A board identity.
+std::array<long long, 9> OrchardIdentityHintIsolationForTest(const GameState& state,
+                                                          const TurnSolver::Plan& plan,
+                                                          int input, bool runtime_only, GameState* result)
+{
+    orchardproof::HintTrialScope restore_outer;
+    struct Restore
+    {
+        int apd = g_apd_depth, bp = g_bp_enum_depth, rollout = g_rollout_nest;
+        decltype(manaoracle::t_hook) hook = manaoracle::t_hook;
+        decltype(g_line_pay_frame) payment = g_line_pay_frame;
+        decltype(g_probe_plan_vals) probe = g_probe_plan_vals;
+        std::int8_t hint = heurarm::t_arm[heurarm::ID_ORDER_HINT];
+        std::int8_t game = heurarm::t_arm[heurarm::ID_HINT_GAME];
+        ~Restore()
+        {
+            g_apd_depth = apd; g_bp_enum_depth = bp; g_rollout_nest = rollout;
+            manaoracle::t_hook = hook; g_line_pay_frame = payment; g_probe_plan_vals = probe;
+            heurarm::t_arm[heurarm::ID_ORDER_HINT] = hint; heurarm::t_arm[heurarm::ID_HINT_GAME] = game;
+        }
+    } restore;
+    heurarm::t_arm[heurarm::ID_ORDER_HINT] = 1;
+    heurarm::t_arm[heurarm::ID_HINT_GAME] = 1;
+    const TranspositionTable::Key key{19001, 19002}, other{19003, 19004};
+    IdHintMap caller{{key, {3, 11, 5, false}}, {other, {7, 13, 8, true}}};
+    g_idh_map = &caller;
+    idhgame::t_prev = {{key, {9, 17, 6, true}}, {other, {1, 19, 7, false}}};
+    const IdHintMap original = caller, previous = idhgame::t_prev;
+    const IdHint* current_node = &caller.at(key);
+    const IdHint* previous_node = &idhgame::t_prev.at(key);
+    const auto equal = [](const IdHintMap& a, const IdHintMap& b)
+    {
+        if (a.size() != b.size()) { return false; }
+        for (const auto& [k, value] : a)
+        {
+            const auto i = b.find(k);
+            if (i == b.end() || value.idx != i->second.idx || value.n != i->second.n
+                || value.win != i->second.win || value.model != i->second.model) { return false; }
+        }
+        return true;
+    };
+    const auto preserved = [&]
+    {
+        return g_idh_map == &caller && equal(caller, original) && equal(idhgame::t_prev, previous)
+            && &caller.at(key) == current_node && &idhgame::t_prev.at(key) == previous_node;
+    };
+    bool nested = true, intact = true;
+    for (int repeat = 0; repeat < 2; ++repeat)
+    {
+        {
+            orchardproof::HintTrialScope trial;
+            nested = nested && g_idh_map == nullptr && idhgame::t_prev.empty();
+            {
+                IdHintScope owner;
+                nested = nested && owner.own && g_idh_map == &owner.map;
+                IdHintRecord(key, 71, 73, 79, true);
+                {
+                    IdHintScope borrowed;
+                    nested = nested && !borrowed.own && g_idh_map == &owner.map;
+                    IdHintRecord(other, 83, 89, 97, false);
+                }
+            } // owning destructor overwrites private t_prev
+            nested = nested && g_idh_map == nullptr && idhgame::t_prev.size() == 2
+                && idhgame::t_prev.at(key).idx == 71 && idhgame::t_prev.at(other).idx == 83;
+            {
+                IdHintScope sibling;
+                const IdHint* found = IdHintFind(key);
+                nested = nested && sibling.own && found != nullptr && found->idx == 71;
+            }
+        }
+        intact = intact && preserved();
+    }
+    manaoracle::Hook hook;
+    LinePayAuditFrame payment;
+    ProbePlanVals probe;
+    if (input == 9) { ++g_apd_depth; }
+    if (input == 10) { ++g_bp_enum_depth; }
+    if (input == 11) { ++g_rollout_nest; }
+    if (input == 12) { manaoracle::t_hook = &hook; }
+    if (input == 13) { g_line_pay_frame = &payment; }
+    if (input == 14) { g_probe_plan_vals = &probe; }
+    const auto strict = OrchardIdentityProofForTest(state, plan, false, input, runtime_only, nullptr);
+    const bool strict_rejected = strict[0] == 0 && strict[1] == 1 && strict[2] == 0 && preserved();
+    const long long apply0 = workctr::t_n[workctr::kApply], pay0 = workctr::t_n[workctr::kPay];
+    const long long price0 = workctr::t_priced;
+    std::array<long long, 3> first{};
+    long long apply = 0, pay = 0, price = 0, mask = 0;
+    GameState a, again;
+    for (int trial = 0; trial < 3; ++trial)
+    {
+        TurnSolver::Plan sibling = plan;
+        if (trial == 1) { sibling.actions.clear(); }
+        GameState* board = trial == 0 ? &a : trial == 2 ? &again : nullptr;
+        const auto proof = OrchardIdentityProofTestImpl(state, sibling, false, input, runtime_only, board, true);
+        intact = intact && proof[1] == 1 && preserved();
+        if (proof[0] != 0) { mask |= 1LL << trial; }
+        if (trial == 0)
+        {
+            first = proof;
+            apply = workctr::t_n[workctr::kApply] - apply0;
+            pay = workctr::t_n[workctr::kPay] - pay0;
+            price = workctr::t_priced - price0;
+            if (proof[0] != 0 && result != nullptr) { *result = a; }
+        }
+    }
+    return {first[0], intact ? 1 : 0, apply, pay, price, nested ? 1 : 0,
+            strict_rejected ? 1 : 0, mask,
+            first[0] == 0 || boardid::BoardsEqual(a, again) ? 1 : 0};
+}
+
+std::array<long long, 4> OrchardIdentityHintConsumersForTest(const GameState& state,
+                                                          std::vector<TurnSolver::Plan>& plans)
+{
+    orchardproof::HintTrialScope restore;
+    const TranspositionTable::Key key{19101, 19102};
+    IdHintMap caller{{key, {3, 5, 7, false}}};
+    g_idh_map = &caller;
+    idhgame::t_prev = {{key, {11, 13, 17, true}}};
+    const IdHint* current = &caller.at(key);
+    const IdHint* previous = &idhgame::t_prev.at(key);
+    const long long apply = workctr::t_n[workctr::kApply], pay = workctr::t_n[workctr::kPay];
+    const long long price = workctr::t_priced;
+    DropCompletedOrchardIdentityPlans(state, false, plans, nullptr);
+    const auto c = caller.find(key), p = idhgame::t_prev.find(key);
+    const bool intact = g_idh_map == &caller && caller.size() == 1 && idhgame::t_prev.size() == 1
+        && c != caller.end() && p != idhgame::t_prev.end()
+        && &c->second == current && c->second.idx == 3 && c->second.n == 5 && c->second.win == 7 && !c->second.model
+        && &p->second == previous && p->second.idx == 11 && p->second.n == 13 && p->second.win == 17 && p->second.model;
+    return {intact ? 1 : 0, workctr::t_n[workctr::kApply] - apply,
+            workctr::t_n[workctr::kPay] - pay, workctr::t_priced - price};
 }
 
 static bool P18DvsWalkOn()
