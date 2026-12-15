@@ -56,7 +56,7 @@ def main():
         variant['flags']['MTG_EDF_EMPTY_M2_MIRROR'] = True
         jobs.append(variant)
     assert len(jobs) == 100 and sum(job['games'] for job in jobs) == 1000
-    assert all(job['deck'] == 'EldraziDisplacerFlicker' and job['games'] == 10 for job in jobs)
+    assert all(Path(job['deck']).stem == 'Eldrazi Displacer Flicker' and job['games'] == 10 for job in jobs)
     assert int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
                     if line.startswith('MemAvailable:'))) / 1024 ** 2 >= 32
     lock = Path('/workspaces/MagicDeckTester/build/scratch/claude_box.lock').open('a+')
