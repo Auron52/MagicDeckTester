@@ -3348,3 +3348,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   required by section 84; it is not a landing candidate. No S1 unit or
   D300 gate has finished. The Windows fixture diagnostic run **49481273226**
   is still in Release build; its test verdict is pending.
+
+## 163. Codex continuation (2026-12-15 07:14 UTC)
+
+* **A source-backed provider fixture repair is staged on an isolated WIP.**
+  `test_duel_wp18b.cpp` already asserts the intentional difference between
+  `MerfolkProvider` and `MerfolkDuel` kicked Tide Shaper target sets. Thus the
+  old Stompy/Merfolk game cannot support the provider test's exact
+  goldfish-vs-duel identity premise. Clean, pushed
+  `wip/duel-provider-fixture-inert` at **`3332c637f708bba2ee8390969c75669eadd326d9`**
+  retains exact winner, round, digest, and shared-mulligan comparisons using two
+  copies of a playable 24 Forest / 36 Slippery Bogle deck whose detected
+  provider is asserted to be Generic. No production source changes; `src`
+  tree is the Morph entry-identity fix's
+  **`cdf3e61f8c35051a73770d0433b52226a48129b5`**. `git diff --check`
+  passed. This is a candidate, not a tested fix.
+* Windows CI run **49485976019** started on that exact commit. A source-pinned
+  local Release `mtg-test` build, the provider and WP18 Merfolk focused
+  cases, and full units are queued at
+  `build/scratch/duel/provider_fixture_inert/gate.sh`, watcher PID
+  **1488475**. Its shell syntax passed and the watcher is live. The running
+  Windows fixture diagnostic and pre-Morph Linux repro remain unchanged;
+  their verdicts are still needed before attributing the old divergence.
