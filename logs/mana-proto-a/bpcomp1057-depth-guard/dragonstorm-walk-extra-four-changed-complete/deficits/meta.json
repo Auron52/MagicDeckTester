@@ -1,0 +1,73 @@
+{
+  "source_commit": "0b90c0aa9a53759331a3e8353aace18bfd28284d",
+  "binary_sha256": "2200ea14c2d10568b8df51dde80e4c818e4c9c8879c95a06ed79ebb536d41d09",
+  "controls": {
+    "old": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1"
+      },
+      "rows": {
+        "1525305": {
+          "win_turn": 4,
+          "digest": "1db78f009f54950c",
+          "units": 29954
+        },
+        "1525413": {
+          "win_turn": 4,
+          "digest": "e6dd84a21e861709",
+          "units": 15026
+        }
+      },
+      "fd_count": 0
+    },
+    "a_default": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1"
+      },
+      "rows": {
+        "1525305": {
+          "win_turn": 5,
+          "digest": "617abd1977ed82ef",
+          "units": 36212
+        },
+        "1525413": {
+          "win_turn": 5,
+          "digest": "0d8c92ca96709aba",
+          "units": 58705
+        }
+      },
+      "fd_count": 0
+    },
+    "a_walk_off": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_AUGMENT_WALK_EXTRA": "0"
+      },
+      "rows": {
+        "1525305": {
+          "win_turn": 4,
+          "digest": "1db78f009f54950c",
+          "units": 29954
+        },
+        "1525413": {
+          "win_turn": 4,
+          "digest": "e6dd84a21e861709",
+          "units": 15026
+        }
+      },
+      "fd_count": 0
+    }
+  }
+}

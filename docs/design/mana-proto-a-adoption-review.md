@@ -178,6 +178,12 @@ the published A arm it makes 6,406 queries and also admits none. The
 walk widening creates this finite-budget loss without a positive A
 payment admission on this seed. Disabling it generally could remove
 resource-funded lines, so this comparison is not a candidate fix.
+The [four changed Dragonstorm seeds](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-walk-extra-four-changed-complete/report.md)
+make that tradeoff concrete: walk widening off exactly restores the
+original row on all three A-later/lost seeds, but it also removes A's
+turn-4 win at 1534607 and returns to original turn 5. A narrower
+bound must retain that useful line. These four controls do not measure
+the full 6,000-seed off-arm result.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each

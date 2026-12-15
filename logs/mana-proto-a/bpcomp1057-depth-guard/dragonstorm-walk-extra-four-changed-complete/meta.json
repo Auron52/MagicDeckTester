@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-15",
+  "source_commit": "0b90c0aa9a53759331a3e8353aace18bfd28284d",
+  "source_tree": "0e82402f06dee8624ee9f525165a79dd462f3615",
+  "binary_sha256": "2200ea14c2d10568b8df51dde80e4c818e4c9c8879c95a06ed79ebb536d41d09",
+  "shared_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "workers_per_control": 1,
+  "rss_cap_gb_per_control": 4,
+  "deficit_runner": "../run-dragonstorm-walk-extra-other-deficits.py",
+  "benefit_runner": "../run-dragonstorm1534607-walk-extra.py",
+  "fourth_seed_archive": "../dragonstorm1534904-walk-extra-ablation-complete"
+}

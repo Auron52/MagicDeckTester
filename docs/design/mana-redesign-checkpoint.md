@@ -2586,3 +2586,18 @@ CPU saving or a recovery verdict.
   lines elsewhere and is not an adoption candidate; the fixed
   candidate, profile, defaults, references, ground truth and **HOLD**
   verdict remain unchanged.
+- **Dragonstorm walk-widening tradeoff pinned across all changed seeds
+  (2026-12-15 ~20:25 UTC):** The six published held-out populations
+  have exactly four Dragonstorm win-turn changes: three A-later/lost
+  games (1525305, 1525413, 1534904) and one A-earlier game (1534607).
+  The [verified four-seed archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-walk-extra-four-changed-complete/report.md)
+  holds new exact old/A/A-walk-off raw controls for the first two and
+  the earlier seed, and rechecks the prior 1534904 controls. All exit
+  0, match published original/A turns, digests and units, and have no
+  FD. Walk-off matches the original complete game row on every one:
+  it repairs all three known deficits **and loses the known 1534607
+  T4 A gain**. Blanket disabling of walk widening is therefore not a
+  safe mitigation. The full 6,000-seed off arm is unmeasured, and a
+  narrower bound must preserve 1534607. The fixed candidate, profile,
+  shared defaults, references, ground truth and **HOLD** verdict are
+  unchanged.
