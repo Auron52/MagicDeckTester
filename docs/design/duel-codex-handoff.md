@@ -2725,3 +2725,34 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checkouts/worktrees: every untracked or modified reference is on origin or
   the autosave branch
   (`build/scratch/duel/reference_safe_20261215_enter_choice.log`).
+
+## 137. Codex continuation (2026-12-15 02:35 UTC)
+
+* **Face-down privacy has an isolated, pushed WIP, not a dynamic verdict.**
+  `wip/duel-morph-privacy` at **`e6bc5871f`**
+  (source tree `c3e9ab559b1`) builds on the pinned stack-privacy child in
+  `.claude/worktrees/duel-morph-privacy`. A generic vanilla `Face-down
+  creature` definition gives a split scratch model a public 2/2 without a
+  real-name back-pointer. Public views, exports, stack descriptors, messages
+  and permanent edits mask synthesized face-down names; `Snapshot` masks the
+  in-process projection, and `NcModelOf` masks the modeled player's
+  face-down battlefield/stack objects. The full permanent/stack codecs remain
+  available for authoritative state patches. `ExportOf` removes the real
+  mainboard name from the unseen pool for a face-down permanent or spell,
+  once per card number. Focused wire, NC and split-import tests were added.
+  This is a conservative unknown 2/2 model until a public reveal; it does not
+  yet sample a possible real face for the opponent's forecast, so Morph
+  response quality and route parity still need measurement. A subsequent
+  read-only review found that in-process `GenericWindow` builds the responder
+  menu from the real active state and `WindowSite` before making its blind
+  scoring copy. A face-down spell's real name can therefore still affect menu
+  enumeration; the candidate does not close that boundary yet.
+* Source review caught that `Card::RehashName` leaves the cached database
+  definition pointer intact. The WIP now uses `Card::Rename` when hiding a
+  face-down identity and its unit checks the re-resolved generic definition.
+  The first gate watcher and lane waiter were stopped while queued, with an
+  empty build log, before this correction. The repinned Release build,
+  focused tests and full-unit gate is live as PID **1240358** under
+  `build/scratch/duel/morph_privacy/`; script syntax passed, but no build or
+  test result exists. A 132-worktree reference safety scan is running after
+  the new worktree was created.
