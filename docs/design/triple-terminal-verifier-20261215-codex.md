@@ -33,3 +33,46 @@ Next action: inspect BROAD
 checker and scope; wait for root-provided exact unit R2 IDs, then review every
 terminal receipt/log/hash/session independently. Root owns actual PRIMARY HTTP
 choices; no viewer-readiness claim before that evidence. No generation/research.
+
+## Independent pre-terminal review
+
+Both failed original receipts independently rehashed with all pins exact:
+PGO22/22, unit29/29. Their owned sessions are empty. Both record
+`host_disk_free_bytes=4292038656`, below4GiB; unit memory1.158GB and host
+available18.714GB show no memory stop. Unit directory contains only driver,
+unfinished official build log and failure receipt; build stopped at163/416.
+No full/focused/protocol stage executed in R1. Receipt SHA256 values:
+
+- PGO `57430b218119568b18bb91cde05eb4f3ea638e78b610b36df43361d97560d0bf`
+- Unit `7eeb7a57c6c50bd9f684899b69b3fbdc9b21069f2697d789b810b0afca0a0815`
+- Disk review `1a8db0506f07a43240f070c5c1f91cbeff03456fa22a4b2c6b2d4688bcbb3cc6`
+
+R2 helper inspected at SHA256
+`dd9d97f31a9ade24624d21a24ebbf0e45adff395968a30b1ffb4a70dd70482e6`.
+It requires official `./build.sh release -- --target mtg-test`, copies/hashes
+the newly built target, runs full units, then its explicit focused filter, then
+the native protocol checker. Every stage gets rc/log SHA256 and must rc0.
+Completion requires session empty, frozen trees and all pinned files unchanged.
+Runtime guards retain8GiB owned session/host4GiB/swap10GiB/disk4GiB; initial
+disk floor6GiB. It preserves immutable R1 and pins prior/resource-review bytes.
+The focused wildcard matches11source files with332static TEST_CASE declarations;
+this is scope evidence only, not an executed test count.
+
+Native checker SHA256
+`2a5f08f81609139d54542756e6ffb478cddd18b9b3b7f07b7f95ea7b24727dc6`.
+It invokes production `mtg --scenario` for five printed PASS groups:
+
+1. Four physical Arbor Elf/Forest source-target pairs, distinct numbered labels,
+   contiguous indices, augmented Forest mana and Generator Servant sacrifice mana.
+2. Current Intent tutor-resolution source9001 and hand-destination label.
+3. Cleanup window, contiguous indices and repeat-cleanup pass label.
+4. Captured attack trigger source/head/count fields and combat-close pass label.
+5. Two distinct physical attackers, each offering both defending heads0/1indices.
+
+Scope limit: scenario seams call the real `CollectUpkeepResponses` and JSON
+writers, capture attack triggers and construct defender declarations. They do
+not consume live HTTP choices, run the full external decision loop, or establish
+PRIMARY deployment. Full/focused unit evidence and root's actual viewer check
+must remain separate claims. Native protocol uses reviewed current Release
+snapshot `8e1146c1dc279508258fd169acea9dbcf712d0bb0bddcf0b4741cfb91b38a5ca`.
+No defect found in this scoped pre-terminal review; no terminal PASS yet.
