@@ -36,6 +36,18 @@ inspect projectedfastcost/slowcells/digests and rootreview before canonicalfast.
 No further permission question is required by the authorized fallback. Preserve
 native journals and deckartifacts onHOST; keep runlogs/testlogs onBUILD.
 
+Read-only exact-reproduction note for later Triple diagnosis: AnalyzerEngine.cpp
+OptimizeMulligan adds SCORING_OFFSET=3000000 to the CLI seed before
+RunForRecords; therefore R6 actual game seed base is5215001, not2215001.
+The known longgi54 uses seed5215055/index54; unfinishedgi2 uses5215003/index2.
+A future single-game diagnostic must preserve these global indices/opponent
+spawn pattern, exact defaultMulliganProfile/no sidecars, d5/b20/max8/second-main
+routing before claiming equivalence to scoring. Do not launch this beside
+Donate (ALONE rule). Existing MTG_PREP_CENSUS=3/4 can expose frontier/visited/
+completed/real-lazy-plan growth without inventing a new flag; it is only a
+proposed diagnostic, not memory ownership proof or a result-neutral fix.
+No current runtime/source/flags were changed by this inspection.
+
 ## R6 OWN-MEMORY STOP REVIEWED / DONATE FALLBACK — 2026-12-15 14:10 UTC
 
 R6 independently hit its own guard14:08:24: committed13074804736bytes exceeds
