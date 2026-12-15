@@ -341,3 +341,60 @@ TEST_CASE("Duel wire: public stack descriptors omit resolution choices but keep 
     e.bestow = true;
     CHECK(duel::wire::PublicStackEntryToJson(s, e).at("enchant_target") == 77);
 }
+
+TEST_CASE("Duel wire: a face-down identity stays private on public routes")
+{
+    GameState s = RichState();
+    const CardDefinition* face = CardDatabase::Instance().Lookup("Den Protector (Face-down)");
+    REQUIRE(face != nullptr);
+    REQUIRE(CardDatabase::Instance().Lookup("Face-down creature") != nullptr);
+    Permanent p;
+    p.card = face->card;
+    p.card.m_number = 77;
+    p.owner_index = 0;
+    p.controller_index = 0;
+    s.battlefield = { p };
+
+    StackEntry spell;
+    spell.type = StackEntry::EntryType::Spell;
+    spell.source = p.card;
+    spell.controller_index = 0;
+    spell.face_up_on_resolve = true;
+    spell.tutor_target = "Island";
+    s.stack = { spell };
+
+    const json full_perm = duel::wire::PermToJson(p);
+    const json full_spell = duel::wire::StackEntryToJson(s, spell);
+    CHECK(full_perm.at("card").at("name") == "Den Protector (Face-down)");
+    CHECK(full_spell.at("source").at("name") == "Den Protector (Face-down)");
+    CHECK(full_spell.at("face_up") == true);
+
+    const json view = duel::wire::ViewToJson(duel::Snapshot(s));
+    CHECK(view.at("perms").at(0).at("card").at("name") == "Face-down creature");
+    const json public_spell = duel::wire::PublicStackEntryToJson(s, spell);
+    CHECK(public_spell.at("source").at("name") == "Face-down creature");
+    CHECK_FALSE(public_spell.contains("face_up"));
+    CHECK_FALSE(public_spell.contains("tutor_target"));
+    duel::Msg msg;
+    msg.kind = duel::MsgKind::Tap;
+    msg.name = "Den Protector (Face-down)";
+    CHECK(duel::wire::MsgToJson(msg).at("name") == "Face-down creature");
+    duel::wire::Edit edit;
+    edit.op = duel::wire::Edit::Op::Perm;
+    edit.perm = p;
+    CHECK(duel::wire::EditToJson(edit).at("perm").at("card").at("name") == "Face-down creature");
+
+    const CardDefinition* den = CardDatabase::Instance().Lookup("Den Protector");
+    REQUIRE(den != nullptr);
+    Card real = den->card;
+    real.m_number = 77;
+    const json exp = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real }, "morph"));
+    CHECK(exp.at("perms").at(0).at("card").at("name") == "Face-down creature");
+    CHECK(exp.at("stack").at(0).at("source").at("name") == "Face-down creature");
+    CHECK(exp.at("unseen").empty());
+    CHECK(s.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+    CHECK(s.stack[0].source.m_name.str() == "Den Protector (Face-down)");
+    s.battlefield.clear();
+    const json stack_only = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real }, "morph"));
+    CHECK(stack_only.at("unseen").empty());
+}

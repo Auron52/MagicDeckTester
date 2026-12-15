@@ -355,6 +355,36 @@ TEST_CASE("duel NC: private stack riders and the transient dies-tuck pin stay ou
     CHECK(duel::WindowPatchCheck(pre, a, true).empty());
 }
 
+TEST_CASE("duel NC: the modeled player's face-down identities are hidden")
+{
+    GameState s = StateNc({}, 0);
+    Permanent a, b;
+    a.card = CardNc("Den Protector (Face-down)", 77);
+    a.owner_index = a.controller_index = 0;
+    b.card = CardNc("Blistering Firecat (Face-down)", 88);
+    b.owner_index = b.controller_index = 1;
+    s.battlefield = { a, b };
+
+    StackEntry sa, sb;
+    sa.type = sb.type = StackEntry::EntryType::Spell;
+    sa.source = a.card;
+    sa.controller_index = 0;
+    sa.face_up_on_resolve = true;
+    sb.source = b.card;
+    sb.controller_index = 1;
+    sb.face_up_on_resolve = true;
+    s.stack = { sa, sb };
+
+    const GameState m = duel::NcModelOfPlayer(s, 0, 991);
+    CHECK(m.battlefield[0].card.m_name.str() == "Face-down creature");
+    CHECK(m.battlefield[1].card.m_name.str() == "Blistering Firecat (Face-down)");
+    CHECK(m.stack[0].source.m_name.str() == "Face-down creature");
+    CHECK_FALSE(m.stack[0].face_up_on_resolve);
+    CHECK(m.stack[1].source.m_name.str() == "Blistering Firecat (Face-down)");
+    CHECK(m.stack[1].face_up_on_resolve);
+    CHECK(s.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+}
+
 TEST_CASE("duel NC: the responder model clears non-scalar private plan choices")
 {
     GameState a = StateNc({ "Forest", "Island" }, 0);

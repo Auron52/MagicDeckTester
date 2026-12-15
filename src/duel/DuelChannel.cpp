@@ -202,6 +202,8 @@ PublicView Snapshot(const GameState& s)
         const bool creature = CreatureNow(p);
         std::optional<Card> printed;
         const Card* base = &p.card;
+        const CardDefinition* own_def = CardDatabase::Instance().LookupCached(p.card);
+        const bool face_down = own_def != nullptr && !own_def->params.face_down_real_name.empty();
         if (s.deck_has_type_statics)
         {
             printed.emplace(p.card);
@@ -215,13 +217,14 @@ PublicView Snapshot(const GameState& s)
         }
         else
         {
-            const CardDefinition* pd = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+            const CardDefinition* pd = p.def_absent ? nullptr : own_def;
             const bool cross = pd != nullptr && CrossSideCard(*pd);   // E3: keeps its definition (see the header)
             // WP9 (R2-23): a conditional static the other side can change (Serra Ascendant's life, Heliod's / Daxos's
             // devotion) travels as the live twin, "<name> (opp)", and is re-evaluated in the other state (CR 611.3).
             const CardDefinition* twin = (!cross && pd != nullptr) ? pd->duel_live_twin : nullptr;
             Card c;
-            c.m_name = cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
+            c.m_name = face_down ? "Face-down creature"
+                     : cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
             c.RehashName();
             c.m_number         = kProjBase + p.card.m_number;
             c.m_type_mask      = base->m_type_mask;
@@ -320,7 +323,7 @@ PublicView Snapshot(const GameState& s)
         if (PermanentHasShroud(p, s)) { q.card.AddKeyword(Keyword::Hexproof); }
         // WP6 (R2-29): a Phantasmal Image copy keeps its printed name, so its "becomes the target -> sacrifice"
         // exception fires when the other side targets the projection (SacrificeTargetedImageCopy).
-        q.copy_printed_name = p.copy_printed_name;
+        if (!face_down) { q.copy_printed_name = p.copy_printed_name; }
         q.controller_index  = 1;
         q.owner_index       = 1;
         q.tapped            = p.tapped;

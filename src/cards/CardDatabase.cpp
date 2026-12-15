@@ -990,6 +990,20 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         }
         m_cards[def.card.m_name] = std::move(def);
     }
+    // The opponent's public model of a face-down spell or permanent has no
+    // printed identity. Its real face stays in the owner's state; this inert
+    // vanilla face lets a split-process forecast resolve the public 2/2.
+    {
+        CardDefinition face;
+        face.card.m_name = "Face-down creature";
+        face.card.RehashName();
+        face.card.AddType(CardType::Creature);
+        face.card.m_power = 2;
+        face.card.m_toughness = 2;
+        face.tier = CardTier::Template;
+        face.tmpl = CardTemplate::VanillaCreature;
+        m_cards[face.card.m_name] = std::move(face);
+    }
     // The goldfish opponent's basic-land marker can be gained with Expropriate.
     // Its subtype is deliberately unknown, so give a controller the conservative
     // mana ability of Wastes: one colorless mana. Keep the marker's name and

@@ -2071,7 +2071,14 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
     // As PlayForecast's NC copy: a fetch / tutor shuffle inside the model does not land on the real post-shuffle order.
     nclib::RekeySalts(m, nclib::Mix(seed, 0x4E434D53ull));
     ClearPrivatePins(m);
-    for (StackEntry& e : m.stack) { wire::ClearPrivateStackRiders(e); }
+    for (Permanent& pmt : m.battlefield)
+    { if (pmt.owner_index == p) { wire::HideFaceDownCardIdentity(pmt.card); } }
+    for (StackEntry& e : m.stack)
+    {
+        if (e.controller_index != p) { continue; }
+        wire::ClearPrivateStackRiders(e);
+        wire::HideFaceDownCardIdentity(e.source);
+    }
     return m;
 }
 
