@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual midnight two-hour check — 2026-12-15 00:02 UTC
+
+Actual rootTWO_HOUR00:00:28.161933 audited00:01:12.067786 with ACTIVE goal.
+Shared23:53:57.259470 audited23:54:27 root/23:54:31 backup. Five current
+identities/observer freshness/PRIMARY HTTP200/refclean/c9/0d3/cc85 frozen
+pass. R5 GENERATE265185/SID265243 memory2,024,230,912bytes,
+host18,291,109,888/freehostdisk10,317,115,392/no guard; backup present.
+Latest450,560 additional rollouts at1105s. Actual900s monitor all311,768
+seven-card minimum sides sampled, sub53,404/151,664 (35.2%), rollsub53,692,
+fresh journal/idle0%, subwave0/frozen0, overall floor still incomplete. No
+candidate, convergence or adoption. Progress1162 returned normally on shared
+timer;1164 returned normally on root separate two-hour check. Actual whole
+canonical completion1151 remains active. Root sole active owner; next root
+00:18:28/separate02:00:28, shared00:18:57/separate01:07. No verified closed-
+host wakeup, native input changes, other engine/compiler or H/S restart.
+Continue actual generation → inspect canonical terminal → R5 HOST adoption
+gates and later leaf; preserve exact K17/R30 identity and all journals/banks.
+
 ## Actual root generation check — 2026-12-14 23:51 UTC
 
 Actual rootSTATUS23:49:28.164522 audited23:50:25.354791 with ACTIVE goal.
