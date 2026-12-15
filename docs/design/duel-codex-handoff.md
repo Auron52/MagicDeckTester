@@ -4432,3 +4432,32 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   60-second watcher; the replacement source-pinned Linux gate PID
   **2006161** waits for the quest/damage parent gate. No attack-trigger
   source is landed.
+
+## 212. Codex continuation (2026-12-15 22:52 UTC)
+
+* A targeted Telepathy forecast attribution is queued at
+  `build/scratch/duel/tp_fcdiag_merfolk/` under PID **2012606**. Its five
+  `peer_fb` arms rerun `TPW__merfolk__e001_g02` from the pinned main-2
+  source `604de3c0f` with `fc_diag` 1 (real hidden zones), 2 (live AI),
+  3 (both), 6 (real state and live AI harness), and 24 (public-import
+  fidelity notes and state diff). It compares each `.wins` result to the
+  existing direct in-process and public `peer_fb` hashes. The run is in
+  the FIFO small lane; no attribution result exists yet. This is needed
+  before claiming which private field causes the current Merfolk mismatch.
+* The S1 declaration batch has a third pushed WIP child:
+  `wip/duel-s1-attack-hone-snapshot` at exact
+  **`3002b80171e674fb81ce84a8f91ad03c1e923843`** (`src` tree
+  `3e25ccb175807903abddc201ab6562eec2a3983d`, `test` tree
+  `3e4ba9857d4eed154265424221b154d8d6f07a6d`). It captures
+  Dwalin's hone trigger before earlier helpers resolve. A focused test
+  removes Dwalin after declaration and checks its already-triggered
+  counter still reaches Bone Saw. `git diff --check` passed. Windows CI
+  run **49667632052** is watched at a 60-second interval; source-pinned
+  Linux gate PID **2014247** waits for that CI and the modal parent gate.
+  No attack priority point is open yet; §3.3's other trigger groups remain.
+* The post-§211 reference scan finished successfully over **147**
+  checkouts/worktrees at
+  `build/scratch/duel/reference_safe_20261215_2247.log`. It preceded
+  creation of the hone child worktree. The broad K probe reached 336/400
+  markers with its runner live. Final integration gates remain queued;
+  no integration source or split-viewer default was landed.
