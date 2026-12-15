@@ -1,5 +1,18 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual root check; seven-card refinement74.1% — 2026-12-15 01:46 UTC
+
+Root actual01:45:27.954902 audited01:45:58.030041 + ACTIVE goal. Exact
+five identities/fresh observers/PRIMARY HTTP200/refclean/frozen c9/0d3/cc85
+pass. SameR5 driver265185/SID265243 memory2,656,845,824/
+host17,525,366,784/disk10,206,863,360/no guard/rolling backup present.
+7201s phase=refine frozen231,227/311,768 (74.1%), roll7=772,484,
+rollsub2,690,216/subwave10 conv/journal1126058 current/idle0%.
+Candidate absent; no final quality/adoption/ETA claim. Read-only1208 normal
+actual timer return; completion1151 unchanged. Root sole owner/backup
+standby; next root02:14:28/shared01:58:57, separate root02:00:28/shared03:07.
+Rearm observer; actual canonical terminal/evidence review/R5 HOST adoption remain.
+
 ## R5 floor complete; seven-card refinement and actual shared check — 2026-12-15 01:35 UTC
 
 Actual `continuous: floor complete, refs fixed -> refine (6344s)`;6601s
