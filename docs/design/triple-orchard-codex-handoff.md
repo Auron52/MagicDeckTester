@@ -1,5 +1,34 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## EXPANDED OWNERSHIP CHECK / STATUS PASS — 2026-12-15 17:02 UTC
+
+Root STATUS actually fired17:01:37.833247; strict expanded owner audit PASS
+17:01:52.996261 (command normal0), BUILD postcompact-owner-check-1702.stdout.json.
+All15R6pins/current6b/692/f734, PRIMARY82/b1/1608 and1102reference gate exact.
+Only live big owner is Donate25883/start852875 ->25942/start853310; current
+4.655GB/peak4.664GB, freshreceipt/no guard. Root nextSTATUS17:30:37/TWO17:09:37;
+backup actualSTATUS16:57:01 serviced16:57:37, next17:22:01/TWO17:10:01. Root timer129
+and scout completion213 verified LIVE17:00–17:01; monitor54269 still reads BUILD
+logs/receipt plus HOSTjournal stat only, due normalend~17:04.
+
+Expanded postcompact-readiness-owner-check-20261215-codex.py now covers prepared
+Coin overnight/tiebreak and native Triple isolation receipt ownership when those
+paths exist. It verifies pinned inputs/trees, fresh live PID/start/SID/resources,
+exact terminal stage/return code/empty sessions, one live big owner, and native
+NONADOPTABLE/one-worker constraints. Counts live oldR6 and rejects unknown stages;
+Donate generate has its special REQUIRES_EVIDENCE_REVIEW terminal literal.
+Independent backup narrow review PASS; syntax/diffcheck and actual current-state
+read-only audit PASS. This ownership check explicitly does NOT approve phase
+quality. No engine/source/build or recipe changed, no next stage launched.
+
+Latest user correction remains Toxic Deluge and Innocent Blood (our-creature
+removal); existing Persecutor options/tests noted, no bucket/card change made.
+Healthy scout continues alone, then normalterminal strict physical/projection/
+slowcell review+HOSTarchive -> Coin-onlycanonical verification before fullDonate
+or Triple diagnostic. Root remains sole active owner. No closed-host automation
+exists (peek0 at16:44; tools onlypeek/update); active turn/timers/waiter continue.
+
+
 
 
 ## NATIVE TARGET DIAGNOSTIC PREPARED / STATUS PASS — 2026-12-15 16:35 UTC

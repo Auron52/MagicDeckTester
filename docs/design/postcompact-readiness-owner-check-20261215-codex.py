@@ -1,5 +1,5 @@
 """Read-only ownership/input audit for the post-compaction readiness chain."""
-import datetime, hashlib, json, subprocess
+import datetime, hashlib, json, shutil, subprocess
 from pathlib import Path
 
 P = Path('/workspaces/MagicDeckTester')
@@ -9,9 +9,10 @@ now = datetime.datetime.now(datetime.timezone.utc)
 sha = lambda p: hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
 def git(root, *args):
     return subprocess.check_output(['git',*args],cwd=root,text=True).strip()
-def identity(pid,start):
+def identity(pid,start,sid=None):
     s = Path(f'/proc/{pid}/stat').read_text().split(') ',1)[1].split()
     assert s[0]!='Z' and s[19]==str(start),(pid,start)
+    if sid is not None: assert int(s[3])==sid,(pid,sid,s[3])
 heartbeats = {}
 for name in ('postcompact-root-status-20261215.json','standby-postcompact-20261215-heartbeat.json'):
     d = json.loads((B/name).read_text())
@@ -25,11 +26,17 @@ assert trees=={'src':'6b63bd916d387fd7efb42ac3a848d19021efab8b',
               'scripts':'f7346342062bc4fc5d530ab0f7f9f4934c4eda46'},trees
 assert not git(R,'status','--porcelain','--','src','test','scripts','references')
 assert not git(P,'status','--porcelain','--','src','test','scripts','references')
+primary_trees={k:git(P,'rev-parse','HEAD:'+k) for k in trees}
+assert primary_trees=={'src':'82fe9c4cabdb79991b4363ecc66f38fd036751fb',
+                      'test':'b1d427ac9b5a50d8934e7f5fdfe1d1e3920c482c',
+                      'scripts':'1608a9fd89e4c72312e2522eff78d6dd21c4495d'},primary_trees
 receipt = P/'logs/Triple_Triad_viewer/baseline-profile-r6-20261215/receipt.json'
 d=json.loads(receipt.read_text())
+live_owners=[]
 for path,digest in d['pins'].items(): assert sha(Path(path))==digest,path
 if d['stage']=='RUNNING_STANDARD_BASELINE_PROFILE':
-    identity(d['pid'],d['driver_starttime']);identity(d['child_pid'],d['child_starttime'])
+    live_owners.append('triple_baseline_r6')
+    identity(d['pid'],d['driver_starttime']);identity(d['child_pid'],d['child_starttime'],d['child_pid'])
     assert (now-datetime.datetime.fromisoformat(d['last_observed'])).total_seconds()<15
     assert d['committed_bytes']<=12*1024**3
     assert d['host_available_bytes']>=4*1024**3 and d['host_disk_free_bytes']>=4*1024**3
@@ -40,36 +47,90 @@ elif d['stage']=='FAILED_PRESERVED_NO_AUTO_RETRY':
     assert not (R/'decks/Triple Triad/Triple Triad.profile.json').exists()
     for key in ('pid','child_pid'):
         assert not Path('/proc/'+str(d[key])).exists()
+else:
+    raise AssertionError(('Unknown baseline stage',d['stage']))
 review=json.loads((P/'logs/Triple_Triad_viewer/combined-all-references-r2-20261215/terminal-reviewed.json').read_text())
 assert review['full_reference_gate_pass'] and review['source']==trees['src'] and review['checker_test']==trees['test']
 assert review['all_gating_failure_counts']==review['shuffle_and_mull_drift']==0
 assert review['references']==1102
 donate=None
+donate_phase=None
 for phase in ('settings','scout','generate'):
     phase_path=P/'logs/Donate_mullgen/fallback-20261215'/phase/'receipt.json'
-    if phase_path.exists(): donate=json.loads(phase_path.read_text())
+    if phase_path.exists():
+        donate=json.loads(phase_path.read_text()); donate_phase=phase
 if donate:
     D=P/'.claude/worktrees/donate-mulligan-20261215-codex'
     assert {k:git(D,'rev-parse','HEAD:'+k) for k in donate['trees']}==donate['trees']
     assert not git(D,'status','--porcelain','--','src','test','scripts','references')
     for path,digest in donate['pins'].items(): assert sha(Path(path))==digest,path
     if donate['stage'].startswith('RUNNING_'):
+        live_owners.append('donate')
         identity(donate['pid'],donate['driver_starttime'])
-        identity(donate['child_pid'],donate['child_starttime'])
+        identity(donate['child_pid'],donate['child_starttime'],donate['child_pid'])
         assert (now-datetime.datetime.fromisoformat(donate['last_observed'])).total_seconds()<15
         assert donate['committed_bytes']<=14*1024**3 and donate['host_available_bytes']>=4*1024**3
         assert donate['host_swap_free_bytes']>=10*1024**3
         assert min(donate['host_disk_free_bytes'],donate['build_disk_free_bytes'])>=4*1024**3
     else:
+        expected_donate_stage=('CANONICAL_GENERATE_RETURNED_ZERO_REQUIRES_EVIDENCE_REVIEW'
+                               if donate_phase=='generate' else 'COMPLETE_'+donate_phase.upper())
+        assert donate['stage']==expected_donate_stage,donate['stage']
         assert donate.get('returncode')==0 and not donate.get('guard_fired'),donate['stage']
+        for key in ('pid','child_pid'): assert not Path('/proc/'+str(donate[key])).exists(),key
+        for proc in Path('/proc').iterdir():
+            if not proc.name.isdigit(): continue
+            try: fields=(proc/'stat').read_text().split(') ',1)[1].split()
+            except (FileNotFoundError,ProcessLookupError): continue
+            assert fields[0]=='Z' or int(fields[3])!=donate['child_pid'],proc
+prepared_phases={}
+for name,path in (
+    ('coin_overnight',P/'logs/Coin_Flip_generation/combined-overnight-20261215/receipt.json'),
+    ('coin_tiebreak',P/'logs/Coin_Flip_generation/combined-tiebreak-20261215/receipt.json'),
+    ('triple_native_isolation',P/'logs/Triple_Triad_viewer/native-memory-isolation-20261215/receipt.json')):
+    if not path.exists(): continue
+    phase=json.loads(path.read_text())
+    assert phase['trees']==trees,(name,phase['trees'])
+    for pinned,digest in phase['pins'].items(): assert sha(Path(pinned))==digest,(name,pinned)
+    if name=='triple_native_isolation':
+        assert not phase['profile_adoptable'] and not phase['baseline_recipe']
+        assert not phase['whole_r6_peak_reproduced'] and phase['workers']==1
+        for pinned,digest in phase['sibling_pins'].items(): assert sha(Path(pinned))==digest,pinned
+    if phase['stage'].startswith('RUNNING_'):
+        live_owners.append(name)
+        identity(phase['pid'],phase['driver_starttime'])
+        identity(phase['child_pid'],phase['child_starttime'],phase['child_pid'])
+        assert (now-datetime.datetime.fromisoformat(phase['last_observed'])).total_seconds()<15
+        assert phase['committed_bytes']<=14*1024**3
+        current_mem={a.rstrip(':'):int(b)*1024 for a,b,*_ in
+                     (line.split() for line in Path('/proc/meminfo').read_text().splitlines())}
+        assert current_mem['MemAvailable']>=4*1024**3 and current_mem['SwapFree']>=10*1024**3
+        assert min(shutil.disk_usage(P).free,shutil.disk_usage(P/'build').free)>=4*1024**3
+    else:
+        expected=('DIAGNOSTIC_TERMINATED_REQUIRES_REVIEW' if name=='triple_native_isolation'
+                  else 'CANONICAL_VERIFICATION_TERMINATED_REQUIRES_COMPLETE_PHYSICAL_AND_FLAG_REVIEW')
+        assert phase['stage']==expected,(name,phase['stage'])
+        if name!='triple_native_isolation':
+            assert phase['returncode'] in ((0,1) if name=='coin_overnight' else (0,))
+            assert not phase.get('guard_fired')
+        for key in ('pid','child_pid'): assert not Path('/proc/'+str(phase[key])).exists(),(name,key)
+        for proc in Path('/proc').iterdir():
+            if not proc.name.isdigit(): continue
+            try: fields=(proc/'stat').read_text().split(') ',1)[1].split()
+            except (FileNotFoundError,ProcessLookupError): continue
+            assert fields[0]=='Z' or int(fields[3])!=phase['child_pid'],(name,proc)
+    prepared_phases[name]={k:v for k,v in phase.items() if k not in ('pins','sibling_pins')}
+assert len(live_owners)<=1,live_owners
 audit={'observed':now.isoformat(),'owner':'/root','backup':'/root/postcompact_continuity_backup',
        'user_resume':'Compaction complete; continue autonomously overnight',
        'goal_control':'Existing root objective retained; API blocked label predates explicit user resume; no tool resume transition available',
-       'trees':trees,'pins_verified':len(d['pins']),'baseline_stage':d['stage'],
+       'trees':trees,'primary_trees':primary_trees,'pins_verified':len(d['pins']),'baseline_stage':d['stage'],
        'baseline_pid':d['pid'],'child_pid':d.get('child_pid'),
        'baseline_peak_bytes':d['peak_committed_bytes'],'timer_heartbeats':heartbeats,
        'prior_full_reference_gate':review,'viewer_stage':'STOPPED_PENDING_BASELINE_AND_PRIMARY_LANDING',
        'closed_host_wakeup_verified':False,
-       'donate_fallback':{k:v for k,v in donate.items() if k!='pins'} if donate else None}
+       'donate_fallback':{k:v for k,v in donate.items() if k!='pins'} if donate else None,
+       'prepared_phase_ownership':prepared_phases,'live_big_owners':live_owners,
+       'ownership_audit_is_not_phase_quality_approval':True}
 (B/'postcompact-owner-audit-20261215.json').write_text(json.dumps(audit,indent=2)+'\n')
 print(json.dumps(audit))
