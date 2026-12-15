@@ -2,6 +2,26 @@
 
 ## CURRENT CHECKPOINT — 2026-12-15 09:21 UTC
 
+09:26 boundary: Coinf15/c0 native52/52NORMAL0 finished09:20:43, frozenimage
+e7746ddae8d2e1e089fc31cfbf53f2f43a35ce741a80cf82583265f38875d77e.
+ExactDEFAULT65536 candidateprefix driver606708/606730(start77725238),24422/
+2030terminal1: engine70/samephysicalstate/peak254287872bytes/42199plans,
+BUT coverageFAILED uniqueaffordableStitch in Time omitted. Attempt preserved
+menu-8003-candidate-default-r1-20261215, separateindependent-failure-review.json.
+NO readiness/adoption; root+read-onlyStage5reviewer nowdesigning linear
+singleton rescue through SAME legality/pricing/projection/dedup, with reserved
+budget onlyafteroriginaloverflow. Sourcef15stillunchanged/Windows2004live.
+Reviewer narrowgoal/timer16verified/rootbackup. No newsourcebuild launched.
+
+Orchard candidateunits35/2263PASS, fresh8physicalcontrolsNORMAL009:23:24,
+51counters/0OFF/rawpins/images/wins/digests/units exactbotharms+4oldbaselines.
+Actualcompleted76654=2102lazy+5951nonplain+68601eligible. Newcontextready0,
+declined68601 EACHwrapper; context_foreign137202, foreign_search_frames0,
+foreign_other28922. Thus isolationpreservessafety but admitsZERO supported
+lists in thesecontrols; NO optimization/quality/adoptionclaim. Agentpreserves
+verdict theninvestigatesremainingforeignownership/depthcause, rootauthorized
+read-onlycause/designbeforeanynextsourcefreeze/build. Timer111/CI61live.
+
 Latest boundary: old24k/R10 remain stopped/preserved, sole BIG lane empty.
 Coin candidate sourcef15/testc0 official native build601678/601740 (21974/1998)
 at36/52, no guard; Windows49503610254 watcher87602/2004 live. New prepared
