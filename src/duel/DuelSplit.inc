@@ -620,7 +620,7 @@ json AllScalarsOf(const GameState& g)
 // responder searches it. A public export must do the same before serialising
 // scalars: copying those pins to the other process leaks choices made from the
 // hidden hand and gives the split responder a different state from NcModelOf.
-json PublicScalarsOf(const GameState& g)
+json PublicScalarsOfInternal(const GameState& g)
 {
     GameState public_state = g;
     ClearPrivatePins(public_state);
@@ -629,7 +629,7 @@ json PublicScalarsOf(const GameState& g)
 // The active side's hand stamps contain private card numbers. Send only the
 // identities already public and the number of hidden entries. This is the same
 // partition used by NcPublicHandStamps when an in-process model is sampled.
-json PublicHandStampsOf(const GameState& s, bool known, bool reveal_hand)
+json PublicHandStampsOfInternal(const GameState& s, bool known, bool reveal_hand)
 {
     json out = json::object();
     if (s.active_player_index != 0) { return out; }
@@ -674,7 +674,7 @@ json PublicHandStampsOf(const GameState& s, bool known, bool reveal_hand)
     }
     return out;
 }
-void ApplyPublicHandStamps(GameState& s, const json& j, bool hand_revealed)
+void ApplyPublicHandStampsInternal(GameState& s, const json& j, bool hand_revealed)
 {
     if (j.empty()) { return; }
     const int seq = s.TurnSeq();
@@ -789,7 +789,7 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         // current-turn stamps and other scalar state came from SetupGame.
         if (exp.contains("scalars")) { ApplyStatePatch(tmp.st, exp["scalars"]); }
         if (exp.contains("hand_stamps"))
-        { ApplyPublicHandStamps(tmp.st, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
+        { ApplyPublicHandStampsInternal(tmp.st, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
                                 e.seat[0].hand_revealed); }
         for (const std::string& f : fid)
         { std::fprintf(stderr, "[fc-diag] job=%s gi=%d fidelity %s\n", cfg.job, cfg.game_index, f.c_str()); }
@@ -946,13 +946,13 @@ json ExportJsonOf(const Side& s, bool reveal_hand)
     for (const Player& p : s.st.players)
     { if (p.pending_miracle_card_number != 0) { throw wire::ProtocolGap("public export during a pending Miracle"); } }
     json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe, reveal_hand));
-    json scalars = PublicScalarsOf(s.st);
+    json scalars = PublicScalarsOfInternal(s.st);
     // The responder's NC knowledge setting can differ from the active side's.
     // Both summaries contain only public identities and hidden-entry counts;
     // the responder selects the variant used by its own determinisation.
     json stamps = json::object();
-    stamps["known_off"] = PublicHandStampsOf(s.st, false, reveal_hand);
-    stamps["known_on"] = PublicHandStampsOf(s.st, true, reveal_hand);
+    stamps["known_off"] = PublicHandStampsOfInternal(s.st, false, reveal_hand);
+    stamps["known_on"] = PublicHandStampsOfInternal(s.st, true, reveal_hand);
     // The raw condemnation count includes declined hidden cards, while the
     // in-process model retains only entries outside the hidden pool.
     scalars["gs"]["m1_hand_n"] = 0;
@@ -1968,7 +1968,7 @@ private:
                                            Y.cfg->deck->mainboard, &fid);
         if (exp.contains("scalars")) { ApplyStatePatch(xs, exp["scalars"]); }   // X's turn state (AllScalarsOf)
         if (exp.contains("hand_stamps"))
-        { ApplyPublicHandStamps(xs, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
+        { ApplyPublicHandStampsInternal(xs, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
                                 e.seat[0].hand_revealed); }
         // DIAGNOSTIC (MTG_DUEL_REAL_HIDDEN=1, the emulating peer only, never the split): X's REAL hand and library in
         // the scratch -- attributes a peer_fb != inproc difference to the hidden zones' sampled order (or not).
@@ -2822,6 +2822,16 @@ struct ServerDuel
     int gaps = 0;
 };
 }  // namespace
+
+// NC tests exercise the split's public export helpers across translation units.
+// Keep the implementation local to this file while providing real external
+// definitions; an anonymous-namespace declaration cannot satisfy those tests
+// on MSVC's linker.
+wire::json PublicScalarsOf(const GameState& g) { return PublicScalarsOfInternal(g); }
+wire::json PublicHandStampsOf(const GameState& s, bool known, bool reveal_hand)
+{ return PublicHandStampsOfInternal(s, known, reveal_hand); }
+void ApplyPublicHandStamps(GameState& s, const wire::json& j, bool hand_revealed)
+{ ApplyPublicHandStampsInternal(s, j, hand_revealed); }
 
 DuelResult RunDuelPeer(const DuelConfig& cfg, bool emu_forecast, bool emu_blocks)
 {
