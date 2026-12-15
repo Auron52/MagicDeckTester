@@ -286,3 +286,29 @@ existing jsdom provenance (broad/test/node_modules), plus current Windows CI
 49519860494/source6b63; no duplicate watcher, npm install or package mutation.
 Root alone owns actual PRIMARY deployment, finalPGO/reference/default8/baseline
 profile chain; none launched by integrator. Source/test/scripts/decks stay frozen.
+
+## Independent root evidence / timer fire — 2026-12-15 10:52 UTC
+Root independently reviewed default Release at10:51:09: trees/allpins, both
+snapshot/current image hashes, fresh mtimes,35/35 normal footer and second
+unit start, oldSIDempty. Root receipt `native-r1/release-reviewed.json`.
+Root final combined PGO is RUNNING driver645793/start78264510, child645887/
+start78265011, exec82776/completion2208. Official CMC-only representative
+training,2compilerworkers/full32training,12GiB/host4 guard; explicitly allowed
+SL2 companion is this integrator's unit645430/645460 chain. Root owns its
+waiters/timers and all remaining long gates; do not duplicate or interrupt it.
+
+Root pure UI evidence on exact current code:
+- Linebuild PASS6196lines/1100references; root receipt
+  `build/scratch/codex-root-combined-viewer-ui-20261215/reviewed.json`.
+  That R1 DOM attempt DID NOT RUN (missing transitive tldts dependency).
+- Actual R2 DOM PASS4groups/9options/physicalheadchoices/stale-index rejection,
+  normal0 at10:49:10 using complete BUILD-backed jsdom30.0.1;1838dependency
+  pins exact. Receipt `build/scratch/codex-root-combined-viewer-ui-r2-20261215/reviewed.json`.
+  No npm install or repository package mutation. Use actual R2 for DOM evidence.
+
+Timer10 fired at this checkpoint. Ownership/progress checked: active integrator
+sole SL2 owner, root explicit backup/sole PRIMARY deploy+PGO owner. Completion69
+live; unit compile17/416 at10:51:48, own peak2455248896bytes, hostavailable
+18328731648bytes, no runtime result. Existing frozen code/deck/protected pins
+remain unchanged. Actual running PRIMARY integration/playthrough remains root's
+owed milestone, and no deployment/readiness claim is made here.
