@@ -2554,3 +2554,19 @@ CPU saving or a recovery verdict.
   work now localizes to core augmentation on this seed; its candidate
   and nested-rollout source remains open. No candidate, profile,
   default, reference, ground truth or adoption change.
+- **Dragonstorm 1534904 fallback candidate costs pinned
+  (2026-12-15 ~20:08 UTC):** Isolated print-only private source commit
+  `c7e3d3e2b5a1e55e0d5c6b5d24d986764106d9cd` adds a per-candidate
+  unit trace at the turn-2 fallback's depth-2/3 passes. Its
+  [three-control verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-la-candidate-cost-complete/report.md)
+  reproduces published original T7/A loss rows, digests and units
+  with the trace on, and the A row with it off; all exits 0, no FD.
+  Four candidate costs exactly sum to each pass total. The Medallion
+  candidate costs one unit in either arm; A's additional 21 depth-2
+  units split 7/7/7 across the three pass candidates, and its 465
+  depth-3 units split 142/151/172 across those same candidate indexes.
+  This pins all 486 extra units to their candidate evaluations. The
+  trace's plan description omits land pins and does not reveal the
+  nested source of the cost. The fixed candidate, shipped profile,
+  shared defaults, ground truth, references and **HOLD** verdict remain
+  unchanged.

@@ -160,6 +160,12 @@ pass costs, digest and T7 result, while toggling each of the six
 companion flags leaves the gate crossing and loss unchanged. This
 identifies the responsible feature for this seed, not which work inside
 it can safely be saved.
+A [per-candidate fallback trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-la-candidate-cost-complete/report.md)
+reconciles all 486 extra units: A adds 7 units in each of three pass
+candidates at depth 2 and 142, 151 and 172 units in those candidates
+at depth 3. The Medallion candidate costs one unit in both arms. These
+pass plans may carry different land choices that the current plan
+description omits; the nested source of the extra work remains open.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each

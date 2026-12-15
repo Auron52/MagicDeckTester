@@ -1,0 +1,129 @@
+{
+  "source_commit": "c7e3d3e2b5a1e55e0d5c6b5d24d986764106d9cd",
+  "source_tree": "e00093bda1335fb7066fb1dc949e95d7c220fa9d",
+  "binary_sha256": "5e225b72a18c035cd5477a88d2a3b771250a74c2ab2c1fade0106da823a5d2f3",
+  "controls": {
+    "old": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2",
+        "MTG_LA_CAND_TRACE": "1534904",
+        "MTG_LA_CAND_TRACE_TURN": "2"
+      },
+      "win_turn": 7,
+      "digest": "65e7f85dfebdb38d",
+      "units": 46753,
+      "passes": [
+        [
+          0,
+          40
+        ],
+        [
+          1,
+          360
+        ],
+        [
+          2,
+          1621
+        ],
+        [
+          3,
+          4336
+        ],
+        [
+          4,
+          18237
+        ]
+      ],
+      "candidate_count": 8,
+      "candidate_units": {
+        "2": 1621,
+        "3": 4336
+      },
+      "fd_count": 0
+    },
+    "trial": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2",
+        "MTG_LA_CAND_TRACE": "1534904",
+        "MTG_LA_CAND_TRACE_TURN": "2"
+      },
+      "win_turn": -1,
+      "digest": "9c02c8132daa2c40",
+      "units": 36908,
+      "passes": [
+        [
+          0,
+          40
+        ],
+        [
+          1,
+          360
+        ],
+        [
+          2,
+          1642
+        ],
+        [
+          3,
+          4801
+        ]
+      ],
+      "candidate_count": 8,
+      "candidate_units": {
+        "2": 1642,
+        "3": 4801
+      },
+      "fd_count": 0
+    },
+    "trial_off": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2"
+      },
+      "win_turn": -1,
+      "digest": "9c02c8132daa2c40",
+      "units": 36908,
+      "passes": [
+        [
+          0,
+          40
+        ],
+        [
+          1,
+          360
+        ],
+        [
+          2,
+          1642
+        ],
+        [
+          3,
+          4801
+        ]
+      ],
+      "candidate_count": 0,
+      "candidate_units": {
+        "2": 0,
+        "3": 0
+      },
+      "fd_count": 0
+    }
+  }
+}
