@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## READ-ONLY OBSERVER RENEWED / CENSUS LIMITS — 2026-12-15 17:07 UTC
+
+Monitor54269 ended normal0 at17:04:25. Replacement exact command remains
+python3 -u /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/donate-scout-progress-20261215.py
+PID52138/start1677095/session87809,72x50s through~18:03:38; reads BUILDreceipt/log
+and HOSTjournalstat only, never launches/stops engines or advances phases.
+Scout25883/25942 remains healthy/alone, latestengine8100s/325682journal records,
+peak4.685GB/no guard. Completion213 independently LIVE17:06; root129 andbackup15
+remain verified active-turn timers. RootSTATUS17:30:37/TWO17:09:37, backupSTATUS
+17:22:01/TWO17:10:01. Commitc90fa996b pushverifiednormal0.
+
+Added a source-backed interpretation section to triple-single-game-memory-
+isolation-20261215-codex.md. Independent backup lifetime review PASS: CensusFlush
+reports after deferred destruction but while pending/completed/visited/memos and
+returned output remain live; per-call RSS is actually process-wide and thresholded,
+not an allocation attribution/peak. Shared scripts avoid per-tail script copies,
+but output lists and deferred prefix chains remain outside the unmeasured patch's
+five freed containers. No source/engine/build/candidate adoption. Keep actual
+future diagnosis bounded and separate from baseline proof. Current next-stage
+order remains Donate terminalreview/HOSTarchive -> Coincanonical gates.
+
+
 ## EXPANDED OWNERSHIP CHECK / STATUS PASS — 2026-12-15 17:02 UTC
 
 Root STATUS actually fired17:01:37.833247; strict expanded owner audit PASS

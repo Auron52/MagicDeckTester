@@ -114,3 +114,38 @@ analyze-deck Stage4 workflow requires a measured baseline and the onboarding
 hardening document requires correct autonomous play before user review. No
 synthetic profile or blanket no-profile viewer enablement was introduced by
 this audit. Triple's baseline/tractability and PRIMARY HTTP gates remain owed.
+
+
+## How to interpret the existing census
+
+Read-only lifetime check at17:06 UTC, same frozen source. MainPreparationPlans
+creates its CensusFlush after pending/visited and both memo containers, but
+before deferred. C++ reverse destruction order therefore destroys deferred and
+its remaining ScriptLink references BEFORE CensusFlush reports CALL rss_mb;
+pending, visited and both memos are still alive at that report. Returned plans
+and their shared materialised scripts also remain alive (the returned value is
+constructed before local destruction). The RSS sample is neither an emission
+peak nor a clean post-scratch sample. An RSS drop can also be hidden by the
+allocator retaining freed pages. PROGRESS shows frontier/memo counts, not their
+allocation sizes or a per-line RSS reading. CALL rss_mb itself reads process-wide
+/proc/self/statm, and appears only at census level>=3 with children>200. Other
+workers can contribute to that number; it cannot attribute bytes to this call.
+
+Script links retain their ancestors through shared_ptr. Each emitted endpoint
+materialises one UpkeepResponseScript, shared by its real tails and lazy
+prototypes; this avoids one full script copy per tail but not the base plan
+list or the separate scripts for other endpoints. Deferred survivors also
+retain their prefix chains until function exit. The proposed lifetime patch
+releases five DFS containers before emission; it does not release deferred
+chains, output plans, lazy data, or allocator pages. No observed bound on those
+remaining allocations follows from the patch.
+
+At the future diagnostic review, correlate the external process/session peak,
+CALL/PROGRESS context (depth/narrow and budget), base_calls/tails/endpoints, and
+BIGLIST real/lazy/script counts. A large frontier supports a scratch-memory
+lead; large emitted lists support an output-memory lead. Neither count alone
+proves allocation ownership. A low fresh-worker peak does not reproduce the
+original concurrent/retained R6 peak. Missing completion or a resource/wall stop
+remains incomplete diagnostic evidence. Do not infer a patch PASS, permission to
+drop legal preparation choices, or a replacement baseline from any one of these
+signals. No source change or engine run was performed for this check.
