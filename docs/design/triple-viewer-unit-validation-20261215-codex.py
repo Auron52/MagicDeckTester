@@ -20,8 +20,7 @@ if '--work' in sys.argv:
  run('full-units',[str(O/'mtg-test'),'--no-colors'])
  run('focused-units',[str(O/'mtg-test'),'--no-colors','--source-file='+FOCUSED])
  run('priority-protocol',['python3','test/upkeep_priority_protocol_check.py','--bin',str(BASE/'release-reviewed/mtg')])
- run('viewer-linebuild',['node','test/viewer_linebuild_check.js'])
- run('viewer-priority-dom',['node','test/viewer_upkeep_priority_check.js'])
+ # Root owns pure DOM/linebuild on this exact source with pinned existing jsdom.
  print(json.dumps({'WORK_COMPLETE':True,'time':now()}),flush=True);sys.exit(0)
 assert '--launch' in sys.argv
 assert sha(H)=='5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c'
@@ -65,4 +64,4 @@ with (O/'driver.log').open('w') as log:
  rc=child.wait()
 assert not guard.session_members(child.pid);r.update(returncode=rc,process_finished=now());save();assert rc==0
 frozen();r['unit_binary_sha256']=sha(O/'mtg-test');r['stage_receipts']={p.name:json.loads(p.read_text()) for p in O.glob('*.json') if p.name!='receipt.json'}
-r.update(stage='COMPLETE_FRESH_FULL_FOCUSED_PROTOCOL_AND_DOM_CHECKS',finished=now());done=True;save();print(json.dumps({k:v for k,v in r.items() if k!='pins'}),flush=True)
+r.update(stage='COMPLETE_FRESH_FULL_FOCUSED_AND_PROTOCOL_CHECKS_DOM_OWNED_BY_ROOT',finished=now());done=True;save();print(json.dumps({k:v for k,v in r.items() if k!='pins'}),flush=True)
