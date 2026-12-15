@@ -2,6 +2,18 @@
 
 ## COIN OVERNIGHT REVIEWED / TIEBREAK RUNNING — 2026-12-15 22:43 UTC
 
+Independent standby worse-replay manifest review PASS: exact BatchRunner chunk
+seed/opponent schedule, both explicit arms, d5/b0/max8/ignore-profile/no-abandon
+match Stage5c2. Preparation only; actual --prepare/execution/recovery review
+remain unrun until completed paired audit. Standby STATUS actualfire22:51:01.579779,
+postfire audit22:51:31.598646, BUILD rb/standby-postcompact-20261215-status-2251.json:
+root/backup/tie/waiter exact and live, old owners absent, whole10.339GB/no guard.
+Next backupSTATUS23:16:01.579/TWO23:10:31.600. Root remains sole owner.
+Read-only active-turn notifier functions1009 reports actual paired game count/
+resource status every50s, ends for terminal/guard or root TWO due23:09:40. It
+starts22:53:02 with979/24000records and whole10.85GB/peak10.86GB. It launches no
+engine/next stage and does not survive a closed conversation. c81fb75f4 pushed0.
+
 22:51 STATUS checkpoint: actual root fire22:49:38.060356; full ownership audit
 42620 returned0, report rb/postcompact-owner-check-2250.stdout.json observed
 22:49:40.886480, root independently read22:50:52.932180. Only BIG coin_tiebreak;
