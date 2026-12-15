@@ -1,5 +1,5 @@
 // DUEL WP10a (docs/design/duel-audit-round2.md WP10, round-1 gap E2): the generalised non-active-side windows.
-//   * The engine opens a window (core/DuelResponseHooks.h t_window) at the beginning of combat, after attackers, after
+//   * The engine opens a window (core/DuelResponseHooks.h t_priority) at the beginning of combat, after attackers, after
 //     blockers, at the end step and after each cast, on a duel side's real turn only. A hook that does nothing leaves
 //     the game exactly as it was.
 //   * After a window changed the board the engine re-finds the attackers by card number; a blocker that left keeps its
@@ -100,10 +100,24 @@ struct Seen
     bool spell_ok;    // the spell is the active player's, a non-copy, and off the stack
 };
 std::vector<Seen> g_seen;
+int g_upkeep_seen = 0;
+std::vector<bool> g_damage_steps;
 const GameState* g_real = nullptr;   // the windows open on the REAL state only (the driver's hook checks the same)
-bool Record(GameState& s, duelhook::WindowSite& site)
+bool Record(GameState& s, duelhook::PrioritySite& site)
 {
     if (&s != g_real) { return false; }
+    if (site.kind == duelhook::PrioritySite::Kind::Upkeep)
+    {
+        CHECK(s.step == Step::Upkeep);
+        ++g_upkeep_seen;
+        return false;
+    }
+    if (site.kind == duelhook::PrioritySite::Kind::CombatDamage)
+    {
+        CHECK(s.step == Step::CombatDamage);
+        g_damage_steps.push_back(site.first_strike_step);
+        return false;
+    }
     Seen e{ site.window, s.turn_number, site.atk_idx != nullptr ? static_cast<int>(site.atk_idx->size()) : -1,
             site.blocks != nullptr ? static_cast<int>(site.blocks->size()) : -1,
             site.spell != nullptr ? site.spell->source.m_number : 0, true };
@@ -140,6 +154,115 @@ std::string Sig(const GameState& s)
 }
 }  // namespace
 
+TEST_CASE("Duel S1: combat damage opens one empty point per damage step")
+{
+    Load();
+    for (bool first_strike : { false, true })
+    {
+        GameState s = Fresh();
+        s.step = Step::CombatDamage;
+        Body(s, "Attacker", 1, 2, 2);
+        if (first_strike) { s.battlefield[0].card.AddKeyword(Keyword::FirstStrike); }
+        Body(s, "Regular", 2, 3, 3);
+        const std::vector<int> attackers{ 0, 1 };
+        GameState plain = s;
+        ResolveCombatDamage(plain, attackers, 0, false, 2);
+        g_real = &s;
+        g_damage_steps.clear();
+        duelhook::t_priority = &Record;
+        const CombatDamageResult result = ResolveCombatDamage(s, attackers, 0, false, 2);
+        duelhook::t_priority = nullptr;
+        g_real = nullptr;
+        CHECK_FALSE(result.priority_changed);
+        CHECK(s.players[1].life == plain.players[1].life);
+        CHECK(s.players[1].life == 15);
+        CHECK(Sig(s) == Sig(plain));
+        const std::vector<bool> expected = first_strike ? std::vector<bool>{ true, false } : std::vector<bool>{ false };
+        CHECK(g_damage_steps == expected);
+    }
+}
+
+TEST_CASE("Duel S1: a first-strike response re-finds regular damage sources")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::CombatDamage;
+    Body(s, "Bystander", 99, 1, 1);
+    Body(s, "First", 1, 2, 2).card.AddKeyword(Keyword::FirstStrike);
+    Body(s, "Regular", 2, 3, 3);
+    const std::vector<int> attackers{ 1, 2 };
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::CombatDamage || !site.first_strike_step) { return false; }
+        Erase(state, 99);   // shift both attacker indices before the regular step
+        return true;
+    };
+    const CombatDamageResult result = ResolveCombatDamage(s, attackers, 0, true, 2);
+    duelhook::t_priority = nullptr;
+    CHECK(result.priority_changed);
+    CHECK(s.players[1].life == 15);
+    CHECK(Find(s, 99) < 0);
+    CHECK(result.attacker_descs.size() == 2);
+}
+
+TEST_CASE("Duel S1: native cast trigger priority precedes spell priority and resolution")
+{
+    Load();
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Llanowar Elves");
+    const CardDefinition* emrakul = CardDatabase::Instance().Lookup("Emrakul, the Aeons Torn");
+    REQUIRE(elf != nullptr);
+    REQUIRE(emrakul != nullptr);
+    AIEngine ai(MulliganProfile::DefaultProfile(), 1, 5);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    StackEntry spell;
+    spell.type = StackEntry::EntryType::Spell;
+    spell.source = elf->card;
+    spell.source.m_number = 42;
+    spell.controller_index = 0;
+    s.stack.push_back(spell);
+    StackEntry trigger;
+    trigger.type = StackEntry::EntryType::Triggered;
+    trigger.trigger_kind = StackEntry::TriggerKind::ExtraTurn;
+    trigger.source = emrakul->card;
+    trigger.source.m_number = 43;
+    trigger.controller_index = 0;
+    s.stack.push_back(trigger);
+    GameState plain = s;
+    MtgTestSeam::GeResolveStack(eng, plain);
+    static int trigger_seen = 0, spell_seen = 0;
+    trigger_seen = spell_seen = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind == duelhook::PrioritySite::Kind::CastTrigger)
+        {
+            REQUIRE(site.object != nullptr);
+            CHECK(site.object->trigger_kind == StackEntry::TriggerKind::ExtraTurn);
+            CHECK(site.object->source.m_number == 43);
+            CHECK(state.stack.size() == 1);
+            CHECK(state.pending_extra_turns == 0);
+            ++trigger_seen;
+        }
+        else if (site.kind == duelhook::PrioritySite::Kind::Window && site.window == duelhook::Window::AfterCast)
+        {
+            REQUIRE(site.spell != nullptr);
+            CHECK(site.spell->source.m_number == 42);
+            CHECK(state.pending_extra_turns == 1);
+            CHECK(trigger_seen == 1);
+            ++spell_seen;
+        }
+        return false;
+    };
+    MtgTestSeam::GeResolveStack(eng, s);
+    duelhook::t_priority = nullptr;
+    CHECK(trigger_seen == 1);
+    CHECK(spell_seen == 1);
+    CHECK(s.pending_extra_turns == plain.pending_extra_turns);
+    CHECK(s.pending_extra_turns == 1);
+    CHECK(Sig(s) == Sig(plain));
+    CHECK(Find(s, 42) >= 0);
+}
+
 TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the end step and after each cast; an inert "
           "hook leaves the game unchanged")
 {
@@ -159,16 +282,18 @@ TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the
     GameEngine eng(ai);
     GameState st = StompyGame(ai, eng);
     g_seen.clear();
+    g_upkeep_seen = 0;
     g_real = &st;
-    duelhook::t_window = &Record;
+    duelhook::t_priority = &Record;
     int casts = 0;
     for (int t = 0; t < 4; ++t)
     {
         eng.RunDuelTurn(st);
         casts += st.spells_cast_this_turn;
     }
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
     CHECK(Sig(st) == plain);
+    CHECK(g_upkeep_seen == 4);
     int begin = 0, after_atk = 0, end = 0, after_cast = 0, after_blk = 0;
     int last_turn = -1;
     bool order_ok = true, spell_ok = true;
@@ -211,7 +336,7 @@ TEST_CASE("Duel WP10a: an after-attackers window that removes an attacker -- the
     static int removed = 0;
     removed = 0;
     g_real = &st;
-    duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+    duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
     {
         if (&s != g_real) { return false; }
         if (site.window != duelhook::Window::AfterAttackers || removed != 0 || site.atk_idx->empty()) { return false; }
@@ -222,7 +347,7 @@ TEST_CASE("Duel WP10a: an after-attackers window that removes an attacker -- the
         return true;
     };
     for (int t = 0; t < 5 && removed == 0; ++t) { eng.RunDuelTurn(st); }
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
     REQUIRE(removed != 0);
     CHECK(Find(st, removed) < 0);
     bool exiled = false;
@@ -293,7 +418,7 @@ TEST_CASE("Duel WP10a: after blockers -- a blocker that leaves keeps its attacke
 {
     Load();
     static int mode = 0;
-    duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+    duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
     {
         if (site.window != duelhook::Window::AfterBlockers) { return false; }
         REQUIRE(site.blocks != nullptr);
@@ -339,7 +464,7 @@ TEST_CASE("Duel WP10a: after blockers -- a blocker that leaves keeps its attacke
             CHECK(Find(a, 1) >= 0);
         }
     }
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
 }
 
 TEST_CASE("Duel WP10a: after cast -- a countered spell never resolves and goes where the counter puts it; a pass "
@@ -353,7 +478,7 @@ TEST_CASE("Duel WP10a: after cast -- a countered spell never resolves and goes w
         INFO("dest " << dest);
         static int s_dest = 0;
         s_dest = dest;
-        duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+        duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
         {
             if (site.window != duelhook::Window::AfterCast || s_dest < 0) { return false; }
             (void)ctrlinject::MoveCounteredSpell(s, *site.spell, s_dest);
@@ -370,7 +495,7 @@ TEST_CASE("Duel WP10a: after cast -- a countered spell never resolves and goes w
         e.controller_index = 0;
         s.stack.push_back(e);
         MtgTestSeam::GeResolveStack(eng, s);
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         CHECK(s.stack.empty());
         const bool on_bf = Find(s, 42) >= 0;
         bool in_gy = false, in_hand = false;
@@ -574,6 +699,6 @@ TEST_CASE("Duel WP10a: a response that deals lethal damage ends the game at once
     const duel::DuelResult r0 = run();
     g_lethal_on = true;
     CHECK(r0.round >= r1.round);
-    CHECK(duelhook::t_window == nullptr);
+    CHECK(duelhook::t_priority == nullptr);
     CHECK_FALSE(duelhook::TurnOver());
 }

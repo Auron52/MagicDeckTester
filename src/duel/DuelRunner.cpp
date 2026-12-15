@@ -266,7 +266,7 @@ struct RespCtx
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
     std::vector<Fov> fov_cast;
     std::vector<std::string> lines;
-    // GENERALISED WINDOWS (core/DuelResponseHooks.h t_window; GenericWindow, WP10a). Y's menu interface and the windows
+    // GENERALISED WINDOWS (core/DuelResponseHooks.h t_priority; GenericWindow, WP10a). Y's menu interface and the windows
     // it named before X's turn (0 = none: the hook is not installed), Y's REAL state (read, never written, on X's thread
     // while Y's thread is idle -- AnnihCtx's rule), X's menu interface (its counter-responses), and what was done: the
     // closures to run in Y's state after the turn (ApplyResponses), those of the leaf being scored (FovForecast), and
@@ -1986,7 +1986,7 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
 // X's state as of now is recorded for the driver to restore after the engine unwinds. A spell an after-cast window did
 // not counter is still on the stack when the game ends, so the record holds it there.
 // Inert without a taken response, so with the WP10a menus (all empty) it never runs.
-static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::WindowSite& site)
+static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::PrioritySite& site)
 {
     GameState own = *r.owner;
     {
@@ -2007,7 +2007,7 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
     { snap.stack.push_back(*site.spell); }
     r.dead_state = std::make_shared<const GameState>(std::move(snap));
     duelhook::t_turn_over = true;
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
     duelhook::t_combat_response = nullptr;
     duelhook::t_cycle_response = nullptr;
     duelhook::t_end_step_response = nullptr;
@@ -2018,7 +2018,7 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
                                    + ", CR 704.5a)"); }
 }
 
-// THE GENERALISED NON-ACTIVE-SIDE WINDOWS (core/DuelResponseHooks.h t_window; WP10a, duel-audit-round2.md WP10 / E2).
+// THE GENERALISED NON-ACTIVE-SIDE WINDOWS (core/DuelResponseHooks.h t_priority; WP10a, duel-audit-round2.md WP10 / E2).
 // Installed on X's thread for its real turn while Y's duel provider named at least one window before the turn
 // (duelresp::Responder::DuelResponseWindows); it opens only at those windows, and only on X's REAL state.
 //   1. Y's MENU (DuelResponseMenu) on X's real state and Y's state NOW (as before the turn, with this turn's earlier
@@ -2038,7 +2038,7 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
 // GenericWindow's MENU: the responder's options at `site` against the active state `s`, built on the responder's own state
 // with this turn's earlier responses paid (`own` receives that state; the options' closures read it). Shared with the
 // split's `window` request (DuelSplit.inc LocalPeer::Window), which builds it on a scratch import of the active side.
-void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::WindowSite& site, GameState& own,
+void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::PrioritySite& site, GameState& own,
                      std::vector<duelresp::Option>& menu)
 {
     // Built on COPIES (the responder's state, the active one read): nothing here is the real game, so its reveals and
@@ -2078,14 +2078,15 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
 // The agreement metric's draw-step probe (log only; defined after FovForecast).
 static void AgreeProbe(RespCtx& r, const GameState& s);
 
-bool GenericWindow(GameState& s, duelhook::WindowSite& site)
+bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
 {
     RespCtx* rp = t_resp;
-    // TELEPATHY (duel-nc.md 7.8): while Y sees X's hand, every card in it at a window is seen and stays known. The turn
+    // TELEPATHY (duel-nc.md 7.8): while Y sees X's hand, every card in it at a priority point is seen and stays known. The turn
     // start and turn end marks alone forget a card X drew this turn when the revealer leaves later in the same turn (a
     // Calming Verse on Y's Telepathy: its after-cast window comes before it resolves). RunDuel installs the hook for
-    // this whenever X's hand is revealed; with Y's window mask empty the window returns below.
+    // this whenever X's hand is revealed; with Y's window mask empty a legacy window returns below.
     if (rp != nullptr && &s == rp->real && rp->x_cfg != nullptr && rp->x_cfg->nc) { MarkRevealedHand(s, s.active_player_index); }
+    if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }   // S1 points have empty menus for now
     // THE AGREEMENT METRIC (log only, MTG_DUEL_AGREE): at X's draw step, Y's model of X plays X's main phases out.
     if (AgreeOn() && rp != nullptr && &s == rp->real && rp->x_acts != nullptr && site.window == duelhook::Window::DrawStep
         && !duelhook::TurnOver())
@@ -4555,15 +4556,12 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     // committed line already dropped above), so X's own engine is never used off its turn's path.
                     if (!Y.resp.fov.empty()) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 }
-                // WP10a: the generalised windows (GenericWindow), only at the windows Y named; their scorer is the Force
-                // windows' (FovForecast), so it gets the same copy of X's engine.
-                // AgreeOn (log only): the hook also carries the agreement metric's draw-step probe; with Y's mask
-                // empty every window returns false, as with no hook.
-                // TELEPATHY: while X's hand is revealed, the windows also mark what X holds (GenericWindow's first lines).
+                // S1: install the priority hook on the real duel turn even when no legacy window is named. New points
+                // have empty menus; legacy windows, agreement probes and Telepathy marks still need their context.
+                duelhook::t_priority = &GenericWindow;
                 if (Y.resp.win_mask != 0 || Y.resp.x_acts != nullptr || (X.cfg->nc && HandRevealed(X.st, 0)))
                 {
                     t_resp = &Y.resp;
-                    duelhook::t_window = &GenericWindow;
                     if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 }
                 if (fc)
@@ -4705,7 +4703,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 duelhook::t_combat_response = nullptr;
                 duelhook::t_cycle_response = nullptr;
                 duelhook::t_end_step_response = nullptr;
-                duelhook::t_window = nullptr;
+                duelhook::t_priority = nullptr;
                 Y.resp.x_ai.reset();   // the copy is destroyed on X's thread, where it was made
                 Y.block.has_preset = false;
                 ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);

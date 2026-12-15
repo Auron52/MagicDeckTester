@@ -312,7 +312,7 @@ struct YBrief
     bool respond = false;
     bool inert = true;       // no Force in hand, no Wave counters, no window: every response hook declines
     bool fov = false;        // a Force of Vigor in hand: the response requests carry X's Given (the scorer's input)
-    bool window = false;     // a WP10 window is named (win_mask != 0): t_window is installed
+    bool window = false;     // a WP10 window is named (win_mask != 0): t_priority is installed
     unsigned win_mask = 0;   // ...which windows (RespCtx::win_mask): the others decline without a request
     int devil_removal = 0;
     bool devil_soon = false;
@@ -1051,7 +1051,7 @@ void NoteGap(const char* what)
 }
 // The window site on the wire (protocol 5, `window`): the window by name, the attackers by card number (atk_idx order),
 // declared_n / exalted_bonus, the blocks (already card numbers) and the AfterCast / EtbTrigger spell (StackEntry codec).
-json SiteToJson(const GameState& s, const duelhook::WindowSite& site)
+json SiteToJson(const GameState& s, const duelhook::PrioritySite& site)
 {
     json j;
     j["window"] = duelhook::WindowName(site.window);
@@ -1073,7 +1073,7 @@ struct SiteHold
     std::vector<int> atk;
     std::vector<std::vector<int>> blocks;
     std::optional<StackEntry> spell;
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     SiteHold(const json& j, const GameState& xs)
     {
         site.window = wire::WindowFromWire(j.at("window").get<std::string>());
@@ -1121,7 +1121,7 @@ bool ApplyWindowReply(GameState& s, const json& r)
 // patch, the spell's countered flag and remapped targets, the after-resolve part (`after_fn(id)` builds X's closure for
 // it), and a game over -- GameOverCheck's effects on X's thread: the turn stops, every other duel hook is uninstalled,
 // and `dead` receives X's state as of now (the spell an after-cast window did not counter back on the stack).
-bool ApplyWindowResult(GameState& s, duelhook::WindowSite& site, const json& r,
+bool ApplyWindowResult(GameState& s, duelhook::PrioritySite& site, const json& r,
                        const std::function<std::function<void(GameState&)>(int)>& after_fn,
                        std::shared_ptr<const GameState>& dead)
 {
@@ -1147,7 +1147,7 @@ bool ApplyWindowResult(GameState& s, duelhook::WindowSite& site, const json& r,
     if (r.value("turn_over", false))
     {
         duelhook::t_turn_over = true;
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         duelhook::t_combat_response = nullptr;
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
@@ -1375,10 +1375,11 @@ public:
             duelhook::t_end_step_response = &EndStepResponse;
             if (!Y.resp.fov.empty()) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         }
+        // S1 priority points open on every real duel turn; only named legacy windows build menus.
+        duelhook::t_priority = &GenericWindow;
         if (Y.resp.win_mask != 0)
         {
             t_resp = &Y.resp;
-            duelhook::t_window = &GenericWindow;
             if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         }
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon, &DevilKillChoice, Y.cfg->provider };
@@ -1404,7 +1405,7 @@ public:
                 duelhook::t_end_step_response = &EmuEndStepResponse;
             }
             if (Y.cfg->blocks == Blocks::Searched) { duelhook::t_annihilator = &EmuAnnihilator; }
-            if (Y.resp.win_mask != 0) { duelhook::t_window = &EmuWindow; }
+            duelhook::t_priority = &EmuWindow;
         }
     }
     long long BlockCpu() const override { return Y.block.cpu_us; }
@@ -1422,7 +1423,7 @@ public:
         duelhook::t_combat_response = nullptr;
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         Y.resp.x_ai.reset();
         Y.block.has_preset = false;
         ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
@@ -1681,7 +1682,7 @@ public:
         {
             GameState xs = ScratchX(req.at("active"), 0x57494Eull);
             SiteHold h(req.at("site"), xs);
-            duelhook::WindowSite& site = h.site;
+            duelhook::PrioritySite& site = h.site;
             const GameState pristine = xs;
             std::vector<Target> tg0;
             std::string pin0;   // the spell's fixed-burn pin before the window (Option::drop_spell_targets rewrites it)
@@ -1696,7 +1697,7 @@ public:
             std::function<void(GameState&)> saved_hand = std::move(Y.resp.x_hand);
             const bool saved_known = Y.resp.x_hand_known;
             const bool tt0 = duelhook::t_turn_over;
-            const duelhook::WindowFn w0 = duelhook::t_window;
+            const duelhook::PriorityFn w0 = duelhook::t_priority;
             const auto c0 = duelhook::t_combat_response;
             const auto y0 = duelhook::t_cycle_response;
             const auto e0 = duelhook::t_end_step_response;
@@ -1726,7 +1727,7 @@ public:
             Y.resp.x_given = saved_given;
             Y.resp.real = saved_real;
             duelhook::t_turn_over = tt0;   // GameOverCheck's thread-local effects belong to X's thread (the stub's)
-            duelhook::t_window = w0;
+            duelhook::t_priority = w0;
             duelhook::t_combat_response = c0;
             duelhook::t_cycle_response = y0;
             duelhook::t_end_step_response = e0;
@@ -1764,7 +1765,7 @@ public:
         if (xai) { xai_thread_.Run([&] { xai.reset(); }); }   // destroyed on the thread that built it
         return out;
     }
-    // window_after: the after-resolve part of a taken EtbTrigger option (WindowSite::after_resolve, a closure over Y's
+    // window_after: the after-resolve part of a taken EtbTrigger option (PrioritySite::after_resolve, a closure over Y's
     // choice), run when X's spell has resolved: on a scratch import of X's export then, its change sent as a patch.
     json WindowAfter(const json& req)
     {
@@ -1872,8 +1873,9 @@ private:
     // The split's window request, emulated: GenericWindow on a scratch import of X's export in Y's thread (LocalPeer::
     // Window, X's real hand fetched from X's state once Y's choice is fixed), its reply applied to X's real state, so
     // peer_fb == split on every gap-free duel.
-    static bool EmuWindow(GameState& s, duelhook::WindowSite& site)
+    static bool EmuWindow(GameState& s, duelhook::PrioritySite& site)
     {
+        if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
         LocalPeer& p = *t_emu;
         RespCtx* rp = t_resp;
         if (!(rp != nullptr && &s == rp->real && rp->y_menu != nullptr && rp->owner != nullptr && !duelhook::TurnOver()
@@ -2081,7 +2083,7 @@ public:
             duelhook::t_cycle_response = &RemoteCycleResponse;
             duelhook::t_end_step_response = &RemoteEndStepResponse;
         }
-        if (brief_.window) { duelhook::t_window = &RemoteWindow; }
+        duelhook::t_priority = &RemoteWindow;
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, brief_.devil_removal, brief_.devil_soon, &RemoteDevil, nullptr };
         if (brief_.human) { duelhook::t_devil.human_choice = &RemoteDevil; }   // the human is asked in its own process
     }
@@ -2098,7 +2100,7 @@ public:
         duelhook::t_combat_response = nullptr;
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     }
     bool Deviated() const override { return deviated_; }
@@ -2229,8 +2231,9 @@ private:
         return req;
     }
     // GenericWindow's guards, then the window in Y's process (LocalPeer::Window): its reply applied to X's real state.
-    static bool RemoteWindow(GameState& s, duelhook::WindowSite& site)
+    static bool RemoteWindow(GameState& s, duelhook::PrioritySite& site)
     {
+        if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
         RemotePeer& p = *t_remote;
         if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (duelhook::TurnOver()) { return false; }
@@ -2450,11 +2453,11 @@ void EndStepSyncP(Side& S, Peer& O, int rnd, const DuelConfig& cfg, int& msgs, c
 
 // RunDuel's loop body for one side's turn, X local, Y behind a Peer.
 // TELEPATHY (duel-nc.md 7.8; as RunDuel, where GenericWindow's first lines do it): while X's hand is revealed, every
-// window of X's turn marks what X holds on X's REAL state, whatever window hook the peer installed (direct, emulated,
+// priority point of X's turn marks what X holds on X's REAL state, whatever hook the peer installed (direct, emulated,
 // remote, or none), so the marks are taken in X's own process at the same points as in-process.
 thread_local GameState* t_tp_real = nullptr;
-thread_local duelhook::WindowFn t_tp_inner = nullptr;
-bool TelepathyWindow(GameState& s, duelhook::WindowSite& site)
+thread_local duelhook::PriorityFn t_tp_inner = nullptr;
+bool TelepathyWindow(GameState& s, duelhook::PrioritySite& site)
 {
     if (&s == t_tp_real) { MarkRevealedHand(s, s.active_player_index); }
     return t_tp_inner != nullptr ? t_tp_inner(s, site) : false;
@@ -2541,12 +2544,12 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         X.ai->DropCommittedLineForCtrlInject();
         const long long u0 = gamework::Used(), c0 = ThisThreadCpuUs(), b0 = Y.BlockCpu();
         Y.Install(X);
-        const bool tp_marks = X.cfg->nc && HandRevealed(X.st, 0);   // TELEPATHY: the windows mark X's hand (TelepathyWindow)
+        const bool tp_marks = X.cfg->nc && HandRevealed(X.st, 0);   // TELEPATHY: priority points mark X's hand
         if (tp_marks)
         {
             t_tp_real = &X.st;
-            t_tp_inner = duelhook::t_window;
-            duelhook::t_window = &TelepathyWindow;
+            t_tp_inner = duelhook::t_priority;
+            duelhook::t_priority = &TelepathyWindow;
         }
         if (fc)
         {
