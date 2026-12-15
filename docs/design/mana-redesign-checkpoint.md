@@ -1747,3 +1747,11 @@ CPU saving or a recovery verdict.
   is pushed. The engines were at different search stages (about 4 h 14 m
   versus 34 m), so this diagnoses the local hotspot only. It does not
   establish end-to-end speedup or a recovery verdict.
+- **Promotion-index source invariant audit (2026-12-15):**
+  A [narrow static audit](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-source-audit.md)
+  accounts for both promotable full-slot insertions into `m_deferred_all`,
+  its excluded rank-0-only insertion, its exact-match promotion removal,
+  and its tier swap. A missing hash cannot hide an exact promotable slot
+  if those count updates hold; collisions still reach
+  the original comparison. This does not resolve the open full-unit FIT
+  control or establish full-game identity.

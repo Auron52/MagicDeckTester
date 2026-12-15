@@ -171,6 +171,12 @@ smaller cache, put more than 93% of sampled cycles in composite-slot promotion
 and its vector comparison. This is a narrow tail snapshot, not an all-deck
 cost estimate. The current candidate binary remains fixed while an isolated
 source variant tests an exact negative filter for that scan.
+The [source invariant audit](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-source-audit.md)
+accounts for both full-slot insertions, the excluded rank-0-only insertion,
+exact promotion and tier swap:
+a hash miss can skip only an unsuccessful scan, and collisions still use the
+original exact comparison. Runtime equivalence remains limited to the
+focused tests below.
 The isolated variant (`b399ad4c3`) has a [focused identity receipt](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-identity-complete/report.md):
 all seven EDF composite play jobs and six depth-8 jobs match the candidate's
 win turns, digests, deterministic units and forecast-divergence lines. This
