@@ -1881,3 +1881,26 @@ The overnight tier was not run for this change. The full scenario suite also ran
 **What remains, in pipeline order:** the mulligan profile (`mullgen.sh run`, now unblocked by the suite gate), then the
 value leaf. The overnight rows resize to the FULL set just before the keep table is adopted. Smoke and regression GT
 will move when either artifact lands.
+
+## READY FOR MULLIGAN GENERATION -- hand-off to a full-thread machine (2026-12-15, Claude)
+
+USER 2026-12-15: *"we want to run mulligan profiles only where we can max out the threads. Since we are limited to 6
+here, it doesn't make sense."* A 6-core-pinned `mullgen.sh run` was started here at 05:54 UTC and stopped by the USER's
+instruction during its setting screen (phase F): nothing was written, so there is no journal or partial artifact to
+carry over. Start fresh on the full-thread machine:
+
+* **Frozen commit:** `c7445953c` on `phase-1-2-deck-analyzer` (or any later commit whose `HEAD:src` and
+  `decks/Buyback/` are unchanged; Rule 0 of `.claude/skills/mulligan-profile.md`). Buyback is in the suite
+  (`suite_gate.py --require decks/Buyback` passes), official cost gate PASS 2.16x Hinata.
+* **Command (nothing else on the box):** `bash scripts/mullgen.sh run decks/Buyback fast` -- builds PGO, screens the
+  generation setting into `Buyback.profile.json`, generates, then runs the keep A/B, the confounded bottoming A/B and
+  the suite. `fast` is the default recipe (USER 2026-10-19).
+* **Shipped play settings it inherits:** `decks/Buyback/Buyback.profile.json` (`search_leaf_depth: 0`; play depth/budget
+  as profiled). The USER's Buyback provider rulings (all DEFAULT ON) are listed verbatim in PERF parts 3, 5 and 6 above.
+* **Cost note:** before a keep table, mulligan bottom trials are ~69% of Buyback's play units (PERF part 7), so the
+  generation's screen and A/Bs will be the expensive part; the keep table removes that afterwards.
+* **After it passes:** commit the adopted `Buyback.keepmodel.exhaustive.profile.json` (+ `.raw.json.gz`) and land through
+  the push queue; the next stage is the value leaf (`bash scripts/valueleaf.sh run decks/Buyback`), also full-thread.
+* **Open USER questions** (none blocks the generation): `MTG_BUYBACK_EXPLORATION_NEEDS_LAND` default (measured net -3, no
+  slower game, no cost change; currently OFF); readings of "last Sprout" (= no other Sprout in hand) and the three land
+  types (fetch / regular / bounce); whether Exploration stays on the hold-the-land-drop list.
