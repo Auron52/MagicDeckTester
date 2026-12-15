@@ -2078,3 +2078,6 @@ CPU saving or a recovery verdict.
   shell live and no sixth output, so it did not launch early. The sixth
   remains comparison-only; its completed population still needs archiving,
   all later-game depth-8 recoveries and a final all-deck checker.
+  The guard was started at 13:51 UTC as PID 1043394 (session 80462); its
+  status stream is `S8/launch-sixth-after-fifth.log`. It is waiting on the
+  fifth chain, not running a second big engine yet.
