@@ -1,6 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+## DONATE SETTINGS K20 REVIEWED — 2026-12-15 14:46 UTC
+
+Settings normal0 completed14:43:58. Driver19227/child19286 are gone, session
+empty; completionfunctions161 drained. Root strict terminalreview14:46:08 PASS:
+allpins/source/tests/scripts exact, all400-probe cache signatures valid,22card
+coverage once, only three generation-contract keys changed; no value/keep/raw
+profile/journal created. Nativebaseline profileSHA44923eab866fb20bdba3f8e512c844b39a4621506feee9bb3a1fd11c77bb3fe7.
+Measured d1/b1 andK20; rawrho0.9629, reference noise ceiling0.9581,
+noise-adjustedfidelity1.0000 >=0.99, cost25799units/roll versus74802 atplay,
+ratio0.345. Do NOT claim identical rawrankings/100% accuracy. Actual20buckets:
+fetches Bloodstained Mire/Flooded Strand/Polluted Delta merge; all other19cards
+singletons, including Toxic Deluge and Innocent Blood. No manual policy added.
+
+Final smallreceipt/log/review summaries copied toHOST (realHOST, notBUILDlink):
+logs/Donate_mullgen/fallback-reviews-20261215/settings/. Its terminal-reviewed.json
+binds exact original receipt+phase.logSHA/proceed_to=scout; BUILDsettings output
+links tothatreview so frozenhelper can enforce it. Nativecache/slowlog stayHOST.
+Fullgen/scout/adoption stillNOTstarted at this checkpoint; nativecontract commit
+and push precede scout. Root's actual14:36:37 status fire serviced with ownercheck
+PASS; rootnext15:05:37/TWO15:09:37. Backupnext14:51:01/TWO15:09:45.
+
+Next explicit command (BROADcwd): python3 -u
+ docs/design/donate-fallback-phases-20261215-codex.py scout --launch.
+Arm completionwaiter and inspect strictnormal0/sessionempty/K/digests/physical
+pilot records/projection before writing proceed_to=generate review; then run
+canonicalfast with all gates. Standard cache may re-discover: PhaseF's manual
+route computes a d5/b20 playdigest, whereas recipe scout uses measured d1/b1;
+the existing cache also keys that digest despite discovery always usingplay5/20.
+Do NOT rewrite its fingerprint toforceahit or call this an engine defect from
+paper alone. Preserve actual measured cache behavior/inputs. Frozenhelper unchanged.
+
 ## DONATE SETTINGS LIVE — 2026-12-15 14:15 UTC
 
 Broad prepared checkpoint2803a8da8 PUSHED; nativeDonate finalac3b4f8b5 PUSHED,
@@ -40,9 +71,16 @@ Read-only exact-reproduction note for later Triple diagnosis: AnalyzerEngine.cpp
 OptimizeMulligan adds SCORING_OFFSET=3000000 to the CLI seed before
 RunForRecords; therefore R6 actual game seed base is5215001, not2215001.
 The known longgi54 uses seed5215055/index54; unfinishedgi2 uses5215003/index2.
-A future single-game diagnostic must preserve these global indices/opponent
-spawn pattern, exact defaultMulliganProfile/no sidecars, d5/b20/max8/second-main
-routing before claiming equivalence to scoring. Do not launch this beside
+A future single-game diagnostic must match exact defaultMulliganProfile/no
+sidecars, d5/b20/max8/second-main routing before claiming scoring equivalence.
+IMPORTANT follow-up: RunForRecords calls SetupGame directly and DOES NOT call
+PopulateOpponentSpawns; its opponent_spawns stays nullptr (GameState default).
+Ordinary GoldFishRunner::Run explicitly adds that schedule. Therefore naive
+mtg --seed5215055 --game-index54 adds a 1/1 spawn absent from analyzer scoring;
+gi2 would add the swarm. Correct seed/index alone does NOT prove equivalence.
+DefaultProfile returns{} and CLI missing-profile path also default-constructs,
+so no fake profile is needed, but the runner spawn distinction must be resolved
+and explicitly verified before a future exact single-game diagnostic. Do not launch this beside
 Donate (ALONE rule). Existing MTG_PREP_CENSUS=3/4 can expose frontier/visited/
 completed/real-lazy-plan growth without inventing a new flag; it is only a
 proposed diagnostic, not memory ownership proof or a result-neutral fix.
