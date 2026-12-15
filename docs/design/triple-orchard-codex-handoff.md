@@ -1,5 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## OWNER STATUS / READ-ONLY OBSERVER RENEWED — 2026-12-15 18:04 UTC
+
+Root STATUS actual17:59:37.878608; strict owner audit PASS18:00:05.792885,
+normal0, BUILD postcompact-owner-check-1800.stdout.json. All15R6pins/current6b/
+692/f734/PRIMARY82/b1/1608/referencegate exact; onlyBIGDonate25883/start852875
+->25942/start853310. At audit whole/peak4.708GB, host15.62GB, swap25.77GB,
+HOSTfree245GB/BUILD688GB. No guard or input change. Root nextSTATUS18:28:37/
+TWO19:09:37; backupSTATUS18:12:01/TWO19:10:01. Timer129/completion213 independently
+LIVE18:00. Backup acknowledges root soleowner, no additional run. 820e7c20d push
+verifiednormal0. Existing root objective retained despite obsolete API blockedlabel.
+
+Read-only observer87809 endednormal0 at18:03:38. Replacement exactcommand:
+python3 -u /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/donate-scout-progress-20261215.py
+PID62512/start2032924/session43088,72x50s until~19:02:56. Same content-free
+HOSTjournalstat plus BUILDreceipt/log; no engine launch/stop or phase action.
+Actual firstsnapshot18:03:46 stageRUNNING_SCOUT, engine11700s/482368journal,
+HOSTjournal24.1MB, whole4.735GB/peak4.745GB/no guard. Engine remains25883/25942.
+
+Nextaction unchanged: healthy scout normalterminal -> drain213/session44931,
+strict donate-scout-physical-review --review/projection/slowcell+HOSTarchive;
+then Coin-only BOTH -> overnight -> tiebreak/physical/changedgame/quality/GT
+verdicts before fullDonate generation or Triple diagnostic. Helpers remain
+prepared/unlaunched; no source/recipe/GT/adoption change. Stay active: no durable
+closed-conversation/host automation exists, and detached work is not completion.
+
+
 ## COIN-ONLY ALL-TIER PREPARATION / STATUS PASS — 2026-12-15 17:31 UTC
 
 17:48 checkpoint: cc19af5d3 PUSH verified normal0. Standby STATUS actual fire
