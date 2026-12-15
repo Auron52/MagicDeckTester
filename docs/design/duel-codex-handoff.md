@@ -2424,3 +2424,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   from these partial counts.
 * The required reference safety scan passed across **127** checkouts/worktrees
   after the exact-parent worktree was created.
+
+## 126. Codex continuation (2026-12-15 00:33 UTC)
+
+* **A suspected extra hand-stamp leak was ruled out by the source inventory.**
+  `m1start_hand_mask` is absent from `MTG_FCD_GS`, so `AllScalarsOf` cannot
+  serialize its raw bit mask. `m1_hand` and `combat_hand` are `std::array`
+  members; `PatchPut` serializes arithmetic scalars and C arrays of
+  arithmetic values, not those `std::array`s. The split instead sends
+  `PublicHandStampsOf`'s filtered public identities and hidden counts, then
+  reconstructs the sampled mask on import. No source change was made. The
+  queued wire-stamp and public-pin route gates remain the evidence needed
+  for actual split/in-process parity; this inspection alone is not a parity
+  verdict.
