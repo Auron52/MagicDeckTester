@@ -3923,3 +3923,17 @@ Owner audit07:30:56 PASS, viewer200, source82/testb1/scripts1608 and protected3
 exact. No local secondary engine/compiler admitted until PGO terminal review.
 Next: terminal review, Coin overnight+detectors BIG, corrected8 scalar smalllane
 when memory allows; mandatory production tie-break precedes artifact generation.
+
+### Scalar transport preparation — 2026-12-15 07:33 UTC
+
+Unlaunched r6 scalar driver now launches a guarded worker using the existing
+viewer_protocol_check._ReplaySession transport. Exact old checker argv (including
+reveal6), choices, invariant/progress limits and three independent STATELESS
+prefix rechecks per game remain unchanged. The established viewer fallback also
+uses stateless replay. Every protocol block, choices and both stderr streams are
+preserved. Outer guard watches worker plus all engine descendants as ONE SID,
+3GiB cap/8GiB host reserve; source/pins checked every10s and terminal. No scalar
+batching of flips: all individual decisions are still checked. Helpers pycompile
+PASS; existing eight checker unit cases PASS. Real transport parity and eight-game
+engine completion are still UNRUN pending final source82 PGO terminal review.
+New helper coin-runtime-worker-20261215-codex.py is pinned by the outer driver.
