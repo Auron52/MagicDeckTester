@@ -2439,3 +2439,22 @@ CPU saving or a recovery verdict.
   autosave branch. The main prototype branch source tree remains
   `af72a96edba169359c4d9b0ca5653be1109c6c9a` and the isolated mirror
   branch is separate.
+- **EDF mirror 1,000-seed fresh screen complete (2026-12-15 ~18:42 UTC):**
+  Isolated source `0b8259f81` adds a per-job arm for the single-main
+  empty-pass mirror; the pooled exact-seed smoke reproduced old T3,
+  A-off T4 and A-on T3 with the original digest and no FD. The
+  [15-file verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-fresh1540000-complete/report.md)
+  holds one 300-job/3,000-game, 32-worker Release batch on unused EDF
+  seeds 1540000–1540999, plus six exact depth-8 recovery jobs. The
+  independent checker reconciled every printed job, win, digest, unit,
+  CPU and forecast row; the archive verifier re-read 3,000 play rows
+  and six depth-8 rows from the compressed raw files; the SHA-256 receipt
+  passed. A-off and A-on each have 4 earlier/2 later versus original,
+  net −2 summed turns. A-on versus A-off changes zero win turns, 40
+  digests and 39 unit rows. Both later seeds, 1540088 and 1540528,
+  recover by the original play turn at depth 8/unlimited under A-on,
+  with no FD; the only play FD seed is shared by all three arms. A-on/
+  A-off in-game CPU ratio is 0.99791, a 0.21% difference too small for
+  a reliable saving from one run. The mirror remains an isolated repair
+  candidate; the pinned composite candidate and **HOLD** verdict stay
+  unchanged.

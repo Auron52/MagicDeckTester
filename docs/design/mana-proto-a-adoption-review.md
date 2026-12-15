@@ -196,6 +196,18 @@ one-seed repair evidence, not a replacement for the six-block held-out
 gate or a pooled CPU result. The shipped composite candidate still fails
 both adoption rules.
 
+The [fresh EDF-only mirror screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-fresh1540000-complete/report.md)
+adds 1,000 unused paired seeds in one 3,000-game pooled batch. A with the
+mirror off and on each gains four games, loses two, and finishes **−2
+summed turns** against the original. The mirror changes no win turn in
+this block, although 40 digests and 39 search-unit rows change. Both
+A-later seeds recover at depth 8/unlimited under both A settings, with
+no forecast divergence. In-game CPU for A-on/A-off is 0.99791; this
+single 0.21% difference is too small for a reliable cost claim.
+This exploratory deck screen supports keeping the mirror as a separate
+repair candidate. It does not remove the published composite candidate's
+three worse decks or its unrecovered EDF 1534977 game.
+
 ## Unlimited recovery gate
 
 All six A-later games in fresh 1524000 have [exact candidate depth-8,

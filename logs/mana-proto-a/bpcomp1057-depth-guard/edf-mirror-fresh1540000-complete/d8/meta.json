@@ -1,0 +1,38 @@
+{
+  "engine_exit": 0,
+  "binary_sha256": "1e61656971d510ee1ded17c417d87e86aeae57243bcb4ff1a8290b13e91619d3",
+  "source_tree": "11553d2f4f1c09c445d5637aed82efc909ada9bf",
+  "rows": {
+    "old__EldraziDisplacerFlicker_1540088_d8b0": {
+      "wt": 5,
+      "digest": "0b276610472d1644",
+      "units": 17867
+    },
+    "trial__EldraziDisplacerFlicker_1540088_d8b0": {
+      "wt": 5,
+      "digest": "0b276610472d1644",
+      "units": 19235
+    },
+    "mirror__EldraziDisplacerFlicker_1540088_d8b0": {
+      "wt": 5,
+      "digest": "100e0c3bbde7991a",
+      "units": 19234
+    },
+    "old__EldraziDisplacerFlicker_1540528_d8b0": {
+      "wt": 7,
+      "digest": "e0f6bbfb8648dedf",
+      "units": 307938
+    },
+    "trial__EldraziDisplacerFlicker_1540528_d8b0": {
+      "wt": 7,
+      "digest": "e0f6bbfb8648dedf",
+      "units": 381727
+    },
+    "mirror__EldraziDisplacerFlicker_1540528_d8b0": {
+      "wt": 7,
+      "digest": "e0f6bbfb8648dedf",
+      "units": 381727
+    }
+  },
+  "fd_lines": 0
+}
