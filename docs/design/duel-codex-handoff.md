@@ -2660,8 +2660,10 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `build/scratch/duel/s1tp_integration/`. Its script syntax passed; it is
   waiting in the small-lane build queue. Parent S1, stack-privacy and Telepathy
   gates still need dynamic verdicts, followed by combined identity and route
-  parity checks before this integration can land. A reference safety scan for
-  the new 131st worktree is running.
+  parity checks before this integration can land. The reference safety scan
+  passed across **131** checkouts/worktrees: every untracked or modified
+  reference is on origin or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_s1tp.log`).
   The combined 12 Telepathy and 24 wire-stamp route watcher is live as PID
   **1216274**; it waits for integration units and then applies the existing
   strict peer fallback/split verifier with zero split gaps, reporting any
