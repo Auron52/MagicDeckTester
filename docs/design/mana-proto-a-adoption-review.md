@@ -126,6 +126,10 @@ Original finds a T4 tail from it at depth 4; A's depth-4 pass reports
 no win there, then its depth-1 fallback scores Sprawl T6 versus Forest
 alone T5. This explains the selected turn-1 action but does not yet
 identify the deeper finite-budget cost or branch that makes A miss T4.
+For Dragonstorm 1534904, [separate turn-2 search print traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-fsw-t2-complete/report.md)
+are identical across arms (156 rows), including both the Territory and
+Medallion plans and no winning tail. This print surface leaves the
+value/tie decision that chooses between those plans unresolved.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each

@@ -2499,3 +2499,11 @@ CPU saving or a recovery verdict.
   depth-1 fallback scores Sprawl T6 and Forest alone T5. This locates
   A's turn-1 choice after plan enumeration; the deeper budget/branch
   cause is still open. No profile or source changed.
+- **Dragonstorm 1534904 turn-2 print trace pinned
+  (2026-12-15 ~19:25 UTC):** Separate old/A one-job controls reproduce
+  the published original T7 and A loss with matching digests/units and
+  no forecast divergence. Their [verified 156-row FSW traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-fsw-t2-complete/report.md)
+  are identical line for line; both list the Territory and Medallion
+  plans, and every printed tail is 9. The turn-2 action choice differs,
+  so this print surface does not expose the value/tie decision. Its
+  cause remains open; no ordering or profile change is justified.
