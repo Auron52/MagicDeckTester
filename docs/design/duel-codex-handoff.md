@@ -3934,3 +3934,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Python compilation passed; there is no route result yet. If NC changes the
   replay so no main-2 stager fires, the coverage gate will fail explicitly and
   require another seed rather than silently claiming this behavior was tested.
+
+## 191. Codex continuation (2026-12-15 11:53 UTC)
+
+* **M1 beginning-of-combat Wave's long local gate completed successfully** on
+  clean pushed `wip/duel-m1-boc` `fd05cd7f6` (source tree
+  `5022c7372ff53e3c63222b1cfe5ed9a02e1aacf8`): its full units had
+  already passed **4690/4690** cases and **3,733,517/3,733,517** assertions;
+  `m1boc/id/DONE`, `focus/DONE` and `compare.DONE` are now `rc=0`, and the
+  script deliberately touched zero-byte `m1boc/ALL.DONE`. The strict report
+  found **23/23** exact goldfish/control `.wins` identity and **10/10** paired
+  Cyclone/Hydras focus jobs on each arm. Only
+  `B9__hydras__e096_g03` changed its `.wins` digest: both arms still lose in
+  round 7, with A ending at -9 before and -8 after. The new stderr explicitly
+  records EE's Parallax Wave exiling Kalonian Hydra at the round-4
+  **begin-combat** window, and both before/after duel traces exist for review.
+  This is actual live use of the new menu, beyond its focused unit cases.
+* M1's exact commit had passed Windows CI run **49224034968**. A read-only
+  merge-tree against the current primary exited 0, but its `src` tree
+  `1472f5a0` differs from M1's tested `5022c737` because primary now carries
+  other 1v1 source. A read-only merge-tree against the Windows-green combined
+  candidate `eac531492` also exited 0 and adds just M1's three `src`/`test`
+  files (`EnchantedEveningDuel.cpp`, `test_duel_wp10b.cpp`,
+  `test_duel_wp10e.cpp`). M1 is ready for an integration-tree gate after the
+  current Telepathy/viewer source path settles; its isolated gates do not
+  prove that merged tree yet, so no primary source was changed.
