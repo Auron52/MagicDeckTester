@@ -2181,3 +2181,12 @@ CPU saving or a recovery verdict.
   **−6 summed turns** over 1,000 paired seeds, with exactly these two
   A-later games. Both are already recovered; its interim deck-level
   recovery census is closed pending the final all-deck checker.
+- **Promotion-index CPU pass three complete (2026-12-15 ~15:13 UTC):**
+  The serial ABBA runner's second 800-game hash-variant pass exited 0 with
+  all 80 job rows and 5,346,848 ms in-game thread CPU. Its first variant
+  pass used 5,701,387 ms, so the variant repeat ratio is 0.93782. The
+  first fixed pass used 2,873,946 ms. The runner has started its final
+  fixed-candidate pass on core 2. Wait for all four passes and the row/FD
+  archive checker before attributing the large serial difference; the
+  earlier 24-worker full-population comparison had a different cache
+  configuration and concurrent load.
