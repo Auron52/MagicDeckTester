@@ -2370,3 +2370,31 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   script syntax and input hashes passed. There is no NC-off dynamic result
   yet. This measures the privacy patch's legacy effect and does not replace
   the queued NC-on Telepathy and hidden-hand route gates.
+
+## 124. Codex continuation (2026-12-15 00:08 UTC)
+
+* **A narrow EE ETB defence is ready for validation.** The current
+  `EtbTrigger` site runs before a creature *spell* enters and before its
+  inline enters trigger chooses any targets. That is insufficient to defend
+  against Foundation Breaker, Shriekmaw, Skyclave or Voracious Hydra by
+  guessing their future targets. Massacre Wurm's untargeted −2/−2 trigger
+  is different: its affected set can be determined from the board at the
+  window. Branch `wip/duel-ee-etb-wurm` at `d1283b7f1` is pushed in
+  `.claude/worktrees/duel-ee-etb-wurm`. It offers the existing checked Wave
+  save sequence for threatened own creatures, without an immediate blink
+  (which would return them before the trigger resolves). It also preserves
+  the loop sweep's `after_resolve` entrant exile when composing a sweep and
+  save. The focused unit checks the save in both states, the actual Wurm
+  debuff resolution, and the combined option's delayed exile. `git diff
+  --check` passed. A read-only merge-tree with `wip/duel-public-pins` exited
+  0, tree `185f6d4567967428d59f21b41a67ea0fd48fb331`.
+* Source-pinned gate `ee_wurm/gate.sh` is live as PID **1142013** behind the
+  occupied two-slot lane. It builds Release `mtg-test` and `mtg`, runs the
+  full unit suite, and checks 23 goldfish/control `.wins` files byte for
+  byte against the S0 baseline. No build, unit or identity result exists yet.
+  If it passes, run a paired Creature Giving versus EE A/B with moved games
+  traced before landing; the five set3 replays contain no Wurm cast, so they
+  cannot establish this feature's play value. The remaining targeted ETB
+  saves and Natural Order/Vial puts depend on the S1 trigger descriptor and
+  priority sites. The unsafe S1 attack-damage prototype remains stopped.
+  The required reference safety scan passed across **126** checkouts/worktrees.
