@@ -30,7 +30,7 @@ if r['stage'] == 'RUNNING_OFFICIAL_PGO':
     identity(r['child_pid'], r['child_starttime'])
     assert (now - datetime.datetime.fromisoformat(r['last_observed'])).total_seconds() < 15
 heartbeats = {}
-for name in ('observer-poll-20261214-1705-heartbeat.json', 'standby-return-observer-20261215-0547-heartbeat.json'):
+for name in ('observer-poll-20261214-1705-heartbeat.json', 'standby-v2-observer-20261215-heartbeat.json'):
     heartbeat = json.loads((RB / name).read_text())
     stamp = heartbeat.get('observed') or heartbeat.get('utc') or heartbeat.get('observed_at')
     assert stamp, heartbeat
@@ -40,7 +40,7 @@ with urllib.request.urlopen('http://127.0.0.1:8081', timeout=10) as response:
     assert response.status == 200
 audit = {'observed': now.isoformat(), 'owner': '/root', 'stage': r['stage'],
          'phase': r.get('phase'), 'trees': r['trees'], 'pins_and_protected_files_exact': True,
-         'viewer_http': 200, 'timer_heartbeats': heartbeats, 'backup': '/root/continuity_backup',
+         'viewer_http': 200, 'timer_heartbeats': heartbeats, 'backup': '/root/continuity_backup_v2',
          'goal': 'ACTIVE', 'closed_host_wakeup_verified': False}
 lanes = {}
 for path, active, checkout in (

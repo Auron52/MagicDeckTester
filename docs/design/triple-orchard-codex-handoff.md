@@ -1,5 +1,49 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CONTAINER CLEANUP / EXACT R5 CHILD ADOPTED — 2026-12-15 12:14 UTC
+
+User authorizes cleaning container contents before host virtualdisk reclaim and
+asks to be told when safe to compact. Do not start additional big jobs before
+that maintenance window. PRIMARY still source82/viewer110960:8081; preserve it
+and references until planned safe stop. Root goal ACTIVE, root sole owner.
+
+R4 stopped11:59:11 on HOSTdisk282005504bytes, ownpeak11742986240 below12GiB;
+root reviewed12:00:05 allpins/sessionempty/profileabsent. Recovery R5 fourworkers
+uses identical1000/d5/b20/seed2215001; no recipe reduction or partial reuse.
+R5 original driver685076 vanished after tool-session interruption atlast receipt
+12:07:24, but EXACT child685143/start78717886 survived, PPID1, still running.
+Root restored monitoring WITHOUT restarting games: helper
+resume-baseline-r5-observer-20261215-codex.py, driver688903/start78756285,
+session42339/completionfunctions8. Same12GiB/host4/swap10/disk4 guards;
+monitoring gap explicitly recorded, unsampled peak/exit cannot be inferred.
+No unconditional success claim is allowed if terminal exit status is unavailable.
+
+Cache preservation COMPLETE12:07:02: all16 inactive reproducible PRIMARY deck
+bincaches losslessly gzipped into ignored HOSTlogs, verified roundtrip/source SHA
+before original unlink. Manifest logs/Triple_Triad_viewer/
+inactive-primary-bincache-preservation-20261215.json. Independent archive review
+still owed. Hostfree now~24GiB after user hibernation cleanup plus this work;
+not all increase is attributable to our cleanup.
+
+Container inventory: build399GiB, worktree builds317GiB, scratch72GiB; volume
+actual462GiB used494GiB free. Preparing deletion ONLY old inactive generated
+CMake .o/.o.d/.gch, excluding all current-task trees, PGO training, binaries,
+logs, sources, references, profiles and journals. Candidate manifest BUILD
+scratch/root-container-cleanup-20261215/candidate-objects.json; not yet deleted.
+No worktree removal/prune/reset. Container cannot run fstrim (previous EPERM),
+and has no docker/powershell/wsl CLI access. Host compact readiness NOT yet given.
+
+All inherited agents/exec observers disappeared after tool transition; daemons
+4019788/4095203 survived. Root observer rearmed functions5 (15s heartbeat),
+fresh same-type continuity_backup_v2 acknowledged repository/tool access,
+read-only <=25min observerfunctions5 in its namespace; root is reciprocal backup.
+Backup heartbeat standby-v2-observer-20261215-heartbeat.json. No closed-host wake
+guarantee; keep current turn active. Root12:00 audit exists, review pending.
+Latest whole-reference gate independently PASS1102/zero failureclasses11:56:31,
+full native5198/human8/DOM/WindowsCI remain passed. Baseline completion, actual
+PRIMARY deployment+HTTP, final Coin canonical verification/tiebreak/GT remain.
+No new exhaustive mulligan/valueleaf generation.
+
 ## TRANSIENT DISK STOP / FINAL CHECKER GATE — 2026-12-15 11:55 UTC
 
 11:58 UPDATE: fullgateR2 COMPLETE NORMAL0 11:55:58; root2373 drained0 and
