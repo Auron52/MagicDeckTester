@@ -2,6 +2,15 @@
 
 ## COIN-ONLY ALL-TIER PREPARATION / STATUS PASS — 2026-12-15 17:31 UTC
 
+17:48 checkpoint: cc19af5d3 PUSH verified normal0. Standby STATUS actual fire
+captured in heartbeat17:47:01.635333, serviced17:47:31; exactroot3867/267968,
+standby6095/321363 and Donate25883/852875 ->25942/853310 live/nonzombie,
+freshreceipt17:47:30, whole/peak4.699GB/no guard. BUILD
+standby-postcompact-20261215-status-1747.json. Backup nextSTATUS18:12:01.634856,
+TWO19:10:01.614198; observer15 LIVE. Root nextSTATUS17:59:37/TWO19:09:37.
+Monitor87809 still active, last engine10800s/445885journal records; completion213
+independently LIVE17:46. No phase/recipe/source change; healthy scout continues.
+
 Root STATUS actual17:30:37.869013, strict expanded owner audit PASS
 17:30:46.382588 normal0; BUILD postcompact-owner-check-1731.stdout.json. Exact
 15R6pins/current6b/692/f734/PRIMARY82/b1/1608/referencegate; only liveBIGDonate
