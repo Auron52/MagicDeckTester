@@ -1,71 +1,57 @@
 # Coin Flip and Triple Triad generation readiness
 
-Checked 2026-12-14 against `wip/triple-triad-codex`; primary viewer setup uses
-landed source `72836bf1c09f0b20e7d9afe36ee272c97478c1a9`.
+Checked 2026-12-15 after user-confirmed virtualdisk compaction. The current
+integrated candidate is `wip/triple-viewer-readiness-codex` at `09127fbdd`, source
+`6b63bd916d387fd7efb42ac3a848d19021efab8b`. PRIMARY is still the older landed82
+source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 
-| Deck | Current prerequisites | Remaining work before artifact generation |
-|---|---|---|
-| Coin Flip | Baseline profile, suite membership, accepted smoke/regression, recorded Codex-play, static card/viewer checks pass | Run and inspect the missing overnight tier; accept its ground truth only after the required quality checks. Freeze validated play source. |
-| Triple Triad | Current isolated engine passes 5,195 unit cases; native priority engine protocol and browser handler checks pass | Finish current-source cost comparison (<=3x Hinata in one pooled run), baseline profile, full analysis/verification and all-tier suite admission. Integrated source has not been validated or landed. |
-| CMC Burn | Baseline profile; all three accepted tiers; recorded Codex-play; current static verifier passes | Preferred fallback. Freeze its validated source and obtain exclusive generation time. |
-| Donate | Baseline profile; all three accepted tiers; recorded Codex-play; current static verifier passes | Alternative fallback. Freeze its validated source and obtain exclusive generation time. |
+| Deck | Verified evidence | Work remaining for the requested next stage |
+| --- | --- | --- |
+| Coin Flip | Baseline profile, ten human references, prior suite admission; current6b default65536 eight complete games, all saved-reference replay, full native tests and UI checks pass | Complete current6b canonical production overnight, paired tie-break, changed-game review and GT acceptance. Then wait for user-initiated mulligan generation. |
+| Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 now running; then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
+| CMC Burn | Approved K17 exhaustive policy adopted; learned leaf R3 remains disabled; leafless validation complete | No additional generation while Coin/Triple are being unstuck. |
+| Donate | Prior frozen coverage, references, Codex-play, suite and cost evidence retained | No additional generation while Coin/Triple are being unstuck. |
 
-The fresh verifier checks used `--no-sweep --no-network`: their runtime and network
-checks were deliberately skipped. They supplement the existing analysis ledgers;
-they do not constitute fresh full runtime verification. Results are retained under
-`build/scratch/claude-triple-fold/rb/ready-decks-summary.json`.
+Triple's viewer milestone is distinct from full artifact-generation admission.
+Its current-source cost/tractability comparison, full Stage5 convergence and
+all-three-tier admission remain required before generators may run. They do not
+justify leaving the validated human viewer unavailable while waiting for user
+references. Orchard optimization is a separate task and is not a prerequisite.
 
-Generation order is baseline profile, exhaustive mulligan profile, then value leaf.
-Use the supported workflows on one frozen source revision:
+The ordinary baseline `.profile.json` is required for viewer selection. R6 uses
+the standard1000-game/d5/b20/seed2215001 recipe with static defaults; it creates
+no exhaustive keep table or learned value leaf. Four workers are a recorded
+memory recovery after measured larger-worker cap stops; this does not reduce
+the recipe. Its fresh output is PRIMARY `logs/Triple_Triad_viewer/
+baseline-profile-r6-20261215` (BUILD-backed from creation). Earlier attempts,
+including the maintenance-stopped R5, remain preserved and are not reused.
 
-```bash
-bash scripts/mullgen.sh run 'decks/CMC Burn' fast
-bash scripts/mullgen.sh status 'decks/CMC Burn'
-# After successful generation and validation of the mulligan profile:
-bash scripts/valueleaf.sh run 'decks/CMC Burn'
-```
+The user's current priority is to finish Coin/Triple readiness before any more
+mulligan profiles. Do not start CMC, Donate or Coin artifact generation merely
+because there is otherwise idle time. Exhaustive mulligan generation is a later,
+user-initiated stage on validated frozen play source; a value leaf follows that.
 
-Use the chosen deck's directory for Coin Flip or Donate after its prerequisites
-pass. Do not bypass the Triple suite gate. The drivers ensure PGO+LTO; do not pin
-generation to Release or hand-write placeholder artifacts. A generation run or its
-timing scout must have the box to itself. Protected old d8 work and current queued
-validation are still running, so these commands have **not** been launched.
-
-Human reference capture does not require a generated keep table or value leaf.
-**Coin Flip's server is now running at http://localhost:8081** (verified11:39 UTC,
-PID14086, PRIMARY, `PLAY_HOST=0.0.0.0` for container forwarding). Its profile/selectability, matching optimized engine and persistent
-reference-backup status passed actual HTTP and independent process checks.
-Triple is correctly marked unplayable pending its remaining implementation/profile
-and landing gates. Do not start a second server while this instance is live.
-VS Code refused to add8080 even though other ports worked; the viewer was safely
-moved to8081 after clean-reference/no-active-game checks. Forward8081 and use the
-local address VS Code assigns. HTTP200 is verified through loopback and the
-container network address; host-side forwarding confirmation is still pending.
-
-The viewer must run only in `/workspaces/MagicDeckTester`, with a matching engine
-built from landed source and persistent backups:
+The play server runs ONLY from PRIMARY `/workspaces/MagicDeckTester`, never a
+linked worktree. The planned port remains8081 because VSCode could not forward
+8080. Start with persistent backup storage and automatic benchmarks held while
+validation owns compute lanes:
 
 ```bash
-cd /workspaces/MagicDeckTester
-MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups PLAY_AUTO_BENCH=0 ./play.sh --no-open
+PORT=8081 PLAY_HOST=0.0.0.0 PLAY_AUTO_BENCH=0 PLAY_PIN_BIN=1 PLAY_SEARCH_DEFAULTS=1 MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups ./play.sh --no-open
 ```
 
-The server uses the successfully rebuilt primary engine. Triple still needs its
-implementation landed before its primary viewer can be presented as ready. Its
-preserved untracked deck file alone does not supply that implementation.
-Automatic background reference benchmarking is held while current validation owns
-the compute lanes; reference capture, session pinning and backups remain enabled.
+Do not claim this command is running until actual PID/HTTP checks prove it.
+HTTP200 and deck listing alone do not prove Triple readiness: exercise real
+`/api/step` and `/api/validate` requests through turns and source/priority choices,
+with the matching pinned engine, without saving synthetic agent references.
+Check and promptly push any new human references before a viewer restart.
 
-Primary is now on `primary/viewer-landed-20261214`; its old branch and all 100 local
-commits remain intact. The previous dirty benchmark is preserved as stash
-`a92aaba45700c0f2020a52851b586c8adc9b64f8` and in the persistent safety copy at
-`/home/vscode/.claude/mdt-primary-preserve-20261214-0921/`. Do not apply the old
-benchmark stash onto the newer benchmark. All 1,074 existing references and the
-user's untracked Triple deck, `build.lock` and `run4.pid` were verified byte-exact
-after switching. Future primary updates should fast-forward the new branch.
+The PRIMARY untracked Triple deck is protected31CRLF input, SHA256
+`b395ecaa7fc1b40ec3168136025d20a9baedb1ac31085b021a0d091b013619a7`.
+The candidate's31LF file is exactly equal after newline normalization; preserve
+the PRIMARY working bytes when landing. Also preserve `build.lock` and `run4.pid`.
+No worktree removal/pruning/reset is part of this task.
 
-Orchard recovery is a separate unfinished performance task. CG's current source
-still fails the known branch-count target; waiting for its validation cannot fix
-that. The obsolete historical Triple/Hinata cost batch was intentionally retired
-with all 77 completed receipts preserved, not accepted as a passing cost result.
-See `triple-orchard-codex-handoff.md` for exact process and evidence records.
+See `triple-orchard-codex-handoff.md` for current ownership, timers, processIDs,
+immutable evidence, exact completed checks and the next action. A detached shell
+job or standby is never claimed to continue a finalized conversation overnight.
