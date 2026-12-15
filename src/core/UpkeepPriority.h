@@ -128,7 +128,16 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
             {
                 Choice choice; choice.kind = Choice::Kind::Mana;
                 if (!ParseHumanPreTapToken(token, choice.mana)) { continue; }
-                if (std::find(out.begin(), out.end(), choice) == out.end())
+                // Equal choices must name the same physical source and face.
+                // Reject those cheap mismatches before comparing the owned Action;
+                // retain full equality for every remaining payload and future field.
+                const auto same = [&choice](const Choice& prior)
+                {
+                    return prior.kind == Choice::Kind::Mana
+                        && prior.mana.num == choice.mana.num
+                        && prior.mana.color == choice.mana.color && prior == choice;
+                };
+                if (std::find_if(out.begin(), out.end(), same) == out.end())
                 { out.push_back(std::move(choice)); }
             }
         }
