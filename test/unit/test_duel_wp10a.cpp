@@ -856,3 +856,34 @@ TEST_CASE("Duel S1: Harbin's five-Soldier event survives its watcher leaving")
         CHECK(p.temp_tough_bonus == 1);
     }
 }
+
+TEST_CASE("Duel S1: Raggadragga's untap trigger survives its watcher leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_attack_untap = true;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Llanowar Elves", 10);
+    put(s, "Raggadragga, Goreguts Boss", 20);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackUntapManaTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 20);
+    CHECK(triggered[0].attacker_number == 10);
+    Erase(s, 20);
+    s.battlefield[static_cast<std::size_t>(Find(s, 10))].tapped = true;
+    const auto numbers = AttackUntapManaAttackers(s, 0, declared, 1, &triggered);
+    REQUIRE(numbers == std::vector<int>{ 10 });
+    UntapManaAttackers(s, 0, numbers);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 10))].tapped);
+}

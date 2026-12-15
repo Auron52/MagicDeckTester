@@ -32632,10 +32632,50 @@ inline bool AttackUntapsAttacker(const GameState& state, const Permanent& p)
     return (p.card.IsCreature() || p.is_animated) && ControlsManaAttackUntapper(state, p.controller_index)
         && CreatureHasManaAbility(state, &p, p.card);
 }
+struct AttackUntapManaTrigger
+{
+    Card source;
+    int controller = 0;
+    int attacker_number = 0;
+};
+
+inline std::vector<AttackUntapManaTrigger> CaptureAttackUntapManaTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackUntapManaTrigger> out;
+    if (!state.deck_has_attack_untap) { return out; }
+    std::vector<Card> sources;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d && d->params.attack_untap_mana_ability_attackers) { sources.push_back(q.card); }
+    }
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (const Card& source : sources)
+    {
+        for (int idx : declared_attacker_indices)
+        {
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+            if (a.controller_index != controller || !CreatureHasManaAbility(state, &a, a.card)) { continue; }
+            out.push_back({source, controller, a.card.m_number});
+        }
+    }
+    return out;
+}
+
 inline std::vector<int> AttackUntapManaAttackers(const GameState& state, int controller,
-                                                 const std::vector<int>& attacker_indices, int declared_n)
+                                                 const std::vector<int>& attacker_indices, int declared_n,
+                                                 const std::vector<AttackUntapManaTrigger>* captured = nullptr)
 {
     std::vector<int> out;
+    if (captured != nullptr)
+    {
+        for (const AttackUntapManaTrigger& trigger : *captured)
+        { if (trigger.controller == controller) { out.push_back(trigger.attacker_number); } }
+        return out;
+    }
     if (!ControlsManaAttackUntapper(state, controller)) { return out; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int n = std::min<int>(declared_n, static_cast<int>(attacker_indices.size()));

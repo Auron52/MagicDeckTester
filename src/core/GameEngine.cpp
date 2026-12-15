@@ -1478,6 +1478,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackChooseOneTrigger> choose_triggers;
     std::vector<AttackMilitiaTrigger> militia_triggers;
     std::vector<AttackThresholdTrigger> threshold_triggers;
+    std::vector<AttackUntapManaTrigger> untap_mana_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1487,6 +1488,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         choose_triggers = CaptureAttackChooseOneTriggers(state, state.active_player_index, atk_idx);
         militia_triggers = CaptureAttackMilitiaTriggers(state, state.active_player_index, atk_idx);
         threshold_triggers = CaptureAttackThresholdTriggers(state, state.active_player_index, atk_idx);
+        untap_mana_triggers = CaptureAttackUntapManaTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1597,7 +1599,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     const bool jorn_untap = AttackUntapSnowFires(state, state.active_player_index, atk_idx, declared_n);
     // Raggadragga (attack_untap_mana_ability_attackers, Boars I3b): the DECLARED attackers with a mana ability (the
     // first declared_n slots), by m_number; untapped right after ResolveCombatDamage, beside Jorn's untap.
-    const std::vector<int> ragga_untap = AttackUntapManaAttackers(state, state.active_player_index, atk_idx, declared_n);
+    const std::vector<int> ragga_untap = AttackUntapManaAttackers(
+        state, state.active_player_index, atk_idx, declared_n,
+        duelhook::t_priority != nullptr ? &untap_mana_triggers : nullptr);
 
     // Blossoming Bogbeast: gain 2, then team +X/+X (X = life gained this turn). AFTER the token
     // block above so tokens put onto the battlefield attacking receive the pump (CR 603.3b lets the
