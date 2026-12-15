@@ -1785,3 +1785,12 @@ CPU saving or a recovery verdict.
   [Pinned per-seed archives](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/)
   are published. The population is still running; all later games must be
   found and replayed before its recovery gate is complete.
+- **Promotion-index variant full units green (2026-12-15 ~07:59 UTC):**
+  Isolated variant test-only commit `d94825c10` carries the same FIT replay
+  assertion as fixed candidate commit `841e0598e`; both test blobs match.
+  Its Release unit target rebuilt successfully and the focused case passes
+  12/12 assertions. The complete suite passes **4,867/4,867 cases,
+  3,858,795/3,858,795 assertions**. The variant engine source remains
+  `e4b0dd5d`; the [pinned build/test archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-fit-replay-control/report.md)
+  holds raw streams and hashes. Its AA 1523401 depth-8 replay and end-to-end
+  CPU effect remain open; no adoption gate changes.

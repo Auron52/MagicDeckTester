@@ -195,8 +195,11 @@ committed phases, where the older test expected one. The hash index did not
 introduce this failure. A [revised fixed-candidate test](../../logs/mana-proto-a/bpcomp1057-depth-guard/fixed-fit-replay-control/report.md)
 executes both phases and verifies a turn-6 win. With this test-only change
 (`841e0598e`), the fixed candidate's complete unit suite passes 4,867/4,867
-cases and 3,858,795/3,858,795 assertions. The separate variant still needs
-the same corrected test and a fresh full-suite run before claiming green.
+cases and 3,858,795/3,858,795 assertions. The same test blob on the
+[isolated promotion-index variant](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-fit-replay-control/report.md)
+also passes its focused case and complete 4,867-case unit suite. Both engine
+source trees are unchanged. The variant's AA depth-8 replay and incremental
+end-to-end CPU effect remain open.
 Two [short variant perf snapshots](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-perf-samples/report.md)
 at about 8 and 20 minutes into its isolated AA replay show no dominant
 promotion scan. They were taken at different search stages from the fixed
