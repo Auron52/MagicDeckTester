@@ -3817,3 +3817,30 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `build/scratch/duel/reference_safe_20261215_goal_1100.log`. The primary
   checkout still has only the user's pre-existing `test/ref_bench.json` and
   `o1/r1/r2/r8` scratch-file changes besides this handoff edit.
+
+## 184. Codex continuation (2026-12-15 11:29 UTC)
+
+* A source audit found another public-scratch fidelity gap: a first main-2
+  stager stamps `GameState::m2_stage_turn` and `m2_prestaged_mask`; Burn and
+  One Drop Burn providers read the mask to decide which later casts were held
+  before the stager. The split scalar export carries the live turn marker but
+  omits the mask, while the in-process NC determinisation previously kept the
+  real hidden card numbers in it. A split scratch can therefore treat a
+  prestaged card as newly drawn, and the in-process model can retain a private
+  card identity. This is a code-path finding, not an attribution of the
+  seed-21 viewer route divergence.
+* Separate child branch `wip/duel-m2-stamps`, pushed clean at
+  **`604de3c0fc3ec364cfff6a263e28551dc019d16b`** (source tree
+  **`3b8ce0797d75382e0a0c75cdf6f9a361b6830995`**), remaps hidden
+  prestaged bits onto the sampled hand in both NC paths. The public export
+  carries only public card numbers and a hidden count; the import reconstructs
+  the mask from that summary. Existing NC hand-stamp tests now cover hidden,
+  revealed, and public-bit cases. `git diff --check` passed, but no build or
+  test verdict exists yet. Its Windows CI run **49528958868** is in progress;
+  source-pinned CI watcher PID **1667452** and local Release/focused/full-unit
+  gate PID **1667523** are live under `build/scratch/duel/m2_stamps/`. The gate
+  waits for Windows success and requires exactly two focused doctest cases to
+  execute before full units. The earlier combined candidate `eac531492` and
+  its running gates were not edited. If this child passes, it still needs the
+  combined identity, route, and viewer parity gates on its own binary before
+  any source landing.
