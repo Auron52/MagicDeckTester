@@ -3331,3 +3331,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The reference-safety scan passed across **137** worktrees:
   `build/scratch/duel/reference_safe_20261215_ci_wait_0645.log` reports every
   untracked or modified reference is on origin or the autosave branch.
+
+## 162. Codex continuation (2026-12-15 07:04 UTC)
+
+* **The broad K probe has an early strict evidence check.** The source-pinned
+  runner PID **1398581** remains live under watcher **927920** and `BOX.lock`.
+  The first nine plan states have all four K4/K8/K16/K32 `PROBED` markers.
+  Running `duel_k_probe_many_report.py`'s own `arm()` verifier read-only on
+  those nine states validated each marker's source/job, binary and card hash,
+  first recorded A choice, matching candidate-count row, and shared sample
+  key. This is **9/100 states**, not a convergence or default-K verdict;
+  the full 400-arm report still waits for completion.
+* The S1 dependency audit found the priority, identity, parity, duel,
+  cast-legality, Ardenn, Xenagos, BOC-capture, and dependent A/B watcher PIDs
+  live. The unsafe `wip/duel-s1-attack-damage` prototype remains stopped as
+  required by section 84; it is not a landing candidate. No S1 unit or
+  D300 gate has finished. The Windows fixture diagnostic run **49481273226**
+  is still in Release build; its test verdict is pending.
