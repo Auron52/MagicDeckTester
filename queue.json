@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "viewer-savefix",
-   "head_since": "2026-12-15T08:35:52Z",
-   "heartbeat": "2026-12-15T09:18:54Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:viewer-savefix",
-   "joined": "2026-12-15T08:35:52Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
