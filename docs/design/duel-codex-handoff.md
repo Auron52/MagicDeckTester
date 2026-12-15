@@ -3373,3 +3373,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   their verdicts are still needed before attributing the old divergence.
 * The reference-safety scan passed across **138** worktrees after adding the
   fixture branch: `build/scratch/duel/reference_safe_20261215_provider_fixture_0714.log`.
+
+## 164. Codex continuation (2026-12-15 07:27 UTC)
+
+* **A separate human-block fixture candidate is staged.** Clean, pushed
+  `wip/duel-human-block-fixture` at
+  **`a3453222c5ea4b8a2d50310b0f817a7a1aa2957d`** descends from the
+  provider-fixture WIP and changes only `test_duel_human.cpp`. It retains
+  deterministic replay and pass-first-label checks for all four natural
+  Giants seeds 11–14, then adds a one-round starting board with EE's human
+  side controlling Kitchen Finks and Giants controlling Sunrise Sovereign.
+  The fixture requires an actual `duel_block` prompt, pass-first label, and
+  identical repeated game/log digests. This removes the natural draw order
+  from the block-coverage assertion without removing replay coverage.
+  `src` still matches Morph's fixed tree
+  **`cdf3e61f8c35051a73770d0433b52226a48129b5`**; `git diff --check`
+  passed. The forced scenario's behavior is **not validated yet**.
+* Windows CI **49487877178** is running, with `gh run watch --interval 60`
+  watcher PID **1498404**. A source-pinned local Release build, focused
+  human/provider/Merfolk units, and full-unit gate is queued at
+  `build/scratch/duel/human_block_fixture/gate.sh`, watcher PID **1498402**.
+  `bash -n` passed and both watchers are live. The earlier Windows trace
+  diagnostic **49481273226** and the exact pre-Morph Linux repro remain
+  unchanged; neither has a terminal verdict here.
