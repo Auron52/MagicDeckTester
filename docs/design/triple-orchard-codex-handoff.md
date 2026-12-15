@@ -2,6 +2,20 @@
 
 ## CMC K17 landed; fresh current-source PGO running — 2026-12-15 04:09 UTC
 
+04:34 continuity update: root remains sole owner; same broad goal ACTIVE,
+backup acknowledged read-only tool access and verified its observer58/root750
+and both timer daemons. Actual shared ownership04:28:58.706903 audited by
+backup04:29:29/root04:29:37 and again root04:33:59; protected files, frozen
+trees, viewer HTTP200 and references clean. Next root04:39:28/shared04:53:57;
+separate root06:00/shared05:07. Progress1430 drained on shared timer change;
+replacement1444 armed, verified45sec notification. Completion1423 still live.
+Official PGO training completed normally: CMC48 avg4.2708 digest67c39317569ce4f4,
+Donate48 avg5.3542 digestaf3f2eaf749ead06; 96-game normal batch footer.
+Donate digest/mean/10,328,469 units exactly reproduce native c9 training; CMC
+now uses adopted keep table/screened generation setting and is not claimed
+identical to old CMC training. Final profile-use+LTO build reached30/31 linking,
+peak5,074,219,008 bytes, no guard. Canonical leaf remains prepared/unlaunched.
+
 04:14 update: actual rootSTATUS04:10:27.838985 audited04:10:49.813660 with
 ACTIVEgoal/current PGO ownership, exactpins/protectedfiles/viewer/refchecksPASS.
 Progress1427 drained on timer; replacement1430 armed and verified45sec reports.
