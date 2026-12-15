@@ -133746,6 +133746,85 @@ static Installer s_installer;
 long long TurnSolver::ChampionSearchedFrameUnpinnedForTest() { return championcensus::g_searched.load(); }
 void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &championcensus::Note; }
 
+namespace nativepriorityfold
+{
+static thread_local int t_override = -1;
+inline bool On()
+{
+    static const bool on = EnvOn("MTG_BOUNDARY_PRIORITY_FOLD", true); // DEFAULT ON; =0 replays every prefix
+    return t_override >= 0 ? t_override != 0 : on;
+}
+// Identity at an already-reached, first uncovered priority offer. A hash only
+// chooses a bucket; full state and the exact ordered offer decide equivalence.
+// Only a trailing run of audited plain land taps may differ. Earlier choices
+// remain exact: equal boards alone do not capture all spell/payment receipts.
+// The exhausted script is erased in a comparison COPY; the cache retains its
+// earlier prefix, and real crossings always replay from the original root.
+class SeenOffers
+{
+public:
+    bool First(const GameState& state, const std::vector<UpkeepResponseChoice>& offer)
+    {
+        const auto script = state.scripted_upkeep_responses;
+        std::size_t prefix = script->choices.size();
+        while (prefix > 0 && PlainLandTap(state,script->choices[prefix - 1])) { --prefix; }
+        if (script->choices.size() - prefix < 2) { return true; }
+        GameState key = state;
+        key.scripted_upkeep_responses = {}; key.upkeep_response_cursor = 0;
+        auto hash = boardid::BoardHash(key);
+        hash = boardid::Mix(hash, static_cast<std::uint64_t>(key.phase));
+        hash = boardid::Mix(hash, static_cast<std::uint64_t>(key.step));
+        hash = boardid::Mix(hash, prefix);
+        auto found = entries_.find(hash);
+        if (found != entries_.end())
+        {
+            for (const auto& entry : found->second)
+            {
+                // Preserve every choice before the trailing plain-tap run:
+                // spell/activation order can leave receipts outside GameState.
+                if (entry.prefix == prefix && entry.offer == offer
+                    && std::equal(script->choices.begin(),script->choices.begin() + prefix,
+                                  entry.script->choices.begin())
+                    && boardid::BoardsEqual(entry.state,key)) { return false; }
+            }
+        }
+        // Bounded identity cache, never a frontier bound. Forgetting an identity
+        // merely repeats its work; every pending and newly found branch remains.
+        // Keep retained boards/scripts small even in a mana-heavy native window.
+        if (size_ == 128) { Clear(); }
+        entries_[hash].push_back({std::move(key),offer,script,prefix}); ++size_;
+        return true;
+    }
+    void Clear() { entries_.clear(); size_ = 0; }
+private:
+    static bool PlainLandTap(const GameState& state, const UpkeepResponseChoice& choice)
+    {
+        const auto& tap = choice.mana;
+        if (choice.kind != UpkeepResponseChoice::Kind::Mana || tap.num <= 0
+            || tap.sac_crack || tap.sac_fodder || tap.feed_color >= 0) { return false; }
+        const auto source = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+            [&](const Permanent& p) { return p.card.m_number == tap.num; });
+        if (source == state.battlefield.end() || source->is_animated || source->card.IsCreature()) { return false; }
+        const auto* def = CardDatabase::Instance().LookupCached(source->card);
+        if (!def || !def->card.IsLand() || IsForbiddenOrchard(def)
+            || EffectiveTapSelfDamage(state,*def) > 0 || def->params.tap_opponent_lifegain > 0
+            || def->params.tap_mana_damage_each_opponent > 0) { return false; }
+        Permanent ready = *source; ready.tapped = false;
+        const auto offer = HumanPreTapOfferFor(state,ready);
+        return offer.route == HumanPreTapOffer::Route::Plain && offer.fed_faces.empty();
+    }
+    struct Entry
+    {
+        GameState state;
+        std::vector<UpkeepResponseChoice> offer;
+        UpkeepResponseScriptRef script;
+        std::size_t prefix;
+    };
+    std::unordered_map<std::uint64_t,std::vector<Entry>> entries_;
+    std::size_t size_ = 0;
+};
+}
+
 // THE BOUNDARY FAN, generalised (searched echo + searched Defense of the Heart). Every in-window crossing site
 // iterates it:
 //     BoundaryFan fan(pre, with_echo);
@@ -133881,6 +133960,7 @@ public:
     bool UpkeepLive() const { return upkeep_; }
     bool UpkeepIncomplete() const { return upkeep_incomplete_; }
     bool UpkeepRejected() const { return upkeep_invalid_; }
+    std::size_t UpkeepFoldedForTest() const { return upkeep_folded_; }
     UpkeepResponseScriptRef UpkeepScript() const
     { return upkeep_ ? UpkeepResponseScriptRef(std::make_shared<const UpkeepResponseScript>(upkeep_current_)) : UpkeepResponseScriptRef{}; }
     bool CrossingLandLive() const { return cl_; }
@@ -134277,11 +134357,43 @@ private:
         for (int k = c0_; k < kDothPinMaxOrd; ++k) { ranks_[k] = 0; sizes_[k] = 1; }
         nobs_ = 0;
     }
-    void ResetUpkeep() { upkeep_current_.choices.clear(); upkeep_pending_.clear(); upkeep_incomplete_ = false; }
+    void ResetUpkeep() { upkeep_current_.choices.clear(); upkeep_pending_.clear(); upkeep_seen_.Clear(); upkeep_incomplete_ = false; }
     bool cleanup_resume_ = false;
     bool upkeep_ = false, upkeep_incomplete_ = false, upkeep_invalid_ = false;
     UpkeepResponseScript upkeep_current_;
     std::vector<UpkeepResponseScript> upkeep_pending_;
+    nativepriorityfold::SeenOffers upkeep_seen_;
+    std::size_t upkeep_folded_ = 0;
+    bool CanFoldUpkeepOffer(const GameState& sx) const
+    {
+        // Legacy fan probes have receipts outside GameState; stand down rather
+        // than assume that board equality captures their continuation context.
+        // A nested apply/derivation can publish breakpoint receipts to its
+        // caller outside GameState. The audited native folds are root crossings.
+        if (!nativepriorityfold::On() || g_apd_depth > 0 || g_bp_enum_depth > 0
+            || !(g_line_unpaid_cost == ManaCost{}) || g_line_hold_has_acts || g_line_reducer_credit != 0
+            || g_line_noncreature_mv != 0 || g_line_noncreature_left != -1 || g_line_keep_bound != 0
+            || g_line_seq || g_line_haste_takers != 0 || g_own_etb_depth != 0
+            || g_look_top_draining || !g_pending_look_top.empty() || sx.dmg_events_armed
+            || !upkeep_ || echo_.size() > 1 || doth_ || tutor_ || stut_
+            || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_
+            || fu_ || horn_ || ulk_ || cl_ || upkeep_invalid_ || !sx.triad_rules_observable
+            || !sx.scripted_upkeep_responses
+            || sx.upkeep_response_cursor != sx.scripted_upkeep_responses->choices.size()) { return false; }
+        // A nested crossing can inherit a legacy probe even when this fan has
+        // no axis of that kind. Those parent receipts are not in GameState.
+        if (g_doth_probe.on || t_crossing_land_probe || t_upkeep_horn_probe || t_upkeep_legend_keep_probe
+            || g_dredge_boundary_first_offer || g_klothys_boundary_width_probe || g_keranos_boundary_width_probe
+            || g_eot_face_up_width_probe || t_upkeep_tutor_width_probe || t_suspend_tutor_probe
+            || t_stut_fan_crossing || t_upkeep_land_pick_probe || t_grace_pick_probe || t_upkeep_reanimate_pick_probe
+            || g_upkeep_response_probe.target || g_upkeep_response_probe.first_offer || g_upkeep_response_probe.invalid)
+        { return false; }
+        // These are the only audited native first-offer continuation sites. At
+        // cleanup the local cleanup snapshots have been consumed; at own upkeep
+        // the echo/reanimation loops have finished. Phase/step distinguish them.
+        return (sx.phase == Phase::Ending && sx.step == Step::Cleanup)
+            || (sx.phase == Phase::Beginning && sx.step == Step::Upkeep);
+    }
     void ResetDredge()
     {
         dredge_pending_.clear();
@@ -134509,11 +134621,17 @@ bool BoundaryFan::Cross(GameState& sx)
     if (!upkeep_offer.empty())
     {
         upkeep_incomplete_ = true;
-        for (auto it = upkeep_offer.rbegin(); it != upkeep_offer.rend(); ++it)
+        const bool duplicate = CanFoldUpkeepOffer(sx) && !upkeep_seen_.First(sx,upkeep_offer);
+        if (duplicate) { ++upkeep_folded_; }
+        else
         {
-            auto branch = upkeep_current_; branch.choices.push_back(*it);
-            upkeep_pending_.push_back(std::move(branch));
+            for (auto it = upkeep_offer.rbegin(); it != upkeep_offer.rend(); ++it)
+            {
+                auto branch = upkeep_current_; branch.choices.push_back(*it);
+                upkeep_pending_.push_back(std::move(branch));
+            }
         }
+        // A duplicate is still an INCOMPLETE crossing, never a scored leaf.
         ok = false;
     }
     t_upkeep_tutor_width_probe = prior_tutor_probe;
@@ -134603,6 +134721,34 @@ bool BoundaryFan::Cross(GameState& sx)
     }
     return ok;
 }
+std::vector<GameState> NativePriorityBoundaryOutcomesForTest(const GameState& state, bool fold,
+    int* crossings, int* folded, std::vector<UpkeepResponseScriptRef>* scripts, int* legacy_axes)
+{
+    struct Override
+    {
+        int saved = nativepriorityfold::t_override;
+        explicit Override(bool on) { nativepriorityfold::t_override = on ? 1 : 0; }
+        ~Override() { nativepriorityfold::t_override = saved; }
+    } override(fold);
+    std::vector<GameState> out;
+    *crossings = 0; *folded = 0;
+    if (scripts) { scripts->clear(); }
+    BoundaryFan fan(state,false);
+    if (legacy_axes) { *legacy_axes = (fan.DothLive() ? 1 : 0) | (fan.HornLive() ? 2 : 0); }
+    while (fan.Next())
+    {
+        ++*crossings;
+        GameState sx = state;
+        fan.Stamp(sx);
+        if (!fan.Cross(sx)) { continue; }
+        if (scripts) { scripts->push_back(fan.UpkeepScript()); }
+        sx.scripted_upkeep_responses = {}; sx.upkeep_response_cursor = 0;
+        out.push_back(std::move(sx));
+    }
+    *folded = static_cast<int>(fan.UpkeepFoldedForTest());
+    return out;
+}
+
 std::vector<long long> TurnSolver::CrossingLandBoundaryPinsForTest(const GameState& state)
 {
     std::vector<long long> out;

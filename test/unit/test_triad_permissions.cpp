@@ -1,4 +1,6 @@
 #include "core/UpkeepPriority.h"
+#include "ai/BoardIdentity.h"
+#include <unordered_map>
 #include "mtg_test_seam.h"
 #include "core/SpellEffects.h"
 #include <doctest/doctest.h>
@@ -14,6 +16,7 @@
 #include "core/GameEngine.h"
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "runner/GoldFishRunner.h"
 
 namespace
 {
@@ -3097,4 +3100,136 @@ TEST_CASE("native cleanup priority: a draw response repeats hand-size cleanup be
         CHECK(forecast.battlefield[1].storage_counters == 1);
         CHECK(forecast.exile.size() == actual.exile.size());
     }
+}
+
+extern std::vector<GameState> NativePriorityBoundaryOutcomesForTest(const GameState&,bool,
+    int*,int*,std::vector<UpkeepResponseScriptRef>*,int* = nullptr);
+
+namespace
+{
+GameState CommutingNativeBoundary()
+{
+    GameState state;
+    static const TripleTriadProvider provider;
+    state.m_provider = &provider;
+    state.turn_number = 1; state.phase = Phase::PostCombatMain;
+    state.triad_rules_observable = true;
+    state.battlefield.push_back(UpkeepPermanent("Triple Triad",41));
+    state.battlefield.push_back(UpkeepPermanent("Forest",21));
+    state.battlefield.push_back(UpkeepPermanent("Forest",22));
+    state.battlefield.push_back(UpkeepPermanent("Island",23));
+    state.players[0].hand.push_back(TriadCard("Worldly Tutor",31));
+    for (const auto& item : std::vector<std::pair<const char*,int>>{
+        {"Forest",11},{"Arbor Elf",12},{"Terastodon",13}})
+    { state.players[0].library.push_back(TriadCard(item.first,item.second)); }
+    state.players[1].library.push_back(TriadCard("Forest",100011));
+    state.players[1].library.push_back(TriadCard("Forest",100012));
+    // Use the production deck stamp: an unstamped state conservatively claims
+    // dredge, which opens a legacy fan and correctly disables the native fold.
+    Decklist deck;
+    for (const auto* name : {"Triple Triad", "Forest", "Forest", "Island",
+                             "Worldly Tutor", "Forest", "Arbor Elf", "Terastodon"})
+    { deck.mainboard.push_back(CardDatabase::Instance().Lookup(name)->card); }
+    GoldFishRunner::StampDeckTraits(state,deck);
+    REQUIRE_FALSE(static_cast<bool>(state.deck_has_dredge));
+    REQUIRE(state.triad_rules_observable);
+    return state;
+}
+using ExactBoundarySet = std::unordered_map<std::uint64_t,std::vector<const GameState*>>;
+bool ContainsExactBoundary(const ExactBoundarySet& boards,const GameState& needle)
+{
+    const auto found = boards.find(boardid::BoardHash(needle));
+    return found != boards.end() && std::any_of(found->second.begin(),found->second.end(),[&](const auto* board)
+    { return boardid::BoardsEqual(*board,needle); });
+}
+ExactBoundarySet UniqueBoundaries(const std::vector<GameState>& boards)
+{
+    ExactBoundarySet out;
+    for (const auto& board : boards)
+    { if (!ContainsExactBoundary(out,board)) { out[boardid::BoardHash(board)].push_back(&board); } }
+    return out;
+}
+void CheckSameBoundarySet(const std::vector<GameState>& a,const std::vector<GameState>& b)
+{
+    REQUIRE_FALSE(a.empty()); REQUIRE_FALSE(b.empty());
+    const auto ua = UniqueBoundaries(a), ub = UniqueBoundaries(b);
+    for (const auto& [hash,bucket] : ua)
+    { for (const auto* board : bucket) { CHECK(ContainsExactBoundary(ub,*board)); } }
+    for (const auto& [hash,bucket] : ub)
+    { for (const auto* board : bucket) { CHECK(ContainsExactBoundary(ua,*board)); } }
+}
+}
+
+TEST_CASE("native boundary priority: exact offers fold commuting prefixes without losing outcomes")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    const auto initial = CommutingNativeBoundary();
+    TurnSolver::ClearPerGameCaches();
+    int old_crossings = 0, old_folds = 0, new_crossings = 0, new_folds = 0;
+    const auto old = NativePriorityBoundaryOutcomesForTest(initial,false,&old_crossings,&old_folds,nullptr);
+    std::vector<UpkeepResponseScriptRef> scripts;
+    const auto folded = NativePriorityBoundaryOutcomesForTest(initial,true,&new_crossings,&new_folds,&scripts);
+    CheckSameBoundarySet(old,folded);
+    CHECK(old_folds == 0); CHECK(new_folds > 0); CHECK(new_crossings < old_crossings);
+    REQUIRE(scripts.size() == folded.size());
+    std::set<int> exiled;
+    for (std::size_t i = 0; i != folded.size(); ++i)
+    {
+        for (const auto& card : folded[i].exile)
+        { if (card.m_number < 100000) { exiled.insert(card.m_number); } }
+        auto replay = initial;
+        replay.scripted_upkeep_responses = scripts[i]; replay.upkeep_response_cursor = 0;
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(replay));
+        replay.scripted_upkeep_responses = {}; replay.upkeep_response_cursor = 0;
+        CHECK(boardid::BoardsEqual(replay,folded[i]));
+    }
+    // A response tutor must retain both creature destinations, beside the
+    // no-tutor route. No set comparison is allowed to collapse physical targets.
+    CHECK(exiled.contains(11)); CHECK(exiled.contains(12)); CHECK(exiled.contains(13));
+}
+
+TEST_CASE("native boundary priority: an inherited legacy probe disables the identity fold")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    const auto initial = CommutingNativeBoundary();
+    int old_crossings = 0, old_folds = 0, new_crossings = 0, new_folds = 0;
+    DothProbeScope outer;
+    const auto old = NativePriorityBoundaryOutcomesForTest(initial,false,&old_crossings,&old_folds,nullptr);
+    const auto folded = NativePriorityBoundaryOutcomesForTest(initial,true,&new_crossings,&new_folds,nullptr);
+    CheckSameBoundarySet(old,folded);
+    CHECK(old_crossings == new_crossings); CHECK(old_folds == 0); CHECK(new_folds == 0);
+    CHECK(outer.Read().on); CHECK(outer.Read().n == 0);
+}
+
+TEST_CASE("native boundary priority: a live Horn axis retains its independent receipts")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    auto initial = CommutingNativeBoundary();
+    auto horn = UpkeepPermanent("Herald's Horn",42);
+    horn.chosen_subtype_id = SubtypeRegistry::Instance().Id("Elf");
+    initial.battlefield.push_back(std::move(horn));
+    int old_crossings = 0, old_folds = 0, new_crossings = 0, new_folds = 0;
+    int old_axes = 0, new_axes = 0;
+    const auto old = NativePriorityBoundaryOutcomesForTest(initial,false,&old_crossings,&old_folds,nullptr,&old_axes);
+    const auto folded = NativePriorityBoundaryOutcomesForTest(initial,true,&new_crossings,&new_folds,nullptr,&new_axes);
+    CheckSameBoundarySet(old,folded);
+    CHECK((old_axes & 2) != 0); CHECK(old_axes == new_axes);
+    CHECK(old_crossings == new_crossings); CHECK(old_folds == 0); CHECK(new_folds == 0);
+}
+
+TEST_CASE("native boundary priority: an outer line hold disables the identity fold")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    const auto initial = CommutingNativeBoundary();
+    int old_crossings = 0, old_folds = 0, new_crossings = 0, new_folds = 0;
+    const auto run = [&](bool fold, int* crossings, int* folds)
+    {
+        ManaCost reserve; reserve.blue = 1;
+        LineUnpaidCostScope outer(reserve);
+        return NativePriorityBoundaryOutcomesForTest(initial,fold,crossings,folds,nullptr);
+    };
+    const auto old = run(false,&old_crossings,&old_folds);
+    const auto folded = run(true,&new_crossings,&new_folds);
+    CheckSameBoundarySet(old,folded);
+    CHECK(old_crossings == new_crossings); CHECK(old_folds == 0); CHECK(new_folds == 0);
 }
