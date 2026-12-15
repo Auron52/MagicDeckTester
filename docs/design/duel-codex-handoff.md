@@ -4374,3 +4374,44 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Linux Release builds. Their focused/full units and the final child's
   identity, route, seed-21 viewer, M1 focus and NC-off checks remain queued.
   No integration source or split-viewer default was landed.
+
+## 210. Codex continuation (2026-12-15 22:43 UTC)
+
+* The main-2 hidden-stamp child `604de3c0f` passed two more source-pinned
+  route gates. Its 12-job Telepathy verifier reports four exact
+  `peer_fb`/split pairs with zero gaps (`m2_stamps/tp/verify.DONE=rc=0`);
+  direct in-process still differs on `TPW__merfolk__e001_g02`. Its six-job
+  main-2 verifier reports two exact `peer_fb`/split pairs, zero gaps and a
+  live Skewer the Critics stage in both known-card modes
+  (`m2_stamps/m2_routes/ALL.DONE=rc=0`). These are component verdicts; full
+  units, identity and offline seed-21 viewer parity remain pending.
+* The S1 attack-trigger work now has two **pushed, isolated WIP commits**.
+  `wip/duel-s1-attack-snapshot` at exact `482b51689396a0e9a05f3246ee9f0240a6e9b728`
+  (`src` tree `2e633c61587bf32e718ebdc10613aee1bc1fdc43`, `test` tree
+  `c3cd3099467f05857cd3b6382b97b3dabc331387`) captures Beastmaster
+  Ascension's separate quest objects and Inferno Titan's damage object
+  immediately after attackers are declared. Its focused unit simulates the
+  quest source changing control and the Titan leaving before the later
+  helper resolves. The source-pinned Linux gate PID **1996781** is queued in
+  the small lane; exact-commit Windows CI run **49663791666** is watched with
+  a 60-second interval.
+* Its child `wip/duel-s1-attack-modal-snapshot` at exact
+  `ceca2116df09810cf9ef8e49e4d46c880999d98d` (`src` tree
+  `24603f162bdc94e519c16b6d8041451ee8eb4aab`, `test` tree
+  `e83062d93eee3b20500470bdcfcd40f1ed76c119`) captures Tectonic
+  Giant's mode at declaration, before Titan damage can change the life
+  threshold, and resolves the captured object after its source leaves. Its
+  focused test covers both cases. Windows CI run **49664787140** is watched;
+  source-pinned Linux gate PID **1999143** waits for the parent gate. The
+  child worktree is `/tmp/duel-s1-attack-modal`; its commit is pushed, so the
+  source is protected if the temporary checkout disappears. Neither WIP
+  opens an attack-trigger priority point: per §3.3 of the stack design, all
+  other attack-trigger helper categories must be captured first. Neither
+  WIP is landing-ready without CI, Linux units and a duel-digest audit.
+* The broad K probe reached 330/400 arm markers, with its runner live.
+  The lane's 60-game EE/Wurm parent arm reached 30/60 `.wins`; that running
+  comparison still occupies two small-lane slots. The corrected final
+  public-array integration child remains unlanded while its Linux unit,
+  identity, route, viewer and NC-off gates wait in FIFO order. The
+  post-worktree reference-safety scan passed **147 worktrees** at
+  `build/scratch/duel/reference_safe_20261215_2237.log`.
