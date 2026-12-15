@@ -4035,18 +4035,39 @@ TEST_CASE("FIT: a shallow rollout cannot inherit the native EDF1199992 probe hor
                                                       &budget, &committed, 6, 20);
     gamework::End();
     REQUIRE(line.win_turn <= 7);
-    CHECK(line.win_turn > state.turn_number + committed - 1);
-    // A correctly unverified FIT estimate can be superseded by the existing
-    // deferred second pass. Either returned line must carry its own horizon.
-    if (line.win_turn == 6)
+    const int searched_through = state.turn_number + committed - 1;
+    // The composite search may replace the shallow FIT forecast with a
+    // fully searched win. Replaying that line checks its claim directly.
+    if (line.win_turn <= searched_through)
     {
-        CHECK(line.phases.size() == 1);
-        CHECK(committed == 1);
+        REQUIRE(line.phases.size() == static_cast<std::size_t>(committed));
+        GameState replay = state;
+        for (std::size_t i = 0; i < line.phases.size(); ++i)
+        {
+            if (i > 0) { REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(replay)); }
+            REQUIRE(line.phases[i].is_pre_combat);
+            TurnSolver::ApplyPlan(replay, line.phases[i].plan, true);
+            if (!OpponentHasLost(replay)) { RolloutSimulateCombat(replay); }
+        }
+        if (!OpponentHasLost(replay))
+        { REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(replay)); }
+        CHECK(OpponentHasLost(replay));
+        CHECK(replay.turn_number == line.win_turn);
     }
     else
     {
-        CHECK(line.phases.size() == 2);
-        CHECK(committed == 2);
+        // A correctly unverified FIT estimate can be superseded by the
+        // existing deferred second pass. Its returned horizon must match.
+        if (line.win_turn == 6)
+        {
+            CHECK(line.phases.size() == 1);
+            CHECK(committed == 1);
+        }
+        else
+        {
+            CHECK(line.phases.size() == 2);
+            CHECK(committed == 2);
+        }
     }
 }
 
