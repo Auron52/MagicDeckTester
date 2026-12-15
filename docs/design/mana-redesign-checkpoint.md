@@ -1737,3 +1737,13 @@ CPU saving or a recovery verdict.
   this population measures paired quality and an internal A/original cost
   ratio, not a precise incremental composite cost. No result or adoption
   follows until all games and any later-game depth-8 replays are verified.
+- **AA 1523401 simultaneous perf check (2026-12-15 06:50 UTC):**
+  Two 20-second captures of the exact fixed candidate (PID 836550) and
+  isolated promotion-index variant (PID 909441) retained 388 and 385 cycle
+  samples with zero loss. Fixed-candidate flat cycles spent 54.38% in the
+  `DevSeqOpen` lambda and 33.48% in vector `memcmp`; the variant had no
+  sample in that lambda and 1.36% in `__memcmp_evex_movbe`. The
+  [raw perf receipt](../../logs/mana-proto-a/bpcomp1057-depth-guard/aa1523401-simultaneous-perf/report.md)
+  is pushed. The engines were at different search stages (about 4 h 14 m
+  versus 34 m), so this diagnoses the local hotspot only. It does not
+  establish end-to-end speedup or a recovery verdict.

@@ -184,6 +184,11 @@ Two [short variant perf snapshots](../../logs/mana-proto-a/bpcomp1057-depth-guar
 at about 8 and 20 minutes into its isolated AA replay show no dominant
 promotion scan. They were taken at different search stages from the fixed
 candidate's hotspot captures, so they do not prove an incremental CPU saving.
+Simultaneous [fixed/variant samples](../../logs/mana-proto-a/bpcomp1057-depth-guard/aa1523401-simultaneous-perf/report.md)
+at 06:50 UTC likewise put 54.38% of fixed-candidate flat cycles in the
+promotion lambda and none of the variant's 385 samples there. The engines
+were at different search stages, so this is a hotspot diagnosis rather than
+an end-to-end CPU comparison.
 The [isolated AA replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-aa1523401/cap6/receipt.json)
 subsequently exited 137 at its own 6 GiB RSS cap after about 41 minutes of
 engine time, with no win row and no forecast divergence. Its depth-8 recovery

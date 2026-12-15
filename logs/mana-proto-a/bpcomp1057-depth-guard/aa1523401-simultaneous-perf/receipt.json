@@ -1,0 +1,8 @@
+{
+  "scope": "simultaneous 20-second fixed/variant AA 1523401 perf captures; no terminal or causal speedup claim",
+  "files": {
+    "fixed.data.gz": "b86bca6b46221ba576c31a553ad8606b1a33f21f8bcbec8617a46c7ec98c6246",
+    "report.md": "43a00a7c1a69d917d989082ca32dc8f059f91b96f58c828d224d1f25b8a465ee",
+    "variant.data.gz": "8a50657e403cc9d7ed80a77b5bc8b018da1a443d0ca22e229d8d240b7f286019"
+  }
+}
