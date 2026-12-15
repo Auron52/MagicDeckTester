@@ -120,3 +120,13 @@ r4-native-release-build-r2-20261215; originalattempt/helper unchanged.
 Unlaunched controls BUILD updatedtoR2 and requires its actualnormal0verified
 image. Both pycompile/diffcheckPASS; no native retry/controlresultyet.
 Exact future command: `bash scripts/box_lane.sh --slots 1 --cap-gb 6 -- python3 .claude/worktrees/orchard-recover-claude/docs/design/orchard-diagnostic-build-guard-r2-20261215-codex.py --launch`.
+
+## 2026-12-15 08:14 UTC — native build passed, controls launched
+
+R2 official short native build completed normal0 at08:11:01; peak4453425152
+bytes, imageSHA5c5a0dbec9027578cf0267f2868f632e7cb1d18470b4d785665c74e08cfbaa2e.
+Actual completion1873 drained0. First resource-stopped attempt retained.
+12 physical old/OFF/ON controls actually launched:driver575742/start77314069,
+exec10748/completion1884 live, output logs/Orchard_fold_path/r4-native-controls-20261215.
+Exact turns/digests/units parity and counter interpretation still pending.
+Root sole writer; backup notified. No quality/adoption claim.
