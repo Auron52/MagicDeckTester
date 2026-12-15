@@ -3866,3 +3866,28 @@ terminal review; no local compiler/engine beside its current strict foreign guar
 After PGO launch Coinovernight+detectorsBIG first, then admit optional smallwork
 only if observed memory permits; retire optionalOrchard before ALONEsettings.
 Primary/viewer/protected3/refs and other agent files unchanged; root solewriter.
+
+### Root status fire audited, 2026-12-15 07:05 UTC
+
+Actual STATUS_CHECK07:04:27.643600 persisted by observer750 at07:04:46.396543;
+manual current-source owner audit07:04:57.988964 PASS, goalACTIVE07:04:59.
+Backup actual shared06:58:59 returned108; replacement111 READY06:59:45 and
+active re-poll verified by backup. Next rootSTATUS07:33:28/rootTWO08:00:28;
+standby shared07:23:57/separateTWO07:07. Root soleowner, no takeover.
+
+PGO still536613/536695, source82/b1/1608 frozen. Instrumented build complete,
+CMC+Donate48-game aggregate training rows done, Coin remaining; actualreceipt
+07:03:29 fresh,1.441GiB owncurrent/~19.2GiB available,5.074GiB peak. No guard,
+no terminal/build/verification PASS claim. WindowsCI stillbuild, waiter1696live.
+
+Prepared coin-overnight-review-20261215-codex.py (UNLAUNCHED) audits immutable
+r6 tierarchive:13jobs/9237physical, completeuniquegameindices, recomputed
+average/fold, everyGTturn/digestchange and everyactualbatch nonconv/fd-diverge
+line,787scenarios+fresh scopedunit summary. No automaticGTaccept; runtime/5c2
+still independent gates. Pycompile and diffchecksPASS. Forward owner helper now
+checks optional receipts/exactsource+pinnedinputs/PID-starttime/guardheartbeat
+once those phases actuallyexist; currentauditlanesEMPTY is truthful. Unlaunched
+r6 scalar guard now persists long-step memory/ownership heartbeat as well as
+per-prefix output so later30minaudits can distinguish a long step from a dead
+driver. Existing active PGO/verification guard helpers unchanged; no inputs or
+processes altered. Broadotheragentfiles/PRIMARYprotected3/references untouched.

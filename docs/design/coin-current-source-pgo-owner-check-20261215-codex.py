@@ -38,6 +38,38 @@ audit = {'observed': now.isoformat(), 'owner': '/root', 'stage': r['stage'],
          'phase': r.get('phase'), 'trees': r['trees'], 'pins_and_protected_files_exact': True,
          'viewer_http': 200, 'timer_heartbeats': heartbeats, 'backup': '/root/continuity_backup',
          'goal': 'ACTIVE', 'closed_host_wakeup_verified': False}
+lanes = {}
+for path, active, checkout in (
+    ('logs/Coin_Flip_generation/r6-overnight-20261215/receipt.json',
+     'RUNNING_CANONICAL_VERIFICATION', ROOT),
+    ('logs/Coin_Flip_generation/r6-tiebreak-20261215/receipt.json',
+     'RUNNING_CANONICAL_VERIFICATION', ROOT),
+    ('logs/Coin_Flip_generation/r6-runtime-invariants-20261215/receipt.json',
+     'RUNNING_SCALAR_PROTOCOL', ROOT / '.claude/worktrees/coin-forward-readiness-codex'),
+    ('logs/Orchard_fold_path/r4-native-release-build-20261215/receipt.json',
+     'RUNNING_SHORT_DIAGNOSTIC_RELEASE_BUILD', ROOT / '.claude/worktrees/orchard-recover-claude'),
+    ('logs/Orchard_fold_path/r4-native-controls-20261215/receipt.json',
+     'RUNNING_SHORT_DIAGNOSTIC_CONTROLS', ROOT / '.claude/worktrees/orchard-recover-claude'),
+):
+    receipt_path = ROOT / path
+    if not receipt_path.exists():
+        continue
+    lane = json.loads(receipt_path.read_text())
+    assert all(hashlib.sha256(Path(p).read_bytes()).hexdigest() == h for p, h in lane['pins'].items())
+    expected_trees = lane.get('trees') or {'src': lane['source'], 'test': lane['test']}
+    for key, expected in expected_trees.items():
+        assert subprocess.check_output(['git', 'rev-parse', 'HEAD:' + key], cwd=checkout, text=True).strip() == expected
+    if lane['stage'] == active:
+        driver = Path(f"/proc/{lane['pid']}/stat").read_text().split(') ', 1)[1].split()
+        assert driver[0] != 'Z'
+        if lane.get('driver_starttime'):
+            identity(lane['pid'], lane['driver_starttime'])
+        if lane.get('child_pid'):
+            identity(lane['child_pid'], lane['child_starttime'])
+        last = lane.get('last_observed') or lane.get('step_started')
+        assert last and (now - datetime.datetime.fromisoformat(last)).total_seconds() < 15, path
+    lanes[path] = {k: lane.get(k) for k in ('stage', 'pid', 'child_pid', 'last_observed', 'phase', 'current_seed', 'prefix_length', 'deck', 'arm')}
+audit['lanes'] = lanes
 with (RB / 'codex-root-ownership-checks.jsonl').open('a') as output:
     output.write(json.dumps(audit) + '\n')
 print(json.dumps(audit))

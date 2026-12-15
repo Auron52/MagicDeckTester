@@ -55,6 +55,7 @@ def invoke(deck,profile,seed,gi,max_turns,reveal,choices):
   child=subprocess.Popen(command,cwd=ROOT,env=env,stdout=so,stderr=se,start_new_session=True);start=Path(f'/proc/{child.pid}/stat').read_text().split(') ',1)[1].split()[19];record.update(child_pid=child.pid,child_starttime=start);save()
   while child.poll()is None:
    members=guard.session_members(child.pid);committed=sum(x['rss_bytes']+x['swap_bytes']for x in members);m=mem();record['peak_committed_bytes']=max(committed,record['peak_committed_bytes'])
+   record.update(last_observed=now(),committed_bytes=committed,host_available_bytes=m['MemAvailable']);save()
    if committed>CAP or m['MemAvailable']<RESERVE or m['SwapFree']<SWAP_RESERVE or shutil.disk_usage(PRIMARY).free<4*GIB:
     record.update(stage='RESOURCE_GUARD_STOP',guard_fired=now(),members=members);save();guard.signal_owned_session(child.pid,start,signal.SIGKILL);child.wait();raise RuntimeError('own session or conservative host reserve; no retry')
    try:child.wait(timeout=.25)
