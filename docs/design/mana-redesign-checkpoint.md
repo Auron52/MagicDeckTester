@@ -1978,3 +1978,15 @@ CPU saving or a recovery verdict.
   replay is queued behind the active matched CPU pass; it has no recovery
   verdict yet. This new loss reinforces the adoption hold until the full
   block and its required recoveries are published.
+- **Sixth held-out block preflight (2026-12-15 ~12:31 UTC):**
+  A [dry-run receipt](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-preflight/report.md)
+  pins unused seeds 1534000–1534999 for another 69-deck × 1,000 paired-seed
+  shipped-settings block. Its 13,800-job manifest differs from the live
+  fifth manifest only by adding 1,000 to every `seed` and `game_index`;
+  all 381 hashed inputs, shared flags and budget overrides match. Manifest
+  SHA-256 is `801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048`.
+  `FRESH_PREP_ONLY=1` exited 0 without launching an engine. The
+  [pinned launch chain](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-full-shipped-1534000.sh),
+  archive verifier, live-row scanner and depth-8 recovery mappings are
+  prepared for use after the fifth population releases the big-run slot.
+  This is preparation, not a sixth quality result or adoption change.

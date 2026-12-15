@@ -1,0 +1,8 @@
+{
+  "files_sha256": {
+    "meta.json": "b3ccf191491a860f0e22884616e6b64568f231454098b2b254f417126a0768c3",
+    "report.md": "d55b53fa9ad4d32bffc3dcdacd60fd7cf16ab759de39904df70d3aa8b8a2152f"
+  },
+  "generated_manifest_sha256": "801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048",
+  "prior_manifest_sha256": "65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103"
+}
