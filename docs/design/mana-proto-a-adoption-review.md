@@ -85,10 +85,11 @@ difference. The CPU pool has the same mixed Jumbo budget noted above.
 On a focused 200-game serial ABBA screen, the candidate used
 [4.98% fewer user-space instructions](../../logs/mana-proto-a/bpcomp1057-depth-guard/instr-match-complete/report.md)
 than frozen i137 while deterministic search units rose 3.13%; it is not an
-all-deck CPU-time estimate. Matched candidate-versus-frozen CPU and Jumbo
-20-versus-24-ms CPU replays are prepared but gated until the long depth-8 replay
-and third full population terminate, so they run without the current heavy
-load.
+all-deck CPU-time estimate. The matched candidate-versus-frozen CPU replay is
+now running serial frozen/candidate/candidate/frozen on a core separate from
+the one-core Alchemist depth-8 tail. Its validator will report repeat drift
+and that remaining background load. The Jumbo 20-versus-24-ms CPU replay is
+prepared to run after it. Neither focused replay is an all-deck cost estimate.
 
 The older Alchemist verdict and both matched CPU measurements remain open.
 Until those are published and the per-deck quality deficits are resolved,
