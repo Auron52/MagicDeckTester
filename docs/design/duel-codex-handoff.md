@@ -3532,3 +3532,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   live and waiting for the build. It waits on `build.DONE`, so these route
   diagnostics can still run if unrelated inherited Linux unit fixtures fail;
   a route pass alone will not authorize landing.
+
+## 172. Codex continuation (2026-12-15 09:25 UTC)
+
+* **The S1 beginning-of-combat snapshot WIP has a completed Windows gate.**
+  GitHub Actions run **49433448391** on exact pushed commit
+  `4f2200a87098696874c6d830ffef68914c75d5f9` passed Release build, full
+  unit target, viewer line-build and reference-safety steps. The existing
+  `s1boc_capture/after_xenagos.sh` local gate watcher PID **1172466** is live
+  and queued. The source implements the shared Ardenn/Xenagos source-and-target
+  capture described in section 128; this platform pass is useful evidence,
+  but its local identity and integration gates remain required.
+* A read-only S1 attack-trigger audit confirmed the separate unsafe
+  `wip/duel-s1-attack-damage` prototype still snapshots only Inferno Titan
+  within `ApplyAttackTriggerDamage`, while later helpers read the mutable
+  `atk_idx`. The section 84 cross-helper loss therefore remains: a response
+  removing Tectonic Giant during Titan's descriptor can erase the Giant's
+  already-created trigger. Section 3.3 of `duel-stack-priority.md` requires
+  one declaration-time batch across watcher and attacker helper categories,
+  including frozen event predicates and Utvara timing. No partial attack-point
+  fix has been landed or launched; the old prototype remains stopped.
