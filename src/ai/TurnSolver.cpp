@@ -5857,12 +5857,13 @@ inline std::atomic<long long> g_lazy{0}, g_avoided{0}, g_materialised{0}, g_veri
 inline std::atomic<long long> g_bp_lists{0}, g_bp_avoided{0}, g_bp_verified{0}, g_bp_verified_n{0},
                               g_bp_bad{0}, g_m2_lists{0};
 inline std::atomic<long long> g_ctt_fans{0};   // kFanCastTrigger fans held lazily (MTG_BLOODSUN_LAZY_CTT)
+inline std::atomic<long long> g_run_checked{0}, g_run_entries{0}, g_run_bad{0}; // exact permutation verifier
 struct Dump
 {
     ~Dump()
     {
         if (g_lazy.load() == 0 && g_materialised.load() == 0 && g_verified.load() == 0 && g_bp_lists.load() == 0
-            && g_bp_verified.load() == 0 && g_m2_lists.load() == 0) { return; }
+            && g_bp_verified.load() == 0 && g_m2_lists.load() == 0 && g_run_checked.load() == 0) { return; }
         std::fprintf(stderr, "[pb-lazy-cands] lazy_lists=%lld clones_not_materialised=%lld materialised_on_demand=%lld"
                      " | verify lists=%lld entries=%lld MISMATCH=%lld\n",
                      g_lazy.load(), g_avoided.load(), g_materialised.load(),
@@ -5873,6 +5874,11 @@ struct Dump
                      g_bp_verified.load(), g_bp_verified_n.load(), g_bp_bad.load());
         if (g_ctt_fans.load() != 0)
         { std::fprintf(stderr, "[pb-lazy-cands] cast-trigger fans held lazily=%lld\n", g_ctt_fans.load()); }
+        if (g_run_checked.load() != 0)
+        {
+            std::fprintf(stderr, "[pb-lazy-run-order] verified lists=%lld entries=%lld MISMATCH=%lld\n",
+                         g_run_checked.load(), g_run_entries.load(), g_run_bad.load());
+        }
     }
 };
 inline Dump g_dump;
@@ -6106,6 +6112,98 @@ private:
 // bp_base remap through the permutation (when `stamp`, as the vector code does both under
 // BpWaveNSkipOn) -- on full-list indices. MoveOrderLess reads only fields a clone or twin shares with its
 // prototype, so sorting indices by (real entry | prototype) is StableSortPlans on the full list.
+static std::vector<std::uint32_t> PbLazyIndexOrder(const std::vector<TurnSolver::Plan>& L,
+                                                 const PbLazyLayout& lz, bool sort)
+{
+    std::vector<std::uint32_t> out(L.size() + lz.P);
+    for (std::size_t i = 0; i < out.size(); ++i) { out[i] = static_cast<std::uint32_t>(i); }
+    const auto key_at = [&](std::size_t i) -> const TurnSolver::Plan&
+    {
+        std::size_t li = 0, f = 0; int k = 0;
+        return lz.Locate(i,li,f,k) ? lz.protos[f] : L[li];
+    };
+    if (sort && out.size() >= 2)
+    {
+        std::stable_sort(out.begin(),out.end(),[&](std::uint32_t a, std::uint32_t b)
+        { return MoveOrderLess(key_at(a),key_at(b)); });
+    }
+    return out;
+}
+
+static std::vector<std::uint32_t> PbLazyRunOrder(const std::vector<TurnSolver::Plan>& L,
+                                               const PbLazyLayout& lz, bool sort)
+{
+    // Every contiguous fan shares one comparison key. A stable sort preserves
+    // each run and its internal order, including ties with adjacent real/fan
+    // runs. Sorting runs then expanding is exactly the full index permutation,
+    // without Locate's linear block scan on every comparison of millions of entries.
+    struct Run { std::uint32_t start, length; const TurnSolver::Plan* key; };
+    std::vector<Run> runs;
+    runs.reserve(L.size() + lz.protos.size());
+    std::size_t full = 0, li = 0;
+    for (std::size_t b = 0; b <= lz.blk_at.size(); ++b)
+    {
+        const std::size_t upto = b < lz.blk_at.size() ? lz.blk_at[b] : L.size();
+        for (; li < upto; ++li, ++full)
+        { runs.push_back({static_cast<std::uint32_t>(full),1u,&L[li]}); }
+        if (b == lz.blk_at.size()) { break; }
+        for (std::size_t f = lz.blk_f0[b]; f < lz.BlockFanEnd(b); ++f)
+        {
+            const auto n = static_cast<std::uint32_t>(lz.fan_n[f]);
+            if (n == 0) { continue; }
+            runs.push_back({static_cast<std::uint32_t>(full),n,&lz.protos[f]});
+            full += n;
+        }
+    }
+    if (full != L.size() + lz.P) { throw std::logic_error("PbLazyRunOrder: incomplete run coverage"); }
+    if (sort && runs.size() >= 2)
+    {
+        std::stable_sort(runs.begin(),runs.end(),[](const Run& a, const Run& b)
+        { return MoveOrderLess(*a.key,*b.key); });
+    }
+    std::vector<std::uint32_t> out(full);
+    std::size_t pos = 0;
+    for (const Run& run : runs)
+    { for (std::uint32_t j = 0; j < run.length; ++j) { out[pos++] = run.start + j; } }
+    return out;
+}
+
+bool LazyRunOrderingMatchesIndicesForTest(int variant, bool sort)
+{
+    const auto plan = [variant](int seed)
+    {
+        TurnSolver::Plan p;
+        if (variant % 8 == 0) { return p; } // an all-equal mixed real/fan key fixture
+        p.wins_this_turn = seed % 3 == 0; p.sacfod_admit = seed % 5 == 0;
+        p.pump_waste = seed % 7 == 0; p.atk_forfeit = seed % 11 == 0;
+        p.move_tier = seed % 3 - 1; p.value = seed % 4; p.bp_sched = seed % 2;
+        return p;
+    };
+    std::vector<TurnSolver::Plan> real;
+    PbLazyLayout layout;
+    if (variant == 1) { for (int i = 0; i < 9; ++i) { real.push_back(plan(i)); } }
+    if (variant >= 2)
+    {
+        for (int b = 0; b < 2 + variant % 11; ++b)
+        {
+            // Zero real entries permits adjacent blocks, including a first
+            // block at zero. The final block also tests fans after all reals.
+            for (int i = 0; i < (b + variant) % 4; ++i)
+            { real.push_back(plan((i + b) % 5)); }
+            layout.OpenBlock(real.size());
+            for (int f = 0; f < 1 + (b + variant) % 3; ++f)
+            {
+                layout.AddFan(plan((f + b) % 5), (variant + f * 7 + b) % 19,
+                              f % 2 ? kFanPutBack : kFanPonder, 0);
+            }
+            layout.CloseBlock();
+        }
+        if (variant % 2 != 0)
+        { for (int i = 0; i < 3; ++i) { real.push_back(plan(i)); } } // real tail after the final fan
+    }
+    return PbLazyIndexOrder(real,layout,sort) == PbLazyRunOrder(real,layout,sort);
+}
+
 static void PbLazyOrderFs(std::vector<TurnSolver::Plan>& L, const PbLazyLayout& lz, CandOrder& ord, bool stamp)
 {
     const std::size_t N = L.size() + lz.P;
@@ -6114,19 +6212,19 @@ static void PbLazyOrderFs(std::vector<TurnSolver::Plan>& L, const PbLazyLayout& 
     ord.stamp_self = stamp;
     ord.fan_bp_base.resize(lz.protos.size());
     for (std::size_t f = 0; f < lz.protos.size(); ++f) { ord.fan_bp_base[f] = lz.protos[f].bp_base; }
-    ord.perm.resize(N);
-    for (std::size_t i = 0; i < N; ++i) { ord.perm[i] = static_cast<std::uint32_t>(i); }
-    auto key_at = [&](std::size_t i) -> const TurnSolver::Plan&
+    static const bool run_sort = EnvOn("MTG_PB_LAZY_RUN_ORDER"); // DEFAULT OFF; exact ordering experiment
+    static const bool verify = EnvOn("MTG_PB_LAZY_RUN_ORDER_VERIFY"); // DEFAULT OFF; compare both permutations
+    ord.perm = run_sort ? PbLazyRunOrder(L,lz,s_move_order) : PbLazyIndexOrder(L,lz,s_move_order);
+    if (verify)
     {
-        std::size_t li = 0, f = 0;
-        int k = 0;
-        if (lz.Locate(i, li, f, k)) { return lz.protos[f]; }
-        return L[li];
-    };
-    if (s_move_order && N >= 2)
-    {
-        std::stable_sort(ord.perm.begin(), ord.perm.end(),
-                         [&](std::uint32_t a, std::uint32_t b) { return MoveOrderLess(key_at(a), key_at(b)); });
+        const auto other = run_sort ? PbLazyIndexOrder(L,lz,s_move_order) : PbLazyRunOrder(L,lz,s_move_order);
+        pblazycands::g_run_checked.fetch_add(1,std::memory_order_relaxed);
+        pblazycands::g_run_entries.fetch_add(static_cast<long long>(N),std::memory_order_relaxed);
+        if (ord.perm != other)
+        {
+            pblazycands::g_run_bad.fetch_add(1,std::memory_order_relaxed);
+            throw std::logic_error("MTG_PB_LAZY_RUN_ORDER_VERIFY: permutation mismatch");
+        }
     }
     if (!stamp) { return; }
     std::vector<int> remap(N, -1);   // full-list index -> position (every entry was stamped)

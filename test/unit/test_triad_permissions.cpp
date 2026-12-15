@@ -3104,6 +3104,17 @@ TEST_CASE("native cleanup priority: a draw response repeats hand-size cleanup be
 
 extern std::vector<GameState> NativePriorityBoundaryOutcomesForTest(const GameState&,bool,
     int*,int*,std::vector<UpkeepResponseScriptRef>*,int* = nullptr);
+extern bool LazyRunOrderingMatchesIndicesForTest(int,bool);
+
+TEST_CASE("lazy plan run ordering preserves every index and stable tie")
+{
+    for (int variant = 0; variant != 64; ++variant)
+    {
+        CAPTURE(variant);
+        CHECK(LazyRunOrderingMatchesIndicesForTest(variant,false));
+        CHECK(LazyRunOrderingMatchesIndicesForTest(variant,true));
+    }
+}
 
 namespace
 {
