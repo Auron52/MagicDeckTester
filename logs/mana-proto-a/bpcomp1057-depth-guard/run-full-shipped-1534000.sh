@@ -9,7 +9,7 @@ S8=/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8
 cd "$ROOT" || exit 2
 export FRESH_NAME=bpcomp1057dg-full-shipped-1534000
 export FRESH_ROOT=/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd
-export FRESH_SEED=1534000 FRESH_CHUNKS=100 FRESH_WORKERS=24 FRESH_RSS_CAP_GB=12
+export FRESH_SEED=1534000 FRESH_CHUNKS=100 FRESH_WORKERS=28 FRESH_RSS_CAP_GB=16
 export FRESH_BINARY="$S8/bpcomp1057/mtg-bpc1-dg"
 export FRESH_BINARY_SHA=bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4
 export FRESH_SRC_TREE=949c0e3d77b59231a04f6c6305b34a6a76b31b12
@@ -24,19 +24,19 @@ if [ -e "$S8/$FRESH_NAME" ] || [ -e "$LOG" ]; then
     echo "Fresh population output already exists: $S8/$FRESH_NAME or $LOG" >&2
     exit 2
 fi
-taskset -c 4-27 python3 logs/mana-proto-a/fresh1017-prep/freshN.py > "$LOG" 2>&1
+taskset -c 4-31 python3 logs/mana-proto-a/fresh1017-prep/freshN.py > "$LOG" 2>&1
 rc=$?
 echo "fresh rc=$rc" >> "$LOG"
 n=0
 while [ "$rc" -eq 137 ] && [ "$n" -lt 3 ]; do
     n=$((n + 1))
-    RESUME_WORKERS=20 RESUME_RSS_CAP_GB=12 taskset -c 4-23 \
+    RESUME_WORKERS=20 RESUME_RSS_CAP_GB=16 taskset -c 4-23 \
         python3 logs/mana-proto-a/fresh1017-prep/resumeN.py >> "$LOG" 2>&1
     rc=$?
     echo "resume$n rc=$rc" >> "$LOG"
 done
 if [ "$rc" -eq 0 ]; then
-    taskset -c 4-27 python3 logs/mana-proto-a/fresh1017-prep/analyze1017.py >> "$LOG" 2>&1
+    taskset -c 4-31 python3 logs/mana-proto-a/fresh1017-prep/analyze1017.py >> "$LOG" 2>&1
     final=$?
 else
     final=$rc

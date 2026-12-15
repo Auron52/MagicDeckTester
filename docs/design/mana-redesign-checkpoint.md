@@ -2033,3 +2033,14 @@ CPU saving or a recovery verdict.
   currently known Alchemist later games recover. The full fifth block is
   still running, so the all-deck recovery checker has not run. Alchemist's
   +1 summed-turn deck deficit still fails the adoption bar.
+- **Sixth launch resource preflight (2026-12-15 ~13:16 UTC):**
+  With Bloom's capped diagnostic no longer occupying a lane slot, a second
+  [dry run](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-preflight28/report.md)
+  checked 28 workers on cores 4–31 and a 16 GiB process RSS cap. It exited
+  0 without launching an engine. Its manifest is byte-for-byte identical
+  to the first sixth preflight (`801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048`),
+  with the same 381 hashed inputs, shared flags and shipped budgets. The
+  [launch chain](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-full-shipped-1534000.sh)
+  and archive assertion now pin 28/16. The fifth big run still occupies
+  the slot; launch remains conditional on its terminal engine/analyzer
+  result and a current memory check.

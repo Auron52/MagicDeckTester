@@ -39,7 +39,7 @@ def main():
     assert meta['status'] == 'COMPLETE' and meta['engine_own_exit'] == 0
     assert meta['seed_base'] == 1534000 and meta['games_per_arm'] == 1000
     assert meta['jobs'] == 13800 and meta['games'] == 138000
-    assert meta['workers'] == 24 and meta['rss_cap_gb'] == 12.0
+    assert meta['workers'] == 28 and meta['rss_cap_gb'] == 16.0
     assert meta['budget_overrides'] == {}
     assert meta['inputs'] == json.loads((PRIOR / 'meta.json').read_text())['inputs']
     assert len(meta['inputs']) == 381
