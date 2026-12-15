@@ -1,5 +1,54 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC canonical leaf complete; shipping tiers prepared — 2026-12-15 05:49 UTC
+
+Actual1487 drained, stored cmc_leaf_r3_final_result has exit_code0 and full
+canonical terminal output. R3 finished05:46:20.766736; driver439215/SID439269
+retired. All16markers present, peak9,887,219,712/no guard. Full read-only terminal
+review actual88250 normal0 at05:47:38.820652: all48,000phaseE physical turns/
+digests and20,800matrixphysical games verified;160E.7normaljobs/160k games,
+canonical E.7 does not dump physical wins (explicit limit, no rerun to disguise).
+All freeze pins exact. HOST R3/terminal-reviewed.json SHAd5802323e7add2fc76dd5aa04b3a510784e87f51d909915435b355c0c7f4d608.
+
+E.7 REPLACED interim emul with leafless NLFIT d6/b20/alpha relaxed/single path,
+enabled: avg4.344625 vs emul4.342625 (+.002000turn,t+2.49), .668x units/.56xCPU.
+This is exactly the rule's .002 boundary, not a claim of quality improvement;
+shiptiers and every searched slower classification still owed. Otherpassing
+shapes stayed staged. Beam2.733x/identicalturns refused; no trustcandidate, E.7b
+nothing to recheck; E6probe1,200games normal, no ladder escalations so noallowance;
+E8 correctly skips leafless, NO residual sparse loser. Emul instruction-cost
+check no longer applies to final shape. No learned evaluator installed live.
+
+Canonical leafless file omitted provenance. After immutable read-only review,
+canonical bytes saved HOST R3/canonical-value-before-provenance.json SHA
+2b29e3dd5d438fa6dc4ae52189f61e4cc89bff53a526b9572104fd32d3791525;
+only provenance added (fullfrozencommit/source/tree/selectedarm), semantic equality
+of every canonical field asserted. R3/provenance-finalized.json records chain;
+final live SHA975ea5578138e2fe1d82f6ea8d7cb458a2e622916447c346b1941d7095e1fa68.
+Trained120tree/featurizer2/10,685row model copied byte-exact into PRIMARY
+CMC Burn.value.DISABLED.json to preserve it without activating it; its existing
+b2e provenance retained. Both files UNCOMMITTED, plus protected3userfiles.
+
+Prepared/pycompiled, NOT launched yet:
+python3 /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/docs/design/cmc-valueleaf-shipping-guard-20261215-codex.py --launch
+Underlying soleBIG command bash test/regression.sh --both --deck=cmcburn,cmcburn2hg,
+PGO/fullcurrentaffinity/14GiB/compiler1measuredexception, fullscenario/reference
+stages retained. HOST OUT logs/CMC_Burn_valueleaf/r3-shipping-tiers-20261215.
+Requires exact terminal review/provenance chain/no sparse residual/frozeninputs.
+No newtestcase budget change needed: shipped b20, existing playrows b20.
+Register actual PID/starttime/exec/completion immediately at launch; current
+R3 owner helper only covers retiredcanonicalrun, write stage-specific ownerhelper.
+
+Continuity: actual shared05:43:59.010556 auditedroot05:44:17.809063 with goal
+ACTIVE1535; backupaudit05:45:36. Backup observer102 replaces58, verifiedREADY+
+SELFTEST and subsequent05:47:01heartbeat; ONLY old58toolcell retired, daemon
+4095203 unchanged. Helpers now read rb/standby-return-observer-20261215-0547-heartbeat.json;
+rootaudit05:46:37PASS on newpointer. Root750 retained. Progress1538 terminal,
+not a shipping watcher;1487 complete. Next root06:06:28/shared06:08:57; separate
+root06:00/shared07:07. Root sole owner, no closed-host wake promise. Goal ACTIVE;
+broad Coin/Triple/Orchard and Donate tasks remain open. Continue shippinggates,
+review every searched slower game, then queuegated landing; no prematurePASS.
+
 ## CMC provisional emulated ladder; play-setting grid live — 2026-12-15 05:40 UTC
 
 Canonical phase C completed all52cells/20,800games, zero intractable. C0K4;

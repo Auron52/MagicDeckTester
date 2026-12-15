@@ -81,15 +81,23 @@ live = read(live_path); profile = read(ROOT / 'decks/CMC Burn/CMC Burn.profile.j
 for key in ('mull_gen_depth', 'mull_gen_budget_ms', 'expected_buckets'):
     assert live['value_play'][key] == profile['value_play'][key], key
 assert live['value_play']['expected_buckets'] == 17
-assert live['eval_model']['featurizer'] == 2 and len(live['eval_model']['trees']) == 120
-assert live['provenance']['regenerated_commit'] == receipt['head'][:9]
-assert live['provenance']['rows'] == 10685
+staged = read(ROOT / 'logs/eval/CMC Burn.value.STAGED.json')
+assert staged['eval_model']['featurizer'] == 2 and len(staged['eval_model']['trees']) == 120
+assert staged['provenance']['regenerated_commit'] == receipt['head'][:9]
+assert staged['provenance']['rows'] == 10685
+# E.7 actually selected NLFIT, which deliberately has no learned evaluator.
+assert 'eval_model' not in live and live['value_play']['leaf'] == 'none'
+assert live['value_play']['ladder'] == 'single' and live['value_play']['alpha'] == 'relaxed'
+assert live['value_play']['enabled'] and live['value_play']['target_depth'] == 6
+assert live['value_play']['budget_ms'] == 20
 decisions = (QUEUE / 'DECISIONS.txt').read_text()
 report = {'reviewed': datetime.datetime.now(datetime.timezone.utc).isoformat(),
           'terminal_receipt_sha256': sha(OUT / 'receipt.json'), 'normal_returncode': 0,
           'frozen_inputs_exact': True, 'all_canonical_markers_present': True,
           'batches': batches, 'value_sha256': sha(live_path), 'value_play': live['value_play'],
-          'provenance': live['provenance'], 'decisions_sha256': sha(QUEUE / 'DECISIONS.txt'),
+          'canonical_live_provenance': live.get('provenance'), 'staged_provenance': staged['provenance'],
+          'live_shape': 'leafless NLFIT; no learned evaluator installed',
+          'decisions_sha256': sha(QUEUE / 'DECISIONS.txt'),
           'sparse_residual_loser': 'RESIDUAL LOSER' in decisions,
           'canonical_mechanical_review_passed': True,
           'shipping_quality_review_required': True, 'shipping_tiers_complete': False,

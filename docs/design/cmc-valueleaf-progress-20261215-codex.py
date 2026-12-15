@@ -23,7 +23,7 @@ def tail(path):
 attempt = sys.argv[1] if len(sys.argv) > 1 else 'r1-current-source-20261215'
 r = read(ROOT / 'logs/CMC_Burn_valueleaf' / attempt / 'receipt.json')
 a = read(RB / 'observer-poll-20261214-1705-heartbeat.json')
-b = read(RB / 'standby-direct-observer-20261214-1745-heartbeat.json')
+b = read(RB / 'standby-return-observer-20261215-0547-heartbeat.json')
 print(json.dumps({'observed': r.get('last_observed'), 'stage': r['stage'],
                   'memoryGB': round(r.get('committed_bytes', 0) / 1e9, 2),
                   'peakGB': round(r.get('peak_committed_bytes', 0) / 1e9, 2),
@@ -35,4 +35,5 @@ print(json.dumps({'observed': r.get('last_observed'), 'stage': r['stage'],
                   'rows_tail': tail(QUEUE / 'rows.batch.log') if not (QUEUE / 'done/A_rows').exists() else None,
                   'matrix_tail': tail(QUEUE / 'matrix.log') if not (QUEUE / 'done/C_matrix').exists() else None,
                   'measure_tail': tail(QUEUE / 'measure.log') if not (QUEUE / 'done/E_measure').exists() else None,
+                  'playset_tail': tail(QUEUE / 'playset/grid.log') if not (QUEUE / 'done/E7_playset').exists() else None,
                   'timers': [a['last_fire'], b['last_fire']]}))

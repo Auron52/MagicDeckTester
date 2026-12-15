@@ -28,7 +28,7 @@ for pid, start in processes.items():
     else: assert stat and stat[19] == start and stat[0] != 'Z'
 now = datetime.datetime.now(datetime.timezone.utc)
 a = read(RB / 'observer-poll-20261214-1705-heartbeat.json')
-b = read(RB / 'standby-direct-observer-20261214-1745-heartbeat.json')
+b = read(RB / 'standby-return-observer-20261215-0547-heartbeat.json')
 assert (now - datetime.datetime.fromisoformat(a['observed'])).total_seconds() < 60
 assert (now - datetime.datetime.fromisoformat(b['observed_at'])).total_seconds() < 60
 git = lambda *args: subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
