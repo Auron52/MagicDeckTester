@@ -4415,3 +4415,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   identity, route, viewer and NC-off gates wait in FIFO order. The
   post-worktree reference-safety scan passed **147 worktrees** at
   `build/scratch/duel/reference_safe_20261215_2237.log`.
+
+## 211. Codex continuation (2026-12-15 22:46 UTC)
+
+* The first Tectonic child CI run **49664787140 failed in Windows Release
+  compile** on exact `ceca2116d`: two impulse-choice/logging references to
+  `self` remained after the resolver switched to a captured `source`. The
+  later overload errors were consequences. Its queued Linux gate PID
+  1999143 was stopped before admission and marked superseded; it must not
+  be read as a current test verdict.
+* The two references are corrected and pushed on the same WIP branch at
+  exact **`6a3b210cd522e9e9a5a28d5ba7a8a81ed0e59e01`** (`src` tree
+  `d73dfc1132cdca44df50af91526e37f7d1120e2b`, unchanged `test` tree
+  `e83062d93eee3b20500470bdcfcd40f1ed76c119`). `git diff --check`
+  passed. Its new exact-commit Windows CI run **49666080815** has a
+  60-second watcher; the replacement source-pinned Linux gate PID
+  **2006161** waits for the quest/damage parent gate. No attack-trigger
+  source is landed.
