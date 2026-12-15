@@ -3910,3 +3910,16 @@ Primary/source/test/protected3 unchanged. New narrownarrow b4ec3d07e and Orchard
 restoration analysis local82dd23ac0 awaits next batch, no implementation.
 PGOgi1 completed normally at1891242ms/4291678units/WIN5; one training game
 remains (gi27), no fulltraining/PGO result yet, receipt07:23:05 fresh/own0.99GiB.
+
+### Actual PGO training complete — 2026-12-15 07:31 UTC
+
+The official training pool has a normal 3-job/144-game footer; all three
+48-game rows completed. Coin avg4.4792/digest29f87d701d38c4fc/24633399units,
+13674469cpu-ms. These are instrumented training statistics, not a production
+cost comparison. Driver536613/child536695 now performs final profile-use
+compilation (17/31 observed07:30:56). Completion1671/progress1672 and Windows
+CI49481462695 completion1696 remain live; CI Release build still in progress.
+Owner audit07:30:56 PASS, viewer200, source82/testb1/scripts1608 and protected3
+exact. No local secondary engine/compiler admitted until PGO terminal review.
+Next: terminal review, Coin overnight+detectors BIG, corrected8 scalar smalllane
+when memory allows; mandatory production tie-break precedes artifact generation.
