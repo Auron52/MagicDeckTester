@@ -323,4 +323,21 @@ TEST_CASE("Duel wire: public stack descriptors omit resolution choices but keep 
     e.source = expropriate->card;
     CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("x"));
     CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("enchant_target"));
+    const CardDefinition* felidar = CardDatabase::Instance().Lookup("Felidar Guardian");
+    REQUIRE(felidar != nullptr);
+    e.source = felidar->card;
+    e.chosen_x = 0;   // a searched decline must also be hidden
+    e.enchant_target = 77;
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("x"));
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("enchant_target"));
+    const CardDefinition* hydra = CardDatabase::Instance().Lookup("Voracious Hydra");
+    REQUIRE(hydra != nullptr);
+    e.source = hydra->card;
+    e.chosen_x = 4;   // this X is announced and paid at cast
+    CHECK(duel::wire::PublicStackEntryToJson(s, e).at("x") == 4);
+    const CardDefinition* scarhide = CardDatabase::Instance().Lookup("Gnarled Scarhide");
+    REQUIRE(scarhide != nullptr);
+    e.source = scarhide->card;
+    e.bestow = true;
+    CHECK(duel::wire::PublicStackEntryToJson(s, e).at("enchant_target") == 77);
 }
