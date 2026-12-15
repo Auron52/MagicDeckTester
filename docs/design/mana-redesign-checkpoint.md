@@ -2722,3 +2722,15 @@ CPU saving or a recovery verdict.
   held-out quality population; no verdict is inferred before engine
   exit and independent checking. The fixed candidate and **HOLD**
   verdict remain unchanged.
+
+- **EDF mirror all-deck run corrected to PGO (2026-12-15 ~22:34 UTC):**
+  The first launch used the isolated Release binary, contrary to the
+  repo's PGO+LTO rule for long runs. Engine PID 1190011 was stopped
+  deliberately with SIGINT; its driver recorded exit −2. Its partial
+  output is preserved at `S8/edf-mirror-all69-1534000-release-aborted/`
+  and must not be analyzed as a complete population. A full-suite PGO
+  build of the exact isolated source is running with
+  `PGO_COMPILE_JOBS=2` to limit compile memory and the default 32
+  training workers. After the PGO stamp and binary are verified, the
+  all-deck runner will be repinned and restarted in a fresh directory.
+  No candidate or adoption verdict changed.
