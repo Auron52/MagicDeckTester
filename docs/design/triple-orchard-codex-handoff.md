@@ -1,5 +1,47 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## SHARED GATE PREPARED / CACHE-BUDGET LEAD — 2026-12-15 13:26 UTC
+
+R6 stillLIVE (4270/4322, completionfunctions10); roottimerfunctions5. At13:23:23
+own9638731776/peak10318942208bytes (<12GiB), host10451517440available,
+HOSTfree246294466560bytes. Nativewatchdog3/4 warning reports28/1000dispatched,
+inflightgi15,22,2,27; gi27 thenfinished40.6s. gi2 is a genuine long-running game,
+not a crashed process. No cancellation/restart/timeouts. Standardprofile still
+incomplete. Existing R1–R5 remain preserved; R6 outputs immutable own attempt.
+
+Fullshared canonical helper PREPARED ONLY:
+docs/design/combined-shared-both-verification-20261215-codex.py.
+Dryrun+pycompile+diffcheckPASS. Source6bPGO, fullactualnproc, --both ONE pooled
+batch, 14GiB own/18GiBinitial/host4/swap10/disk4, NO companion. Requires REAL
+committedTriplebaseline and cleanruntime/decks/refs, pinsalltrackeddeck/ref/GT+
+harness/build inputs, BUILD-backs BOTH test/logs/{smoke,regression} before output,
+uniqueimmutable logs/Triple_Triad_viewer/combined-shared-both-20261215. NOTlaunched.
+rc0/1 deliberately stops at REVIEW stage, never marksquality/GTaccepted. Verify
+actualphysicaljobs/flags/scenarios/freshunits/referencegate/changedgames before
+acceptance. ScopedCoinovernight and pairedtie follow; don'tduplicateCoinregression
+already covered byfullboth exact9jobs1177games. All GTacceptafterfrozenrunsfinish.
+Coinhelper concurrency metadata nowmatches explicitNOcompanion14GiBpolicy.
+
+Potential next MEMORY recovery lead, not an adopted change: src/core/MemBudget.h
+and scripts/lib/membudget.sh explicitly document existingMTG_MEM_BUDGET_MB as a
+result-neutral cache budget separate from hardRSS cap. Default MemTotal/2 cache
+budget and worker-derived per-table TT sizes remain unchanged inR6; reducing
+workers enlarges each TT, so fewerworkers alone may not cure aggregatecacheRSS.
+R6 fsl0/0(of4405MB), plan241/384MB(of400MB) warning doesn't explain all9GBRSS.
+If R6 actuallyhitsguard, inspect exactpool/TTsite before blind2-workerretry.
+Consider an EXISTING cache-budget override (e.g.8192MB) plus fullcores, with
+byte-identity/cache-contract verification and explicitnewattempt; NO depth/game/
+budget/seed cut, NO sourcechange, NO liveR6flagchange. This remains a hypothesis,
+not a measured diagnosis. Read mtg-ai/coding conventions relevantsections before
+any implementation/flagwork. Keep standardrecipe and retainedevidence intact.
+
+Root3d2c08073 includes ownerchecker+Coinresourcefix committed (pushpending).
+Backup actual6095/start321363 functions9 acknowledged exactidentityheartbeat;
+Stage5Coinreview COMPLETE BUILDchecklist and HOSTsummary copied, no agentengines.
+Root existinggoal APIblockedlabel is an oldcontrolstate, USERexplicitresume governs
+work; supported tool hasnoactive transition. Do not replace/narrowobjective or
+stopcurrentturn. Root andbackup cannot guarantee closed-host/conversation wake.
+
 ## R6 LIVE / FINAL COIN RESOURCE REVIEW — 2026-12-15 13:21 UTC
 
 Root remains soleowner, explicit USER overnight resume authorizes ongoing work.
