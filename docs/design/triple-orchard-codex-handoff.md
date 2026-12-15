@@ -4022,3 +4022,41 @@ no tier/source/flags altered. Root currentlanesfresh, standalone scalar7004
 three independent rechecks inprogress (prefix548 from07:47:26), first3games
 passed; full8 stillowed. Standby actualshared07:48:59 returned115, replacement117
 READY07:50:10/repolled; rootsoleowner, goalACTIVE.
+
+### Scalar resource stop reviewed; exact remaining-work preparation — 07:57 UTC
+
+R6 scalar guarded hostreserve stop07:53:12.222846, completion1819 drainedrc1.
+Six games completed normally with allchecks/no flags:7001/25,7002/804,7003/32,
+7004/549,8001/525,8002/40decisions. No8gamePASS. Remaining8003/gi2 stopped
+before prefix10 response (FieryGambit target picked after turn3main with two
+TavernScoundrels/fourTreasures);8004/gi3 unstarted. Ownpeak2638053376bytes
+below3GiB, hostavailable8556605440 below8GiB. No crash, OOM or engine verdict.
+All stderr/protocol178MiB and six normalresults preserved; no input/sourcechange.
+
+Prepared NOTLAUNCHED r7 continuation helpers: coin-runtime-invariants-r7-20261215-codex.py
+and coin-runtime-worker-r7-20261215-codex.py. Same source82/testb1/scriptsbadc,
+verified samePGO/deck/profile/checker; original R6 helpers and allpins unchanged.
+New driver hashes originalreceipt/results/protocol, requires exact six seed/gi
+results and resource-onlypriorstop, launches ONLY8003/2 and8004/3, then records
+8distinct games with explicit per-game R6/R7 evidence provenance. New admission
+requires14GiBavailable AND overnightown<3GiB or terminal, existing3GiBown/8GiB
+host guards retained. No automaticretry; launch only after root reviews actual
+memory/tail. Both pycompilePASS; no actual remaining-game results. Forwardowner
+helper now watches optionalR7 receipt once it exists. Production5c2stillUNLAUNCHED.
+
+Coin BIG remains healthy, actualengine554098 at~29.5CPUcores before10minfire;
+SLOW-GAME outputs show completedplaygames throughgi298 etc, no detectorflags.
+Canonical winsdir retains historical OTHERDECK files; progress/review MUST filter
+current13manifestkeys. An initial read-only whole-directory count was discarded
+as stale and never used as run evidence. Current.wins appear at jobcompletion,
+so their partial row count is not totalgamesfinished. Global logs/batch/heartbeat
+is stalePGOtraining; use current tier's heartbeat/actualengine, not that file.
+
+07:58 actual partialreview normal0: helper coin-runtime-partial-review-20261215-codex.py
+re-read frozenpins and allR6 protocol, six normalterminalresults/1975decisions,
+18independentstateless rawdecisionblocks BYTEEXACT against their exact original
+prefixes. partial-reviewed.json explicitly eight_game_gate_passFALSE and names
+8003/2+8004/3 remaining. R7 nowrequires/pins this review as well as all original
+evidence; stillUNLAUNCHED. No code/input/deck changes. First currentbatch actual
+heartbeat32/32workersbusy(100%), engineRSS9.5G, no detectorflags; runtime/optional
+compiler remain stopped to preserve memory. Source/unit344PASS unchanged.
