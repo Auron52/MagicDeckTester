@@ -9,6 +9,10 @@ r = json.loads((OUT / 'receipt.json').read_text())
 registration = json.loads((OUT / 'owner-registration.json').read_text())
 now = datetime.datetime.now(datetime.timezone.utc)
 
+def sha_file(path):
+    with Path(path).open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
 def identity(pid, start):
     fields = Path(f'/proc/{pid}/stat').read_text().split(') ', 1)[1].split()
     assert fields[0] != 'Z' and fields[19] == str(start), (pid, start)
@@ -16,7 +20,7 @@ def identity(pid, start):
 for key, expected in r['trees'].items():
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:' + key], cwd=ROOT, text=True).strip() == expected
 for path, expected in r['pins'].items():
-    assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == expected, path
+    assert sha_file(path) == expected, path
 assert not subprocess.check_output(['git', 'status', '--porcelain', '--', 'src', 'test', 'scripts', 'references'], cwd=ROOT, text=True).strip()
 identity(4019788, 67159635)
 identity(4095203, 68170506)
@@ -66,6 +70,10 @@ for path, active, checkout in (
      'RUNNING_STANDARD_BASELINE_PROFILE', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Triple_Triad_viewer/baseline-profile-r2-20261215/receipt.json',
      'RUNNING_STANDARD_BASELINE_PROFILE', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('logs/Triple_Triad_viewer/baseline-profile-r3-20261215/receipt.json',
+     'RUNNING_STANDARD_BASELINE_PROFILE', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('logs/Triple_Triad_viewer/combined-all-references-r1-20261215/receipt.json',
+     'RUNNING_FULL_REFERENCE_PROTOCOL', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Coin_Flip_generation/combined-default-eight-20261215/receipt.json',
      'RUNNING_SCALAR_PROTOCOL', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('build/scratch/triple-viewer-readiness-20261215/unit-validation-r1/receipt.json',
@@ -93,7 +101,12 @@ for path, active, checkout in (
     if not receipt_path.exists():
         continue
     lane = json.loads(receipt_path.read_text())
-    assert all(hashlib.sha256(Path(p).read_bytes()).hexdigest() == h for p, h in lane['pins'].items())
+    lane_pins = lane.get('pins')
+    if lane_pins is None:
+        pins_file = receipt_path.with_name('input-pins.json')
+        assert sha_file(pins_file) == lane['input_pins_sha256']
+        lane_pins = json.loads(pins_file.read_text())
+    assert all(sha_file(p) == h for p, h in lane_pins.items())
     expected_trees = lane.get('trees') or lane.get('engine_trees') or {'src': lane['source'], 'test': lane['test']}
     # A terminal candidate build is historical evidence once its owner advances
     # to the reviewed successor. Verify its recorded commit, never relabel its
@@ -135,7 +148,7 @@ for path, active, checkout in (
             # identities above, not its old boundary timestamp, for this lane.
             lane['live_identity_observed'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
         else:
-            assert last and (now - datetime.datetime.fromisoformat(last)).total_seconds() < 15, path
+            assert last and (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(last)).total_seconds() < 15, path
         break
     lanes[path] = {k: lane.get(k) for k in ('stage', 'pid', 'child_pid', 'last_observed', 'phase', 'current_seed', 'prefix_length', 'deck', 'arm')}
 audit['lanes'] = lanes

@@ -1,5 +1,67 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## ACTUAL UNIT PASS / REFERENCE TRIAGE — 2026-12-15 11:43 UTC
+
+Root remains ACTIVE owner; goal ACTIVE, root timer750/daemon4019788 and same-type
+backup continuity_backup145/daemon4095203 verified. Last root status11:25:27,
+backup actual11:34:00; next root11:54:27 and separate TWO12:00:27. No durable
+closed-host wake is available; keep active turn. PRIMARY still82/b1/viewer110960
+port8081, protected CRLF deck unchanged. No deployment or new exhaustive generation.
+
+UnitR2 COMPLETE NORMAL0 11:39:16: all5198 tests/3879888 assertions pass,
+focused332 tests/19597 assertions pass, native priority protocol5groups pass.
+Root2262 drained0; verifier independently checked all31pins, four stage receipts,
+log hashes, snapshot67b4b63109a6a0f415b7ae41f81ad0123f422755721c009db9c2f7727d2280a8,
+frozen6b63/72527/f734 trees, exactSID656264 empty, wholepeak2789216256/no guards.
+Human-only exact8 supplement still OWED: candidate helper prepared, root sole
+launcher; lower initialdisk6->5GiB justified tiny output/no compile, runtime4GiB
+floor unchanged. Actual PRIMARY HTTP still OWED.
+
+Coin final6bPGO DEFAULT65536 eight-game gate COMPLETE11:28:44; strict raw review
+PASS11:29:24, all8games/1778decisions/1810records/24independent prefix byte checks,
+no guards. Raw gzipSHA2cf1b6036208f9d685f245aa03dc63ed7df1e83d05f835a2ac0c5e6f7678b164.
+Root2280 drained0; worker itself deliberately leaves readiness false until review.
+Production/tiebreak/settings/GT acceptance remain OWED; no generation-ready claim.
+
+BaselineR2 also stopped at OWN12GiB cap11:28:11, peak12940296192bytes,
+host6.759GB/disk4.667GB floors held, allpins/SIDempty/profileabsent reviewed11:30:51.
+Root2291 drained1. R1 full32 and R2 measured16 outcomes immutable. R3 helper
+513b41728 PREPARED ONLY: eight workers, identical1000/d5/b20/seed2215001 recipe,
+same12GiB whole/host4/swap10/disk4 floors. HOLD until reference triage below.
+
+Current6b whole saved-reference gate finished normalchecker1 11:34:31, NOguard,
+1102 resolved refs/22741steps/0stateless fallbacks:445ok/654repaired/1beaten/
+1enum-gap/1play-drift. Wholepeak6968582144bytes. Root2311 drained1. Two failures:
+1_Drop_Burn/claude_s9_gi8.json T3 missing four-cast Fireblast sequence;
+Eldrazi_Displacer_Flicker/claude_s5_gi4.json refT4 -> currentT8.
+Root NOT resaving references or accepting regressions. Stage5 same-type fresh
+agent combined_reference_verdict owns READONLY focused old82/current6b controls;
+root explicit backup, its timer5 armed25min and handoff candidate
+docs/design/combined-reference-verdict-20261215-codex.md commit7b5e3b1fa.
+First focused controls COMPLETE normal0 11:38:20, peak217763840, allpins exact:
+old82 passes both, current reproduces both. Actual states identical at first lost
+menus. VPC uses replay8192 positions, actualviewer default65536. Both losses occur
+in current cast-order position valve; pinned Burn rescue also drops requested
+Fireblast group, EDF activated singleton not rescued. LivingWish tutor default0
+is identical old/current and is NOT causal. Root admitted next focused two-ref
+65536 diagnostic only, sameSL1/4GiB guards, immutable outputs. No source edits yet.
+
+All-checkout reference safety scan2277 drainedNORMAL0:215 checkouts protected.
+Read-only outputinventory2292 drained0/no eligible files. New lossless HOST
+archives:4oldCP text467703605->7705906bytes, normal11:29:20;63oldWKstderr plus
+one reproducibleCGbinarycache1607159435->78849017bytes, normal11:31:43.
+Exact gzip roundtrip/source SHA checked before unlink, manifests under PRIMARY
+logs/Triple_Triad_viewer/inactive-{txt,wk-cache}-preservation-20261215.json.
+No references, raw artifacts, or journals touched. Hostdisk6184554496 at11:42.
+Root owner helper now streams hashes and includes new whole-ref/R3 lanes.
+
+Next: finish human8/checker strictreview; resolve exact menu completeness issues
+against normalviewer65536 and pinned replay contract; meaningful targeted fixtures
+if source fix needed, then fresh official provenance. Resume baseline8-worker
+fixed recipe only on reviewed final source, safely land PRIMARY, start viewer and
+exercise actual HTTP without synthetic saved references. Finish Coin validation
+until only user-authorized-later mulligan generation remains.
+
 ## ACTUAL PROFILE / COIN CHECKS — 2026-12-15 11:25 UTC
 
 Current combined PGO R2 COMPLETE normal0 at11:18:18, independent root strictreview
