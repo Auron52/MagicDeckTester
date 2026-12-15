@@ -1,5 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC leaf phase0 memory stop reviewed; forward resume prepared — 2026-12-15 04:53 UTC
+
+R1 actual1461/44284 terminal1 at04:50:38: own-session committed memory
+15,053,160,448 bytes exceeded14GiB during canonical full-suite fingerprint;
+hostavailable5,631,021,056/disk7,419,580,416 did not bind. Driver405207 and
+SID405262 retired, no leaf rows, phase markers or model. This is NOT a leaf
+correctness/adoption result. Original r1 wrapper/receipt/outputs unchanged.
+Strict failure review04:51:46 PASS: frozeninputs exact, no residue, same PGO;
+HOST r1/failure-reviewed-before-resume.json. Queue archive706661524c1ef21e52628d5e7c414210f959e94fa6845643aa845ac99e1bc23d,
+partial-smoke archive48d075b1f46ad4c8beb5ce664213cac53ba07b9b8b29743a8816208400e9ef19;
+both byte-hash verified after BUILD->HOST copy. Queue kept in place, no journals
+discarded. Original smoke directory retained HOST under r1/smoke-original-before-r2;
+canonical test/logs/smoke now symlinks BUILD scratch/cmc-leaf-r2-fingerprint-20261215/smoke.
+Copy its final results to HOST after the canonical fingerprint completes.
+
+Prepared/pycompiled reviewed forward wrapper, not yet launched:
+python3 /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/docs/design/cmc-valueleaf-guard-r2-20261215-codex.py --launch
+Same canonical command/engine/inputs/14GiB guard, existing THREADS=half actual
+affinity ONLY for preliminary regression fingerprint (measured32worker memory
+failure; currently16). Actual leaf phases still auto/full32; no generation knob,
+phase omission, engine/source change or unchanged blind retry. New immutable
+HOST OUT logs/CMC_Burn_valueleaf/r2-current-source-20261215, same persistentqueue.
+Read-only owner/progress helpers now accept attempt basename as one positional
+argument; register actual PIDs/starttimes/exec/completion immediately at launch.
+Root sole owner/goal ACTIVE; backup read-only and informed. Old1463 progress
+reported failure and is retiring. Next shared04:53:57/root05:08:28, separate
+shared05:07/root06:00. No closed-host wake guarantee; active turn retained.
+
 ## CMC current-source PGO complete; canonical leaf next — 2026-12-15 04:45 UTC
 
 04:46 actual leaf LAUNCHED, not merely prepared: driver405207/start76072019,

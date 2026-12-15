@@ -1,10 +1,10 @@
 """Read-only process/freeze audit; appends its own evidence, never launches a game."""
-import datetime, hashlib, json, subprocess, time, urllib.request
+import datetime, hashlib, json, subprocess, sys, time, urllib.request
 from pathlib import Path
 
 ROOT = Path('/workspaces/MagicDeckTester')
 RB = ROOT / 'build/scratch/claude-triple-fold/rb'
-OUT = ROOT / 'logs/CMC_Burn_valueleaf/r1-current-source-20261215'
+OUT = ROOT / 'logs/CMC_Burn_valueleaf' / (sys.argv[1] if len(sys.argv) > 1 else 'r1-current-source-20261215')
 
 def read(path):
     for attempt in range(10):

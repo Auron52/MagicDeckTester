@@ -1,5 +1,5 @@
 """Read-only bounded progress from the canonical CMC leaf queue and owner timers."""
-import json, time
+import json, sys, time
 from pathlib import Path
 
 ROOT = Path('/workspaces/MagicDeckTester')
@@ -20,7 +20,8 @@ def tail(path):
         lines = stream.read().decode(errors='replace').splitlines()
     return lines[-1] if lines else None
 
-r = read(ROOT / 'logs/CMC_Burn_valueleaf/r1-current-source-20261215/receipt.json')
+attempt = sys.argv[1] if len(sys.argv) > 1 else 'r1-current-source-20261215'
+r = read(ROOT / 'logs/CMC_Burn_valueleaf' / attempt / 'receipt.json')
 a = read(RB / 'observer-poll-20261214-1705-heartbeat.json')
 b = read(RB / 'standby-direct-observer-20261214-1745-heartbeat.json')
 print(json.dumps({'observed': r.get('last_observed'), 'stage': r['stage'],
@@ -30,6 +31,7 @@ print(json.dumps({'observed': r.get('last_observed'), 'stage': r['stage'],
                   'diskGB': round(r.get('host_disk_free_bytes', 0) / 1e9, 2),
                   'guard': r.get('guard_fired'), 'tail': tail(QUEUE / 'driver.log'),
                   'completed_markers': sorted(p.name for p in (QUEUE / 'done').glob('*') if p.is_file()),
+                  'fingerprint_tail': tail(ROOT / 'test/logs/smoke/batch.log') if not (QUEUE / 'done/00_freeze').exists() else None,
                   'rows_tail': tail(QUEUE / 'rows.batch.log'),
                   'matrix_tail': tail(QUEUE / 'matrix.log'),
                   'timers': [a['last_fire'], b['last_fire']]}))
