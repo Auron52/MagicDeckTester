@@ -1794,3 +1794,14 @@ CPU saving or a recovery verdict.
   `e4b0dd5d`; the [pinned build/test archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-fit-replay-control/report.md)
   holds raw streams and hashes. Its AA 1523401 depth-8 replay and end-to-end
   CPU effect remain open; no adoption gate changes.
+- **Fourth-population Dragonstorm/Goblins decks complete (2026-12-15 ~08:16 UTC):**
+  Both shipped-setting decks finished all 1,000 paired seeds within the
+  still-running fourth all-deck batch. A [pinned interim archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-failing-decks-interim/report.md)
+  checks all 400 job summaries, 800 win/unit files and exact seed sets.
+  Dragonstorm sums 4317/4317 turns (original/A), Goblins 3727/3727; neither
+  has a win-turn change or new later-game recovery to run. Across three
+  earlier 1,000-seed populations, the focused 5,000-seed remeasure, and
+  these complete fourth-block deck rows, each deck has 9,000 paired seeds:
+  **Dragonstorm remains +2, Goblins +1** under A. The strict per-deck gate
+  still fails. Fourth all-deck analysis and other later-game checks remain
+  pending.

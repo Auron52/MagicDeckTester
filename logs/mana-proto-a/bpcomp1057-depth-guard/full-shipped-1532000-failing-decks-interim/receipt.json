@@ -1,0 +1,12 @@
+{
+  "full_manifest_sha256": "837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "population_meta_status_at_archive": "RUNNING",
+  "files_sha256": {
+    "batch_rows.txt": "e7a6369507e2dfa8a63c8d614d2e74dbd36165d5a4fa30266e9b36ab32f3ac55",
+    "game_rows.tar.gz": "b432e0f9d6772e0993ff6d57e9e933e7ca5d9022f4e59bd17dd469df5af9a576",
+    "manifest_subset.json": "1c59de1f89e842f677d873d759ae3bac5a79da6bee96811746b6be273c45b31b",
+    "result.json": "0bafab10950b4d6874d9076c2d25d90ea1ccba3ce726e25c2aa677b2a043cac8"
+  }
+}

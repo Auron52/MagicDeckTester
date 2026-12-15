@@ -22,7 +22,10 @@ later games, 1532750 (T5→T6) and 1532759 (T4→T5), have already recovered
 to the original turn at depth 8/unlimited on the pinned candidate. Their
 [independent replay receipts](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/)
 are archived; the complete population and any further later games remain
-to be checked.
+to be checked. Dragonstorm and Goblins have each completed their entire
+1,000-seed fourth-block deck. The [interim per-deck archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-failing-decks-interim/report.md)
+verifies every paired win/unit row and job summary: both decks tie on summed
+turns, with no win-turn changes.
 
 Each complete population is 69 decks × 1,000 paired fresh seeds per arm.
 Across these three non-overlapping blocks, six decks improve, 61 tie and
@@ -39,10 +42,12 @@ of Dragonstorm and Goblins uses the same candidate and each deck's shipped
 play settings. Both decks are net **0** in that block, with no A-earlier or
 A-later game among its 10,000 paired seeds. The [all-later checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-recover/all-deck-summary/report.md)
 verifies the complete block and finds no new depth-8 replay to run. Across
-all four non-overlapping blocks, each of these two decks has 8,000 paired
-seeds: **Dragonstorm remains +2 and Goblins +1** in summed turns. Their
-budgets are unchanged across the blocks. The new block shows that the
-deficits are rare; it does not meet the literal net-≤0 per-deck gate.
+the three complete populations, this focused block, and the fourth
+population's complete [Dragonstorm/Goblins rows](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-failing-decks-interim/report.md),
+each deck has **9,000** non-overlapping paired seeds: **Dragonstorm remains
++2 and Goblins +1** in summed turns. Their budgets are unchanged across
+these blocks. The two fresh remeasures show that the deficits are rare;
+neither meets the literal net-≤0 per-deck gate.
 
 The 1524000 candidate's clean deck count does not erase the separate
 [5,000-seed matched Jumbo result](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-i137five-complete/report.md):

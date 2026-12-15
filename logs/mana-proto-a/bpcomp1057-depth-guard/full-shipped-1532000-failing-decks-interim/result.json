@@ -1,0 +1,24 @@
+{
+  "Dragonstorm": {
+    "seeds": 1000,
+    "old_turn_sum": 4317,
+    "A_turn_sum": 4317,
+    "win_turn_changes": [],
+    "digest_changes": 26,
+    "old_units": 2351869,
+    "A_units": 2403091,
+    "old_thread_cpu_ms": 373264,
+    "A_thread_cpu_ms": 405069
+  },
+  "Goblins": {
+    "seeds": 1000,
+    "old_turn_sum": 3727,
+    "A_turn_sum": 3727,
+    "win_turn_changes": [],
+    "digest_changes": 0,
+    "old_units": 16111468,
+    "A_units": 16314818,
+    "old_thread_cpu_ms": 665309,
+    "A_thread_cpu_ms": 716741
+  }
+}
