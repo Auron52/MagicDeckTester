@@ -2828,3 +2828,33 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   identities into hidden zones, respecting public known cards. The new wire
   multiset test closes the direct count leak; it does not close this model
   leak. The targeted Morph parity route and CPU gates remain necessary.
+
+## 141. Codex continuation (2026-12-15 03:10 UTC)
+
+* **An isolated blind Morph sampling candidate is pushed.**
+  `wip/duel-morph-sampling` at **`33fdac569`** (source tree
+  **`578850288f2`**) builds on the unchanged, source-pinned Morph/privacy
+  baseline. In NC models, it puts the real face-down card into the pool of
+  unrevealed Morph identities, samples which identity the face represents,
+  assigns the remaining identities to hidden Morph slots, and leaves the
+  face as a generic public 2/2. The same rule is applied to the in-process
+  hidden-zone determinisation, projected hidden library, and split scratch
+  import. Publicly known hand cards and a known library top are excluded from
+  the exchange. A focused test compares two states with the same public face
+  and open multiset but swapped real face/hidden-hand identities; it also
+  requires both possible hidden outcomes across seeds. This is **uncompiled
+  WIP**, not a privacy or parity verdict.
+* A source-pinned Release/focused/full-unit watcher for this candidate is live
+  as PID **1262742** under `build/scratch/duel/morph_sampling/`; the source
+  pin and shell syntax passed and the build is queued with a zero-byte log.
+  The baseline Morph/privacy gate remains live as PID **1255425**, also
+  queued. The two active Release builds ahead of them are S1 priority and
+  cast-trigger legality. The big K batch is still live with K1 1,199, K8
+  1,198 and K4 1,196 of 1,199 results. A new 133-worktree reference safety
+  scan is running after the isolated worktree was added.
+* This candidate deliberately models the face as an unknown current 2/2;
+  its forecast does not yet evaluate possible future turn-up actions. Before
+  landing it, measure Morph route parity, the effect of the generic face on
+  responder choices, and CPU cost. Publicly tracked identity from a card
+  revealed in hand and later cast face down also needs an explicit test and
+  treatment; this WIP does not claim that case is solved.
