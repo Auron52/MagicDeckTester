@@ -4021,3 +4021,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   **1709173**. It pins the source, decks, cards, driver and comparator, waits
   for the local Release build, and drives both routes with heuristic-default
   human choices. It does not start or restart the primary viewer server.
+
+## 195. Codex continuation (2026-12-15 12:27 UTC)
+
+* The integration tree has a source-pinned **legacy NC-off** watcher at
+  `m1_m2/nc0_after_units.sh`, PID **1711690**. It waits for the integrated
+  full units and the existing baseline→combined→main-2 three-arm comparison,
+  verifies both Release binaries, then runs the same 12-job manifest on the
+  M1+m2 integration binary. The existing strict verifier compares the saved
+  main-2 arm with the integrated arm, checking complete route jobs, seeds,
+  result digests and zero split gaps and reporting paired outcome/CPU deltas.
+  Manifest, cards, verifier and source hashes are pinned. Shell syntax passed;
+  no arm has run yet, and any NC-off difference still needs trace review.
