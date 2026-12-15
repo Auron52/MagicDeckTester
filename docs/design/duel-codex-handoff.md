@@ -3776,3 +3776,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The required reference-safety scan passed across **140** worktrees after
   the hookfix branch and latest gate scripts:
   `build/scratch/duel/reference_safe_20261215_s1_hookfix_1037.log`.
+
+## 182. Codex continuation (2026-12-15 10:48 UTC)
+
+* The combined hookfix candidate now has an **offline seed-21 viewer route
+  comparison queued** at `s1_fixture_hookfix/viewer_s21_after_build.sh`,
+  watcher PID **1640348**. It waits for its source-pinned Release build,
+  checks the binary source tree and SHA-256 pins for the two decks, cards,
+  trace driver and strict comparator, then drives the interactive protocol
+  with heuristic defaults and a deterministic final-option response to duel
+  prompts. It runs in-process and split routes separately through one
+  small-lane slot and requires every decision frame, result and duel trace
+  to match. This is an offline viewer parity test, not an external-agent
+  correctness sweep or a play-server session. Shell syntax passed and the
+  watcher is live. The older `viewer_c17` split arm still waits in the FIFO,
+  so neither old-source attribution nor final-source parity has a verdict.
