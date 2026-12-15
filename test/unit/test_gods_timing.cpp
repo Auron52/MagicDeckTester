@@ -1,10 +1,12 @@
 #include <doctest/doctest.h>
 
 #include "core/SpellEffects.h"
+#include "core/DuelResponseHooks.h"
 #include "core/HeuristicDefaults.h"
 #include "ai/TurnSolver.h"
 #include "ai/AIEngine.h"
 #include "core/GameEngine.h"
+#include <algorithm>
 
 namespace
 {
@@ -34,6 +36,11 @@ Permanent OnBoard(const char* name, int number, int controller = 0)
     p.owner_index = controller;
     return p;
 }
+struct PriorityHookGuard
+{
+    duelhook::PriorityFn saved = duelhook::t_priority;
+    ~PriorityHookGuard() { duelhook::t_priority = saved; }
+};
 }
 
 TEST_CASE("Mogis deals damage only when the opponent has no creature to sacrifice")
@@ -293,6 +300,64 @@ TEST_CASE("Xenagos chooses a physical combat target and doubles its live power")
     CHECK(s.battlefield[2].temp_power_bonus == 3);
     CHECK(s.battlefield[2].temp_tough_bonus == 3);
     CHECK(s.battlefield[2].temp_haste);
+}
+
+TEST_CASE("Duel S1: Xenagos inline trigger fizzles when its chosen target leaves")
+{
+    GameState s;
+    s.battlefield.push_back(OnBoard("Xenagos, God of Revels", 201));
+    s.battlefield.push_back(OnBoard("Magus of the Bazaar", 202));
+    s.battlefield.push_back(OnBoard("Stinkweed Imp", 203));
+    s.scripted_combat_landfall_target = 1;
+    PriorityHookGuard guard;
+    static int seen = 0;
+    seen = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger) { return false; }
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->type == StackEntry::EntryType::Triggered);
+        CHECK(site.object->source.m_number == 201);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].type == Target::Type::Permanent);
+        CHECK(site.object->targets[0].permanent_index == 203);
+        ++seen;
+        auto& board = state.battlefield;
+        board.erase(std::remove_if(board.begin(), board.end(), [](const Permanent& p)
+        { return p.card.m_number == 203; }), board.end());
+        return true;
+    };
+    CHECK(FireXenagosCombat(s, 0, /*live=*/true));
+    CHECK(seen == 1);
+    REQUIRE(s.battlefield.size() == 2);
+    CHECK(s.battlefield[1].temp_power_bonus == 0);
+}
+
+TEST_CASE("Duel S1: Xenagos trigger survives its source and reads target power after priority")
+{
+    GameState s;
+    s.battlefield.push_back(OnBoard("Xenagos, God of Revels", 201));
+    s.battlefield.push_back(OnBoard("Magus of the Bazaar", 202));
+    s.battlefield.push_back(OnBoard("Stinkweed Imp", 203));
+    s.battlefield[2].counters.Add(Counter{Counter::Type::PlusOnePlusOne, 2});
+    s.scripted_combat_landfall_target = 1;
+    PriorityHookGuard guard;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger) { return false; }
+        REQUIRE(site.object != nullptr);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].permanent_index == 203);
+        state.battlefield[2].temp_power_bonus += 2; // 3 power becomes 5 before resolution
+        state.battlefield.erase(state.battlefield.begin()); // source left; trigger persists
+        return true;
+    };
+    CHECK(FireXenagosCombat(s, 0, /*live=*/true));
+    REQUIRE(s.battlefield.size() == 2);
+    CHECK(s.battlefield[1].card.m_number == 203);
+    CHECK(s.battlefield[1].temp_power_bonus == 7); // +2 response, then +5 trigger
+    CHECK(s.battlefield[1].temp_tough_bonus == 5);
+    CHECK(s.battlefield[1].temp_haste);
 }
 
 TEST_CASE("Karametra searches a physical Forest on a later creature cast and can decline")

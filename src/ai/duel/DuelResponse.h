@@ -61,7 +61,7 @@ struct Option
     const CardDefinition* spell_def = nullptr;
     int spell_number = 0;
     // WP10e, an EtbTrigger option only: its part that acts on the ENTERING creature, run on the active state right after
-    // the spell and its inline enters trigger resolved (WindowSite::after_resolve). May be empty.
+    // the spell and its inline enters trigger resolved (PrioritySite::after_resolve). May be empty.
     std::function<void(GameState& active)> after_resolve;
     // WP10e: this option, not pass, wins a TIE with pass (and with any option that does not set it). The default (false)
     // keeps "pass wins every tie". Set ONLY by a deck rule the USER gave (Enchanted Evening's loop sweep: "eliminate
@@ -86,7 +86,7 @@ struct MenuCtx
     const GameState* active = nullptr;   // the active side's REAL state at the window (read only; the responder is 1)
     const GameState* owner = nullptr;    // the responder's own state NOW: as before the turn, with the costs of its
                                          // earlier responses this turn paid (read only; the responder is player 0)
-    const duelhook::WindowSite* site = nullptr;   // the attackers / blocks / spell of the window
+    const duelhook::PrioritySite* site = nullptr;   // the attackers / blocks / spell of the window
 };
 
 // The responder's action the active side is asked to answer.
@@ -95,7 +95,7 @@ struct CounterCtx
     duelhook::Window window = duelhook::Window::EndStep;
     const GameState* active = nullptr;   // the active side's state with the action cast (its pay_active applied)
     const Option* answering = nullptr;   // the responder's action, on the stack
-    const duelhook::WindowSite* site = nullptr;
+    const duelhook::PrioritySite* site = nullptr;
     // WP10d: can the RESPONDER (the answered spell's controller) still pay {n} generic now? A tax counter ("unless its
     // controller pays") is offered only when it cannot: the payment costs it nothing it could use on the active side's
     // turn, so paying is the answer it would take (a sound dominance; see CounterResponses). Unset = it cannot pay.

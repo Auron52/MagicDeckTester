@@ -110,7 +110,7 @@ std::vector<Option> MenuAt(const GameState& X, const GameState& own, Window w, c
     c.window = w;
     c.active = &X;
     c.owner = &own;
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = w;
     site.spell = spell;
     c.site = &site;

@@ -312,7 +312,7 @@ static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, in
                                 BlockCtx& bc, std::vector<int>& atk_out)
 {
     const std::vector<std::vector<int>> rows = bc.on ? bc.plan.by_atk : std::vector<std::vector<int>>(atk_in.size());
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterBlockers;
     site.atk_idx = &atk_in;
     site.declared_n = declared_n;
@@ -320,7 +320,7 @@ static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, in
     site.blocks = &rows;
     std::vector<int> nums;
     for (int i : atk_in) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
-    if (!duelhook::t_window(s, site)) { return false; }
+    if (!duelhook::t_priority(s, site)) { return false; }
     duelhook::RefindAttackers(s, nums, declared_n, atk_out, declared_n);
     if (!bc.on) { return true; }
     BlockCtx nb;
@@ -479,12 +479,15 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
     // copy of atk_idx), since a first-step combat-damage hook can remove a permanent (a Lackey put's enter cascade);
     // their names are kept for the viewer line, which reads an attacker that may since have left. Forced on for a
     // combat with blocks, whose deaths remove permanents between the steps.
-    const bool stable = CombatStableSourcesOn() || bc != nullptr;
+    bool stable = CombatStableSourcesOn() || bc != nullptr;
+    // Capture identities for a possible new priority action, but preserve the old no-op path. If the
+    // action changes the board, the regular step switches to identity-based re-finding below.
+    const bool track_for_priority = stable || duelhook::t_priority != nullptr;
     std::vector<int> atk(atk_idx);
     std::vector<int> atk_id;
     std::vector<InternedName> atk_name;
     std::vector<int> bf_ids_at_gather;   // the battlefield's identity sequence when the board sources were gathered
-    if (stable)
+    if (track_for_priority)
     {
         atk_id.reserve(n);
         for (int i : atk_idx) { atk_id.push_back(state.battlefield[static_cast<std::size_t>(i)].card.m_number); }
@@ -687,8 +690,26 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         if (state.reflect_armed) { dmgrx::CombatDamageDealt(state, rfx_num, rfx_pw); }
     };
     deal_step(/*first_step=*/true);
+    // S1: after first-strike damage and its inline triggers, both sides receive priority before
+    // the regular damage step. The new point has an empty menu until the priority exchange lands.
+    if (duelhook::t_priority != nullptr)
+    {
+        duelhook::PrioritySite site;
+        site.kind = duelhook::PrioritySite::Kind::CombatDamage;
+        site.first_strike_step = true;
+        const bool changed = duelhook::t_priority(state, site);
+        out.priority_changed |= changed;
+        if (changed) { stable = true; }
+        if (duelhook::TurnOver()) { return out; }
+    }
     if (stable) { RefindCombatSources(state, active, atk, atk_id); }   // the first step's hooks can remove
     deal_step(/*first_step=*/false);
+    if (duelhook::t_priority != nullptr)
+    {
+        duelhook::PrioritySite site;
+        site.kind = duelhook::PrioritySite::Kind::CombatDamage;
+        out.priority_changed |= duelhook::t_priority(state, site);
+    }
 
     if (collect_descs)
     {
@@ -754,7 +775,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // combat reads the attackers it re-found when the other side's action changed the board.
     std::vector<int> atk_after;
     if (duelcensus::On() && !atk_idx_in.empty()) { duelcensus::Note(state, duelcensus::Ev::Blockers); }   // WP-S0 census
-    const bool atk_refound = duelhook::t_window != nullptr && !atk_idx_in.empty()
+    const bool atk_refound = duelhook::t_priority != nullptr && !atk_idx_in.empty()
                           && AfterBlockersWindow(state, atk_idx_in, declared_n, exalted_bonus, bc, atk_after);
     // ...and a response that ended the game (CR 704.5a: duelhook::TurnOver) leaves no combat damage to deal.
     if (atk_refound && duelhook::TurnOver()) { return out; }
@@ -1010,6 +1031,12 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     { ResolveProphetsCombatDamage(state, active, prophets); }
     // Guilty Conscience on a connector (armed decks only; last, after every positional hook).
     if (state.reflect_armed) { dmgrx::CombatDamageDealt(state, rfx_num, rfx_pw); }
+    if (duelhook::t_priority != nullptr)
+    {
+        duelhook::PrioritySite site;
+        site.kind = duelhook::PrioritySite::Kind::CombatDamage;
+        out.priority_changed |= duelhook::t_priority(state, site);
+    }
     return out;
 }
 
