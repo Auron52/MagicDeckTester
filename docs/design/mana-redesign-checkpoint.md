@@ -2203,3 +2203,14 @@ CPU saving or a recovery verdict.
   attribute the first-pass difference to the source variant. The final
   pass and complete row verifier remain pending. Report run timing and
   load alongside any ABBA ratio, and compare passes under like load.
+- **Prepared like-load CPU follow-up (2026-12-15 ~15:39 UTC):**
+  A separate [24-worker ABBA runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-promotehash-cpu-24-abba.py)
+  is prepared for the same 80 jobs/800 games per pass once the sixth big
+  population has completed. It requires the complete sixth engine/analyzer
+  metadata, pinned source trees and binaries, cores 4–27, at least 18 GiB
+  available memory, and an exclusive `claude_box.lock`. It records timing,
+  background Alchemist replay PIDs and available memory for each pass,
+  verifies every win/digest/unit row against the published fixed candidate,
+  and checks byte identity across the four passes. Its own engine RSS cap is
+  16 GiB. It has not run; keep it queued until the sixth population is
+  terminal and its recovery/archive work has priority.
