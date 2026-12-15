@@ -1,0 +1,84 @@
+diff --git a/src/ai/TurnSolver.cpp b/src/ai/TurnSolver.cpp
+index 4be16c8ee..69b208859 100644
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -64604,6 +64604,22 @@ static bool SelGateExactRefuses(const ManaGateIndex& gate, const std::vector<int
+     return need > budget;
+ }
+ 
++// The selection form of the gate's odometer bound. The emission-only A probe
++// walks every scalar-admissible subset first, then uses this same total before
++// asking A for a payment rescue. No group-level cut may hide a payable A row.
++static bool ManaGateSelectionRefuses(const ManaGateIndex& gate, const std::vector<int>& sel)
++{
++    long long cost = 0, gain = 0;
++    int gy = 0;
++    for (int j : sel)
++    {
++        const ManaGateTerm& t = gate.term[static_cast<std::size_t>(j)];
++        if (t.block) { return false; }
++        cost += t.cost; gain += t.gain; gy += t.gy;
++    }
++    return cost > static_cast<long long>(gate.pool_total) + gain + ManaGateTriangular(gy);
++}
++
+ // THE GATE RADIX CUT (MTG_MANA_GATE_WALK_CUT, default ON; =0 is the hatch) -- MTG_MANA_WALK_CUT's
+ // plain cut for the walk's SELECTION-EXACT path, SolveUncached's inline walk only. That walk's outer
+ // test passes a position iff
+@@ -99041,14 +99057,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state,
+     // DEFAULT ON: keep the old exact gate even when A widens the walk.
+     // It may reject newly reachable subsets and is not a candidate fix.
+     static const bool s_aug_widen_suspend_gate = EnvOn("MTG_AUGMENT_WIDEN_SUSPEND_GATE", true);
+-    if (selection_gate_eligible && (!augment_walk_widened || !s_aug_widen_suspend_gate))
++    // MTG_AUGMENT_EMIT_GATE_PAY=1 is a comparison-only, DEFAULT OFF probe.
++    // Keep A's widened odometer, but apply this index at emission. A payable
++    // selection can be outside the index's bound, so test A before refusing it.
++    static const bool s_aug_emit_gate_pay = EnvOn("MTG_AUGMENT_EMIT_GATE_PAY");
++    const bool emit_gate_pay = s_aug_emit_gate_pay && augment_walk_widened;
++    if (selection_gate_eligible && (!augment_walk_widened || !s_aug_widen_suspend_gate || emit_gate_pay))
+     {
+         auto idx = std::make_unique<ManaGateIndex>();
+         // `&state`: the ETB-untap refund, per SELECTION (tighter than the scalar bound's whole-list
+         // sum, and the reason this gate is worth building on a Drake hand at all).
+         if (BuildManaGateIndex(pool, cands, independent, *idx, &state)) { gate_owned = std::move(idx); }
+     }
+-    const ManaGateIndex* gate    = gate_owned.get();      // null -> legacy scalar path
++    const ManaGateIndex* gate    = emit_gate_pay ? nullptr : gate_owned.get(); // null -> scalar walk
++    const ManaGateIndex* emit_gate = gate_owned.get();
+     const bool           gate_on = (gate != nullptr);
+     struct GefGateScope   // MTG_GATE_EF_CENSUS: the body reads this enumeration's gate (restored on exit: nesting)
+     {
+@@ -99059,12 +99081,22 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state,
+     // MTG_SEL_GATE_EXACT (see SelGateExactRefuses): the odometer's emissions pass through this. Armed only
+     // where the reducer discount is the one per-subset credit in play (no metalcraft equip credit, no
+     // first-equip waiver, no scaled-dork growth, no cost reframe).
+-    const bool red_gate = gate_on && SelGateExactOn() && !CostReframeEnabled() && !any_metalcraft
++    const bool red_gate = emit_gate != nullptr && SelGateExactOn() && !CostReframeEnabled() && !any_metalcraft
+                        && waiver_bound == 0 && growth_bound == 0 && land_growth_bound == 0;
+     auto eval_and_push_gated = [&](const std::vector<int>& s)
+     {
+-        if (red_gate && SelGateExactRefuses(*gate, s))
++        if ((emit_gate_pay && emit_gate != nullptr && ManaGateSelectionRefuses(*emit_gate, s))
++            || (red_gate && SelGateExactRefuses(*emit_gate, s)))
+         {
++            // The fresh-spend tag is decided later inside eval_and_push. Do
++            // not prune that family from an earlier, tagless A probe.
++            if (emit_gate_pay && (fresh_tag_possible
++                                  || manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, state, cands, s,
++                                                                   is_pre_combat && augment_haste_chain)))
++            {
++                eval_and_push(s);
++                return;
++            }
+             selgate::g_refused.fetch_add(1, std::memory_order_relaxed);
+             if (!selgate::VerifyOn())
+             {
+@@ -100009,7 +100041,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state,
+                                any_splice, splice_collapse_on, accel_prefix_on && any_accel,
+                                has_ind_accel, copy_class, equip_deps,
+                                /*sac_dup_live=*/pre.dup_source && (pre.dup_clause & kDupSacMana) != 0,
+-                               /*soft_exact=*/red_gate,
++                               /*soft_exact=*/red_gate && gate_on,
+                                [](const std::vector<int>&) { return true; },
+                                [&](const std::vector<int>& s)
+                                {

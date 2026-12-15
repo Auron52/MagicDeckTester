@@ -2656,3 +2656,17 @@ CPU saving or a recovery verdict.
   while excluding the zero-admit Dragonstorm work. The fixed candidate,
   profiles, shared defaults,
   references, ground truth and **HOLD** verdict remain unchanged.
+- **Emission-stage gate rescue probe rejected on a focused screen
+  (2026-12-15 ~22:00 UTC):** An isolated default-off flag kept A's widened
+  scalar odometer and tested A payment before rejecting selections at
+  the old gate. The [verified ten-seed archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/emit-gate-pay-focused-complete/report.md)
+  holds default A, selection-only and full-bound controls, all exit 0
+  with zero FD and exact published A baseline rows. Selection-exact
+  alone changes no row. Full-bound plus A rescue repairs Dragonstorm
+  1525305 and 1534904, preserves its T4 gain at 1534607 and three
+  sampled Elves gains, and repairs Goblins/Cyclone; but 1525413 stays
+  T5 and EDF 1525080 loses its A T7 gain (T8), with game CPU rising
+  14.508→25.612 s. That is enough to reject this variant under the
+  user's useful-line constraint. It does not support a deck-wide CPU
+  or quality claim. Fixed candidate, profiles, shared defaults,
+  references, ground truth and **HOLD** verdict remain unchanged.

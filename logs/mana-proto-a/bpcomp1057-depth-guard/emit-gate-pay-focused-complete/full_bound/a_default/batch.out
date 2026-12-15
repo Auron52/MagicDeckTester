@@ -1,0 +1,12 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+a_default__Goblins_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=1019 units=109782 cpu=1006
+a_default__Elves_1524116: played=1 avg=4.0000 digest=c3938d2cfdb7fffc ms=26 units=329 cpu=17
+a_default__Elves_1524344: played=1 avg=7.0000 digest=6b82a57980e9868e ms=363 units=2609 cpu=358
+a_default__Elves_1533539: played=1 avg=6.0000 digest=07b03f04ff0860a5 ms=166 units=211 cpu=159
+a_default__UnpredictableCyclone_1525752: played=1 avg=5.0000 digest=c2048614d2a5d566 ms=226 units=18007 cpu=217 free_avg=0.0000 extra_avg=1.0000
+a_default__Dragonstorm_1525305: played=1 avg=5.0000 digest=1a5bb7864ff0bfc5 ms=4253 units=36212 cpu=4221
+a_default__Dragonstorm_1525413: played=1 avg=5.0000 digest=14a55d897623dcf2 ms=9654 units=58705 cpu=9564
+a_default__Dragonstorm_1534607: played=1 avg=4.0000 digest=dbfa1a3e678c1c16 ms=103 units=549 cpu=99
+a_default__Dragonstorm_1534904: played=1 avg=9.0000 digest=2721ed640a8a218b ms=1021 units=36908 cpu=1003
+a_default__EldraziDisplacerFlicker_1525080: played=1 avg=7.0000 digest=10dd02d7b8389871 ms=14476 units=82950 cpu=14508
+=== BATCH done (10 jobs, 10 games) ===

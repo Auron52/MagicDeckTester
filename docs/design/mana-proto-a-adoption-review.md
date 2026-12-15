@@ -208,6 +208,13 @@ A-later/lost games. Both arms exit 0 with no forecast divergence. The
 replay does not include the 69-deck tied rows, and its serial CPU totals
 are not a full-population cost comparison. The variant is rejected as a
 general mitigation; the fixed candidate and HOLD recommendation remain.
+An [emission-stage gate rescue probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/emit-gate-pay-focused-complete/report.md)
+then kept A's widened odometer and asked A to rescue selections the old
+gate would refuse. On ten exact changed seeds, applying only the gate's
+selection-exact check changes no game row. Applying its total bound
+repairs two Dragonstorm deficits and retains three sampled Elves gains,
+but Dragonstorm 1525413 remains T5 and EDF 1525080 loses A's T7 gain
+(T8). This focused counterexample rejects the probe before a broad run.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each

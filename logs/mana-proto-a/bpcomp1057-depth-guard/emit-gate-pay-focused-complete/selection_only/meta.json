@@ -1,0 +1,327 @@
+{
+  "source_commit": "4ff8709e3b0f388ed54694f4f3859f5e9dd54711",
+  "source_tree": "3deb905a8345132d63de5357f989961dca0faa9c",
+  "binary_sha256": "9ab6ba6be133ae617cedeba84eae44660024f73a9ffbb325b9adf0adae0172d5",
+  "selected_seeds": {
+    "Dragonstorm": [
+      1525305,
+      1525413,
+      1534607,
+      1534904
+    ],
+    "Elves": [
+      1524116,
+      1524344,
+      1533539
+    ],
+    "EldraziDisplacerFlicker": [
+      1525080
+    ],
+    "Goblins": [
+      1526322
+    ],
+    "UnpredictableCyclone": [
+      1525752
+    ]
+  },
+  "expected": {
+    "trial__Elves_1524116": {
+      "old": {
+        "wt": 5,
+        "digest": "a18c252bb9c03959",
+        "units": 575,
+        "fp": "720075174403051871",
+        "cpu_ns": 46924293
+      },
+      "trial": {
+        "wt": 4,
+        "digest": "36b16be59a10d2ac",
+        "units": 329,
+        "fp": "5386242871835305965",
+        "cpu_ns": 30004288
+      },
+      "population": "full-complete"
+    },
+    "trial__Elves_1524344": {
+      "old": {
+        "wt": 8,
+        "digest": "5c52c7c094e91d10",
+        "units": 3010,
+        "fp": "1147568537357970192",
+        "cpu_ns": 318018823
+      },
+      "trial": {
+        "wt": 7,
+        "digest": "713f77be655dde5a",
+        "units": 2609,
+        "fp": "5018858481201112656",
+        "cpu_ns": 1119206887
+      },
+      "population": "full-complete"
+    },
+    "trial__Dragonstorm_1525305": {
+      "old": {
+        "wt": 4,
+        "digest": "1db78f009f54950c",
+        "units": 29954,
+        "fp": "9628086492431584704",
+        "cpu_ns": 12595333378
+      },
+      "trial": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 36212,
+        "fp": "13884551951334187860",
+        "cpu_ns": 10734799870
+      },
+      "population": "full-b24-1525000-complete"
+    },
+    "trial__Dragonstorm_1525413": {
+      "old": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 15026,
+        "fp": "6215932873210172005",
+        "cpu_ns": 7771393266
+      },
+      "trial": {
+        "wt": 5,
+        "digest": "0d8c92ca96709aba",
+        "units": 58705,
+        "fp": "5609869682686694475",
+        "cpu_ns": 24679546571
+      },
+      "population": "full-b24-1525000-complete"
+    },
+    "trial__EldraziDisplacerFlicker_1525080": {
+      "old": {
+        "wt": 8,
+        "digest": "84f01e7c42e8db61",
+        "units": 146004,
+        "fp": "3349406499931129444",
+        "cpu_ns": 46996567637
+      },
+      "trial": {
+        "wt": 7,
+        "digest": "c53974dde4d17632",
+        "units": 82950,
+        "fp": "16481970323729030132",
+        "cpu_ns": 36551492945
+      },
+      "population": "full-b24-1525000-complete"
+    },
+    "trial__UnpredictableCyclone_1525752": {
+      "old": {
+        "wt": 4,
+        "digest": "0eb78f17b970f192",
+        "units": 17600,
+        "fp": "9170993344926911818",
+        "cpu_ns": 504818032
+      },
+      "trial": {
+        "wt": 5,
+        "digest": "f59fcb64e7db3f7f",
+        "units": 18007,
+        "fp": "17032314486347344810",
+        "cpu_ns": 596283532
+      },
+      "population": "full-b24-1525000-complete"
+    },
+    "trial__Goblins_1526322": {
+      "old": {
+        "wt": 3,
+        "digest": "34b1c87e556b9bf2",
+        "units": 103185,
+        "fp": "16849894623185560492",
+        "cpu_ns": 2118545687
+      },
+      "trial": {
+        "wt": 4,
+        "digest": "123984371a199488",
+        "units": 109782,
+        "fp": "8539551865692308024",
+        "cpu_ns": 2235567401
+      },
+      "population": "full-b24-1526000-complete"
+    },
+    "trial__Elves_1533539": {
+      "old": {
+        "wt": 7,
+        "digest": "997f23f05a21d7d2",
+        "units": 862,
+        "fp": "17739606967819634932",
+        "cpu_ns": 55571007
+      },
+      "trial": {
+        "wt": 6,
+        "digest": "6508e04974dcb4d8",
+        "units": 211,
+        "fp": "8001173610217934928",
+        "cpu_ns": 358294224
+      },
+      "population": "full-shipped-1533000-complete"
+    },
+    "trial__Dragonstorm_1534607": {
+      "old": {
+        "wt": 5,
+        "digest": "bb259f0b97515d5a",
+        "units": 20454,
+        "fp": "6378297892249814922",
+        "cpu_ns": 7909697062
+      },
+      "trial": {
+        "wt": 4,
+        "digest": "0ece83f46b34a5b2",
+        "units": 549,
+        "fp": "9326715887289204273",
+        "cpu_ns": 166015914
+      },
+      "population": "full-shipped-1534000-complete"
+    },
+    "trial__Dragonstorm_1534904": {
+      "old": {
+        "wt": 7,
+        "digest": "65e7f85dfebdb38d",
+        "units": 46753,
+        "fp": "14079545729673920307",
+        "cpu_ns": 3666362586
+      },
+      "trial": {
+        "wt": -1,
+        "digest": "9c02c8132daa2c40",
+        "units": 36908,
+        "fp": "10227653345833299485",
+        "cpu_ns": 2838735750
+      },
+      "population": "full-shipped-1534000-complete"
+    }
+  },
+  "arms": {
+    "a_default": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1"
+      },
+      "rows": {
+        "a_default__Elves_1524116": {
+          "win_turn": 4,
+          "digest": "36b16be59a10d2ac",
+          "units": 329
+        },
+        "a_default__Elves_1524344": {
+          "win_turn": 7,
+          "digest": "713f77be655dde5a",
+          "units": 2609
+        },
+        "a_default__Dragonstorm_1525305": {
+          "win_turn": 5,
+          "digest": "617abd1977ed82ef",
+          "units": 36212
+        },
+        "a_default__Dragonstorm_1525413": {
+          "win_turn": 5,
+          "digest": "0d8c92ca96709aba",
+          "units": 58705
+        },
+        "a_default__EldraziDisplacerFlicker_1525080": {
+          "win_turn": 7,
+          "digest": "c53974dde4d17632",
+          "units": 82950
+        },
+        "a_default__UnpredictableCyclone_1525752": {
+          "win_turn": 5,
+          "digest": "f59fcb64e7db3f7f",
+          "units": 18007
+        },
+        "a_default__Goblins_1526322": {
+          "win_turn": 4,
+          "digest": "123984371a199488",
+          "units": 109782
+        },
+        "a_default__Elves_1533539": {
+          "win_turn": 6,
+          "digest": "6508e04974dcb4d8",
+          "units": 211
+        },
+        "a_default__Dragonstorm_1534607": {
+          "win_turn": 4,
+          "digest": "0ece83f46b34a5b2",
+          "units": 549
+        },
+        "a_default__Dragonstorm_1534904": {
+          "win_turn": -1,
+          "digest": "9c02c8132daa2c40",
+          "units": 36908
+        }
+      },
+      "fd_count": 0
+    },
+    "a_emit_gate_pay": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_AUGMENT_EMIT_GATE_PAY": "1",
+        "MTG_SEL_GATE_APEX_FLOAT_EXEMPT": "1"
+      },
+      "rows": {
+        "a_emit_gate_pay__Elves_1524116": {
+          "win_turn": 4,
+          "digest": "36b16be59a10d2ac",
+          "units": 329
+        },
+        "a_emit_gate_pay__Elves_1524344": {
+          "win_turn": 7,
+          "digest": "713f77be655dde5a",
+          "units": 2609
+        },
+        "a_emit_gate_pay__Dragonstorm_1525305": {
+          "win_turn": 5,
+          "digest": "617abd1977ed82ef",
+          "units": 36212
+        },
+        "a_emit_gate_pay__Dragonstorm_1525413": {
+          "win_turn": 5,
+          "digest": "0d8c92ca96709aba",
+          "units": 58705
+        },
+        "a_emit_gate_pay__EldraziDisplacerFlicker_1525080": {
+          "win_turn": 7,
+          "digest": "c53974dde4d17632",
+          "units": 82950
+        },
+        "a_emit_gate_pay__UnpredictableCyclone_1525752": {
+          "win_turn": 5,
+          "digest": "f59fcb64e7db3f7f",
+          "units": 18007
+        },
+        "a_emit_gate_pay__Goblins_1526322": {
+          "win_turn": 4,
+          "digest": "123984371a199488",
+          "units": 109782
+        },
+        "a_emit_gate_pay__Elves_1533539": {
+          "win_turn": 6,
+          "digest": "6508e04974dcb4d8",
+          "units": 211
+        },
+        "a_emit_gate_pay__Dragonstorm_1534607": {
+          "win_turn": 4,
+          "digest": "0ece83f46b34a5b2",
+          "units": 549
+        },
+        "a_emit_gate_pay__Dragonstorm_1534904": {
+          "win_turn": -1,
+          "digest": "9c02c8132daa2c40",
+          "units": 36908
+        }
+      },
+      "fd_count": 0
+    }
+  }
+}
