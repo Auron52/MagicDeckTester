@@ -658,6 +658,19 @@ json PublicHandStampsOfInternal(const GameState& s, bool known, bool reveal_hand
         out["held_public"] = std::move(pub);
         out["held_hidden_n"] = held_hidden;
     }
+    if (s.m2_stage_turn == seq)
+    {
+        json pub = json::array();
+        int held_hidden = 0;
+        for (int n = 0; n < 128; ++n)
+        {
+            if (((s.m2_prestaged_mask[n >> 6] >> (n & 63)) & 1ULL) == 0) { continue; }
+            if (hidden.count(n) != 0) { ++held_hidden; }
+            else { pub.push_back(n); }
+        }
+        out["m2_public"] = std::move(pub);
+        out["m2_hidden_n"] = held_hidden;
+    }
     if (s.m1_hand_turn == seq)
     {
         json pub = json::array();
@@ -679,6 +692,10 @@ void ApplyPublicHandStampsInternal(GameState& s, const json& j, bool hand_reveal
     if (j.empty()) { return; }
     const int seq = s.TurnSeq();
     const std::vector<Card>& hand = s.players[0].hand;
+    std::size_t first_sampled = 0;
+    if (t_nc_known && hand_revealed) { first_sampled = hand.size(); }
+    else if (t_nc_known)
+    { while (first_sampled < hand.size() && (hand[first_sampled].m_public_known || hand[first_sampled].m_is_staged)) { ++first_sampled; } }
     if (j.contains("held_public"))
     {
         if (s.m1start_hand_turn != seq) { throw wire::ProtocolGap("hand stamps: main-1 turn differs"); }
@@ -691,14 +708,28 @@ void ApplyPublicHandStampsInternal(GameState& s, const json& j, bool hand_reveal
         }
         const int held = j.at("held_hidden_n").get<int>();
         if (held < 0 || held > 128) { throw wire::ProtocolGap("hand stamps: hidden count out of range"); }
-        std::size_t first_sampled = 0;
-        if (t_nc_known && hand_revealed) { first_sampled = hand.size(); }
-        else if (t_nc_known)
-        { while (first_sampled < hand.size() && (hand[first_sampled].m_public_known || hand[first_sampled].m_is_staged)) { ++first_sampled; } }
         for (std::size_t i = first_sampled; i < hand.size() && i < first_sampled + static_cast<std::size_t>(held); ++i)
         {
             const int n = hand[i].m_number;
             if (n >= 0 && n < 128) { s.m1start_hand_mask[n >> 6] |= 1ULL << (n & 63); }
+        }
+    }
+    if (j.contains("m2_public"))
+    {
+        if (s.m2_stage_turn != seq) { throw wire::ProtocolGap("hand stamps: main-2 turn differs"); }
+        s.m2_prestaged_mask[0] = s.m2_prestaged_mask[1] = 0;
+        for (const json& v : j.at("m2_public"))
+        {
+            const int n = v.get<int>();
+            if (n < 0 || n >= 128) { throw wire::ProtocolGap("hand stamps: main-2 public card number out of range"); }
+            s.m2_prestaged_mask[n >> 6] |= 1ULL << (n & 63);
+        }
+        const int held = j.at("m2_hidden_n").get<int>();
+        if (held < 0 || held > 128) { throw wire::ProtocolGap("hand stamps: main-2 hidden count out of range"); }
+        for (std::size_t i = first_sampled; i < hand.size() && i < first_sampled + static_cast<std::size_t>(held); ++i)
+        {
+            const int n = hand[i].m_number;
+            if (n >= 0 && n < 128) { s.m2_prestaged_mask[n >> 6] |= 1ULL << (n & 63); }
         }
     }
     if (j.contains("m1_public"))
