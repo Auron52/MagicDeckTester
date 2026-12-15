@@ -1,0 +1,1565 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "trial__AccomplishedAlchemist_fresh_c0",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_fresh_c0",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_fresh_c1",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_fresh_c1",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_fresh_c2",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_fresh_c2",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_fresh_c3",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_fresh_c3",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_fresh_c4",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_fresh_c4",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_fresh_c5",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_fresh_c5",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_fresh_c6",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_fresh_c6",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_fresh_c7",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_fresh_c7",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c0",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c0",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c1",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c1",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c2",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c2",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c3",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c3",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c4",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c4",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c5",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c5",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c6",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c6",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__EldraziDisplacerFlicker_fresh_c7",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__EldraziDisplacerFlicker_fresh_c7",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Gods_fresh_c0",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Gods_fresh_c0",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Gods_fresh_c1",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Gods_fresh_c1",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Gods_fresh_c2",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Gods_fresh_c2",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Gods_fresh_c3",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Gods_fresh_c3",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Gods_fresh_c4",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Gods_fresh_c4",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Gods_fresh_c5",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Gods_fresh_c5",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Gods_fresh_c6",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Gods_fresh_c6",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Gods_fresh_c7",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Gods_fresh_c7",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Snow_fresh_c0",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Snow_fresh_c0",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Snow_fresh_c1",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Snow_fresh_c1",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Snow_fresh_c2",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Snow_fresh_c2",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Snow_fresh_c3",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Snow_fresh_c3",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Snow_fresh_c4",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Snow_fresh_c4",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Snow_fresh_c5",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Snow_fresh_c5",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Snow_fresh_c6",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Snow_fresh_c6",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Snow_fresh_c7",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Snow_fresh_c7",
+      "deck": "decks/Snow/Snow.cod",
+      "profile": "decks/Snow/Snow.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__UnpredictableCyclone_fresh_c0",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__UnpredictableCyclone_fresh_c0",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532000,
+      "game_index": 1532000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__UnpredictableCyclone_fresh_c1",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__UnpredictableCyclone_fresh_c1",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532010,
+      "game_index": 1532010,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__UnpredictableCyclone_fresh_c2",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__UnpredictableCyclone_fresh_c2",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532020,
+      "game_index": 1532020,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__UnpredictableCyclone_fresh_c3",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__UnpredictableCyclone_fresh_c3",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532030,
+      "game_index": 1532030,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__UnpredictableCyclone_fresh_c4",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__UnpredictableCyclone_fresh_c4",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532040,
+      "game_index": 1532040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__UnpredictableCyclone_fresh_c5",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__UnpredictableCyclone_fresh_c5",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532050,
+      "game_index": 1532050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__UnpredictableCyclone_fresh_c6",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__UnpredictableCyclone_fresh_c6",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532060,
+      "game_index": 1532060,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__UnpredictableCyclone_fresh_c7",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__UnpredictableCyclone_fresh_c7",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 10,
+      "seed": 1532070,
+      "game_index": 1532070,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

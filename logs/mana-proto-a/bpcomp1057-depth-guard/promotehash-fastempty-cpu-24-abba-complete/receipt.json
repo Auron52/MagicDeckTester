@@ -1,0 +1,16 @@
+{
+  "source_manifest_sha256": "837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9",
+  "identity_archive_sha256": "63fcb4d507606269d106456647fca394d2bca3c7e8372ad510b719715c11595f",
+  "binary_sha256": {
+    "fixed": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+    "variant": "85edd4f200c7371edcc321e7ef2fc0f0d8016f931a416ec7b5558bb3f611439c"
+  },
+  "files_sha256": {
+    "manifest.json": "3a97d87bc045cb8998358003a4e37d6be5e8f46bb7980e35d4f7f3c09d3b46da",
+    "meta.json": "b3ce1d78b8f5b6f3f8f1b7a681b88992294a43b180aa7afeac85c84c10f50fb8",
+    "report.md": "225b95dd54999d3a37ec670bc2070158a234e26ce7f42e89486ce75d08a80ce5",
+    "result.json": "e448a5b97105684535ae8c6afcb1e30dac499249f1f23595ecec93a220f9fd2d",
+    "run-promotehash-fastempty-cpu-24-abba.py": "b0d041c9fe94e1370a9ce2a5cd067544ea22c53308115900428bd87b1419e412",
+    "runs.tar.gz": "ade0c0d7372f9e63f280fd1b67434f1b2bb433ad3cde61fd0157f9ade422a5e3"
+  }
+}

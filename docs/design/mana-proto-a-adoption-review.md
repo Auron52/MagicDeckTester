@@ -380,7 +380,14 @@ passes the complete 4,867-case suite with normal CPU affinity. A one-core
 run failed only the concurrent overflow-store test's expectation that eight
 threads fill a shared budget; the focused case and full suite both pass
 without that affinity restriction. This source variant remains
-comparison-only pending matched CPU and game-row checks.
+comparison-only. Its [like-load 24-worker ABBA archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-fastempty-cpu-24-abba-complete/report.md)
+verifies all 3,200 win turns, digests and search units against the fixed
+candidate, with four engine exits of 0 and identical forecast-divergence
+output. Fixed/fast-empty/fast-empty/fixed CPU is 3,351,927 / 3,385,951 /
+3,360,023 / 3,396,410 ms, geometric fast-empty/fixed ratio **0.99966**.
+The fixed repeats differ by 1.33% and fast-empty repeats by 0.77%.
+There is no reliable CPU saving on this slice, and no reason to add the
+one-line variant to the candidate on current evidence.
 
 An isolated [Bloom-filter variant AA replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-aa1523401/cap10/receipt.json)
 of older seed 1523401 reached its own 10 GiB RSS cap and exited 137 after

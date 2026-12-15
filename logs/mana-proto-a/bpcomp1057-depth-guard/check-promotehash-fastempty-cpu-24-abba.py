@@ -86,6 +86,7 @@ def main():
     assert meta['cpu_affinity'] == list(range(4, 28)) and meta['engine_flags'] == FLAGS
     assert meta['workers_per_pass'] == 24 and meta['rss_cap_gb'] == 12
     assert meta['available_gib_at_start'] >= 14
+    assert meta['background_pids_at_start'] == {}
     assert set(meta['decks']) == DECKS
     assert meta['source_manifest_sha256'] == sha256(FIXED_MANIFEST) == MANIFEST_SHA
     assert meta['identity_archive_sha256'] == sha256(IDENTITY)
@@ -181,7 +182,7 @@ def main():
         run = meta['runs'][label]
         assert run['started_utc'] < run['completed_utc']
         assert run['available_gib_at_start'] >= 0
-        assert set(run['background_pids_at_start']) <= {'836550', '857130'}
+        assert run['background_pids_at_start'] == {}
         run_conditions[label] = {key: run[key] for key in (
             'started_utc', 'completed_utc', 'available_gib_at_start',
             'background_pids_at_start')}
@@ -225,10 +226,11 @@ def main():
     lines += ['', f'Variant/fixed geometric ABBA ratio: **{ratio:.6f}**.',
               f'Fixed repeat ratio: {result["fixed_repeat_ratio"]:.6f}; '
               f'variant repeat ratio: {result["variant_repeat_ratio"]:.6f}.',
-              'Every pass uses the same 24-worker configuration after the',
-              'sixth heldout run finished. Available memory and the two',
-              'concurrent Alchemist tail PIDs at each pass start are retained',
-              'in `result.json`. Repeat ratios show remaining timing drift.',
+              'Every pass uses the same 24-worker configuration and 12 GiB',
+              'RSS safety cap. Both Alchemist tails had exited before this',
+              'run; available memory and empty background PID maps at each',
+              'pass start are retained in `result.json`. Repeat ratios show',
+              'remaining timing drift.',
               f'Forecast-divergence lines per pass: {len(fd_baseline)}.', '',
               'Two-pass A/original CPU totals: fixed '
               f'{arm_totals["fixed"]["trial"]:,}/{arm_totals["fixed"]["old"]:,} ms; '
@@ -243,9 +245,9 @@ def main():
         fixed, variant = deck_cpu[deck]['trial']['fixed'], deck_cpu[deck]['trial']['variant']
         lines.append(f'| {deck} | {fixed:,} | {variant:,} | {variant/fixed:.6f} |')
     lines += ['', 'This is a focused incremental CPU sample, not an all-deck',
-              'CPU estimate or a new held-out quality population. The full',
-              'same-seed identity archive establishes matching game rows;',
-              'this ABBA run measures incremental source cost at 24 workers.',
+              'CPU estimate or a new held-out quality population. This',
+              'ABBA checker verifies every game row against the published',
+              'fixed candidate and screens incremental cost at 24 workers.',
               '`runs.tar.gz` preserves all pass streams and 640 win/unit files.',
               'SHA-256 hashes are in `receipt.json`.']
     (stage / 'report.md').write_text('\n'.join(lines) + '\n')

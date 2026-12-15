@@ -1,0 +1,108 @@
+{
+  "status": "COMPLETE",
+  "scope": "five highest extra-A-CPU decks, eight ten-game chunks per arm",
+  "games_per_pass": 800,
+  "pass_cpu_ms": {
+    "fixed1": 3351927,
+    "variant1": 3385951,
+    "variant2": 3360023,
+    "fixed2": 3396410
+  },
+  "variant_fixed_abba_ratio": 0.9996641742375774,
+  "matched_worker_configuration": true,
+  "run_conditions": {
+    "fixed1": {
+      "started_utc": "2026-12-15T17:19:51.549156+00:00",
+      "completed_utc": "2026-12-15T17:23:31.717968+00:00",
+      "available_gib_at_start": 43.09189987182617,
+      "background_pids_at_start": {}
+    },
+    "variant1": {
+      "started_utc": "2026-12-15T17:23:31.726398+00:00",
+      "completed_utc": "2026-12-15T17:27:00.223368+00:00",
+      "available_gib_at_start": 40.56098175048828,
+      "background_pids_at_start": {}
+    },
+    "variant2": {
+      "started_utc": "2026-12-15T17:27:00.224802+00:00",
+      "completed_utc": "2026-12-15T17:30:29.541650+00:00",
+      "available_gib_at_start": 40.73243713378906,
+      "background_pids_at_start": {}
+    },
+    "fixed2": {
+      "started_utc": "2026-12-15T17:30:29.544790+00:00",
+      "completed_utc": "2026-12-15T17:34:02.801704+00:00",
+      "available_gib_at_start": 40.844852447509766,
+      "background_pids_at_start": {}
+    }
+  },
+  "fixed_repeat_ratio": 1.0132708737391953,
+  "variant_repeat_ratio": 0.9923424763087239,
+  "per_deck_cpu_ms_two_passes": {
+    "EldraziDisplacerFlicker": {
+      "old": {
+        "fixed": 280204,
+        "variant": 284759
+      },
+      "trial": {
+        "fixed": 399305,
+        "variant": 408396
+      }
+    },
+    "AccomplishedAlchemist": {
+      "old": {
+        "fixed": 164998,
+        "variant": 170883
+      },
+      "trial": {
+        "fixed": 204903,
+        "variant": 211150
+      }
+    },
+    "Gods": {
+      "old": {
+        "fixed": 1510641,
+        "variant": 1525191
+      },
+      "trial": {
+        "fixed": 1649072,
+        "variant": 1627495
+      }
+    },
+    "Snow": {
+      "old": {
+        "fixed": 790353,
+        "variant": 775638
+      },
+      "trial": {
+        "fixed": 859148,
+        "variant": 861551
+      }
+    },
+    "UnpredictableCyclone": {
+      "old": {
+        "fixed": 411627,
+        "variant": 411422
+      },
+      "trial": {
+        "fixed": 478086,
+        "variant": 469489
+      }
+    }
+  },
+  "arm_cpu_ms_two_passes": {
+    "fixed": {
+      "old": 3157823,
+      "trial": 3590514
+    },
+    "variant": {
+      "old": 3167893,
+      "trial": 3578081
+    }
+  },
+  "extra_a_cpu_ms_two_passes": {
+    "fixed": 432691,
+    "variant": 410188
+  },
+  "forecast_divergence_lines_per_pass": 0
+}

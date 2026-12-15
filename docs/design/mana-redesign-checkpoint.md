@@ -2390,3 +2390,16 @@ CPU saving or a recovery verdict.
   fast-empty/fixed order and verify every game row against the published
   fixed candidate. The [archive checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/check-promotehash-fastempty-cpu-24-abba.py)
   is prepared for the terminal run; no CPU conclusion yet.
+- **Fast-empty like-load CPU replay complete (2026-12-15 ~17:35 UTC):**
+  All four 24-worker passes exited 0. The independent
+  [six-file verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-fastempty-cpu-24-abba-complete/report.md)
+  checks 3,200 win turns, digests and search-unit rows against the
+  published fixed candidate, confirms identical forecast-divergence
+  output, and preserves all pass streams, load timestamps and SHA-256
+  receipt. Fixed/fast-empty/fast-empty/fixed CPU is 3,351,927 /
+  3,385,951 / 3,360,023 / 3,396,410 ms; geometric ratio 0.99966.
+  Fixed repeat is 1.01327, fast-empty repeat 0.99234. The near-zero
+  difference is smaller than repeat drift, so the one-line guard has no
+  reliable CPU saving in this focused slice. All passes ran after the two
+  Alchemist cap exits, with no concurrent tail. Keep the variant
+  comparison-only; the existing candidate and adoption hold are unchanged.
