@@ -142373,6 +142373,28 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             }
         }
     }
+    // MTG_MANA_DIRECT_WIN_TRACE=<seed> (print-only, DEFAULT OFF): inspect
+    // the immediate-win menu before its early return. The ordinary solve
+    // trace below cannot see a root that exits here.
+    static const int s_direct_win_seed = EnvInt("MTG_MANA_DIRECT_WIN_TRACE", 0);
+    static const int s_direct_win_turn = EnvInt("MTG_MANA_DIRECT_WIN_TRACE_TURN", 4);
+    if (s_direct_win_seed > 0 && state.game_seed == static_cast<unsigned long long>(s_direct_win_seed)
+        && state.turn_number == s_direct_win_turn && is_pre_combat && g_rollout_nest == 0)
+    {
+        std::fprintf(stderr, "[mana-direct-win] T%d root=%d nest=%d real=%zu lazy=%zu\n",
+                     state.turn_number, enforce_budget ? 1 : 0, g_cs_solver_nest,
+                     candidates.size(), cands.size());
+        for (std::size_t i = 0; i < candidates.size(); ++i)
+        {
+            const Plan& p = candidates[i];
+            bool apex = false;
+            for (const Action& a : p.actions) { apex |= a.card_name.str() == "Apex of Power"; }
+            if (!apex && !p.wins_this_turn) { continue; }
+            std::fprintf(stderr, "[mana-direct-win] i=%zu win=%d added=%d value=%d bp=%d@%d %s\n",
+                         i, p.wins_this_turn ? 1 : 0, p.mana_solver_added ? 1 : 0,
+                         static_cast<int>(p.value), p.bp_choice, p.bp_at, PlanDesc(p).c_str());
+        }
+    }
     // Candidates are sorted highest-value first, so the first winning plan
     // (if any) is also the highest-value winning plan.
     for (const Plan& p : candidates)
