@@ -22,6 +22,7 @@
 // Verify any addition with a deterministic callgrind Ir A/B on a fixed workload. Do NOT reason
 // about what looks hot: these helpers are fully inlined today, so they do not appear in a profile
 // by name at all -- only the total Ir moves.
+#include <functional>
 #include <cstring>
 #include "Tier1Ledger.h"
 #include "Tier2Overflow.h"
@@ -115,6 +116,99 @@ int SuspendTutorPickWidth(const GameState& state, int controller, const CardPara
     std::vector<std::string> uniq;
     for (const std::string& c : cands) { if (std::find(uniq.begin(), uniq.end(), c) == uniq.end()) { uniq.push_back(c); } }
     return std::max(1, std::min(static_cast<int>(uniq.size()), kLandSearchPinMask + 1));
+}
+
+std::vector<std::vector<std::string>> TutorMultisetOptions(const GameState& state, int controller,
+                                                           const CardParams& pp, int count)
+{
+    std::vector<std::vector<std::string>> out;
+    const Player& ap = state.players[static_cast<std::size_t>(controller)];
+    const int n = std::min<int>(count, static_cast<int>(ap.library.size()));
+    if (n <= 0) { return out; }
+    std::vector<std::string> uniq;
+    for (const std::string& c : LiveTutorCandidates(state, controller, pp))
+    { if (std::find(uniq.begin(), uniq.end(), c) == uniq.end()) { uniq.push_back(c); } }
+    std::vector<int> caps(uniq.size(), 0);
+    for (std::size_t k = 0; k < uniq.size(); ++k)
+    {
+        for (const Card& c : ap.library) { if (c.m_name.str() == uniq[k]) { ++caps[k]; } }
+    }
+    std::vector<std::string> cur;
+    std::function<void(std::size_t)> walk = [&](std::size_t from)
+    {
+        if (static_cast<int>(cur.size()) == n) { out.push_back(cur); return; }
+        for (std::size_t k = from; k < uniq.size(); ++k)
+        {
+            int used = 0;
+            for (const std::string& nm : cur) { if (nm == uniq[k]) { ++used; } }
+            if (used >= caps[k]) { continue; }
+            cur.push_back(uniq[k]);
+            walk(k);
+            cur.pop_back();
+        }
+    };
+    walk(0);
+    return out;
+}
+
+void PerformTutorCountFromGraveyard(GameState& state, int controller, const CardDefinition& def,
+                                    const std::string& encoded)
+{
+    const int count = def.params.tutor_count_from_graveyard;
+    std::vector<std::string> names = revpkg::DecodePackage(encoded);
+    if (names.empty())
+    {
+        const std::vector<std::vector<std::string>> opts = TutorMultisetOptions(state, controller, def.params, count);
+        if (!opts.empty()) { names = opts.front(); }
+    }
+    // HUMAN PLAY: the dragon multi-pick over every library copy, the package preselected. "Search for two cards" has
+    // no stated quality, so the search must find min(2, library) (CR 701.19b covers only a stated quality): a short
+    // pick is topped up from the preselected package, in its order, skipping names the human already took. The
+    // chooser is nulled for the package fetch so it is not asked twice. Nulled in every search / rollout scope.
+    if (g_play_dragon_chooser != nullptr)
+    {
+        const Player& ap = state.players[static_cast<std::size_t>(controller)];
+        const int need = std::min<int>(count, static_cast<int>(ap.library.size()));
+        if (need > 0)
+        {
+            std::vector<Card> cands(ap.library.begin(), ap.library.end());
+            std::stable_sort(cands.begin(), cands.end(),
+                             [](const Card& a, const Card& b) { return a.m_name.str() < b.m_name.str(); });
+            std::vector<int> heur;
+            std::vector<bool> used(cands.size(), false);
+            for (const std::string& nm : names)
+            {
+                for (std::size_t i = 0; i < cands.size(); ++i)
+                {
+                    if (!used[i] && cands[i].m_name.str() == nm) { used[i] = true; heur.push_back(static_cast<int>(i)); break; }
+                }
+            }
+            const std::vector<int> picked = (*g_play_dragon_chooser)(
+                state, controller, def.card.m_name.str() + ": exactly " + std::to_string(need) + " cards to HAND",
+                cands, need, heur);
+            std::vector<std::string> chosen;
+            std::vector<bool> taken(cands.size(), false);
+            for (int i : picked)
+            {
+                if (i < 0 || i >= static_cast<int>(cands.size()) || taken[static_cast<std::size_t>(i)]) { continue; }
+                if (static_cast<int>(chosen.size()) >= need) { break; }
+                taken[static_cast<std::size_t>(i)] = true;
+                chosen.push_back(cands[static_cast<std::size_t>(i)].m_name.str());
+            }
+            for (int i : heur)
+            {
+                if (static_cast<int>(chosen.size()) >= need) { break; }
+                if (!taken[static_cast<std::size_t>(i)]) { taken[static_cast<std::size_t>(i)] = true; chosen.push_back(cands[static_cast<std::size_t>(i)].m_name.str()); }
+            }
+            names = chosen;
+        }
+        DragonChooser* const saved = g_play_dragon_chooser;
+        g_play_dragon_chooser = nullptr;
+        PerformTutorPackageToHand(state, controller, def, count, revpkg::EncodePackage(0, names));
+        g_play_dragon_chooser = saved;
+        return;
+    }
+    PerformTutorPackageToHand(state, controller, def, count, revpkg::EncodePackage(0, names));
 }
 
 static TutorAskResult AskHumanTutorPick(GameState& state, int controller_index,

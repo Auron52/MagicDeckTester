@@ -6150,6 +6150,24 @@ struct CardParams
     bool                     upkeep_exchange_control_nonland = false;
     // Innocent Blood: "Each player sacrifices a creature of their choice." (the Fleshbag resolver, spell source)
     bool                     spell_each_player_sacrifice_creature = false;
+    // ---- SHADES CLUSTER (2026-12-14, docs/design/analysis-Shades.md) --------------------------------------------
+    // Crypt Ghast: "Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and
+    // you gain that much life.)" The number of extort instances on this permanent (CR 702.101b: each instance
+    // triggers separately). A cast trigger on EVERY spell its controller casts (FireOnCastTriggers, every cast site,
+    // executor + rollout lockstep); the pay decision is the searched Plan::mihail_pay_choice pin (ExtortPayFan,
+    // TurnSolver.cpp); human play: a yes/no prompt per trigger at resolution. 0 = no extort.
+    int                      extort = 0;
+    // Exsanguinate: "Each opponent loses X life. You gain life equal to the life lost this way." X from the cast
+    // (StackEntry::chosen_x / apply_one's chosen_x); PerformDrainEachOpponentX (SpellEffects.h), both worlds.
+    bool                     x_drain_each_opponent = false;
+    // Increasing Ambition: "If this spell was cast from a graveyard, instead search your library for two cards and
+    // put those cards into your hand." The card count of a library tutor_to_hand when the cast came from a
+    // graveyard (flashback): resolved as a PACKAGE (PerformTutorPackageToHand) carried on the graveyard cast's
+    // tutor_target, searched by the flashback pair axis (AppendSubdecisionAxes). 0 = no such clause.
+    int                      tutor_count_from_graveyard = 0;
+    // In Garruk's Wake: "Destroy all creatures you don't control and all planeswalkers you don't control."
+    // ResolveDestroyOppCreaturesPlaneswalkers (SpellEffects.h): one simultaneous destroy event, both worlds.
+    bool                     destroy_opp_creatures_planeswalkers = false;
 };
 
 // A BOARD-COUNTED cost reducer: the spell's price falls as permanents enter the battlefield THIS turn

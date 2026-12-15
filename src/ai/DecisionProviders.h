@@ -5723,6 +5723,27 @@ public:
                                              int max_affordable) const override;
 };
 
+// SHADES (mono-black Swamp-doubling Exsanguinate; onboarding 2026-12-14, docs/design/analysis-Shades.md).
+// An EMPTY derivation of DeckProvider: every judgement hook is Generic's, byte-for-byte. Without its own routing the
+// list rode HydrasProvider by accident (Gauntlet of Power's land_tap_bonus / chosen_color_pump set `hydras`; Crypt
+// Ghast's and Nirkana Revenant's land_tap_bonus would too), importing that deck's Gauntlet colour restriction and
+// its other green-ramp narrowings unmeasured; the deck starts on Generic behaviour instead. Routed FIRST by its own
+// signature (SelectDecisionProvider's `shades`): params carried by no other card, OR'd across five cards.
+class ShadesProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A winless-turn bound must price the Swamp mana doubling (every Crypt Ghast / Nirkana "
+               "Revenant on board or cast this turn adds {B} per Swamp tap, Gauntlet of Power on black adds one per "
+               "basic, Liliana's -6 emblem makes each Swamp {B}{B}{B}{B}, Dark Ritual and Sol Ring), the largest "
+               "Exsanguinate X that mana funds (each opponent loses X; 2HG doubles it), one extort drain per extort "
+               "instance per spell cast (every spell, flashback included), Nirkana's {B}: +1/+1 into an attack, and "
+               "the tutors (Diabolic Tutor, Increasing Ambition and its two-card flashback, Liliana's +1) that can "
+               "find an Exsanguinate or a doubler within the round before claiming no line wins." }; }
+    const char* Name() const override { return "Shades"; }
+};
+
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).
 // An EMPTY derivation of DeckProvider: every judgement hook is Generic's, byte-for-byte. Before its own routing the
 // list rode AntiLifegainProvider by accident (Misty Rainforest's fetch_land_types / Nature's Lore's land search set

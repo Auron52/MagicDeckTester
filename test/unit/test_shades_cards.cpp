@@ -1,0 +1,470 @@
+// Unit tests for the Shades cluster (mono-black Swamp doubling into Exsanguinate; 2026-12-14,
+// docs/design/analysis-Shades.md):
+//   * Crypt Ghast / Nirkana Revenant: land_tap_bonus on Swamps (you only), additive with Gauntlet of Power
+//     on black and Liliana's -6 emblem; Nirkana's {B}: +1/+1 (firebreathing power AND toughness).
+//   * Extort (Crypt Ghast's `extort`): one trigger per instance per spell cast, an optional {W/B} drain on
+//     the shared Mihail pin; the searched extort axis.
+//   * Exsanguinate (`x_drain_each_opponent`): X drain in 1v1 and 2HG, the X menu and its lethal fold.
+//   * Increasing Ambition (`tutor_count_from_graveyard`): the two-card flashback package and its axis.
+//   * Wayfarer's Bauble: the SacLandSearch activation on an artifact.
+//   * In Garruk's Wake (`destroy_opp_creatures_planeswalkers`): opponents' creatures and walkers only.
+//   * Routing: decks/Shades -> ShadesProvider; Black Drain and Hydras unchanged.
+#include <doctest/doctest.h>
+
+#include "ai/DecisionProviders.h"
+#include "ai/ManaPayment.h"
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "deck/DeckLoader.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+const CardDefinition& ShDef(const char* name)
+{
+    static const bool loaded = [] {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, name);
+    return *d;
+}
+Card ShCard(const char* name, int number)
+{
+    Card c = ShDef(name).card;
+    c.m_number = number;
+    return c;
+}
+int ShPut(GameState& s, const char* name, int number, int controller = 0)
+{
+    Permanent p;
+    p.card = ShCard(name, number);
+    p.controller_index = p.owner_index = controller;
+    const CardDefinition& d = ShDef(name);
+    if (d.params.loyalty_start > 0)
+    {
+        p.loyalty = d.params.loyalty_start;
+        p.counters.Add(Counter::Type::Loyalty, p.loyalty);
+    }
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+int ShPutBear(GameState& s, int number, int controller)
+{
+    Permanent p;
+    p.card.m_name = "Test Bear";
+    p.card.RehashName();
+    p.card.AddType(CardType::Creature);
+    p.card.m_power = 2;
+    p.card.m_toughness = 2;
+    p.card.m_number = number;
+    p.controller_index = p.owner_index = controller;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+GameState ShBase(int swamps)
+{
+    ShDef("Swamp");
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 6;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].life     = 20;
+    s.players[1].life     = 20;
+    s.game_seed           = 4242;
+    s.players[0].lands_played_this_turn = 1;
+    for (int k = 0; k < swamps; ++k) { ShPut(s, "Swamp", 100 + k); }
+    return s;
+}
+Permanent* ShByNum(GameState& s, int number)
+{
+    for (Permanent& p : s.battlefield) { if (p.card.m_number == number) { return &p; } }
+    return nullptr;
+}
+void ShLibrary(GameState& s, const std::vector<const char*>& names, int first = 900)
+{
+    for (const char* n : names) { s.players[0].library.push_back(ShCard(n, first++)); }
+}
+int ShCount(const std::vector<Card>& zone, const char* name)
+{
+    int n = 0;
+    for (const Card& c : zone) { if (c.m_name.str() == name) { ++n; } }
+    return n;
+}
+struct ShHeadsScope
+{
+    int saved = gamesetup::t_setup.opponent_heads;
+    explicit ShHeadsScope(int h) { gamesetup::t_setup.opponent_heads = h; }
+    ~ShHeadsScope() { gamesetup::t_setup.opponent_heads = saved; }
+};
+bool ShCasts(const TurnSolver::Plan& p, const char* name, Action::Kind kind = Action::Kind::CastFromHand)
+{
+    for (const Action& a : p.actions) { if (a.kind == kind && a.card_name.str() == name) { return true; } }
+    return false;
+}
+}   // namespace
+
+TEST_CASE("Shades cards: card data matches Scryfall and carries the modelled params")
+{
+    const CardDefinition& nr = ShDef("Nirkana Revenant");
+    CHECK(nr.card.m_mana_cost.ManaValue() == 6);
+    CHECK(nr.card.m_mana_cost.black == 2);
+    CHECK(nr.card.m_power.value_or(0) == 4);
+    CHECK(nr.card.m_toughness.value_or(0) == 4);
+    CHECK(nr.params.land_tap_bonus == 1);
+    CHECK(nr.params.land_tap_bonus_subtype == "Swamp");
+    CHECK(nr.params.land_tap_bonus_you_only);
+    CHECK(nr.params.firebreathing_cost.has_value());
+    CHECK(nr.params.firebreathing_power == 1);
+    CHECK(nr.params.firebreathing_tough == 1);
+    const CardDefinition& cg = ShDef("Crypt Ghast");
+    CHECK(cg.card.m_mana_cost.ManaValue() == 4);
+    CHECK(cg.params.extort == 1);
+    CHECK(cg.params.land_tap_bonus == 1);
+    const CardDefinition& ex = ShDef("Exsanguinate");
+    CHECK(ex.card.m_mana_cost.has_x);
+    CHECK(ex.card.m_mana_cost.black == 2);
+    CHECK(ex.params.x_drain_each_opponent);
+    const CardDefinition& dt = ShDef("Diabolic Tutor");
+    CHECK(dt.card.m_mana_cost.ManaValue() == 4);
+    CHECK(dt.params.tutor_to_hand);
+    const CardDefinition& ia = ShDef("Increasing Ambition");
+    CHECK(ia.card.m_mana_cost.ManaValue() == 5);
+    CHECK(ia.params.tutor_to_hand);
+    CHECK(ia.params.flashback_cost.has_value());
+    CHECK(ia.params.flashback_cost->ManaValue() == 8);
+    CHECK(ia.params.tutor_count_from_graveyard == 2);
+    const CardDefinition& wb = ShDef("Wayfarer's Bauble");
+    CHECK(wb.card.m_mana_cost.ManaValue() == 1);
+    CHECK(wb.params.land_search_activation_taps);
+    CHECK(wb.params.land_search_activation_cost.has_value());
+    CHECK(wb.params.land_search_activation_cost->ManaValue() == 2);
+    CHECK(wb.params.land_search_basic_only);
+    CHECK(wb.params.land_search_tapped);
+    CHECK(wb.params.land_search_count == 1);
+    const CardDefinition& gw = ShDef("In Garruk's Wake");
+    CHECK(gw.card.m_mana_cost.ManaValue() == 9);
+    CHECK(gw.params.destroy_opp_creatures_planeswalkers);
+}
+
+TEST_CASE("Swamp doubling: Ghast + Nirkana + Gauntlet on black + Liliana's emblem stack additively; you-only")
+{
+    GameState s = ShBase(2);
+    const int opp_swamp = ShPut(s, "Swamp", 130, 1);
+    ShPut(s, "Crypt Ghast", 200);
+    ShPut(s, "Nirkana Revenant", 201);
+    CHECK(AvailableManaPool(s).Total() == 6);   // two Swamps x (1 + Ghast + Nirkana)
+    const int g = ShPut(s, "Gauntlet of Power", 202);
+    s.battlefield[static_cast<std::size_t>(g)].chosen_color = static_cast<int8_t>(Color::Black);
+    CHECK(LandAuraBonus(s, s.battlefield[0]) == 3);
+    CHECK(AvailableManaPool(s).Total() == 8);
+    CHECK(AvailableManaPool(s).black == 8);
+    // The opponent's Swamp: Gauntlet is symmetric ("its controller"); the Ghast / Nirkana are "you tap".
+    CHECK(LandAuraBonus(s, s.battlefield[static_cast<std::size_t>(opp_swamp)]) == 1);
+    s.players[0].swamp_bbbb_emblem = true;
+    CHECK(LandAuraBonus(s, s.battlefield[0]) == 6);   // +{B}{B}{B} from the emblem on top
+    CHECK(AvailableManaPool(s).Total() == 14);
+    // One real tap pays a 7-pip cost: the executor/rollout payer credits every bonus inside the tap.
+    {
+        GameState t = s;
+        ManaCost c; c.black = 7;
+        CHECK(TapForCostShared(t, c, false, nullptr, true));
+        int tapped = 0;
+        for (const Permanent& q : t.battlefield) { if (q.controller_index == 0 && q.tapped) { ++tapped; } }
+        CHECK(tapped == 1);
+    }
+    // A Swamp in hand / a land-search pick is priced with every bonus too.
+    CHECK(LandTapBonusForDef(s, 0, ShDef("Swamp")).black == 6);
+    CHECK(LandTapBonusForDef(s, 1, ShDef("Swamp")).black == 1);
+}
+
+TEST_CASE("Extort: one trigger per Ghast per spell; pinned bits pay {W/B} and drain 1; unpinned declines")
+{
+    GameState s = ShBase(3);
+    ShPut(s, "Crypt Ghast", 200);
+    ShPut(s, "Crypt Ghast", 201);
+    const CardDefinition& ritual = ShDef("Dark Ritual");
+    // Unpinned inside the search window: both triggers decline (the base plan).
+    {
+        GameState t = s;
+        FireOnCastTriggers(t, ritual, 1);
+        CHECK(t.scripted_mihail_trigger_ordinal == 2);
+        CHECK(t.players[1].life == 20);
+        CHECK(t.players[0].life == 20);
+    }
+    // Pay the second trigger only.
+    {
+        GameState t = s;
+        t.scripted_mihail_pay_choice.Pin(2);
+        t.scripted_mihail_pay_choice.bits[1] = 1;
+        FireOnCastTriggers(t, ritual, 1);
+        CHECK(t.players[1].life == 19);
+        CHECK(t.players[0].life == 21);
+    }
+    // Pay both.
+    {
+        GameState t = s;
+        t.scripted_mihail_pay_choice.Pin(2);
+        t.scripted_mihail_pay_choice.bits[0] = 1;
+        t.scripted_mihail_pay_choice.bits[1] = 1;
+        FireOnCastTriggers(t, ritual, 1);
+        CHECK(t.players[1].life == 18);
+        CHECK(t.players[0].life == 22);
+    }
+    // 2HG: each opponent (head) loses 1 from the team pool; we gain the 2 lost.
+    {
+        ShHeadsScope heads(2);
+        GameState t = s;
+        t.scripted_mihail_pay_choice.Pin(2);
+        t.scripted_mihail_pay_choice.bits[0] = 1;
+        FireOnCastTriggers(t, ritual, 1);
+        CHECK(t.players[1].life == 18);
+        CHECK(t.players[0].life == 22);
+    }
+    // No mana: a pinned payment cannot be made and drains nothing.
+    {
+        GameState t = s;
+        for (Permanent& q : t.battlefield) { if (q.card.IsLand()) { q.tapped = true; } }
+        t.scripted_mihail_pay_choice.Pin(2);
+        t.scripted_mihail_pay_choice.bits[0] = 1;
+        FireOnCastTriggers(t, ritual, 1);
+        CHECK(t.players[1].life == 20);
+    }
+    // An opponent's Ghast never triggers on our cast.
+    {
+        GameState t = ShBase(2);
+        ShPut(t, "Crypt Ghast", 300, 1);
+        t.scripted_mihail_pay_choice.Pin(1);
+        t.scripted_mihail_pay_choice.bits[0] = 1;
+        FireOnCastTriggers(t, ritual, 1);
+        CHECK(t.scripted_mihail_trigger_ordinal == 0);
+        CHECK(t.players[1].life == 20);
+    }
+}
+
+TEST_CASE("Extort axis: the base declines; the latest-m variants are searched and apply the drain")
+{
+    GameState s = ShBase(2);
+    ShPut(s, "Crypt Ghast", 200);
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 400));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp"});
+    bool base = false, paid = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!ShCasts(p, "Dark Ritual")) { continue; }
+        if (!p.mihail_pay_choice.IsPinned()) { base = true; continue; }
+        REQUIRE(p.mihail_pay_choice.bits.size() == 1);
+        if (p.mihail_pay_choice.bits[0] == 1 && !paid)
+        {
+            GameState ro = s;
+            TurnSolver::ApplyPlan(ro, p, true);
+            CHECK(ro.players[1].life == 19);
+            CHECK(ro.players[0].life == 21);
+            paid = true;
+        }
+    }
+    CHECK(base);
+    CHECK(paid);
+}
+
+TEST_CASE("Exsanguinate: X drain in 1v1 and 2HG (both worlds' shared helper)")
+{
+    GameState s = ShBase(0);
+    CHECK(DrainEachOpponent(s, 0, 5, "test") == 5);
+    CHECK(s.players[1].life == 15);
+    CHECK(s.players[0].life == 25);
+    CHECK(s.opponent_lost_life_this_turn);
+    ShHeadsScope heads(2);
+    GameState t = ShBase(0);
+    CHECK(DrainEachOpponent(t, 0, 5, "test") == 10);
+    CHECK(t.players[1].life == 10);
+    CHECK(t.players[0].life == 30);
+    CHECK(DrainEachOpponent(t, 0, 0, "test") == 0);
+    CHECK(t.players[1].life == 10);
+}
+
+TEST_CASE("Exsanguinate: every X 0..max is a searched variant; the rollout drains X; lethal X folds to the smallest")
+{
+    GameState s = ShBase(4);
+    s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp"});
+    std::set<int> xs;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Exsanguinate") { xs.insert(a.chosen_x); }
+    }
+    CHECK(xs == std::set<int>{0, 1, 2});
+    bool applied = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != "Exsanguinate" || a.chosen_x != 2) { continue; }
+            GameState ro = s;
+            TurnSolver::ApplyPlan(ro, p, true);
+            CHECK(ro.players[1].life == 18);
+            CHECK(ro.players[0].life == 22);
+            applied = true;
+        }
+        if (applied) { break; }
+    }
+    CHECK(applied);
+    // The lethal fold: at 1 life every X >= 1 wins, so only X = 1 (and the non-lethal X = 0) remain.
+    GameState l = s;
+    l.players[1].life = 1;
+    std::set<int> lx;
+    for (const Action& a : TurnSolver::CollectActionsForTest(l, true))
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Exsanguinate") { lx.insert(a.chosen_x); }
+    }
+    CHECK(lx == std::set<int>{0, 1});
+    // Doubled Swamps raise max X: a Ghast makes four Swamps eight mana -> X up to 6.
+    GameState d = s;
+    ShPut(d, "Crypt Ghast", 200);
+    int dmax = -1;
+    for (const Action& a : TurnSolver::CollectActionsForTest(d, true))
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Exsanguinate") { dmax = std::max(dmax, a.chosen_x); }
+    }
+    CHECK(dmax == 6);
+}
+
+TEST_CASE("Increasing Ambition: the flashback two-card package -- options, the axis, and the resolution")
+{
+    GameState s = ShBase(8);
+    s.players[0].graveyard.push_back(ShCard("Increasing Ambition", 450));
+    ShLibrary(s, {"Exsanguinate", "Exsanguinate", "Diabolic Tutor", "Sol Ring"});
+    const CardDefinition& ia = ShDef("Increasing Ambition");
+    const auto opts = TutorMultisetOptions(s, 0, ia.params, 2);
+    CHECK(opts.size() == 4);   // {E,E}, {E,D}, {E,S}, {D,S}: a name twice only with two copies
+    bool has_ee = false;
+    for (const auto& o : opts)
+    {
+        REQUIRE(o.size() == 2);
+        if (o[0] == "Exsanguinate" && o[1] == "Exsanguinate") { has_ee = true; }
+        CHECK_FALSE((o[0] == "Sol Ring" && o[1] == "Sol Ring"));
+    }
+    CHECK(has_ee);
+    // The axis: one graveyard-cast variant per option (the base = option 0, unpinned).
+    std::set<std::string> targets;
+    const TurnSolver::Plan* pick = nullptr;
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    for (const TurnSolver::Plan& p : plans)
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromGraveyard || a.card_name.str() != "Increasing Ambition") { continue; }
+            targets.insert(a.tutor_target.str());
+            const std::vector<std::string> names = revpkg::DecodePackage(a.tutor_target.str());
+            if (names.size() == 2 && names[0] != names[1] && pick == nullptr) { pick = &p; }
+        }
+    }
+    CHECK(targets.size() == 4);   // "" + three packages
+    REQUIRE(pick != nullptr);
+    GameState ro = s;
+    TurnSolver::ApplyPlan(ro, *pick, true);
+    CHECK(ro.players[0].library.size() == 2);
+    CHECK(ro.players[0].hand.size() == 2);
+    CHECK(ShCount(ro.players[0].graveyard, "Increasing Ambition") == 0);   // flashback: exiled
+    // The shared resolver with an explicit package, and with none (option 0).
+    GameState r = s;
+    PerformTutorCountFromGraveyard(r, 0, ia, revpkg::EncodePackage(0, {"Diabolic Tutor", "Sol Ring"}));
+    CHECK(ShCount(r.players[0].hand, "Diabolic Tutor") == 1);
+    CHECK(ShCount(r.players[0].hand, "Sol Ring") == 1);
+    CHECK(r.players[0].library.size() == 2);
+    GameState u = s;
+    PerformTutorCountFromGraveyard(u, 0, ia, std::string{});
+    CHECK(u.players[0].hand.size() == 2);
+    // One card left: it finds that one.
+    GameState one = ShBase(0);
+    ShLibrary(one, {"Sol Ring"});
+    PerformTutorCountFromGraveyard(one, 0, ia, std::string{});
+    CHECK(ShCount(one.players[0].hand, "Sol Ring") == 1);
+}
+
+TEST_CASE("Wayfarer's Bauble: {2},{T},sacrifice -- a basic land onto the battlefield tapped")
+{
+    GameState s = ShBase(2);
+    const int bauble = 210;
+    ShPut(s, "Wayfarer's Bauble", bauble);
+    ShLibrary(s, {"Swamp", "Exsanguinate"});
+    bool offered = false;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::ActivatePermAbility && a.card_name.str() == "Wayfarer's Bauble") { offered = true; }
+    }
+    CHECK(offered);
+    bool applied = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!ShCasts(p, "Wayfarer's Bauble", Action::Kind::ActivatePermAbility)) { continue; }
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, true);
+        CHECK(ShByNum(ro, bauble) == nullptr);
+        CHECK(ShCount(ro.players[0].graveyard, "Wayfarer's Bauble") == 1);
+        int swamps = 0, tapped_new = 0;
+        for (const Permanent& q : ro.battlefield)
+        {
+            if (q.controller_index == 0 && q.card.m_name.str() == "Swamp") { ++swamps; }
+            if (q.card.m_number == 900) { tapped_new += q.tapped ? 1 : 0; }
+        }
+        CHECK(swamps == 3);
+        CHECK(tapped_new == 1);
+        CHECK(ShCount(ro.players[0].library, "Swamp") == 0);
+        applied = true;
+        break;
+    }
+    CHECK(applied);
+}
+
+TEST_CASE("In Garruk's Wake: destroys every creature and planeswalker we don't control; ours survive")
+{
+    GameState s = ShBase(0);
+    ShPut(s, "Crypt Ghast", 200);
+    ShPut(s, "Liliana of the Dark Realms", 201);
+    ShPutBear(s, 500000, 1);
+    ShPutBear(s, 500001, 1);
+    ShPut(s, "Liliana of the Dark Realms", 300, 1);
+    ShPut(s, "Swamp", 301, 1);
+    ResolveDestroyOppCreaturesPlaneswalkers(s, 0, ShDef("In Garruk's Wake"));
+    CHECK(ShByNum(s, 200) != nullptr);
+    CHECK(ShByNum(s, 201) != nullptr);
+    CHECK(ShByNum(s, 500000) == nullptr);
+    CHECK(ShByNum(s, 500001) == nullptr);
+    CHECK(ShByNum(s, 300) == nullptr);
+    CHECK(ShByNum(s, 301) != nullptr);   // a land is neither
+}
+
+TEST_CASE("Shades routing: decks/Shades -> ShadesProvider; Black Drain and Hydras keep theirs")
+{
+    (void)ShDef("Swamp");
+    namespace fs = std::filesystem;
+    const fs::path root = fs::path(ResolveHeuristicDefaultsPath("decks"));
+    const fs::path shades = root / "Shades" / "Shades.cod";
+    REQUIRE_MESSAGE(fs::exists(shades), shades.string());
+    CHECK(std::string(SelectDecisionProvider(DeckLoader::LoadFromFile(shades)).Name()) == "Shades");
+    const std::vector<std::pair<std::string, std::string>> others = {
+        { "Black Drain", "BlackDrain" }, { "Hydras", "Hydras" } };
+    for (const auto& [folder, name] : others)
+    {
+        for (const auto& f : fs::directory_iterator(root / folder))
+        {
+            const std::string ext = f.path().extension().string();
+            if (ext != ".cod" && ext != ".txt") { continue; }
+            if (f.path().stem().string() != folder) { continue; }
+            CHECK_MESSAGE(std::string(SelectDecisionProvider(DeckLoader::LoadFromFile(f.path())).Name()) == name, folder);
+        }
+    }
+    const ShadesProvider prov;
+    CHECK(prov.Certificate().state == CertState::NotAssessed);
+}

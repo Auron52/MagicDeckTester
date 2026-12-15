@@ -10228,7 +10228,13 @@ std::vector<int> GenericProvider::XCandidates(const GameState& s, const CardDefi
         for (int x = 0; x <= max_affordable; ++x) { all.push_back(x); }
         return all;
     }
-    if (def.params.x_damage_each_creature_and_player)
+    // Exsanguinate (x_drain_each_opponent; Shades 2026-12-14): the max-X rule below is WRONG for it as well. X
+    // shares the turn's mana with every other cast of the plan (a Ghast first, then the largest X the doubled
+    // Swamps leave), with each extort trigger's {W/B} and with Nirkana's {B} pump -- so no X dominates another in
+    // general, and X = 0 is a legal cast whose extort triggers are its whole effect. The whole legal range 0..max;
+    // the enumeration folds every X past the lethal one (a sound identity: the game is over), and a deck provider
+    // may narrow further, the generic default must not.
+    if (def.params.x_damage_each_creature_and_player || def.params.x_drain_each_opponent)
     {
         std::vector<int> all;
         all.reserve(static_cast<std::size_t>(std::max(0, max_affordable)) + 1);
@@ -30877,6 +30883,7 @@ namespace
     const KeepManaProvider       g_keep_mana;
     const DonateProvider         g_donate;
     const BuybackProvider        g_buyback;
+    const ShadesProvider         g_shades;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -36555,6 +36562,16 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     bool merfolk_turns = false;
     bool midrange_burn = false;
     bool creatureless_burn = false;
+    // SHADES (onboarding 2026-12-14). Signature = gated params carried by no other card, OR'd across FIVE of the
+    // list's cards so a deckbuilding swap cannot silently lose the routing: Crypt Ghast's extort; Exsanguinate's
+    // x_drain_each_opponent; Increasing Ambition's tutor_count_from_graveyard; In Garruk's Wake's
+    // destroy_opp_creatures_planeswalkers; and a SWAMP land_tap_bonus (Crypt Ghast, Nirkana Revenant -- the only
+    // Swamp-subtype bonus; Vernal Bloom's is Forest). EXCLUDED, with reasons: Gauntlet of Power (Hydras' card),
+    // Liliana of the Dark Realms / Thoughtseize / Hymn / Phyrexian Arena / Dark Ritual (shared with Black Drain and
+    // other black lists), Sol Ring / Wayfarer's Bauble / Myriad Landscape (colourless staples). Must beat `hydras`
+    // (Gauntlet's and the doublers' land_tap_bonus) and `anti` (the tutors' tutor_to_hand), so it routes FIRST; the
+    // signature is carried by no other deck, so the position is free.
+    bool shades = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -37126,6 +37143,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         if (p.opp_loses_life_gain_that_much || p.etb_target_opp_loses_life > 0
             || p.opponent_discard_plus_counters > 0)
         { black_drain = true; }
+        if (p.extort > 0 || p.x_drain_each_opponent || p.tutor_count_from_graveyard > 0
+            || p.destroy_opp_creatures_planeswalkers
+            || (p.land_tap_bonus > 0 && p.land_tap_bonus_subtype == "Swamp"))
+        { shades = true; }
 
         // SelesnyaLifegain -- NINE params across EIGHT different cards (Ageless Entity, Nykthos
         // Paragon x2, Accomplished Alchemist, Feed the Clan, Blighted Steppe, Wellwisher, Blossoming
@@ -37637,6 +37658,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // and `stompy` (a scaled mana dork).
     // Keep Mana: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti`
     // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
+    // Shades: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras` (Gauntlet of
+    // Power's land_tap_bonus) and `anti` (the tutors).
+    if (shades) { return g_shades; }
     if (creatureless_burn) { return g_creatureless_burn; }
     if (buyback) { return g_buyback; }
     // Donate: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the

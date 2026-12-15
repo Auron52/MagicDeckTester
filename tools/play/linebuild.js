@@ -1276,6 +1276,14 @@
                body: `You cast ${/^[AEIOU]/i.test(m[2]) ? 'an' : 'a'} ${m[2]} spell${first ? ` (${first})` : ''}. ` +
                      `Pay ${m[3]} to draw a card?`,
                yes: `Pay ${m[3]} — draw a card`, no: "Don't pay" };
+    // Extort (Crypt Ghast): "Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you
+    // gain that much life." One prompt per extort trigger; the examined card is the spell that was CAST
+    // (core/SpellEffects.h ResolveExtortTrigger).
+    if ((m = src.match(/^(.*) \(extort: pay (.+) to drain 1\)$/)))
+      return { shape: 'yesno', title: `${m[1]} — extort: pay ${m[2]}?`,
+               body: `You cast a spell${first ? ` (${first})` : ''}. Pay ${m[2]} to have each opponent lose 1 life ` +
+                     'and gain that much life?',
+               yes: `Pay ${m[2]} — drain 1`, no: "Don't pay" };
     if ((m = src.match(/^(.*) \(pay (.+) or sacrifice it\)$/)))
       return { shape: 'yesno', title: `${m[1]} — pay ${m[2]} or sacrifice it`,
                body: `Pay ${m[2]} to keep ${m[1]}, or sacrifice it.`, yes: `Pay ${m[2]}`, no: `Sacrifice ${m[1]}` };

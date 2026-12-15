@@ -19918,6 +19918,10 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
         return bodies * power * attacks * DMG;
     }
 
+    // In Garruk's Wake: removing the passive opponent's spawns (they never block or attack) is a near-zero clock
+    // payoff -- the Doom Blade / Unexpectedly Absent removal precedent. Ordering and the greedy leaf only; the
+    // plan's real value is the rollout board. Param-gated.
+    if (def.params.destroy_opp_creatures_planeswalkers) { return 0; }
     return DMG;  // fallback for other spell types
 }
 
@@ -49405,6 +49409,69 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 continue;
             }
+            // EXSANGUINATE ({X}{B}{B}: each opponent loses X life, you gain the life lost -- x_drain_each_opponent;
+            // Shades 2026-12-14). WITHOUT THIS BRANCH THE CARD IS UNCASTABLE (the terminal `continue` below). One
+            // CastFromHand per candidate X (shared hand_index: mutually exclusive; chosen_x keys the plan signature).
+            // X is a REAL decision: it shares the turn's mana with the plan's other casts, the extort triggers' {W/B}
+            // and Nirkana's {B} pump, so the provider's XCandidates is the whole range 0..max by default (a deck
+            // provider may only restrict it). Max X counts the doubled Swamps (turn_pool reads every land-tap bonus:
+            // Ghast / Nirkana / Gauntlet / Liliana's emblem) and, like Ballista, the SAME-PLAN potential of a producer
+            // cast first (XPotentialFromSamePlanProducers: a Ghast or Dark Ritual earlier in the line) -- the subset
+            // payer rejects every X a plan cannot fund.
+            // THE LETHAL FOLD (sound identity, autonomous play only): every X whose drain alone takes the opponent
+            // from its CURRENT life to 0 or below wins the game at that resolution, so all such X are the same outcome
+            // except for the mana they spend: only the smallest lethal X is kept (the rest is dominated -- the game is
+            // over, nothing later in the line or the turn can matter). The opponent's life cannot rise during our turn
+            // (the passive opponent gains life only at its own land drop), and anything the line does first only
+            // lowers it, so the kept X stays lethal at resolution. Human play is offered every legal X 0..max.
+            if (def.params.x_drain_each_opponent)
+            {
+                const ManaCost dbase = EffectiveCost(def, state);
+                int dpips = def.card.m_mana_cost.x_pips; if (dpips < 1) { dpips = 1; }
+                const ManaPool dpool = turn_pool();
+                const int dx_excess = XSpellUnabsorbedReduction(def, state);   // CR 601.2f excess (0: no reducer)
+                int dmax = (static_cast<int>(dpool.Total()) - dbase.ManaValue() + dx_excess) / dpips;
+                // ...and a mana RITUAL in hand cast first (Dark Ritual's net +2; HinataRitualNetBonus counts every
+                // in-hand burst ritual, Hinata or not -- its untap-ritual term needs Hinata and is 0 here). Both
+                // are upper bounds: an X only the producer can fund is rejected for any subset that does not cast it.
+                const int dpotential = XPotentialFromSamePlanProducers(state, i) + HinataRitualNetBonus(state, false);
+                if (dpotential >= dpips) { dmax = std::max(dmax, 0) + dpotential / dpips; }
+                if (dmax < 0) { continue; }   // cannot pay even the base -> uncastable now
+                const int heads = gamesetup::OpponentHeads();
+                std::vector<int> xs;
+                if (HumanPlayActive()) { for (int v = 0; v <= dmax; ++v) { xs.push_back(v); } }
+                else
+                {
+                    xs = ResolveProvider(state).XCandidates(state, def, dmax);
+                    const int opp_life = state.players[static_cast<std::size_t>(1 - state.active_player_index)].life;
+                    const int lethal = opp_life <= 0 ? 0 : (opp_life + heads - 1) / heads;
+                    std::vector<int> kept;
+                    bool any_lethal = false;
+                    for (int x : xs) { if (x >= lethal) { any_lethal = true; } else { kept.push_back(x); } }
+                    if (any_lethal) { kept.push_back(lethal); }   // every lethal X folds onto the smallest
+                    xs.swap(kept);
+                }
+                for (int x : xs)
+                {
+                    if (x < 0 || x > dmax) { continue; }
+                    Action a;
+                    a.kind           = Action::Kind::CastFromHand;
+                    a.card_name      = ap.hand[i].m_name;
+                    a.hand_index     = i;
+                    ManaCost c = dbase;
+                    c.generic = std::max(0, c.generic + x * dpips - XCastGenericDiscount(def, state, x));
+                    a.cost           = c;
+                    a.chosen_x       = x;
+                    a.eval           = x * heads * 100;   // ordering only: the DirectDamage scale (100 per point)
+                    // Face LIFE LOSS: the win projection (direct_dmg) reads it exactly as face damage -- nothing in a
+                    // goldfish prevents loss but not damage, and the opponent's life is the win test either way.
+                    a.direct_damage  = x * heads;
+                    a.is_noncreature = true;
+                    a.card_mv        = def.card.m_mana_cost.ManaValue();
+                    actions.push_back(std::move(a));
+                }
+                continue;
+            }
             // DIABOLIC REVELATION ({X}{3}{B}{B}: search for up to X cards, put them into your hand, then shuffle --
             // tutor_up_to_x; Blood Sun step 6, docs/design/blood-sun-pipeline.md §4). WITHOUT THIS BRANCH THE CARD IS
             // UNCASTABLE (the terminal `continue` below). The cast carries its whole PACKAGE: one CastFromHand per
@@ -70720,6 +70787,17 @@ static bool SubsetHasUncastHasteRider(const std::vector<Action>& cands, const st
     return false;
 }
 
+// The searched target a rollout GRAVEYARD cast carries into apply_one. Historically always empty (the executor passes
+// a.tutor_target, the rollout did not -- Calibrated Blast's pin rides only the executor); kept empty for every card but
+// a graveyard multi-card tutor (Increasing Ambition's tutor_count_from_graveyard package, the flashback pair axis), so
+// every other deck's rollout is byte-identical.
+static std::string GyCastTutorTarget(const Action& a)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || d->params.tutor_count_from_graveyard <= 0) { return std::string{}; }
+    return a.tutor_target.str();
+}
+
 // THE BEYOND-HORIZON PAY-DRAW POLICY (USER 2026-11-27, Elves: "Leaf crowned-visionary should probably not decline the
 // draw automatically even beyond the search horizon", "If you don't have anything else to use the mana for it should
 // draw."). A greedy plan -- only ever built behind a GreedyPermit, i.e. a horizon playout turn or the depth-0 runner,
@@ -70736,9 +70814,11 @@ static void MarkPlayoutPayDraw(const GameState& state, bool is_pre_combat, TurnS
     if (p.mihail_pay_choice.IsPinned() || HumanPlayActive()) { return; }
     // Well of Lost Dreams (lifegain_may_pay_draw) reads the same playout policy: an unpinned Well event of a greedy
     // plan pays the largest spare X (ResolveWellLifegainDraw), in main 1, its combat and main 2 (not at upkeep).
+    // Extort (Crypt Ghast; CardParams::extort) reads it too: an unpinned extort trigger of a greedy plan pays its
+    // {W/B} drain when the mana is spare (ResolveExtortTrigger).
     auto is_pay_draw = [](const CardDefinition* d)
     { return d != nullptr && ((d->params.cast_subtype_pay_draw_cost.has_value() && !d->params.cast_trigger_subtype.empty())
-                              || d->params.lifegain_may_pay_draw); };
+                              || d->params.lifegain_may_pay_draw || d->params.extort > 0); };
     bool live = false;
     for (const Permanent& q : state.battlefield)
     {
@@ -87299,6 +87379,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // resolution, lockstep): X to each creature and each player, ONE damage event.
             PerformDamageEachCreatureAndPlayer(state, state.active_player_index, def, chosen_x);
         }
+        else if (def.params.x_drain_each_opponent)
+        {
+            // Exsanguinate (shared helper -- executor twin in EffectHandler's Custom-spell resolution, lockstep):
+            // each opponent loses X, we gain the life lost.
+            DrainEachOpponent(state, state.active_player_index, chosen_x,
+                              def.card.m_name.str() + " (X=" + std::to_string(chosen_x) + ")");
+        }
+        else if (def.params.destroy_opp_creatures_planeswalkers)
+        {
+            // In Garruk's Wake (shared helper -- executor twin in EffectHandler's Custom-spell resolution, lockstep).
+            ResolveDestroyOppCreaturesPlaneswalkers(state, state.active_player_index, def);
+        }
         else if (def.params.damage_each_creature_and_player > 0)
         {
             PerformDamageEachCreatureAndPlayer(state, state.active_player_index, def,
@@ -87625,7 +87717,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // (RevealLogPause), so autonomous play is byte-identical.
             // Diabolic Revelation (tutor_up_to_x): the cast's whole package, ONE shuffle (lockstep with
             // EffectHandler; Blood Sun step 6). Param-gated: every other tutor is PerformTutor, unchanged.
-            if (def.params.tutor_up_to_x)
+            // Increasing Ambition cast from the graveyard (tutor_count_from_graveyard): the two-card package
+            // instead (lockstep with EffectHandler). Param-gated.
+            if (def.params.tutor_count_from_graveyard > 0 && from_graveyard)
+            { PerformTutorCountFromGraveyard(state, state.active_player_index, def, tutor_target); }
+            else if (def.params.tutor_up_to_x)
             { PerformTutorPackageToHand(state, state.active_player_index, def, chosen_x, tutor_target); }
             else
             PerformTutor(state, state.active_player_index, def.params, tutor_target, def.card.m_name,
@@ -89047,7 +89143,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             line_order_trace("retrace", a);
             karoo_pre_hook(a);
             const bool tb = bp_truncate;
-            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+            cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, GyCastTutorTarget(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             fire_unlock();
             slot_hook(a, tb);
         };
@@ -89353,7 +89449,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                         line_order_trace("retrace", a);
                         karoo_pre_hook(a);
                         const bool tb = bp_truncate;
-                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                        cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, GyCastTutorTarget(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                         fire_unlock();
                         slot_hook(a, tb);
                     }
@@ -89812,7 +89908,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 line_order_trace("retrace", a);
                 karoo_pre_hook(a);
                 const bool tb = bp_truncate;
-                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, std::string{}, a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
+                cast_riders = CastRiders::Of(a); apply_one(a.card_name, false, true, a.discard_lands, false, 0, GyCastTutorTarget(a), a.chosen_x, a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color, a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life, a.evoke, a.adventure, a.kicked);
                 slot_hook(a, tb);
             }
         }
@@ -95460,6 +95556,9 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::CastFromGraveyard:
                 w.Begin(kSigG); w.Put(act.card_name);
                 if (act.gy_cast_source_id >= 0) { w.Put("#LU"); w.Int(act.gy_cast_source_id); }
+                // Increasing Ambition's flashback package (the graveyard multi-card tutor axis): gated on a set
+                // target, which no other graveyard cast carries at enumeration -> no other key moves.
+                if (!act.tutor_target.str().empty()) { w.Put("#GT"); w.Put(act.tutor_target); }
                 w.End(); break;
             case Action::Kind::DiscardToLandsEdge:
                 w.Begin(kSigL); w.Put(act.card_name); w.Put('#'); w.Int(act.discard_lands); w.End(); break;
@@ -102745,9 +102844,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     } break;
                 // A Lurrus cast carries its permission source (gated on set -> no other key moves).
                 case Action::Kind::CastFromGraveyard:
-                    g.push_back(act.gy_cast_source_id >= 0
+                    g.push_back((act.gy_cast_source_id >= 0
                                     ? act.card_name.str() + "#LU" + std::to_string(act.gy_cast_source_id)
-                                    : std::string(act.card_name.str()));
+                                    : std::string(act.card_name.str()))
+                                + (act.tutor_target.str().empty() ? std::string{} : "#GT" + act.tutor_target.str()));
                     break;
                 case Action::Kind::DiscardToLandsEdge:
                     l.push_back(act.card_name + "#" + std::to_string(act.discard_lands)); break;
@@ -105093,6 +105193,11 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // carries its counter-gated key. A superset, as this predicate's contract requires.
     if (pp.land_search_activation_cost.has_value() && pp.land_search_activation_remove_quest > 0)
     { return true; }
+    // Wayfarer's Bauble (Shades 2026-12-14): an ARTIFACT whose "{2}, {T}, Sacrifice: search a basic land" is usable
+    // the turn it is cast (an artifact's {T} has no summoning sickness) -- CollectActivationKeys carries the
+    // SacLandSearch key. Only a CAST card reaches this predicate, and no castable card but the Bauble carries a
+    // tapping land-search activation (the lands that do are played, never cast), so no other deck's mask moves.
+    if (pp.land_search_activation_cost.has_value() && pp.land_search_activation_taps) { return true; }
     // Activated untappers (chunk C2a): a cast Crab Umbra / Staff / Seedcradle Witch / paired Galvanic
     // Alchemist carries a kActUntapper key the continuation can activate this main phase.
     if (pp.untap_enchanted_cost.has_value() || pp.untap_target_creature_cost.has_value()
@@ -114819,7 +114924,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         {
             if (q.controller_index != me) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-            if (d && d->params.cast_subtype_pay_token_cost) { mihail_type = true; }
+            if (d && (d->params.cast_subtype_pay_token_cost || d->params.extort > 0)) { mihail_type = true; }
             if (is_pay_draw(d)) { live.push_back(d); }
         }
         bool plan_casts_source = false;
@@ -114947,6 +115052,166 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // THE FLASHBACK MULTI-CARD TUTOR AXIS (Increasing Ambition, CardParams::tutor_count_from_graveyard; Shades
+    // 2026-12-14): "If this spell was cast from a graveyard, instead search your library for two cards". WHICH two is
+    // a searched decision (no greedy pick): every distinct multiset the search can find (TutorMultisetOptions: the
+    // provider's ranked candidates, deduped, a name repeated up to its library copies; the provider may only
+    // restrict/order them via TutorCandidates) is a variant, carried as a package on the graveyard cast's
+    // tutor_target (revpkg::EncodePackage) and resolved by PerformTutorCountFromGraveyard in both worlds. The base
+    // plan (empty target) takes option 0 at resolution -- the tutor index axis's shape -- so the clones are options
+    // 1... Sized at the enumeration state (resolution clamps drift: a name gone by then is skipped, "the tutor
+    // index axis" precedent). Base plans only (one tutor axis per variant: a tutor arms the put-in-hand breakpoint,
+    // so a second tutor in the line is re-solved in the continuation, which runs this axis again). Not emitted in
+    // human play (the human picks both cards at resolution: the dragon multi-pick). A hand cast of the same card is
+    // the ordinary one-card tutor (the index axis above).
+    if (!HumanPlayActive())
+    {
+        bool any = false;
+        for (std::size_t pi = 0; !any && pi < all.size(); ++pi)
+        {
+            for (const Action& a : all[pi].actions)
+            {
+                if (a.kind != Action::Kind::CastFromGraveyard) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d != nullptr && d->params.tutor_count_from_graveyard > 0) { any = true; break; }
+            }
+        }
+        if (any)
+        {
+            if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            std::map<std::string, std::vector<std::string>> enc_cache;   // card -> encoded options 1..
+            std::vector<TurnSolver::Plan> extra;
+            for (std::size_t pi = 0, n = all.size(); pi < n; ++pi)
+            {
+                const TurnSolver::Plan& p = all[pi];
+                if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0) { continue; }
+                for (std::size_t ai = 0; ai < p.actions.size(); ++ai)
+                {
+                    const Action& act = p.actions[ai];
+                    if (act.kind != Action::Kind::CastFromGraveyard || !act.tutor_target.str().empty()) { continue; }
+                    const CardDefinition* d = CardDatabase::Instance().LookupInterned(act.card_name);
+                    if (d == nullptr || d->params.tutor_count_from_graveyard <= 0) { continue; }
+                    auto it = enc_cache.find(act.card_name.str());
+                    if (it == enc_cache.end())
+                    {
+                        std::vector<std::string> encs;
+                        const auto opts = TutorMultisetOptions(state, state.active_player_index, d->params,
+                                                               d->params.tutor_count_from_graveyard);
+                        for (std::size_t k = 1; k < opts.size(); ++k) { encs.push_back(revpkg::EncodePackage(0, opts[k])); }
+                        it = enc_cache.emplace(act.card_name.str(), std::move(encs)).first;
+                    }
+                    for (const std::string& enc : it->second)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.actions[ai].tutor_target = enc;
+                        extra.push_back(std::move(v));
+                    }
+                    break;   // vary ONE graveyard tutor per variant
+                }
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
+        }
+    }
+
+    // EXTORT (Crypt Ghast, CardParams::extort; Shades 2026-12-14): "Whenever you cast a spell, you may pay {W/B}. If
+    // you do, each opponent loses 1 life and you gain that much life." Each trigger is an optional payment read off
+    // the SAME searched pin as Mihail / Visionary (Plan::mihail_pay_choice, one slot per trigger in resolution order
+    // on GameState::scripted_mihail_trigger_ordinal; ResolveExtortTrigger, SpellEffects.h). Unpinned = decline every
+    // trigger (the base plan); this axis adds the paying variants, so both "pay every extort" and "skip extort to keep
+    // the mana for a bigger Exsanguinate / another spell / Nirkana's pump" are searched lines.
+    // TRIGGER COUNT (bound): per cast in the plan (CastFromHand / CastFromGraveyard -- the only cast kinds; every cast
+    // site fires FireOnCastTriggers), the extort instances we control at that cast: those on the battlefield now plus
+    // those of extort permanents the plan cast EARLIER (a spell resolves before the next cast in a goldfish; a
+    // permanent's own cast never triggers itself).
+    // THE LATEST-m FOLD (MTG_EXTORT_LATEST_FOLD, DEFAULT ON; =0 emits the full 2^bound binary fan). Every extort
+    // trigger has the same cost ({W/B}) and the same effect (each opponent loses 1, we gain 1), so a payment set is
+    // judged by WHEN its mana is spent and WHEN its life moves. Paying at a later trigger instead of an earlier one is
+    // never worse: (1) MANA -- within one main phase the pool only grows or is spent by the plan's own fixed casts
+    // (leftover mana floats; Swamp doubling only adds as more extort / Ghast / Gauntlet sources land), so a {W/B} the
+    // board can pay at trigger j it can still pay at any later trigger j' with the same casts paid in between, and
+    // the later payment can never make an intermediate cast unaffordable; (2) OPPONENT LIFE -- nothing in the plan
+    // reads it before the turn's win check, and a lethal drain wins on the same turn wherever it lands; (3) OUR LIFE --
+    // a gain only matters if a self-loss in between would kill us, which the guard below excludes. A breakpoint that
+    // truncates the plan only shortens the trigger prefix: the latest bits then fall past the last fired trigger and
+    // the variant pays the latest fired ones, so every COUNT of payments stays expressible. So only HOW MANY triggers
+    // pay is distinct: bound + 1 variants (the base declines all; variant m pays the last m) instead of 2^bound.
+    // LOW-LIFE GUARD: when own death is live and our life is not above the plan's possible self loss (every cast's
+    // lose_life_on_resolve and phyrexian life, plus a margin of 3 per action for incidental costs), the timing of
+    // the gains could decide survival, so that plan gets the full binary fan.
+    // Stood down beside a Mihail / Visionary / Well source (one shared ordinal stream; no list runs both -- disclosed).
+    if (!HumanPlayActive())
+    {
+        const int me = state.active_player_index;
+        std::size_t extort_now = 0;
+        bool shared_stream = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d == nullptr) { continue; }
+            if (d->params.extort > 0) { extort_now += static_cast<std::size_t>(d->params.extort); }
+            if (d->params.cast_subtype_pay_token_cost || d->params.cast_subtype_pay_draw_cost.has_value()
+                || d->params.lifegain_may_pay_draw)
+            { shared_stream = true; }
+        }
+        auto is_cast = [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard; };
+        bool any = extort_now > 0;
+        for (std::size_t pi = 0; !any && pi < all.size(); ++pi)
+        {
+            for (const Action& a : all[pi].actions)
+            {
+                if (!is_cast(a)) { continue; }
+                const CardDefinition* d = ActionCastDef(a);
+                if (d != nullptr && d->params.extort > 0) { any = true; break; }
+            }
+        }
+        if (any && !shared_stream)
+        {
+            if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
+            static const bool s_latest_fold = EnvOn("MTG_EXTORT_LATEST_FOLD", true);
+            const int life = state.players[static_cast<std::size_t>(me)].life;
+            std::vector<TurnSolver::Plan> extra;
+            for (std::size_t pi = 0, n = all.size(); pi < n; ++pi)
+            {
+                const TurnSolver::Plan& p = all[pi];
+                if (p.mihail_pay_choice.IsPinned()) { continue; }
+                std::size_t sources = extort_now, bound = 0;
+                int self_loss = 0;
+                for (const Action& a : p.actions)
+                {
+                    self_loss += 3 + std::max(0, a.phyrexian_life);
+                    if (!is_cast(a)) { continue; }
+                    const CardDefinition* d = ActionCastDef(a);
+                    if (d == nullptr) { continue; }
+                    bound += sources;
+                    self_loss += std::max(0, d->params.lose_life_on_resolve);
+                    if (d->params.extort > 0 && !d->card.IsInstant() && !d->card.IsSorcery())
+                    { sources += static_cast<std::size_t>(d->params.extort); }
+                }
+                if (bound == 0) { continue; }
+                const bool fold = s_latest_fold && (!state.own_death_live || life > self_loss + 3);
+                if (!fold)
+                {
+                    MihailPayChoices choice;
+                    choice.Pin(bound);
+                    while (choice.Next()) { TurnSolver::Plan v = p; v.mihail_pay_choice = choice; extra.push_back(std::move(v)); }
+                    continue;
+                }
+                for (std::size_t m = 1; m <= bound; ++m)
+                {
+                    MihailPayChoices choice;
+                    choice.Pin(bound);
+                    for (std::size_t b = bound - m; b < bound; ++b) { choice.bits[b] = 1; }
+                    TurnSolver::Plan v = p;
+                    v.mihail_pay_choice = choice;
+                    extra.push_back(std::move(v));
+                }
+            }
+            all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
+        }
+    }
+
     // WELL OF LOST DREAMS (lifegain_may_pay_draw; Clerics D, 2026-12-02): "Whenever you gain life, you may pay {X}, X <=
     // the life gained. If you do, draw X cards." X is SEARCHED -- no greedy pick, no width, no {0,max} prune. Two axes:
     //  (1) MAIN PHASE, on Plan::mihail_pay_choice read as X budgets (MihailPayChoices::Amount; ResolveWellLifegainDraw):
@@ -115000,7 +115265,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
             if (d == nullptr) { continue; }
             if (d->params.lifegain_may_pay_draw) { ++wells_now; }
-            if (d->params.cast_subtype_pay_token_cost || d->params.cast_subtype_pay_draw_cost.has_value()) { shared_stream = true; }
+            if (d->params.cast_subtype_pay_token_cost || d->params.cast_subtype_pay_draw_cost.has_value()
+                || d->params.extort > 0)
+            { shared_stream = true; }
         }
         auto casts_well = [](const TurnSolver::Plan& p)
         {

@@ -21819,6 +21819,80 @@
    "oracle_text": "Buyback {5} (You may pay an additional {5} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDraw a card. [The draw uses the shared draw template; buyback is optional at cast and returns the physical card only as it resolves.]",
    "template": "draw_spell",
    "parameters": {"buyback_cost": "{5}", "draw": 1}
+  },
+  {
+   "name": "Nirkana Revenant",
+   "mana_cost": "{4}{B}{B}",
+   "types": ["Creature"],
+   "subtypes": ["Vampire", "Shade"],
+   "keywords": [],
+   "power": 4,
+   "toughness": 4,
+   "oracle_text": "Whenever you tap a Swamp for mana, add an additional {B}.\n{B}: This creature gets +1/+1 until end of turn. [THE MANA: land_tap_bonus 1 + land_tap_bonus_subtype Swamp + land_tap_bonus_produces B + land_tap_bonus_you_only -- the Vernal Bloom / Nissa triggered MANA ability (CR 605.1b/605.4a: no stack, resolves inside the tap), credited by the shared land-Aura readers (LandAuraBonus / LandAuraAddToPool / ColorMask, the land-Aura fold, the payability key) at the projection, the payment and the real tap, executor and rollout alike. Any Swamp by its CURRENT type; every tap fires it. STACKS ADDITIVELY per tap with every other Nirkana / Crypt Ghast, Gauntlet of Power on black (a basic Swamp) and Liliana's -6 emblem (its {B}{B}{B}{B} tap is still a tap of a Swamp for mana, so the extra {B} is added on top). 'Whenever YOU tap': land_tap_bonus_you_only (the land's controller must be ours); the passive opponent never taps a land, so the symmetric reading would be identical here. SAME-PLAN: a cast Nirkana carries the credit of the Swamps still untapped after its own cost (MTG_LANDTAP_CAST_CREDIT), so 'Nirkana, then the doubled Swamps pay the next spell' is enumerable. THE PUMP: '{B}: +1/+1 until end of turn' = firebreathing_cost {B} + firebreathing_power 1 + firebreathing_tough 1 (the Resplendent Angel / Migloz shape), repeatable, no {T}, usable while summoning-sick; spent by the combat firebreathing converter on an attacking Nirkana (the standing attack / mana-payment exemption) and reserved by the beyond-horizon extort spare test. No clause deferred.]",
+   "template": "vanilla_creature",
+   "parameters": {"land_tap_bonus": 1, "land_tap_bonus_subtype": "Swamp", "land_tap_bonus_produces": ["B"], "land_tap_bonus_you_only": true, "firebreathing_cost": "{B}", "firebreathing_power": 1, "firebreathing_tough": 1}
+  },
+  {
+   "name": "Crypt Ghast",
+   "mana_cost": "{3}{B}",
+   "types": ["Creature"],
+   "subtypes": ["Spirit"],
+   "keywords": ["Extort"],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)\nWhenever you tap a Swamp for mana, add an additional {B}. [EXTORT: extort 1 -- a real cast TRIGGER (CR 702.101), one per extort instance per spell its controller casts (two Ghasts = two triggers), snapshotted at the cast in FireOnCastTriggers (every cast site, executor and rollout lockstep: hand casts, flashback casts, free casts; never a copy, CR 707.10, and never an ability). Its own cast does not trigger it (it is on the stack). Each trigger is an OPTIONAL payment of {W/B} (real hybrid: either colour pays; ResolveExtortTrigger); paid -> each opponent loses 1 life and we gain the life lost (DrainEachOpponent: 2HG = each head loses 1 from the team pool, we gain 2; Exquisite Blood sees one loss event per head). PAY OR NOT IS SEARCHED: the Plan::mihail_pay_choice pin, one slot per trigger in resolution order; the base plan declines every trigger and the extort axis (AppendSubdecisionAxes) adds 'pay the LAST m triggers' for m = 1..all -- a sound fold (identical triggers; paying later is never worse on mana or life, proof in TurnSolver.cpp), the full binary fan when our life is low enough for the gain's timing to matter; MTG_EXTORT_LATEST_FOLD=0 = always the full fan. So 'skip extort to keep mana for a bigger Exsanguinate' and 'pay every extort' are both searched lines. Beyond the horizon only (the playout / d0 runner) an unpinned trigger pays when the {W/B} is spare (PayDrawPlayoutSpare). Human play: a yes/no prompt per trigger, offered when payable. THE MANA: the Nirkana Revenant land_tap_bonus (Swamp, {B}, you only), additive with every other bonus. No clause deferred.]",
+   "template": "vanilla_creature",
+   "parameters": {"extort": 1, "land_tap_bonus": 1, "land_tap_bonus_subtype": "Swamp", "land_tap_bonus_produces": ["B"], "land_tap_bonus_you_only": true}
+  },
+  {
+   "name": "Exsanguinate",
+   "mana_cost": "{X}{B}{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each opponent loses X life. You gain life equal to the life lost this way. [x_drain_each_opponent: at resolution each opponent loses X (LIFE LOSS, not damage) and we gain the life lost (DrainEachOpponent, both worlds -- EffectHandler and apply_one, lockstep). 2HG: each head loses X from the shared team pool (2X) and we gain 2X; Exquisite Blood sees one loss per head. X IS SEARCHED: one cast variant per X; GenericProvider::XCandidates returns the whole legal range 0..max (X shares the turn's mana with the plan's other casts, the extort triggers and Nirkana's pump, so no X dominates; X = 0 is a legal cast whose extort triggers are its whole effect); max X counts every land-tap bonus, a same-plan producer and an in-hand ritual. The one fold is SOUND: every X that is lethal against the opponent's current life folds onto the smallest lethal X (the game is over). Human play: every legal X 0..max as plan variants. The win projection reads it as face loss (direct_damage). No clause deferred.]",
+   "template": "custom",
+   "parameters": {"x_drain_each_opponent": true}
+  },
+  {
+   "name": "Diabolic Tutor",
+   "mana_cost": "{2}{B}{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for a card, put that card into your hand, then shuffle. [The Demonic Tutor shape: tutor_to_hand for ANY card (no type filter), then shuffle (tutor_shuffle_after). Target: the searched tutor axis over the provider's TutorCandidates -- every distinct library name by default; a deck provider may only RESTRICT it. The fetched card arms the put-in-hand breakpoint, so it is castable the same main phase. Human play: every legal library card at the tutor prompt (re-asked at resolution). No clause deferred.]",
+   "template": "custom",
+   "parameters": {"tutor_to_hand": true, "tutor_types": [], "tutor_shuffle_after": true}
+  },
+  {
+   "name": "Increasing Ambition",
+   "mana_cost": "{4}{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": ["Flashback"],
+   "oracle_text": "Search your library for a card and put that card into your hand. If this spell was cast from a graveyard, instead search your library for two cards and put those cards into your hand. Then shuffle.\nFlashback {7}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [FROM HAND: the Demonic Tutor shape (tutor_to_hand, any card, shuffle) on the searched tutor index axis; the human picks at resolution. FLASHBACK: flashback_cost {7}{B} is a graveyard cast (the shared retrace/flashback enumeration and payer); only that cast is exiled as it leaves the stack. CAST FROM A GRAVEYARD -> TWO CARDS (tutor_count_from_graveyard 2): resolved as a PACKAGE (PerformTutorCountFromGraveyard -> PerformTutorPackageToHand: both cards to hand, ONE shuffle), keyed on the cast's origin (executor StackEntry::cast_with_flashback, rollout from_graveyard -- lockstep). WHICH two is SEARCHED: the flashback pair axis (AppendSubdecisionAxes) emits every distinct multiset of two over the provider's ranked candidates (a name twice only with two library copies; TutorMultisetOptions), the package riding the graveyard cast's tutor_target (keyed in both plan signatures); the unpinned base takes option 0. With one card left it finds that one. Human play: the dragon multi-pick over every library copy at resolution (the AI's pair preselected); 'two cards' has no stated quality, so the search must find min(2, library) -- a short human pick is topped up from the preselected pair. Both halves arm the put-in-hand breakpoint (castable the same main phase).]",
+   "template": "custom",
+   "parameters": {"tutor_to_hand": true, "tutor_types": [], "tutor_shuffle_after": true, "flashback_cost": "{7}{B}", "tutor_count_from_graveyard": 2}
+  },
+  {
+   "name": "Wayfarer's Bauble",
+   "mana_cost": "{1}",
+   "types": ["Artifact"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle. [A plain artifact with NO mana ability (template custom, no produces). '{2}, {T}, Sacrifice' is the searched SacLandSearch activation (PermAbilityMode::SacLandSearch: land_search_activation_cost {2} + land_search_activation_taps + land_search_activation_sacrifice_self), the Evolving Wilds / Myriad Landscape machinery on a non-land: the {T} first (an artifact has no summoning sickness, so it can crack the turn it is cast -- the site-9 post-entry breakpoint fans a cast Bauble), then the {2}, then the sacrifice (graveyard, the sacrifice watchers; not a death). PerformLandSearch puts ONE basic land card (land_search_basic_only, any basic type) onto the battlefield TAPPED (land_search_tapped) through EnterLand (a landfall), then shuffles once. WHEN to crack is the search's (an optional trailing action; a crack with nothing left to find is a dominated self-sacrifice, not offered autonomously). WHICH basic = the in-plan land-search pin; the human picks at resolution (tutor_etb). PROVISIONAL collapse shared with Evolving Wilds: the instant-speed timing is collapsed to our main phase's trailing pass (inert vs the passive opponent: a land fetched tapped gives no mana this turn either way).]",
+   "template": "custom",
+   "parameters": {"land_search_activation_cost": "{2}", "land_search_activation_taps": true, "land_search_activation_sacrifice_self": true, "land_search_count": 1, "land_search_basic_only": true, "land_search_tapped": true}
+  },
+  {
+   "name": "In Garruk's Wake",
+   "mana_cost": "{7}{B}{B}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy all creatures you don't control and all planeswalkers you don't control. [destroy_opp_creatures_planeswalkers: ResolveDestroyOppCreaturesPlaneswalkers (both worlds, EffectHandler and apply_one, lockstep) -- one simultaneous destroy event over every creature (an animated land included) and every planeswalker another player controls: removed together (an indestructible one stays; a token -- the passive opponent's scheduled spawns -- ceases to exist), then each departure's cascade (a creature DIES: OnCreatureDies + FireOppCreatureDies; a planeswalker only leaves). Ours are untouched. Untargeted, no choice: no viewer decision. Against the passive opponent its spawns never block or attack, so the payoff is the dies watchers only (eval 0, the Doom Blade precedent); the opponent controls a planeswalker only after a Donate / Puca's Mischief exchange, which this list does not run -- modelled anyway. No clause deferred.]",
+   "template": "custom",
+   "parameters": {"destroy_opp_creatures_planeswalkers": true}
   }
 ]
 }

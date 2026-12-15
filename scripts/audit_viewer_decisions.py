@@ -390,6 +390,14 @@ MANIFEST = {
     # the cards are the generic multi-pick `dragon` from PerformTutorPackageToHand (candidates = every library copy,
     # max_puts = X, the autonomous package preselected; fewer allowed).
     "tutor_up_to_x":         ("dragon",               truthy),
+    # ---- Shades (2026-12-14) ----
+    # Crypt Ghast's extort: "you may pay {W/B}" per trigger on each spell cast -- Mihail / Visionary's yes/no, the
+    # `dig` chooser "(extort: pay {W/B} to drain 1)" (ResolveExtortTrigger), offered only when the {W/B} is payable.
+    "extort":                ("dig",                  truthy),
+    # Increasing Ambition cast from a graveyard: "search your library for two cards" -- the generic multi-pick
+    # `dragon` (PerformTutorCountFromGraveyard; candidates = every library copy, max_puts = min(2, library), the
+    # autonomous pair preselected, a short pick topped up from it). The hand cast is the ordinary tutor_to_hand row.
+    "tutor_count_from_graveyard": ("dragon",          truthy),
     # Replenish is mandatory for every non-Aura enchantment. When an Aura is
     # present, choosing its legal host reuses the generic board-click target
     # chooser at the simultaneous-entry resolution site.
@@ -2502,6 +2510,10 @@ MAINPHASE_PARAMS = {
     # Rolling Earthquake: X is a main_phase PLAN VARIANT (chosen_x), every X from 0..max offered
     # unpruned in human play -- the {X} catalogue row, no new decision type.
     "x_damage_each_creature_and_player": "Rolling Earthquake -- X = a main_phase plan variant (chosen_x, full 0..max range); an untargeted symmetric sweep, so nothing else to choose",
+    # Exsanguinate (Shades 2026-12-14): X is a main_phase PLAN VARIANT (chosen_x), every legal X 0..max in human play.
+    "x_drain_each_opponent": "Exsanguinate -- X = a main_phase plan variant (chosen_x, full 0..max range in human play); 'each opponent' is untargeted, nothing else to choose",
+    # In Garruk's Wake (Shades 2026-12-14): untargeted, mandatory -- casting it is the only choice.
+    "destroy_opp_creatures_planeswalkers": "In Garruk's Wake -- an untargeted destroy-all of the opponent's creatures and planeswalkers; casting it is the main_phase choice, nothing else to choose",
     # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
     # CheckLine "x" sub names X and the life), every legal X 0..life-1 offered in human play (the autonomous search
     # folds it soundly). Cast only by a provider that opts in (CastsModelledInertCard); untargeted, nothing else.

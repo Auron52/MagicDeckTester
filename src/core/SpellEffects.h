@@ -4670,6 +4670,21 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
                          const std::string& source_name = "Tutor",
                          bool human_repick = false);
 
+// INCREASING AMBITION from a graveyard (CardParams::tutor_count_from_graveyard; Shades 2026-12-14): "If this spell
+// was cast from a graveyard, instead search your library for two cards and put those cards into your hand. Then
+// shuffle." -- bodies in SpellEffects.cpp.
+// TutorMultisetOptions: every distinct multiset of min(count, library size) cards the search can find, over the
+// provider's ranked tutor candidates at THIS state (deduped names in rank order; a name may repeat up to its library
+// copy count), in canonical rank-lexicographic order. Option 0 is what an UNPINNED cast takes (the provider's front,
+// the tutor index axis's base); the flashback pair axis (AppendSubdecisionAxes) fans options 1.. as packages.
+std::vector<std::vector<std::string>> TutorMultisetOptions(const GameState& state, int controller,
+                                                           const CardParams& pp, int count);
+// Resolve the graveyard cast's multi-card search: the package on `encoded` (revpkg::EncodePackage), or option 0
+// when it is unpinned; PerformTutorPackageToHand fetches the names and shuffles ONCE. Human play: the dragon
+// multi-pick over every library copy at resolution (the package preselected). Both worlds call it.
+void PerformTutorCountFromGraveyard(GameState& state, int controller, const CardDefinition& def,
+                                    const std::string& encoded);
+
 inline bool ResolveTypecycling(GameState& state, int controller, const CardDefinition& def,
                               const std::string& target_name = "", bool human_repick = false)
 {
@@ -8559,10 +8574,12 @@ inline void PayDrawSetTapped(GameState& s, const std::vector<int>& nums, bool ta
     }
 }
 inline bool PayDrawPlayoutSpare(const GameState& state, int controller, const ManaCost& cost,
-                                const MihailPayChoices& choice, std::vector<int>* held_out = nullptr)
+                                const MihailPayChoices& choice, std::vector<int>* held_out = nullptr,
+                                bool needs_library = true)
 {
     if (held_out != nullptr) { held_out->clear(); }
-    if (state.players[controller].library.empty()) { return false; }
+    // A pay-DRAW needs a card to draw; extort's drain (needs_library = false) does not.
+    if (needs_library && state.players[controller].library.empty()) { return false; }
     TapSpeculationScope _spec;   // a probe: no play events from its payment (pain, Manabarbs)
     GameState probe = state;
     if (!TapForCostDirect(probe, cost, /*for_creature=*/false)) { return false; }
@@ -8629,6 +8646,85 @@ inline bool PayDrawPlayoutSpare(const GameState& state, int controller, const Ma
     }
     return true;
 }
+// "EACH OPPONENT LOSES N LIFE. YOU GAIN LIFE EQUAL TO THE LIFE LOST THIS WAY." (Exsanguinate's X, extort's 1; Shades
+// 2026-12-14). The Gray Merchant drain shape: in 2HG each opposing head loses `per_head` from the shared team pool,
+// so the team loses per_head * heads and the controller gains that total; one life-loss EVENT per head (Exquisite
+// Blood). LIFE LOSS, not damage (no MarkPlayerDealtDamage). Life may go below zero: the full amount is lost and
+// gained. Returns the life lost.
+inline int DrainEachOpponent(GameState& state, int controller, int per_head, const std::string& what)
+{
+    if (per_head <= 0) { return 0; }
+    const int opp   = 1 - controller;
+    const int heads = gamesetup::OpponentHeads();
+    const int lost  = per_head * heads;
+    const int before = state.players[opp].life;
+    state.players[opp].life -= lost;
+    if (controller == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+    GainLife(state, controller, lost);
+    for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, opp, per_head); }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "drain",
+                      what + ": opponents lose " + std::to_string(lost) + " life (" + std::to_string(before)
+                      + "\xE2\x86\x92" + std::to_string(state.players[opp].life) + "); you gain "
+                      + std::to_string(lost));
+    }
+    return lost;
+}
+
+// EXTORT (Crypt Ghast; CardParams::extort, Shades 2026-12-14; CR 702.101): "Whenever you cast a spell, you may pay
+// {W/B}. If you do, each opponent loses 1 life and you gain that much life." One trigger per extort INSTANCE per
+// spell cast (CR 702.101b; two Ghasts = two triggers), snapshotted as the spell is cast (FireOnCastTriggers), each
+// resolved in turn above the spell. Every cast site calls FireOnCastTriggers -- hand, flashback (Increasing
+// Ambition), free casts -- and a copy is never cast (CR 707.10), so neither is an ability. An extort permanent's own
+// cast does not trigger it (it is on the stack, not the battlefield).
+// THE DECISION (pay or not) is the searched Plan::mihail_pay_choice pin on the shared trigger-ordinal stream
+// (GameState::scripted_mihail_trigger_ordinal): unpinned = DECLINE inside the search window; the extort fan
+// (AppendSubdecisionAxes, TurnSolver.cpp) adds the paying variants. Beyond the horizon (a greedy plan's pay_spare:
+// the playout / depth-0 runner, the only permitted greedy) an unpinned trigger pays when the {W/B} is spare
+// (PayDrawPlayoutSpare with needs_library = false). Human play: a yes/no prompt per trigger (the dig chooser's
+// yes/no, tools/play/linebuild.js), offered only when the {W/B} is payable.
+inline void ResolveExtortTrigger(GameState& state, int active, const CardDefinition& src, const CardDefinition& cast_def)
+{
+    static const ManaCost kExtortCost = []
+    {
+        // {W/B} exactly as ManaCostFromString parses it (CardDatabase.cpp): the FIRST printed colour (W) baked into
+        // the flat pips, the pair (first << 4) | second recorded so every payment site may move it to {B}.
+        ManaCost c;
+        c.white = 1;
+        c.hybrid_count = 1;
+        c.hybrid_pair[0] = static_cast<uint8_t>((static_cast<int>(Color::White) << 4) | static_cast<int>(Color::Black));
+        return c;
+    }();
+    const std::size_t ordinal = state.scripted_mihail_trigger_ordinal++;
+    bool pay = state.scripted_mihail_pay_choice.Paid(ordinal);
+    std::vector<int> pay_held;   // attack-ready creatures the spare payment must not tap
+    if (!pay && !state.scripted_mihail_pay_choice.IsPinned() && state.scripted_mihail_pay_choice.PaySpare())
+    {
+        pay = PayDrawPlayoutSpare(state, active, kExtortCost, state.scripted_mihail_pay_choice, &pay_held,
+                                  /*needs_library=*/false);
+    }
+    if (g_play_dig_chooser != nullptr && !g_tap_speculating)
+    {
+        GameState probe = state;
+        if (!TapForCostDirect(probe, kExtortCost, false)) { pay = false; }
+        else
+        {
+            const std::vector<Card> examined{cast_def.card};
+            const std::vector<int> legal{0};
+            // tools/play/linebuild.js digPrompt keys its yes/no wording on this source string.
+            pay = (*g_play_dig_chooser)(state, active, src.card.m_name.str() + " (extort: pay {W/B} to drain 1)",
+                                        examined, legal, pay ? 0 : -1) == 0;
+        }
+    }
+    if (!pay) { return; }
+    PayDrawSetTapped(state, pay_held, true);    // empty unless the spare test held attackers
+    const bool paid = TapForCostDirect(state, kExtortCost, false);
+    PayDrawSetTapped(state, pay_held, false);
+    if (!paid) { return; }
+    DrainEachOpponent(state, active, 1, src.card.m_name.str() + " (extort, " + cast_def.card.m_name.str() + ")");
+}
+
 // The copy trigger has an intervening-if condition: it must see two quest counters
 // as the spell is CAST. A matching-card counter trigger from this same cast cannot
 // turn a one-counter Ascension into a copy trigger retroactively.
@@ -8707,6 +8803,8 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
     // a battlefield permanent. One entry per source permanent whose trigger fires.
     std::vector<const CardDefinition*> bounces;
     bool cast_untap_self = false;   // a Cinder Pyromancer of ours sees this cast
+    // Extort instances of ours that see this cast (CR 702.101b), snapshotted at the cast, resolved after the loop.
+    std::vector<const CardDefinition*> extorts;
 
     int bf_size = static_cast<int>(state.battlefield.size());
     for (int i = 0; i < bf_size; ++i)
@@ -8717,6 +8815,8 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         if (def->params.noncreature_cast_opponent_may_draw && p.controller_index == active
             && !cast_def.card.IsCreature())
         { ++heartwood_draws; }
+        if (def->params.extort > 0 && p.controller_index == active)
+        { for (int k = 0; k < def->params.extort; ++k) { extorts.push_back(def); } }
 
         // Malcolm, the Eyes: "Whenever you cast your SECOND spell each turn, investigate." Every
         // cast site increments spells_cast_this_turn BEFORE calling here, so == N is exact; it
@@ -9124,6 +9224,9 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
     // Cinder Pyromancer's untap (and the ping in response to it), after the other cast triggers: the order of
     // simultaneous cast triggers is the controller's (CR 603.3b) and inert here (no list holds both kinds).
     if (cast_untap_self) { TapPingCastUntap(state, active, cast_def); }
+    // Extort (Crypt Ghast): each instance's optional {W/B} drain, in battlefield order (identical triggers: the order
+    // among them is inert). After the other cast triggers; no list holds extort beside an ordered cast trigger.
+    for (const CardDefinition* ed : extorts) { ResolveExtortTrigger(state, active, *ed, cast_def); }
     // Every cast trigger above has resolved (they sit above the spell); the draw triggers of any card
     // one of them drew (Parun, Kor Spiritdancer, Sram) resolve now, still before the spell -- the Niv
     // loop. One bool test for every deck without it. Shared by every cast site in both worlds.
@@ -24472,6 +24575,35 @@ inline void ResolveCalmingVerse(GameState& state, int controller, const CardDefi
                       + ": destroys " + std::to_string(n1) + " opposing enchantment(s)"
                       + (untapped_land ? ", then " + std::to_string(n2) + " of yours (you control an untapped land)"
                                        : "; you control no untapped land, so yours survive"));
+    }
+    DestroyFireTogether(state, controller, gone, unearth_left);
+}
+
+// ---- IN GARRUK'S WAKE (CardParams::destroy_opp_creatures_planeswalkers; Shades 2026-12-14) ---------------------
+// "Destroy all creatures you don't control and all planeswalkers you don't control." Untargeted, one simultaneous
+// destroy event (the Calming Verse halves above): every creature (an animated land / vehicle counts while it is one)
+// and every planeswalker another player controls is removed together -- an indestructible one stays (CR 702.12b),
+// a token (the passive opponent's spawns) ceases to exist -- then each departure's cascade fires (a creature DIES:
+// OnCreatureDies + FireOppCreatureDies, the Massacre Wurm / dies-watcher readers; a planeswalker only leaves).
+// Shared by both worlds (EffectHandler's Custom-spell resolution, TurnSolver apply_one). Our own creatures and
+// planeswalkers are untouched (Nirkana / Ghast / Liliana stay).
+inline void ResolveDestroyOppCreaturesPlaneswalkers(GameState& state, int controller, const CardDefinition& def)
+{
+    const std::string src = def.card.m_name.str();
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    std::vector<int> theirs;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == controller) { continue; }
+        if (p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker)) { theirs.push_back(p.card.m_number); }
+    }
+    const int n = DestroyRemoveTogether(state, theirs, src, gone, unearth_left);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "removal",
+                      "\xF0\x9F\x92\x80 " + src + ": destroys " + std::to_string(n)
+                      + " creature(s) / planeswalker(s) you don't control");
     }
     DestroyFireTogether(state, controller, gone, unearth_left);
 }

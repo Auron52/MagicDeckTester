@@ -5865,9 +5865,13 @@ function dragonPanelHtml(d){
   }
   // Diabolic Revelation ("<card>: up to X cards to HAND"; Blood Sun 5h): the picks go to HAND, not the battlefield.
   if (/ cards to HAND$/.test(d.source||'')) {
-    const nm=(d.source||'').replace(/:\s*up to[\s\S]*$/,'');
+    const nm=(d.source||'').replace(/:\s*(up to|exactly)[\s\S]*$/,'');
+    // Increasing Ambition cast from a graveyard ("<card>: exactly N cards to HAND"): the search must find N, so a
+    // shorter pick is completed with the AI's preselected cards (core/SpellEffects.cpp PerformTutorCountFromGraveyard).
+    const exact=/:\s*exactly /.test(d.source||'');
     let h=`<h3>${esc(nm)} — put which cards into your hand?</h3>`+
-      `<div class="sub">Choose up to <b>${cap}</b> of these library cards to put into your hand (fewer, or none, is allowed); the library is then shuffled. The AI’s picks are preselected.</div><div class="tutgrid">`;
+      (exact ? `<div class="sub">Choose <b>${cap}</b> of these library cards to put into your hand (a shorter pick is completed with the AI’s picks); the library is then shuffled. The AI’s picks are preselected.</div><div class="tutgrid">`
+             : `<div class="sub">Choose up to <b>${cap}</b> of these library cards to put into your hand (fewer, or none, is allowed); the library is then shuffled. The AI’s picks are preselected.</div><div class="tutgrid">`);
     (d.candidates||[]).forEach(c=>{
       const isSel=sel.has(c.index), isAI=aiSet.has(c.index);
       h+=`<span class="cardmini tdig${isSel?' sel':''}${isAI?' def':''}" data-opt="${c.index}" data-name="${esc(c.name)}" title="${esc(c.name)}">`+

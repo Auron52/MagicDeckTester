@@ -709,7 +709,14 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     // per cast instance, in cast order). Inert without a chooser installed.
                     // Diabolic Revelation (tutor_up_to_x): the cast's whole package, ONE shuffle (lockstep with
                     // apply_one; Blood Sun step 6). Param-gated: every other tutor is PerformTutor, unchanged.
-                    if (def.params.tutor_up_to_x)
+                    // Increasing Ambition cast from the graveyard (tutor_count_from_graveyard; the executor's
+                    // graveyard cast is the flashback cast, StackEntry::cast_with_flashback): the two-card package
+                    // instead, lockstep with apply_one. Param-gated.
+                    if (def.params.tutor_count_from_graveyard > 0 && entry.cast_with_flashback)
+                    {
+                        PerformTutorCountFromGraveyard(state, entry.controller_index, def, entry.tutor_target);
+                    }
+                    else if (def.params.tutor_up_to_x)
                     {
                         PerformTutorPackageToHand(state, entry.controller_index, def, entry.chosen_x.value_or(0),
                                                   entry.tutor_target);
@@ -953,6 +960,17 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     PerformDamageEachCreatureAndPlayer(state, entry.controller_index, def,
                                                        def.params.damage_each_creature_and_player);
                 }
+                // Exsanguinate: each opponent loses X, we gain the life lost (shared helper; rollout twin in
+                // apply_one's sorcery dispatch, lockstep). Param-gated.
+                if (def.params.x_drain_each_opponent)
+                {
+                    DrainEachOpponent(state, entry.controller_index, entry.chosen_x.value_or(0),
+                                      def.card.m_name.str() + " (X=" + std::to_string(entry.chosen_x.value_or(0)) + ")");
+                }
+                // In Garruk's Wake: destroy every creature and planeswalker we don't control (shared helper;
+                // rollout twin beside apply_one's Calming Verse call, lockstep). Param-gated.
+                if (def.params.destroy_opp_creatures_planeswalkers)
+                { ResolveDestroyOppCreaturesPlaneswalkers(state, entry.controller_index, def); }
                 // Reality Spasm / Irencrag Feat -- mana RITUAL. On resolution, add its floating
                 // mana to the turn-scoped reserve so a later same-turn cast (Crackle) can spend
                 // it (the Hinata combo). Modelled as floating, NOT a literal untap, so this stays

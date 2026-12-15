@@ -6452,6 +6452,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                      tutor_target, pin)) { return; }
             entry.tutor_target = WithFixedBurnPin(tutor_target, pin);
         }
+        // Increasing Ambition (tutor_count_from_graveyard): the flashback pair axis's searched package rides the
+        // graveyard cast's tutor_target to PerformTutorCountFromGraveyard (lockstep with the rollout's
+        // GyCastTutorTarget). Param-gated: every other graveyard cast is unchanged.
+        if (def->params.tutor_count_from_graveyard > 0) { entry.tutor_target = tutor_target; }
         // Throes of Chaos targets nothing; future graveyard casts with other
         // target kinds need the corresponding CastSpellFromHand targeting path.
 

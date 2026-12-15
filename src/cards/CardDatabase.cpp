@@ -3355,5 +3355,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.upkeep_exchange_control_nonland      = params.value("upkeep_exchange_control_nonland", false);
     p.spell_each_player_sacrifice_creature = params.value("spell_each_player_sacrifice_creature", false);
 
+    // Shades cluster (2026-12-14): extort, Exsanguinate, Increasing Ambition, In Garruk's Wake.
+    p.extort                              = params.value("extort", 0);
+    p.x_drain_each_opponent               = params.value("x_drain_each_opponent", false);
+    p.tutor_count_from_graveyard          = params.value("tutor_count_from_graveyard", 0);
+    p.destroy_opp_creatures_planeswalkers = params.value("destroy_opp_creatures_planeswalkers", false);
     return p;
 }
