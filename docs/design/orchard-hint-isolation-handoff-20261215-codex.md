@@ -73,3 +73,31 @@ Next: freeze/commit candidate, obtain measured resource admission, compile and
 run focused Orchard tests under a separate completion waiter. Preserve every
 failed attempt, repair any defect, then freeze a new source if needed. Parent
 reviews candidate/evidence before any adoption or wider quality/cost work.
+
+## Parent review and dereference audit — 08:38 UTC
+
+Parent reviewed ac12c4861 (srcb50ce33/test35e3cffe) and authorized pushing only
+the new private candidate branch to existing Windows CI. Local build remains
+UNLAUNCHED: Coin BIG still needs memory, no root build admission yet. Prepared
+new immutable `orchard-hint-isolation-build-guard-20261215-codex.py` passes Python
+syntax compilation without execution. It requires1 admitted small-lane slot,
+14GiB initial available,6GiB own cap,8GiB host reserve,10GiB swap free and4GiB
+host disk; uses official one-compiler Release target mtg/mtg-analyze/
+mtg-regression-test, snapshots images only on normal completion, preserves
+failure without retry. ROOT/BUILD scratch and PRIMARY result paths are in helper.
+
+Static dereference audit: rg finds exactly one production IdHintFind call,
+in FullSearchRec around line137006. Its idh_on predicate explicitly requires
+g_idh_map!=nullptr; the call is immediately under idh_on. All four production
+IdHintRecord calls require idh_rec=idh_on. Child proof scopes return/restore the
+caller pointer before those later recording sites execute. The second
+IdHintFind occurrence is this test seam's sibling block, inside an owning
+IdHintScope, with hints forced ON only in the fixture. The two test recordings
+likewise sit inside the real owning/borrowed scope. Decision-root owners remain
+FullSearchLine and SolveWithLookahead; if a nested apply reaches search without
+an owner, the explicit nonnull guard declines hint access. No unguarded newly
+null IdHintFind path was found. PlainPlan/metadata guards contain no hint read.
+
+Uncompiled static review is not runtime proof. Unsupported apply/BP/rollout
+guards may still decline every real frame. Only fresh51-counter physical
+controls can establish actual readiness; no performance/admitted-fraction claim.
