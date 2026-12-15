@@ -2,6 +2,27 @@
 
 ## COIN OVERNIGHT REVIEWED / TIEBREAK RUNNING — 2026-12-15 22:43 UTC
 
+23:21 STATUS checkpoint: actualfire23:18:38.144670; full audit49848 normal0,
+rb/postcompact-owner-check-2319.stdout.json observed23:19:11.175624, independently
+read23:21:02.364007. All phase/base pins/trees/referencegate/PRIMARY exact; only
+BIGcoin_tiebreak, whole/peak14.651572224GB, host5.288GB/no guard. Latest notifier
+23:21:02:2379/24000records, whole14.61GB/peak14.68GB. Retain healthy run; cap is
+14GiB=15.032GB. Notifier1016 ended normally for STATUS deadline;1023 active every50s
+through nextSTATUS23:47:40/terminal/guard. Root129/completion982 unchanged; root
+soleowner, backup notified. Next rootSTATUS23:47:38/TWODec16 01:09:38.
+
+Actual running engine141611/start3706938/SID141593 /proc/exe SHA independently
+matches pinned officialPGO ae7688ef... at23:15:59.171980. BUILD
+rb/coin-tiebreak-live-image-20261215.json records command/identity/image proof;
+no mutation to engine/process occurred.3c822f1ae pushed normal0.
+
+Backup TWO actual23:10:31.619324/postfire audit23:11:15.096129,
+rb/standby-postcompact-20261215-two-hour-2311.json; backup STATUS
+actual23:16:01.631016/postfire23:16:45.948274,
+rb/standby-postcompact-20261215-status-2317.json. All exact owner/timer/tie/waiter
+identities live, old owners absent, no guard. Next backupSTATUS23:41:01.629851/
+TWODec16 01:10:31.618868. Observer cell15 live.
+
 23:11 TWO checkpoint: actual root fire23:09:38.122303; strict audit22450 normal0,
 BUILD rb/postcompact-owner-check-2310.stdout.json observed23:09:58.057743,
 independently read23:10:52.028664. All pins/trees/referencegate/PRIMARY exact,
