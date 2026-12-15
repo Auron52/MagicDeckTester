@@ -4098,3 +4098,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   errors. The runner PID **1398581** remains live; no default-K decision is
   made from this partial sample. The current 143-worktree reference-safety
   scan is running at `reference_safe_20261215_wait_1246.log`.
+
+## 199. Codex continuation (2026-12-15 12:49 UTC)
+
+* **The seed-21 viewer private-state diagnostic completed** on pinned
+  `viewer_c17/mtg_diag`: `viewer_c17/{inproc,split}/run.DONE=rc=0`,
+  `ALL.DONE=rc=0`, and `analyze.DONE=rc=0`. Both routes kept the same B
+  opening hand `15,2,31,47,25,19,59` and their first-turn public events
+  matched (Watery Grave, Ponder, 2 life). The first private checkpoint after
+  B's turn one differs: in-process B hand ends in card **10**, split in **52**;
+  their libraries differ, and search count is **0 in-process versus 1 split**.
+  Split also records an extra T1 NC-K re-solve. `ApplyTopDisposition` calls
+  `ShuffleAfterSearch` on Ponder's shuffle choice, so this evidence identifies
+  a **Ponder keep/order versus shuffle** divergence during B's first turn,
+  before the human's first differing frame 10. It rules out different opening
+  B hands and late display-only drift for this historical source. The exact
+  Ponder looked cards and candidate values were not logged; `MTG_PONDER_TRACE`
+  and `MTG_BLIND_TRACE` are existing default-off diagnostics if a later route
+  still fails. The full route comparator remains red at frame 10, 39/39 frames
+  (`viewer_c17/compare.txt`); `private_diff.txt` has the field comparison.
+* This diagnostic binary predates the public scalar, hand-stamp, main-2 and
+  public damage-array corrections. It does **not** prove the current
+  `wip/duel-public-damage-arrays` candidate has the same divergence; its
+  source-pinned offline seed-21 route comparison is queued and must decide
+  that. No viewer default or primary server has changed.
