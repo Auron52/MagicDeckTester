@@ -683,3 +683,48 @@ TEST_CASE("Duel S1: declaration captures quest and damage triggers before either
     ApplyAttackTriggerDamage(s, 0, declared, &damage);
     CHECK(s.players[1].life == 17);
 }
+
+TEST_CASE("Duel S1: a modal attack trigger keeps its declaration mode and survives its source")
+{
+    Load();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+
+    GameState s = Fresh();
+    s.players[1].life = 5;
+    put(s, "Inferno Titan", 20);
+    put(s, "Tectonic Giant", 30);
+    const std::vector<int> declared{Find(s, 20), Find(s, 30)};
+    const auto damage = CaptureAttackDamageTriggers(s, 0, declared);
+    const auto modal = CaptureAttackModalTriggers(s, 0, declared);
+    REQUIRE(modal.size() == 1);
+    CHECK(modal[0].source.m_number == 30);
+    CHECK(modal[0].ordinal == 0);
+    CHECK(modal[0].mode == 1);   // At declaration, three damage is not lethal.
+
+    ApplyAttackTriggerDamage(s, 0, declared, &damage);
+    CHECK(s.players[1].life == 2);
+    Erase(s, 30);
+    ApplyAttackModalTriggers(s, 0, declared, &modal);
+    CHECK(s.players[1].life == 2);   // The later Titan damage cannot change the Giant's chosen mode.
+
+    GameState lethal = Fresh();
+    lethal.players[1].life = 3;
+    put(lethal, "Tectonic Giant", 40);
+    const std::vector<int> one{Find(lethal, 40)};
+    const auto chosen = CaptureAttackModalTriggers(lethal, 0, one);
+    REQUIRE(chosen.size() == 1);
+    CHECK(chosen[0].mode == 0);
+    Erase(lethal, 40);
+    ApplyAttackModalTriggers(lethal, 0, one, &chosen);
+    CHECK(lethal.players[1].life == 0);   // The source left, but its already-created trigger resolves.
+}

@@ -30104,12 +30104,53 @@ inline int CountAttackTriggerDamageAny(
 // Fire the modal attack trigger for every attacking Tectonic Giant, in BOTH worlds, at
 // declare-attackers (before the damage loop, so a lethal mode-A trigger ends the game before
 // combat damage and a mode-B land reaches hand in time for the post-combat main).
-inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
-                                         const std::vector<int>& attacker_indices);
-inline void ApplyAttackModalTriggers(GameState& state, int controller,
-                                     const std::vector<int>& attacker_indices)
+struct AttackModalTrigger
 {
-    ApplyAttackModalTriggersImpl(state, controller, attacker_indices);
+    Card source;
+    int controller = 0;
+    int ordinal = 0;
+    int mode = 0;
+};
+
+// Modes are chosen as the triggered objects go on the stack, before any earlier attack trigger
+// changes life totals or a defender gets priority. The exiled-card keep choice is made later,
+// when those cards become visible during resolution.
+inline std::vector<AttackModalTrigger> CaptureAttackModalTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackModalTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    const bool ordinals = TectonicOrdinalsOn();
+    int unspent_mode = state.scripted_tectonic_mode;
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& self = state.battlefield[idx];
+        if (self.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
+        if (!d || !d->params.attack_trigger_modal) { continue; }
+        const int k = static_cast<int>(out.size());
+        const int pin = ordinals ? TectonicModePinAt(state.scripted_tectonic_mode, k) : unspent_mode;
+        int mode = pin >= 0 ? pin : ResolveAttackModalModeDefault(*d, state.players[1 - controller].life);
+        if (!ordinals && unspent_mode >= 0) { unspent_mode = -1; }
+        if (g_play_attack_mode_chooser != nullptr)
+        {
+            const int pick = (*g_play_attack_mode_chooser)(state, controller, self.card.m_name.str(), mode);
+            if (pick == 0 || pick == 1) { mode = pick; }
+        }
+        out.push_back({self.card, controller, k, mode});
+    }
+    return out;
+}
+
+inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
+                                         const std::vector<int>& attacker_indices,
+                                         const std::vector<AttackModalTrigger>* captured = nullptr);
+inline void ApplyAttackModalTriggers(GameState& state, int controller,
+                                     const std::vector<int>& attacker_indices,
+                                     const std::vector<AttackModalTrigger>* captured = nullptr)
+{
+    ApplyAttackModalTriggersImpl(state, controller, attacker_indices, captured);
     // THIS combat's pins, consumed whether or not a trigger fired (the Bruna / Raubahn convention): no Giant
     // attacked (never cast, no haste, attack declined). No trigger resolves off them before the next turn start
     // clears them; what this changes is that a pinned variant whose trigger never fired now leaves combat in its
@@ -30120,9 +30161,10 @@ inline void ApplyAttackModalTriggers(GameState& state, int controller,
     if (TectonicPinFoldOn()) { state.scripted_tectonic_mode = -1; state.scripted_tectonic_keep = -1; }
 }
 inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
-                                         const std::vector<int>& attacker_indices)
+                                         const std::vector<int>& attacker_indices,
+                                         const std::vector<AttackModalTrigger>* captured)
 {
-    if (attacker_indices.empty()) { return; }
+    if (captured == nullptr && attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     Player& ap = state.players[controller];
     // MTG_TECTONIC_ORDINALS: the k-th modal trigger reads ordinal k of both pins; they are spent once the loop
@@ -30137,31 +30179,43 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
         GameState& s; const bool& on; const bool& fired;
         ~SpendPins() { if (on && fired) { s.scripted_tectonic_mode = -1; s.scripted_tectonic_keep = -1; } }
     } spend_pins{ state, ordinals, fired };
-    for (int idx : attacker_indices)
+    const int n = captured != nullptr ? static_cast<int>(captured->size())
+                                      : static_cast<int>(attacker_indices.size());
+    for (int i = 0; i < n; ++i)
     {
-        if (idx < 0 || idx >= bf_size) { continue; }
-        const Permanent& self = state.battlefield[idx];
-        if (self.controller_index != controller) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
+        const AttackModalTrigger* rec = captured != nullptr ? &(*captured)[static_cast<std::size_t>(i)] : nullptr;
+        const Card* source = nullptr;
+        if (rec != nullptr) { source = &rec->source; }
+        else
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(i)];
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& self = state.battlefield[idx];
+            if (self.controller_index != controller) { continue; }
+            source = &self.card;
+        }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(*source);
         if (!d || !d->params.attack_trigger_modal) { continue; }
 
-        const int k = ordinal++;
+        const int k = rec != nullptr ? rec->ordinal : ordinal++;
         fired = true;
-        int mode = 0;
-        if (ordinals)
+        int mode = rec != nullptr ? rec->mode : 0;
+        if (rec == nullptr && ordinals)
         {
             const int pin = TectonicModePinAt(mode_pins, k);
             mode = pin >= 0 ? pin : ResolveAttackModalModeDefault(*d, state.players[1 - controller].life);
         }
-        else
+        else if (rec == nullptr)
         {
             mode = ResolveAttackModalMode(state, controller, *d);
             if (state.scripted_tectonic_mode >= 0) { state.scripted_tectonic_mode = -1; }  // consumed
         }
-        if (g_play_attack_mode_chooser != nullptr)   // real human resolution only
+        else if (!ordinals && state.scripted_tectonic_mode >= 0)
+        { state.scripted_tectonic_mode = -1; }   // the captured first ordinal consumed the legacy pin
+        if (rec == nullptr && g_play_attack_mode_chooser != nullptr)   // real human resolution only
         {
             const int pick = (*g_play_attack_mode_chooser)(
-                state, controller, self.card.m_name.str(), mode);
+                state, controller, source->m_name.str(), mode);
             if (pick == 0 || pick == 1) { mode = pick; }
         }
 
@@ -30177,7 +30231,7 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
-                              "\xE2\x9A\x94 " + self.card.m_name.str() + " attack trigger: "
+                              "\xE2\x9A\x94 " + source->m_name.str() + " attack trigger: "
                               + std::to_string(dmg) + " to each opponent");
             }
             continue;

@@ -1473,10 +1473,12 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Keep their priority points closed until every attack-trigger helper consumes this batch.
     std::vector<AttackQuestTrigger> quest_triggers;
     std::vector<AttackDamageTrigger> damage_triggers;
+    std::vector<AttackModalTrigger> modal_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
         damage_triggers = CaptureAttackDamageTriggers(state, state.active_player_index, atk_idx);
+        modal_triggers = CaptureAttackModalTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1497,7 +1499,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Tectonic Giant's modal attack trigger ("choose one -- 3 damage to each opponent; or exile
     // the top two and play one"). Same CR 508.4 position as the two calls above. The MODE is the
     // searched Plan::tectonic_mode_choice pin. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackModalTriggers(state, state.active_player_index, atk_idx);
+    ApplyAttackModalTriggers(state, state.active_player_index, atk_idx,
+                             duelhook::t_priority != nullptr ? &modal_triggers : nullptr);
     // Elder Gargaroth's "choose one" attack trigger (token / life / draw): same CR 508.4 point, the searched
     // GameState::scripted_attack_choose_mode pin. Mirrors TurnSolver's SimulateOneCombat (lockstep, ONE shared
     // helper). Deck-gated inert.
