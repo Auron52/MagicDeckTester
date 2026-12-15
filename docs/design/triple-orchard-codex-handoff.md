@@ -2,6 +2,18 @@
 
 ## CMC K17 landed; fresh current-source PGO running — 2026-12-15 04:09 UTC
 
+04:14 update: actual rootSTATUS04:10:27.838985 audited04:10:49.813660 with
+ACTIVEgoal/current PGO ownership, exactpins/protectedfiles/viewer/refchecksPASS.
+Progress1427 drained on timer; replacement1430 armed and verified45sec reports.
+Nextroot04:39:28/shared04:28:57. PGO proceeds normally, peak~5.1GB/no guard.
+New landing CI query returned[] as expected from artifact/script-only paths;
+base c4b Windows success remains verified. `cmc-valueleaf-guard-20261215-codex.py`
+prepared/pycompiled but NOT launched: one canonical run only, no phase knobs,
+requires actual PGO terminal0 and matching binary/source/test/script pins before
+launch. Canonical registry key is cmc_burn (distinct from suite key cmcburn),
+so correct persistent queue is logs/vlq_cmc_burn; actual queue absent and no live
+CMC sidecar. Do not assert or monitor the nonexistent wrong vlq_cmcburn path.
+
 Root goal remains ACTIVE; /root sole owner, continuity_backup read-only. The
 user's Mountain+three shocks and Ziatora+Savai merges are in the adopted K17
 table; actual rules unchanged. Native14,325-game adoption remains fully audited.
