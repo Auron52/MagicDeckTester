@@ -1963,3 +1963,18 @@ CPU saving or a recovery verdict.
   Pashalik Mons. The original turn-3 Matron/Muxus win is absent under A.
   These realized action differences localize the losses but do not prove the
   upstream search or payment cause. The adoption hold remains unchanged.
+- **Fifth-population Jumbo later game and recovery queue (2026-12-15 ~12:19 UTC):**
+  The [paired-row scanner](../../logs/mana-proto-a/bpcomp1057-depth-guard/scan-full-shipped-1533000.py)
+  verified all 1,000 shipped-settings Jumbo Cactuar pairs in the live fifth
+  block. At seed 1533316, the original wins turn 4 and A wins turn 5;
+  Jumbo's completed deck is net +1 in this block. At this checkpoint, 24
+  decks and 24,510 paired seeds have complete win and unit rows; Jumbo is
+  the only later/lost game among those completed pairs. This is an interim
+  census, not the 69-deck verdict. The batch stream records 79.2 ms of
+  original versus 277.8 ms of A game CPU for that seed. The
+  [exact-candidate recovery runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/recover-full-later.py)
+  passed its complete-deck, binary, source-tree and manifest preflight for
+  `JumboCactuar:1533316` at depth 8/unlimited. Its one-slot, 6 GiB-cap
+  replay is queued behind the active matched CPU pass; it has no recovery
+  verdict yet. This new loss reinforces the adoption hold until the full
+  block and its required recoveries are published.
