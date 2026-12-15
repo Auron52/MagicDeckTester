@@ -3057,3 +3057,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The reference safety scan passed across **134** checkouts/worktrees:
   every untracked or modified reference is on origin or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_s1build_wait.log`).
+
+## 150. Codex continuation (2026-12-15 04:28 UTC)
+
+* **The cast-trigger legality Release build passed.**
+  `castleg/build.DONE` is `rc=0` after **520/520** build steps. The candidate
+  `mtg` binary's provenance check reports Release, clean source, commit
+  `c603791522ac2f8bf8ff821ec14d7712b3ba1d11`, and source tree
+  `f041ecb4def196d8a7cf716facc0e8923cb612a7`. The 300-duel A/B
+  watcher's other static prerequisites also check out: the clean candidate
+  worktree is at its pin, the D300 manifest hash is unchanged, the cards
+  blob matches primary, and its baseline Release binary reports the pinned
+  S0 source tree `3f5d54dff0ffb52bc347569742cb1eafbb754158`.
+  Watcher **780906** remains live; its focused cast-trigger unit is queued
+  with an empty log, followed by full units. The A/B still waits for those
+  units and the S1 duel prerequisite, so no legality or play verdict exists.
+  The freed lane admitted the Telepathy-viewer and Telepathy-primary landing
+  builds ahead of the queued S1/cast-trigger units and Morph builds.
+* The current reference safety scan passed across **134**
+  checkouts/worktrees: every untracked or modified reference is on origin
+  or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_castleg_wait.log`).
