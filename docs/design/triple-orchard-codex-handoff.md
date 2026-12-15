@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Ten-cache-digest attribution measured; expanded baseline accepted — 2026-12-15 03:10 UTC
+
+Targeted diagnostic actual normal0 at03:02:15: driver337086, default337140,
+legacy337209 all retired; exec74440 drained0. All10 current digests reproduced
+under default cache clear1, all10 original digests recovered under existing
+MTG_BOTTOM_POST_CLEAR=0, all win turns exact. Diagnostic receipt SHA
+5ed4778883006ac8d3fd83cbb418be9694b7f54b79ac109827b31d7c105d1a7d.
+Forward review cmc-expanded-baseline-review-r5-20261215-codex.py verifies all
+25 manifests,14,325 physical wins,env/FNV/batch fingerprints/normal terminal/
+OFF environment/source pins/original snapshots/10 exact diagnostic pairs.
+All13,800 old turns exact,13,790 old turn+digest exact,only those10 measured
+digest exceptions;525 new games complete. Original strict auditor remains
+unchanged and failed correctly. Actual final env/results preserved HOST
+baseline-off/final-results before overwrite. Reviewed baseline accepted through
+canonical --accept (no engine),25 promoted logs exact, GT consistency1762/0
+stale/0missing; all unchanged-deck fingerprints preserved, old provenance notes
+retained (canonical order-only movement exists). Build-volume snapshot checks
+pass. Native commit7b3675920 pushed, currenttest7bcb318abd430688569c2bf2d46732fddfcbf98b;
+sourcec9/scriptscc85/officialPGO/policy/list/profile unchanged.
+
+Forward runner run_tiers_attributed_baseline.py SHA671838c123aa38df7823a594dbc2a06e3ca666fea59bb7234d55ef3529a19e47
+explicitly requires coverage_only=false,existing_games_exact=false,old turns
+exact and10 measured exceptions/pinned diagnostic+review+acceptedGT. Original
+runner remains immutable. No table adoption yet. Next launch table-on via
+that runner with --test-tree7bcb318abd430688569c2bf2d46732fddfcbf98b --launch;
+full25case14,325 pooled baseline/table comparison then all searched slower/
+same-hand residue attribution before deliberate adoption. TableON final env/
+results preservation now included in forward recipe. Root goal ACTIVE/sole
+owner; shared separate03:07 actual audited03:07:41+ACTIVEgoal and backup03:08:17;
+timers/observers live,PRIMARY HTTP200/refclean. Next root03:12:28/shared03:13:57.
+No verified closed-host continuation; active turn retained.
+
 ## Expanded OFF terminal; ten digest-only differences require attribution — 2026-12-15
 
 Actual OFF wrapper1267/session18933 normal0, canonical1, finished02:57:34;

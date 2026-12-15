@@ -1,0 +1,345 @@
+{
+  "reviewed_at": "2026-12-15T03:07:29.439796+00:00",
+  "classification": "EXPANDED_OFF_REVIEW_PASS_WITH_TEN_MEASURED_EXISTING_CACHE_CLEAR_DIGEST_UPDATES",
+  "coverage_only": false,
+  "existing_games_exact": false,
+  "existing_win_turns_exact": true,
+  "old_physical_games": 13800,
+  "old_turn_and_digest_exact": 13790,
+  "attributed_existing_digest_updates": 10,
+  "new_physical_games": 525,
+  "normal_terminal_and_table_off_environment_reviewed": true,
+  "baseline_receipt_sha256": "3a5b80b8cbfd91bb2977c699c18418f186d087ca13abaa766a7440f53bacc6f6",
+  "diagnostic_receipt_sha256": "5ed4778883006ac8d3fd83cbb418be9694b7f54b79ac109827b31d7c105d1a7d",
+  "original_strict_auditor_sha256": "eefb1fb4dbaa7bd4efb3c93ed1a05e38d1237bf3c660e8e0a3f4a34f85d5d83a",
+  "cases": [
+    {
+      "name": "cmcburn_smoke_d0_s1001",
+      "tier": "smoke",
+      "old_games": 1000,
+      "new_games": 1000,
+      "attributed_digest_game_indices": [],
+      "average": 5.785,
+      "digest": "e188409ebb2b94d3",
+      "old_sha256": "c333601a238c9cf9369d1db95f79e141745963abe1636a47ee55a2546b35b365",
+      "run_sha256": "c333601a238c9cf9369d1db95f79e141745963abe1636a47ee55a2546b35b365"
+    },
+    {
+      "name": "cmcburn_smoke_d3_s1001",
+      "tier": "smoke",
+      "old_games": 50,
+      "new_games": 50,
+      "attributed_digest_game_indices": [],
+      "average": 4.52,
+      "digest": "6c6f06f6fd77c43f",
+      "old_sha256": "22203617b33c0d4b395c34d4610fc4e3ef6ebfbd4cbcfc0d2a842fd8783e34d1",
+      "run_sha256": "22203617b33c0d4b395c34d4610fc4e3ef6ebfbd4cbcfc0d2a842fd8783e34d1"
+    },
+    {
+      "name": "cmcburn_smoke_d5_s1001",
+      "tier": "smoke",
+      "old_games": 100,
+      "new_games": 100,
+      "attributed_digest_game_indices": [],
+      "average": 4.45,
+      "digest": "3b1bbc2e68e7b596",
+      "old_sha256": "c1630018007bdd54d16fded5fd65eb2d86fbc2bd0763548ffffb704ce0948429",
+      "run_sha256": "c1630018007bdd54d16fded5fd65eb2d86fbc2bd0763548ffffb704ce0948429"
+    },
+    {
+      "name": "cmcburn2hg_smoke_d5_s1001",
+      "tier": "smoke",
+      "old_games": 25,
+      "new_games": 25,
+      "attributed_digest_game_indices": [],
+      "average": 4.64,
+      "digest": "c17bd34e567c6b2e",
+      "old_sha256": "648b48633ebce215f9cee33839fd14bbd0b8e15068af6340b8896d6789e91c91",
+      "run_sha256": "648b48633ebce215f9cee33839fd14bbd0b8e15068af6340b8896d6789e91c91"
+    },
+    {
+      "name": "cmcburn_regression_d0_s2002",
+      "tier": "regression",
+      "old_games": 1000,
+      "new_games": 1000,
+      "attributed_digest_game_indices": [],
+      "average": 5.897,
+      "digest": "9605e05d0c77c319",
+      "old_sha256": "001eede39718357dde2d917e766454ac8654ff711a3d25c7653afe0357928838",
+      "run_sha256": "001eede39718357dde2d917e766454ac8654ff711a3d25c7653afe0357928838"
+    },
+    {
+      "name": "cmcburn_regression_d3_s2002",
+      "tier": "regression",
+      "old_games": 75,
+      "new_games": 75,
+      "attributed_digest_game_indices": [],
+      "average": 4.586666666666667,
+      "digest": "fe35635976cd8abb",
+      "old_sha256": "0428c87f472dfe68bfcb49c3703de3adabe30bddd9374ba1411b36cfb0d0c5e4",
+      "run_sha256": "0428c87f472dfe68bfcb49c3703de3adabe30bddd9374ba1411b36cfb0d0c5e4"
+    },
+    {
+      "name": "cmcburn_regression_d5_s2002",
+      "tier": "regression",
+      "old_games": 150,
+      "new_games": 150,
+      "attributed_digest_game_indices": [],
+      "average": 4.573333333333333,
+      "digest": "060c337047addeea",
+      "old_sha256": "6a7da454b803e8adcaf774f90026b36bfd6c52fdeaf2a6b55b630a79db8a2141",
+      "run_sha256": "6a7da454b803e8adcaf774f90026b36bfd6c52fdeaf2a6b55b630a79db8a2141"
+    },
+    {
+      "name": "cmcburn_regression_d5_s3003",
+      "tier": "regression",
+      "old_games": 150,
+      "new_games": 150,
+      "attributed_digest_game_indices": [],
+      "average": 4.506666666666667,
+      "digest": "c96ac3720eb49e93",
+      "old_sha256": "d840b12f4bab5c65a356b37e79e689a855a9f3094c60d1cc96c45a9066924dcf",
+      "run_sha256": "d840b12f4bab5c65a356b37e79e689a855a9f3094c60d1cc96c45a9066924dcf"
+    },
+    {
+      "name": "cmcburn2hg_regression_d5_s2002",
+      "tier": "regression",
+      "old_games": 50,
+      "new_games": 75,
+      "attributed_digest_game_indices": [],
+      "average": 4.786666666666667,
+      "digest": "8333175e1acb5d6b",
+      "old_sha256": "58ec6e1ce85793bf04f706c77e05dc175ed50af4a96d138d015fd0a403161a71",
+      "run_sha256": "b81539a25bbfd7a380cce7dafb93db9f796f7f3d63fd8d4d1cb8db23fe978b09"
+    },
+    {
+      "name": "cmcburn_overnight_d0_s4004",
+      "tier": "overnight",
+      "old_games": 2000,
+      "new_games": 2000,
+      "attributed_digest_game_indices": [],
+      "average": 5.84,
+      "digest": "9d821c2d7257e178",
+      "old_sha256": "0cc911502f3edd63fb99073c388faf38d52a75a56e428c17b29dd6106a947a0d",
+      "run_sha256": "0cc911502f3edd63fb99073c388faf38d52a75a56e428c17b29dd6106a947a0d"
+    },
+    {
+      "name": "cmcburn_overnight_d0_s6006",
+      "tier": "overnight",
+      "old_games": 2000,
+      "new_games": 2000,
+      "attributed_digest_game_indices": [],
+      "average": 5.864,
+      "digest": "64419cbdd55911d6",
+      "old_sha256": "97861cdde913bd98da2c5ae078e9ee9c46936d027dc25898c1884a403679ab91",
+      "run_sha256": "97861cdde913bd98da2c5ae078e9ee9c46936d027dc25898c1884a403679ab91"
+    },
+    {
+      "name": "cmcburn_overnight_d0_s8008",
+      "tier": "overnight",
+      "old_games": 2000,
+      "new_games": 2000,
+      "attributed_digest_game_indices": [],
+      "average": 5.9205,
+      "digest": "42253b4906b17377",
+      "old_sha256": "e9fd7b5b2d3a759f54ee78d2559a35d951f2d35472d7c293aecc6c147660de79",
+      "run_sha256": "e9fd7b5b2d3a759f54ee78d2559a35d951f2d35472d7c293aecc6c147660de79"
+    },
+    {
+      "name": "cmcburn_overnight_d0_s10010",
+      "tier": "overnight",
+      "old_games": 2000,
+      "new_games": 2000,
+      "attributed_digest_game_indices": [],
+      "average": 5.8845,
+      "digest": "0f592f44325a19e9",
+      "old_sha256": "4d33dd728f7754782af487f164663ebf73d60df74ee2d35d7d06d938663c5bbd",
+      "run_sha256": "4d33dd728f7754782af487f164663ebf73d60df74ee2d35d7d06d938663c5bbd"
+    },
+    {
+      "name": "cmcburn_overnight_d3_s4004",
+      "tier": "overnight",
+      "old_games": 400,
+      "new_games": 400,
+      "attributed_digest_game_indices": [
+        343
+      ],
+      "average": 4.5925,
+      "digest": "b32f5a8bd7df4f88",
+      "old_sha256": "5d0f1a700539527bd7ba7b5a92688ab7bdd229cf485c1b6f2cd17623466375a8",
+      "run_sha256": "73996dead09460051b6b81a9d5998ef573b656f902ab606202a9d8bda2c4bd08"
+    },
+    {
+      "name": "cmcburn_overnight_d3_s5005",
+      "tier": "overnight",
+      "old_games": 400,
+      "new_games": 400,
+      "attributed_digest_game_indices": [
+        216,
+        393
+      ],
+      "average": 4.38,
+      "digest": "31a968bbfe7d663f",
+      "old_sha256": "f34e9e53734154dad25a696fac8ddd20d28c025cb309957264b38ddce90b99e4",
+      "run_sha256": "9186ed7a9795924fae83c758b10e3f29738ca72a5975148cca2e4de226bdade1"
+    },
+    {
+      "name": "cmcburn_overnight_d3_s6006",
+      "tier": "overnight",
+      "old_games": 400,
+      "new_games": 400,
+      "attributed_digest_game_indices": [
+        145
+      ],
+      "average": 4.4425,
+      "digest": "bb41e20fb307d74e",
+      "old_sha256": "ec0431255a1bfdb62f82fcf89b16c43a2359a8eb20ebd6a794a9abda141c2895",
+      "run_sha256": "9cb0c2fcb7048309424186cb11ad61b057246ebcca0794474aa099e92ef3d458"
+    },
+    {
+      "name": "cmcburn_overnight_d3_s7007",
+      "tier": "overnight",
+      "old_games": 400,
+      "new_games": 400,
+      "attributed_digest_game_indices": [
+        161
+      ],
+      "average": 4.4,
+      "digest": "4b23f9db8caba034",
+      "old_sha256": "27a0f8d3f27e4511419e2f10e5140acedd566c200343b1b23e8dd60abc5d1894",
+      "run_sha256": "7214aa915c0f01c0fc313934e0fc85247772b2a8e53f2a2a2da70b1d9bb172cf"
+    },
+    {
+      "name": "cmcburn_overnight_d5_s4004",
+      "tier": "overnight",
+      "old_games": 300,
+      "new_games": 425,
+      "attributed_digest_game_indices": [],
+      "average": 4.578823529411765,
+      "digest": "07e903c839e43e27",
+      "old_sha256": "41c9cb153e9d36dedb6b29f1999a5aea80657010c5d547a0d2c85305cbc79c91",
+      "run_sha256": "41b6285a0b145007bd91dbbd068f2590a1f46c1e3e37b8043a1531eef69fed19"
+    },
+    {
+      "name": "cmcburn_overnight_d5_s5005",
+      "tier": "overnight",
+      "old_games": 300,
+      "new_games": 425,
+      "attributed_digest_game_indices": [
+        74
+      ],
+      "average": 4.390588235294118,
+      "digest": "a265319cd85b1e1b",
+      "old_sha256": "e127911e41bfa0bf863eb3fce37be9b84e4cfc751636acf85eb01d04d8206070",
+      "run_sha256": "2c22f2f07e865d853916a0c8b81f9f4f90b7977836060097d38b38a59d1edb7a"
+    },
+    {
+      "name": "cmcburn_overnight_d5_s6006",
+      "tier": "overnight",
+      "old_games": 300,
+      "new_games": 425,
+      "attributed_digest_game_indices": [],
+      "average": 4.4541176470588235,
+      "digest": "03e3fbeefae451e4",
+      "old_sha256": "4465ad18ea87d4ec3d86609abf267c5816d60124ae6934800939b1d718f792d3",
+      "run_sha256": "b9262ad3b17ac99702fc892597be0cb569e05d8d92c2b5d6d18192a005bd1d59"
+    },
+    {
+      "name": "cmcburn_overnight_d5_s7007",
+      "tier": "overnight",
+      "old_games": 300,
+      "new_games": 425,
+      "attributed_digest_game_indices": [
+        161,
+        256
+      ],
+      "average": 4.397647058823529,
+      "digest": "a268679b98b1a8f5",
+      "old_sha256": "836a3aaf4967cff88036c8b33fe3b7557956f6ae797ec639410780b1697e0a7d",
+      "run_sha256": "97ac4e2dd2e753dcc909d336d6fba20e3db2365f0e0b57e85bea37d88d912474"
+    },
+    {
+      "name": "cmcburn2hg_overnight_d5_s4004",
+      "tier": "overnight",
+      "old_games": 100,
+      "new_games": 100,
+      "attributed_digest_game_indices": [
+        2
+      ],
+      "average": 4.7,
+      "digest": "79ab907887ef7fd6",
+      "old_sha256": "b34344dffa7b1d479420212f24708ad08cb98a8f86618119baed949bdd1a96e0",
+      "run_sha256": "b961677d7f5ebd387f2a220da3cfb5c0616f76d46065ad78af268ef51d6a3e99"
+    },
+    {
+      "name": "cmcburn2hg_overnight_d5_s5005",
+      "tier": "overnight",
+      "old_games": 100,
+      "new_games": 100,
+      "attributed_digest_game_indices": [
+        74
+      ],
+      "average": 4.7,
+      "digest": "bb638eeb958b1b09",
+      "old_sha256": "267da0ac16ed44802feabb87063f945b72cb792ffea705ff93f985c85e6d8c61",
+      "run_sha256": "afb50fc046a52487a1bc347dadd2951a37f9c4641c052ba64bf9aa98cfbaa1a8"
+    },
+    {
+      "name": "cmcburn2hg_overnight_d5_s6006",
+      "tier": "overnight",
+      "old_games": 100,
+      "new_games": 100,
+      "attributed_digest_game_indices": [],
+      "average": 4.84,
+      "digest": "78ea92d171cb6045",
+      "old_sha256": "aa5b2de00343ffcee114359128b36b8c9e73e847e597b4a41e987f33fabdf12a",
+      "run_sha256": "aa5b2de00343ffcee114359128b36b8c9e73e847e597b4a41e987f33fabdf12a"
+    },
+    {
+      "name": "cmcburn2hg_overnight_d5_s7007",
+      "tier": "overnight",
+      "old_games": 100,
+      "new_games": 100,
+      "attributed_digest_game_indices": [],
+      "average": 4.63,
+      "digest": "99fa8a26837e43a6",
+      "old_sha256": "919415b6b3b16a7adfba880d819303cfecdc6114eb9b50145e8e39338749921b",
+      "run_sha256": "919415b6b3b16a7adfba880d819303cfecdc6114eb9b50145e8e39338749921b"
+    }
+  ],
+  "ground_truth_accepted": true,
+  "table_adopted": false,
+  "baseline_accepted_with_measured_cache_clear_digest_updates": true,
+  "coverage_only_baseline_accepted": false,
+  "current_test_tree": "7bcb318abd430688569c2bf2d46732fddfcbf98b",
+  "accepted_commit": "7b3675920dc7c1efb6e66dfce4d9cb2d59db8945",
+  "forward_review_sha256": "e4ffb0810b7eb2ba00313faf72c809b24961abac7a3c2186bfe26b9eec21a153",
+  "accepted_gt_sha256": {
+    "test/regression_gt.txt": "df98dd72b85b2ca260036466d1eacab9e1af50de779aebe692e57e115ad54844",
+    "test/gt_logs/cmcburn_smoke_d0_s1001.wins": "c333601a238c9cf9369d1db95f79e141745963abe1636a47ee55a2546b35b365",
+    "test/gt_logs/cmcburn_smoke_d3_s1001.wins": "22203617b33c0d4b395c34d4610fc4e3ef6ebfbd4cbcfc0d2a842fd8783e34d1",
+    "test/gt_logs/cmcburn_smoke_d5_s1001.wins": "c1630018007bdd54d16fded5fd65eb2d86fbc2bd0763548ffffb704ce0948429",
+    "test/gt_logs/cmcburn2hg_smoke_d5_s1001.wins": "648b48633ebce215f9cee33839fd14bbd0b8e15068af6340b8896d6789e91c91",
+    "test/gt_logs/cmcburn_regression_d0_s2002.wins": "001eede39718357dde2d917e766454ac8654ff711a3d25c7653afe0357928838",
+    "test/gt_logs/cmcburn_regression_d3_s2002.wins": "0428c87f472dfe68bfcb49c3703de3adabe30bddd9374ba1411b36cfb0d0c5e4",
+    "test/gt_logs/cmcburn_regression_d5_s2002.wins": "6a7da454b803e8adcaf774f90026b36bfd6c52fdeaf2a6b55b630a79db8a2141",
+    "test/gt_logs/cmcburn_regression_d5_s3003.wins": "d840b12f4bab5c65a356b37e79e689a855a9f3094c60d1cc96c45a9066924dcf",
+    "test/gt_logs/cmcburn2hg_regression_d5_s2002.wins": "b81539a25bbfd7a380cce7dafb93db9f796f7f3d63fd8d4d1cb8db23fe978b09",
+    "test/gt_logs/cmcburn_overnight_d0_s4004.wins": "0cc911502f3edd63fb99073c388faf38d52a75a56e428c17b29dd6106a947a0d",
+    "test/gt_logs/cmcburn_overnight_d0_s6006.wins": "97861cdde913bd98da2c5ae078e9ee9c46936d027dc25898c1884a403679ab91",
+    "test/gt_logs/cmcburn_overnight_d0_s8008.wins": "e9fd7b5b2d3a759f54ee78d2559a35d951f2d35472d7c293aecc6c147660de79",
+    "test/gt_logs/cmcburn_overnight_d0_s10010.wins": "4d33dd728f7754782af487f164663ebf73d60df74ee2d35d7d06d938663c5bbd",
+    "test/gt_logs/cmcburn_overnight_d3_s4004.wins": "73996dead09460051b6b81a9d5998ef573b656f902ab606202a9d8bda2c4bd08",
+    "test/gt_logs/cmcburn_overnight_d3_s5005.wins": "9186ed7a9795924fae83c758b10e3f29738ca72a5975148cca2e4de226bdade1",
+    "test/gt_logs/cmcburn_overnight_d3_s6006.wins": "9cb0c2fcb7048309424186cb11ad61b057246ebcca0794474aa099e92ef3d458",
+    "test/gt_logs/cmcburn_overnight_d3_s7007.wins": "7214aa915c0f01c0fc313934e0fc85247772b2a8e53f2a2a2da70b1d9bb172cf",
+    "test/gt_logs/cmcburn_overnight_d5_s4004.wins": "41b6285a0b145007bd91dbbd068f2590a1f46c1e3e37b8043a1531eef69fed19",
+    "test/gt_logs/cmcburn_overnight_d5_s5005.wins": "2c22f2f07e865d853916a0c8b81f9f4f90b7977836060097d38b38a59d1edb7a",
+    "test/gt_logs/cmcburn_overnight_d5_s6006.wins": "b9262ad3b17ac99702fc892597be0cb569e05d8d92c2b5d6d18192a005bd1d59",
+    "test/gt_logs/cmcburn_overnight_d5_s7007.wins": "97ac4e2dd2e753dcc909d336d6fba20e3db2365f0e0b57e85bea37d88d912474",
+    "test/gt_logs/cmcburn2hg_overnight_d5_s4004.wins": "b961677d7f5ebd387f2a220da3cfb5c0616f76d46065ad78af268ef51d6a3e99",
+    "test/gt_logs/cmcburn2hg_overnight_d5_s5005.wins": "afb50fc046a52487a1bc347dadd2951a37f9c4641c052ba64bf9aa98cfbaa1a8",
+    "test/gt_logs/cmcburn2hg_overnight_d5_s6006.wins": "aa5b2de00343ffcee114359128b36b8c9e73e847e597b4a41e987f33fabdf12a",
+    "test/gt_logs/cmcburn2hg_overnight_d5_s7007.wins": "919415b6b3b16a7adfba880d819303cfecdc6114eb9b50145e8e39338749921b"
+  }
+}
