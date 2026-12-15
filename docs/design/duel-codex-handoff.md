@@ -3449,3 +3449,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Telepathy, fixture, pre-Morph Linux repro, and viewer diagnostic local gates
   remain live or queued. The latest reference-safety scan passed across **139**
   worktrees: `build/scratch/duel/reference_safe_20261215_diag_0806.log`.
+
+## 167. Codex continuation (2026-12-15 08:18 UTC)
+
+* **The corrected wire-stamp branch passed its source-pinned Release build
+  and full unit suite.** `wire_stamps/ALL.DONE=rc=0` follows a 520/520
+  `mtg`/`mtg-test` build and `units.DONE=rc=0`; the unit log reports
+  **4696/4696** cases and **3,733,857/3,733,857** assertions passing on
+  pinned `wip/duel-wire-stamps` commit `288d38359`, source tree
+  `cbda2131ea1cf239b368f3f2a9278599ea1f9863`. The existing source- and
+  manifest-pinned **24-job peer-fallback/split parity** watcher PID 1002785
+  and one-game forecast-import field diagnostic watcher PID 1005439 are now
+  live in the small-lane queue. Neither has a route or field verdict yet;
+  the unit pass alone is not a parity claim.
