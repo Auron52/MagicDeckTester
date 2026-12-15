@@ -4617,3 +4617,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and its current K32 game was live; the EE/Wurm parent batch reached 49/60
   `.wins` and was also live. Neither result is ready for a default or
   landing decision.
+
+## 219. Codex continuation (2026-12-15 23:48 UTC)
+
+* A further isolated attack-capture child is pushed as
+  `wip/duel-s1-attack-hydra-snapshot` at exact
+  **`b89bada59f602c29b94979382515cf6e0f8d715f`** (`src` tree
+  `a94ec28b2d9a67502169661df985ff85a93145e3`, `test` tree
+  `5d68e519d51169beb0384fdc5c5c611a6c861a9b`). It captures
+  Kalonian Hydra's declared team-doubling trigger before any earlier attack
+  helper runs. The duel-hook resolver uses that captured source and
+  controller even if the attacking Hydra leaves; the null-hook path retains
+  the existing live scan. Its focused test removes Hydra before resolving
+  and checks that another creature's +1/+1 counter doubles. `git diff
+  --check` passed. Exact-commit Windows CI **49676426674** is watched at
+  60-second intervals; source-pinned Linux gate PID **2062683** waits for
+  CI and the watcher parent gate, then builds and runs eight focused cases
+  and full units. This is still an S1 prerequisite, not an opened attack
+  priority point; other §3.3 categories and the digest audit remain.
+* The mandatory scan after creating that worktree passed **153**
+  checkouts/worktrees: every untracked or modified reference is protected.
+  The broad K probe reached 353/400 markers and the EE/Wurm parent batch
+  reached 54/60 `.wins`; both workers remain live. Utvara, corrected
+  Telepathy and the Hydra child Windows runs are still in progress.
