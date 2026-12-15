@@ -5,7 +5,7 @@ import re
 import time
 root=Path('/workspaces/MagicDeckTester')
 native=root/'.claude/worktrees/coin-viewer-controls-codex'
-base=native/'logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214/table-attribution'
+base=native/'logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214/table-attribution-forward'
 scratch=root/'build/scratch/cmc-adoption-attribution-r5-20261215'
 
 def read(p):

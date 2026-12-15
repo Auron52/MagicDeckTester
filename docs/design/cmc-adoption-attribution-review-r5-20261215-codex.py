@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT=Path('/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex')
 BASE=ROOT/'logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214'
-OUT=BASE/'table-attribution'
+OUT=BASE/'table-attribution-forward'
 SCRATCH=Path('/workspaces/MagicDeckTester/build/scratch/cmc-adoption-attribution-r5-20261215')
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 r=json.loads((OUT/'receipt.json').read_text())

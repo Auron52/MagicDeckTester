@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Solo attribution PASS; archive transport forward — 2026-12-15 03:26 UTC
+
+Canonical solo arms both13,825 exact to OFFGT/ONrun,0unexplained:
+6716differentmullcounts+4081differentbottoms+206order-only/sameplay+
+2822unchanged. Actual canonical child359232 alreadyabsent; root intentionally
+retired only own359144/start75523772 during slow HOST small-file copy.
+1319/session67309 drained143 expected; oldreceipt FAILED_PRESERVED_NO_AUTO_RETRY
+records transport retirement, not failed engine evidence. Partial HOST copy
+and ALL original build traces retained; no engine interrupted, no game lost
+or repeated. Intentional-transport-retirement.json records reason.
+
+Reviewed forward recipe cmc-pooled-adoption-attribution-forward-r5-20261215-
+codex.py actually launched03:26:34.517431: driver361476/start75596317,
+exec97694/completion1336 armed and verified running. New HOST
+.../table-attribution-forward, original scratch unchanged. Compresses completed
+solo physical traces on BUILD, copies one verified archive/catalog toHOST,
+then only previously unstarted2HG canonical OFF/ON. No solo repeat. Same
+frozen c9/test7bcb318/scriptscc85/table/list/profile/GT/PGO and guards. Final
+all-game review now reads forwardreceipt + original BUILD traces; targeted
+residue only if actualUNEXPLAINED (solo currentlyzero). Rootsoleowner/backup
+read-only; updated forward owner/progress helpers. No adoption/ONGT yet.
+
 ## TableON terminal reviewed; canonical attribution running — 2026-12-15 03:14 UTC
 
 Actual tableON finished03:13:29.863978, wrapper1299/session27158 drained0,
