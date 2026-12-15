@@ -3134,3 +3134,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   from the old primary as proof that the later combined tree is validated.
   The Morph Windows CI and local gate, Telepathy landing builds, and last K8
   Landfall game remain live without terminal verdicts.
+
+## 153. Codex continuation (2026-12-15 04:57 UTC)
+
+* **The full K1/K4/K8 A/B is complete and strictly verified.** The last
+  `K8__landfall__e076_g03` job wrote its `.wins` at 04:55 UTC; the batch
+  ended with `=== BATCH done (3597 jobs, 3597 games) ===` and
+  `nckK/ab/DONE`. `rep2.final.DONE=rc=0`; `rep2.final.txt` verifies the
+  exact manifest, all **3,597** `.wins`/`[duel]` pairs, and all **1,199**
+  matched jobs per comparison. The report SHA-256 is
+  `81945357ebc291504885c3a93011bef5e8b45374c57323e6b13ce57a5e8e1f09`;
+  the unchanged manifest SHA-256 is
+  `d8e373d386ca97fc94d30a87a7e1ade36eb0acaa0f0ee29565e8297b89d9a49e`.
+  All-deck K4 versus K1 is **+0.75 percentage points** EE,
+  95% CI **[-1.68,+3.18]**, CPU **3.99x**. K8 versus K4 is **+0.75 points**,
+  CI **[-1.45,+2.95]**, CPU **1.99x**. K8 versus K1 is **+1.50 points**,
+  CI **[-1.14,+4.15]**, CPU **7.92x**. These intervals do not establish an
+  all-deck win-rate improvement; the default-K decision remains open until
+  the broad K4/K8/K16/K32 convergence probe is reviewed.
+* The source-pinned `kprobe/pgo_build.sh` watcher PID **657272** observed
+  batch completion, acquired `BOX.lock`, wrote `pgo_build.STARTED`, and
+  entered the canonical `./build.sh pgo` instrumented-build stage. The
+  broad-probe watcher PID **927920** is still live, waiting for this PGO
+  build. No PGO or K32 result exists yet. The Telepathy landing builds,
+  Morph Windows CI, and remaining unit gates continue independently.
