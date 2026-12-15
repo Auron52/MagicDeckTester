@@ -371,3 +371,10 @@ Release compiling09:50; watcher610802/start77803293 and child610811/start7780329
 verified live09:52. Completion156, timer111(next10:07:26) and goal remain ACTIVE;
 parent /root explicitly active backup. Next: actual CI terminal/full-step review,
 then preserve result and report experiment candidate without adoption claim.
+
+Reference close-check launched09:56:52 (read-only allworktrees):
+`python3 scripts/check_references_safe.py`, PID617325/start77938763,
+exec22384/completion196 armed and verified. Raw output on BUILD
+scratch/codex-orchard-hint-isolation/reference-safety-close-20261215.log.
+No reference writes, moves, deletes, or viewer action. Await actual terminal;
+parent backup informed exact process. CIcompletion156 and timer111 remain live.
