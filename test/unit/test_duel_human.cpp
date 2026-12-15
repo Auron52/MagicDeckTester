@@ -128,20 +128,22 @@ TEST_CASE("Duel human side: the defender's decisions are asked, pass is always o
     // The do-nothing label every first option must carry (duel-viewer-protocol.md 2.1).
     const std::set<std::string> pass_labels{ "No block", "Don't use Parallax Wave", "Done", "Don't cast Force of Vigor",
                                              "Let Vexing Devil stay (take no damage)", "Hold (no sweep)", "Pass" };
-    bool saw_block = false;
-    for (std::uint64_t s = 11; s < 15 && !saw_block; ++s)
+    const auto check_first_labels = [&](const ScriptedHuman& h)
     {
-        ScriptedHuman h1(/*act=*/true);
-        const duel::DuelResult r1 = RunHuman(h1, ee, opp, s, s + 100);
-        CHECK(h1.installs == 1);
-        CHECK(h1.bound);
-        for (const std::string& l : h1.first_labels)
+        for (const std::string& l : h.first_labels)
         {
             const bool known = pass_labels.count(l) != 0 || l.rfind("Hold ", 0) == 0 || l.rfind("Only ", 0) == 0
                             || l.rfind("Exile ", 0) == 0;   // duel_fov_pitch has no pass (a committed cast)
             CHECK_MESSAGE(known, "first option is not a do-nothing option: " << l);
         }
-        for (const std::string& t : h1.asked) { saw_block = saw_block || t == "duel_block"; }
+    };
+    for (std::uint64_t s = 11; s < 15; ++s)
+    {
+        ScriptedHuman h1(/*act=*/true);
+        const duel::DuelResult r1 = RunHuman(h1, ee, opp, s, s + 100);
+        CHECK(h1.installs == 1);
+        CHECK(h1.bound);
+        check_first_labels(h1);
         // Deterministic: the same picks give the same questions and the same game.
         ScriptedHuman h2(/*act=*/true);
         const duel::DuelResult r2 = RunHuman(h2, ee, opp, s, s + 100);
@@ -151,7 +153,31 @@ TEST_CASE("Duel human side: the defender's decisions are asked, pass is always o
         CHECK(r2.winner == r1.winner);
         CHECK(r2.round == r1.round);
     }
-    CHECK_MESSAGE(saw_block, "no seed in 11..14 asked the human EE side to block a Giants attack");
+    // The natural seeds above test replay and pass-first labels. Put a durable blocker opposite a Giant from the
+    // opening state to test the block prompt without depending on either deck drawing a suitable creature. Kitchen
+    // Finks returns if removed once; Sunrise Sovereign can attack profitably through it with trample.
+    auto forced_combat = [&](ScriptedHuman& h)
+    {
+        duel::DuelConfig c = HumanConfig(h, ee, opp, 11, 111);
+        c.a.start_perms = { "Kitchen Finks" };
+        c.b.start_perms = { "Sunrise Sovereign" };
+        c.max_turns = 1;
+        return duel::RunDuel(c);
+    };
+    ScriptedHuman forced1(/*act=*/true), forced2(/*act=*/true);
+    const duel::DuelResult f1 = forced_combat(forced1);
+    const duel::DuelResult f2 = forced_combat(forced2);
+    bool saw_block = false;
+    for (const std::string& t : forced1.asked) { saw_block = saw_block || t == "duel_block"; }
+    CHECK_MESSAGE(saw_block, "the opening Kitchen Finks was not asked to block Sunrise Sovereign");
+    check_first_labels(forced1);
+    CHECK(forced1.installs == 1);
+    CHECK(forced1.bound);
+    CHECK(forced2.log == forced1.log);
+    CHECK(f2.a_digest == f1.a_digest);
+    CHECK(f2.b_digest == f1.b_digest);
+    CHECK(f2.winner == f1.winner);
+    CHECK(f2.round == f1.round);
 }
 
 TEST_CASE("Duel human side: an all-pass human is asked the same first question as an acting one, and never blocks")
