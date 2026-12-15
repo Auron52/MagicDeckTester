@@ -3975,3 +3975,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   verifier Python compilation and baseline binary provenance passed. No arm
   has run yet, and a passing script verdict will still require review of any
   reported NC-off differences before source landing.
+
+## 193. Codex continuation (2026-12-15 12:20 UTC)
+
+* Prepared the first **M1 plus main-2-stamp integration tree** on clean pushed
+  `wip/duel-m1-m2-integration` at `c4318483a4a8e25222c285b47220ff5900494061`.
+  It cherry-picks the two validated M1 beginning-of-combat Wave commits onto
+  the combined S1/Telepathy/Morph/fixture/main-2 child `604de3c0f`. Its `src`
+  tree is `9821b878f4d039b98ce8664b5513e6065aec4203` and its `test` tree
+  is `19d68cc4b8bfa011c6893351b6047f1b0b3da5ce`; both exactly match the
+  earlier read-only `git merge-tree` result `16bf5f20a`. The three changed
+  `src`/`test` files are precisely the M1 Wave implementation and tests, and
+  `git diff --check` passed. No source has landed on the primary checkout.
+* Exact-commit Windows run **49538245330** started on that integration commit;
+  `m1_m2/ci_watch.sh` PID **1706523** uses `gh run watch --interval 60
+  --exit-status` and verifies the final head SHA. The source- and test-tree
+  pinned Linux Release/full-unit gate `m1_m2/gate.sh` PID **1706959** waits
+  for that CI verdict before requesting two small-lane build slots. Neither
+  CI nor local build/units has a verdict yet. The initial gate script had an
+  invalid Release `SRC_TREE` expectation (only PGO stamps that file); it was
+  stopped while still waiting for CI, replaced and relaunched before any lane
+  admission. The exact source and test tree checks remain in place.
+* The broad K runner was live at **119/400** arm markers with **29/100**
+  complete strict four-arm states and no marker, candidate-count, or
+  sample-key errors. This partial sample does not settle default K. The
+  latest required reference-safety scan passed **141 worktrees** at
+  `build/scratch/duel/reference_safe_20261215_1209.log`.
