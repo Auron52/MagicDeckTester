@@ -1847,7 +1847,8 @@ CPU saving or a recovery verdict.
   composite slot is marked before insertion; filter growth rebuilds marks
   from the exact pending list, and promotion still uses the original exact
   slot comparison. Rank-0-only slots remain outside this index. This is a
-  source invariant to test, not a recovery or adoption result. The branch
+  [source invariant](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-source-audit.md)
+  to test, not a recovery or adoption result. The branch
   is pushed; its two-slot Release build and a pinned EDF identity replay
   are pending. A live read-only comparison of 28,310 completed games in
   the separate hash-index full run found no win-turn, digest or unit
