@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## OBSERVER REPLACED / ENGINE HEALTHY — 2026-12-15 15:44 UTC
+
+Read-only journal-count monitor session23593 ended OSError61 ENODATA while
+reading the actively appended native HOST9p journal. This was the observer,
+not the engine. Receipt15:43:19 remains RUNNING_SCOUT, same25883/25942/no guard;
+engine3300s log98143 journal records, idle0%, no write warning. Nativejournal
+(~5MB),bak1,bak2 stat and first1024bytes readable; this is NOT a full data audit.
+No engine cancelled/restarted or journal changed. Old read-only cell288 retired.
+Replacement read-only monitor36909/start1192116/session19977 reads BUILD
+phase.log+receipt and HOSTjournal size only,50s snapshots until~16:04; no content
+scan or nextphase launch. Engine completion213/root timer129 remain live.
+
+Backup STATUS actually fired15:41:31, independently serviced15:42:36; exactroot
+3867/start267968+scout25883/25942 verifiedlive, no takeover. BUILD
+standby-postcompact-20261215-status-1542.json. NextbackupSTATUS16:06:31/TWO17:10:01;
+rootSTATUS16:03:37/TWO17:09:37. Root stays solewriter; dd7b34/0e7ff56 pushed.
+Current Donate source82 was also inspected read-only for latest user correction:
+OffersCastNow84886 and ControlCastOffered85228 retain ToxicDeluge/InnocentBlood
+with our Persecutor. Existing unit cases cover pinned sacrifice, DelugeX6 and
+lock release; no new test run or source change beside scout.
+
 ## ROOT STATUS SERVICED — 2026-12-15 15:35 UTC
 
 Actual timer fire15:34:37.767747, serviced15:34:52. Strict ownercheck PASS,
