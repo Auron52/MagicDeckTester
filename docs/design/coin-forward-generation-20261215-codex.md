@@ -81,3 +81,21 @@ MTG_BIN/MTG_ANALYZE_BIN overrides alone do NOT prevent that helper from building
 a missing local PGO. Never stamp an unrelated binary or silently rebuild during
 an ALONE timing phase. Import only after the final frozen source is known; a
 5c2 provider-policy change would require its own actual source-matched build.
+
+## Actual verified build and runtime launch — 2026-12-15 07:47 UTC
+
+PGO source82 completed normally07:43:38 and terminal review07:44:00 PASS,
+3jobs/144traininggames; immutable mtgSHA
+b1dd92c0ff65aec518c5fc89b4334b5552ecbba5dfdaa7fcd7203e90cbe2b16d.
+Coin overnight+bothdetectors BIG driver552933/child553012, exec45501/cell1816
+actuallyrunning fromPRIMARY. Corrected scalar8 one smallslot/cap3 driver553210/
+worker553238, exec97809/cell1819 actuallyrunning using this checkout's frozen
+checker/deck/profile and explicit immutable engine. Persistent transport from
+existing viewer _ReplaySession retains exact checker argv/reveal6 and allscalar
+choices, plus independent stateless rechecks. First3games7001..7003 completed
+25/804/32decisions,0flags;7004 stillpending. Full8/overnight/5c2 remain gates.
+
+Sparse expansion complete: all1615tracked deck/referencefiles nowpresent and
+checkoutclean before this ledger edit. Source82/testb1/scriptsbadc unchanged.
+Future actualPGO BUILD-volume import remains pending finalprovider/source.
+Root750/separate2h and standby115 live, rootsoleowner; no generation pass.
