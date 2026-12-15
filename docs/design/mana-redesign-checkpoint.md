@@ -2734,3 +2734,20 @@ CPU saving or a recovery verdict.
   training workers. After the PGO stamp and binary are verified, the
   all-deck runner will be repinned and restarted in a fresh directory.
   No candidate or adoption verdict changed.
+
+- **EDF mirror PGO all-deck screen running (2026-12-15 ~22:57 UTC):**
+  The full-suite PGO+LTO build exited 0 with `build/PGO/SRC_TREE`
+  `11553d2f4f1c09c445d5637aed82efc909ada9bf`, `TRAINED_ON=suite`
+  and binary SHA-256
+  `7f1ab7512b29cc1cf476c67db852a68eac43126b04a52a961b1b3932c6903c92`.
+  The corrected 69-deck/6,900-job/69,000-game same-seed trial-arm run is
+  active at `S8/edf-mirror-all69-1534000/`, PID 1197872, with all 32
+  available workers and the 30 GiB engine cap. The five sixth-block
+  known later/lost seeds were replayed separately at exact depth 8,
+  budget 0 on the same PGO binary: AA 1534061 and 1534487 T4/T4,
+  Dragonstorm 1534904 T7/T7, EDF 1534798 T4/T4 and EDF 1534977
+  T3/T3 versus original play; engine exit 0, no FD. These are pinned
+  known-seed checks, not an all-deck verdict. A matching original-arm
+  EDF replay is prepared for after the big run because the mirror flag
+  can also affect the original arm. No candidate or adoption verdict
+  changed.
