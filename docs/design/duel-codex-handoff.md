@@ -2953,3 +2953,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   requires an actual `{3}` face-down cast in a split/peer-fallback Morph
   pair. Their shell syntax and Python verifiers passed, and manifest/card
   SHA-256 values match the pinned inputs. None has run a job yet.
+
+## 145. Codex continuation (2026-12-15 03:39 UTC)
+
+* **The known-face WIP was repinned before its first build.** Source review
+  found that the child copied `m_public_known` into every projected card,
+  though only a known face-down projection needs that metadata. The child
+  now limits the projection flag to face-down cards and updates the unseen
+  pool comment for known faces. The old build watcher, its queued lane
+  waiter, and all four dependent watchers were stopped and verified gone
+  while the build log was zero bytes; no result marker existed. The clean
+  WIP is pushed at **`49652cd3d`** (source tree **`79b7ed1ff38`**).
+  Repinned shell scripts pass syntax checks. Live watchers are build/units
+  **1291289**, 36 Telepathy/wire routes **1291664**, six Morph routes
+  **1291714**, 23-job identity versus sampling **1291754**, and actual
+  face-down cast coverage **1292008**. All remain queued without a dynamic
+  result. The new GitHub build run **49457006136** is pending and has a
+  background watcher; the earlier run for `19b20ebff` is superseded.
