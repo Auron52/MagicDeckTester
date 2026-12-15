@@ -1,0 +1,133 @@
+{
+  "source_commit": "79781f7d26e23225c845f3729208a4f258a41cf2",
+  "source_tree": "a6f717760dfb929bacabc22ca161fe0b5f713f26",
+  "binary_sha256": "ca6a5163f6e1261655c6a19d76f107604d3d077d7002c4da4910c1a84e544bad",
+  "selected_seeds": {
+    "Elves": [
+      1524003,
+      1532156
+    ],
+    "AccomplishedAlchemist": [
+      1524567,
+      1532092
+    ],
+    "EldraziDisplacerFlicker": [
+      1524375,
+      1532988
+    ],
+    "Bruna": [
+      1525724,
+      1534126
+    ]
+  },
+  "arms": {
+    "a_default": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1"
+      },
+      "rows": {
+        "a_default__Elves_1524003": {
+          "win_turn": 4,
+          "digest": "8c88da377ea4bc2c",
+          "units": 327
+        },
+        "a_default__Elves_1532156": {
+          "win_turn": 3,
+          "digest": "bc1ffa3a94208b40",
+          "units": 347
+        },
+        "a_default__AccomplishedAlchemist_1524567": {
+          "win_turn": 4,
+          "digest": "6846c83a44fb38a2",
+          "units": 156
+        },
+        "a_default__AccomplishedAlchemist_1532092": {
+          "win_turn": 5,
+          "digest": "5a90b2939efefa26",
+          "units": 883
+        },
+        "a_default__EldraziDisplacerFlicker_1524375": {
+          "win_turn": 3,
+          "digest": "9cc48af9214b03db",
+          "units": 202
+        },
+        "a_default__EldraziDisplacerFlicker_1532988": {
+          "win_turn": 3,
+          "digest": "3c3e9996217c51ac",
+          "units": 153
+        },
+        "a_default__Bruna_1525724": {
+          "win_turn": 6,
+          "digest": "2557458e9b8c6a28",
+          "units": 43516
+        },
+        "a_default__Bruna_1534126": {
+          "win_turn": 7,
+          "digest": "c98fc4370877a2b9",
+          "units": 63692
+        }
+      },
+      "fd_count": 0
+    },
+    "a_gate_apex": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_AUGMENT_WIDEN_SUSPEND_GATE": "0",
+        "MTG_SEL_GATE_APEX_FLOAT_EXEMPT": "1"
+      },
+      "rows": {
+        "a_gate_apex__Elves_1524003": {
+          "win_turn": 4,
+          "digest": "8c88da377ea4bc2c",
+          "units": 324
+        },
+        "a_gate_apex__Elves_1532156": {
+          "win_turn": 3,
+          "digest": "bc1ffa3a94208b40",
+          "units": 344
+        },
+        "a_gate_apex__AccomplishedAlchemist_1524567": {
+          "win_turn": 4,
+          "digest": "6846c83a44fb38a2",
+          "units": 156
+        },
+        "a_gate_apex__AccomplishedAlchemist_1532092": {
+          "win_turn": 5,
+          "digest": "5a90b2939efefa26",
+          "units": 883
+        },
+        "a_gate_apex__EldraziDisplacerFlicker_1524375": {
+          "win_turn": 3,
+          "digest": "9cc48af9214b03db",
+          "units": 202
+        },
+        "a_gate_apex__EldraziDisplacerFlicker_1532988": {
+          "win_turn": 3,
+          "digest": "3c3e9996217c51ac",
+          "units": 153
+        },
+        "a_gate_apex__Bruna_1525724": {
+          "win_turn": 6,
+          "digest": "2557458e9b8c6a28",
+          "units": 43516
+        },
+        "a_gate_apex__Bruna_1534126": {
+          "win_turn": 7,
+          "digest": "c98fc4370877a2b9",
+          "units": 63692
+        }
+      },
+      "fd_count": 0
+    }
+  }
+}

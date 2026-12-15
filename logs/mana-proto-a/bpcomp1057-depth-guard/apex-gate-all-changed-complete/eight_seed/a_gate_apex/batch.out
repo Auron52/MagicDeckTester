@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+a_gate_apex__Bruna_1525724: played=1 avg=6.0000 digest=7f2a0f8dd1068045 ms=1907 units=43516 cpu=1894
+a_gate_apex__Bruna_1534126: played=1 avg=7.0000 digest=db3ee1d2dc0ffbf4 ms=2673 units=63692 cpu=2658
+a_gate_apex__Elves_1524003: played=1 avg=4.0000 digest=b73c154084e0ab54 ms=15 units=324 cpu=16
+a_gate_apex__Elves_1532156: played=1 avg=3.0000 digest=dd8702c16670b215 ms=13 units=344 cpu=13
+a_gate_apex__AccomplishedAlchemist_1524567: played=1 avg=4.0000 digest=31e3d9471a5b37b2 ms=6 units=156 cpu=6
+a_gate_apex__AccomplishedAlchemist_1532092: played=1 avg=5.0000 digest=b6be3cf8609539ac ms=27 units=883 cpu=28
+a_gate_apex__EldraziDisplacerFlicker_1524375: played=1 avg=3.0000 digest=c6a3f0bb0d63f71a ms=49 units=202 cpu=49
+a_gate_apex__EldraziDisplacerFlicker_1532988: played=1 avg=3.0000 digest=8415badde014ec30 ms=39 units=153 cpu=40
+=== BATCH done (8 jobs, 8 games) ===

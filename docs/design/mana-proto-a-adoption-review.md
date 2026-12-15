@@ -199,9 +199,15 @@ refused selections and finds 804 that emit plans; printed examples
 combine Ruby Medallion and Apex of Power. The original arm then wins
 T4 too. A comparison-only exception for a hand-cast impulse mana spell
 retains that T4 win with the gate active, while the three known later
-Dragonstorm seeds match the original win turn. Its effect on full
-populations, CPU and other decks remains unmeasured, so it does not
-change the adoption recommendation.
+Dragonstorm seeds match the original win turn. A follow-up
+[PGO replay of every published turn change](../../logs/mana-proto-a/bpcomp1057-depth-guard/apex-gate-all-changed-complete/report.md)
+shows why this global gate rule cannot be adopted: the default arm
+reproduces all 210 A rows, but keeping the gate with the Apex exception
+removes 20 A-earlier wins, including 19 on Elves, while repairing eight
+A-later/lost games. Both arms exit 0 with no forecast divergence. The
+replay does not include the 69-deck tied rows, and its serial CPU totals
+are not a full-population cost comparison. The variant is rejected as a
+general mitigation; the fixed candidate and HOLD recommendation remain.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each

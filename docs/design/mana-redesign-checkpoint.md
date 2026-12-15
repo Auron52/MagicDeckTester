@@ -2635,3 +2635,19 @@ CPU saving or a recovery verdict.
   candidate requiring full held-out, CPU, other-deck and d8/b0 checks;
   no fixed candidate, shipped profile, shared defaults, references,
   ground truth or **HOLD** verdict changed.
+- **Global exact-gate mitigation rejected on the complete changed-row
+  screen (2026-12-15 ~21:20 UTC):** A PGO+LTO binary of the isolated
+  Apex-exception branch replayed all 210 seeds with changed win turns
+  in the six held-out populations, in both default A and gate-kept plus
+  Apex-exempt arms. The [verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/apex-gate-all-changed-complete/report.md)
+  matches all 210 default A turns, digests and units to publication;
+  both arms exit 0 with zero FD. The gate-kept arm repairs eight known
+  A deficits (three Dragonstorm, three EDF, Goblins and Cyclone), but
+  gives up 20 known A gains: **19 Elves and one EDF**. The preliminary
+  eight-seed gainer screen had retained all eight, showing the need for
+  full changed-row coverage. Counts on these 210 selected seeds are
+  default A 170 earlier / 38 later / 0 tied / 2 lost versus gated
+  A 150 / 31 / 28 / 1. Tied seeds were not replayed, so this is not a
+  69-deck quality claim; loss of known useful lines already rejects
+  the broad gate rule. The fixed candidate, profiles, shared defaults,
+  references, ground truth and **HOLD** verdict remain unchanged.
