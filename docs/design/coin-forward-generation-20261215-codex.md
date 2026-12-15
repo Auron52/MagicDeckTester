@@ -57,3 +57,27 @@ No runtime/overnight/tie-break completion claim. Backup observer108 replaces105
 with actual fire06:33:59 and newREADY/subsequentheartbeat/active re-poll verified.
 All narrow source/checker files committed at16918a3e7 and privatepushed; this
 ledger update awaits the next meaningful private batch. Root remains soleowner.
+
+## Read-only launch-preparation findings — 2026-12-15 07:23 UTC
+
+Coin has NO overnight GT fingerprints or per-game logs yet. The required r6
+entry run creates13 NEW rows/9237physical games; these need deliberate initial
+baseline review/promotion, not a claim of equality to an absent baseline. The
+prepared broad coin-overnight-review-20261215-codex.py now records NEW rows,
+physical win-turn histograms and every detector flag separately. It remains
+UNLAUNCHED. Full production5c2 and scalar runtime remain independent requirements.
+No GT or profile is changed by these read-only checks.
+
+This narrow checkout currently has only the Coin deck directory and NO build/
+link. That is sufficient for the prepared scalar runner with explicit immutable
+check.BIN. Before canonical mullgen regression, restore ALL registered deck files:
+its global scenarios and strict1102reference stages need the other decklists and
+artifacts. Sparse expansion can add decks without removing any references; check
+the host disk reserve (~0.84GB tracked deck tree) first. Do this before generation,
+not while pretending a missing-deck scenario or reference failure is a GT change.
+Also install the actually source-matched verified PGO snapshot/stamp in this
+checkout's BUILD-volume build/PGO shape before calling harness_pgo_ensure:
+MTG_BIN/MTG_ANALYZE_BIN overrides alone do NOT prevent that helper from building
+a missing local PGO. Never stamp an unrelated binary or silently rebuild during
+an ALONE timing phase. Import only after the final frozen source is known; a
+5c2 provider-policy change would require its own actual source-matched build.
