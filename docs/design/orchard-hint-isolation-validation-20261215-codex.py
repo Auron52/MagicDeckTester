@@ -201,6 +201,7 @@ else:
         assert len(results) == 4 and {row[0] for row in results} == {j['name'] for j in jobs}
         assert all(int(row[1]) == 1 for row in results)
         result_units = {row[0]: int(row[5]) for row in results}
+        fingerprints = {row[0]: (row[2], row[3]) for row in results}
         pairs = re.findall(r'^\[orchard-fold-path\] (\w+)=(\d+)$', (folder / 'err.txt').read_text(), re.M)
         assert [k for k, v in pairs] == (expected if enabled else [])
         counters = {k: int(v) for k, v in pairs}
@@ -216,7 +217,12 @@ else:
                 assert len(b.splitlines()) == 1 and int(b.split()[0]) == job['game_index']
                 if suffix == '.wins':
                     assert len(b.split()) == 3 and re.fullmatch(rb'[0-9a-f]{16}', b.split()[2])
-                    int(b.split()[1])
+                    turn = int(b.split()[1])
+                    expected_avg = f"{turn if turn > 0 else job['max_turns'] + 1:.4f}"
+                    folded = 1469598103934665603
+                    for byte in int(b.split()[2], 16).to_bytes(8, 'little'):
+                        folded = ((folded ^ byte) * 1099511628211) & ((1 << 64) - 1)
+                    assert fingerprints[job['name']] == (expected_avg, f'{folded:016x}')
                 else:
                     assert len(b.split()) == 2 and int(b.split()[1]) == result_units[job['name']]
                 if enabled:

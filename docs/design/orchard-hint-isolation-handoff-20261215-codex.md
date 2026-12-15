@@ -145,3 +145,25 @@ bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 docs/design/orchard-hin
 ```
 Every actual launch still requires PID/starttime registration and a completion
 waiter; these prepared commands are not a running process or a result.
+
+## Actual ownership check — 08:50:01 UTC
+
+Recurring25-minute timer26 fired and was serviced; owner active, parent backup
+confirmed active08:44, watcherPID587904/start77455735 exact and live, completion61
+live. CI49498801787 still Release compiling, not a pass/failure or stalled-run
+claim. Next recurring ownership check remains armed. Local build/units/controls
+remain unlaunched. Latest host MemAvailable6,425,231,360; host disk4,482,166,784
+bytes (~4.17GiB), only187MB above4GiB reserve. Parent immediately notified;
+no own engine/build output caused the host growth, no cleanup/removal attempted.
+Source/test remainb50/35e3; latest prepared-helper commit87ba468b1 is local,
+remote CI still exact3e10d9783 (identical source/test).
+
+## Prepared-control fingerprint hardening — 08:59 UTC
+
+The UNLAUNCHED controls helper now cross-checks each physical .wins turn against
+stdout avg and recomputes stdout's FNV case digest from the physical play digest,
+using the source BatchPartial/GoldFishRunner convention. All12 preserved R4
+physical results independently pass those checks; Python syntax and diff checks
+PASS. No C++/test/source trees changed, no engine/build invoked, and no new
+simulation result claimed. CI watcher/completion and recurring timer remain
+active; parent /root remains sole backup and local build admission authority.
