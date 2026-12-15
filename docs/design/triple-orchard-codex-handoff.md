@@ -1,5 +1,20 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual paired ownership and root two-hour check — 2026-12-15 02:02 UTC
+
+Shared actual01:58:58.034271 audited01:59:24.572224; root separate
+TWO_HOUR02:00:27.927963 audited02:01:12.507888, ACTIVE goal verified.
+Five exact identities/fresh observers/PRIMARY HTTP200/refclean/frozen
+c9/0d3/cc85 pass. R5 same265185/SID265243 memory2,692,153,344/
+host17,466,880,000/disk10,133,176,320/no guard/rolling backup present.
+8101s refinement frozen280,203/311,768 (89.8%), roll7=1,184,172,
+rollsub2,690,216/journal1252933 current/idle0%; candidate absent, no final
+validation/adoption/ETA revision. Actual canonical completion1151 and root
+observer750 explicitly running02:01. Read-only1211/1213 normal actual-timer
+returns; rearm observer. Root sole owner/backup standby; next root02:14:28/
+shared02:23:57, separate root04:00:28/shared03:07. Continue actual terminal/
+evidence/R5 HOST adoption gates; no native input/other engine/compiler changes.
+
 ## Actual root check; seven-card refinement74.1% — 2026-12-15 01:46 UTC
 
 Root actual01:45:27.954902 audited01:45:58.030041 + ACTIVE goal. Exact
