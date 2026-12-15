@@ -1481,3 +1481,115 @@ cost at b20 is budget-bound search, and pruning a branch hands its units to the 
 show the work each prune removes (cv: -3.0% CPU at d2 b0), but at b20 that work is re-spent, not saved.
 
 Commits: `24da6393b` (the five levers, the hook, fixtures) and this section.
+
+## PERF, part 6: USER rulings of 2026-12-14 (Claude perf agent)
+
+Scratch: `build/scratch/buyback/perf6/` (`id/` identity, `g/` the gate, `rec/` slower-game recoveries, `fx/` fixture
+drafts). Six gate workers; small jobs in the box lane (2 slots).
+
+### The rulings (verbatim)
+
+On the part-5 candidates: *"1. I would probably turn on 4. I don't think this deck cares about the convoke decision
+much as long as it isn't searched, but your rule in 1 is fine if you want to make it. I would not do 5 as that just
+seems bad. What is that used for? Playing mutliple cost reducers in one turn later is possible, but this seems really
+weak. Maybe in a hand with 2 extra anvils (beyond the anvil + Memory Crystal you need to go off) I could see doing
+this, but it's so rare it's not really worth considering. In any other hand it would be clairvoyance at best."*
+
+On the blank-Anvil hole (below): *"Yeah, I see. That is definitely not something we care about. Let's disable any
+non-instant imprint and the cast of Semblance Anvil when we have none."*
+
+### What changed
+
+| Lever | Before | Now |
+|---|---|---|
+| `MTG_BUYBACK_KAROO_RULE` (4) | default off | **DEFAULT ON** (`EnvOn(..., true)`; `=0` searches the Chamber's return again) |
+| `MTG_BUYBACK_CONVOKE_FREE_FIRST` (1) | default off | **DEFAULT ON** (`=0` restores every convoke arm); `DecisionProvider::OffersConvokeArm` stays |
+| `MTG_BUYBACK_ANVIL_SPARE_ANVIL` (5) | default off | **deleted** (code, heurarm slot, `_on` fixture). Its `_off` fixture is kept as `buyback_anvil_instant_only_two_anvils`: it pins the USER's instant-only rule with a spare Anvil in hand |
+| `MTG_BUYBACK_NO_SPARE_REDUCER` (2) | default off | **deleted** (the agent's own proposal; measured worse, g77 T7 -> T9 at every budget tried) |
+| `MTG_BUYBACK_EXPLORATION_NEEDS_LAND` (3) | default off | unchanged, default off (no USER ruling yet) |
+| Two Anvils on one imprint card | allowed (blank Anvil) | **rejected** (`SubsetOverclaimsAnvilImprints`), see below |
+
+Fixtures: `buyback_convoke_free_first_off` now sets the flag to `0` explicitly; `_on` relies on the default.
+
+**Why candidate 5 is bad (the parent's trace of g118, seed 22118 gi 118).** The hand holds only TWO Anvils. With
+candidate 5 the T3 Anvil imprints the second Anvil, so when Capsize is drawn on T7 there is no Anvil left to imprint an
+instant; the {G} Sprout loop slips to T8 and the win to T9. The base holds both Anvils and on T7 loops 15 Sprouts at
+{G} (an Anvil imprinting Capsize + Memory Crystal), winning T8. g29, the game candidate 5 won (perf3/g1), had THREE
+Anvils: the USER's "2 extra anvils" case.
+
+### The blank-Anvil hole (found by the parent in the same g118 base game) and its fix
+
+On T7 the base arm's MAIN_1 cast BOTH Anvils ({3} each) from hand Anvil #34, Anvil #36, Chamber #40, Sprout #47 (the
+last), Capsize #15. Afterwards the hand was [Forest #18, Sprout #47] and only Capsize had been exiled: one Anvil
+entered imprinting NOTHING. Mechanism (confirmed): a plan's casts are enumerated on the PRE-plan hand, so both Anvil
+casts passed the "instant in hand" gate and both carried `chosen_x` = Capsize #15. On apply the first exiled it, and the
+second's resolution (`SpellEffects.h`, the `anvil_imprint_nonland` block) found no #15 in hand and silently entered
+blank. The scratch payability walk (`SeqWalkFixedOrder`) never removes the imprinted card from its hand, so it could
+not see the conflict either. The pre-fix binary offers the two-Anvil plan on a one-Capsize board (menu row
+`cast: Semblance Anvil, Semblance Anvil`).
+
+Fix (engine-general, sound; only Semblance Anvil carries `anvil_imprint_nonland`, and only Buyback plays it):
+* `SubsetOverclaimsAnvilImprints` (TurnSolver, both plan walkers in lockstep, behind a `SubsetFilterPre` bit raised
+  only with two or more Anvil imprint candidates): a subset is rejected when its Anvil casts imprint one card NAME more
+  times than the hand holds that name, or name a card not in hand. The plan without the surplus Anvil is enumerated
+  anyway, so nothing findable is lost.
+* The resolution takes another copy of the same name when the planned number has already left the hand (an earlier
+  Anvil of the plan imprinted it), so two Anvils on two Capsizes stay a fully imprinted plan rather than a blank one.
+* Fixtures `buyback_anvil_two_anvils_one_instant` (no two-Anvil plan offered) and `..._two_instants` (still offered).
+
+### Validation
+
+* **Identity of the rulings change alone** (`perf6/id/`, binary `0ab379dc7` = the rulings without the Anvil fix, with
+  `MTG_BUYBACK_KAROO_RULE=0 MTG_BUYBACK_CONVOKE_FREE_FIRST=0` as per-job flags): 12 d5 b20 games of perf5/g3's
+  `bb_base` (seeds 22000+g; g0, 3, 62, 71, 77, 81, 86, 118, 149, 167, 171, 175, the games the cv or ka arms changed in
+  g3): **12 / 12 identical digests and units.** The deletions and the new defaults are the only play change of that
+  commit.
+* **Full scenario suite** on `c27d8ce91` (rulings + Anvil fix): **783 passed, 0 failed** (782 - the deleted `_on`
+  fixture + the two new Anvil fixtures).
+* **Ground truth:** Buyback is not in the regression suite (`regression.sh --smoke --deck=Buyback` and `--deck=Buyback`
+  regression both exit 2, "matched no cases"), so there is no Buyback GT to accept. No suite deck can move: every change
+  is in `BuybackProvider` or gated on `anvil_imprint_nonland`.
+* **Part-5 d8 b0 recoveries** (`perf5/rec/outB.txt`; the batch was stopped by the parent so this gate could start):
+  g77 base 7 / no-spare-reducer 7 (recovers at d8 b0), g118 base 8 / spare-Anvil 8 (recovers at d8 b0). The g171
+  (convoke) and g17 (spare-Anvil) d8 b0 replays were cancelled as superseded: spare-Anvil is deleted by the USER, and
+  g171 already recovers at b200.
+
+### The gate on the new default (`perf6/g/`, binary `c27d8ce91`; perf5/g3's seeds 22000+g, 200 games per cell, d5 b20 and d3 b20, max_turns 8; Hinata b30 with its profile on the same seeds in the SAME batch; 1,000 jobs, six workers)
+
+"Old default" is perf5/g3's `bb_base` (same seeds, same job shape, binary `24da6393b`); its x Hinata uses g3's own
+Hinata rows. Read with `python3 build/scratch/buyback/perf6/g/rep.py build/scratch/buyback/perf6/g/out.txt
+build/scratch/buyback/perf5/g3/out.txt` (output in `perf6/g/report.txt`).
+
+| Cell | Arm | Avg turn | Wins by T8 | CPU/game | **x Hinata** (same batch) | Net game-turns vs old | Better / worse | Same digest as old | Units/game |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| d5 b20 | old default | 6.940 | 163 | 21.9 s | 2.52x | -- | -- | -- | 204,707 |
+| d5 b20 | **new default** | 6.930 | 163 | 24.8 s | **2.82x** | **-2** | 3 / 1 | 182 | 199,533 |
+| d3 b20 | old default | 6.940 | 163 | 20.6 s | 2.83x | -- | -- | -- | 191,240 |
+| d3 b20 | **new default** | 6.930 | 163 | 23.1 s | **2.79x** | **-2** | 3 / 1 | 182 | 187,519 |
+
+* **Quality: net -2 game-turns at both depths** (faster g3 8->7, g62 9->8, g149 7->6; slower g171 8->9), the sum of the
+  `cv` and `ka` arms of part 5. d3 and d5 again play the same changed games.
+* **The Anvil fix alone** (`bb_fixonly_d5`: the fix with KAROO / CONVOKE pinned off, same batch) moves 4 of 200 d5
+  digests, all at the same win turn: g17 7->7, g83 9->9, g115 9->9, g118 8->8 (g118's blank Anvil is gone; it still
+  wins T8).
+* **CPU across runs is not comparable on this box.** The 196 games the fix alone leaves byte-identical (units ratio
+  0.999) cost **+8.0% CPU** in this batch against g3, and Hinata's identical games +1.2% (d5) / +13.7% (d3): the host
+  was shared with another container's load throughout. Read cost only within a batch, i.e. the x Hinata column. Within
+  this batch the new default costs **+5.1% CPU against the fix-only arm at d5 while doing 2.4% fewer units**, which
+  points at a per-node cost in the convoke hook: `BuybackProvider::OffersConvokeArm` reclassifies the convoke bodies
+  (`ClassifyConvokeBodiesEx`) once per (green, other) ARM rather than once per cast. Hoisting it is a byte-identical
+  follow-up (not done here).
+* **Gate state:** 2.82x (d5) / 2.79x (d3) Hinata on this block, under 3x at both depths; the old default read 2.52x /
+  2.83x on the same block, so the new default is about level with it once the d5 cross-run drift is allowed for.
+
+**Slower game and recovery** (`perf6/rec/`: single jobs, old default = the g3 binary, new default = the gate binary,
+d5, the gate's seed and game index):
+
+| Game | b20 old / new | b100 old / new | b200 old / new | Verdict |
+|---|---|---|---|---|
+| g171 (seed 22171, gi 171; d5 and d3) | 8 / 9 | 9 / 9 | 8 / 8 | recovers at b200; the new default plays the old default's exact game at b100 and at b200 (identical digests) |
+
+### Commits
+
+`0ab379dc7` (the rulings: KAROO / CONVOKE default ON, spare-Anvil and no-spare-reducer deleted), `c27d8ce91` (the Anvil
+fix + fixtures), and this section. Local on `buyback-p6`; the parent lands.
