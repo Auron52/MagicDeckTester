@@ -2068,3 +2068,13 @@ CPU saving or a recovery verdict.
   50 complete decks and 50,800 paired seeds have verified win and unit rows.
   The fifth population and matched CPU replay remain active. Alchemist and
   Jumbo are each net +1, so the adoption recommendation remains hold.
+- **Guarded sixth-block launch chain (2026-12-15 ~13:52 UTC):**
+  The [launcher](../../logs/mana-proto-a/bpcomp1057-depth-guard/launch-sixth-after-fifth.py)
+  waits on the fifth shell PID 1011071. After it exits, it requires a final
+  engine/analyzer code 0, complete fifth metadata and result, all 13,800 jobs
+  and 138,000 games, the pinned fifth manifest hash, no live fifth engine,
+  no existing sixth output, and at least 18 GiB available memory before
+  invoking the pinned sixth script. Its `--check` preflight found the fifth
+  shell live and no sixth output, so it did not launch early. The sixth
+  remains comparison-only; its completed population still needs archiving,
+  all later-game depth-8 recoveries and a final all-deck checker.
