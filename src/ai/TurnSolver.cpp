@@ -64604,6 +64604,22 @@ static bool SelGateExactRefuses(const ManaGateIndex& gate, const std::vector<int
     return need > budget;
 }
 
+// The selection form of the gate's odometer bound. The emission-only A probe
+// walks every scalar-admissible subset first, then uses this same total before
+// asking A for a payment rescue. No group-level cut may hide a payable A row.
+static bool ManaGateSelectionRefuses(const ManaGateIndex& gate, const std::vector<int>& sel)
+{
+    long long cost = 0, gain = 0;
+    int gy = 0;
+    for (int j : sel)
+    {
+        const ManaGateTerm& t = gate.term[static_cast<std::size_t>(j)];
+        if (t.block) { return false; }
+        cost += t.cost; gain += t.gain; gy += t.gy;
+    }
+    return cost > static_cast<long long>(gate.pool_total) + gain + ManaGateTriangular(gy);
+}
+
 // THE GATE RADIX CUT (MTG_MANA_GATE_WALK_CUT, default ON; =0 is the hatch) -- MTG_MANA_WALK_CUT's
 // plain cut for the walk's SELECTION-EXACT path, SolveUncached's inline walk only. That walk's outer
 // test passes a position iff
@@ -99069,7 +99085,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                        && waiver_bound == 0 && growth_bound == 0 && land_growth_bound == 0;
     auto eval_and_push_gated = [&](const std::vector<int>& s)
     {
-        if (red_gate && SelGateExactRefuses(*emit_gate, s))
+        if ((emit_gate_pay && emit_gate != nullptr && ManaGateSelectionRefuses(*emit_gate, s))
+            || (red_gate && SelGateExactRefuses(*emit_gate, s)))
         {
             // The fresh-spend tag is decided later inside eval_and_push. Do
             // not prune that family from an earlier, tagless A probe.
