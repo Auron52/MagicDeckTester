@@ -14,9 +14,14 @@ OUT = P / 'logs/Triple_Triad_viewer/baseline-profile-r3-20261215'
 PHYSICAL = P / 'build/offmount/logs/Triple_Triad_viewer' / OUT.name
 PROFILE = R / 'decks/Triple Triad/Triple Triad.profile.json'
 HELPER = P / 'build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py'
-TREES = {'src': '6b63bd916d387fd7efb42ac3a848d19021efab8b',
+BUILD_TREES = {'src': '6b63bd916d387fd7efb42ac3a848d19021efab8b',
          'test': '72527a521a6ff5bdbd0f5dddda29887d95047acf',
          'scripts': 'f7346342062bc4fc5d530ab0f7f9f4934c4eda46'}
+# The isolated replay-checker correction changes only Python test files. The
+# analyzer never reads test/. Keep the PGO's actual full build provenance above,
+# and freeze its engine/build inputs throughout this scoring run. Do not relabel
+# the old native test build with the later checker tree.
+TREES = {key: BUILD_TREES[key] for key in ('src', 'scripts')}
 GIB = 1024**3
 sha = lambda p: hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
 now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -31,7 +36,7 @@ review = json.loads((PGO / 'terminal-reviewed.json').read_text())
 build = json.loads((PGO / 'receipt.json').read_text())
 assert build['stage'] == 'COMPLETE_CURRENT_SOURCE_PGO' and build['returncode'] == 0
 assert review['source'] == TREES['src'] and review['ready_for_combined_verification'] is True
-assert build['trees'] == TREES
+assert build['trees'] == BUILD_TREES
 assert not PROFILE.exists() and not OUT.exists() and not PHYSICAL.exists()
 PRIOR=P/'logs/Triple_Triad_viewer/baseline-profile-r2-20261215/receipt.json'
 RESOURCE=PRIOR.with_name('resource-reviewed.json')
@@ -49,7 +54,7 @@ pins = {str(p): sha(p) for p in paths}
 assert sha(PGO / 'mtg-analyze') == build['binaries']['mtg-analyze']['sha256']
 def frozen():
     assert {key: git('rev-parse', 'HEAD:' + key) for key in TREES} == TREES
-    assert not git('status', '--porcelain', '--', 'src', 'test', 'scripts')
+    assert not git('status', '--porcelain', '--', 'src', 'scripts')
     assert all(sha(Path(path)) == digest for path, digest in pins.items())
 def mem():
     return {a.rstrip(':'): int(b)*1024 for a,b,*_ in
@@ -60,6 +65,9 @@ OUT.symlink_to(PHYSICAL, target_is_directory=True)
 r = {'owner': '/root', 'backup': '/root/continuity_backup', 'pid': os.getpid(),
      'driver_starttime': Path('/proc/self/stat').read_text().split(') ',1)[1].split()[19],
      'started': now(), 'head': git('rev-parse','HEAD'), 'trees': TREES, 'pins': pins,
+     'pgo_build_trees': BUILD_TREES,
+     'checker_test_tree_at_start': git('rev-parse', 'HEAD:test'),
+     'test_tree_scope': 'Independent Python replay-checker work is allowed; no test file is an analyzer runtime input. Native validation retains its original exact72527 tree.',
      'stage': 'WAITING_BIG', 'peak_committed_bytes': 0,
      'recipe': {'games':1000,'depth':5,'budget_ms':20,'seed':2215001,
                 'max_turns':8,'hand_score_gate':'NO_GATE','keep':'static_default'},
