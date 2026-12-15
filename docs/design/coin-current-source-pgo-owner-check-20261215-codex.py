@@ -71,8 +71,16 @@ for path, active, checkout in (
     lane = json.loads(receipt_path.read_text())
     assert all(hashlib.sha256(Path(p).read_bytes()).hexdigest() == h for p, h in lane['pins'].items())
     expected_trees = lane.get('trees') or {'src': lane['source'], 'test': lane['test']}
+    # A terminal candidate build is historical evidence once its owner advances
+    # to the reviewed successor. Verify its recorded commit, never relabel its
+    # immutable images as the successor's source. Active builds remain HEAD-bound.
+    tree_ref = 'HEAD'
+    if (lane['stage'] != active and lane.get('commit')
+            and path.startswith(('logs/Coin_Flip_generation/menu-bound-build-',
+                                 'logs/Orchard_hint_isolation/build-'))):
+        tree_ref = lane['commit']
     for key, expected in expected_trees.items():
-        assert subprocess.check_output(['git', 'rev-parse', 'HEAD:' + key], cwd=checkout, text=True).strip() == expected
+        assert subprocess.check_output(['git', 'rev-parse', tree_ref + ':' + key], cwd=checkout, text=True).strip() == expected
     for observation_attempt in range(3):
         lane = json.loads(receipt_path.read_text())
         if lane['stage'] != active:
