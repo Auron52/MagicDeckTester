@@ -3643,3 +3643,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   full units. The gate is syntax checked and live. Its route, identity and
   D300 checks have not been prepared or run; the unsafe attack-trigger
   prototype is not part of this integration.
+
+## 177. Codex continuation (2026-12-15 10:09 UTC)
+
+* **The S1 precheck fix completed its pinned Linux full-unit gate.** The
+  `wip/duel-s1-precheck` commit `0947f8949` has
+  `s1precheck/build.DONE=rc=0`, `focused.DONE=rc=0`, and
+  `full_units.DONE=rc=0`: **4,694/4,694** cases and
+  **3,733,849/3,733,849** assertions passed. Its exact-commit Windows run
+  **49249834068** was already successful. This verifies the Mind Stone
+  self-mana precheck change on both platforms, but does not by itself verify
+  combined S1 identity or parity.
+* That precheck change was absent from the current S1/fixture integration.
+  A clean, pushed linear child **`wip/duel-s1-fixture-precheck` at
+  `aaf9db43069d1ca9e9cb4c2265491e78c008ff1b`**, source tree
+  **`b26d6dfa47c230204a349e112a4f05f8ec34b3fc`**, cherry-picks
+  `0947f8949` onto `b23e7d5c3`; `git diff --check` passed. It reuses the
+  stopped stack-privacy worktree, so no extra worktree was added. Windows CI
+  run **49515349840** is in progress with watcher PID **1616102**. Its
+  source-pinned local Release build/full-unit gate PID **1616207** waits for
+  that CI run to pass before entering the small-job lane. No combined verdict
+  exists yet. The parent integration run and gate remain pinned and active.
