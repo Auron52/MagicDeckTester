@@ -101,24 +101,46 @@ for path, active, checkout in (
     if not receipt_path.exists():
         continue
     lane = json.loads(receipt_path.read_text())
+    historical_ref = lane.get('commit') or lane.get('head')
+    if (not historical_ref and lane.get('engine_trees')
+            and path.startswith('logs/Coin_Flip_generation/combined-default-eight-')):
+        # The eight-game receipt pins the exact PGO receipt rather than copying
+        # its commit field. Preserve the original build's test-tree identity.
+        pgo_receipt = ROOT / 'logs/Triple_Triad_viewer/current-source-pgo-r2-20261215/receipt.json'
+        historical_ref = json.loads(pgo_receipt.read_text())['head']
     lane_pins = lane.get('pins')
     if lane_pins is None:
         pins_file = receipt_path.with_name('input-pins.json')
         assert sha_file(pins_file) == lane['input_pins_sha256']
         lane_pins = json.loads(pins_file.read_text())
-    assert all(sha_file(p) == h for p, h in lane_pins.items())
+    for pinned_path, digest in lane_pins.items():
+        if sha_file(pinned_path) == digest:
+            continue
+        # Only the independently corrected Python checker may advance while
+        # these terminal source6b receipts remain historical evidence. Verify
+        # the actual old committed bytes, never mutate or relabel a receipt.
+        rel = Path(pinned_path).relative_to(checkout)
+        assert lane['stage'] != active and historical_ref
+        assert str(rel) in ('test/viewer_protocol_check.py', 'test/viewer_protocol_check_unit.py'), pinned_path
+        old_bytes = subprocess.check_output(['git', 'show', historical_ref + ':' + str(rel)], cwd=checkout)
+        assert hashlib.sha256(old_bytes).hexdigest() == digest, pinned_path
     expected_trees = lane.get('trees') or lane.get('engine_trees') or {'src': lane['source'], 'test': lane['test']}
     # A terminal candidate build is historical evidence once its owner advances
     # to the reviewed successor. Verify its recorded commit, never relabel its
     # immutable images as the successor's source. Active builds remain HEAD-bound.
     tree_ref = 'HEAD'
-    if (lane['stage'] != active and (lane.get('commit') or lane.get('head'))
+    if (lane['stage'] != active and historical_ref
             and path.startswith(('logs/Coin_Flip_generation/menu-bound-build-',
                                  'logs/Coin_Flip_generation/menu-current-source-pgo-',
+                                 'logs/Coin_Flip_generation/combined-default-eight-',
                                  'build/scratch/triple-viewer-readiness-20261215/native-',
+                                 'build/scratch/triple-viewer-readiness-20261215/unit-',
+                                 'build/scratch/triple-viewer-readiness-20261215/human-',
+                                 'logs/Triple_Triad_viewer/baseline-profile-',
+                                 'logs/Triple_Triad_viewer/combined-all-references-',
                                  'logs/Triple_Triad_viewer/current-source-pgo-',
                                  'logs/Orchard_hint_isolation/build-'))):
-        tree_ref = lane.get('commit') or lane['head']
+        tree_ref = historical_ref
     for key, expected in expected_trees.items():
         assert subprocess.check_output(['git', 'rev-parse', tree_ref + ':' + key], cwd=checkout, text=True).strip() == expected
     for observation_attempt in range(3):

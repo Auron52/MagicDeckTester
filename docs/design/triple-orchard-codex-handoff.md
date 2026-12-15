@@ -1,6 +1,51 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## ACTUAL UNIT PASS / REFERENCE TRIAGE — 2026-12-15 11:43 UTC
+## BASELINE LIVE / CHECKER CORRECTION — 2026-12-15 11:50 UTC
+
+Root goal/timer750/backup145 remain ACTIVE. UnitR2 and human supplement now
+independently PASS; verifier final report eca41765a PUSHED, scoped goal COMPLETE,
+its timer retired. Human8 completed11:41:25 with8/398assertions/everyguardedbranch,
+41/41pins/snapshot/SIDempty verified. Current6b WindowsCI49519860494 SUCCESS
+11:39:08 (exact65bdb057/source6b/test72527); root2196 drained0. No C++ source fix
+or fresh PGO is needed for the two reduced-replay-cap failures.
+
+Focused normal65536 controls completed11:40:54: BOTH current6b refs recover
+exact expected wins (BurnT3ok, EDFT4repaired); wholepeak181325824/allpins/floors.
+These are checker8192 cap-attribution defects, not proven actualviewer failures.
+Stage5 agent combined_reference_verdict now exclusively edits candidate
+test/viewer_protocol_check.py and its Pythonunit file. Approved design preserves
+parallel8192 common path; only observed-truncated gating failures get a SERIAL
+isolated65536 retry after pool drains. Both parser and engine EACH4GiBAS (not
+combined4), enclosing root whole-session/hostfloors remain; exact intent/outcome
+and resolvedstream identity required, OOM/malformed/genuine drift remainsFAIL.
+emit-resolved shares same service. Root reviewed diff, requested stronger
+seed/gi/deck/profile identity checks, honest retry stepstats, decimalcap parsing.
+Agent focusedr1 driver677506/child677511/waiter38 is pre-review evidence; no
+fullgate admitted until root finaldiff review and baseline BIG releases.
+
+BaselineR3 LIVE11:44:58: driver676332/start78587361,
+child676384/start78587557, exec57827/completion2339 READY. Samefixed1000/d5/b20/
+seed2215001, measured8worker affinity0..7 onmachine32 after32/16 capstops,
+whole12GiB/host4/swap10/disk4 floors. At11:48:56 own9.384GB/peak9.915GB,
+host11.047GBavail/disk8.345GB. No cap stop yet. Root helper ed785015b PUSHED
+freezes src6b/scriptsf734 and actualPGObuild725 provenance separately: independent
+Python checker testtree edits allowed because analyzer never reads test/.
+No runtime/source/scripts edits permitted while scoring. Root status<=30min
+and recurring TWO12:00:27 cover this live run; no detached continuation claim.
+
+FinalcurrentCoin canonical overnight+12kpaired production tie-break helper
+docs/design/combined-coin-canonical-verification-20261215-codex.py prepared ONLY,
+6d83d5ed6 PUSHED. Actual6bPGO immutable, output/tierlogs BUILD fromcreation,
+fullactualnproc, whole12GiB/host4/swap10/disk4/initial16RAM6disk. Mustwait baseline
+BIG and finalchecker commit/review before launching. No new mulligan/learnedleaf
+generation. Skill says mull_gen settings screen/scout are part of mullgen run's
+first stage, not prerequisites to reaching user's waiting-for-generation stage;
+do not start that artifact workflow now. Productionplay/tiebreak/GT gates remain.
+Root ownerhelper now verifies terminal oldchecker pins against their exact
+historical committed bytes while active engine inputs remain frozen; no receipts
+rewritten or relabelled. Owneraudit11:47:34 PASS, PRIMARY HTTP200/source82.
+
+## ACTUAL UNIT PASS / REFERENCE TRIAGE — 2026-12-15 11:41 UTC
 
 Root remains ACTIVE owner; goal ACTIVE, root timer750/daemon4019788 and same-type
 backup continuity_backup145/daemon4095203 verified. Last root status11:25:27,
