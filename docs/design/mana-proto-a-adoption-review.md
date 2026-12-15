@@ -102,7 +102,12 @@ difference. The CPU pool has the same mixed Jumbo budget noted above.
 The focused 5,000-seed failing-deck remeasure has within-run A/original
 thread CPU ratios of **1.17783** for Dragonstorm and **1.18400** for
 Goblins. These are deck-specific candidate costs at shipped settings,
-not an all-deck or composite-increment estimate.
+not an all-deck or composite-increment estimate. Its independently
+[reconciled deterministic units](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-cost/report.md)
+rise only 2.90% and 0.61%, respectively, while CPU rises 17.78% and
+18.40%. Neither deck changes a win turn in that block; 144 Dragonstorm
+and one Goblins game change same-turn digest. The CPU/unit comparison
+does not isolate a code site.
 On a focused 200-game serial ABBA screen, the candidate used
 [4.98% fewer user-space instructions](../../logs/mana-proto-a/bpcomp1057-depth-guard/instr-match-complete/report.md)
 than frozen i137 while deterministic search units rose 3.13%; it is not an

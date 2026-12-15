@@ -1,0 +1,28 @@
+{
+  "scope": "focused candidate cost on fresh failing decks",
+  "population_receipt_files_verified": 9,
+  "decks": {
+    "Dragonstorm": {
+      "old_units": 10529727,
+      "A_units": 10835449,
+      "A_over_old_units": 1.0290341810381218,
+      "unit_changed_games": 294,
+      "digest_changed_games": 144,
+      "turn_changed_games": 0,
+      "old_cpu_ms": 466660,
+      "A_cpu_ms": 549646,
+      "A_over_old_cpu": 1.1778296832811896
+    },
+    "Goblins": {
+      "old_units": 79699312,
+      "A_units": 80181834,
+      "A_over_old_units": 1.006054280619135,
+      "unit_changed_games": 578,
+      "digest_changed_games": 1,
+      "turn_changed_games": 0,
+      "old_cpu_ms": 1298275,
+      "A_cpu_ms": 1537161,
+      "A_over_old_cpu": 1.1840026188596406
+    }
+  }
+}

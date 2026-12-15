@@ -7,6 +7,20 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-15 04:02 UTC — focused cost reconciliation
+
+The completed 5,000-paired-seed-per-deck Dragonstorm/Goblins archive's
+nine-file SHA receipt, all paired rows and CPU totals were rechecked.
+Dragonstorm A/original CPU is 1.17783 versus units 1.02903 (294 games
+change units, 144 change same-turn digest, zero change win turn).
+Goblins CPU is 1.18400 versus units 1.00605 (578 games change units,
+one changes same-turn digest, zero changes win turn). Full report and
+receipt: `logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-cost/`.
+Units are not a complete instruction count; this does not isolate the
+composite's incremental CPU cost or prove no useful lines outside the
+sample. Both AA first-seed d8/b0 processes remain live. No defaults
+changed.
+
 ## Codex continuation 2026-12-15 03:49 UTC — parallel lower-cache AA check
 
 The five lower-cache AA d8/b0 controls are published and byte-identical
