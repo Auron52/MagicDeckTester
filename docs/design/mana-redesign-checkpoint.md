@@ -1144,6 +1144,11 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   affinity `0-31` restored from `0,1`. It remained CPU active at about
   6.5 GiB RSS after 9 h 47 min, with no win row yet. No shared profile,
   default, ground truth or adoption change follows.
+- **Reference safety after CPU publication (2026-12-15 02:30 UTC):**
+  `python3 scripts/check_references_safe.py` exited 0 after scanning
+  148 checkouts/worktrees. Every untracked or modified reference game
+  is protected on origin or the autosave branch. No reference file was
+  edited for the mana prototype.
 - **Matched instruction screen complete (2026-12-14 ~18:30 UTC):**
   `bpcomp1057-depth-guard/run-instr-match.py` pins the frozen and candidate
   Release binaries/source trees and the q1 manifest, selects one ten-game
