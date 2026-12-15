@@ -1,0 +1,11 @@
+box_lane: 22:17 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-la-pass-trace/build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/old/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/old/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/old/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__Dragonstorm_1525413 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/249M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=11 win_stores=0 nowin_stores=165 widened=25 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=28 stores=231 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=40 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=232 clears=0
+[solve-memo] hits=0 misses=0 clears=0

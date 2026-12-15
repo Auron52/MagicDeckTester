@@ -9,6 +9,34 @@ Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
 comparison-only. No shared default, ground truth, clean-deck ledger or reference
 has changed.
 
+## Churn and convergence
+
+The redesign has **not yet demonstrated the goal of faster, lower-churn
+repairs**. The [historical convergence ledger](../../logs/mana-proto-a/convergence-ledger-1017.md)
+counts 60 production fixes through report §164: eight break events affecting
+23 seeds, and 26/60 fixes (43%) touching shared logic. Five of those 26
+repair pre-existing original-engine defects; excluding them leaves 21/60
+(35%). Only two of 19 payment-mechanic ports broke games, and the last 24
+fixes kept their own accumulated witness control exact. This supports the
+claim that adding payment mechanics is relatively contained. It does not
+show that the complete solver/search integration is low-churn: its
+certificate/continuation boundary needed ten shared reworks and accounts
+for three of the eight break events. The ledger ends on 2026-12-12 and is
+not a measured wall-clock speed comparison against the old development
+process.
+
+The recent fixed-candidate diagnosis confirms the remaining integration
+cost. On the 210 known changed-win-turn seeds, keeping the old exact gate
+with a narrow Apex exception repairs eight deficits but discards 20 gains.
+The later emission-stage rescue still loses a known EDF gain and leaves a
+Dragonstorm deficit. These are rejected comparison-only probes, not landed
+fixes. They show that a local repair can move a narrow failure to another
+deck, requiring broad witness replay and fresh held-out validation. The
+current six-block candidate still has three net-worse decks and one
+unresolved depth-8 recovery. Until a change closes those gaps **while
+preserving known useful lines** and lowers this repeated rework burden,
+lower churn remains an unproven benefit of the redesign.
+
 ## Quality evidence
 
 | Population | Play setting | Decks better / tie / worse | A earlier / later / recovered / lost | Failing deck |

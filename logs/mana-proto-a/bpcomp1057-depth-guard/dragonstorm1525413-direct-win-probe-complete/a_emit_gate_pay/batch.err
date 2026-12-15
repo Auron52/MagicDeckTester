@@ -1,0 +1,13 @@
+box_lane: 22:18 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-la-pass-trace/build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/a_emit_gate_pay/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/a_emit_gate_pay/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/a_emit_gate_pay/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] a_emit_gate_pay__Dragonstorm_1525413 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=a_emit_gate_pay__Dragonstorm_1525413 gi=0 seed=1525413 lever=2 binds=26 reads=397340 game_ns=7345413353 ggi=1525413 wt=5 fp=5609869682686694475 gate=871076/0/871076/0/723303/498548683 rgate=0/18418/0/0/0/164/0/129191/0 tgate=0/134934252/0/0/0/2691379/0/13567673/347355379 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=871076/129191/7923/1069 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=13964/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/464M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=184 widened=25 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=72 stores=248 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=47 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=34 hits=3 win_hits=0 stores=90 full_refusals=0
+[enum-memo] hits=0 misses=263 clears=0
+[solve-memo] hits=73 misses=515 clears=0

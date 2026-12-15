@@ -1,0 +1,12 @@
+box_lane: 22:17 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-la-pass-trace/build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/a_gate_apex/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/a_gate_apex/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm1525413-direct-win-20261215/a_gate_apex/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] a_gate_apex__Dragonstorm_1525413 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=a_gate_apex__Dragonstorm_1525413 gi=0 seed=1525413 lever=2 binds=0 reads=183426 game_ns=3309340553 ggi=1525413 wt=4 fp=6215932873210172005 gate=31692/0/31692/0/29021/45306665 rgate=0/1691/0/0/0/164/0/816/0 tgate=0/20833927/0/0/0/2733064/0/435974/21303700 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=31692/816/4692/1010 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/249M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=11 win_stores=0 nowin_stores=165 widened=25 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=28 stores=231 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=40 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=232 clears=0
+[solve-memo] hits=0 misses=0 clears=0

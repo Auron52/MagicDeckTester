@@ -2617,6 +2617,7 @@ CPU saving or a recovery verdict.
   the gate refusal hiding 1534607 and separate it from work on the
   three deficit seeds. Candidate, profile, shared defaults, references,
   ground truth and **HOLD** verdict remain unchanged.
+
 - **Dragonstorm narrow Apex gate exception passes four focused seeds
   (2026-12-15 ~20:51 UTC):** The exact gate's verification mode on
   1534607 finds 804 emitted plans among 5,792 refused selections;
@@ -2670,3 +2671,24 @@ CPU saving or a recovery verdict.
   user's useful-line constraint. It does not support a deck-wide CPU
   or quality claim. Fixed candidate, profiles, shared defaults,
   references, ground truth and **HOLD** verdict remain unchanged.
+
+- **Churn assessment and Dragonstorm 1525413 trace scope
+  (2026-12-15 ~22:20 UTC):** The adoption review now distinguishes
+  contained payment-mechanic additions from the still costly
+  solver/search/execution integration, using the historical
+  [convergence ledger](../../logs/mana-proto-a/convergence-ledger-1017.md)
+  and the two rejected gate mitigations. The ledger counts 60 fixes,
+  eight break events and 26/60 shared-logic reworks through §164;
+  it is not a wall-clock speed comparison. An isolated print-only
+  [`MTG_MANA_DIRECT_WIN_TRACE` probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1525413-direct-win-probe-complete/report.md)
+  on seed 1525413 reproduced exact
+  published original T4/A T5 turns, digests and units, as did gate-kept
+  Apex-exempt T4 and emission-gate-pay T5 controls, with zero FD. It
+  printed no turn-4 `SolveWithLookahead` menu in any arm, so it gives no
+  evidence that A removes an immediate-win candidate at that site.
+  Existing `MTG_PLAN_DUMP` also printed no real turn-3/4 root for this
+  game; inspect the value-play/committed-line decision host before
+  adding another targeted trace. The diagnostic source is isolated on
+  `wip/mana-proto-a-direct-win-trace-20261215` at `fe868cf6f`;
+  fixed candidate source, profiles, shared defaults, references,
+  ground truth and **HOLD** verdict remain unchanged.
