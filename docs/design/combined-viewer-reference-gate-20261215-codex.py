@@ -53,7 +53,9 @@ review_path = receipt_path.with_name('terminal-reviewed.json')
 review = json.loads(review_path.read_text())
 assert review.get('official_build_returncode') == 0
 trees = {key: git('rev-parse', 'HEAD:' + key) for key in ('src', 'test', 'scripts')}
-assert pgo['trees'] == trees and review['source'] == trees['src']
+# A deliberate later GT acceptance changes test/ without changing the engine.
+# Keep checker and binary provenance separate instead of relabeling the build.
+assert pgo['trees']['src'] == trees['src'] and review['source'] == trees['src']
 B = Path(pgo['binaries']['mtg']['snapshot'])
 assert sha(B) == pgo['binaries']['mtg']['sha256']
 assert sha(H) == '5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c'
@@ -62,6 +64,15 @@ guard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(guard)
 refs = sorted((R / 'references').rglob('claude_s*_gi*.json'))
 assert refs, 'Never report a zero-reference pass'
+expected_refs = []
+for path in refs:
+    parts = path.relative_to(R / 'references').parts
+    if parts[0] == 'optimal':
+        continue
+    if parts[0] == 'suboptimal' and (R / 'references' / Path(*parts[1:])).exists():
+        continue
+    expected_refs.append(path)
+assert expected_refs
 tracked_decks = [R / name for name in git('ls-files', 'decks').splitlines()]
 inputs = [Path(__file__), H, B, receipt_path, review_path,
           R / 'src/cards/data/cards.json', R / 'test/viewer_protocol_check.py',
@@ -82,8 +93,10 @@ O.symlink_to(physical, target_is_directory=True)
 r = dict(owner='/root', backup='/root/continuity_backup', pid=os.getpid(),
          driver_starttime=Path('/proc/self/stat').read_text().split(') ', 1)[1].split()[19],
          started=now(), stage='WAITING_BIG', trees=trees, head=git('rev-parse', 'HEAD'),
+         engine_trees=pgo['trees'],
          binary=str(B), input_pins_sha256=sha(O / 'input-pins.json'),
          reference_files_pinned=len(refs), peak_committed_bytes=0,
+         expected_replayed_references=len(expected_refs),
          generation_ready=False, full_reference_gate_pass=False,
          resource_policy='One BIG full-nproc reference queue, whole session14GiB, host4GiB, SwapFree10GiB, disk4GiB')
 def save():
@@ -148,7 +161,7 @@ with (P / 'build/scratch/claude_box.lock').open('a') as lock:
     frozen(full=True)
     output = (O / 'stdout.log').read_text()
     summary = re.findall(r'^Viewer protocol: (.+)\((\d+) refs\)$', output, re.M)
-    assert len(summary) == 1 and int(summary[0][1]) > 0
+    assert len(summary) == 1 and int(summary[0][1]) == len(expected_refs)
     assert not re.search(r'^\s+(?:CONTRACT-FAIL|ENUM-GAP|BOARD-DIVERGED|play-drift)\s', output, re.M)
     r.update(stage='COMPLETE_REFERENCE_PROTOCOL_REQUIRES_CLASS_AND_STDERR_REVIEW',
              summary=summary[0], finished=now(),
