@@ -1,0 +1,74 @@
+{
+  "lines": 16,
+  "games": 8,
+  "classes": {
+    "both": 8
+  },
+  "interleaving_repairs": 0,
+  "by_game": [
+    {
+      "job_suffix": "Burn_fresh_c56",
+      "seed": 1534566,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Clerics_fresh_c38",
+      "seed": 1534385,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "EldraziDisplacerFlicker_fresh_c46",
+      "seed": 1534463,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Gods_fresh_c21",
+      "seed": 1534216,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c42",
+      "seed": 1534426,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c52",
+      "seed": 1534525,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c66",
+      "seed": 1534663,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c74",
+      "seed": 1534740,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "all-games.json.gz": "737c5ea1c3dae98e393f0a5981d1da0090dfab90a22a4897e6b120d6f9ce7326",
+  "batch.err.gz": "e1fc900e667dd337c05ae1c012fcfba5d745f12336f8cc877e7973c084be2e93",
+  "batch.out": "218de23686fad2e2da3f01b0f4d42e65fd6316047a387feab21be874a9a2e5ed",
+  "fd-lines.txt": "f9fd397a0455ce0329fca024f8a6660b0d975871969659ab6eedc6abbf8e7389",
+  "fd-repairs.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "fd-summary.json": "57edd42c1010919a2bb139f5ca05c81210d621bfcd320e6d0759718a093b12e6",
+  "main69-table.md": "3ae964bd5cd242aa537d91d1bd0817d1f7ad6bebbcf48b01a392b2bccabcfb2e",
+  "manifest.json": "801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048",
+  "meta.json": "d350e96774a9e8974bbea0069f847382ff80e10c3ed4ca76dd07b9e030f3d003",
+  "report.md": "6e831af681d2f06760a4fce72d77c79d5cbdad9216cecbc67593b80b8bf5e778",
+  "result.json": "484ed380a58a28f2796c7ee87c9b4091a1013fbb8eb99d4f2a5b97726f792dca",
+  "wall/all.txt": "0cde0e9fb6ab51876e265e862f27e7eff685c6273c2be1b93a601fccd706b10d",
+  "wins.tar.gz": "db95b09ea56720c2c22d2c09e34b2cfd51c5ee4c00cf0a4038c46cf43082f625"
+}

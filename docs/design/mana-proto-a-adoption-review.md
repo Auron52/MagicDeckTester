@@ -18,6 +18,7 @@ has changed.
 | [Fresh 1526000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/report.md) | Same comparison-only settings | **3 / 65 / 1** | 15 / 5 / 0 / 0 | **Goblins +1** summed turn |
 | [Fresh 1532000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-complete/report.md) | Shipped profiles | 6 / 63 / 0 | 27 / 2 / 1 / 0 | None in this block |
 | [Fresh 1533000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-complete/report.md) | Shipped profiles | **3 / 64 / 2** | 28 / 9 / 0 / 1 | **Alchemist +1; Jumbo +1** summed turn |
+| [Fresh 1534000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-complete/report.md) | Shipped profiles | **6 / 62 / 1** | 28 / 4 / 0 / 1 | **Dragonstorm +1** summed turn |
 
 The fourth full population uses **all shipped play profiles**. Its complete
 archive verifies 13,800 jobs and 138,000 games, including Jumbo Cactuar at
@@ -129,19 +130,25 @@ An [independent complete-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-
 reconciles all 1,000 paired seeds for each of Jumbo and Alchemist with the
 eight archived depth-8 receipts. Both decks still fail the per-deck rule.
 
-The sixth shipped-settings population is still running. Its completed
-Dragonstorm deck has 1,000 paired seeds and is **+1 summed turn** under A:
-one earlier game, seed 1534607, and one A-lost game, seed 1534904, where
-the original wins turn 7. The lost game [recovers turn 7](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/Dragonstorm-1534904/result.json)
-in an exact candidate depth-8/unlimited replay with engine exit 0 and no
-forecast divergence; all eight archive hashes were rechecked. Dragonstorm's
-deficit across the six full blocks is now **+3** at its unchanged shipped
-budget. At the 43-complete-deck snapshot, the sixth has three later/lost
-games, all with archived recoveries. The full population and its final
-all-deck checker are pending, so this is interim evidence.
+The sixth shipped-settings population completed on unused seeds
+1534000–1534999 with engine and analyzer exit 0. Its
+[13-file verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-complete/report.md)
+contains all 13,800 jobs and 138,000 games. Six decks improve, 62 tie and
+Dragonstorm is **+1 summed turn** under A. Dragonstorm has one earlier
+game, seed 1534607, and one A-lost game, seed 1534904, where the original
+wins turn 7. The lost game [recovers turn 7](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/Dragonstorm-1534904/result.json)
+at depth 8/unlimited. All 16 forecast-divergence lines occur in both arms
+across eight games; none are A-only. Within-run A/original thread CPU is
+1.06491. Across all six full blocks, nine decks improve, 57 tie and
+**three worsen** over 6,000 paired seeds per deck: Dragonstorm +3,
+Goblins +1 and Jumbo +1 summed turns. The middle two blocks used Jumbo's
+comparison-only 24 ms setting; the other four used its shipped 20 ms.
+Pooled CPU is 615,672.0 s original and 658,129.1 s A, ratio 1.06896;
+this measures within-run A/original cost, not the causal CPU cost of the
+composite change.
 
-The sixth population's completed EDF deck is net **−5** over 1,000 paired
-seeds, but its [1534977 A replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/EldraziDisplacerFlicker-1534977/result.json)
+EDF is net **−5** in the sixth block, but its
+[1534977 A replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/EldraziDisplacerFlicker-1534977/result.json)
 fails the recovery rule: the original play run wins turn 3, while A wins
 turn 4 at play settings **and** at depth 8/unlimited. The exact candidate
 replay exited 0 with no forecast divergence, so this is a terminal
@@ -150,9 +157,11 @@ on the same candidate binary and shared flags still wins turn 3, with the
 same digest as its original play run. Both replay archives have eight
 rechecked SHA-256 files. EDF 1534798, the sixth block's other EDF later
 game, [recovers turn 4](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/EldraziDisplacerFlicker-1534798/result.json).
-At 49 complete decks and 49,400 paired seeds, the sixth has five
-later/lost games: four recover and one does not. This independently holds
-adoption regardless of the deck's net improvement.
+The [sixth all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/all-deck-summary/report.md)
+recomputed later/lost outcomes across all 69,000 paired seeds and verified
+every replay's SHA-256 receipt and play row. Four of five recover; EDF
+1534977 does not. This independently holds adoption regardless of EDF's
+net improvement.
 
 The [pinned ablation archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-ablation-complete/report.md)
 attributes this exact failure to A's augmentation switch: turning it off
@@ -191,7 +200,10 @@ and no forecast divergence. The [fifth all-deck checker](../../logs/mana-proto-a
 reconciles its nine later and one lost game, including both EDF replays,
 against all 69 complete decks. Thus **all 33 A-later or lost games across
 the five new full populations recover** by the original turn at depth 8/
-unlimited. The separate older Alchemist seed below remains open.
+unlimited. The sixth [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/all-deck-summary/report.md)
+finds four recoveries and the terminal EDF 1534977 failure among five
+later/lost games. Across all six, **37 of 38 recover and one fails**. The
+separate older Alchemist seed below remains open.
 
 An older Accomplished Alchemist later game, seed 1523401, remains unresolved:
 frozen-i137 attempts hit memory caps without a win row. The exact candidate

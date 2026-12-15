@@ -1,0 +1,72 @@
+{
+  "status": "COMPLETE",
+  "population": "full-shipped-1534000",
+  "population_receipt_sha256": "c1b8e72cd7b9f925b88189b62be1d93b96d4f2557f1d234b52350599c8054926",
+  "later_or_lost_count": 5,
+  "recovered_count": 4,
+  "unrecovered_count": 1,
+  "recovery_gate_passed": false,
+  "old_depth8_control_receipt_sha256": "8b61e443a236c2f74991adb60bb0685b2229a9ddbbf92862ad9c41d704b2846a",
+  "rows": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1534061,
+      "kind": "later",
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "a2c2e0254631dc0e",
+      "A_d8_units": 15344,
+      "recovered": true,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1534487,
+      "kind": "later",
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "5383fbfe3f5a2cb8",
+      "A_d8_units": 13103,
+      "recovered": true,
+      "receipt_files": 8
+    },
+    {
+      "deck": "Dragonstorm",
+      "seed": 1534904,
+      "kind": "lost",
+      "old_play_wt": 7,
+      "A_play_wt": -1,
+      "A_d8_wt": 7,
+      "A_d8_digest": "65e7f85dfebdb38d",
+      "A_d8_units": 5982,
+      "recovered": true,
+      "receipt_files": 8
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1534798,
+      "kind": "later",
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "8760ab80b9603a61",
+      "A_d8_units": 8951,
+      "recovered": true,
+      "receipt_files": 8
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1534977,
+      "kind": "later",
+      "old_play_wt": 3,
+      "A_play_wt": 4,
+      "A_d8_wt": 4,
+      "A_d8_digest": "8a3ac248fdf21b83",
+      "A_d8_units": 4751,
+      "recovered": false,
+      "receipt_files": 8
+    }
+  ]
+}

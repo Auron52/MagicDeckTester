@@ -2301,3 +2301,22 @@ CPU saving or a recovery verdict.
   1077684, box-lane PID 1077686, exec session 96585, log
   `S8/promotehash-fastempty-test-build-resume3.log`. Keep recovery work
   ahead of this build if another sixth-block later/lost game appears.
+- **Sixth full population and recovery census complete (2026-12-15 ~16:28 UTC):**
+  The sixth shipped-settings 69-deck block finished with engine and analyzer
+  exit 0. Its [13-file verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-complete/report.md)
+  contains all 13,800 jobs, 138,000 games, and every play win/unit row.
+  Across 69,000 paired seeds, A has six decks better, 62 tied and one
+  worse: Dragonstorm +1 summed turn. There are 28 earlier games, four later
+  games and one lost game. All 16 forecast-divergence lines are paired in
+  both arms across eight games; none are A-only. Within-run A/original
+  thread CPU is 1.06491. The [independent all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/all-deck-summary/report.md)
+  recomputed every later/lost row from the 69,000 archived pairs, verified
+  all five depth-8 replay receipts and exact play rows, and found **four
+  recoveries and one unrecovered** (EDF 1534977). Its own two-file receipt
+  passed a SHA-256 recheck. Across six complete blocks (6,000 paired seeds
+  per deck), nine decks improve, 57 tie and three worsen: Dragonstorm +3,
+  Goblins +1 and Jumbo Cactuar +1; the middle two blocks used Jumbo's
+  comparison-only 24 ms setting. The six-block A/original in-game CPU
+  totals are 658,129.1/615,672.0 s, ratio 1.06896. Across these six blocks,
+  37 of 38 A-later/lost games recover and one fails. Both strict adoption
+  gates fail, and the older AA 1523401 exact replay remains unresolved.
