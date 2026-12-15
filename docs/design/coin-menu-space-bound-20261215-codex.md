@@ -105,3 +105,16 @@ Rootpreserved34inactive Oct24 Landfalllogcopies1.714GB toBUILD, SHAinventories
 matchthroughoriginalpathsymlink, complete08:55:13; currentHOSTfree7.48GB and
 MemAvailable19GiB. Recovery reviewed before any relaunch. Orchardagent is
 authorized one guarded shortReleasecompiler afteractualadmission.
+
+Candidate frozen6864678047e0ba91cab86e60212b8a4aa9e61ec5, source
+f15a1ddeab641a56381863ca92fdc8dfbcd93fba, testc0c30e5669214c6c80f4ae0186f705d050ceaa16,
+scripts1608 unchanged. Prepared immutable one-compiler guarded native build
+helper targetsmtg/mtg-analyze/mtg-regression-test; tests in preventdamageTU
+are in the full Windows unit target (not this scoped native target). Do not
+claim the2newunitcases ran from a native scoped run. Independent reviewer
+confirmed saturation holes are removed by conservative pricing; inherited
+mixed-cost equip-fold limit documented, no unrelated repair mixed.
+Root keeps former24k source82 stopped/preserved while candidate compilation/
+actualprefix/refs decide final engine freeze; no automatic old24k relaunch.
+Source82 production evidence may only be carried with honest source provenance
+and demonstrated autonomous equivalence, never relabelled current-source.
