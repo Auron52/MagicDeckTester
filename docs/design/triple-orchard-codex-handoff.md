@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## READY FOR USER HOST RECLAIM — 2026-12-15 12:21 UTC
+
+Ready notice may now be given: repository-wide reference safety scan COMPLETE
+NORMAL0, all215 checkouts SAFE, no warnings. PRIMARY references clean before AND
+after viewer stop. Viewer110960 ABSENT and8081 socket closed, independently
+verified12:19:44; evidence BUILD scratch/root-container-cleanup-20261215/
+viewer-maintenance-stop.json. Exact protected hashes unchanged. No live engine,
+native test, compiler, or viewer process remains. R5 maintenance stop and all
+incomplete objective stages are documented below; no ready-for-generation claim.
+
+Cleanup implementation and full handoff through cdf8c65df PUSHED successfully.
+This final readiness checkpoint must also be committed+pushed before root ends.
+Do not start new jobs until USER REPORTS HOST RECLAIM/DOCKER-WSL RESTART COMPLETE.
+Root goal stays ACTIVE; external maintenance action is the next dependency.
+The timers/standby cannot guarantee a wake after Docker/WSL shutdown; none is
+presented as autonomous continuation through maintenance. Resume the SAME goal
+and remaining scope from this handoff after user returns.
+
 ## USER VIRTUALDISK RECLAIM WINDOW — 2026-12-15 12:20 UTC
 
 Current next action is EXTERNAL USER HOST MAINTENANCE. User asked root to clean
