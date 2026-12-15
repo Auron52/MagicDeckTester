@@ -819,3 +819,40 @@ TEST_CASE("Duel S1: a nonattacking Pride watcher leaves but its trigger can stil
     CHECK(s.battlefield[2].tapped);
     CHECK(s.scripted_militia_pride_pay == -1);
 }
+
+TEST_CASE("Duel S1: Harbin's five-Soldier event survives its watcher leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_attack_threshold = true;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    std::vector<int> declared;
+    for (int i = 0; i < 5; ++i)
+    {
+        put(s, "Goldmeadow Stalwart", 20 + i);
+        declared.push_back(Find(s, 20 + i));
+    }
+    put(s, "Harbin, Vanguard Aviator", 30);
+    const auto triggered = CaptureAttackThresholdTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 30);
+    CHECK(triggered[0].attacker_count == 5);
+    Erase(s, 30);
+    ApplyAttackThresholdTeamPump(s, 0, declared, 5, &triggered);
+    for (int i = 0; i < 5; ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(Find(s, 20 + i))];
+        CHECK(p.temp_power_bonus == 1);
+        CHECK(p.temp_tough_bonus == 1);
+    }
+}

@@ -1477,6 +1477,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackModalTrigger> modal_triggers;
     std::vector<AttackChooseOneTrigger> choose_triggers;
     std::vector<AttackMilitiaTrigger> militia_triggers;
+    std::vector<AttackThresholdTrigger> threshold_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1485,6 +1486,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         modal_triggers = CaptureAttackModalTriggers(state, state.active_player_index, atk_idx);
         choose_triggers = CaptureAttackChooseOneTriggers(state, state.active_player_index, atk_idx);
         militia_triggers = CaptureAttackMilitiaTriggers(state, state.active_player_index, atk_idx);
+        threshold_triggers = CaptureAttackThresholdTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1607,7 +1609,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Harbin, Vanguard Aviator: "whenever you attack with five or more Soldiers" -- counted over the
     // DECLARED attackers (declared_n, captured before the token block), pump applied after it.
     // Mirrors TurnSolver::SimulateCombat (lockstep -- ONE shared helper). Gated inert.
-    ApplyAttackThresholdTeamPump(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackThresholdTeamPump(state, state.active_player_index, atk_idx, declared_n,
+                                 duelhook::t_priority != nullptr ? &threshold_triggers : nullptr);
 
     // Bruna, Light of Alabaster's attack trigger (gather Auras from the battlefield / put Aura cards
     // from hand and graveyard onto her), then Arcanum Wings' IN-COMBAT aura swap window -- both

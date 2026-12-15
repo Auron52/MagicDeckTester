@@ -29844,9 +29844,73 @@ inline int CountAttackLifegainTeamPump(const GameState& state, int controller,
 // The flying grant is NOT modelled -- provably inert: the passive opponent never blocks (the
 // Bogbeast-trample / Craterhoof collapse). ONE shared helper for executor (GameEngine::CombatPhase)
 // and rollout (TurnSolver::SimulateCombat). Gated on the deck stamp -> other decks byte-identical.
-inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
-                                         const std::vector<int>& atk_idx, int declared_n)
+struct AttackThresholdTrigger
 {
+    Card source;
+    int controller = 0;
+    int attacker_count = 0;
+    int power = 0;
+    int toughness = 0;
+    std::string subtype;
+    std::uint16_t evasion = 0;
+};
+
+inline std::vector<AttackThresholdTrigger> CaptureAttackThresholdTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackThresholdTrigger> out;
+    if (!state.deck_has_attack_threshold) { return out; }
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d || d->params.attack_with_n_threshold <= 0) { continue; }
+        const CardParams& par = d->params;
+        int count = 0;
+        for (int idx : declared_attacker_indices)
+        {
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& a = state.battlefield[idx];
+            if (a.controller_index != controller) { continue; }
+            if (a.AnimatedAllTypes() || CardHasSubtype(a.card, par.attack_with_n_subtype)) { ++count; }
+        }
+        if (count < par.attack_with_n_threshold) { continue; }
+        out.push_back({p.card, controller, count, par.attack_with_n_team_pump_power,
+                       par.attack_with_n_team_pump_tough, par.attack_with_n_subtype,
+                       par.attack_with_n_team_pump_evasion});
+    }
+    return out;
+}
+
+inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
+                                         const std::vector<int>& atk_idx, int declared_n,
+                                         const std::vector<AttackThresholdTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        for (const AttackThresholdTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            for (Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+                q.temp_power_bonus += trigger.power;
+                q.temp_tough_bonus += trigger.toughness;
+                GrantTempEvasion(state, q, trigger.evasion);
+            }
+            if (g_play_event_sink != nullptr)
+            {
+                EmitPlayEvent(state.turn_number, "pump",
+                              "\xE2\x9A\xA1 " + trigger.source.m_name.str() + ": "
+                              + std::to_string(trigger.attacker_count) + " "
+                              + trigger.subtype + "s attacked -- creatures you control get +"
+                              + std::to_string(trigger.power) + "/+" + std::to_string(trigger.toughness)
+                              + " (and flying)");
+            }
+        }
+        return;
+    }
     if (!state.deck_has_attack_threshold || atk_idx.empty()) { return; }
     struct Src { int thr; std::string sub; int pw; int tg; std::string name; std::uint16_t ev; };
     std::vector<Src> srcs;
