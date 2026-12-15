@@ -1,5 +1,68 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## USER VIRTUALDISK RECLAIM WINDOW — 2026-12-15 12:20 UTC
+
+Current next action is EXTERNAL USER HOST MAINTENANCE. User asked root to clean
+container contents then notify when reclaim can begin. DO NOT launch additional
+engine/build/viewer jobs or auto-takeover into computation until user reports
+reclaim/restart complete. Root goal remains ACTIVE; work is incomplete.
+No detached job, timer, or backup is claimed to survive Docker/WSL shutdown.
+
+Cleanup COMPLETE12:15:44: removed exactly56028 inventoried old generated native
+CMake .o/.o.d/.gch files across180 inactive build trees, total156464985672bytes
+(145.719GiB). No worktree/source/binary/log/profile/reference/journal/PGO data
+was removed. All current task builds excluded. Exactmetadata+openFD/maps checked
+before unlink; independent full absence review PASS12:18:19. Candidate inventory
+SHA256 d8ab072ac30e068f9b4f1916bbfbf197924d5bb1a7ad67ddbbd014f1e78a4b5e.
+Evidence BUILD scratch/root-container-cleanup-20261215/{candidate-objects.json,
+cleanup-receipt.json,reviewed.json}; tracked helper
+clean-inactive-cmake-objects-20261215-codex.py. Old builds will rebuild missing
+objects through official ./build.sh if reused; executables remain available.
+Build volume now339384725504 used/686724096000 available bytes (~317/640GiB df).
+Container cannot issue fstrim (EPERM) or run host Docker/WSL commands. No claim
+that all guest free space is immediately reclaimable or exact host savings.
+
+Independent lossless16-cache archive review PASS:4952912832 raw bytes preserved
+as347759353 gzip bytes, netHOST4605153479 bytes freed. All archiveSHA+fullgzip
+roundtripSHA matched; alloriginal caches absent. Archives remain ignoredHOST
+logs/Triple_Triad_viewer/inactive-primary-bincaches-preserved-20261215, manifest
+inactive-primary-bincache-preservation-20261215.json. Raw profiles untouched.
+
+R5 safely stopped FOR MAINTENANCE12:17:03; receipt stage
+MAINTENANCE_STOP_PRESERVED_NO_AUTO_RETRY. Exact monitor688903 stopped, then exact
+child685143/start78717886 isolated session SIGTERM, no live computation remains.
+Peak sampled9327341568bytes; NOT a resource-guard failure and NOT a completed
+baseline. analysis.json0bytes andstderr478bytes preserved, SHA
+b13223438e1a33aa25e99f7aa0babbf82b4773cba66d62fe68c4722f8f969bde.
+No profile produced. Original R1–R5 immutable history retained. Later recovery
+must use fresh output directory and SAME1000/d5/b20/seed2215001 recipe; no partial
+reuse, no reduced recipe, no fake profile. Fourworkers are current measured
+concurrency recovery; no inference that R5 exceeded memory cap.
+
+Before shutdown PRIMARY references checked clean. Viewer110960/start70658088
+being safely stopped from PRIMARY for maintenance; final closure receipt and
+all-checkout safety scan must be verified before telling user READY. Protected
+build.lock/run4.pid/31CRLF deck hashes remain exact. Owneraudit12:15 PASS27lanes,
+allruntimepins, HTTP200 before stop; that normalruntime helper intentionally
+requires old viewer PID/HTTP and must NOT be passed off as a maintenance audit.
+
+After user reports Docker/WSL restarted: inspect disks/livePIDs/goals/refs first,
+restore <=30min root timer and fresh same-type backup, record takeover/return.
+Then resume remaining REAL objective: baseline Triple profile on reviewed6bPGO,
+separate cost/discard gates as required, safe PRIMARY landing from candidate
+wip/triple-viewer-readiness-codex09127fbdd preserving existing CRLF deck bytes,
+verified primaryHTTP decisions/reference-save safety; finalcurrentCoin canonical
+production overnight/tie-break/GT acceptance. No new exhaustive mulligan/valueleaf
+generation. Triple ends WAITING USER REFERENCES IN PRIMARY VIEWER; Coin ends
+WAITING MULLIGAN GENERATION. Orchard optimization is not a prerequisite.
+
+To restore prior viewer only (old82, Triple NOT yet available), from PRIMARY:
+PORT=8081 PLAY_HOST=0.0.0.0 PLAY_AUTO_BENCH=0 PLAY_PIN_BIN=1 PLAY_SEARCH_DEFAULTS=1
+MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups
+./play.sh --no-open (put environment assignments on the same shell command).
+Do not restart it during host maintenance. Full current validation evidence and
+exact candidatePGO/sources/receipts are in checkpoints below.
+
 ## CONTAINER CLEANUP / EXACT R5 CHILD ADOPTED — 2026-12-15 12:14 UTC
 
 User authorizes cleaning container contents before host virtualdisk reclaim and
