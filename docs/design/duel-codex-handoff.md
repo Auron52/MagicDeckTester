@@ -3396,3 +3396,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `bash -n` passed and both watchers are live. The earlier Windows trace
   diagnostic **49481273226** and the exact pre-Morph Linux repro remain
   unchanged; neither has a terminal verdict here.
+* The reference-safety scan passed across **139** worktrees after adding the
+  forced-combat branch:
+  `build/scratch/duel/reference_safe_20261215_human_fixture_0727.log`.
