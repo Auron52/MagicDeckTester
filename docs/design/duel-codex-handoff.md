@@ -4160,3 +4160,45 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   admission order. The M1+m2 integration and public-array Windows runs
   remain in Release build. The post-commit reference-safety scan passed
   **143 worktrees** at `reference_safe_20261215_1302.log`.
+
+## 202. Codex continuation (2026-12-15 13:36 UTC)
+
+* **The first public-array final child failed Windows CI.** Run
+  `49540479911` on exact `e9ec1ac182db05fedc9ca6ef66ef4e49d771155d`
+  stopped in Release build: `test/unit/test_duel_wp10b.cpp:400` still named
+  `duelhook::WindowSite`, while the integrated S1 priority hook defines
+  `PrioritySite`. The error was in the M1 BOC unit introduced after the hook
+  migration; `src` compiled through the reported failure. The old
+  `public_arrays/gate.STOPPED` and downstream route/viewer stop markers are
+  expected. The original M1+m2 CI `49538245330` still had no terminal
+  verdict at this checkpoint, but its test tree contains the same stale
+  type. No running source-pinned worktree was edited.
+* The one-line test correction is clean and pushed on persistent worktrees:
+  parent `wip/duel-m1-m2-ci-fix` at **`8b6fd09d2dcd53ac25a7a9535dc59722dc922a7e`**
+  (`src` tree `9821b878f4d039b98ce8664b5513e6065aec4203`, `test` tree
+  `c6c5d660d8a82711a51c723549727c402fc9b5b9`) and final child
+  `wip/duel-public-arrays-ci-fix` at **`89129df2435386425f7b9383dc90d10bbdc1db7d`**
+  (`src` tree `f6bb85db33215e78b9055e69886340694f0e944c`, `test` tree
+  `981ce1c4dcafbe2efb797ac6bf98cdbb05ce24c2`). Both have no remaining
+  `duelhook::WindowSite`, `WindowFn` or `t_window` references in `src` or
+  `test`; `git diff --check` passed. Their exact-commit Windows CI runs are
+  **49551710248** and **49552143890**, watched with 60-second polling.
+* Linux Release, focused M1/public-array units and full units are queued
+  independently of CI on the parent (gate PID **1765976**) and final child
+  (gate PID **1766613**) through the small-job lane. Source-pinned final
+  child watchers are queued for 23 identity jobs (PID **1767100**), 48
+  Telepathy/wire/Morph/known routes (**1767101**), Merfolk public-damage
+  field diagnostic (**1767102**), and offline seed-21 viewer parity
+  (**1767103**). A conditional Ponder/blind-choice trace watcher
+  (**1767295**) runs only if that viewer parity fails. The corrected
+  parent→child NC-off chain and paired M1 focus are queued (parent NC-off
+  **1767732**, child NC-off **1767849**, M1 focus **1767850**). All scripts
+  pin exact commits, source/input hashes and binary provenance; syntax and
+  verifier compilation passed. None has a local verdict yet.
+* A read-only `git merge-tree --write-tree feature/control-mode
+  wip/duel-public-arrays-ci-fix` exited 0 with tree
+  `8966e341db3a182a4737e39e905dc5fdf89b808d`; its `src` and `test`
+  trees exactly match the corrected final child. This proves the current
+  prospective merge shape, not the still-pending gates. The broad K probe
+  remains live at 142/400 arm markers. Two new persistent worktrees raise
+  the required next reference-safety scan to 145 worktrees.
