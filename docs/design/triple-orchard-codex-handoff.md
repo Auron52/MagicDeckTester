@@ -1,6 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## COIN TIEBREAK MEMORY STOP REVIEWED / R2 PREPARED — 2026-12-15 23:35 UTC
+## COIN TIEBREAK MEMORY STOP REVIEWED / R2 RUNNING — 2026-12-15 23:35 UTC
+
+R2 launched23:34:44.164913: driver150786/start4018694,
+child150867/start4019164, mainexec17373. Exact-PID completion waiter
+150956/start4021136/session53704/functions1039 independently LIVE23:35:25.684640.
+Read-only observer151004/start4023019/session70721, BUILD
+rb/coin-canonical-progress-memory-r2-20261215.py tiebreak-memory-r2,72x50s from
+23:35:25 through~00:34. New notifier1041 reports actual game count/resources
+every50s throughSTATUS23:47:40/terminal/guard. First whole1.933GB/no guard;
+23:35:50 has189/24000records,2.73GB. Root129 independently LIVE23:35; backup
+notified with exact identities.16-worker explicit memory exception, actualnproc32,
+one BIG/no engine or compiler companion.5b41916f9 pushed normal0.
+
+Independent new helper/reader/ownerchecker review PASS received; only additional
+prelaunch assert verifies nproc>=16 to prevent oversubscription. Transition audit
+78720 normal0, rb/postcompact-owner-check-resource-transition-2335.stdout.json
+observed23:33:45.211482/read23:34:37.132360, no liveBIG before launch, all old
+pins/source/PRIMARY/referencegate exact. At23:34:29.394994 all sixHOST archive
+files rehashed against sources, old PIDs/SID absent, exact inactive canonical
+ROOT/logs/leaf_tiebreak symlink unlinked; physical target and both files kept
+unchanged. Proof rb/coin-tiebreak-canonical-link-transition-20261215.json.
+Old observer87083 drained normal0. All original evidence/helper/reader immutable.
 
 Root sole owner and active. First32-worker tiebreak stopped its own14GiB guard
 23:29:24.765739 at15,033,159,680bytes,774,144bytes above15,032,385,536cap. Host
@@ -26,18 +47,18 @@ new output combined-tiebreak-memory-r2-20261215 and tagcoinflip-combined-memory-
 CLI --threads16 plus THREADS16 and recorded actualnproc/workerexception. Prior
 resource verdict/receipt hardpinned. Same oneBIG/fullwhole14GiB/initial18available/
 host4/swap10/disk4 guards/no companion. Syntax/dry/diff checks PASS; independent
-helper/reader/checker review requested. New physical reader:
+helper/reader/checker review PASS. New physical reader:
 combined-coin-physical-review-memory-r2-20261215-codex.py tiebreak --review
 checks same12k/24k full paired recipe plus exactR2command/thread/resourcepin.
 Ownerchecker explicitly recognizes the hardpinned reviewed original resource
-stop and newR2 receipt; no source/pin refresh. Transition audit running, no engine.
+stop and newR2 receipt; no source/pin refresh. Transition audit normal0; R2 now running as recorded above.
 
-Before root launch: preserve/recheck old archive hashes, then unlink ONLY inactive
+Completed before root launch: preserve/recheck old archive hashes, then unlink ONLY inactive
 ROOT/logs/leaf_tiebreak canonical symlink after verifying exact old physical target;
 keep that target and every file. New wrapper stages a fresh canonical symlink.
-Exact next root command (after narrow independent review):
+Exact launched root command (after narrow independent review):
 python3 -u docs/design/combined-coin-tiebreak-memory-r2-20261215-codex.py tiebreak --launch
-Then arm exact-PID/start completion waiter, record identities/update backup, keep
+Exact-PID/start completion waiter is armed/verified above; backup notified. Keep
 root129/backup15 STATUS/TWO timers active. Root nextSTATUS23:47:38/TWODec16 01:09:38;
 backup nextSTATUS23:41:01.630/TWODec16 01:10:31.619.172441b0d pushed normal0.
 
