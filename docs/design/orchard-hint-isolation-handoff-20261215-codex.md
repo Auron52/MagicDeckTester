@@ -396,3 +396,15 @@ owner/backup/UTC/interval, and each25minute notification requires an actual
 ownership/progress check. Completion156 remains active; no duplicate CIwatcher.
 Goal ACTIVE, only Windows terminal verification pending. Source/test/helpers
 unchanged; parent backup informed of timer replacement and exact state.
+
+User/root priority10:19: focus on unsticking current work; additional mulligan/
+artifact work held. No further Orchard activation/counter build authorized.
+Feasibility ledger now gives the exact highest-yield next source decision and
+stop condition: close accepted PlainPlan->ApplyPlanDirect admitted callback
+paths against DVS/continuation/memo writers, distinguish all rejection exits,
+then decide read-only owned transport vs complete owned observer-result capsule
+vs stop this activation route if surface/cost cannot be bounded. It explicitly
+excludes the precombat deferred-tail SimulateCombat branch via existing
+PlainPlan/MayDeferToPostCombat guard, but does not overclaim closure of virtual
+provider/effect callbacks. Root acknowledged priority; CI49508915255 still active
+at10:20, no implementation, compiler, engine or new counter experiment launched.

@@ -161,3 +161,33 @@ verdict. Do not pay for another activation build on the current source evidence.
 Any future implementation should start only after a separately reviewed closure
 and cost argument identifies a small, owned observer surface. The old held-out
 Hinata regression remains the adoption blocker regardless of these controls.
+
+## Highest-yield next step under the unsticking priority
+
+No more attribution build or continuation-only parking experiment. First finish
+the existing Windows run, then make one bounded source decision: close the
+accepted-PlainPlan application call graph against the named observer writers.
+Start at PlainPlan104728, Apply104743, ApplyPlanDirect82159 and its body82210;
+trace admitted cast-resolution/provider callbacks to LocalFslMemoHit131205,
+DvsRecordDirtyKeys131224/DvsDirty136440, NoteContPending47417/83790, and escaping
+memo stores. Classify each reachable path as accepted, statically rejected, or
+runtime rejected, and record where observer writes/destructors happen before a
+rejection. Include runtime-only negative tests; static classification alone is
+not the proof boundary.
+
+One concrete excluded branch is already known: ApplyPlanDirect's pre-combat
+post-combat-tail split can invoke SimulateCombat, but PlainPlan rejects a
+pre-combat provider with MayDeferToPostCombat. This exclusion does not prove the
+remaining callback closure. No direct FSLineTail, FSLineWin, FullSearchLine,
+SimulateToEnd, or SolveWithLookahead invocation was found in the inspected body;
+virtual provider and effect callbacks remain the unresolved boundary.
+
+If accepted paths are provably observer-read-only, review a narrowly owned
+read-only transport with exact incoming identity and untouched caller payloads;
+do not first pay for copying an entire pass's growing history. If actual observer
+writes are reachable, require the complete result capsule and escaping-cache
+proof described above before any source authorization. If that surface or its
+cost cannot be bounded, stop pursuing this fold as an activation repair and
+return the preserved zero-admission candidate to the parent for prioritization.
+This is an explicit source decision with a stop condition, not another proposed
+instrumented build or a claim that an observer bypass will work.
