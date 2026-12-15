@@ -2814,5 +2814,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   shell syntax. The live Release/focused/full-unit watcher is PID **1255425**;
   route parity **1255803**, targeted Morph routes **1255805**, and identity
   versus the stack-privacy parent **1255807** wait on it. They have no dynamic
-  result yet. The 132-worktree reference safety scan from section 139 is
-  still running.
+  result yet. The reference safety scan passed across **132**
+  checkouts/worktrees: every untracked or modified reference is on origin or
+  the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_public_menu.log`).
+* **The blind Morph model still has an information-set gap.** `NcModelOf`
+  determinises the real hidden hand/library after the true face-down card has
+  left those zones. `ImportScratch` likewise rebuilds its hidden pool by
+  excluding the face-down card's public number from deterministic deck setup.
+  Although both paths display a generic 2/2, their hidden-zone composition
+  can depend on which Morph card is face down. A common sampler must assign a
+  possible Morph identity to the face-down object and put the remaining card
+  identities into hidden zones, respecting public known cards. The new wire
+  multiset test closes the direct count leak; it does not close this model
+  leak. The targeted Morph parity route and CPU gates remain necessary.
