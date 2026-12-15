@@ -2627,3 +2627,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   verdict. The reference safety scan passed across **130** checkouts/worktrees:
   every untracked or modified reference is on origin or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_stackprivacy.log`).
+
+## 133. Codex continuation (2026-12-15 01:49 UTC)
+
+* The M1 Aria menu source-pinned Release `mtg`/`mtg-test` build passed at
+  520/520 (`m1ariamenu/build.DONE=rc=0`). Its focused `Duel M1:*` test is now
+  queued through the small lane (parent gate PID 604123, child lane waiter
+  PID 1210753); full units still follow. This is compile evidence, not a
+  landing verdict.
+* K1 reached **1,199/1,199** `.wins`; K8 remains at 1,198 and K4 at 1,195.
+  The K batch is still live at PID 4113180 with no final report or default-K
+  decision. At this checkpoint it used about 14 cores and 17 GB RSS; available
+  memory was 18 GB, so no second big process was launched.
