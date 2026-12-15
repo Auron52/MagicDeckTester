@@ -167,3 +167,20 @@ physical results independently pass those checks; Python syntax and diff checks
 PASS. No C++/test/source trees changed, no engine/build invoked, and no new
 simulation result claimed. CI watcher/completion and recurring timer remain
 active; parent /root remains sole backup and local build admission authority.
+
+## Native build-r1 RUNNING — 08:59:45 UTC
+
+Root explicitly admitted exactly the prepared one-compiler small-lane build after
+both Coin jobs stopped on host-disk guard and root preserved inactive historical
+logs onto BUILD. Actual admission MemAvailable20,572,770,304; SwapFree24,530,370,560;
+HOSTfree7,483,535,360 bytes. Command is the first prepared command above, official
+./build.sh release -- --target mtg mtg-analyze mtg-regression-test, no PGO.
+Driver599508/start77595857, child599556/start77596050; unified exec72603,
+completion waiter96 verified live. Receipt primarylogs/Orchard_hint_isolation/
+build-r1-20261215/receipt.json; raw output BUILDscratch/codex-orchard-hint-isolation/
+build-r1-20261215/build.log. Frozen commit541a23a49/sourceb50/test35e3/scripts6d49.
+Guard own6GiB/host8GiB/swap10GiB/disk4GiB runs every0.5sec, records observations,
+only kills its captured session on failure; no automatic retry. Parent /root
+backup informed of exact processes. ACTIVE goal/timer26 and separate CIwaiter61
+remain live. No native unit/engine/control authorized until normal build is
+reviewed and root coordinates next stage. A running build is not completion.
