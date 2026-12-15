@@ -204,6 +204,52 @@ Still OPEN: the Increasing Ambition flashback PACKAGE axis (`ambition-pair`, e.g
 is the remaining multiplier; the sanctioned shape is budget-staged waves (revwave / `MTG_NESTED_EXH_*` precedent).
 Not built.
 
+## Stage 5f, part 3: Stage 4 memory and the cost tail (fixer 2, 2026-12-15)
+
+Trigger: the Stage 4 analyzer's card-score phase (1000 games, d5 b20, 12 threads, seed 20261215+3000000+gi, game
+index gi) aborted at 289/1000 on the 9.09 GB cap (`logs/shades/stage4.log`); 100 of 289 games ran over 30 s.
+
+**Memory: one plan list.** Seed 23261403 gi 188 single-threaded passes 4.4 GB (cap abort at 3 GB). gdb at 2.5 GB:
+`EnumeratePlansWithLandUncachedBody` -> vector growth of `Plan` inside a mulligan-bottom playout (AIEngine::BottomCards
+-> FullSearchLine -> FSLineWin -> SimulateToEnd -> SolveWithLookahead). `MTG_AXIS_CENSUS=1`: the Increasing Ambition
+flashback PACKAGE axis took 27,784 base plans to +633,704 variants, built while the decision budget was still OPEN
+(15,579 of 18,000 used) -- the list price is billed after the list exists, so nothing could stop it. No leak: it is
+one list at a time (lists of 100-200K plans, ~6 KB per plan with the extort pins, also explain the ~750 MB per game).
+
+**Fix: the package WAVE (`MTG_GY_PKG_WAVE`, DEFAULT ON; ee78dac79).** A budget-staged admission at emission (the
+`MTG_NESTED_EXH_PUTBACK` shape moved to where the variants are BUILT): rank-major -- wave k = option rank k across every
+base plan -- each admitted variant billed as it is built (one unit per `MTG_GY_PKG_PRICE_PER`, default 1, about one
+candidate apply; only where the provider prices plan lists), rank >= W (`MTG_GY_PKG_WAVE_W`, default 2: the base plan
+plus option 1) admitted only while the decision budget is unspent. The admitted set is emitted in the old eager order,
+so a list the budget does not bind is the old list exactly; inert at an unlimited budget (DecisionBudget() is
+nullptr); a larger budget reaches every rank. Cache-consistent: the m1 memo is cleared per decision epoch and
+Exhausted() never reverts inside one. Param-gated on `tutor_count_from_graveyard` (Increasing Ambition only); the
+billing needs a provider plan-list price (Shades), so no other deck can move (no smoke owed for this commit).
+`MTG_EXTORT_WAVE` (DEFAULT OFF, not adopted): the extort twin (pins paying >= W triggers wait once the budget is spent);
+gi 188 1.24 GB -> 857 MB and gi 145 72 -> 61 s in a probe on the pre-rank-major build; not A/B'd on the wide sample.
+
+Single-thread repros, d5 b20, `MTG_RSS_CAP_GB=3` (wall / peak RSS / turn), wave off -> on:
+
+| gi | 188 | 145 | 11 | 62 |
+|---|---|---|---|---|
+| off | cap abort >4.4 GB | 72.9 s / 308M / T7 | 57.2 s / 204M / T6 | 69.2 s / 132M / T6 |
+| on | 74.1 s / 572M / T7 | 70.1 s / 267M / T7 | 35.9 s / 198M / T6 | 44.3 s / 115M / T6 |
+
+**Wide sample, one pooled `mtg --batch` per arm** (`--threads 6`, `MTG_RSS_CAP_GB=8`; jobs = card-score seeds gi 0-47 plus
+the slow seeds 62 84 97 129 145 161 186 188; before = `MTG_GY_PKG_WAVE=0`, which is HEAD 0d08c2b4b's play, without 188;
+outputs in `logs/shades/fix2/wide/`). Per-game thread CPU (6 workers on 2 P + 8 E cores, so inflated vs one thread):
+
+| sample | before mean / median / max | after mean / median / max | win turns |
+|---|---|---|---|
+| gi 0-47 (unbiased) | 20.6 s / 4.7 s / 147 s | **15.1 s** / 4.2 s / 119 s | sum 268 = 268, every game identical |
+| all 55 common | 34.6 s / max 163 s | 25.6 s / max 133 s | sum 311 = 311; no game slower or faster |
+| process peak RSS | 5.90 GB | 1.28 GB (gi 188 included) | |
+
+Unit tests after ee78dac79: Shades TU 15/15 (599); black_drain/bloodsun/clerics_well/elves/wellwisher/x_hydras 139/139; Liliana/Visionary/Well/Revelation/Myriad/Evolving Wilds/Calming Verse/Gray Merchant/flashback/CastFromGraveyard/Donate/Thoughtseize/extort/Ambition/tutor filters 250/250.
+
+No game is slower, so there is nothing to recover at d8 b0. The tail is still heavy (gi 145 133 s, 84 122 s, 46 119 s
+CPU); gi 145 is unmoved by the wave (70 s single-thread), so its cost is not the package fan -- OPEN.
+
 ## Provisional deferrals (need USER sign-off)
 
 (none yet)
