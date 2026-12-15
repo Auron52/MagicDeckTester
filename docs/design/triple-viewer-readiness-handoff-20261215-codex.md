@@ -133,3 +133,13 @@ before the original owner retires timer10/ends. Until that acknowledgment the
 original owner retains active completion69 and its turn. Fresh PRIMARY+candidate
 2tree reference scan completed NORMAL0 at10:58, supplementing earlier all215
 PASS; no pending scan. No unit result or objective completion has been claimed.
+
+## OWNERSHIP TAKEOVER — root acknowledged before integrator ends
+Root `/root` explicitly TAKES OWNERSHIP of live unit driver645430/start78259751,
+SID645460/start78259930. Root exact-PID watcher session11136 printed READY;
+root completion2220 LIVE, timer750 and same-type continuity_backup active.
+Root read focused36905ec68 and will appoint fresh same-type verifier after this
+slot releases. Original integrator may now retire only its timer10/completion69;
+DO NOT stop the underlying unit chain. SAME OBJECTIVE remains ACTIVE; no unit
+PASS, readiness, deployment or objective-completion claim. Root now owns live
+progress/terminal review until fresh verifier records its own takeover.
