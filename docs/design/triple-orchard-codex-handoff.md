@@ -2,6 +2,15 @@
 
 ## CURRENT RESOURCE RECOVERY / OWNER — 2026-12-15 11:13 UTC
 
+11:15 UPDATE: root ADMITTED unitR2 after completed lossless1.739GB hostreclaim
+and observed7.198GBfree; driver656225/start78403363 SID656264/start78403557,
+exec12496/completion2262 READY. Same2workers/8GiBwhole/host4/disk4 guards,
+initial6GiBpassed; current17.526GBavailable/disk7.129GB/ownpeak2.100GB alongside
+PGOr2maintranslation~1.5GBpeak. Both now progress concurrently with current
+remaining diskdemand lower after compiled163units/currentPGOallcoreobjects.
+This supersedes below conservative plannedserialization; no guards relaxed.
+Freshverifier /root/triple_terminal_verifier informed exactIDs/rootbackup.
+
 Original combined PGO645793/645887 and unit645430/645460 BOTH stopped11:04:31
 on hostdisk4292038656bytes BELOW4GiB. No RAM/engine/test failure. Root reviewed
 allfrozenpins/exactsessionsEMPTY: BUILD scratch/triple-viewer-readiness-20261215/disk-guard-reviewed-20261215.json.
