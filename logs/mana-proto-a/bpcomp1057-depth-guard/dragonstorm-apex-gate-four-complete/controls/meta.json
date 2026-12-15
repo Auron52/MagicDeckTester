@@ -1,0 +1,176 @@
+{
+  "source_commit": "79781f7d26e23225c845f3729208a4f258a41cf2",
+  "source_tree": "a6f717760dfb929bacabc22ca161fe0b5f713f26",
+  "binary_sha256": "ca6a5163f6e1261655c6a19d76f107604d3d077d7002c4da4910c1a84e544bad",
+  "controls": {
+    "old_default": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1"
+      },
+      "rows": {
+        "1525305": {
+          "win_turn": 4,
+          "digest": "1db78f009f54950c",
+          "units": 29954
+        },
+        "1525413": {
+          "win_turn": 4,
+          "digest": "e6dd84a21e861709",
+          "units": 15026
+        },
+        "1534607": {
+          "win_turn": 5,
+          "digest": "bb259f0b97515d5a",
+          "units": 20454
+        },
+        "1534904": {
+          "win_turn": 7,
+          "digest": "65e7f85dfebdb38d",
+          "units": 46753
+        }
+      },
+      "fd_count": 0
+    },
+    "old_apex": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_SEL_GATE_APEX_FLOAT_EXEMPT": "1"
+      },
+      "rows": {
+        "1525305": {
+          "win_turn": 4,
+          "digest": "1db78f009f54950c",
+          "units": 29954
+        },
+        "1525413": {
+          "win_turn": 4,
+          "digest": "e6dd84a21e861709",
+          "units": 15026
+        },
+        "1534607": {
+          "win_turn": 4,
+          "digest": "bc76ef707fec47fc",
+          "units": 6802
+        },
+        "1534904": {
+          "win_turn": 7,
+          "digest": "65e7f85dfebdb38d",
+          "units": 46871
+        }
+      },
+      "fd_count": 0
+    },
+    "a_default": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1"
+      },
+      "rows": {
+        "1525305": {
+          "win_turn": 5,
+          "digest": "617abd1977ed82ef",
+          "units": 36212
+        },
+        "1525413": {
+          "win_turn": 5,
+          "digest": "0d8c92ca96709aba",
+          "units": 58705
+        },
+        "1534607": {
+          "win_turn": 4,
+          "digest": "0ece83f46b34a5b2",
+          "units": 549
+        },
+        "1534904": {
+          "win_turn": -1,
+          "digest": "9c02c8132daa2c40",
+          "units": 36908
+        }
+      },
+      "fd_count": 0
+    },
+    "a_gate_kept": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_AUGMENT_WIDEN_SUSPEND_GATE": "0"
+      },
+      "rows": {
+        "1525305": {
+          "win_turn": 4,
+          "digest": "1db78f009f54950c",
+          "units": 29954
+        },
+        "1525413": {
+          "win_turn": 4,
+          "digest": "e6dd84a21e861709",
+          "units": 15026
+        },
+        "1534607": {
+          "win_turn": 5,
+          "digest": "bb259f0b97515d5a",
+          "units": 20454
+        },
+        "1534904": {
+          "win_turn": 7,
+          "digest": "65e7f85dfebdb38d",
+          "units": 46753
+        }
+      },
+      "fd_count": 0
+    },
+    "a_gate_apex": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_AUGMENT_WIDEN_SUSPEND_GATE": "0",
+        "MTG_SEL_GATE_APEX_FLOAT_EXEMPT": "1"
+      },
+      "rows": {
+        "1525305": {
+          "win_turn": 4,
+          "digest": "1db78f009f54950c",
+          "units": 29954
+        },
+        "1525413": {
+          "win_turn": 4,
+          "digest": "e6dd84a21e861709",
+          "units": 15026
+        },
+        "1534607": {
+          "win_turn": 4,
+          "digest": "bc76ef707fec47fc",
+          "units": 6802
+        },
+        "1534904": {
+          "win_turn": 7,
+          "digest": "65e7f85dfebdb38d",
+          "units": 46871
+        }
+      },
+      "fd_count": 0
+    }
+  }
+}

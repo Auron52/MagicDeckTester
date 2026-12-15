@@ -1,0 +1,16 @@
+# Dragonstorm: narrow Apex float gate exception, four-seed screen
+
+2026-12-15. The prior [gate-suspension ablation](../dragonstorm-walk-gate-four-complete/report.md) showed all four Dragonstorm changed held-out seeds arise when A's widened walk suspends the selection-exact mana gate. Its existing `MTG_SEL_GATE_EXACT_VERIFY=1` diagnostic then evaluated selections the gate would refuse on seed 1534607. The original arm and A with that gate kept active each found a T4 line (digest `bc76ef707fec47fc`, 6,802 units), while the nonverification original row is T5. Both diagnostic streams report **804 emitted plans among 5,792 gate refusals**; the first printed examples include `Ruby Medallion, Apex of Power, Utvara Hellkite`. This confirms a live preexisting gate blind spot on this seed. The verification mode evaluates refused selections and changes play, so it is a probe rather than a shipping setting.
+
+Private comparison-only source commit `79781f7d26e23225c845f3729208a4f258a41cf2` (source tree `a6f717760dfb929bacabc22ca161fe0b5f713f26`, Release binary SHA-256 `ca6a5163f6e1261655c6a19d76f107604d3d077d7002c4da4910c1a84e544bad`) adds default-off `MTG_SEL_GATE_APEX_FLOAT_EXEMPT=1`. It skips the selection-exact emission refusal only for a selection containing a hand-cast, unstaged action whose resolution produces impulse mana, such as Apex of Power. This removes a prune; it does not assert that a resulting plan will pay or win. The [four-seed runner](../run-dragonstorm-apex-gate-four.py) pins old/A jobs, the shipped 20 ms profile and composite flags.
+
+| Seed | Original default | A default | A with gate kept | A with gate kept + Apex exception |
+| ---: | ---: | ---: | ---: | ---: |
+| 1525305 | T4 | T5 | T4 | **T4, original row** |
+| 1525413 | T4 | T5 | T4 | **T4, original row** |
+| 1534607 | T5 | **T4** | T5 | **T4, new legal line** |
+| 1534904 | T7 | loss | T7 | **T7, original digest** |
+
+The original arm with the Apex exception also finds the same T4 line at 1534607, proving that benefit is not a positive mana-solver payment admission. At 1534607, the old/A exception arms match each other at T4/digest `bc76ef707fec47fc`/6,802 units; this differs from published A's T4 digest and 549 units. At 1534904 both exception arms keep the original digest and T7 but spend 46,871 units, 118 above original default. At the other two deficit seeds they match the complete original row exactly. All 20 one-game controls exit 0 with no forecast divergence; all A payment-stat rows still have zero pay admits.
+
+This is a **focused candidate for further study**, not an adoption case. The exception can add search work and could move other finite-budget games; its effect on full held-out populations, CPU, exact depth-8 recovery, and other decks is unmeasured. The archived source retains the broad gate-kept flag for diagnosis only; a real implementation would need to justify a sound selective gate without losing resource-funded lines elsewhere. The independent checker reconciles every raw row, payment-stat line and verification-mode count; `SHA256SUMS` checks the files. No fixed candidate, shared default, shipped profile, ground truth, reference game or adoption verdict changed.

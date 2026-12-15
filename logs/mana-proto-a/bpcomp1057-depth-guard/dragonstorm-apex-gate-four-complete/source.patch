@@ -1,0 +1,47 @@
+diff --git a/src/ai/TurnSolver.cpp b/src/ai/TurnSolver.cpp
+index 15e28fc17..4be16c8ee 100644
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -64297,6 +64297,7 @@ struct ManaGateTerm
+     // selected or not): `picks` = a land-put cast's untapped picks, `ltb` = a cast bonus source's bonus.
+     int picks = 0;
+     int ltb   = 0;
++    bool impulse_float = false; // a hand-cast Apex-style resolution float the exact total omits
+ };
+ 
+ struct ManaGateIndex
+@@ -64432,6 +64433,14 @@ static bool BuildManaGateIndex(const ManaPool& pool, const std::vector<Action>&
+         // needs the same two-Apex upper credit, or it skips the payable row
+         // before the sequential walk can check the actual order.
+         t.gain += ApexPairGateCredit(etb_state, a);
++        if (etb_state != nullptr && a.kind == Action::Kind::CastFromHand && a.def != nullptr
++            && a.def->params.impulse_float_amount > 0 && a.hand_index >= 0
++            && a.hand_index < static_cast<int>(etb_state->players[etb_state->active_player_index].hand.size()))
++        {
++            const Card& hand_card = etb_state->players[etb_state->active_player_index]
++                .hand[static_cast<std::size_t>(a.hand_index)];
++            t.impulse_float = !hand_card.m_is_staged && ApexVisibleLineManaOn();
++        }
+         t.gy   = (a.def && a.def->params.ritual_float_gy_self_bonus) ? 1 : 0;
+         t.block = ((a.def && (CostFallsAsCreaturesEnter(a.def->params)
+                               || !a.def->params.reduces_spell_color.empty()
+@@ -64563,12 +64572,19 @@ static bool SelGateSelfExclOn()
+ static bool SelGateExactRefuses(const ManaGateIndex& gate, const std::vector<int>& sel)
+ {
+     int cost = 0, gain = 0, gy = 0, red = 0, picks = 0, ltb = 0;
++    bool impulse_float = false;
+     for (int j : sel)
+     {
+         const ManaGateTerm& t = gate.term[static_cast<std::size_t>(j)];
+         if (t.block && !t.soft) { return false; }   // another per-subset discount: not measurable
+         cost += t.cost; gain += t.gain; gy += t.gy; red += t.red; picks += t.picks; ltb += t.ltb;
++        impulse_float |= t.impulse_float;
+     }
++    // MTG_SEL_GATE_APEX_FLOAT_EXEMPT=1 is a comparison-only, DEFAULT OFF
++    // completeness probe: Apex's resolution float can fund later selected
++    // casts, which this pre-resolution total does not price for one copy.
++    static const bool s_apex_float_exempt = EnvOn("MTG_SEL_GATE_APEX_FLOAT_EXEMPT");
++    if (s_apex_float_exempt && impulse_float) { return false; }
+     const bool cross_over = picks > 0 && ltb < gate.ltb_all;
+     if (red <= 0 && !cross_over) { return false; }   // exactly the gate proper's test, which passed it
+     long long need = cost;

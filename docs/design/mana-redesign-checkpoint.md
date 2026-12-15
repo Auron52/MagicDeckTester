@@ -2617,3 +2617,21 @@ CPU saving or a recovery verdict.
   the gate refusal hiding 1534607 and separate it from work on the
   three deficit seeds. Candidate, profile, shared defaults, references,
   ground truth and **HOLD** verdict remain unchanged.
+- **Dragonstorm narrow Apex gate exception passes four focused seeds
+  (2026-12-15 ~20:51 UTC):** The exact gate's verification mode on
+  1534607 finds 804 emitted plans among 5,792 refused selections;
+  first examples hold Ruby Medallion and Apex of Power. Original with
+  verification wins T4, proving a preexisting gate blind spot. A
+  default-off, comparison-only exception for hand-cast impulse mana
+  actions was built on isolated private commit `79781f7d2`. Its
+  [verified five-arm archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-apex-gate-four-complete/report.md)
+  has 20 exact game rows with exit 0 and no FD. A with the exact gate
+  kept plus the exception wins T4 on 1534607 (a different valid digest
+  from published A) and matches original win turns on all three known
+  Dragonstorm deficits. Original with the exception finds that same
+  T4 line, so the benefit does not need a positive A payment verdict;
+  every A stats row has zero pay admits. The 1534904 win costs 118 more
+  units than original but has the same digest. This is a focused source
+  candidate requiring full held-out, CPU, other-deck and d8/b0 checks;
+  no fixed candidate, shipped profile, shared defaults, references,
+  ground truth or **HOLD** verdict changed.

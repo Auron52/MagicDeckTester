@@ -193,6 +193,15 @@ payment stats show zero A pay admits throughout. The gain and the
 deficits arise from suspending this gate, so keeping it wholesale also
 loses the useful T4 line. A selective gate would need to distinguish
 that line from the wasted work.
+The exact gate's [verification probe and narrow Apex exception](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-apex-gate-four-complete/report.md)
+locate a concrete blind spot. On seed 1534607, verification evaluates
+refused selections and finds 804 that emit plans; printed examples
+combine Ruby Medallion and Apex of Power. The original arm then wins
+T4 too. A comparison-only exception for a hand-cast impulse mana spell
+retains that T4 win with the gate active, while the three known later
+Dragonstorm seeds match the original win turn. Its effect on full
+populations, CPU and other decks remains unmeasured, so it does not
+change the adoption recommendation.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
