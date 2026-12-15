@@ -1,5 +1,46 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## COIN BOTH REVIEWED / OVERNIGHT RUNNING — 2026-12-15 22:14 UTC
+
+Overnight launched with exact command below. Driver120805/start3529152,
+child120886/start3529624, main exec98852. Exact-PID completion waiter
+122988/start3533053/session75298/functions934 independently LIVE22:13:46;
+read-only observer123660/start3533825/session41227, same BUILD observer script
+with argument overnight,72x50s from22:13:54 through~23:13:04. First snapshot
+whole/peak3.574GB/no guard, backstop jobs already completing. Frozen6b/692/f734,
+fullactual32, one BIG/no companion. Root sole owner; do not double-poll98852
+until the exact-PID waiter ends. Then strict overnight physical review and old82
+comparison, root quality verdict before tiebreak. Backup notified with exact
+identities and asked for narrow read-only independent BOTH evidence review.
+
+Coin BOTH child returned0 at22:09:48.595648; final frozen receipt22:10:13.534380.
+Driver99797/child100119 absent and SID empty. Exact-PID waiter902 and main87889
+drained normal0; observer23900 also normal0. Smoke and regression strict physical
+readers both normal0, audited22:11:21:13jobs/2247 physical games, all individual
+records/digests/averages match GT; zero changed games/NEW rows/detector flags/
+searched slowdowns. Fresh911 units/3403125 assertions and787 scenarios pass.
+Full1102 refs:445ok/656repaired/1beaten, all gating/shuffle/mull drift0,
+22832 steps/0stateless fallbacks/2complete isolated retries; require-beat2/2.
+
+HOST archive logs/Coin_Flip_generation/combined-reviews-20261215/both/ contains
+physical reviews/auditor/inventory,13actual wins, receipts/run/unit logs/tier
+outputs/env/manifests/meta. terminal-reviewed.json SHA
+6f1b309611296ffd27a0e97a67e71f03e1eafe1a4fed6b408405c6ac90535097.
+Receipt SHA6cefe8bb9cd4a460eb18694a2c0ef51f4a98a732164e63374a23e912d21ea80c.
+All consumed evidence stays immutable BUILD-backed; actual snapshot SHAae7688...
+matches officialPGO despite legacy Release label. Three reported health lines
+are interpreted: ignored script-level MTG_PGO_REQUIRE marker; normal batch memory
+configuration; bounded tier2 cache peak160.3MB<501.6MB/refused0. Whole peak
+9177964544 bytes<14GiB. Per-game search units are not independently verified.
+
+Root verdict PASS for BOTH only, proceed_to=overnight. No GT modification or
+generation-readiness approval. Current explicit command from BROAD:
+python3 -u docs/design/combined-coin-canonical-verification-20261215-codex.py overnight --launch
+Then strict overnight physical review + old82 source comparison, paired tiebreak,
+all changed games/flags/quality and GT verdict. Root129/timers still active;
+next STATUS22:20:38/TWO23:09:38. Backup nextSTATUS22:25:31.581/TWO23:10:31.600.
+7e00e9b3f (Donate policy/preparation) pushed normal0. Root remains sole owner.
+
 ## USER DONATE BUCKET CLARIFICATION / COIN BATCH LIVE — 2026-12-15 22:10 UTC
 
 User answered the pending context question: the proposal was to merge all four

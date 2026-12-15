@@ -7,7 +7,7 @@ source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 
 | Deck | Verified evidence | Work remaining for the requested next stage |
 | --- | --- | --- |
-| Coin Flip | Baseline profile, ten human references, prior suite admission; current6b default65536 eight complete games, all saved-reference replay, full native tests and UI checks pass | Complete current6b canonical smoke/regression, production overnight, paired tie-break, changed-game review and GT acceptance. Then wait for user-initiated mulligan generation. |
+| Coin Flip | Current6b BOTH strict physical/quality review passes all13jobs/2247games with no changed games/flags;911 scoped units,787 scenarios and1102 references pass; baseline, ten human references, full native tests and UI checks retained | Production overnight RUNNING, then source comparison, paired tie-break, changed-game/quality and GT verdict. Then wait for user-initiated mulligan generation. |
 | Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 stopped at its 12 GiB memory guard; resolve tractability before a new baseline attempt, then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
 | CMC Burn | Approved K17 exhaustive policy adopted; learned leaf R3 remains disabled; leafless validation complete | No additional generation while Coin/Triple are being unstuck. |
 | Donate | Frozen82 settings/K20 and complete R=1 scout reviewed; all1,125,216 sides pass, reusable probe preserved on HOST | K20 FAST rough projection138.8h exceeds overnight. User's clarified paired merge is prepared in BROAD, expected K18/620,534 sides from old classes; native discovery and quality checks remain unrun. Full generation deferred while Coin/Triple readiness remains priority. |
@@ -57,11 +57,14 @@ The prepared Coin canonical helper supports `both`, `overnight`, and `tiebreak`;
 dependency. Its exact matrix is smoke4jobs/1070games plus regression9/1177,
 13jobs/2247 pooled. Physical review uses `smoke` and `regression` separately,
 including the shared footer/routes, per-tier wins/results, two2HG rows, whole
-reference/suboptimal stages and fresh911-case scoped unit run. BOTH is RUNNING
-as of21:59 UTC: driver99797/start3435874, child100119/start3444178, exec87889.
-Overnight and tiebreak remain UNRUN. Syntax/defaultdry, synthetic parser fixtures
-and independent wrapper review established preparation only; no GT is accepted
-by these helpers. See the handoff for live completion watcher and timer identities.
+reference/suboptimal stages and fresh911-case scoped unit run. BOTH finished
+normally and passed strict physical/quality review at22:11 UTC:13jobs/2247games,
+zero changed games/NEW rows/detector flags/slowdowns,787 scenarios and all1102
+references. Its HOST verdict archive is `logs/Coin_Flip_generation/
+combined-reviews-20261215/both/`. Overnight is RUNNING as of22:14:
+driver120805/start3529152, child120886/start3529624, exec98852. Tiebreak remains
+UNRUN. No GT is accepted by these helpers. See the handoff for completion watcher
+and timer identities. Synthetic parser fixtures establish preparation only.
 
 The preserved source82 overnight run contains all9237 outcomes for the same13
 jobs. The read-only `coin-overnight-source-comparison-20261215-codex.py
