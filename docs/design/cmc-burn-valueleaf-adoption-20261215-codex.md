@@ -75,6 +75,12 @@ quality cost disclosed. The live play configuration uses no learned model and
 no trust depth. Ground truth is promoted only through the canonical scoped accept
 flow; no measured wins or digests are edited by hand.
 
+Canonical scoped promotion completed at 06:09 UTC for all three tiers. It
+promoted 25 physical logs, changed 18 CMC fingerprints, and left every unrelated
+GT key and physical log unchanged. The global check reports 1,762 consistent,
+zero stale and zero missing logs. Generated timing data was preserved separately;
+the tracked timing table was restored byte for byte.
+
 Machine-readable results are in `cmc-burn-valueleaf-adoption-20261215-codex.json`.
 Full evidence and immutable failures are under
 `logs/CMC_Burn_valueleaf/r3-current-source-20261215`,
