@@ -1,5 +1,34 @@
 # CMC Burn user-directed bucket generation — 2026-12-14 23:15 UTC
 
+## Canonical generation reviewed; expanded adoption prepared — 2026-12-15 02:47 UTC
+
+R5 whole canonical normal0 at02:39:15, completion1151 drained. Old265185/
+SID265243 retired normally; peak10.62GB/no guard. K17 fast sampler8884s,
+4,693,139 rollouts; complete artifact/sampling checks pass. KEEP-0.207750t
+and confounded BOTTOM(mode3)-0.181750t both pass existing strong-evidence
+early stop4×1000/arm, all4 seeds better. Original regression1425 games:
+all five averages improve, all five GT fingerprints differ; scenarios780/0,
+strict references1102/0 errors, suboptimal2/2 beaten. No GT accepted.
+
+HOST logs/CMC_Burn_mullgen/r5-generation-written-20261215 preserves the
+candidate/raw/sampling audit; r5-canonical-terminal-20261215 preserves complete
+physical A/B wins, reports and original regression evidence. Terminal auditSHA
+62eab842a3e9bfe892de3659ff238c883f67d88aa513d54bfc4e85cdbc0991e8;
+its mtg.run is a symlink to an immutable build-volume binary. Actual generation
+review metadata now in r5-adoption-preparation-20261214/generation-reviewed.json.
+
+Coverage-only change adds525 physical production games: cmcburn2hg regression
+2002 50→75; solo overnightd5b20 seeds4004/5005/6006/7007 300→425 each.
+Historical d3/d0 and all play/source/script/policy/profile/binary settings fixed.
+Next commit this change, then full three-tier table-OFF baseline first; require
+all13,800 originals exact+525 new before coverage-only acceptance. Then tableON,
+all per-game attribution/review and deliberate adoption. Use new preserved
+run_tiers_volume_safe.py SHAfb1ed93c85ce030d077f08ec9760e28021e4655b5248c774b33ce6110df0f4b0
+in the same HOST preparation directory (original run_tiers.py remains unchanged).
+The forward runner keeps executed snapshots on build volume and links from HOST
+evidence. AST/both no-launch checks and shell syntax pass; no adoption launched.
+Root goal ACTIVE/sole owner; broad handoff owns current timer/process state.
+
 ## Actual current stage — 2026-12-14 23:44 UTC
 
 R4 settings underlying0 but wrapper1: finalizer retained stale recorded K24.
