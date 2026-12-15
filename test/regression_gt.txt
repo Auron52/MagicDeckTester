@@ -1,4 +1,4 @@
-# Regression ground truth -- commit fa578a6cb  date 2026-12-13
+# Regression ground truth -- commit b25c57d37  date 2026-12-15
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -7,6 +7,9 @@
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (smoke, 2026-12-13): Coin Flip landing (squash of wip/coin-final-defaults): Forbidden Orchard rules correction removes the old model's front-loaded illegal Spirits -- Creature Giving d5 ~+0.4-0.55 turn/game, Stuffy/Hinata ~+0.1; non-Orchard decks neutral or better; attribution in docs/design/analysis-Coin Flip.md 2026-12-10 11:10
 # accepted-with-regressions (regression, 2026-12-13): Coin Flip landing (squash of wip/coin-final-defaults): Forbidden Orchard rules correction removes the old model's front-loaded illegal Spirits -- Creature Giving d5 ~+0.4-0.55 turn/game, Stuffy/Hinata ~+0.1; non-Orchard decks neutral or better; attribution in docs/design/analysis-Coin Flip.md 2026-12-10 11:10
+# accepted-with-regressions (smoke, 2026-12-15): CMC pre-table baseline on source c9aec00: 525 added coverage games; all 13800 old win turns exact; ten same-turn overnight digest changes individually reproduced and recovered with existing MTG_BOTTOM_POST_CLEAR=0 (diagnostic receipt 5ed4778883006ac8d3fd83cbb418be9694b7f54b79ac109827b31d7c105d1a7d); table override none; no mulligan-table adoption yet.
+# accepted-with-regressions (regression, 2026-12-15): CMC pre-table baseline on source c9aec00: 525 added coverage games; all 13800 old win turns exact; ten same-turn overnight digest changes individually reproduced and recovered with existing MTG_BOTTOM_POST_CLEAR=0 (diagnostic receipt 5ed4778883006ac8d3fd83cbb418be9694b7f54b79ac109827b31d7c105d1a7d); table override none; no mulligan-table adoption yet.
+# accepted-with-regressions (overnight, 2026-12-15): CMC pre-table baseline on source c9aec00: 525 added coverage games; all 13800 old win turns exact; ten same-turn overnight digest changes individually reproduced and recovered with existing MTG_BOTTOM_POST_CLEAR=0 (diagnostic receipt 5ed4778883006ac8d3fd83cbb418be9694b7f54b79ac109827b31d7c105d1a7d); table override none; no mulligan-table adoption yet.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -318,15 +321,15 @@ blackdrain2hg_smoke_d5_s1001=6.4000/fe9d84848aa736e9
 # --- regression ---
 creaturelessburn_regression_d3_s30002=4.3333/e7039a932bc7e12a
 creaturelessburn_regression_d5_s30002=4.3333/e7039a932bc7e12a
-mazesend_regression_d5_s1041=5.3478/bc98611418ba91fd
-gods_regression_d3_s1021=5.5000/819f00ee64d01c0a
-gods_regression_d5_s1011=5.2750/09a522941d566bbe
-gods2hg_regression_d5_s1011=5.3333/075bbe4f626de234
 modernauras_regression_d0_s2002=5.6640/db11278856c1ef41
 modernauras_regression_d3_s2002=5.0667/76f71704112192b0
 modernauras_regression_d5_s2002=4.7333/54b649e7090b2d42
 modernauras_regression_d5_s3003=4.7833/e03c7a8191308b08
 modernauras2hg_regression_d5_s2002=5.4667/0da22b4e0d57865a
+mazesend_regression_d5_s1041=5.3478/bc98611418ba91fd
+gods_regression_d3_s1021=5.5000/819f00ee64d01c0a
+gods_regression_d5_s1011=5.2750/09a522941d566bbe
+gods2hg_regression_d5_s1011=5.3333/075bbe4f626de234
 cyclone2hg_regression_d3_s1026=4.7200/9fc16859c5a36b6f
 fivecolour2hg_regression_d5_s1026=5.4400/5a9094a0ad98f31f
 alchemist2hg_regression_d5_s1026=4.7600/c8ec73092cdb364d
@@ -667,7 +670,7 @@ angels_regression_d3_s2002=4.6400/3c9fc747b0921ae6
 angels_regression_d5_s2002=4.5960/fee4394eef5e0385
 angels_regression_d5_s3003=4.6140/8498371c5106a061
 hinata2hg_regression_d5_s2002=5.3733/a95e680d23bff21e
-cmcburn2hg_regression_d5_s2002=4.7800/fdc1ba0fcdef91aa
+cmcburn2hg_regression_d5_s2002=4.7867/8333175e1acb5d6b
 antilife2hg_regression_d5_s2002=4.2333/ad1957099a3ab702
 minotaur2hg_regression_d5_s2002=5.3667/c21a0bc9d38929a1
 goblins2hg_regression_d5_s2002=4.0133/10342cca617daf70
@@ -1140,14 +1143,14 @@ cmcburn_overnight_d0_s4004=5.8400/9d821c2d7257e178
 cmcburn_overnight_d0_s6006=5.8640/64419cbdd55911d6
 cmcburn_overnight_d0_s8008=5.9205/42253b4906b17377
 cmcburn_overnight_d0_s10010=5.8845/0f592f44325a19e9
-cmcburn_overnight_d3_s4004=4.5925/b0346f18b6d8a506
-cmcburn_overnight_d3_s5005=4.3800/365993970877a234
-cmcburn_overnight_d3_s6006=4.4425/e1f72497d0d5988f
-cmcburn_overnight_d3_s7007=4.4000/ecfdec2338c8a152
-cmcburn_overnight_d5_s4004=4.5733/0aa76193e415ad08
-cmcburn_overnight_d5_s5005=4.4067/255e6c1839d306f2
-cmcburn_overnight_d5_s6006=4.3933/598c18a8eee7257a
-cmcburn_overnight_d5_s7007=4.3700/424a50cb1954893f
+cmcburn_overnight_d3_s4004=4.5925/b32f5a8bd7df4f88
+cmcburn_overnight_d3_s5005=4.3800/31a968bbfe7d663f
+cmcburn_overnight_d3_s6006=4.4425/bb41e20fb307d74e
+cmcburn_overnight_d3_s7007=4.4000/4b23f9db8caba034
+cmcburn_overnight_d5_s4004=4.5788/07e903c839e43e27
+cmcburn_overnight_d5_s5005=4.3906/a265319cd85b1e1b
+cmcburn_overnight_d5_s6006=4.4541/03e3fbeefae451e4
+cmcburn_overnight_d5_s7007=4.3976/a268679b98b1a8f5
 th_overnight_d0_s4004=5.5325/55307555575e973e
 th_overnight_d0_s6006=5.4955/fd04621bd50cad01
 th_overnight_d0_s8008=5.5450/478161dfda58ef84
@@ -1462,8 +1465,8 @@ hinata2hg_overnight_d5_s4004=5.3400/ab4bce8e8e7e2296
 hinata2hg_overnight_d5_s5005=5.3300/22bf81dad1ec9af0
 hinata2hg_overnight_d5_s6006=5.4200/7e650a4bfc4c39d2
 hinata2hg_overnight_d5_s7007=5.4300/258107b4bb7301b7
-cmcburn2hg_overnight_d5_s4004=4.7000/7152651f963f319c
-cmcburn2hg_overnight_d5_s5005=4.7000/d2cd5f297ae4a21e
+cmcburn2hg_overnight_d5_s4004=4.7000/79ab907887ef7fd6
+cmcburn2hg_overnight_d5_s5005=4.7000/bb638eeb958b1b09
 cmcburn2hg_overnight_d5_s6006=4.8400/78ea92d171cb6045
 cmcburn2hg_overnight_d5_s7007=4.6300/99fa8a26837e43a6
 beasts2hg_overnight_d5_s4004=5.3800/ce626c8d6d788b89
