@@ -4202,3 +4202,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   prospective merge shape, not the still-pending gates. The broad K probe
   remains live at 142/400 arm markers. Two new persistent worktrees raise
   the required next reference-safety scan to 145 worktrees.
+
+## 203. Codex continuation (2026-12-15 13:49 UTC)
+
+* The original M1+m2 integration Windows run `49538245330` finished
+  **failure** on exact `c4318483a4a8e25222c285b47220ff5900494061`.
+  Its failed build log names the same one root error as the first public-array
+  child: `test/unit/test_duel_wp10b.cpp:400` uses nonexistent
+  `duelhook::WindowSite`; the subsequent `site` errors are consequences.
+  Thus both failed original branches are superseded by the already-pushed
+  one-line test corrections `8b6fd09d2` and `89129df24`. Their exact-commit
+  CI runs and source-pinned Linux gates remain live; no new CI verdict is
+  claimed.
+* The broad probe's strict read-only `arm` verifier found **145/400**
+  `PROBED` markers and **36/100** complete four-arm states, with zero marker,
+  candidate-count, or sample-key errors. In this still order-biased subset,
+  28 states are contested; first choices differ from K32 in 19 at K4, 14 at
+  K8 and 11 at K16. The K32 runner is active and no default-K decision is
+  supported by the partial sample. The post-correction reference-safety
+  scan passed **145 worktrees** at `reference_safe_20261215_1338.log`.
