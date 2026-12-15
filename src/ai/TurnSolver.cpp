@@ -104433,6 +104433,14 @@ enum Counter
     route_hint_context_declined,
     same_hint_context_ready,
     same_hint_context_declined,
+    foreign_other_cont_pending,
+    foreign_other_dirty,
+    foreign_other_dirty_meta,
+    foreign_other_dirty_keys,
+    foreign_other_dirty_hard_keys,
+    foreign_other_collect_memo,
+    foreign_other_known_union,
+    foreign_other_unattributed,
     count
 };
 inline std::atomic<long long> counters[count]{};
@@ -104500,7 +104508,15 @@ struct Printer
             "route_hint_context_ready",
             "route_hint_context_declined",
             "same_hint_context_ready",
-            "same_hint_context_declined"
+            "same_hint_context_declined",
+            "foreign_other_cont_pending",
+            "foreign_other_dirty",
+            "foreign_other_dirty_meta",
+            "foreign_other_dirty_keys",
+            "foreign_other_dirty_hard_keys",
+            "foreign_other_collect_memo",
+            "foreign_other_known_union",
+            "foreign_other_unattributed"
         };
         static_assert(sizeof(names) / sizeof(names[0]) == count);
         for (int i = 0; i < count; ++i)
@@ -104575,7 +104591,26 @@ static std::optional<std::vector<std::int64_t>> Context(const GameState& state)
             const bool search = SearchFramesInstalled();
             if (search) { orchfoldpath::Hit(orchfoldpath::foreign_search_frames); }
             if (g_apd_depth == 0 && g_bp_enum_depth == 0 && g_rollout_nest == 0 && !search)
-            { orchfoldpath::Hit(orchfoldpath::foreign_other); }
+            {
+                orchfoldpath::Hit(orchfoldpath::foreign_other);
+                // Actual rejection inside the wrapper, before caller frames are restored.
+                // These six bits overlap. The union does not exclude other simultaneous
+                // predicates; unattributed means none of these six was installed.
+                const bool cont = revwave::t_cont_scope != nullptr;
+                const bool dirty = g_devseq_dirty != nullptr;
+                const bool meta = g_devseq_dirty_meta != nullptr;
+                const bool keys = g_devseq_dirty_keys != nullptr;
+                const bool hard = g_devseq_dirty_hard_keys != nullptr;
+                const bool collect = t_collect_memo != nullptr;
+                if (cont) { orchfoldpath::Hit(orchfoldpath::foreign_other_cont_pending); }
+                if (dirty) { orchfoldpath::Hit(orchfoldpath::foreign_other_dirty); }
+                if (meta) { orchfoldpath::Hit(orchfoldpath::foreign_other_dirty_meta); }
+                if (keys) { orchfoldpath::Hit(orchfoldpath::foreign_other_dirty_keys); }
+                if (hard) { orchfoldpath::Hit(orchfoldpath::foreign_other_dirty_hard_keys); }
+                if (collect) { orchfoldpath::Hit(orchfoldpath::foreign_other_collect_memo); }
+                orchfoldpath::Hit(cont || dirty || meta || keys || hard || collect
+                    ? orchfoldpath::foreign_other_known_union : orchfoldpath::foreign_other_unattributed);
+            }
         }
         return std::nullopt;
     }

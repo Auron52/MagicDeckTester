@@ -1,0 +1,88 @@
+# Orchard actual foreign-other attribution R2
+
+Owner Codex /root/orchard_r4_counter_verdict; parent Codex /root active backup.
+Root authorized this diagnostic-only eight-counter patch after b50/51 measured
+ready0/68601 per consumer. It is NOT an activation/optimization repair. No guard,
+observer lifetime, hint behavior, receipts, work/budget or tests change. Original
+b50 native images,35case/2263assertion pass,51counter controls and raw files remain
+preserved; Windows CI49498801787 still belongs to b50/source3e10 head.
+
+## Verified source ownership (b50 line numbers)
+
+* FSLineWin creates revwave::ContPendScope at136719 before EnumeratePlansWithLand
+  at136739. The completed list is checked within123344, while t_cont_scope is
+  necessarily live. Strict ForeignContext checks that observer pointer. Thus every
+  such host call remains blocked after hint isolation, independent of hint maps.
+* SolveWithLookahead's initial list is enumerated before its ContPendScope146274;
+  subsequent scoring and nested lists may inherit that scope. The hosts differ.
+* ContPendScope owns n/nest/prev and restores its parent pointer on destruction.
+  NoteContPending83790 increments current n when a read continuation entry has
+  rv_more and the rollout nesting matches. RevContWaves135718 and node139017 /
+  139116 use that n to decide package-wave reachability. It is meaningful output.
+* Do not move observer construction based only on the twin ordering. The initial
+  enumeration pipeline includes ApplyPlanDirect in AppendSubdecisionAxes, e.g.
+  the Well probe115674 and Incinerator probe117474. Those apply existing plans
+  under scoped recorders. A complete scope/read audit is needed before ruling
+  out continuation observations there. AppendBreakpointVariants itself107056..
+  107189 emits variants only; earlier conversational attribution to that function
+  as the direct applying site was corrected.
+* First-pass FullSearchLine installs g_devseq_dirty, _meta, _keys, _hard_keys at
+  140355..140361. Handoff g_devseq_lc_handoff is consumed and set null140518..519;
+  those four observers remain. SearchFramesInstalled excludes them, so its zero
+  does not establish absence of all search observers. LocalFslMemoHit131173 reads
+  dirty membership as provenance; DvsRecordDirtyKeys131189 and DvsDirty136400
+  write carry invalidation/metadata. They are not disposable counters to clear.
+* CollectMemoScope47925 is per CollectActions call; CollectMemoFor requires exact
+  state pointer45096..45125. Its presence remains strict and is measured as a
+  separate possible overlap, never assumed to be the real remaining cause.
+* ApplyPlanDirect increments g_apd_depth82237; breakpoint derivation increments
+  g_bp_enum_depth151980; SimulateToEndImpl installs RolloutNestGuard126540.
+  Their observed counts overlap. All three unsupported contexts stay strict.
+
+These facts establish definite blockers on named paths, not a measured attribution
+of all28922 foreign_other calls. The prior51 counters cannot distinguish them.
+
+## New eight additive counters
+
+Only inside actual Context foreign rejection AND the existing foreign_other
+category (apply/BP/rollout depths0, SearchFramesInstalled false):
+foreign_other_cont_pending, foreign_other_dirty, foreign_other_dirty_meta,
+foreign_other_dirty_keys, foreign_other_dirty_hard_keys,
+foreign_other_collect_memo, foreign_other_known_union,
+foreign_other_unattributed. Six flags overlap. Each category call increments
+exactly one union/unattributed count, so foreign_other = known_union + unattributed.
+Each flag <= union <= sum(flags). Union means at least one of those six was live;
+unattributed means none was live. Union does NOT exclude simultaneous unlisted
+predicates; unattributed is NOT a count of every unknown coincident predicate.
+Do not infer a sole blocker or new eligibility from one flag covering the union.
+Original51 names/order preserved; total59. No new flag, result path or state write.
+Reconstruction after removing only new enum/name/count blocks matches original
+b50 TurnSolver.cpp byte-for-byte. All original r1 receipt pins remain exact.
+
+## Prepared validation, not launched
+
+New source tree f36cebff8f78a8f0074a6a963f817ec204e8e532; tests remain35e3cffe8f8f8f3647428c3ed2f5a19a6fac635b;
+scripts6d493934546fa23fb797f7ca455aa5498e07c348. UNCOMPILED/UNRUN.
+New r2 guards preserve the original r1 helper files because their bytes are
+receipt-pinned. Python syntax/diff checks PASS. Driver starttime is now recorded
+in new receipts as well as child starttime. Admission/own-session guards, official
+one compiler, frozenimages and no-auto-retry remain identical. R2 controls require
+normal r2focused units,59source-ordered ON/0OFF, list/consumer partitions, sixflag
+union bounds/equality,4freshOFF+4freshON rawfooters+stdout/physical .wins/.units;
+all physical outputs must also match the preserved b50 controls. Prior51receipt
+and its55pins are checked/pinned alongside original bd4baseline pins. No old
+baseline engine rerun or wall/quality/adoption claim. Commands ONLY AFTER ROOT
+REVIEWS DIFF/PINS AND ADMITS EACH STAGE:
+
+```
+bash scripts/box_lane.sh --slots 1 --cap-gb 6 -- python3 docs/design/orchard-hint-isolation-build-r2-guard-20261215-codex.py --launch
+bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 docs/design/orchard-hint-isolation-validation-r2-20261215-codex.py units --launch
+bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- python3 docs/design/orchard-hint-isolation-validation-r2-20261215-codex.py controls --launch
+```
+
+After actual attribution, consider a separate, explicitly reviewed proof-only
+ContPendScope parking design only if useful: preserve caller pointer and complete
+n/nest/prev payload, privatize nested owner effects, scope Context and whole Apply
+per trial, keep strict public/direct seam and every other unsupported guard.
+That extension is not implemented here. DVS dirty maps remain strict regardless;
+clearing them without preserving dependency semantics could corrupt carry proofs.
