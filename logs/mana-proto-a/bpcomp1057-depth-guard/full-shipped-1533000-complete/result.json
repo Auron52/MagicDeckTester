@@ -1,0 +1,1518 @@
+{
+  "status": "COMPLETE",
+  "analysed_utc": "2026-12-15T14:06:10.396572+00:00",
+  "source_commit": "841e0598e",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "seed_base": 1533000,
+  "games_per_arm": 1000,
+  "deck_mean_counts": {
+    "tie": 64,
+    "worse": 2,
+    "better": 3
+  },
+  "game_change_counts": {
+    "same_turn_digest_changed": 407,
+    "earlier": 28,
+    "later": 9,
+    "lost": 1
+  },
+  "per_game_thread_cpu_ratio": 1.0720176570742281,
+  "decks": {
+    "1DropBurn": {
+      "games": 1000,
+      "old_mean": 3.658,
+      "new_mean": 3.658,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 134.877735257,
+      "new_cpu_s": 139.855768741,
+      "old_units": 3590141,
+      "new_units": 3590141,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "AccomplishedAlchemist": {
+      "games": 1000,
+      "old_mean": 4.805,
+      "new_mean": 4.806,
+      "paired_delta_mean": 0.001,
+      "paired_delta_se": 0.004125047395608445,
+      "old_cpu_s": 1400.815217454,
+      "new_cpu_s": 1821.031453886,
+      "old_units": 17784466,
+      "new_units": 18103232,
+      "counts": {
+        "same_turn_digest_changed": 91,
+        "earlier": 7,
+        "later": 7
+      },
+      "changes": [
+        {
+          "gi": 1533026,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 61290,
+          "new_units": 5266
+        },
+        {
+          "gi": 1533137,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 38380,
+          "new_units": 26622
+        },
+        {
+          "gi": 1533153,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 11115,
+          "new_units": 18000
+        },
+        {
+          "gi": 1533165,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 48104,
+          "new_units": 58823
+        },
+        {
+          "gi": 1533249,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 18187,
+          "new_units": 11866
+        },
+        {
+          "gi": 1533316,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 48024,
+          "new_units": 11954
+        },
+        {
+          "gi": 1533463,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 7,
+          "old_units": 18000,
+          "new_units": 144929
+        },
+        {
+          "gi": 1533526,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 16736,
+          "new_units": 157865
+        },
+        {
+          "gi": 1533538,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 58428,
+          "new_units": 58638
+        },
+        {
+          "gi": 1533541,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 37857,
+          "new_units": 2139
+        },
+        {
+          "gi": 1533546,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_units": 36717,
+          "new_units": 27377
+        },
+        {
+          "gi": 1533637,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 59502,
+          "new_units": 1014
+        },
+        {
+          "gi": 1533689,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 17855,
+          "new_units": 18000
+        },
+        {
+          "gi": 1533838,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_units": 57391,
+          "new_units": 121505
+        }
+      ]
+    },
+    "Angels": {
+      "games": 1000,
+      "old_mean": 4.625,
+      "new_mean": 4.625,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 63.686142747,
+      "new_cpu_s": 70.633282232,
+      "old_units": 1235221,
+      "new_units": 1235221,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "AntiLifegain": {
+      "games": 1000,
+      "old_mean": 4.12,
+      "new_mean": 4.12,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 141.698695768,
+      "new_cpu_s": 160.657079465,
+      "old_units": 3018251,
+      "new_units": 3018251,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Auras": {
+      "games": 1000,
+      "old_mean": 4.079,
+      "new_mean": 4.079,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 123.004969161,
+      "new_cpu_s": 135.752054973,
+      "old_units": 2765520,
+      "new_units": 2765520,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Beasts": {
+      "games": 1000,
+      "old_mean": 4.98,
+      "new_mean": 4.98,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1786.531934964,
+      "new_cpu_s": 1899.237230277,
+      "old_units": 24002929,
+      "new_units": 24106546,
+      "counts": {
+        "same_turn_digest_changed": 14
+      },
+      "changes": []
+    },
+    "BlackDrain": {
+      "games": 1000,
+      "old_mean": 5.492,
+      "new_mean": 5.492,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 175.034689263,
+      "new_cpu_s": 192.509471,
+      "old_units": 3965459,
+      "new_units": 3965459,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "BloodSun": {
+      "games": 1000,
+      "old_mean": 5.316,
+      "new_mean": 5.316,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 28650.312501806,
+      "new_cpu_s": 29013.799753208,
+      "old_units": 460287546,
+      "new_units": 460285911,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Boars": {
+      "games": 1000,
+      "old_mean": 4.743,
+      "new_mean": 4.743,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 452.749053755,
+      "new_cpu_s": 490.419686323,
+      "old_units": 9553844,
+      "new_units": 9553844,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "BreachingDragonstorm": {
+      "games": 1000,
+      "old_mean": 3.121,
+      "new_mean": 3.121,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 3.6358961,
+      "new_cpu_s": 5.075474221,
+      "old_units": 60580,
+      "new_units": 60580,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Bruna": {
+      "games": 1000,
+      "old_mean": 4.803,
+      "new_mean": 4.803,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 997.961899908,
+      "new_cpu_s": 1217.899499581,
+      "old_units": 16638358,
+      "new_units": 16742185,
+      "counts": {
+        "same_turn_digest_changed": 4
+      },
+      "changes": []
+    },
+    "Burn": {
+      "games": 1000,
+      "old_mean": 4.306,
+      "new_mean": 4.306,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 98.136945364,
+      "new_cpu_s": 105.877734189,
+      "old_units": 2547027,
+      "new_units": 2547027,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Clerics": {
+      "games": 1000,
+      "old_mean": 5.108,
+      "new_mean": 5.108,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 244.978860977,
+      "new_cpu_s": 261.209015339,
+      "old_units": 4224590,
+      "new_units": 4224590,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "ColossusHammer": {
+      "games": 1000,
+      "old_mean": 3.31,
+      "new_mean": 3.31,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 92.937653404,
+      "new_cpu_s": 100.318431576,
+      "old_units": 1842855,
+      "new_units": 1842855,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "CreatureBurn": {
+      "games": 1000,
+      "old_mean": 4.716,
+      "new_mean": 4.716,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 394.310980181,
+      "new_cpu_s": 406.874841372,
+      "old_units": 10533120,
+      "new_units": 10533120,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "CreatureGiving": {
+      "games": 1000,
+      "old_mean": 4.58,
+      "new_mean": 4.58,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 845.607961262,
+      "new_cpu_s": 918.34688021,
+      "old_units": 14251921,
+      "new_units": 14251921,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "CritterLifegain": {
+      "games": 1000,
+      "old_mean": 4.327,
+      "new_mean": 4.327,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 61.83570909,
+      "new_cpu_s": 65.903391832,
+      "old_units": 1056920,
+      "new_units": 1056920,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Dragons": {
+      "games": 1000,
+      "old_mean": 5.571,
+      "new_mean": 5.571,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 117.493530915,
+      "new_cpu_s": 125.239074029,
+      "old_units": 2480610,
+      "new_units": 2480610,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Dragonstorm": {
+      "games": 1000,
+      "old_mean": 4.383,
+      "new_mean": 4.383,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 220.126459714,
+      "new_cpu_s": 246.627471952,
+      "old_units": 2297676,
+      "new_units": 2352418,
+      "counts": {
+        "same_turn_digest_changed": 25
+      },
+      "changes": []
+    },
+    "EldraziDisplacerFlicker": {
+      "games": 1000,
+      "old_mean": 4.048,
+      "new_mean": 4.047,
+      "paired_delta_mean": -0.001,
+      "paired_delta_se": 0.0022369631208412903,
+      "old_cpu_s": 2295.033146493,
+      "new_cpu_s": 3132.829484494,
+      "old_units": 11802149,
+      "new_units": 12359347,
+      "counts": {
+        "same_turn_digest_changed": 89,
+        "earlier": 3,
+        "lost": 1,
+        "later": 1
+      },
+      "changes": [
+        {
+          "gi": 1533037,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 4164,
+          "new_units": 413
+        },
+        {
+          "gi": 1533437,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 37246,
+          "new_units": 1139
+        },
+        {
+          "gi": 1533548,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 37570,
+          "new_units": 539
+        },
+        {
+          "gi": 1533865,
+          "kind": "lost",
+          "old_wt": 8,
+          "new_wt": -1,
+          "old_units": 186955,
+          "new_units": 202667
+        },
+        {
+          "gi": 1533883,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 32559,
+          "new_units": 41471
+        }
+      ]
+    },
+    "Elves": {
+      "games": 1000,
+      "old_mean": 4.193,
+      "new_mean": 4.176,
+      "paired_delta_mean": -0.017,
+      "paired_delta_se": 0.004089954489689063,
+      "old_cpu_s": 124.425995338,
+      "new_cpu_s": 153.109730014,
+      "old_units": 2017592,
+      "new_units": 2001862,
+      "counts": {
+        "same_turn_digest_changed": 99,
+        "earlier": 17
+      },
+      "changes": [
+        {
+          "gi": 1533021,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 3458,
+          "new_units": 698
+        },
+        {
+          "gi": 1533031,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 10534,
+          "new_units": 91
+        },
+        {
+          "gi": 1533041,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 17611,
+          "new_units": 76
+        },
+        {
+          "gi": 1533149,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 3110,
+          "new_units": 6346
+        },
+        {
+          "gi": 1533260,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 458,
+          "new_units": 266
+        },
+        {
+          "gi": 1533277,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 14597,
+          "new_units": 60
+        },
+        {
+          "gi": 1533295,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 591,
+          "new_units": 76
+        },
+        {
+          "gi": 1533336,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 324,
+          "new_units": 45
+        },
+        {
+          "gi": 1533463,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 1508,
+          "new_units": 93
+        },
+        {
+          "gi": 1533539,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_units": 862,
+          "new_units": 211
+        },
+        {
+          "gi": 1533567,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 551,
+          "new_units": 44
+        },
+        {
+          "gi": 1533588,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 10360,
+          "new_units": 117
+        },
+        {
+          "gi": 1533608,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 8242,
+          "new_units": 564
+        },
+        {
+          "gi": 1533726,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 888,
+          "new_units": 292
+        },
+        {
+          "gi": 1533865,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 322,
+          "new_units": 46
+        },
+        {
+          "gi": 1533888,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 7089,
+          "new_units": 124
+        },
+        {
+          "gi": 1533931,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_units": 2168,
+          "new_units": 77
+        }
+      ]
+    },
+    "FiveColour": {
+      "games": 1000,
+      "old_mean": 4.787,
+      "new_mean": 4.787,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 2369.373780644,
+      "new_cpu_s": 2593.178570094,
+      "old_units": 27296262,
+      "new_units": 27381990,
+      "counts": {
+        "same_turn_digest_changed": 1
+      },
+      "changes": []
+    },
+    "Fluctuator": {
+      "games": 1000,
+      "old_mean": 3.497,
+      "new_mean": 3.497,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 284.341326863,
+      "new_cpu_s": 306.159191022,
+      "old_units": 17146424,
+      "new_units": 17146424,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Fungus": {
+      "games": 1000,
+      "old_mean": 4.497,
+      "new_mean": 4.496,
+      "paired_delta_mean": -0.001,
+      "paired_delta_se": 0.001,
+      "old_cpu_s": 245.799557342,
+      "new_cpu_s": 267.769081488,
+      "old_units": 5713539,
+      "new_units": 5725395,
+      "counts": {
+        "same_turn_digest_changed": 3,
+        "earlier": 1
+      },
+      "changes": [
+        {
+          "gi": 1533524,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_units": 2202,
+          "new_units": 900
+        }
+      ]
+    },
+    "Galadriel": {
+      "games": 1000,
+      "old_mean": 4.968,
+      "new_mean": 4.968,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 181.499041502,
+      "new_cpu_s": 194.758291001,
+      "old_units": 5265842,
+      "new_units": 5265842,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Giants": {
+      "games": 1000,
+      "old_mean": 5.614,
+      "new_mean": 5.614,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 177.746284299,
+      "new_cpu_s": 190.064175503,
+      "old_units": 4491931,
+      "new_units": 4491931,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Goblins": {
+      "games": 1000,
+      "old_mean": 3.71,
+      "new_mean": 3.71,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 534.364629909,
+      "new_cpu_s": 611.990957654,
+      "old_units": 13967405,
+      "new_units": 14012768,
+      "counts": {
+        "same_turn_digest_changed": 1
+      },
+      "changes": []
+    },
+    "Gods": {
+      "games": 1000,
+      "old_mean": 5.548,
+      "new_mean": 5.548,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 10209.814306058,
+      "new_cpu_s": 10911.978739141,
+      "old_units": 54442047,
+      "new_units": 54394241,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Hinata": {
+      "games": 1000,
+      "old_mean": 5.468,
+      "new_mean": 5.468,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 4958.809755208,
+      "new_cpu_s": 5119.197249587,
+      "old_units": 66916036,
+      "new_units": 66984633,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Hydras": {
+      "games": 1000,
+      "old_mean": 5.392,
+      "new_mean": 5.392,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1135.26422819,
+      "new_cpu_s": 1262.684838767,
+      "old_units": 17632628,
+      "new_units": 17616053,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "JumboCactuar": {
+      "games": 1000,
+      "old_mean": 4.091,
+      "new_mean": 4.092,
+      "paired_delta_mean": 0.001,
+      "paired_delta_se": 0.001,
+      "old_cpu_s": 330.180677057,
+      "new_cpu_s": 411.882892047,
+      "old_units": 8100732,
+      "new_units": 8792544,
+      "counts": {
+        "same_turn_digest_changed": 3,
+        "later": 1
+      },
+      "changes": [
+        {
+          "gi": 1533316,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_units": 5610,
+          "new_units": 19520
+        }
+      ]
+    },
+    "Kithkin": {
+      "games": 1000,
+      "old_mean": 4.488,
+      "new_mean": 4.488,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 90.895663468,
+      "new_cpu_s": 107.556797792,
+      "old_units": 2118026,
+      "new_units": 2119552,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "KittyEquipment": {
+      "games": 1000,
+      "old_mean": 3.868,
+      "new_mean": 3.868,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 779.173134629,
+      "new_cpu_s": 840.936702551,
+      "old_units": 7484425,
+      "new_units": 7484425,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Knights": {
+      "games": 1000,
+      "old_mean": 4.326,
+      "new_mean": 4.326,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 46.814597299,
+      "new_cpu_s": 55.580892605,
+      "old_units": 996900,
+      "new_units": 996900,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Landfall": {
+      "games": 1000,
+      "old_mean": 5.701,
+      "new_mean": 5.701,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 2852.359491347,
+      "new_cpu_s": 3114.103417599,
+      "old_units": 42985624,
+      "new_units": 42985621,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "LandfallElementals": {
+      "games": 1000,
+      "old_mean": 4.321,
+      "new_mean": 4.321,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1511.850237334,
+      "new_cpu_s": 1650.338842286,
+      "old_units": 23392624,
+      "new_units": 23388980,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "LifegainHeliodCombo": {
+      "games": 1000,
+      "old_mean": 4.548,
+      "new_mean": 4.548,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 103.284674716,
+      "new_cpu_s": 109.083821816,
+      "old_units": 2015407,
+      "new_units": 2015407,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "MartyrLifegain": {
+      "games": 1000,
+      "old_mean": 5.129,
+      "new_mean": 5.129,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1039.812049696,
+      "new_cpu_s": 1058.539284712,
+      "old_units": 20823595,
+      "new_units": 20823595,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "MazesEnd": {
+      "games": 1000,
+      "old_mean": 5.329,
+      "new_mean": 5.329,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 2060.322001349,
+      "new_cpu_s": 2131.791653971,
+      "old_units": 34325461,
+      "new_units": 34370585,
+      "counts": {
+        "same_turn_digest_changed": 2
+      },
+      "changes": []
+    },
+    "MeliraPod": {
+      "games": 1000,
+      "old_mean": 4.593,
+      "new_mean": 4.593,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 4485.099551475,
+      "new_cpu_s": 4840.986204713,
+      "old_units": 118427718,
+      "new_units": 118427718,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Merfolk": {
+      "games": 1000,
+      "old_mean": 4.184,
+      "new_mean": 4.184,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 181.362168127,
+      "new_cpu_s": 238.732391167,
+      "old_units": 3478583,
+      "new_units": 3478608,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "MerfolkTurns": {
+      "games": 1000,
+      "old_mean": 5.46,
+      "new_mean": 5.46,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1676.328664038,
+      "new_cpu_s": 1733.144216133,
+      "old_units": 29509737,
+      "new_units": 29518921,
+      "counts": {
+        "same_turn_digest_changed": 4
+      },
+      "changes": []
+    },
+    "MidrangeBurn": {
+      "games": 1000,
+      "old_mean": 4.288,
+      "new_mean": 4.288,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 456.107566754,
+      "new_cpu_s": 532.998675836,
+      "old_units": 11527489,
+      "new_units": 11537728,
+      "counts": {
+        "same_turn_digest_changed": 22
+      },
+      "changes": []
+    },
+    "Mill": {
+      "games": 1000,
+      "old_mean": 4.971,
+      "new_mean": 4.971,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 967.770393272,
+      "new_cpu_s": 979.531106118,
+      "old_units": 30761610,
+      "new_units": 30761610,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Minotaur": {
+      "games": 1000,
+      "old_mean": 4.818,
+      "new_mean": 4.818,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 131.531964404,
+      "new_cpu_s": 152.247073853,
+      "old_units": 3930841,
+      "new_units": 3930841,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "MirrorwingDragon": {
+      "games": 1000,
+      "old_mean": 4.095,
+      "new_mean": 4.095,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 291.260658581,
+      "new_cpu_s": 355.324059073,
+      "old_units": 5770476,
+      "new_units": 5770964,
+      "counts": {
+        "same_turn_digest_changed": 6
+      },
+      "changes": []
+    },
+    "ModernRWBurn": {
+      "games": 1000,
+      "old_mean": 3.82,
+      "new_mean": 3.82,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 351.846056434,
+      "new_cpu_s": 364.401348816,
+      "old_units": 8726263,
+      "new_units": 8726263,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Morph": {
+      "games": 1000,
+      "old_mean": 4.051,
+      "new_mean": 4.051,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 216.387916426,
+      "new_cpu_s": 246.112282481,
+      "old_units": 4187304,
+      "new_units": 4187139,
+      "counts": {
+        "same_turn_digest_changed": 1
+      },
+      "changes": []
+    },
+    "NivMizzetCombo": {
+      "games": 1000,
+      "old_mean": 4.492,
+      "new_mean": 4.492,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 2176.890939225,
+      "new_cpu_s": 2360.477837082,
+      "old_units": 35621859,
+      "new_units": 35920263,
+      "counts": {
+        "same_turn_digest_changed": 12
+      },
+      "changes": []
+    },
+    "Pirates": {
+      "games": 1000,
+      "old_mean": 4.389,
+      "new_mean": 4.389,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 268.547484376,
+      "new_cpu_s": 328.155517485,
+      "old_units": 4496887,
+      "new_units": 4503087,
+      "counts": {
+        "same_turn_digest_changed": 3
+      },
+      "changes": []
+    },
+    "PreventDamage": {
+      "games": 1000,
+      "old_mean": 5.511,
+      "new_mean": 5.511,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1929.688688729,
+      "new_cpu_s": 2086.849633324,
+      "old_units": 38740251,
+      "new_units": 38740251,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "RedElementals": {
+      "games": 1000,
+      "old_mean": 4.304,
+      "new_mean": 4.304,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 149.997821371,
+      "new_cpu_s": 167.432002133,
+      "old_units": 3277487,
+      "new_units": 3282497,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "SeaCreatures": {
+      "games": 1000,
+      "old_mean": 5.743,
+      "new_mean": 5.743,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1090.748162891,
+      "new_cpu_s": 1153.589905558,
+      "old_units": 12094074,
+      "new_units": 12096359,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "SelesnyaLifegain": {
+      "games": 1000,
+      "old_mean": 4.589,
+      "new_mean": 4.589,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 230.544858324,
+      "new_cpu_s": 254.402133262,
+      "old_units": 3469297,
+      "new_units": 3469836,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "ShadowbornApostle": {
+      "games": 1000,
+      "old_mean": 4.778,
+      "new_mean": 4.778,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1827.187622088,
+      "new_cpu_s": 1847.493545535,
+      "old_units": 28862307,
+      "new_units": 28862307,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Slivers": {
+      "games": 1000,
+      "old_mean": 4.216,
+      "new_mean": 4.216,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 66.681716678,
+      "new_cpu_s": 82.655693404,
+      "old_units": 1686211,
+      "new_units": 1686211,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Snow": {
+      "games": 1000,
+      "old_mean": 5.659,
+      "new_mean": 5.659,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 5337.154723655,
+      "new_cpu_s": 5880.768912891,
+      "old_units": 67268286,
+      "new_units": 67268279,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Soldiers": {
+      "games": 1000,
+      "old_mean": 4.233,
+      "new_mean": 4.233,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 108.695417807,
+      "new_cpu_s": 123.782074455,
+      "old_units": 2073125,
+      "new_units": 2073125,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Spirits": {
+      "games": 1000,
+      "old_mean": 4.559,
+      "new_mean": 4.559,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 413.600023014,
+      "new_cpu_s": 471.515281489,
+      "old_units": 8965443,
+      "new_units": 8965443,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "StompySurprise": {
+      "games": 1000,
+      "old_mean": 4.038,
+      "new_mean": 4.038,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 224.707772714,
+      "new_cpu_s": 243.822689222,
+      "old_units": 4225528,
+      "new_units": 4225528,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "StorageLands": {
+      "games": 1000,
+      "old_mean": 6.196,
+      "new_mean": 6.196,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 803.087277456,
+      "new_cpu_s": 834.607578615,
+      "old_units": 21158153,
+      "new_units": 21167086,
+      "counts": {
+        "same_turn_digest_changed": 1
+      },
+      "changes": []
+    },
+    "StuffyDoll": {
+      "games": 1000,
+      "old_mean": 4.535,
+      "new_mean": 4.535,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 472.757128461,
+      "new_cpu_s": 516.244689686,
+      "old_units": 9982011,
+      "new_units": 9982011,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "TreasureHunt": {
+      "games": 1000,
+      "old_mean": 4.046,
+      "new_mean": 4.046,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 320.889015085,
+      "new_cpu_s": 347.672177556,
+      "old_units": 8849763,
+      "new_units": 8877116,
+      "counts": {
+        "same_turn_digest_changed": 24
+      },
+      "changes": []
+    },
+    "Treefolk": {
+      "games": 1000,
+      "old_mean": 5.23,
+      "new_mean": 5.23,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 454.627875173,
+      "new_cpu_s": 457.643649978,
+      "old_units": 12617489,
+      "new_units": 12617489,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "UnpredictableCyclone": {
+      "games": 1000,
+      "old_mean": 4.691,
+      "new_mean": 4.691,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 3619.67114387,
+      "new_cpu_s": 4255.75377528,
+      "old_units": 69547454,
+      "new_units": 69740972,
+      "counts": {
+        "same_turn_digest_changed": 2
+      },
+      "changes": []
+    },
+    "Vampires": {
+      "games": 1000,
+      "old_mean": 4.22,
+      "new_mean": 4.22,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 255.985085019,
+      "new_cpu_s": 299.565759616,
+      "old_units": 5986055,
+      "new_units": 5979886,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "WhiteKnights": {
+      "games": 1000,
+      "old_mean": 4.13,
+      "new_mean": 4.13,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 20.823151088,
+      "new_cpu_s": 23.029578981,
+      "old_units": 360430,
+      "new_units": 360430,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Worldfire": {
+      "games": 1000,
+      "old_mean": 4.176,
+      "new_mean": 4.176,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 1422.093210587,
+      "new_cpu_s": 1519.306000545,
+      "old_units": 30204745,
+      "new_units": 30221078,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    },
+    "Zombies": {
+      "games": 1000,
+      "old_mean": 4.287,
+      "new_mean": 4.287,
+      "paired_delta_mean": 0.0,
+      "paired_delta_se": 0.0,
+      "old_cpu_s": 80.633857193,
+      "new_cpu_s": 82.892461499,
+      "old_units": 1400692,
+      "new_units": 1400934,
+      "counts": {
+        "same_turn_digest_changed": 0
+      },
+      "changes": []
+    }
+  },
+  "forecast_execution_divergences": [
+    {
+      "seed": "1533062",
+      "job": "old__Clerics_fresh_c6",
+      "gi": "2",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "1",
+      "leaf_est": "5",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533062",
+      "job": "trial__Clerics_fresh_c6",
+      "gi": "2",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "1",
+      "leaf_est": "5",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533807",
+      "job": "old__TreasureHunt_fresh_c80",
+      "gi": "7",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533807",
+      "job": "trial__TreasureHunt_fresh_c80",
+      "gi": "7",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "1",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533936",
+      "job": "trial__TreasureHunt_fresh_c93",
+      "gi": "6",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533936",
+      "job": "old__TreasureHunt_fresh_c93",
+      "gi": "6",
+      "realized_win": "7",
+      "predicted_win": "6",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533425",
+      "job": "old__MazesEnd_fresh_c42",
+      "gi": "5",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533425",
+      "job": "trial__MazesEnd_fresh_c42",
+      "gi": "5",
+      "realized_win": "5",
+      "predicted_win": "4",
+      "proven_at_turn": "2",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533655",
+      "job": "trial__MazesEnd_fresh_c65",
+      "gi": "5",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533655",
+      "job": "old__MazesEnd_fresh_c65",
+      "gi": "5",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533014",
+      "job": "trial__NivMizzetCombo_fresh_c1",
+      "gi": "4",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533014",
+      "job": "old__NivMizzetCombo_fresh_c1",
+      "gi": "4",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533048",
+      "job": "old__NivMizzetCombo_fresh_c4",
+      "gi": "8",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    },
+    {
+      "seed": "1533048",
+      "job": "trial__NivMizzetCombo_fresh_c4",
+      "gi": "8",
+      "realized_win": "6",
+      "predicted_win": "5",
+      "proven_at_turn": "4",
+      "leaf_est": "none",
+      "blind_salt": "-1"
+    }
+  ],
+  "forecast_divergence_interleaving_repairs": []
+}

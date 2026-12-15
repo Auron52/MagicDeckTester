@@ -2097,3 +2097,23 @@ CPU saving or a recovery verdict.
   key. It is unbuilt and unmeasured. The running fixed and original variant
   binaries and their source trees are unchanged; do not treat this follow-up
   as a candidate or ship it without unit, identity and CPU checks.
+- **Fifth population complete; sixth launched (2026-12-15 ~14:07 UTC):**
+  The fifth shipped-settings 69-deck block completed with engine and analyzer
+  exit 0. Its [verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-complete/report.md)
+  contains all 13,800 jobs, 138,000 games and 13 SHA-256-rechecked files.
+  The 69,000 paired seeds yield three decks better, 64 tied and two worse:
+  Accomplished Alchemist +1 and Jumbo Cactuar +1 summed turn. There are 28
+  A-earlier games, nine A-later games and one A-lost game. All 14 forecast
+  divergence lines are paired across both arms in seven games; none are
+  A-only. Within-run A/original thread CPU is 1.07202. Exactly ten games
+  need depth-8 recovery; eight are archived and the two EDF games 1533865
+  and 1533883 remain in the running pinned pool. The all-deck recovery
+  checker must wait for that pool. The guarded launcher verified fifth
+  completion and 28.7 GiB available memory, then started the sixth block
+  at 14:06:27 UTC. Sixth source output is
+  `S8/bpcomp1057dg-full-shipped-1534000/`, launch log is its sibling `.log`,
+  runner shell PID 1046990 and initial engine PID 1047055. It is the only
+  large engine process; it uses 28 workers, cores 4–31 and a 16 GiB cap.
+  The [adoption review](mana-proto-a-adoption-review.md) retains a hold:
+  the fifth's two worse decks and the five-block pooled Dragonstorm +2,
+  Goblins +1 and Jumbo +1 fail the strict per-deck rule.

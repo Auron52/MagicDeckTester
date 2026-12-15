@@ -1,0 +1,66 @@
+{
+  "lines": 14,
+  "games": 7,
+  "classes": {
+    "both": 7
+  },
+  "interleaving_repairs": 0,
+  "by_game": [
+    {
+      "job_suffix": "Clerics_fresh_c6",
+      "seed": 1533062,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "MazesEnd_fresh_c42",
+      "seed": 1533425,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "MazesEnd_fresh_c65",
+      "seed": 1533655,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c1",
+      "seed": 1533014,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c4",
+      "seed": 1533048,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c80",
+      "seed": 1533807,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c93",
+      "seed": 1533936,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    }
+  ]
+}

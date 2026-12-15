@@ -15,6 +15,7 @@ has changed.
 | [Fresh 1525000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1525000-complete/report.md) | Jumbo comparison-only 24 ms; others shipped | **4 / 64 / 1** | 37 / 10 / 0 / 0 | **Dragonstorm +2** summed turns |
 | [Fresh 1526000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/report.md) | Same comparison-only settings | **3 / 65 / 1** | 15 / 5 / 0 / 0 | **Goblins +1** summed turn |
 | [Fresh 1532000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-complete/report.md) | Shipped profiles | 6 / 63 / 0 | 27 / 2 / 1 / 0 | None in this block |
+| [Fresh 1533000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-complete/report.md) | Shipped profiles | **3 / 64 / 2** | 28 / 9 / 0 / 1 | **Alchemist +1; Jumbo +1** summed turn |
 
 The fourth full population uses **all shipped play profiles**. Its complete
 archive verifies 13,800 jobs and 138,000 games, including Jumbo Cactuar at
@@ -33,13 +34,28 @@ Jumbo's shipped 20 ms setting in the first and fourth blocks with
 comparison-only 24 ms in the middle two; Jumbo is tied in all four. The
 two failing decks use their shipped budgets in every block.
 
+The fifth complete population adds 138,000 games with all shipped profiles,
+including Jumbo at 20 ms. Its 14 forecast-divergence lines cover seven games
+in both arms, with none A-only or original-only. It has 28 A-earlier games,
+nine A-later games and one A-lost game. Alchemist and Jumbo each finish one
+summed turn worse in their 1,000 paired seeds; all other decks are net tied
+or better. Across the five complete populations, eight decks improve, 58
+tie and **three worsen** on 5,000 paired seeds per deck: Dragonstorm +2,
+Goblins +1 and Jumbo +1. Elves improves by 80 summed turns, EDF by 16,
+Bruna by seven and Alchemist by five. The middle two populations used
+Jumbo's comparison-only 24 ms setting, so Jumbo's pooled five-block number
+is mixed-budget evidence; the fifth block itself uses shipped 20 ms.
+Eight of the ten fifth-block later/lost games have archived exact candidate
+depth-8/unlimited recoveries. The two EDF replays are still running, so the
+fifth population's recovery gate is open.
+
 A separate [fresh 5,000-seed paired remeasure](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-complete/report.md)
 of Dragonstorm and Goblins uses the same candidate and each deck's shipped
 play settings. Both decks are net **0** in that block, with no A-earlier or
 A-later game among its 10,000 paired seeds. The [all-later checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-recover/all-deck-summary/report.md)
 verifies the complete block and finds no new depth-8 replay to run. Across
-the four complete populations and this focused block, each deck has
-**9,000** non-overlapping paired seeds: **Dragonstorm remains
+the five complete populations and this focused block, each deck has
+**10,000** non-overlapping paired seeds: **Dragonstorm remains
 +2 and Goblins +1** in summed turns. Their budgets are unchanged across
 these blocks. The two fresh remeasures show that the deficits are rare;
 neither meets the literal net-≤0 per-deck gate.
@@ -89,9 +105,9 @@ turn-2 second main, while the original passes there and wins with a turn-3
 Matron/Muxus line. The trace pinpoints where the realized plays diverge,
 but it does not identify which search or payment decision caused each choice.
 
-A fifth shipped-settings 69-deck block is still running on unused seeds
-1533000–1533999. Two decks with all 1,000 paired rows complete are already
-worse: Jumbo Cactuar **+1** and Accomplished Alchemist **+1** summed turn.
+The fifth shipped-settings 69-deck block completed on unused seeds
+1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
+**+1** summed turn on their complete 1,000 paired seeds.
 Jumbo's sole later game, seed 1533316, has an
 [exact candidate depth-8/unlimited replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/JumboCactuar-1533316/result.json)
 that exits 0 and recovers turn 4 with no forecast divergence. Alchemist has
@@ -100,9 +116,9 @@ seven later games; its seed 1533165 likewise
 in an exact replay with exit 0 and no divergence. Its other six later games
 also [recover by the original turn](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/AccomplishedAlchemist-pool6/report.md)
 in one pinned depth-8 batch with engine exit 0 and no divergence. All eight
-later games currently exposed in completed fifth-block pairs have recovered;
-the remaining deck rows could expose more. These are interim fifth-block
-findings, not the completed 69-deck result or a closed population recovery gate.
+Alchemist/Jumbo later games recover. The completed population has two more
+EDF later/lost games at 1533865 and 1533883; their pinned pooled depth-8
+batch is still running. The final all-deck recovery gate remains open.
 An [independent complete-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/interim-complete-decks/report.md)
 reconciles all 1,000 paired seeds for each of Jumbo and Alchemist with the
 eight archived depth-8 receipts. Both decks still fail the per-deck rule.
@@ -162,6 +178,12 @@ is the A payment-solver cost within one candidate binary, not the incremental
 cost of the composite change. Pooled over their 552,000 games, original and
 A thread CPU are 408,247.8 s and 436,549.4 s: **A/original 1.06932**, or
 28,301.5 s extra. The CPU pool has the same mixed Jumbo budget noted above.
+The fifth shipped-settings population adds 97,369.6 s original and 104,381.9 s
+A thread CPU, a within-run ratio of **1.07202**. Across all five complete
+populations, the totals are 505,617.4 s original and 540,931.3 s A:
+**1.06984**, or 35,313.9 s extra over 690,000 games. These are A-versus-
+original payment-solver costs within the candidate binary, not the
+incremental cost of the composite change.
 The largest five deck contributions, pooled from those four published
 `result.json` files, are:
 
