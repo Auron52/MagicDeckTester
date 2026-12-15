@@ -2433,3 +2433,9 @@ CPU saving or a recovery verdict.
   enumeration. This is a causal one-seed repair probe, not a new candidate
   or a pooled cost/quality result. The private composite branch remains
   unchanged and adoption stays **HOLD** under its six-block evidence.
+- **Session safety audit (2026-12-15 ~18:22 UTC):**
+  `python3 scripts/check_references_safe.py` exited 0 after scanning 152
+  checkouts/worktrees: every reference game is protected on origin or the
+  autosave branch. The main prototype branch source tree remains
+  `af72a96edba169359c4d9b0ca5653be1109c6c9a` and the isolated mirror
+  branch is separate.
