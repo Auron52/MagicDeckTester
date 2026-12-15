@@ -2768,3 +2768,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and the M1 Aria focused test are still queued. The stack-privacy, S1/TP
   integration and morph-privacy source-pinned builds remain queued with empty
   build logs. None of these is a unit, route, identity or K verdict.
+
+## 139. Codex continuation (2026-12-15 02:49 UTC)
+
+* **The in-process blind menu boundary is now changed on the Morph/privacy
+  WIP.** `wip/duel-morph-privacy` is pushed at **`b9a2b3d2c`** (source tree
+  `bcd5380bffd`). `GenericWindow` now constructs its NC model of the active
+  state before enumerating the responder's menu, and gives that menu a public
+  copy of the pending spell with private resolution riders and face-down
+  identity cleared. The same model is used for answer scoring; the real
+  `WindowSite` still drives the active player's answer and committed effects.
+  This closes the source-level path in section 137 where `CounterOptions`
+  read `FactsOf(Def(site.spell->source))` on the real face-down spell. It may
+  add model-copy work at a blind window whose menu is empty; dynamic CPU and
+  route checks are required before landing.
+* The previous Morph build watcher and its lane waiter were stopped while
+  queued, with an empty build log, before the source edit. The repinned
+  Release build, three focused units and full-unit watcher is live as PID
+  **1248115**. Its 12 Telepathy plus 24 wire route watcher is PID **1248370**;
+  the 23-job goldfish/control identity watcher against stack-privacy parent is
+  PID **1248712**. A separate **six-job Morph vs Merfolk** in-process,
+  peer-fallback and split batch is prepared with two seeds and an exact
+  peer-fallback/split verifier; its watcher is live as PID **1249548**. The
+  targeted batch must be checked for an actual face-down cast in its traces
+  before treating it as coverage. All scripts and verifier Python passed
+  syntax checks, source/input hashes are pinned, and none of these jobs has
+  run. A fresh 132-worktree reference safety scan is in progress.
