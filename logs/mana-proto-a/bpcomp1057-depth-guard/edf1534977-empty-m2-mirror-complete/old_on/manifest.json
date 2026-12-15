@@ -1,0 +1,24 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__EldraziDisplacerFlicker_1534977_d8b0",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1534977,
+      "game_index": 1534977,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    }
+  ]
+}

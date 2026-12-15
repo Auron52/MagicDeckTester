@@ -2420,3 +2420,16 @@ CPU saving or a recovery verdict.
   mirror of the executor's empty post-combat go-off; neither the pinned
   candidate nor the adoption hold changes before that experiment is
   measured.
+- **EDF single-main empty-pass mirror exact-seed probe complete
+  (2026-12-15 ~18:11 UTC):** The [23-file verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-empty-m2-mirror-complete/report.md)
+  pins experimental source commit `1f5a40e80`, its Release binary, exact
+  source patch, four raw paired-control streams and SHA-256 receipt. Flag
+  OFF reproduces original T3/digest `69b7d8d4406565e5`/2,232 units and
+  A T4/digest `8a3ac248fdf21b83`/4,751 units. Flag ON makes A win T3
+  with the **original digest** in 145 units, and original still wins T3
+  with that digest in 131 units. All engines exit 0 with no forecast
+  divergence. Search finds the turn-3 Wastes line at pass 3 and records
+  only the executor's empty post-combat go-off, with no second-main plan
+  enumeration. This is a causal one-seed repair probe, not a new candidate
+  or a pooled cost/quality result. The private composite branch remains
+  unchanged and adoption stays **HOLD** under its six-block evidence.

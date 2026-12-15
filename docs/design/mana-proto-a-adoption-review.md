@@ -186,6 +186,16 @@ combo-rule search query and the game line cache controls do not change this
 seed. A single-main mirror of the executor's empty pass remains experimental
 and is not part of the candidate or the adoption verdict.
 
+An [isolated 12-line mirror probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-empty-m2-mirror-complete/report.md)
+now tests that narrower path, default OFF on its private source branch.
+On the same pinned depth-8 seed, flag OFF reproduces both controls exactly;
+flag ON makes A select the original Wastes line, win turn 3 with the
+original digest, and finish with no forecast divergence. Search finds the
+turn-3 line at pass 3 in 145 units versus 4,751 units for A OFF. This is
+one-seed repair evidence, not a replacement for the six-block held-out
+gate or a pooled CPU result. The shipped composite candidate still fails
+both adoption rules.
+
 ## Unlimited recovery gate
 
 All six A-later games in fresh 1524000 have [exact candidate depth-8,
