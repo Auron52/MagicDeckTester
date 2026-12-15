@@ -2991,3 +2991,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   fixture may still miss a face-down cast after Telepathy changes play; a
   missing cast is a coverage failure requiring new seeds, not a parity pass.
   No job has run yet.
+* The session-close reference safety scan passed across **134**
+  checkouts/worktrees: every untracked or modified reference is on origin
+  or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_known_gate_review.log`).
