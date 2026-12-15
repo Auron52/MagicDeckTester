@@ -1,0 +1,17 @@
+{
+  "status": "COMPLETE",
+  "variant_commit": "d4eccfea1d378d7480a9e17c23ab2af95f490d30",
+  "variant_source_tree": "36a31877593f0a812c37a1d69d38903a914b9dba",
+  "mtg_sha256": "85edd4f200c7371edcc321e7ef2fc0f0d8016f931a416ec7b5558bb3f611439c",
+  "mtg_test_sha256": "3a3793da4b8a210deb3b9640a6fdb401e2680fbf6910733cc69e111ff2ec6572",
+  "build_exit": 0,
+  "pinned_one_core_full_exit": 1,
+  "pinned_one_core_full_cases_passed": 4866,
+  "pinned_one_core_full_cases_failed": 1,
+  "pinned_failure": "tier2 overflow concurrent per-thread stores: refused count > 0",
+  "unpinned_focused_exit": 0,
+  "unpinned_focused_cases_passed": 1,
+  "unpinned_full_exit": 0,
+  "unpinned_full_cases_passed": 4867,
+  "unpinned_full_assertions_passed": 3858795
+}

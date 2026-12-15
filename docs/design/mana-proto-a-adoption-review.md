@@ -369,6 +369,15 @@ the measured 1.53% excess is smaller than its repeat drift. It does not
 estimate all-deck incremental cost or erase the candidate's 6.90% pooled
 A/original CPU premium.
 
+An isolated fast-empty promotion-index variant adds one early return when
+the pending full-slot hash map is empty. Its
+[Release unit archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-fastempty-unit-complete/report.md)
+passes the complete 4,867-case suite with normal CPU affinity. A one-core
+run failed only the concurrent overflow-store test's expectation that eight
+threads fill a shared budget; the focused case and full suite both pass
+without that affinity restriction. This source variant remains
+comparison-only pending matched CPU and game-row checks.
+
 An isolated [Bloom-filter variant AA replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-aa1523401/cap10/receipt.json)
 of older seed 1523401 reached its own 10 GiB RSS cap and exited 137 after
 about 2 hours 12 minutes of wall time, with no win row or forecast

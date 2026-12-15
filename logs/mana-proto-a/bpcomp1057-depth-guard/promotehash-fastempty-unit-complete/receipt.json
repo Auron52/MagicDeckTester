@@ -1,0 +1,19 @@
+{
+  "variant_commit": "d4eccfea1d378d7480a9e17c23ab2af95f490d30",
+  "variant_source_tree": "36a31877593f0a812c37a1d69d38903a914b9dba",
+  "binary_sha256": {
+    "mtg": "85edd4f200c7371edcc321e7ef2fc0f0d8016f931a416ec7b5558bb3f611439c",
+    "mtg-test": "3a3793da4b8a210deb3b9640a6fdb401e2680fbf6910733cc69e111ff2ec6572"
+  },
+  "files_sha256": {
+    "build-resume4.log.gz": "942b2c7e7b1a4f4b0aea514025da919ef1dc3eb1d1d5ba641df69c2635f2d809",
+    "pinned-full.err.gz": "9985aa08074fe7a802ae478a980e029d5a6ae41914e16661a4eaad40fd50ce50",
+    "pinned-full.out.gz": "29d7d342927c5b42ea6494b5fb711e3de5ab27903491ec30cbd654e65c8c56ac",
+    "report.md": "2d9010f16bc4e3f833bab684ac50a69efd05c71ff68f977dedbfe1f3d2fa4684",
+    "result.json": "a2834fb113c4733490b206767bceeb50a30b0ce0fa1c2d455b514f8c2d8525ce",
+    "unpinned-focused.err.gz": "a9df8277e796c56f60307f8309c8aa389d47a6c1d22cb4892c4a7cae398de562",
+    "unpinned-focused.out.gz": "ac1bc0a0a7bf95deba7515878fd750cc2f78917c2c99459a099b27a7d8d17be3",
+    "unpinned-full.err.gz": "1fdbaf7cfae20b4b7d9e1dc8d79450bbb55d1450bcdf4d2e71e087e8e9036f13",
+    "unpinned-full.out.gz": "253ddda400807da02559f1a7b1699dd2a9ebc0f37c0601335722172ca8b2624d"
+  }
+}

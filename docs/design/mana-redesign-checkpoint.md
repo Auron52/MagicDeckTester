@@ -2357,3 +2357,17 @@ CPU saving or a recovery verdict.
   load-confounded serial 1.48 ratio without proving a precise all-deck
   source cost. The fixed composite candidate and adoption status stay as
   before; the small fast-empty optimization is still in an isolated build.
+- **Fast-empty promotion unit gate complete (2026-12-15 ~17:09 UTC):**
+  The isolated `d4eccfea1` source variant adds an early return before the
+  pending full-slot hash lookup when that map is empty. Its Release
+  `mtg-test` build completed through the small lane. A full suite pinned
+  to core 3 passed 4,866/4,867 cases; the sole failure was a test of eight
+  concurrent tier-2 stores expecting the shared budget to bind. The same
+  focused case passed 1/1 when run without a one-core affinity mask, and
+  the complete unpinned suite passed **4,867/4,867 cases and
+  3,858,795/3,858,795 assertions**, exit 0. The
+  [nine-file verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-fastempty-unit-complete/report.md)
+  preserves both outputs, the build log, binary hashes and SHA-256 receipt.
+  The one-core failure is a test setup artifact; no candidate source or
+  shared default changed. A pinned 24-worker ABBA runner and checker are
+  prepared for the isolated variant, pending sufficient available memory.
