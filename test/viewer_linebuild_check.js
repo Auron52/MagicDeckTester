@@ -1038,6 +1038,32 @@ function checkLineMacros() {
   if (LB.removeFusedAt(withOther, 0).length !== 2)
     fails.push('removing an ordinary entry disturbed the fused pair');
 
+  // ---- a removed queued permanent takes its dependents with it (USER 2026-12-15, Buyback) ------
+  // "If I put out something and then an enchantment on that thing (like a new forest + utopia
+  // sprawl) and then return the enchanted card the enchantment doesn't return." -> "It probably
+  // should remove automatically."
+  {
+    const forest = { name:'Forest', kind:'land', num:18 };
+    const sprawl = { name:'Utopia Sprawl', kind:'permanent', num:49, target:18, targetName:'Forest' };
+    const onSprawl = { name:'Aura on Sprawl', kind:'permanent', num:60, target:49 };   // transitive
+    const tapForest = { name:'Forest', kind:'pretap', num:18 };
+    const crystal = { name:'Memory Crystal', kind:'permanent', num:30 };              // unrelated
+    const boardAct = { name:'Birds of Paradise', src:'Birds of Paradise', kind:'activate', verb:'cast', num:1, srcNum:1 };
+    const boardAct2 = Object.assign({}, boardAct);
+    const plan = [forest, sprawl, onSprawl, tapForest, crystal, boardAct, boardAct2];
+    const names = p => p.map(q => q.name + ':' + q.kind).join(',');
+    const afterHost = LB.removeFusedAt(plan, 0);
+    if (names(afterHost) !== 'Memory Crystal:permanent,Birds of Paradise:activate,Birds of Paradise:activate')
+      fails.push(`removing the enchanted land left ${names(afterHost)}`);
+    const afterAura = LB.removeFusedAt(plan, 1);   // the aura alone: its own dependent goes, the land stays
+    if (names(afterAura) !== 'Forest:land,Forest:pretap,Memory Crystal:permanent,Birds of Paradise:activate,Birds of Paradise:activate')
+      fails.push(`removing the aura left ${names(afterAura)}`);
+    // An activation's num names a permanent ALREADY on the board: removing one activation must not
+    // cascade into the other activation of the same source.
+    if (LB.removeFusedAt(plan, 5).length !== plan.length - 1)
+      fails.push('removing one board activation removed another of the same source');
+  }
+
   // ---- REPEAT MUST NOT FLATTEN A BLOCK'S OWN SEGMENT BOUNDARY (the EDF loop bug, 2026-09-11) ----
   // USER, mid-game: "it would be nice if loops like kitchen activate -> untap were possible to
   // repeat ... Currently that bugs out when I try it."

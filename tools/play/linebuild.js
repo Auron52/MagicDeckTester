@@ -491,19 +491,52 @@
   // Removing either half of a fused pair removes both: half a fused gesture is an Investigate whose
   // Clue is never cracked (or a crack with nothing to crack), and neither is what the human asked
   // for. Returns the new plan.
-  function removeFusedAt(plan, i) {
+  //
+  // DEPENDENTS GO WITH THEIR HOST (USER 2026-12-15): removing a queued PERMANENT also removes every
+  // queued entry that points at it -- an Aura dropped on a land queued in the same line (Utopia
+  // Sprawl on the Forest being played), an Equip onto a creature being cast, a spell or tap aimed at
+  // it -- and, transitively, whatever points at those. Before, the dependent stayed queued aimed at a
+  // card no longer in the line; the board draws an attachment inside its host's group, so with the
+  // host gone it vanished from the board and could only be removed from the plan bar ("It probably
+  // should remove automatically"). Only entries that PUT a permanent onto the battlefield (land,
+  // permanent, vial) can be hosts: their `num` is the hand copy's m_number, which the permanent
+  // keeps. Other entries' `num`s (a pretap's, an activation's) name permanents already on the board,
+  // which no plan removal makes disappear, so they never cascade.
+  const HOST_KINDS = { land: true, permanent: true, vial: true };
+  const DEP_FIELDS = ['target', 'srcNum', 'hostNum', 'blinkTarget', 'untapTarget'];
+  function fusedPartner(plan, i) {
     const p = plan[i];
-    if (!p) { return plan; }
-    if (p.fuse === 'clue') {
-      const j = plan.findIndex((q, k) => k > i && q.fused === 'clue');
-      return plan.filter((q, k) => k !== i && k !== j);
-    }
+    if (!p) { return -1; }
+    if (p.fuse === 'clue') { return plan.findIndex((q, k) => k > i && q.fused === 'clue'); }
     if (p.fused === 'clue') {
-      let j = -1;
-      for (let k = i - 1; k >= 0; --k) { if (plan[k].fuse === 'clue') { j = k; break; } }
-      return plan.filter((q, k) => k !== i && k !== j);
+      for (let k = i - 1; k >= 0; --k) { if (plan[k].fuse === 'clue') { return k; } }
     }
-    return plan.filter((q, k) => k !== i);
+    return -1;
+  }
+  function removeFusedAt(plan, i) {
+    if (!plan[i]) { return plan; }
+    const drop = new Set();
+    const add = k => {
+      if (k < 0 || drop.has(k)) { return false; }
+      drop.add(k);
+      const j = fusedPartner(plan, k);
+      if (j >= 0) { drop.add(j); }
+      return true;
+    };
+    add(i);
+    for (let changed = true; changed; ) {
+      changed = false;
+      const gone = new Set();
+      drop.forEach(k => { const q = plan[k]; if (q && HOST_KINDS[q.kind] && q.num != null) { gone.add(q.num); } });
+      if (!gone.size) { break; }
+      plan.forEach((q, k) => {
+        if (drop.has(k)) { return; }
+        const dep = DEP_FIELDS.some(f => q[f] != null && gone.has(q[f]))
+                 || (q.kind === 'pretap' && gone.has(q.num));
+        if (dep && add(k)) { changed = true; }
+      });
+    }
+    return plan.filter((q, k) => !drop.has(k));
   }
   function encodeSegments(plan) { return segmentParts(plan).map(encodeLine); }
   // The plan entries left after the FIRST segment commits -- what stays queued while the chain runs.
