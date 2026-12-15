@@ -33,7 +33,7 @@ std::vector<Card> RealFaceDownCards(const GameState& s, int player)
     {
         if (IsProjection(c.m_number)) { return; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d == nullptr || d->params.face_down_real_name.empty()) { return; }
+        if (d == nullptr || d->params.face_down_real_name.empty() || c.m_public_known) { return; }
         if (!seen.insert(c.m_number).second) { return; }
         const CardDefinition* real = CardDatabase::Instance().Lookup(d->params.face_down_real_name);
         if (real != nullptr) { out.push_back(real->card); }
@@ -256,10 +256,11 @@ PublicView Snapshot(const GameState& s)
             // devotion) travels as the live twin, "<name> (opp)", and is re-evaluated in the other state (CR 611.3).
             const CardDefinition* twin = (!cross && pd != nullptr) ? pd->duel_live_twin : nullptr;
             Card c;
-            c.m_name = face_down ? "Face-down creature"
+            c.m_name = face_down ? (p.card.m_public_known ? p.card.m_name.str() : "Face-down creature")
                      : cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
             c.RehashName();
             c.m_number         = kProjBase + p.card.m_number;
+            c.m_public_known   = p.card.m_public_known;
             c.m_type_mask      = base->m_type_mask;
             c.m_supertype_mask = base->m_supertype_mask;
             c.m_color_mask     = base->m_color_mask;
@@ -1640,13 +1641,14 @@ void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample)
             {
                 if (p.owner_index != player) { continue; }
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-                if (d != nullptr && !d->params.face_down_real_name.empty()) { p.card.Rename("Face-down creature"); }
+                if (d != nullptr && !d->params.face_down_real_name.empty() && !p.card.m_public_known)
+                { p.card.Rename("Face-down creature"); }
             }
             for (StackEntry& e : s.stack)
             {
                 if (e.controller_index != player) { continue; }
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
-                if (d != nullptr && !d->params.face_down_real_name.empty())
+                if (d != nullptr && !d->params.face_down_real_name.empty() && !e.source.m_public_known)
                 {
                     e.source.Rename("Face-down creature");
                     e.face_up_on_resolve = false;

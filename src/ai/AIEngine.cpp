@@ -11478,6 +11478,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     entry.type             = StackEntry::EntryType::Spell;
     entry.source           = def->card;
     entry.source.m_number  = (*hand_card_p).m_number;  // preserve per-copy ID for logging
+    entry.source.m_public_known = (*hand_card_p).m_public_known;  // a revealed card stays known through a face-down cast
     entry.controller_index = state.active_player_index;
     entry.tutor_target     = tutor_target;        // searched fetch target (empty -> heuristic)
     // The land-put credit the cast's variant was enumerated with -- only on a LandSearchPutsUntapped

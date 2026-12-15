@@ -412,3 +412,39 @@ TEST_CASE("Duel wire: a face-down identity stays private on public routes")
     const json alternate = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
     CHECK(alternate.at("unseen") == stack_only.at("unseen"));
 }
+
+TEST_CASE("Duel wire: a previously revealed face-down identity stays known")
+{
+    GameState s = RichState();
+    const CardDefinition* face = CardDatabase::Instance().Lookup("Den Protector (Face-down)");
+    const CardDefinition* den = CardDatabase::Instance().Lookup("Den Protector");
+    const CardDefinition* firecat = CardDatabase::Instance().Lookup("Blistering Firecat");
+    REQUIRE(face != nullptr);
+    REQUIRE(den != nullptr);
+    REQUIRE(firecat != nullptr);
+    Permanent p;
+    p.card = face->card;
+    p.card.m_number = 77;
+    p.card.m_public_known = true;
+    p.owner_index = p.controller_index = 0;
+    s.battlefield = { p };
+    StackEntry spell;
+    spell.type = StackEntry::EntryType::Spell;
+    spell.source = p.card;
+    spell.controller_index = 0;
+    s.stack = { spell };
+
+    Card visible = p.card;
+    duel::wire::HideFaceDownCardIdentity(visible);
+    CHECK(visible.m_name.str() == "Den Protector (Face-down)");
+    CHECK(duel::wire::ViewToJson(duel::Snapshot(s)).at("perms").at(0).at("card").at("name")
+          == "Den Protector (Face-down)");
+    CHECK(duel::wire::PublicStackEntryToJson(s, spell).at("source").at("name")
+          == "Den Protector (Face-down)");
+    Card real = den->card;
+    real.m_number = 77;
+    const json exp = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
+    CHECK(exp.at("perms").at(0).at("card").at("name") == "Den Protector (Face-down)");
+    CHECK(exp.at("stack").at(0).at("source").at("name") == "Den Protector (Face-down)");
+    CHECK(exp.at("unseen") == json::array({ "Blistering Firecat" }));
+}

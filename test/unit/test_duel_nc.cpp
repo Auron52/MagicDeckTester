@@ -431,6 +431,26 @@ TEST_CASE("duel NC: a face-down Morph identity cannot change the blind hidden ha
     CHECK(la[0].m_name.str() == lb[0].m_name.str());
 }
 
+TEST_CASE("duel NC: a face-down Morph known from a reveal keeps its identity")
+{
+    GameState s = StateNc({ "Den Protector" }, 0);
+    s.players[0].library = Library{};
+    Permanent known;
+    known.card = CardNc("Blistering Firecat (Face-down)", 77);
+    known.card.m_public_known = true;
+    known.owner_index = known.controller_index = 0;
+    s.battlefield = { known };
+    for (std::uint64_t seed = 1; seed <= 16; ++seed)
+    {
+        const GameState m = duel::NcModelOfPlayer(s, 0, seed);
+        REQUIRE(m.battlefield.size() == 1);
+        REQUIRE(m.players[0].hand.size() == 1);
+        CHECK(m.battlefield[0].card.m_name.str() == "Blistering Firecat (Face-down)");
+        CHECK(m.battlefield[0].card.m_public_known);
+        CHECK(m.players[0].hand[0].m_name.str() == "Den Protector");
+    }
+}
+
 TEST_CASE("duel NC: the responder model clears non-scalar private plan choices")
 {
     GameState a = StateNc({ "Forest", "Island" }, 0);

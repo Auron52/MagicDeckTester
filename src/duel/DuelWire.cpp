@@ -119,7 +119,7 @@ std::string SubtypeName(std::uint16_t id)
 void HideFaceDownCardIdentity(Card& c)
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
-    if (def == nullptr || def->params.face_down_real_name.empty()) { return; }
+    if (def == nullptr || def->params.face_down_real_name.empty() || c.m_public_known) { return; }
     c.Rename("Face-down creature");
 }
 
@@ -527,8 +527,10 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         if (c.m_number >= kProjBase) { return; }
         if (taken.count(c.m_number) != 0) { return; }
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
-        if (def != nullptr && !def->params.face_down_real_name.empty()) { return; }
-        auto it = pool.find(c.m_name.str());
+        if (def != nullptr && !def->params.face_down_real_name.empty() && !c.m_public_known) { return; }
+        const std::string name = def != nullptr && !def->params.face_down_real_name.empty()
+                               ? def->params.face_down_real_name : c.m_name.str();
+        auto it = pool.find(name);
         if (it != pool.end() && it->second > 0) { --it->second; taken.insert(c.m_number); }
     };
     for (const Permanent& p : s.battlefield) { if (p.owner_index == 0 && !p.is_token) { take(p.card); } }
