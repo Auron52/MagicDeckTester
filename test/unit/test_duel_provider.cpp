@@ -182,7 +182,6 @@ TEST_CASE("Duel provider: duel classes whose hooks are inert preserve the duel o
         c.max_turns = 15;
         c.job = "unit-dp";
         const char* route = duel_prov ? (key.empty() ? "duel" : "duel-shared") : "gold";
-        c.log = true;
         c.on_half_turn = [route](int round, bool a_moved, const GameState&, const GameState&,
                                  const std::string& ad, const std::string& bd)
         {
