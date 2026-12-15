@@ -2629,6 +2629,24 @@ see a number of weird recommendations in my references so far."*
   the viewer now passes `--search-defaults-defer`, so these frames show the static rule at once and the search's
   answer arrives from `/api/search-default` when it is ready; saves and replays never run it.
   `tools/play/DECISIONS.md`, "Search-backed cantrip defaults are asynchronous".
-- **OPEN, USER decision:** the tie fallback in the viewer -- the generic rule (current) or the Donate keep buckets
-  (recommended). For autonomous play the same buckets would be an ordering-only option-0 change
-  (`MTG_DONATE_KEEP_BUCKETS=1`, `MTG_DONATE_BUCKET_RESTRICT=0`), adopted only after an A/B.
+- **USER ruling 2026-12-15 (VERBATIM), asked "Donate tie fallback: generic rule vs keep buckets?":** *"Is this just
+  for the viewer? If so, yes we should use the keep buckets."* Done (branch `donate-tiebuckets`): in HUMAN play only
+  (the viewer and claude-play), the static default of a Donate cantrip frame -- the default shown at once and the tie
+  fallback of the asynchronous search recommendation -- follows the keep buckets
+  (`DonateProvider::HumanLookDefault` / `HumanPutBackRankedFallback`; `tools/play/DECISIONS.md`, "Donate's static
+  cantrip defaults are the keep buckets"):
+  * Ponder: was the generic keep-iff-any-nonland rule in look order (almost always keep); now keep in bucket order
+    iff a looked card fills an open bucket, else shuffle.
+  * Preordain: was keep every nonland in look order, bottom lands once 2 are out; now keep the bucket fillers in
+    bucket order, bottom the rest.
+  * Brainstorm: the top slot was already the buckets (`MTG_DONATE_BRAINSTORM_DISCARD`, default ON: the two most
+    expendable back, the less expendable on top since it is drawn next); the second slot, when the human put the
+    rule's deeper card on top, was the first card in hand and is now the most expendable card left by that ranking.
+  Autonomous play is untouched (`MTG_DONATE_KEEP_BUCKETS` stays OFF and is not read by the human hooks); the
+  autonomous form of the same change remains an A/B question, not part of this ruling.
+  On the 47 cantrip frames of the 10 references the static default changed in 26; the USER's pick equals the new
+  default in 27 frames (old: 15). The search recommendation now agrees with the static pick at all six pinned
+  frames of `test/search_default_check.py`, including the three where it used to overrule the generic rule (s10 T4
+  Ponder shuffle, s10 T5 scry bottom both, s10 T2 Brainstorm second slot). Validation: 12 Donate games at d5 b20
+  (seed 77001) byte-identical to the pre-change binary in per-game win turn, digest and units; Donate unit cases
+  19/19; scenarios 789/789; `search_default_check.py` and `viewer_search_default_async_check.py` PASS; VPC 10/10 ok.

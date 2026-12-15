@@ -8652,7 +8652,11 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             LookKind kind) -> TopDisposition
         {
             std::vector<TopOption> opts = EnumerateTopDispositions(kind, looked);
-            TopDisposition hd = HeuristicTopDisposition(s, looked, kind);
+            // The STATIC default (the frame's heuristic_default and the search default's tie fallback): a provider
+            // may give the human its own rule (DecisionProvider::HumanLookDefault -- Donate's keep buckets, USER
+            // 2026-12-15); otherwise the autonomous rule.
+            TopDisposition hd;
+            if (!ResolveProvider(s).HumanLookDefault(s, looked, kind, hd)) { hd = HeuristicTopDisposition(s, looked, kind); }
             int def = 0;
             for (size_t i = 0; i < opts.size(); ++i)
             {

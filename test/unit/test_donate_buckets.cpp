@@ -573,3 +573,81 @@ TEST_CASE("Donate section 5: the land drop AFTER Brainstorm / Ponder is already 
     CHECK(pd_land);
     CHECK(pd_open);
 }
+
+// THE HUMAN'S STATIC CANTRIP DEFAULTS (USER 2026-12-15, asked "Donate tie fallback: generic rule vs keep buckets?":
+// "Is this just for the viewer? If so, yes we should use the keep buckets."). The play viewer's / claude-play's
+// Ponder and Preordain frames default to the bucket disposition whatever MTG_DONATE_KEEP_BUCKETS says (that lever
+// governs autonomous play and stays OFF); each case pins the generic rule's different answer beside it. A Brainstorm
+// second put-back whose default card the human already put on top falls back along the bucket ranking.
+TEST_CASE("Donate human cantrip defaults: Ponder / Preordain frames show the keep buckets; Brainstorm's second slot falls back along them")
+{
+    DonateProvider prov;
+    DbArm off{{heurarm::DONATE_KEEP_BUCKETS, 0}, {heurarm::DONATE_PONDER_KEEP_SHUFFLE, 0}};
+    TopDisposition d;
+    // Ponder over Thoughtseize, Illusions, Island (1 Island out, Donate + two Islands held): the buckets keep in bucket
+    // order (Illusions = bucket 1, the Island = lands, Thoughtseize = fodder); the generic rule keeps in look order.
+    GameState s = DbBoard(1, { "Donate", "Island", "Island" });
+    const std::vector<Card> look = DbLook({ "Thoughtseize", "Illusions of Grandeur", "Island" });
+    REQUIRE(prov.HumanLookDefault(s, look, LookKind::Reorder, d));
+    CHECK_FALSE(d.shuffle);
+    CHECK(d.top_order == std::vector<int>{ 1, 2, 0 });
+    const TopDisposition g = prov.TopDispositionPick(s, look, LookKind::Reorder, -1);
+    CHECK_FALSE(g.shuffle);
+    CHECK(g.top_order == std::vector<int>{ 0, 1, 2 });
+    // ...the same as the buckets' own autonomous pick when the lever is on.
+    {
+        DbArm on{{heurarm::DONATE_KEEP_BUCKETS, 1}};
+        CHECK(prov.TopDispositionPick(s, look, LookKind::Reorder, -1).top_order == d.top_order);
+    }
+    // Nothing fills an open bucket -> the human default shuffles; the generic rule keeps all three.
+    const std::vector<Card> dead = DbLook({ "Thoughtseize", "Memory Lapse", "Donate" });
+    REQUIRE(prov.HumanLookDefault(s, dead, LookKind::Reorder, d));
+    CHECK(d.shuffle);
+    CHECK_FALSE(prov.TopDispositionPick(s, dead, LookKind::Reorder, -1).shuffle);
+    // Preordain over Thoughtseize, Island (2 lands out, Illusions + Donate held): the buckets keep the Island (a land
+    // slot) and bottom Thoughtseize; the generic rule keeps the nonland and bottoms the land.
+    GameState t = DbBoard(2, { "Illusions of Grandeur", "Donate" });
+    const std::vector<Card> two = DbLook({ "Thoughtseize", "Island" });
+    REQUIRE(prov.HumanLookDefault(t, two, LookKind::Scry, d));
+    CHECK(d.top_order == std::vector<int>{ 1 });
+    CHECK(prov.TopDispositionPick(t, two, LookKind::Scry, -1).top_order == std::vector<int>{ 0 });
+    // Preordain over Ponder, Illusions with only Donate held: both fill a bucket, the win piece above the cantrip.
+    GameState u = DbBoard(2, { "Donate" });
+    const std::vector<Card> pi = DbLook({ "Ponder", "Illusions of Grandeur" });
+    REQUIRE(prov.HumanLookDefault(u, pi, LookKind::Scry, d));
+    CHECK(d.top_order == std::vector<int>{ 1, 0 });
+    // Other look kinds keep the engine's rule.
+    CHECK_FALSE(prov.HumanLookDefault(s, look, LookKind::Surveil, d));
+    // The generic provider never overrides the human default.
+    GenericProvider gen;
+    CHECK_FALSE(gen.HumanLookDefault(s, look, LookKind::Reorder, d));
+    CHECK_FALSE(gen.HumanPutBackRankedFallback(s));
+
+    // BRAINSTORM: hand after the draws Illusions, Thoughtseize, Donate, Gitaxian Probe, Island (2 Islands out). The
+    // rule puts back Thoughtseize (fodder) deepest and Gitaxian Probe on top. The human puts Thoughtseize on TOP; the
+    // second slot used to default to the first card in hand (Illusions) and now to the most expendable left (Probe).
+    REQUIRE(prov.HumanPutBackRankedFallback(s));
+    GameState b = DbBoard(2, { "Illusions of Grandeur", "Thoughtseize", "Donate", "Gitaxian Probe", "Island" });
+    b.players[1].life = 20;
+    b.m_provider = &prov;   // the deck's provider (ResolveProvider reads it)
+    std::vector<std::string> defaults;
+    DigChooser dc = [&defaults](const GameState&, int, const std::string&, const std::vector<Card>& ex,
+                                const std::vector<int>&, int hp) -> int
+    {
+        defaults.push_back(ex[static_cast<std::size_t>(hp)].m_name.str());
+        if (defaults.size() == 1)   // the top slot: put Thoughtseize there
+        { for (std::size_t e = 0; e < ex.size(); ++e) { if (ex[e].m_name.str() == "Thoughtseize") { return static_cast<int>(e); } } }
+        return hp;
+    };
+    {
+        struct Scope { DigChooser* prev; explicit Scope(DigChooser* c) : prev(g_play_dig_chooser) { g_play_dig_chooser = c; }
+                       ~Scope() { g_play_dig_chooser = prev; } } scope(&dc);
+        ResolvePutBackFromHand(b, 0, 2, "Brainstorm");
+    }
+    REQUIRE(defaults.size() == 2);
+    CHECK(defaults[0] == "Gitaxian Probe");
+    CHECK(defaults[1] == "Gitaxian Probe");
+    REQUIRE(b.players[0].library.size() >= 2);
+    CHECK(b.players[0].library.front().m_name.str() == "Thoughtseize");
+    CHECK(b.players[0].library[1].m_name.str() == "Gitaxian Probe");
+}

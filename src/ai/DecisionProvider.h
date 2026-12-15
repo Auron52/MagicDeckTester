@@ -1056,6 +1056,12 @@ public:
     // one. Same candidate set and count, only the order moves. Default false -> byte-identical.
     virtual bool PutBackRankingPerCard(const GameState& s) const { (void)s; return false; }
 
+    // HumanPutBackRankedFallback -- HUMAN PLAY ONLY (the `dig` chooser's put-back frames in ResolvePutBackFromHand):
+    // when the default candidate's card for a slot is no longer offered (the human put it in the earlier slot), TRUE
+    // defaults that slot to the first still-offered card of PutBackRanking (the most expendable left) instead of the
+    // first card in hand. Never read outside the human chooser branch. Default false (Donate, USER 2026-12-15: true).
+    virtual bool HumanPutBackRankedFallback(const GameState& s) const { (void)s; return false; }
+
     // PutBackSingleCandidate -- TRUE prunes the searched put-back fan (Plan::putback_choice, the
     // Brainstorm axis in TurnSolver.cpp AppendSubdecisionAxes) to candidate 0, the provider's default:
     // a provider-owned ONE-OPTION prune, the ReorderSingleCandidate shape, so it belongs only to a deck
@@ -3008,6 +3014,15 @@ public:
     // claude-play default all read it here. Default = HeuristicTopDisposition's original rule.
     virtual TopDisposition TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
                                               LookKind kind, int keep_decision) const;
+
+    // HumanLookDefault -- the STATIC default a HUMAN is shown for a look-at-top frame (claude-play and the play
+    // viewer: the frame's heuristic_default, and under --search-defaults the tie fallback the search's pick must beat).
+    // True + `out` replaces HeuristicTopDisposition for that frame; false (default) keeps it. Read ONLY by the
+    // claude-play harness's top chooser (main.cpp InstallResolutionChoosers), so autonomous play, every search and
+    // every rollout never call it -- byte-identical by construction. Donate (USER 2026-12-15) answers its keep buckets.
+    virtual bool HumanLookDefault(const GameState& s, const std::vector<Card>& looked, LookKind kind,
+                                  TopDisposition& out) const
+    { (void)s; (void)looked; (void)kind; (void)out; return false; }
 
     // OffersTuckRemovalCast -- whether the AUTONOMOUS search may cast a tuck removal (Unexpectedly
     // Absent) at all; `self_target` = the no-opponent-creature form aimed at our own permanent.

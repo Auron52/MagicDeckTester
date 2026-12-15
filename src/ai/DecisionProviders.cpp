@@ -85529,12 +85529,9 @@ bool DonateProvider::ConsiderFetchHold(const GameState& s, const CardDefinition&
 // three in bucket order iff one of them fills an open bucket (the hand and the battlefield fill theirs first), else
 // shuffles; the forced keep (keep_decision 1) is the same order. Preordain keeps the bucket-filling cards on top in
 // bucket order and bottoms the rest. Other looks (none in the list) keep the generic rule.
-TopDisposition DonateProvider::TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
-                                                  LookKind kind, int keep_decision) const
+static TopDisposition DonateBucketDisposition(const GameState& s, const std::vector<Card>& looked, LookKind kind,
+                                              int keep_decision)
 {
-    if ((!donatebuckets::KeepBucketsOn() && !(kind == LookKind::Reorder && donatebuckets::PonderKeepShuffleOn()))
-        || (kind != LookKind::Reorder && kind != LookKind::Scry))
-    { return DeckProvider::TopDispositionPick(s, looked, kind, keep_decision); }
     const donatebuckets::Rank r = donatebuckets::DonateBucketRank(s, s.active_player_index, &looked);
     TopDisposition disp;
     if (kind == LookKind::Reorder)
@@ -85547,6 +85544,34 @@ TopDisposition DonateProvider::TopDispositionPick(const GameState& s, const std:
     disp.top_order = donatebuckets::LookedOrder(r, true);
     return disp;
 }
+
+TopDisposition DonateProvider::TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
+                                                  LookKind kind, int keep_decision) const
+{
+    if ((!donatebuckets::KeepBucketsOn() && !(kind == LookKind::Reorder && donatebuckets::PonderKeepShuffleOn()))
+        || (kind != LookKind::Reorder && kind != LookKind::Scry))
+    { return DeckProvider::TopDispositionPick(s, looked, kind, keep_decision); }
+    return DonateBucketDisposition(s, looked, kind, keep_decision);
+}
+
+// THE HUMAN'S STATIC DEFAULT for Ponder / Preordain (USER 2026-12-15, VERBATIM, asked "Donate tie fallback: generic
+// rule vs keep buckets?": "Is this just for the viewer? If so, yes we should use the keep buckets."). The frame's
+// default -- and so the pick the viewer's asynchronous search recommendation must beat by paired t >= 2 -- is the
+// bucket disposition above, independent of MTG_DONATE_KEEP_BUCKETS (which governs autonomous play and stays OFF):
+// Ponder keeps the three in bucket order iff one fills an open bucket, else shuffles; Preordain keeps the bucket
+// fillers on top in bucket order and bottoms the rest. Read only by the claude-play harness's top chooser.
+bool DonateProvider::HumanLookDefault(const GameState& s, const std::vector<Card>& looked, LookKind kind,
+                                      TopDisposition& out) const
+{
+    if (kind != LookKind::Reorder && kind != LookKind::Scry) { return false; }
+    out = DonateBucketDisposition(s, looked, kind, -1);
+    return true;
+}
+
+// Brainstorm's top-slot default is already the buckets' (PutBackRanking below: MTG_DONATE_BRAINSTORM_DISCARD, DEFAULT
+// ON, the bucket shed order with its measured amendments, read per card). This covers the second slot when the human
+// put the rule's deeper card on top: the most expendable card left by that ranking, not the first card in hand.
+bool DonateProvider::HumanPutBackRankedFallback(const GameState&) const { return true; }
 
 bool DonateProvider::KeepReorderTop(const GameState& s, const std::vector<Card>& top) const
 {

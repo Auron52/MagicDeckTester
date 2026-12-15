@@ -60739,11 +60739,21 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
                 hand_of.push_back(i);
             }
             if (examined.empty()) { break; }
-            // Default for this slot: the default candidate's card if still unchosen, else the first
-            // examined card.
-            int def_ex = 0;
+            // Default for this slot: the default candidate's card if still unchosen, else (a provider that
+            // opts in: HumanPutBackRankedFallback, Donate's keep buckets) the most expendable card left by
+            // its PutBackRanking, else the first examined card.
+            int def_ex = -1;
             const int dw = pick[slot];
             for (std::size_t e = 0; e < hand_of.size(); ++e) { if (hand_of[e] == dw) { def_ex = static_cast<int>(e); break; } }
+            if (def_ex < 0 && ResolveProvider(state).HumanPutBackRankedFallback(state))
+            {
+                for (int hi : ResolveProvider(state).PutBackRanking(state, controller))
+                {
+                    const auto it = std::find(hand_of.begin(), hand_of.end(), hi);
+                    if (it != hand_of.end()) { def_ex = static_cast<int>(it - hand_of.begin()); break; }
+                }
+            }
+            if (def_ex < 0) { def_ex = 0; }
             std::vector<int> legal(examined.size());
             for (std::size_t e = 0; e < legal.size(); ++e) { legal[e] = static_cast<int>(e); }
             const std::string src = source + (slot == 0 ? " (put back: top)" : " (put back: second)");

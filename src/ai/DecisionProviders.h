@@ -5950,6 +5950,14 @@ public:
     // Human play and the unpruned audit see every option (the rules are only their defaults).
     TopDisposition TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
                                       LookKind kind, int keep_decision) const override;
+    // HUMAN PLAY's static cantrip defaults follow the keep buckets whatever MTG_DONATE_KEEP_BUCKETS says (USER
+    // 2026-12-15, asked whether the viewer's tie fallback should be the generic rule or the keep buckets: "Is this
+    // just for the viewer? If so, yes we should use the keep buckets."). Ponder / Preordain: the bucket disposition;
+    // Brainstorm: a put-back slot whose default card the human already used falls back along the bucket ranking.
+    // Read only by the human chooser, never by autonomous play.
+    bool HumanLookDefault(const GameState& s, const std::vector<Card>& looked, LookKind kind,
+                          TopDisposition& out) const override;
+    bool HumanPutBackRankedFallback(const GameState& s) const override;
     bool KeepReorderTop(const GameState& s, const std::vector<Card>& top) const override;
     bool ReorderSingleCandidate(const GameState& s) const override;
     bool ReorderKeepShuffleOnly(const GameState& s) const override;

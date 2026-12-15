@@ -38,24 +38,44 @@ THREADS = os.environ.get("MTG_SEARCH_DEFAULT_THREADS", "2")
 # (reference, frame type, turn, cards that identify the frame, expected search default label, expected static label)
 # `cards` = the looked-at names (scry / reorder) or the sorted hand names (a put-back frame).
 CASES = [
-    # --- the search OVERRULES the static rule (a convincing paired win) ---
+    # Static labels are the frame's own default before the search answers. Since USER 2026-12-15 (asked "Donate tie
+    # fallback: generic rule vs keep buckets?": "Is this just for the viewer? If so, yes we should use the keep
+    # buckets.") a Donate Ponder / Preordain frame's static default is the KEEP BUCKETS' disposition
+    # (DonateProvider::HumanLookDefault; docs/design/donate-keep-buckets.md section 2) and a Brainstorm second slot whose
+    # default card the human already used falls back along the bucket ranking (HumanPutBackRankedFallback). The first
+    # four pins moved then (the old generic-rule labels are in each comment); each new label is the bucket pick.
+    #
     # Ponder over Illusions of Grandeur, Thoughtseize, Innocent Blood on T4 (s10; hand Donate, Illusions x2, Treasure
-    # Cruise): the rule keeps all three (Illusions first); shuffling them away is worth ~1.25 turns on the samples.
+    # Cruise): Illusions is held (a looked copy is fodder), Thoughtseize is fodder, Innocent Blood is fodder with no
+    # Persecutor -> no open bucket is filled -> shuffle. (Generic rule: keep all three, Illusions first -- which the
+    # search overruled by ~1.25 turns; it now agrees with the static pick.)
     ("references/Donate/claude_s10_gi9.json", "reorder", 4,
-     ["Illusions of Grandeur", "Thoughtseize", "Innocent Blood"], "Shuffle them away",
-     "Top: Illusions of Grandeur, Thoughtseize, Innocent Blood"),
-    # Preordain's scry 2 over Toxic Deluge, Donate on T5 (s10, a second Donate already in hand): the rule keeps both.
+     ["Illusions of Grandeur", "Thoughtseize", "Innocent Blood"], "Shuffle them away", "Shuffle them away"),
+    # Preordain's scry 2 over Toxic Deluge, Donate on T5 (s10, a second Donate already in hand): a held Donate makes the
+    # looked one fodder, Deluge is fodder with no Persecutor -> both to the bottom. (Generic: keep both.)
     ("references/Donate/claude_s10_gi9.json", "scry", 5, ["Toxic Deluge", "Donate"], "All to bottom",
-     "Top: Toxic Deluge, Donate"),
-    # Brainstorm's SECOND put-back on T2 (s10) after the user put Thoughtseize on top: the static default is the
-    # resolver's fallback (the first examined card, Flooded Strand); the search completes the pair with Treasure Cruise.
+     "All to bottom"),
+    # Brainstorm's SECOND put-back on T2 (s10) after the user put Thoughtseize (the rule's deeper card) on top: the
+    # most expendable card left by the bucket ranking is Innocent Blood (a kill spell with no Persecutor). (Generic
+    # fallback: the first examined card, Flooded Strand, which the search overruled with Treasure Cruise; Cruise does
+    # not beat Innocent Blood convincingly, so the bucket pick stands.)
     ("references/Donate/claude_s10_gi9.json", "dig:Brainstorm (put back: second)", 2,
      sorted(["Brainstorm", "Flooded Strand", "Innocent Blood", "Ponder", "Thoughtseize", "Treasure Cruise"]),
-     "Treasure Cruise", "Flooded Strand"),
-    # --- the search finds no convincing difference, so the rule's pick stands ---
-    # Preordain's scry over Toxic Deluge, Gitaxian Probe on T3 (s6): every option realises T5 on every sample.
+     "Innocent Blood", "Innocent Blood"),
+    # Preordain's scry over Toxic Deluge, Gitaxian Probe on T3 (s6): Probe fills the cantrip bucket, Deluge is fodder.
+    # (Generic: keep both.) Every option realises T5 on every sample, so the rule's pick stands.
     ("references/Donate/claude_s6_gi5.json", "scry", 3, ["Toxic Deluge", "Gitaxian Probe"],
-     "Top: Toxic Deluge, Gitaxian Probe", "Top: Toxic Deluge, Gitaxian Probe"),
+     "Top: Gitaxian Probe  (rest to bottom)", "Top: Gitaxian Probe  (rest to bottom)"),
+    # Added 2026-12-15 -- a Ponder KEEP in bucket order (s3 T8, looked Donate, Abyssal Persecutor, Flooded Strand):
+    # the Persecutor stands in for the missing Illusions (bucket 1) above Donate (bucket 2), then the land. (Generic:
+    # look order, Donate first.)
+    ("references/Donate/claude_s3_gi2.json", "reorder", 8,
+     ["Donate", "Abyssal Persecutor", "Flooded Strand"], None,
+     "Top: Abyssal Persecutor, Donate, Flooded Strand"),
+    # Added 2026-12-15 -- Preordain over Thoughtseize, Preordain on T3 (s10): the buckets keep the cantrip and bottom
+    # Thoughtseize (generic: keep both); the USER bottomed both.
+    ("references/Donate/claude_s10_gi9.json", "scry", 3, ["Thoughtseize", "Preordain"], None,
+     "Top: Preordain  (rest to bottom)"),
 ]
 
 
