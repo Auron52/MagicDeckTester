@@ -1,0 +1,2337 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T11:17:54.311215+00:00",
+  "order": [
+    "fixed1",
+    "variant1",
+    "variant2",
+    "fixed2"
+  ],
+  "cpu_affinity": [
+    2
+  ],
+  "jobs_per_pass": 80,
+  "games_per_pass": 800,
+  "engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "decks": [
+    "AccomplishedAlchemist",
+    "EldraziDisplacerFlicker",
+    "Gods",
+    "Snow",
+    "UnpredictableCyclone"
+  ],
+  "source_manifest_sha256": "837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9",
+  "identity_archive_sha256": "63fcb4d507606269d106456647fca394d2bca3c7e8372ad510b719715c11595f",
+  "runner_sha256": "5ca7d145247320b6ede2d2d7bfcaa6a629379c94cf46baf76ff0741366eba788",
+  "binary_sha256": {
+    "fixed": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+    "variant": "df02cab21f3b757df3362e213fd2cbecc04f73bd71aefd33b5015424529a50b9"
+  },
+  "background_pids_at_start": {
+    "836550": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/traces ",
+    "857130": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/traces "
+  },
+  "runs": {
+    "fixed1": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-15T12:05:54.738282+00:00",
+      "cpu_ms": {
+        "old": 1324345,
+        "trial": 1549601
+      },
+      "total_cpu_ms": 2873946,
+      "rows": {
+        "trial__Gods_fresh_c0": {
+          "games": 10,
+          "units": 503233,
+          "cpu_ms": 46562,
+          "wins_sha256": "808a33f6acdaa485eec4071083b11c7916f061f4e53c5531a2f8123c87995ef6",
+          "units_sha256": "fc71c38a0939b75e941f4f01e65121646916affcc43e2a8effb5bff23e0cb987"
+        },
+        "old__Gods_fresh_c0": {
+          "games": 10,
+          "units": 503233,
+          "cpu_ms": 41056,
+          "wins_sha256": "808a33f6acdaa485eec4071083b11c7916f061f4e53c5531a2f8123c87995ef6",
+          "units_sha256": "fc71c38a0939b75e941f4f01e65121646916affcc43e2a8effb5bff23e0cb987"
+        },
+        "old__Gods_fresh_c1": {
+          "games": 10,
+          "units": 1245534,
+          "cpu_ms": 92548,
+          "wins_sha256": "e354f217c2969bff61bbad4959be1a5a08f95caeb836b5467eb5598463e65e32",
+          "units_sha256": "1e3015dd570c656388bd41a54d72b54af03422264b0673ae7ab0cc19a6444567"
+        },
+        "trial__Gods_fresh_c1": {
+          "games": 10,
+          "units": 1245534,
+          "cpu_ms": 91903,
+          "wins_sha256": "e354f217c2969bff61bbad4959be1a5a08f95caeb836b5467eb5598463e65e32",
+          "units_sha256": "1e3015dd570c656388bd41a54d72b54af03422264b0673ae7ab0cc19a6444567"
+        },
+        "trial__Gods_fresh_c2": {
+          "games": 10,
+          "units": 271318,
+          "cpu_ms": 33860,
+          "wins_sha256": "373087786b09e3b6d6935ea4469d0cc1c7c1fa5b39a107de43e79523c3744a06",
+          "units_sha256": "30cf3ee0b650d273fce2f1d239661aad3933fcbf9db40d009a24a761818b5480"
+        },
+        "old__Gods_fresh_c2": {
+          "games": 10,
+          "units": 271318,
+          "cpu_ms": 32737,
+          "wins_sha256": "373087786b09e3b6d6935ea4469d0cc1c7c1fa5b39a107de43e79523c3744a06",
+          "units_sha256": "30cf3ee0b650d273fce2f1d239661aad3933fcbf9db40d009a24a761818b5480"
+        },
+        "old__Gods_fresh_c3": {
+          "games": 10,
+          "units": 361312,
+          "cpu_ms": 24436,
+          "wins_sha256": "913d1c355edbfd1cc583462dde7a856b97ff1d34b4ada049177af9065c333e14",
+          "units_sha256": "5aa89e22175b0569daab24d2ec7b0f9e9367e1c6e8f18a6a9b15c5a1cba97a9f"
+        },
+        "trial__Gods_fresh_c3": {
+          "games": 10,
+          "units": 361312,
+          "cpu_ms": 28086,
+          "wins_sha256": "913d1c355edbfd1cc583462dde7a856b97ff1d34b4ada049177af9065c333e14",
+          "units_sha256": "5aa89e22175b0569daab24d2ec7b0f9e9367e1c6e8f18a6a9b15c5a1cba97a9f"
+        },
+        "trial__Gods_fresh_c4": {
+          "games": 10,
+          "units": 569190,
+          "cpu_ms": 43440,
+          "wins_sha256": "a7cf4ee542bedb085d4467ae300eb969dde98d4b31e0b3456e4f10c0eafc4501",
+          "units_sha256": "0e46dac3a0efdc8a3e2b476a16fd7ae869c594fc0890461111108ec66825afc4"
+        },
+        "old__Gods_fresh_c4": {
+          "games": 10,
+          "units": 569190,
+          "cpu_ms": 40257,
+          "wins_sha256": "a7cf4ee542bedb085d4467ae300eb969dde98d4b31e0b3456e4f10c0eafc4501",
+          "units_sha256": "0e46dac3a0efdc8a3e2b476a16fd7ae869c594fc0890461111108ec66825afc4"
+        },
+        "old__Gods_fresh_c5": {
+          "games": 10,
+          "units": 309646,
+          "cpu_ms": 15302,
+          "wins_sha256": "7121e85a733d772146d714990667cd14288a044016c54ca931954a80f14c0102",
+          "units_sha256": "7655d205f6e0cffb82ff74b33a5b451793f58604210e9d78c2c2860e9150d403"
+        },
+        "trial__Gods_fresh_c5": {
+          "games": 10,
+          "units": 309646,
+          "cpu_ms": 17578,
+          "wins_sha256": "7121e85a733d772146d714990667cd14288a044016c54ca931954a80f14c0102",
+          "units_sha256": "7655d205f6e0cffb82ff74b33a5b451793f58604210e9d78c2c2860e9150d403"
+        },
+        "trial__Gods_fresh_c6": {
+          "games": 10,
+          "units": 1244622,
+          "cpu_ms": 162690,
+          "wins_sha256": "1990f0a09a8bbcf7db3df7ab471ff7e7fa6a3657d9bda879469f2f9b52db7274",
+          "units_sha256": "395b11a86e74f0bdc604f9cbf3a2bfee79bb5d38b6f1b49335a8719df39187d1"
+        },
+        "old__Gods_fresh_c6": {
+          "games": 10,
+          "units": 1244638,
+          "cpu_ms": 140906,
+          "wins_sha256": "1990f0a09a8bbcf7db3df7ab471ff7e7fa6a3657d9bda879469f2f9b52db7274",
+          "units_sha256": "fc4cf263ca69b55d822d90bdba18cf48f6c3f00d0f9e14e181d5c0bb88d7cace"
+        },
+        "old__Gods_fresh_c7": {
+          "games": 10,
+          "units": 772874,
+          "cpu_ms": 87614,
+          "wins_sha256": "bc7b351d47811e9b800ab8304af4ae9664b144705c142a3fd678f4d9ff9aae5c",
+          "units_sha256": "5514b65a50caf134af9ad402bf37e519fe1be34e9b8be549b78e85143ad03ebe"
+        },
+        "trial__Gods_fresh_c7": {
+          "games": 10,
+          "units": 772874,
+          "cpu_ms": 95995,
+          "wins_sha256": "bc7b351d47811e9b800ab8304af4ae9664b144705c142a3fd678f4d9ff9aae5c",
+          "units_sha256": "5514b65a50caf134af9ad402bf37e519fe1be34e9b8be549b78e85143ad03ebe"
+        },
+        "old__UnpredictableCyclone_fresh_c0": {
+          "games": 10,
+          "units": 807401,
+          "cpu_ms": 18716,
+          "wins_sha256": "c386ee55d9b04af218410d39872733ae36316d156650ff271126c7efeedc26b4",
+          "units_sha256": "724ea3c324f624f5cf3f30a7bc428fe759ec224e902f4d29ffbbb472e7ef1cf6"
+        },
+        "trial__UnpredictableCyclone_fresh_c0": {
+          "games": 10,
+          "units": 808345,
+          "cpu_ms": 22511,
+          "wins_sha256": "c386ee55d9b04af218410d39872733ae36316d156650ff271126c7efeedc26b4",
+          "units_sha256": "81e68d52888176ad1714f75ee053fb7b20c7f057842a8f3d5f9c8621c24dd641"
+        },
+        "trial__UnpredictableCyclone_fresh_c1": {
+          "games": 10,
+          "units": 374472,
+          "cpu_ms": 8641,
+          "wins_sha256": "905ccba9df2ac4106c2e6b9fb1a70d02b6fea68c376a139582242ec7ece4cfcb",
+          "units_sha256": "14e3ba5ee35baf2f60fd628f128b3083e17fa61c06abfda24ccd6ebd4dff2303"
+        },
+        "old__UnpredictableCyclone_fresh_c1": {
+          "games": 10,
+          "units": 374356,
+          "cpu_ms": 7549,
+          "wins_sha256": "905ccba9df2ac4106c2e6b9fb1a70d02b6fea68c376a139582242ec7ece4cfcb",
+          "units_sha256": "ebd46225e85255ebf06c282aa2b9cf1bbcc2336b81e4982b0da2adc60341525f"
+        },
+        "old__UnpredictableCyclone_fresh_c2": {
+          "games": 10,
+          "units": 766027,
+          "cpu_ms": 22965,
+          "wins_sha256": "dbfcece2e3d623d761e101aef4b46c8d66f2d529991f9ca31d2aebb44438bc50",
+          "units_sha256": "fed63b3d365a5eabf971dc169b1a90a5324f78cb9ddbeac005349c365361e0ad"
+        },
+        "trial__UnpredictableCyclone_fresh_c2": {
+          "games": 10,
+          "units": 771074,
+          "cpu_ms": 30282,
+          "wins_sha256": "dbfcece2e3d623d761e101aef4b46c8d66f2d529991f9ca31d2aebb44438bc50",
+          "units_sha256": "8e0b0c2cbe56560f5ea4abec41f5ea7e12f6dd70e106d8d4f0e198af6b85e0ac"
+        },
+        "trial__UnpredictableCyclone_fresh_c3": {
+          "games": 10,
+          "units": 341370,
+          "cpu_ms": 8487,
+          "wins_sha256": "ccd74ac6502884e3f43267f6fbc329d87181ae7e66637387cfea1069cd5f1d21",
+          "units_sha256": "75a310360df804e3bf8981834f78a7aa412c7aa11098020ec8834402c03e8fb1"
+        },
+        "old__UnpredictableCyclone_fresh_c3": {
+          "games": 10,
+          "units": 339289,
+          "cpu_ms": 6947,
+          "wins_sha256": "ccd74ac6502884e3f43267f6fbc329d87181ae7e66637387cfea1069cd5f1d21",
+          "units_sha256": "1647b3278cb06869e5b81a66227d9cd95ded26ba3b87728dbbb21430d8df8541"
+        },
+        "old__UnpredictableCyclone_fresh_c4": {
+          "games": 10,
+          "units": 755252,
+          "cpu_ms": 17404,
+          "wins_sha256": "6d09a3069e62285513af5ab2ef4091840234516c1cb34dfeeed4e997ad8808d3",
+          "units_sha256": "b3cb4fddf38a1631395754a14050906b31eb48caed73e8bd99df41de87a87add"
+        },
+        "trial__UnpredictableCyclone_fresh_c4": {
+          "games": 10,
+          "units": 756073,
+          "cpu_ms": 21830,
+          "wins_sha256": "6d09a3069e62285513af5ab2ef4091840234516c1cb34dfeeed4e997ad8808d3",
+          "units_sha256": "6daa81c87da1f8c8b55832a250e8f7c498f7571c4eb11ff32ee6c348ec4e8b6f"
+        },
+        "trial__UnpredictableCyclone_fresh_c5": {
+          "games": 10,
+          "units": 705574,
+          "cpu_ms": 19410,
+          "wins_sha256": "d65481221576c5c0296ea00f2f119ed7ca3927939af0bcbe7208d6b840f4944f",
+          "units_sha256": "5ee5e104e4040e02f72cf977f4b5020beec9914dd7e0999c9426f4764d4c62c5"
+        },
+        "old__UnpredictableCyclone_fresh_c5": {
+          "games": 10,
+          "units": 703971,
+          "cpu_ms": 15993,
+          "wins_sha256": "d65481221576c5c0296ea00f2f119ed7ca3927939af0bcbe7208d6b840f4944f",
+          "units_sha256": "3bd050ad49c02caf8763c22a146ffcc15a68bb1bbe63d3577551bd7f5a4cdb54"
+        },
+        "old__UnpredictableCyclone_fresh_c6": {
+          "games": 10,
+          "units": 688457,
+          "cpu_ms": 15634,
+          "wins_sha256": "5d9a9531c0e3767e44858b4056e4b6ec7aa02c124c626f2e4845697da98d2fd3",
+          "units_sha256": "450e25ff1088bed28c19056f26e97eb379d4f9c656d0fdaaba0b16594afdd33b"
+        },
+        "trial__UnpredictableCyclone_fresh_c6": {
+          "games": 10,
+          "units": 691164,
+          "cpu_ms": 17936,
+          "wins_sha256": "5d9a9531c0e3767e44858b4056e4b6ec7aa02c124c626f2e4845697da98d2fd3",
+          "units_sha256": "ae93db715eaf3c568e856254d5ac9e55cbf53bd68f8a889a9232e7d8bdc55a6a"
+        },
+        "trial__UnpredictableCyclone_fresh_c7": {
+          "games": 10,
+          "units": 768323,
+          "cpu_ms": 23062,
+          "wins_sha256": "60d3bbce20b2456d575a351ff2ae33adf0d28a6f6ba669b09d9dff0908fa8d3d",
+          "units_sha256": "115cb5f99429501be190d12b5ca6760ab639b9dc0382b50cddd806f3b92f40c1"
+        },
+        "old__UnpredictableCyclone_fresh_c7": {
+          "games": 10,
+          "units": 754876,
+          "cpu_ms": 18677,
+          "wins_sha256": "60d3bbce20b2456d575a351ff2ae33adf0d28a6f6ba669b09d9dff0908fa8d3d",
+          "units_sha256": "09b9352cb3d77f969ebc4d1aece8ceb6c63dcd0122b95c7d9f08c4dca1007b2f"
+        },
+        "trial__AccomplishedAlchemist_fresh_c0": {
+          "games": 10,
+          "units": 96365,
+          "cpu_ms": 3108,
+          "wins_sha256": "07ee0d62d470884782446beedf68cf9ca495382b9ee555af8eea89c356becae3",
+          "units_sha256": "76cb7845b6c9ea6c12bc083ea2688b09b3d204ed3cabe3d87e5a607d7e6abf0b"
+        },
+        "old__AccomplishedAlchemist_fresh_c0": {
+          "games": 10,
+          "units": 96373,
+          "cpu_ms": 2348,
+          "wins_sha256": "07ee0d62d470884782446beedf68cf9ca495382b9ee555af8eea89c356becae3",
+          "units_sha256": "20143181d61619193f993ae05d53b09a142b4fab4424db8c7fbb6ddcaab09ba8"
+        },
+        "old__AccomplishedAlchemist_fresh_c1": {
+          "games": 10,
+          "units": 289027,
+          "cpu_ms": 7456,
+          "wins_sha256": "7675cf2332609aaeee45af7a811bb1da7fec8602e9c73775992f6c4547605884",
+          "units_sha256": "e0c7f2b1ed8e215a926c74d8a522818677928419429fb9c0f48beab19dacd642"
+        },
+        "trial__AccomplishedAlchemist_fresh_c1": {
+          "games": 10,
+          "units": 289240,
+          "cpu_ms": 9696,
+          "wins_sha256": "13c6eb32255215807d975541966c104a298fe02978df25721e2a14c38be93c82",
+          "units_sha256": "24afd511d406a2bc9ef15cf77ac2b1866dfdb4d0ee4a7c1bf8c31ccce623af1a"
+        },
+        "trial__AccomplishedAlchemist_fresh_c2": {
+          "games": 10,
+          "units": 108747,
+          "cpu_ms": 5143,
+          "wins_sha256": "1bf061c8632f80d03ef3a64f1450d86d7ab45c8209cb222882bcbafa24ebac49",
+          "units_sha256": "4706cfa20c2ae80584313c7063f279a9741cf9e5a5f1ccc3240fa6fd23829087"
+        },
+        "old__AccomplishedAlchemist_fresh_c2": {
+          "games": 10,
+          "units": 108561,
+          "cpu_ms": 3712,
+          "wins_sha256": "1bf061c8632f80d03ef3a64f1450d86d7ab45c8209cb222882bcbafa24ebac49",
+          "units_sha256": "378ba8a81a1fd7db793b5e4d9d426a95340b14e4ecbae64314af3c60959ee172"
+        },
+        "old__AccomplishedAlchemist_fresh_c3": {
+          "games": 10,
+          "units": 399006,
+          "cpu_ms": 11073,
+          "wins_sha256": "b17fbe97c5a021ddb36d256ddee5e0a361fb260d427e69dbaa634ace63a7a37b",
+          "units_sha256": "143263ef2e21af4eb4f2b601a14c75eeabc3c2b1434e545a956908d946eec8c6"
+        },
+        "trial__AccomplishedAlchemist_fresh_c3": {
+          "games": 10,
+          "units": 399119,
+          "cpu_ms": 13763,
+          "wins_sha256": "80b7c49685a5878b03142a043dad0c800b49aa535b600eede83d3c0cc1b0bbaa",
+          "units_sha256": "8bf9cfadb56865d070519eb782192f61b09e3d5ddeb425812b718d88828763bc"
+        },
+        "trial__AccomplishedAlchemist_fresh_c4": {
+          "games": 10,
+          "units": 120676,
+          "cpu_ms": 3695,
+          "wins_sha256": "4aae0c1d064477c191e900c5f0ca400b1d20a8cce943b08aa3858d53aa8ff11e",
+          "units_sha256": "c61e25204532f21517171e85acc754a1279e6188dbb57f49d78569f196f4df85"
+        },
+        "old__AccomplishedAlchemist_fresh_c4": {
+          "games": 10,
+          "units": 121873,
+          "cpu_ms": 3125,
+          "wins_sha256": "cd6d1a9fcfa1fdc34ea6971bf67cc62dc054d2e0aa6dfd365a1402adc987329d",
+          "units_sha256": "0601a118b4652e428161e2b6292895c6e9e2e3bc2f6c20c4a624cccc77e1429e"
+        },
+        "old__AccomplishedAlchemist_fresh_c5": {
+          "games": 10,
+          "units": 106861,
+          "cpu_ms": 2423,
+          "wins_sha256": "830797bba7b40572c3f73c54c395c6a42dddd2e3b3d79d9026e0bf553e566319",
+          "units_sha256": "2a622eb408a08808db0e75373535c81e95dbdf62b7ca7c74e4fd1f37a334e327"
+        },
+        "trial__AccomplishedAlchemist_fresh_c5": {
+          "games": 10,
+          "units": 105014,
+          "cpu_ms": 3189,
+          "wins_sha256": "aeee9b718e5d41565591fbbb00401044b81a555e2d36605c7ed7574113a9b5b7",
+          "units_sha256": "08c3bd03241fba3451283b96014d8ed0efebf474c2bc253333c32419cb45ed1a"
+        },
+        "trial__AccomplishedAlchemist_fresh_c6": {
+          "games": 10,
+          "units": 388033,
+          "cpu_ms": 19082,
+          "wins_sha256": "659a93f1f4050d5f685b7ed504ec58cb31fc75feca025fd00af50ff7d26f7d0c",
+          "units_sha256": "b2c8b430fa9241317140dcd8ab4d0e62d614d9ed2a548cec35719ae5721f2669"
+        },
+        "old__AccomplishedAlchemist_fresh_c6": {
+          "games": 10,
+          "units": 387223,
+          "cpu_ms": 13661,
+          "wins_sha256": "cb23979c754f72bb472c158f5a761653d2159cf4811adf572ff08b2718fd0fb2",
+          "units_sha256": "c8fbb90d8de3e6ba7cd0d81683fe2774294f6cc4fd63e31aa1f5509f3b02d806"
+        },
+        "old__AccomplishedAlchemist_fresh_c7": {
+          "games": 10,
+          "units": 173575,
+          "cpu_ms": 5942,
+          "wins_sha256": "fb7a48214ec29e75398bb39312274b6a5966aed5eefcc3023ea85c9fa019fed2",
+          "units_sha256": "be9c344a3d3c0b460876149f59c01bcaa1ebf6258745b1fafc9062316aae1a1d"
+        },
+        "trial__AccomplishedAlchemist_fresh_c7": {
+          "games": 10,
+          "units": 173372,
+          "cpu_ms": 7419,
+          "wins_sha256": "fb7a48214ec29e75398bb39312274b6a5966aed5eefcc3023ea85c9fa019fed2",
+          "units_sha256": "7a80aa4657dfb230bc9fa0bc75eecb49f69ffed7ce72cb3e0690a3020e6930f6"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c0": {
+          "games": 10,
+          "units": 222756,
+          "cpu_ms": 23523,
+          "wins_sha256": "a61df7420da3bd4783e564af145241b7240566e1204dbe4f94b5896c2a4570fc",
+          "units_sha256": "6e2fc5b572164864f2ff1e382441a8e5daa9d414e1846b03c1cc69def48990e3"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c0": {
+          "games": 10,
+          "units": 216584,
+          "cpu_ms": 18666,
+          "wins_sha256": "7962e8050ccc449c0b033d3eaf6f86dff8f17edb2f8e2165ab0434e846e0bd3f",
+          "units_sha256": "1c5b56eed416ca6e71e3a77904b25eca07fd05a84e53e56365a9c59c75c3b650"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c1": {
+          "games": 10,
+          "units": 15996,
+          "cpu_ms": 3234,
+          "wins_sha256": "0e142a0b4a96f5d5a542d29dde46f34e72f33650cdfd8b531f7043c7e9b85904",
+          "units_sha256": "9c937814bcf23b76aad05e0d583e396a93aabd2543b0cb386fce9b94f92c277d"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c1": {
+          "games": 10,
+          "units": 18192,
+          "cpu_ms": 6552,
+          "wins_sha256": "a3ecbe1f597f4ff8cc1a1ddf6c08aad69e55b9aa10367b51a03a5f6190d8044f",
+          "units_sha256": "18c3dd9141ede7dd04f9a8106b3cc6f1614385c31a13a86fdb27b3c99a39c92e"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c2": {
+          "games": 10,
+          "units": 121102,
+          "cpu_ms": 28491,
+          "wins_sha256": "e0f38253fe3b3d9b879ec97ceeaf3174a8ea29169428d78d196255a629428de1",
+          "units_sha256": "3f161b5b82012af1698e21cb36f2a06cc54e189243888de05b7d10f8926e760f"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c2": {
+          "games": 10,
+          "units": 120907,
+          "cpu_ms": 13795,
+          "wins_sha256": "e8990159e826cdad74d2c409815c81fc4d1a4a8ae3d49dfdfca089b347f3d6f2",
+          "units_sha256": "2b7f9bf58cfd99c6c450f2cd849bc7dc2faf0cb52c57ee8f3d2b7f3479eea9c2"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c3": {
+          "games": 10,
+          "units": 33451,
+          "cpu_ms": 3422,
+          "wins_sha256": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+          "units_sha256": "852e9a3694a9757ecb930f3b8796bcc9f2878a5676e637efe88e5a1624b314e0"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c3": {
+          "games": 10,
+          "units": 34347,
+          "cpu_ms": 4324,
+          "wins_sha256": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+          "units_sha256": "b59a32153049d095d4dabe584fa39bd0a0931f2c88bf8c499e9e4e443ea9af61"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c4": {
+          "games": 10,
+          "units": 76334,
+          "cpu_ms": 6118,
+          "wins_sha256": "821bd16b0e8a03f875ff07c166bd89504168dfe9cc43461ab125188dac01efd5",
+          "units_sha256": "b89c3e14bea59e664860242075ced8b3808e7441f81e5758f941dae287648510"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c4": {
+          "games": 10,
+          "units": 75664,
+          "cpu_ms": 4248,
+          "wins_sha256": "8d37104c6aed4ab7cb8837ba87029944694e3ac9ea405f86ba02ca3f102b6365",
+          "units_sha256": "4c122558ef78b7620d8c8584bb10568450cac96f693e680aedb251a4115eb927"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c5": {
+          "games": 10,
+          "units": 223770,
+          "cpu_ms": 21451,
+          "wins_sha256": "e1163688bcc278aedbf16c866217f3a561f90ae773e730a3133c5c07ac2b8fe6",
+          "units_sha256": "b1df4da548cb521f2249a9ec5c87a34bbca6627d7c771a78909de296a738bfe8"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c5": {
+          "games": 10,
+          "units": 230637,
+          "cpu_ms": 24836,
+          "wins_sha256": "da487ff2c7ba98eb4cfa203359cfddcda298f7af169269acd5fc17bfe55e5634",
+          "units_sha256": "a71dfb66dafff293965590783a70f5a8f67ae26feb6f55870295136527023204"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c6": {
+          "games": 10,
+          "units": 100827,
+          "cpu_ms": 12906,
+          "wins_sha256": "1409e6847449112e02d2cbec320a5de4bfb377cd90dce29eed7963dd58930d9a",
+          "units_sha256": "ad792d0afd7aeb938bb1e7248c7bd752848d6f01aa9e4b82f663e751e8a48a24"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c6": {
+          "games": 10,
+          "units": 93436,
+          "cpu_ms": 8314,
+          "wins_sha256": "2a08b4595b6dddddd6545e4cd72bbb830854ef21a7bc6338f1ac6ade44c54c93",
+          "units_sha256": "1cb1e237870d01f9e723c1c9425be6cb8e54eddd98c90a1a214f481933af979b"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c7": {
+          "games": 10,
+          "units": 227089,
+          "cpu_ms": 15930,
+          "wins_sha256": "f6206e2d0753ec24822b2d979ffe0d328ebc83226737e1f44b38961f13ee11b2",
+          "units_sha256": "f2a663518deaf098b12de5dfba291053b36f64173a088e7c58109c1980b5ebf1"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c7": {
+          "games": 10,
+          "units": 228771,
+          "cpu_ms": 19940,
+          "wins_sha256": "79c7714dbab29bc7c0221b2ff9d92654db41a3b4f9a2e921aec464c5a5013ad0",
+          "units_sha256": "d3c537b2f9c184d1a7ef552f78f00840972d253ca09e79de221cc8428908b1c7"
+        },
+        "old__Snow_fresh_c0": {
+          "games": 10,
+          "units": 800579,
+          "cpu_ms": 35175,
+          "wins_sha256": "4dbf4a279b762384a9956df0d6968ee5be92584c65e937ce1091d79694c80bfc",
+          "units_sha256": "6fa83fa2756d17ab39a125e83dda9bd288e94a1765463b2e2383a515ad8895f0"
+        },
+        "trial__Snow_fresh_c0": {
+          "games": 10,
+          "units": 800579,
+          "cpu_ms": 85069,
+          "wins_sha256": "4dbf4a279b762384a9956df0d6968ee5be92584c65e937ce1091d79694c80bfc",
+          "units_sha256": "6fa83fa2756d17ab39a125e83dda9bd288e94a1765463b2e2383a515ad8895f0"
+        },
+        "trial__Snow_fresh_c1": {
+          "games": 10,
+          "units": 1069270,
+          "cpu_ms": 106214,
+          "wins_sha256": "269082a4f627effa50e67b574c87b8b8e2cd319a36ad9a7218049de98377b0fc",
+          "units_sha256": "72cccb94c09e6b52add9f91dd9b38ff6b40fa0ade1268df0d78564e210913906"
+        },
+        "old__Snow_fresh_c1": {
+          "games": 10,
+          "units": 1069270,
+          "cpu_ms": 94002,
+          "wins_sha256": "269082a4f627effa50e67b574c87b8b8e2cd319a36ad9a7218049de98377b0fc",
+          "units_sha256": "72cccb94c09e6b52add9f91dd9b38ff6b40fa0ade1268df0d78564e210913906"
+        },
+        "old__Snow_fresh_c2": {
+          "games": 10,
+          "units": 381234,
+          "cpu_ms": 28679,
+          "wins_sha256": "3c5d0c89bd9b8d38067221ec6edd5f69c986c4e87442f5f3b81bf8ce8628219f",
+          "units_sha256": "738ce2599a91966c93a9c2320657f40c3cd4f68b6380634faa0780746620d596"
+        },
+        "trial__Snow_fresh_c2": {
+          "games": 10,
+          "units": 381234,
+          "cpu_ms": 33070,
+          "wins_sha256": "3c5d0c89bd9b8d38067221ec6edd5f69c986c4e87442f5f3b81bf8ce8628219f",
+          "units_sha256": "738ce2599a91966c93a9c2320657f40c3cd4f68b6380634faa0780746620d596"
+        },
+        "trial__Snow_fresh_c3": {
+          "games": 10,
+          "units": 1260028,
+          "cpu_ms": 127412,
+          "wins_sha256": "a6cc8be934a21daaf8e3ef0074187ff818f8c81ce74ed74310a779cb7c7ca9cd",
+          "units_sha256": "86f5a746f0b875c96a2b169719a97e6fc44a799bccfd9d77fa9a5ab813113d15"
+        },
+        "old__Snow_fresh_c3": {
+          "games": 10,
+          "units": 1260028,
+          "cpu_ms": 118601,
+          "wins_sha256": "a6cc8be934a21daaf8e3ef0074187ff818f8c81ce74ed74310a779cb7c7ca9cd",
+          "units_sha256": "86f5a746f0b875c96a2b169719a97e6fc44a799bccfd9d77fa9a5ab813113d15"
+        },
+        "old__Snow_fresh_c4": {
+          "games": 10,
+          "units": 913581,
+          "cpu_ms": 76611,
+          "wins_sha256": "1191b22440bef40a2a5fbf0c84e3c47ac75551d6629ac3b80c8897a340dc0f3b",
+          "units_sha256": "9efe940ed719d0d8f29f6782ffbe03401b6f76fe6061e3d9418c0eb0f91a795b"
+        },
+        "trial__Snow_fresh_c4": {
+          "games": 10,
+          "units": 913581,
+          "cpu_ms": 80334,
+          "wins_sha256": "1191b22440bef40a2a5fbf0c84e3c47ac75551d6629ac3b80c8897a340dc0f3b",
+          "units_sha256": "9efe940ed719d0d8f29f6782ffbe03401b6f76fe6061e3d9418c0eb0f91a795b"
+        },
+        "trial__Snow_fresh_c5": {
+          "games": 10,
+          "units": 806393,
+          "cpu_ms": 76195,
+          "wins_sha256": "a137ea745a58d25db31c0c3e8a8408bdae21a50aad0a50f6a5791a8baa130042",
+          "units_sha256": "2c56a5bdb8df222807fd0563589cf3a1ef76ffdd9adaf798c35ba07c3fe3bb83"
+        },
+        "old__Snow_fresh_c5": {
+          "games": 10,
+          "units": 806393,
+          "cpu_ms": 71098,
+          "wins_sha256": "a137ea745a58d25db31c0c3e8a8408bdae21a50aad0a50f6a5791a8baa130042",
+          "units_sha256": "2c56a5bdb8df222807fd0563589cf3a1ef76ffdd9adaf798c35ba07c3fe3bb83"
+        },
+        "old__Snow_fresh_c6": {
+          "games": 10,
+          "units": 455096,
+          "cpu_ms": 38144,
+          "wins_sha256": "f8e28325b3c902baee07f85970b5ed1f233e3fe8fa2c1018e2aaca41bc7d4615",
+          "units_sha256": "dcdac0ca0c996f3b0713db802e2ea767f1898089b6fda67a54af05de1eeff80a"
+        },
+        "trial__Snow_fresh_c6": {
+          "games": 10,
+          "units": 455096,
+          "cpu_ms": 45165,
+          "wins_sha256": "f8e28325b3c902baee07f85970b5ed1f233e3fe8fa2c1018e2aaca41bc7d4615",
+          "units_sha256": "dcdac0ca0c996f3b0713db802e2ea767f1898089b6fda67a54af05de1eeff80a"
+        },
+        "trial__Snow_fresh_c7": {
+          "games": 10,
+          "units": 1414941,
+          "cpu_ms": 132084,
+          "wins_sha256": "74ab75a9ce05a60326aaf8b5f30983ab58515d7388444b012c2243c5092d2a3e",
+          "units_sha256": "7e94417c139f5f25ca25539e83450c7afc01be7468aea31f9710bed1cf3cdb90"
+        },
+        "old__Snow_fresh_c7": {
+          "games": 10,
+          "units": 1414941,
+          "cpu_ms": 124494,
+          "wins_sha256": "74ab75a9ce05a60326aaf8b5f30983ab58515d7388444b012c2243c5092d2a3e",
+          "units_sha256": "7e94417c139f5f25ca25539e83450c7afc01be7468aea31f9710bed1cf3cdb90"
+        }
+      }
+    },
+    "variant1": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-15T13:43:05.625505+00:00",
+      "cpu_ms": {
+        "old": 2642294,
+        "trial": 3059093
+      },
+      "total_cpu_ms": 5701387,
+      "rows": {
+        "trial__Gods_fresh_c0": {
+          "games": 10,
+          "units": 503233,
+          "cpu_ms": 116419,
+          "wins_sha256": "808a33f6acdaa485eec4071083b11c7916f061f4e53c5531a2f8123c87995ef6",
+          "units_sha256": "fc71c38a0939b75e941f4f01e65121646916affcc43e2a8effb5bff23e0cb987"
+        },
+        "old__Gods_fresh_c0": {
+          "games": 10,
+          "units": 503233,
+          "cpu_ms": 95571,
+          "wins_sha256": "808a33f6acdaa485eec4071083b11c7916f061f4e53c5531a2f8123c87995ef6",
+          "units_sha256": "fc71c38a0939b75e941f4f01e65121646916affcc43e2a8effb5bff23e0cb987"
+        },
+        "old__Gods_fresh_c1": {
+          "games": 10,
+          "units": 1245534,
+          "cpu_ms": 227971,
+          "wins_sha256": "e354f217c2969bff61bbad4959be1a5a08f95caeb836b5467eb5598463e65e32",
+          "units_sha256": "1e3015dd570c656388bd41a54d72b54af03422264b0673ae7ab0cc19a6444567"
+        },
+        "trial__Gods_fresh_c1": {
+          "games": 10,
+          "units": 1245534,
+          "cpu_ms": 242462,
+          "wins_sha256": "e354f217c2969bff61bbad4959be1a5a08f95caeb836b5467eb5598463e65e32",
+          "units_sha256": "1e3015dd570c656388bd41a54d72b54af03422264b0673ae7ab0cc19a6444567"
+        },
+        "trial__Gods_fresh_c2": {
+          "games": 10,
+          "units": 271318,
+          "cpu_ms": 85984,
+          "wins_sha256": "373087786b09e3b6d6935ea4469d0cc1c7c1fa5b39a107de43e79523c3744a06",
+          "units_sha256": "30cf3ee0b650d273fce2f1d239661aad3933fcbf9db40d009a24a761818b5480"
+        },
+        "old__Gods_fresh_c2": {
+          "games": 10,
+          "units": 271318,
+          "cpu_ms": 77093,
+          "wins_sha256": "373087786b09e3b6d6935ea4469d0cc1c7c1fa5b39a107de43e79523c3744a06",
+          "units_sha256": "30cf3ee0b650d273fce2f1d239661aad3933fcbf9db40d009a24a761818b5480"
+        },
+        "old__Gods_fresh_c3": {
+          "games": 10,
+          "units": 361312,
+          "cpu_ms": 70994,
+          "wins_sha256": "913d1c355edbfd1cc583462dde7a856b97ff1d34b4ada049177af9065c333e14",
+          "units_sha256": "5aa89e22175b0569daab24d2ec7b0f9e9367e1c6e8f18a6a9b15c5a1cba97a9f"
+        },
+        "trial__Gods_fresh_c3": {
+          "games": 10,
+          "units": 361312,
+          "cpu_ms": 78750,
+          "wins_sha256": "913d1c355edbfd1cc583462dde7a856b97ff1d34b4ada049177af9065c333e14",
+          "units_sha256": "5aa89e22175b0569daab24d2ec7b0f9e9367e1c6e8f18a6a9b15c5a1cba97a9f"
+        },
+        "trial__Gods_fresh_c4": {
+          "games": 10,
+          "units": 569190,
+          "cpu_ms": 123046,
+          "wins_sha256": "a7cf4ee542bedb085d4467ae300eb969dde98d4b31e0b3456e4f10c0eafc4501",
+          "units_sha256": "0e46dac3a0efdc8a3e2b476a16fd7ae869c594fc0890461111108ec66825afc4"
+        },
+        "old__Gods_fresh_c4": {
+          "games": 10,
+          "units": 569190,
+          "cpu_ms": 114102,
+          "wins_sha256": "a7cf4ee542bedb085d4467ae300eb969dde98d4b31e0b3456e4f10c0eafc4501",
+          "units_sha256": "0e46dac3a0efdc8a3e2b476a16fd7ae869c594fc0890461111108ec66825afc4"
+        },
+        "old__Gods_fresh_c5": {
+          "games": 10,
+          "units": 309646,
+          "cpu_ms": 45827,
+          "wins_sha256": "7121e85a733d772146d714990667cd14288a044016c54ca931954a80f14c0102",
+          "units_sha256": "7655d205f6e0cffb82ff74b33a5b451793f58604210e9d78c2c2860e9150d403"
+        },
+        "trial__Gods_fresh_c5": {
+          "games": 10,
+          "units": 309646,
+          "cpu_ms": 53020,
+          "wins_sha256": "7121e85a733d772146d714990667cd14288a044016c54ca931954a80f14c0102",
+          "units_sha256": "7655d205f6e0cffb82ff74b33a5b451793f58604210e9d78c2c2860e9150d403"
+        },
+        "trial__Gods_fresh_c6": {
+          "games": 10,
+          "units": 1244622,
+          "cpu_ms": 526987,
+          "wins_sha256": "1990f0a09a8bbcf7db3df7ab471ff7e7fa6a3657d9bda879469f2f9b52db7274",
+          "units_sha256": "395b11a86e74f0bdc604f9cbf3a2bfee79bb5d38b6f1b49335a8719df39187d1"
+        },
+        "old__Gods_fresh_c6": {
+          "games": 10,
+          "units": 1244638,
+          "cpu_ms": 433856,
+          "wins_sha256": "1990f0a09a8bbcf7db3df7ab471ff7e7fa6a3657d9bda879469f2f9b52db7274",
+          "units_sha256": "fc4cf263ca69b55d822d90bdba18cf48f6c3f00d0f9e14e181d5c0bb88d7cace"
+        },
+        "old__Gods_fresh_c7": {
+          "games": 10,
+          "units": 772874,
+          "cpu_ms": 248985,
+          "wins_sha256": "bc7b351d47811e9b800ab8304af4ae9664b144705c142a3fd678f4d9ff9aae5c",
+          "units_sha256": "5514b65a50caf134af9ad402bf37e519fe1be34e9b8be549b78e85143ad03ebe"
+        },
+        "trial__Gods_fresh_c7": {
+          "games": 10,
+          "units": 772874,
+          "cpu_ms": 276565,
+          "wins_sha256": "bc7b351d47811e9b800ab8304af4ae9664b144705c142a3fd678f4d9ff9aae5c",
+          "units_sha256": "5514b65a50caf134af9ad402bf37e519fe1be34e9b8be549b78e85143ad03ebe"
+        },
+        "old__UnpredictableCyclone_fresh_c0": {
+          "games": 10,
+          "units": 807401,
+          "cpu_ms": 49942,
+          "wins_sha256": "c386ee55d9b04af218410d39872733ae36316d156650ff271126c7efeedc26b4",
+          "units_sha256": "724ea3c324f624f5cf3f30a7bc428fe759ec224e902f4d29ffbbb472e7ef1cf6"
+        },
+        "trial__UnpredictableCyclone_fresh_c0": {
+          "games": 10,
+          "units": 808345,
+          "cpu_ms": 57151,
+          "wins_sha256": "c386ee55d9b04af218410d39872733ae36316d156650ff271126c7efeedc26b4",
+          "units_sha256": "81e68d52888176ad1714f75ee053fb7b20c7f057842a8f3d5f9c8621c24dd641"
+        },
+        "trial__UnpredictableCyclone_fresh_c1": {
+          "games": 10,
+          "units": 374472,
+          "cpu_ms": 22463,
+          "wins_sha256": "905ccba9df2ac4106c2e6b9fb1a70d02b6fea68c376a139582242ec7ece4cfcb",
+          "units_sha256": "14e3ba5ee35baf2f60fd628f128b3083e17fa61c06abfda24ccd6ebd4dff2303"
+        },
+        "old__UnpredictableCyclone_fresh_c1": {
+          "games": 10,
+          "units": 374356,
+          "cpu_ms": 20059,
+          "wins_sha256": "905ccba9df2ac4106c2e6b9fb1a70d02b6fea68c376a139582242ec7ece4cfcb",
+          "units_sha256": "ebd46225e85255ebf06c282aa2b9cf1bbcc2336b81e4982b0da2adc60341525f"
+        },
+        "old__UnpredictableCyclone_fresh_c2": {
+          "games": 10,
+          "units": 766027,
+          "cpu_ms": 55360,
+          "wins_sha256": "dbfcece2e3d623d761e101aef4b46c8d66f2d529991f9ca31d2aebb44438bc50",
+          "units_sha256": "fed63b3d365a5eabf971dc169b1a90a5324f78cb9ddbeac005349c365361e0ad"
+        },
+        "trial__UnpredictableCyclone_fresh_c2": {
+          "games": 10,
+          "units": 771074,
+          "cpu_ms": 75729,
+          "wins_sha256": "dbfcece2e3d623d761e101aef4b46c8d66f2d529991f9ca31d2aebb44438bc50",
+          "units_sha256": "8e0b0c2cbe56560f5ea4abec41f5ea7e12f6dd70e106d8d4f0e198af6b85e0ac"
+        },
+        "trial__UnpredictableCyclone_fresh_c3": {
+          "games": 10,
+          "units": 341370,
+          "cpu_ms": 21329,
+          "wins_sha256": "ccd74ac6502884e3f43267f6fbc329d87181ae7e66637387cfea1069cd5f1d21",
+          "units_sha256": "75a310360df804e3bf8981834f78a7aa412c7aa11098020ec8834402c03e8fb1"
+        },
+        "old__UnpredictableCyclone_fresh_c3": {
+          "games": 10,
+          "units": 339289,
+          "cpu_ms": 17851,
+          "wins_sha256": "ccd74ac6502884e3f43267f6fbc329d87181ae7e66637387cfea1069cd5f1d21",
+          "units_sha256": "1647b3278cb06869e5b81a66227d9cd95ded26ba3b87728dbbb21430d8df8541"
+        },
+        "old__UnpredictableCyclone_fresh_c4": {
+          "games": 10,
+          "units": 755252,
+          "cpu_ms": 46757,
+          "wins_sha256": "6d09a3069e62285513af5ab2ef4091840234516c1cb34dfeeed4e997ad8808d3",
+          "units_sha256": "b3cb4fddf38a1631395754a14050906b31eb48caed73e8bd99df41de87a87add"
+        },
+        "trial__UnpredictableCyclone_fresh_c4": {
+          "games": 10,
+          "units": 756073,
+          "cpu_ms": 54386,
+          "wins_sha256": "6d09a3069e62285513af5ab2ef4091840234516c1cb34dfeeed4e997ad8808d3",
+          "units_sha256": "6daa81c87da1f8c8b55832a250e8f7c498f7571c4eb11ff32ee6c348ec4e8b6f"
+        },
+        "trial__UnpredictableCyclone_fresh_c5": {
+          "games": 10,
+          "units": 705574,
+          "cpu_ms": 49435,
+          "wins_sha256": "d65481221576c5c0296ea00f2f119ed7ca3927939af0bcbe7208d6b840f4944f",
+          "units_sha256": "5ee5e104e4040e02f72cf977f4b5020beec9914dd7e0999c9426f4764d4c62c5"
+        },
+        "old__UnpredictableCyclone_fresh_c5": {
+          "games": 10,
+          "units": 703971,
+          "cpu_ms": 41741,
+          "wins_sha256": "d65481221576c5c0296ea00f2f119ed7ca3927939af0bcbe7208d6b840f4944f",
+          "units_sha256": "3bd050ad49c02caf8763c22a146ffcc15a68bb1bbe63d3577551bd7f5a4cdb54"
+        },
+        "old__UnpredictableCyclone_fresh_c6": {
+          "games": 10,
+          "units": 688457,
+          "cpu_ms": 42035,
+          "wins_sha256": "5d9a9531c0e3767e44858b4056e4b6ec7aa02c124c626f2e4845697da98d2fd3",
+          "units_sha256": "450e25ff1088bed28c19056f26e97eb379d4f9c656d0fdaaba0b16594afdd33b"
+        },
+        "trial__UnpredictableCyclone_fresh_c6": {
+          "games": 10,
+          "units": 691164,
+          "cpu_ms": 47149,
+          "wins_sha256": "5d9a9531c0e3767e44858b4056e4b6ec7aa02c124c626f2e4845697da98d2fd3",
+          "units_sha256": "ae93db715eaf3c568e856254d5ac9e55cbf53bd68f8a889a9232e7d8bdc55a6a"
+        },
+        "trial__UnpredictableCyclone_fresh_c7": {
+          "games": 10,
+          "units": 768323,
+          "cpu_ms": 57759,
+          "wins_sha256": "60d3bbce20b2456d575a351ff2ae33adf0d28a6f6ba669b09d9dff0908fa8d3d",
+          "units_sha256": "115cb5f99429501be190d12b5ca6760ab639b9dc0382b50cddd806f3b92f40c1"
+        },
+        "old__UnpredictableCyclone_fresh_c7": {
+          "games": 10,
+          "units": 754876,
+          "cpu_ms": 51838,
+          "wins_sha256": "60d3bbce20b2456d575a351ff2ae33adf0d28a6f6ba669b09d9dff0908fa8d3d",
+          "units_sha256": "09b9352cb3d77f969ebc4d1aece8ceb6c63dcd0122b95c7d9f08c4dca1007b2f"
+        },
+        "trial__AccomplishedAlchemist_fresh_c0": {
+          "games": 10,
+          "units": 96365,
+          "cpu_ms": 8273,
+          "wins_sha256": "07ee0d62d470884782446beedf68cf9ca495382b9ee555af8eea89c356becae3",
+          "units_sha256": "76cb7845b6c9ea6c12bc083ea2688b09b3d204ed3cabe3d87e5a607d7e6abf0b"
+        },
+        "old__AccomplishedAlchemist_fresh_c0": {
+          "games": 10,
+          "units": 96373,
+          "cpu_ms": 6054,
+          "wins_sha256": "07ee0d62d470884782446beedf68cf9ca495382b9ee555af8eea89c356becae3",
+          "units_sha256": "20143181d61619193f993ae05d53b09a142b4fab4424db8c7fbb6ddcaab09ba8"
+        },
+        "old__AccomplishedAlchemist_fresh_c1": {
+          "games": 10,
+          "units": 289027,
+          "cpu_ms": 19489,
+          "wins_sha256": "7675cf2332609aaeee45af7a811bb1da7fec8602e9c73775992f6c4547605884",
+          "units_sha256": "e0c7f2b1ed8e215a926c74d8a522818677928419429fb9c0f48beab19dacd642"
+        },
+        "trial__AccomplishedAlchemist_fresh_c1": {
+          "games": 10,
+          "units": 289240,
+          "cpu_ms": 23279,
+          "wins_sha256": "13c6eb32255215807d975541966c104a298fe02978df25721e2a14c38be93c82",
+          "units_sha256": "24afd511d406a2bc9ef15cf77ac2b1866dfdb4d0ee4a7c1bf8c31ccce623af1a"
+        },
+        "trial__AccomplishedAlchemist_fresh_c2": {
+          "games": 10,
+          "units": 108747,
+          "cpu_ms": 11557,
+          "wins_sha256": "1bf061c8632f80d03ef3a64f1450d86d7ab45c8209cb222882bcbafa24ebac49",
+          "units_sha256": "4706cfa20c2ae80584313c7063f279a9741cf9e5a5f1ccc3240fa6fd23829087"
+        },
+        "old__AccomplishedAlchemist_fresh_c2": {
+          "games": 10,
+          "units": 108561,
+          "cpu_ms": 8736,
+          "wins_sha256": "1bf061c8632f80d03ef3a64f1450d86d7ab45c8209cb222882bcbafa24ebac49",
+          "units_sha256": "378ba8a81a1fd7db793b5e4d9d426a95340b14e4ecbae64314af3c60959ee172"
+        },
+        "old__AccomplishedAlchemist_fresh_c3": {
+          "games": 10,
+          "units": 399006,
+          "cpu_ms": 28608,
+          "wins_sha256": "b17fbe97c5a021ddb36d256ddee5e0a361fb260d427e69dbaa634ace63a7a37b",
+          "units_sha256": "143263ef2e21af4eb4f2b601a14c75eeabc3c2b1434e545a956908d946eec8c6"
+        },
+        "trial__AccomplishedAlchemist_fresh_c3": {
+          "games": 10,
+          "units": 399119,
+          "cpu_ms": 32895,
+          "wins_sha256": "80b7c49685a5878b03142a043dad0c800b49aa535b600eede83d3c0cc1b0bbaa",
+          "units_sha256": "8bf9cfadb56865d070519eb782192f61b09e3d5ddeb425812b718d88828763bc"
+        },
+        "trial__AccomplishedAlchemist_fresh_c4": {
+          "games": 10,
+          "units": 120676,
+          "cpu_ms": 8821,
+          "wins_sha256": "4aae0c1d064477c191e900c5f0ca400b1d20a8cce943b08aa3858d53aa8ff11e",
+          "units_sha256": "c61e25204532f21517171e85acc754a1279e6188dbb57f49d78569f196f4df85"
+        },
+        "old__AccomplishedAlchemist_fresh_c4": {
+          "games": 10,
+          "units": 121873,
+          "cpu_ms": 8615,
+          "wins_sha256": "cd6d1a9fcfa1fdc34ea6971bf67cc62dc054d2e0aa6dfd365a1402adc987329d",
+          "units_sha256": "0601a118b4652e428161e2b6292895c6e9e2e3bc2f6c20c4a624cccc77e1429e"
+        },
+        "old__AccomplishedAlchemist_fresh_c5": {
+          "games": 10,
+          "units": 106861,
+          "cpu_ms": 6033,
+          "wins_sha256": "830797bba7b40572c3f73c54c395c6a42dddd2e3b3d79d9026e0bf553e566319",
+          "units_sha256": "2a622eb408a08808db0e75373535c81e95dbdf62b7ca7c74e4fd1f37a334e327"
+        },
+        "trial__AccomplishedAlchemist_fresh_c5": {
+          "games": 10,
+          "units": 105014,
+          "cpu_ms": 7563,
+          "wins_sha256": "aeee9b718e5d41565591fbbb00401044b81a555e2d36605c7ed7574113a9b5b7",
+          "units_sha256": "08c3bd03241fba3451283b96014d8ed0efebf474c2bc253333c32419cb45ed1a"
+        },
+        "trial__AccomplishedAlchemist_fresh_c6": {
+          "games": 10,
+          "units": 388033,
+          "cpu_ms": 47884,
+          "wins_sha256": "659a93f1f4050d5f685b7ed504ec58cb31fc75feca025fd00af50ff7d26f7d0c",
+          "units_sha256": "b2c8b430fa9241317140dcd8ab4d0e62d614d9ed2a548cec35719ae5721f2669"
+        },
+        "old__AccomplishedAlchemist_fresh_c6": {
+          "games": 10,
+          "units": 387223,
+          "cpu_ms": 35305,
+          "wins_sha256": "cb23979c754f72bb472c158f5a761653d2159cf4811adf572ff08b2718fd0fb2",
+          "units_sha256": "c8fbb90d8de3e6ba7cd0d81683fe2774294f6cc4fd63e31aa1f5509f3b02d806"
+        },
+        "old__AccomplishedAlchemist_fresh_c7": {
+          "games": 10,
+          "units": 173575,
+          "cpu_ms": 15074,
+          "wins_sha256": "fb7a48214ec29e75398bb39312274b6a5966aed5eefcc3023ea85c9fa019fed2",
+          "units_sha256": "be9c344a3d3c0b460876149f59c01bcaa1ebf6258745b1fafc9062316aae1a1d"
+        },
+        "trial__AccomplishedAlchemist_fresh_c7": {
+          "games": 10,
+          "units": 173372,
+          "cpu_ms": 20200,
+          "wins_sha256": "fb7a48214ec29e75398bb39312274b6a5966aed5eefcc3023ea85c9fa019fed2",
+          "units_sha256": "7a80aa4657dfb230bc9fa0bc75eecb49f69ffed7ce72cb3e0690a3020e6930f6"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c0": {
+          "games": 10,
+          "units": 222756,
+          "cpu_ms": 54585,
+          "wins_sha256": "a61df7420da3bd4783e564af145241b7240566e1204dbe4f94b5896c2a4570fc",
+          "units_sha256": "6e2fc5b572164864f2ff1e382441a8e5daa9d414e1846b03c1cc69def48990e3"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c0": {
+          "games": 10,
+          "units": 216584,
+          "cpu_ms": 43853,
+          "wins_sha256": "7962e8050ccc449c0b033d3eaf6f86dff8f17edb2f8e2165ab0434e846e0bd3f",
+          "units_sha256": "1c5b56eed416ca6e71e3a77904b25eca07fd05a84e53e56365a9c59c75c3b650"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c1": {
+          "games": 10,
+          "units": 15996,
+          "cpu_ms": 6642,
+          "wins_sha256": "0e142a0b4a96f5d5a542d29dde46f34e72f33650cdfd8b531f7043c7e9b85904",
+          "units_sha256": "9c937814bcf23b76aad05e0d583e396a93aabd2543b0cb386fce9b94f92c277d"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c1": {
+          "games": 10,
+          "units": 18192,
+          "cpu_ms": 12628,
+          "wins_sha256": "a3ecbe1f597f4ff8cc1a1ddf6c08aad69e55b9aa10367b51a03a5f6190d8044f",
+          "units_sha256": "18c3dd9141ede7dd04f9a8106b3cc6f1614385c31a13a86fdb27b3c99a39c92e"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c2": {
+          "games": 10,
+          "units": 121102,
+          "cpu_ms": 62022,
+          "wins_sha256": "e0f38253fe3b3d9b879ec97ceeaf3174a8ea29169428d78d196255a629428de1",
+          "units_sha256": "3f161b5b82012af1698e21cb36f2a06cc54e189243888de05b7d10f8926e760f"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c2": {
+          "games": 10,
+          "units": 120907,
+          "cpu_ms": 29445,
+          "wins_sha256": "e8990159e826cdad74d2c409815c81fc4d1a4a8ae3d49dfdfca089b347f3d6f2",
+          "units_sha256": "2b7f9bf58cfd99c6c450f2cd849bc7dc2faf0cb52c57ee8f3d2b7f3479eea9c2"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c3": {
+          "games": 10,
+          "units": 33451,
+          "cpu_ms": 7363,
+          "wins_sha256": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+          "units_sha256": "852e9a3694a9757ecb930f3b8796bcc9f2878a5676e637efe88e5a1624b314e0"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c3": {
+          "games": 10,
+          "units": 34347,
+          "cpu_ms": 9555,
+          "wins_sha256": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+          "units_sha256": "b59a32153049d095d4dabe584fa39bd0a0931f2c88bf8c499e9e4e443ea9af61"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c4": {
+          "games": 10,
+          "units": 76334,
+          "cpu_ms": 13098,
+          "wins_sha256": "821bd16b0e8a03f875ff07c166bd89504168dfe9cc43461ab125188dac01efd5",
+          "units_sha256": "b89c3e14bea59e664860242075ced8b3808e7441f81e5758f941dae287648510"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c4": {
+          "games": 10,
+          "units": 75664,
+          "cpu_ms": 10166,
+          "wins_sha256": "8d37104c6aed4ab7cb8837ba87029944694e3ac9ea405f86ba02ca3f102b6365",
+          "units_sha256": "4c122558ef78b7620d8c8584bb10568450cac96f693e680aedb251a4115eb927"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c5": {
+          "games": 10,
+          "units": 223770,
+          "cpu_ms": 43510,
+          "wins_sha256": "e1163688bcc278aedbf16c866217f3a561f90ae773e730a3133c5c07ac2b8fe6",
+          "units_sha256": "b1df4da548cb521f2249a9ec5c87a34bbca6627d7c771a78909de296a738bfe8"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c5": {
+          "games": 10,
+          "units": 230637,
+          "cpu_ms": 55910,
+          "wins_sha256": "da487ff2c7ba98eb4cfa203359cfddcda298f7af169269acd5fc17bfe55e5634",
+          "units_sha256": "a71dfb66dafff293965590783a70f5a8f67ae26feb6f55870295136527023204"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c6": {
+          "games": 10,
+          "units": 100827,
+          "cpu_ms": 29499,
+          "wins_sha256": "1409e6847449112e02d2cbec320a5de4bfb377cd90dce29eed7963dd58930d9a",
+          "units_sha256": "ad792d0afd7aeb938bb1e7248c7bd752848d6f01aa9e4b82f663e751e8a48a24"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c6": {
+          "games": 10,
+          "units": 93436,
+          "cpu_ms": 19469,
+          "wins_sha256": "2a08b4595b6dddddd6545e4cd72bbb830854ef21a7bc6338f1ac6ade44c54c93",
+          "units_sha256": "1cb1e237870d01f9e723c1c9425be6cb8e54eddd98c90a1a214f481933af979b"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c7": {
+          "games": 10,
+          "units": 227089,
+          "cpu_ms": 37580,
+          "wins_sha256": "f6206e2d0753ec24822b2d979ffe0d328ebc83226737e1f44b38961f13ee11b2",
+          "units_sha256": "f2a663518deaf098b12de5dfba291053b36f64173a088e7c58109c1980b5ebf1"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c7": {
+          "games": 10,
+          "units": 228771,
+          "cpu_ms": 46985,
+          "wins_sha256": "79c7714dbab29bc7c0221b2ff9d92654db41a3b4f9a2e921aec464c5a5013ad0",
+          "units_sha256": "d3c537b2f9c184d1a7ef552f78f00840972d253ca09e79de221cc8428908b1c7"
+        },
+        "old__Snow_fresh_c0": {
+          "games": 10,
+          "units": 800579,
+          "cpu_ms": 85528,
+          "wins_sha256": "4dbf4a279b762384a9956df0d6968ee5be92584c65e937ce1091d79694c80bfc",
+          "units_sha256": "6fa83fa2756d17ab39a125e83dda9bd288e94a1765463b2e2383a515ad8895f0"
+        },
+        "trial__Snow_fresh_c0": {
+          "games": 10,
+          "units": 800579,
+          "cpu_ms": 92356,
+          "wins_sha256": "4dbf4a279b762384a9956df0d6968ee5be92584c65e937ce1091d79694c80bfc",
+          "units_sha256": "6fa83fa2756d17ab39a125e83dda9bd288e94a1765463b2e2383a515ad8895f0"
+        },
+        "trial__Snow_fresh_c1": {
+          "games": 10,
+          "units": 1069270,
+          "cpu_ms": 101106,
+          "wins_sha256": "269082a4f627effa50e67b574c87b8b8e2cd319a36ad9a7218049de98377b0fc",
+          "units_sha256": "72cccb94c09e6b52add9f91dd9b38ff6b40fa0ade1268df0d78564e210913906"
+        },
+        "old__Snow_fresh_c1": {
+          "games": 10,
+          "units": 1069270,
+          "cpu_ms": 99543,
+          "wins_sha256": "269082a4f627effa50e67b574c87b8b8e2cd319a36ad9a7218049de98377b0fc",
+          "units_sha256": "72cccb94c09e6b52add9f91dd9b38ff6b40fa0ade1268df0d78564e210913906"
+        },
+        "old__Snow_fresh_c2": {
+          "games": 10,
+          "units": 381234,
+          "cpu_ms": 29998,
+          "wins_sha256": "3c5d0c89bd9b8d38067221ec6edd5f69c986c4e87442f5f3b81bf8ce8628219f",
+          "units_sha256": "738ce2599a91966c93a9c2320657f40c3cd4f68b6380634faa0780746620d596"
+        },
+        "trial__Snow_fresh_c2": {
+          "games": 10,
+          "units": 381234,
+          "cpu_ms": 34866,
+          "wins_sha256": "3c5d0c89bd9b8d38067221ec6edd5f69c986c4e87442f5f3b81bf8ce8628219f",
+          "units_sha256": "738ce2599a91966c93a9c2320657f40c3cd4f68b6380634faa0780746620d596"
+        },
+        "trial__Snow_fresh_c3": {
+          "games": 10,
+          "units": 1260028,
+          "cpu_ms": 126210,
+          "wins_sha256": "a6cc8be934a21daaf8e3ef0074187ff818f8c81ce74ed74310a779cb7c7ca9cd",
+          "units_sha256": "86f5a746f0b875c96a2b169719a97e6fc44a799bccfd9d77fa9a5ab813113d15"
+        },
+        "old__Snow_fresh_c3": {
+          "games": 10,
+          "units": 1260028,
+          "cpu_ms": 122004,
+          "wins_sha256": "a6cc8be934a21daaf8e3ef0074187ff818f8c81ce74ed74310a779cb7c7ca9cd",
+          "units_sha256": "86f5a746f0b875c96a2b169719a97e6fc44a799bccfd9d77fa9a5ab813113d15"
+        },
+        "old__Snow_fresh_c4": {
+          "games": 10,
+          "units": 913581,
+          "cpu_ms": 76109,
+          "wins_sha256": "1191b22440bef40a2a5fbf0c84e3c47ac75551d6629ac3b80c8897a340dc0f3b",
+          "units_sha256": "9efe940ed719d0d8f29f6782ffbe03401b6f76fe6061e3d9418c0eb0f91a795b"
+        },
+        "trial__Snow_fresh_c4": {
+          "games": 10,
+          "units": 913581,
+          "cpu_ms": 85659,
+          "wins_sha256": "1191b22440bef40a2a5fbf0c84e3c47ac75551d6629ac3b80c8897a340dc0f3b",
+          "units_sha256": "9efe940ed719d0d8f29f6782ffbe03401b6f76fe6061e3d9418c0eb0f91a795b"
+        },
+        "trial__Snow_fresh_c5": {
+          "games": 10,
+          "units": 806393,
+          "cpu_ms": 84797,
+          "wins_sha256": "a137ea745a58d25db31c0c3e8a8408bdae21a50aad0a50f6a5791a8baa130042",
+          "units_sha256": "2c56a5bdb8df222807fd0563589cf3a1ef76ffdd9adaf798c35ba07c3fe3bb83"
+        },
+        "old__Snow_fresh_c5": {
+          "games": 10,
+          "units": 806393,
+          "cpu_ms": 76551,
+          "wins_sha256": "a137ea745a58d25db31c0c3e8a8408bdae21a50aad0a50f6a5791a8baa130042",
+          "units_sha256": "2c56a5bdb8df222807fd0563589cf3a1ef76ffdd9adaf798c35ba07c3fe3bb83"
+        },
+        "old__Snow_fresh_c6": {
+          "games": 10,
+          "units": 455096,
+          "cpu_ms": 44432,
+          "wins_sha256": "f8e28325b3c902baee07f85970b5ed1f233e3fe8fa2c1018e2aaca41bc7d4615",
+          "units_sha256": "dcdac0ca0c996f3b0713db802e2ea767f1898089b6fda67a54af05de1eeff80a"
+        },
+        "trial__Snow_fresh_c6": {
+          "games": 10,
+          "units": 455096,
+          "cpu_ms": 49021,
+          "wins_sha256": "f8e28325b3c902baee07f85970b5ed1f233e3fe8fa2c1018e2aaca41bc7d4615",
+          "units_sha256": "dcdac0ca0c996f3b0713db802e2ea767f1898089b6fda67a54af05de1eeff80a"
+        },
+        "trial__Snow_fresh_c7": {
+          "games": 10,
+          "units": 1414941,
+          "cpu_ms": 151690,
+          "wins_sha256": "74ab75a9ce05a60326aaf8b5f30983ab58515d7388444b012c2243c5092d2a3e",
+          "units_sha256": "7e94417c139f5f25ca25539e83450c7afc01be7468aea31f9710bed1cf3cdb90"
+        },
+        "old__Snow_fresh_c7": {
+          "games": 10,
+          "units": 1414941,
+          "cpu_ms": 142205,
+          "wins_sha256": "74ab75a9ce05a60326aaf8b5f30983ab58515d7388444b012c2243c5092d2a3e",
+          "units_sha256": "7e94417c139f5f25ca25539e83450c7afc01be7468aea31f9710bed1cf3cdb90"
+        }
+      }
+    },
+    "variant2": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-15T15:12:41.120179+00:00",
+      "cpu_ms": {
+        "old": 2584877,
+        "trial": 2761971
+      },
+      "total_cpu_ms": 5346848,
+      "rows": {
+        "trial__Gods_fresh_c0": {
+          "games": 10,
+          "units": 503233,
+          "cpu_ms": 106340,
+          "wins_sha256": "808a33f6acdaa485eec4071083b11c7916f061f4e53c5531a2f8123c87995ef6",
+          "units_sha256": "fc71c38a0939b75e941f4f01e65121646916affcc43e2a8effb5bff23e0cb987"
+        },
+        "old__Gods_fresh_c0": {
+          "games": 10,
+          "units": 503233,
+          "cpu_ms": 108665,
+          "wins_sha256": "808a33f6acdaa485eec4071083b11c7916f061f4e53c5531a2f8123c87995ef6",
+          "units_sha256": "fc71c38a0939b75e941f4f01e65121646916affcc43e2a8effb5bff23e0cb987"
+        },
+        "old__Gods_fresh_c1": {
+          "games": 10,
+          "units": 1245534,
+          "cpu_ms": 229758,
+          "wins_sha256": "e354f217c2969bff61bbad4959be1a5a08f95caeb836b5467eb5598463e65e32",
+          "units_sha256": "1e3015dd570c656388bd41a54d72b54af03422264b0673ae7ab0cc19a6444567"
+        },
+        "trial__Gods_fresh_c1": {
+          "games": 10,
+          "units": 1245534,
+          "cpu_ms": 237243,
+          "wins_sha256": "e354f217c2969bff61bbad4959be1a5a08f95caeb836b5467eb5598463e65e32",
+          "units_sha256": "1e3015dd570c656388bd41a54d72b54af03422264b0673ae7ab0cc19a6444567"
+        },
+        "trial__Gods_fresh_c2": {
+          "games": 10,
+          "units": 271318,
+          "cpu_ms": 79717,
+          "wins_sha256": "373087786b09e3b6d6935ea4469d0cc1c7c1fa5b39a107de43e79523c3744a06",
+          "units_sha256": "30cf3ee0b650d273fce2f1d239661aad3933fcbf9db40d009a24a761818b5480"
+        },
+        "old__Gods_fresh_c2": {
+          "games": 10,
+          "units": 271318,
+          "cpu_ms": 76124,
+          "wins_sha256": "373087786b09e3b6d6935ea4469d0cc1c7c1fa5b39a107de43e79523c3744a06",
+          "units_sha256": "30cf3ee0b650d273fce2f1d239661aad3933fcbf9db40d009a24a761818b5480"
+        },
+        "old__Gods_fresh_c3": {
+          "games": 10,
+          "units": 361312,
+          "cpu_ms": 71307,
+          "wins_sha256": "913d1c355edbfd1cc583462dde7a856b97ff1d34b4ada049177af9065c333e14",
+          "units_sha256": "5aa89e22175b0569daab24d2ec7b0f9e9367e1c6e8f18a6a9b15c5a1cba97a9f"
+        },
+        "trial__Gods_fresh_c3": {
+          "games": 10,
+          "units": 361312,
+          "cpu_ms": 78601,
+          "wins_sha256": "913d1c355edbfd1cc583462dde7a856b97ff1d34b4ada049177af9065c333e14",
+          "units_sha256": "5aa89e22175b0569daab24d2ec7b0f9e9367e1c6e8f18a6a9b15c5a1cba97a9f"
+        },
+        "trial__Gods_fresh_c4": {
+          "games": 10,
+          "units": 569190,
+          "cpu_ms": 140462,
+          "wins_sha256": "a7cf4ee542bedb085d4467ae300eb969dde98d4b31e0b3456e4f10c0eafc4501",
+          "units_sha256": "0e46dac3a0efdc8a3e2b476a16fd7ae869c594fc0890461111108ec66825afc4"
+        },
+        "old__Gods_fresh_c4": {
+          "games": 10,
+          "units": 569190,
+          "cpu_ms": 129998,
+          "wins_sha256": "a7cf4ee542bedb085d4467ae300eb969dde98d4b31e0b3456e4f10c0eafc4501",
+          "units_sha256": "0e46dac3a0efdc8a3e2b476a16fd7ae869c594fc0890461111108ec66825afc4"
+        },
+        "old__Gods_fresh_c5": {
+          "games": 10,
+          "units": 309646,
+          "cpu_ms": 49568,
+          "wins_sha256": "7121e85a733d772146d714990667cd14288a044016c54ca931954a80f14c0102",
+          "units_sha256": "7655d205f6e0cffb82ff74b33a5b451793f58604210e9d78c2c2860e9150d403"
+        },
+        "trial__Gods_fresh_c5": {
+          "games": 10,
+          "units": 309646,
+          "cpu_ms": 41237,
+          "wins_sha256": "7121e85a733d772146d714990667cd14288a044016c54ca931954a80f14c0102",
+          "units_sha256": "7655d205f6e0cffb82ff74b33a5b451793f58604210e9d78c2c2860e9150d403"
+        },
+        "trial__Gods_fresh_c6": {
+          "games": 10,
+          "units": 1244622,
+          "cpu_ms": 170044,
+          "wins_sha256": "1990f0a09a8bbcf7db3df7ab471ff7e7fa6a3657d9bda879469f2f9b52db7274",
+          "units_sha256": "395b11a86e74f0bdc604f9cbf3a2bfee79bb5d38b6f1b49335a8719df39187d1"
+        },
+        "old__Gods_fresh_c6": {
+          "games": 10,
+          "units": 1244638,
+          "cpu_ms": 282376,
+          "wins_sha256": "1990f0a09a8bbcf7db3df7ab471ff7e7fa6a3657d9bda879469f2f9b52db7274",
+          "units_sha256": "fc4cf263ca69b55d822d90bdba18cf48f6c3f00d0f9e14e181d5c0bb88d7cace"
+        },
+        "old__Gods_fresh_c7": {
+          "games": 10,
+          "units": 772874,
+          "cpu_ms": 270547,
+          "wins_sha256": "bc7b351d47811e9b800ab8304af4ae9664b144705c142a3fd678f4d9ff9aae5c",
+          "units_sha256": "5514b65a50caf134af9ad402bf37e519fe1be34e9b8be549b78e85143ad03ebe"
+        },
+        "trial__Gods_fresh_c7": {
+          "games": 10,
+          "units": 772874,
+          "cpu_ms": 303488,
+          "wins_sha256": "bc7b351d47811e9b800ab8304af4ae9664b144705c142a3fd678f4d9ff9aae5c",
+          "units_sha256": "5514b65a50caf134af9ad402bf37e519fe1be34e9b8be549b78e85143ad03ebe"
+        },
+        "old__UnpredictableCyclone_fresh_c0": {
+          "games": 10,
+          "units": 807401,
+          "cpu_ms": 49454,
+          "wins_sha256": "c386ee55d9b04af218410d39872733ae36316d156650ff271126c7efeedc26b4",
+          "units_sha256": "724ea3c324f624f5cf3f30a7bc428fe759ec224e902f4d29ffbbb472e7ef1cf6"
+        },
+        "trial__UnpredictableCyclone_fresh_c0": {
+          "games": 10,
+          "units": 808345,
+          "cpu_ms": 56048,
+          "wins_sha256": "c386ee55d9b04af218410d39872733ae36316d156650ff271126c7efeedc26b4",
+          "units_sha256": "81e68d52888176ad1714f75ee053fb7b20c7f057842a8f3d5f9c8621c24dd641"
+        },
+        "trial__UnpredictableCyclone_fresh_c1": {
+          "games": 10,
+          "units": 374472,
+          "cpu_ms": 23260,
+          "wins_sha256": "905ccba9df2ac4106c2e6b9fb1a70d02b6fea68c376a139582242ec7ece4cfcb",
+          "units_sha256": "14e3ba5ee35baf2f60fd628f128b3083e17fa61c06abfda24ccd6ebd4dff2303"
+        },
+        "old__UnpredictableCyclone_fresh_c1": {
+          "games": 10,
+          "units": 374356,
+          "cpu_ms": 20470,
+          "wins_sha256": "905ccba9df2ac4106c2e6b9fb1a70d02b6fea68c376a139582242ec7ece4cfcb",
+          "units_sha256": "ebd46225e85255ebf06c282aa2b9cf1bbcc2336b81e4982b0da2adc60341525f"
+        },
+        "old__UnpredictableCyclone_fresh_c2": {
+          "games": 10,
+          "units": 766027,
+          "cpu_ms": 60561,
+          "wins_sha256": "dbfcece2e3d623d761e101aef4b46c8d66f2d529991f9ca31d2aebb44438bc50",
+          "units_sha256": "fed63b3d365a5eabf971dc169b1a90a5324f78cb9ddbeac005349c365361e0ad"
+        },
+        "trial__UnpredictableCyclone_fresh_c2": {
+          "games": 10,
+          "units": 771074,
+          "cpu_ms": 73183,
+          "wins_sha256": "dbfcece2e3d623d761e101aef4b46c8d66f2d529991f9ca31d2aebb44438bc50",
+          "units_sha256": "8e0b0c2cbe56560f5ea4abec41f5ea7e12f6dd70e106d8d4f0e198af6b85e0ac"
+        },
+        "trial__UnpredictableCyclone_fresh_c3": {
+          "games": 10,
+          "units": 341370,
+          "cpu_ms": 20381,
+          "wins_sha256": "ccd74ac6502884e3f43267f6fbc329d87181ae7e66637387cfea1069cd5f1d21",
+          "units_sha256": "75a310360df804e3bf8981834f78a7aa412c7aa11098020ec8834402c03e8fb1"
+        },
+        "old__UnpredictableCyclone_fresh_c3": {
+          "games": 10,
+          "units": 339289,
+          "cpu_ms": 16073,
+          "wins_sha256": "ccd74ac6502884e3f43267f6fbc329d87181ae7e66637387cfea1069cd5f1d21",
+          "units_sha256": "1647b3278cb06869e5b81a66227d9cd95ded26ba3b87728dbbb21430d8df8541"
+        },
+        "old__UnpredictableCyclone_fresh_c4": {
+          "games": 10,
+          "units": 755252,
+          "cpu_ms": 45743,
+          "wins_sha256": "6d09a3069e62285513af5ab2ef4091840234516c1cb34dfeeed4e997ad8808d3",
+          "units_sha256": "b3cb4fddf38a1631395754a14050906b31eb48caed73e8bd99df41de87a87add"
+        },
+        "trial__UnpredictableCyclone_fresh_c4": {
+          "games": 10,
+          "units": 756073,
+          "cpu_ms": 53855,
+          "wins_sha256": "6d09a3069e62285513af5ab2ef4091840234516c1cb34dfeeed4e997ad8808d3",
+          "units_sha256": "6daa81c87da1f8c8b55832a250e8f7c498f7571c4eb11ff32ee6c348ec4e8b6f"
+        },
+        "trial__UnpredictableCyclone_fresh_c5": {
+          "games": 10,
+          "units": 705574,
+          "cpu_ms": 47663,
+          "wins_sha256": "d65481221576c5c0296ea00f2f119ed7ca3927939af0bcbe7208d6b840f4944f",
+          "units_sha256": "5ee5e104e4040e02f72cf977f4b5020beec9914dd7e0999c9426f4764d4c62c5"
+        },
+        "old__UnpredictableCyclone_fresh_c5": {
+          "games": 10,
+          "units": 703971,
+          "cpu_ms": 40805,
+          "wins_sha256": "d65481221576c5c0296ea00f2f119ed7ca3927939af0bcbe7208d6b840f4944f",
+          "units_sha256": "3bd050ad49c02caf8763c22a146ffcc15a68bb1bbe63d3577551bd7f5a4cdb54"
+        },
+        "old__UnpredictableCyclone_fresh_c6": {
+          "games": 10,
+          "units": 688457,
+          "cpu_ms": 42642,
+          "wins_sha256": "5d9a9531c0e3767e44858b4056e4b6ec7aa02c124c626f2e4845697da98d2fd3",
+          "units_sha256": "450e25ff1088bed28c19056f26e97eb379d4f9c656d0fdaaba0b16594afdd33b"
+        },
+        "trial__UnpredictableCyclone_fresh_c6": {
+          "games": 10,
+          "units": 691164,
+          "cpu_ms": 45696,
+          "wins_sha256": "5d9a9531c0e3767e44858b4056e4b6ec7aa02c124c626f2e4845697da98d2fd3",
+          "units_sha256": "ae93db715eaf3c568e856254d5ac9e55cbf53bd68f8a889a9232e7d8bdc55a6a"
+        },
+        "trial__UnpredictableCyclone_fresh_c7": {
+          "games": 10,
+          "units": 768323,
+          "cpu_ms": 51197,
+          "wins_sha256": "60d3bbce20b2456d575a351ff2ae33adf0d28a6f6ba669b09d9dff0908fa8d3d",
+          "units_sha256": "115cb5f99429501be190d12b5ca6760ab639b9dc0382b50cddd806f3b92f40c1"
+        },
+        "old__UnpredictableCyclone_fresh_c7": {
+          "games": 10,
+          "units": 754876,
+          "cpu_ms": 48661,
+          "wins_sha256": "60d3bbce20b2456d575a351ff2ae33adf0d28a6f6ba669b09d9dff0908fa8d3d",
+          "units_sha256": "09b9352cb3d77f969ebc4d1aece8ceb6c63dcd0122b95c7d9f08c4dca1007b2f"
+        },
+        "trial__AccomplishedAlchemist_fresh_c0": {
+          "games": 10,
+          "units": 96365,
+          "cpu_ms": 9251,
+          "wins_sha256": "07ee0d62d470884782446beedf68cf9ca495382b9ee555af8eea89c356becae3",
+          "units_sha256": "76cb7845b6c9ea6c12bc083ea2688b09b3d204ed3cabe3d87e5a607d7e6abf0b"
+        },
+        "old__AccomplishedAlchemist_fresh_c0": {
+          "games": 10,
+          "units": 96373,
+          "cpu_ms": 6772,
+          "wins_sha256": "07ee0d62d470884782446beedf68cf9ca495382b9ee555af8eea89c356becae3",
+          "units_sha256": "20143181d61619193f993ae05d53b09a142b4fab4424db8c7fbb6ddcaab09ba8"
+        },
+        "old__AccomplishedAlchemist_fresh_c1": {
+          "games": 10,
+          "units": 289027,
+          "cpu_ms": 21231,
+          "wins_sha256": "7675cf2332609aaeee45af7a811bb1da7fec8602e9c73775992f6c4547605884",
+          "units_sha256": "e0c7f2b1ed8e215a926c74d8a522818677928419429fb9c0f48beab19dacd642"
+        },
+        "trial__AccomplishedAlchemist_fresh_c1": {
+          "games": 10,
+          "units": 289240,
+          "cpu_ms": 24797,
+          "wins_sha256": "13c6eb32255215807d975541966c104a298fe02978df25721e2a14c38be93c82",
+          "units_sha256": "24afd511d406a2bc9ef15cf77ac2b1866dfdb4d0ee4a7c1bf8c31ccce623af1a"
+        },
+        "trial__AccomplishedAlchemist_fresh_c2": {
+          "games": 10,
+          "units": 108747,
+          "cpu_ms": 12201,
+          "wins_sha256": "1bf061c8632f80d03ef3a64f1450d86d7ab45c8209cb222882bcbafa24ebac49",
+          "units_sha256": "4706cfa20c2ae80584313c7063f279a9741cf9e5a5f1ccc3240fa6fd23829087"
+        },
+        "old__AccomplishedAlchemist_fresh_c2": {
+          "games": 10,
+          "units": 108561,
+          "cpu_ms": 8850,
+          "wins_sha256": "1bf061c8632f80d03ef3a64f1450d86d7ab45c8209cb222882bcbafa24ebac49",
+          "units_sha256": "378ba8a81a1fd7db793b5e4d9d426a95340b14e4ecbae64314af3c60959ee172"
+        },
+        "old__AccomplishedAlchemist_fresh_c3": {
+          "games": 10,
+          "units": 399006,
+          "cpu_ms": 29570,
+          "wins_sha256": "b17fbe97c5a021ddb36d256ddee5e0a361fb260d427e69dbaa634ace63a7a37b",
+          "units_sha256": "143263ef2e21af4eb4f2b601a14c75eeabc3c2b1434e545a956908d946eec8c6"
+        },
+        "trial__AccomplishedAlchemist_fresh_c3": {
+          "games": 10,
+          "units": 399119,
+          "cpu_ms": 33246,
+          "wins_sha256": "80b7c49685a5878b03142a043dad0c800b49aa535b600eede83d3c0cc1b0bbaa",
+          "units_sha256": "8bf9cfadb56865d070519eb782192f61b09e3d5ddeb425812b718d88828763bc"
+        },
+        "trial__AccomplishedAlchemist_fresh_c4": {
+          "games": 10,
+          "units": 120676,
+          "cpu_ms": 9316,
+          "wins_sha256": "4aae0c1d064477c191e900c5f0ca400b1d20a8cce943b08aa3858d53aa8ff11e",
+          "units_sha256": "c61e25204532f21517171e85acc754a1279e6188dbb57f49d78569f196f4df85"
+        },
+        "old__AccomplishedAlchemist_fresh_c4": {
+          "games": 10,
+          "units": 121873,
+          "cpu_ms": 7916,
+          "wins_sha256": "cd6d1a9fcfa1fdc34ea6971bf67cc62dc054d2e0aa6dfd365a1402adc987329d",
+          "units_sha256": "0601a118b4652e428161e2b6292895c6e9e2e3bc2f6c20c4a624cccc77e1429e"
+        },
+        "old__AccomplishedAlchemist_fresh_c5": {
+          "games": 10,
+          "units": 106861,
+          "cpu_ms": 6682,
+          "wins_sha256": "830797bba7b40572c3f73c54c395c6a42dddd2e3b3d79d9026e0bf553e566319",
+          "units_sha256": "2a622eb408a08808db0e75373535c81e95dbdf62b7ca7c74e4fd1f37a334e327"
+        },
+        "trial__AccomplishedAlchemist_fresh_c5": {
+          "games": 10,
+          "units": 105014,
+          "cpu_ms": 8538,
+          "wins_sha256": "aeee9b718e5d41565591fbbb00401044b81a555e2d36605c7ed7574113a9b5b7",
+          "units_sha256": "08c3bd03241fba3451283b96014d8ed0efebf474c2bc253333c32419cb45ed1a"
+        },
+        "trial__AccomplishedAlchemist_fresh_c6": {
+          "games": 10,
+          "units": 388033,
+          "cpu_ms": 50959,
+          "wins_sha256": "659a93f1f4050d5f685b7ed504ec58cb31fc75feca025fd00af50ff7d26f7d0c",
+          "units_sha256": "b2c8b430fa9241317140dcd8ab4d0e62d614d9ed2a548cec35719ae5721f2669"
+        },
+        "old__AccomplishedAlchemist_fresh_c6": {
+          "games": 10,
+          "units": 387223,
+          "cpu_ms": 37500,
+          "wins_sha256": "cb23979c754f72bb472c158f5a761653d2159cf4811adf572ff08b2718fd0fb2",
+          "units_sha256": "c8fbb90d8de3e6ba7cd0d81683fe2774294f6cc4fd63e31aa1f5509f3b02d806"
+        },
+        "old__AccomplishedAlchemist_fresh_c7": {
+          "games": 10,
+          "units": 173575,
+          "cpu_ms": 16572,
+          "wins_sha256": "fb7a48214ec29e75398bb39312274b6a5966aed5eefcc3023ea85c9fa019fed2",
+          "units_sha256": "be9c344a3d3c0b460876149f59c01bcaa1ebf6258745b1fafc9062316aae1a1d"
+        },
+        "trial__AccomplishedAlchemist_fresh_c7": {
+          "games": 10,
+          "units": 173372,
+          "cpu_ms": 18878,
+          "wins_sha256": "fb7a48214ec29e75398bb39312274b6a5966aed5eefcc3023ea85c9fa019fed2",
+          "units_sha256": "7a80aa4657dfb230bc9fa0bc75eecb49f69ffed7ce72cb3e0690a3020e6930f6"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c0": {
+          "games": 10,
+          "units": 222756,
+          "cpu_ms": 59349,
+          "wins_sha256": "a61df7420da3bd4783e564af145241b7240566e1204dbe4f94b5896c2a4570fc",
+          "units_sha256": "6e2fc5b572164864f2ff1e382441a8e5daa9d414e1846b03c1cc69def48990e3"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c0": {
+          "games": 10,
+          "units": 216584,
+          "cpu_ms": 47149,
+          "wins_sha256": "7962e8050ccc449c0b033d3eaf6f86dff8f17edb2f8e2165ab0434e846e0bd3f",
+          "units_sha256": "1c5b56eed416ca6e71e3a77904b25eca07fd05a84e53e56365a9c59c75c3b650"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c1": {
+          "games": 10,
+          "units": 15996,
+          "cpu_ms": 7518,
+          "wins_sha256": "0e142a0b4a96f5d5a542d29dde46f34e72f33650cdfd8b531f7043c7e9b85904",
+          "units_sha256": "9c937814bcf23b76aad05e0d583e396a93aabd2543b0cb386fce9b94f92c277d"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c1": {
+          "games": 10,
+          "units": 18192,
+          "cpu_ms": 13874,
+          "wins_sha256": "a3ecbe1f597f4ff8cc1a1ddf6c08aad69e55b9aa10367b51a03a5f6190d8044f",
+          "units_sha256": "18c3dd9141ede7dd04f9a8106b3cc6f1614385c31a13a86fdb27b3c99a39c92e"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c2": {
+          "games": 10,
+          "units": 121102,
+          "cpu_ms": 65501,
+          "wins_sha256": "e0f38253fe3b3d9b879ec97ceeaf3174a8ea29169428d78d196255a629428de1",
+          "units_sha256": "3f161b5b82012af1698e21cb36f2a06cc54e189243888de05b7d10f8926e760f"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c2": {
+          "games": 10,
+          "units": 120907,
+          "cpu_ms": 32259,
+          "wins_sha256": "e8990159e826cdad74d2c409815c81fc4d1a4a8ae3d49dfdfca089b347f3d6f2",
+          "units_sha256": "2b7f9bf58cfd99c6c450f2cd849bc7dc2faf0cb52c57ee8f3d2b7f3479eea9c2"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c3": {
+          "games": 10,
+          "units": 33451,
+          "cpu_ms": 8177,
+          "wins_sha256": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+          "units_sha256": "852e9a3694a9757ecb930f3b8796bcc9f2878a5676e637efe88e5a1624b314e0"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c3": {
+          "games": 10,
+          "units": 34347,
+          "cpu_ms": 11131,
+          "wins_sha256": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+          "units_sha256": "b59a32153049d095d4dabe584fa39bd0a0931f2c88bf8c499e9e4e443ea9af61"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c4": {
+          "games": 10,
+          "units": 76334,
+          "cpu_ms": 14552,
+          "wins_sha256": "821bd16b0e8a03f875ff07c166bd89504168dfe9cc43461ab125188dac01efd5",
+          "units_sha256": "b89c3e14bea59e664860242075ced8b3808e7441f81e5758f941dae287648510"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c4": {
+          "games": 10,
+          "units": 75664,
+          "cpu_ms": 11011,
+          "wins_sha256": "8d37104c6aed4ab7cb8837ba87029944694e3ac9ea405f86ba02ca3f102b6365",
+          "units_sha256": "4c122558ef78b7620d8c8584bb10568450cac96f693e680aedb251a4115eb927"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c5": {
+          "games": 10,
+          "units": 223770,
+          "cpu_ms": 48210,
+          "wins_sha256": "e1163688bcc278aedbf16c866217f3a561f90ae773e730a3133c5c07ac2b8fe6",
+          "units_sha256": "b1df4da548cb521f2249a9ec5c87a34bbca6627d7c771a78909de296a738bfe8"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c5": {
+          "games": 10,
+          "units": 230637,
+          "cpu_ms": 59408,
+          "wins_sha256": "da487ff2c7ba98eb4cfa203359cfddcda298f7af169269acd5fc17bfe55e5634",
+          "units_sha256": "a71dfb66dafff293965590783a70f5a8f67ae26feb6f55870295136527023204"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c6": {
+          "games": 10,
+          "units": 100827,
+          "cpu_ms": 30171,
+          "wins_sha256": "1409e6847449112e02d2cbec320a5de4bfb377cd90dce29eed7963dd58930d9a",
+          "units_sha256": "ad792d0afd7aeb938bb1e7248c7bd752848d6f01aa9e4b82f663e751e8a48a24"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c6": {
+          "games": 10,
+          "units": 93436,
+          "cpu_ms": 19503,
+          "wins_sha256": "2a08b4595b6dddddd6545e4cd72bbb830854ef21a7bc6338f1ac6ade44c54c93",
+          "units_sha256": "1cb1e237870d01f9e723c1c9425be6cb8e54eddd98c90a1a214f481933af979b"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c7": {
+          "games": 10,
+          "units": 227089,
+          "cpu_ms": 39680,
+          "wins_sha256": "f6206e2d0753ec24822b2d979ffe0d328ebc83226737e1f44b38961f13ee11b2",
+          "units_sha256": "f2a663518deaf098b12de5dfba291053b36f64173a088e7c58109c1980b5ebf1"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c7": {
+          "games": 10,
+          "units": 228771,
+          "cpu_ms": 51797,
+          "wins_sha256": "79c7714dbab29bc7c0221b2ff9d92654db41a3b4f9a2e921aec464c5a5013ad0",
+          "units_sha256": "d3c537b2f9c184d1a7ef552f78f00840972d253ca09e79de221cc8428908b1c7"
+        },
+        "old__Snow_fresh_c0": {
+          "games": 10,
+          "units": 800579,
+          "cpu_ms": 81260,
+          "wins_sha256": "4dbf4a279b762384a9956df0d6968ee5be92584c65e937ce1091d79694c80bfc",
+          "units_sha256": "6fa83fa2756d17ab39a125e83dda9bd288e94a1765463b2e2383a515ad8895f0"
+        },
+        "trial__Snow_fresh_c0": {
+          "games": 10,
+          "units": 800579,
+          "cpu_ms": 93317,
+          "wins_sha256": "4dbf4a279b762384a9956df0d6968ee5be92584c65e937ce1091d79694c80bfc",
+          "units_sha256": "6fa83fa2756d17ab39a125e83dda9bd288e94a1765463b2e2383a515ad8895f0"
+        },
+        "trial__Snow_fresh_c1": {
+          "games": 10,
+          "units": 1069270,
+          "cpu_ms": 115429,
+          "wins_sha256": "269082a4f627effa50e67b574c87b8b8e2cd319a36ad9a7218049de98377b0fc",
+          "units_sha256": "72cccb94c09e6b52add9f91dd9b38ff6b40fa0ade1268df0d78564e210913906"
+        },
+        "old__Snow_fresh_c1": {
+          "games": 10,
+          "units": 1069270,
+          "cpu_ms": 105229,
+          "wins_sha256": "269082a4f627effa50e67b574c87b8b8e2cd319a36ad9a7218049de98377b0fc",
+          "units_sha256": "72cccb94c09e6b52add9f91dd9b38ff6b40fa0ade1268df0d78564e210913906"
+        },
+        "old__Snow_fresh_c2": {
+          "games": 10,
+          "units": 381234,
+          "cpu_ms": 31938,
+          "wins_sha256": "3c5d0c89bd9b8d38067221ec6edd5f69c986c4e87442f5f3b81bf8ce8628219f",
+          "units_sha256": "738ce2599a91966c93a9c2320657f40c3cd4f68b6380634faa0780746620d596"
+        },
+        "trial__Snow_fresh_c2": {
+          "games": 10,
+          "units": 381234,
+          "cpu_ms": 38599,
+          "wins_sha256": "3c5d0c89bd9b8d38067221ec6edd5f69c986c4e87442f5f3b81bf8ce8628219f",
+          "units_sha256": "738ce2599a91966c93a9c2320657f40c3cd4f68b6380634faa0780746620d596"
+        },
+        "trial__Snow_fresh_c3": {
+          "games": 10,
+          "units": 1260028,
+          "cpu_ms": 137165,
+          "wins_sha256": "a6cc8be934a21daaf8e3ef0074187ff818f8c81ce74ed74310a779cb7c7ca9cd",
+          "units_sha256": "86f5a746f0b875c96a2b169719a97e6fc44a799bccfd9d77fa9a5ab813113d15"
+        },
+        "old__Snow_fresh_c3": {
+          "games": 10,
+          "units": 1260028,
+          "cpu_ms": 133336,
+          "wins_sha256": "a6cc8be934a21daaf8e3ef0074187ff818f8c81ce74ed74310a779cb7c7ca9cd",
+          "units_sha256": "86f5a746f0b875c96a2b169719a97e6fc44a799bccfd9d77fa9a5ab813113d15"
+        },
+        "old__Snow_fresh_c4": {
+          "games": 10,
+          "units": 913581,
+          "cpu_ms": 83435,
+          "wins_sha256": "1191b22440bef40a2a5fbf0c84e3c47ac75551d6629ac3b80c8897a340dc0f3b",
+          "units_sha256": "9efe940ed719d0d8f29f6782ffbe03401b6f76fe6061e3d9418c0eb0f91a795b"
+        },
+        "trial__Snow_fresh_c4": {
+          "games": 10,
+          "units": 913581,
+          "cpu_ms": 87059,
+          "wins_sha256": "1191b22440bef40a2a5fbf0c84e3c47ac75551d6629ac3b80c8897a340dc0f3b",
+          "units_sha256": "9efe940ed719d0d8f29f6782ffbe03401b6f76fe6061e3d9418c0eb0f91a795b"
+        },
+        "trial__Snow_fresh_c5": {
+          "games": 10,
+          "units": 806393,
+          "cpu_ms": 84029,
+          "wins_sha256": "a137ea745a58d25db31c0c3e8a8408bdae21a50aad0a50f6a5791a8baa130042",
+          "units_sha256": "2c56a5bdb8df222807fd0563589cf3a1ef76ffdd9adaf798c35ba07c3fe3bb83"
+        },
+        "old__Snow_fresh_c5": {
+          "games": 10,
+          "units": 806393,
+          "cpu_ms": 83062,
+          "wins_sha256": "a137ea745a58d25db31c0c3e8a8408bdae21a50aad0a50f6a5791a8baa130042",
+          "units_sha256": "2c56a5bdb8df222807fd0563589cf3a1ef76ffdd9adaf798c35ba07c3fe3bb83"
+        },
+        "old__Snow_fresh_c6": {
+          "games": 10,
+          "units": 455096,
+          "cpu_ms": 45622,
+          "wins_sha256": "f8e28325b3c902baee07f85970b5ed1f233e3fe8fa2c1018e2aaca41bc7d4615",
+          "units_sha256": "dcdac0ca0c996f3b0713db802e2ea767f1898089b6fda67a54af05de1eeff80a"
+        },
+        "trial__Snow_fresh_c6": {
+          "games": 10,
+          "units": 455096,
+          "cpu_ms": 53455,
+          "wins_sha256": "f8e28325b3c902baee07f85970b5ed1f233e3fe8fa2c1018e2aaca41bc7d4615",
+          "units_sha256": "dcdac0ca0c996f3b0713db802e2ea767f1898089b6fda67a54af05de1eeff80a"
+        },
+        "trial__Snow_fresh_c7": {
+          "games": 10,
+          "units": 1414941,
+          "cpu_ms": 151534,
+          "wins_sha256": "74ab75a9ce05a60326aaf8b5f30983ab58515d7388444b012c2243c5092d2a3e",
+          "units_sha256": "7e94417c139f5f25ca25539e83450c7afc01be7468aea31f9710bed1cf3cdb90"
+        },
+        "old__Snow_fresh_c7": {
+          "games": 10,
+          "units": 1414941,
+          "cpu_ms": 129643,
+          "wins_sha256": "74ab75a9ce05a60326aaf8b5f30983ab58515d7388444b012c2243c5092d2a3e",
+          "units_sha256": "7e94417c139f5f25ca25539e83450c7afc01be7468aea31f9710bed1cf3cdb90"
+        }
+      }
+    },
+    "fixed2": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-15T16:34:09.833528+00:00",
+      "cpu_ms": {
+        "old": 2267706,
+        "trial": 2577249
+      },
+      "total_cpu_ms": 4844955,
+      "rows": {
+        "trial__Gods_fresh_c0": {
+          "games": 10,
+          "units": 503233,
+          "cpu_ms": 100462,
+          "wins_sha256": "808a33f6acdaa485eec4071083b11c7916f061f4e53c5531a2f8123c87995ef6",
+          "units_sha256": "fc71c38a0939b75e941f4f01e65121646916affcc43e2a8effb5bff23e0cb987"
+        },
+        "old__Gods_fresh_c0": {
+          "games": 10,
+          "units": 503233,
+          "cpu_ms": 100152,
+          "wins_sha256": "808a33f6acdaa485eec4071083b11c7916f061f4e53c5531a2f8123c87995ef6",
+          "units_sha256": "fc71c38a0939b75e941f4f01e65121646916affcc43e2a8effb5bff23e0cb987"
+        },
+        "old__Gods_fresh_c1": {
+          "games": 10,
+          "units": 1245534,
+          "cpu_ms": 224270,
+          "wins_sha256": "e354f217c2969bff61bbad4959be1a5a08f95caeb836b5467eb5598463e65e32",
+          "units_sha256": "1e3015dd570c656388bd41a54d72b54af03422264b0673ae7ab0cc19a6444567"
+        },
+        "trial__Gods_fresh_c1": {
+          "games": 10,
+          "units": 1245534,
+          "cpu_ms": 234758,
+          "wins_sha256": "e354f217c2969bff61bbad4959be1a5a08f95caeb836b5467eb5598463e65e32",
+          "units_sha256": "1e3015dd570c656388bd41a54d72b54af03422264b0673ae7ab0cc19a6444567"
+        },
+        "trial__Gods_fresh_c2": {
+          "games": 10,
+          "units": 271318,
+          "cpu_ms": 80668,
+          "wins_sha256": "373087786b09e3b6d6935ea4469d0cc1c7c1fa5b39a107de43e79523c3744a06",
+          "units_sha256": "30cf3ee0b650d273fce2f1d239661aad3933fcbf9db40d009a24a761818b5480"
+        },
+        "old__Gods_fresh_c2": {
+          "games": 10,
+          "units": 271318,
+          "cpu_ms": 76226,
+          "wins_sha256": "373087786b09e3b6d6935ea4469d0cc1c7c1fa5b39a107de43e79523c3744a06",
+          "units_sha256": "30cf3ee0b650d273fce2f1d239661aad3933fcbf9db40d009a24a761818b5480"
+        },
+        "old__Gods_fresh_c3": {
+          "games": 10,
+          "units": 361312,
+          "cpu_ms": 69537,
+          "wins_sha256": "913d1c355edbfd1cc583462dde7a856b97ff1d34b4ada049177af9065c333e14",
+          "units_sha256": "5aa89e22175b0569daab24d2ec7b0f9e9367e1c6e8f18a6a9b15c5a1cba97a9f"
+        },
+        "trial__Gods_fresh_c3": {
+          "games": 10,
+          "units": 361312,
+          "cpu_ms": 72826,
+          "wins_sha256": "913d1c355edbfd1cc583462dde7a856b97ff1d34b4ada049177af9065c333e14",
+          "units_sha256": "5aa89e22175b0569daab24d2ec7b0f9e9367e1c6e8f18a6a9b15c5a1cba97a9f"
+        },
+        "trial__Gods_fresh_c4": {
+          "games": 10,
+          "units": 569190,
+          "cpu_ms": 144202,
+          "wins_sha256": "a7cf4ee542bedb085d4467ae300eb969dde98d4b31e0b3456e4f10c0eafc4501",
+          "units_sha256": "0e46dac3a0efdc8a3e2b476a16fd7ae869c594fc0890461111108ec66825afc4"
+        },
+        "old__Gods_fresh_c4": {
+          "games": 10,
+          "units": 569190,
+          "cpu_ms": 126244,
+          "wins_sha256": "a7cf4ee542bedb085d4467ae300eb969dde98d4b31e0b3456e4f10c0eafc4501",
+          "units_sha256": "0e46dac3a0efdc8a3e2b476a16fd7ae869c594fc0890461111108ec66825afc4"
+        },
+        "old__Gods_fresh_c5": {
+          "games": 10,
+          "units": 309646,
+          "cpu_ms": 41704,
+          "wins_sha256": "7121e85a733d772146d714990667cd14288a044016c54ca931954a80f14c0102",
+          "units_sha256": "7655d205f6e0cffb82ff74b33a5b451793f58604210e9d78c2c2860e9150d403"
+        },
+        "trial__Gods_fresh_c5": {
+          "games": 10,
+          "units": 309646,
+          "cpu_ms": 45643,
+          "wins_sha256": "7121e85a733d772146d714990667cd14288a044016c54ca931954a80f14c0102",
+          "units_sha256": "7655d205f6e0cffb82ff74b33a5b451793f58604210e9d78c2c2860e9150d403"
+        },
+        "trial__Gods_fresh_c6": {
+          "games": 10,
+          "units": 1244622,
+          "cpu_ms": 496447,
+          "wins_sha256": "1990f0a09a8bbcf7db3df7ab471ff7e7fa6a3657d9bda879469f2f9b52db7274",
+          "units_sha256": "395b11a86e74f0bdc604f9cbf3a2bfee79bb5d38b6f1b49335a8719df39187d1"
+        },
+        "old__Gods_fresh_c6": {
+          "games": 10,
+          "units": 1244638,
+          "cpu_ms": 423267,
+          "wins_sha256": "1990f0a09a8bbcf7db3df7ab471ff7e7fa6a3657d9bda879469f2f9b52db7274",
+          "units_sha256": "fc4cf263ca69b55d822d90bdba18cf48f6c3f00d0f9e14e181d5c0bb88d7cace"
+        },
+        "old__Gods_fresh_c7": {
+          "games": 10,
+          "units": 772874,
+          "cpu_ms": 249809,
+          "wins_sha256": "bc7b351d47811e9b800ab8304af4ae9664b144705c142a3fd678f4d9ff9aae5c",
+          "units_sha256": "5514b65a50caf134af9ad402bf37e519fe1be34e9b8be549b78e85143ad03ebe"
+        },
+        "trial__Gods_fresh_c7": {
+          "games": 10,
+          "units": 772874,
+          "cpu_ms": 279473,
+          "wins_sha256": "bc7b351d47811e9b800ab8304af4ae9664b144705c142a3fd678f4d9ff9aae5c",
+          "units_sha256": "5514b65a50caf134af9ad402bf37e519fe1be34e9b8be549b78e85143ad03ebe"
+        },
+        "old__UnpredictableCyclone_fresh_c0": {
+          "games": 10,
+          "units": 807401,
+          "cpu_ms": 51162,
+          "wins_sha256": "c386ee55d9b04af218410d39872733ae36316d156650ff271126c7efeedc26b4",
+          "units_sha256": "724ea3c324f624f5cf3f30a7bc428fe759ec224e902f4d29ffbbb472e7ef1cf6"
+        },
+        "trial__UnpredictableCyclone_fresh_c0": {
+          "games": 10,
+          "units": 808345,
+          "cpu_ms": 56956,
+          "wins_sha256": "c386ee55d9b04af218410d39872733ae36316d156650ff271126c7efeedc26b4",
+          "units_sha256": "81e68d52888176ad1714f75ee053fb7b20c7f057842a8f3d5f9c8621c24dd641"
+        },
+        "trial__UnpredictableCyclone_fresh_c1": {
+          "games": 10,
+          "units": 374472,
+          "cpu_ms": 22645,
+          "wins_sha256": "905ccba9df2ac4106c2e6b9fb1a70d02b6fea68c376a139582242ec7ece4cfcb",
+          "units_sha256": "14e3ba5ee35baf2f60fd628f128b3083e17fa61c06abfda24ccd6ebd4dff2303"
+        },
+        "old__UnpredictableCyclone_fresh_c1": {
+          "games": 10,
+          "units": 374356,
+          "cpu_ms": 20956,
+          "wins_sha256": "905ccba9df2ac4106c2e6b9fb1a70d02b6fea68c376a139582242ec7ece4cfcb",
+          "units_sha256": "ebd46225e85255ebf06c282aa2b9cf1bbcc2336b81e4982b0da2adc60341525f"
+        },
+        "old__UnpredictableCyclone_fresh_c2": {
+          "games": 10,
+          "units": 766027,
+          "cpu_ms": 58804,
+          "wins_sha256": "dbfcece2e3d623d761e101aef4b46c8d66f2d529991f9ca31d2aebb44438bc50",
+          "units_sha256": "fed63b3d365a5eabf971dc169b1a90a5324f78cb9ddbeac005349c365361e0ad"
+        },
+        "trial__UnpredictableCyclone_fresh_c2": {
+          "games": 10,
+          "units": 771074,
+          "cpu_ms": 69874,
+          "wins_sha256": "dbfcece2e3d623d761e101aef4b46c8d66f2d529991f9ca31d2aebb44438bc50",
+          "units_sha256": "8e0b0c2cbe56560f5ea4abec41f5ea7e12f6dd70e106d8d4f0e198af6b85e0ac"
+        },
+        "trial__UnpredictableCyclone_fresh_c3": {
+          "games": 10,
+          "units": 341370,
+          "cpu_ms": 20725,
+          "wins_sha256": "ccd74ac6502884e3f43267f6fbc329d87181ae7e66637387cfea1069cd5f1d21",
+          "units_sha256": "75a310360df804e3bf8981834f78a7aa412c7aa11098020ec8834402c03e8fb1"
+        },
+        "old__UnpredictableCyclone_fresh_c3": {
+          "games": 10,
+          "units": 339289,
+          "cpu_ms": 17695,
+          "wins_sha256": "ccd74ac6502884e3f43267f6fbc329d87181ae7e66637387cfea1069cd5f1d21",
+          "units_sha256": "1647b3278cb06869e5b81a66227d9cd95ded26ba3b87728dbbb21430d8df8541"
+        },
+        "old__UnpredictableCyclone_fresh_c4": {
+          "games": 10,
+          "units": 755252,
+          "cpu_ms": 46276,
+          "wins_sha256": "6d09a3069e62285513af5ab2ef4091840234516c1cb34dfeeed4e997ad8808d3",
+          "units_sha256": "b3cb4fddf38a1631395754a14050906b31eb48caed73e8bd99df41de87a87add"
+        },
+        "trial__UnpredictableCyclone_fresh_c4": {
+          "games": 10,
+          "units": 756073,
+          "cpu_ms": 53607,
+          "wins_sha256": "6d09a3069e62285513af5ab2ef4091840234516c1cb34dfeeed4e997ad8808d3",
+          "units_sha256": "6daa81c87da1f8c8b55832a250e8f7c498f7571c4eb11ff32ee6c348ec4e8b6f"
+        },
+        "trial__UnpredictableCyclone_fresh_c5": {
+          "games": 10,
+          "units": 705574,
+          "cpu_ms": 47704,
+          "wins_sha256": "d65481221576c5c0296ea00f2f119ed7ca3927939af0bcbe7208d6b840f4944f",
+          "units_sha256": "5ee5e104e4040e02f72cf977f4b5020beec9914dd7e0999c9426f4764d4c62c5"
+        },
+        "old__UnpredictableCyclone_fresh_c5": {
+          "games": 10,
+          "units": 703971,
+          "cpu_ms": 43928,
+          "wins_sha256": "d65481221576c5c0296ea00f2f119ed7ca3927939af0bcbe7208d6b840f4944f",
+          "units_sha256": "3bd050ad49c02caf8763c22a146ffcc15a68bb1bbe63d3577551bd7f5a4cdb54"
+        },
+        "old__UnpredictableCyclone_fresh_c6": {
+          "games": 10,
+          "units": 688457,
+          "cpu_ms": 44551,
+          "wins_sha256": "5d9a9531c0e3767e44858b4056e4b6ec7aa02c124c626f2e4845697da98d2fd3",
+          "units_sha256": "450e25ff1088bed28c19056f26e97eb379d4f9c656d0fdaaba0b16594afdd33b"
+        },
+        "trial__UnpredictableCyclone_fresh_c6": {
+          "games": 10,
+          "units": 691164,
+          "cpu_ms": 45829,
+          "wins_sha256": "5d9a9531c0e3767e44858b4056e4b6ec7aa02c124c626f2e4845697da98d2fd3",
+          "units_sha256": "ae93db715eaf3c568e856254d5ac9e55cbf53bd68f8a889a9232e7d8bdc55a6a"
+        },
+        "trial__UnpredictableCyclone_fresh_c7": {
+          "games": 10,
+          "units": 768323,
+          "cpu_ms": 56696,
+          "wins_sha256": "60d3bbce20b2456d575a351ff2ae33adf0d28a6f6ba669b09d9dff0908fa8d3d",
+          "units_sha256": "115cb5f99429501be190d12b5ca6760ab639b9dc0382b50cddd806f3b92f40c1"
+        },
+        "old__UnpredictableCyclone_fresh_c7": {
+          "games": 10,
+          "units": 754876,
+          "cpu_ms": 50577,
+          "wins_sha256": "60d3bbce20b2456d575a351ff2ae33adf0d28a6f6ba669b09d9dff0908fa8d3d",
+          "units_sha256": "09b9352cb3d77f969ebc4d1aece8ceb6c63dcd0122b95c7d9f08c4dca1007b2f"
+        },
+        "trial__AccomplishedAlchemist_fresh_c0": {
+          "games": 10,
+          "units": 96365,
+          "cpu_ms": 7788,
+          "wins_sha256": "07ee0d62d470884782446beedf68cf9ca495382b9ee555af8eea89c356becae3",
+          "units_sha256": "76cb7845b6c9ea6c12bc083ea2688b09b3d204ed3cabe3d87e5a607d7e6abf0b"
+        },
+        "old__AccomplishedAlchemist_fresh_c0": {
+          "games": 10,
+          "units": 96373,
+          "cpu_ms": 5839,
+          "wins_sha256": "07ee0d62d470884782446beedf68cf9ca495382b9ee555af8eea89c356becae3",
+          "units_sha256": "20143181d61619193f993ae05d53b09a142b4fab4424db8c7fbb6ddcaab09ba8"
+        },
+        "old__AccomplishedAlchemist_fresh_c1": {
+          "games": 10,
+          "units": 289027,
+          "cpu_ms": 19324,
+          "wins_sha256": "7675cf2332609aaeee45af7a811bb1da7fec8602e9c73775992f6c4547605884",
+          "units_sha256": "e0c7f2b1ed8e215a926c74d8a522818677928419429fb9c0f48beab19dacd642"
+        },
+        "trial__AccomplishedAlchemist_fresh_c1": {
+          "games": 10,
+          "units": 289240,
+          "cpu_ms": 22431,
+          "wins_sha256": "13c6eb32255215807d975541966c104a298fe02978df25721e2a14c38be93c82",
+          "units_sha256": "24afd511d406a2bc9ef15cf77ac2b1866dfdb4d0ee4a7c1bf8c31ccce623af1a"
+        },
+        "trial__AccomplishedAlchemist_fresh_c2": {
+          "games": 10,
+          "units": 108747,
+          "cpu_ms": 11254,
+          "wins_sha256": "1bf061c8632f80d03ef3a64f1450d86d7ab45c8209cb222882bcbafa24ebac49",
+          "units_sha256": "4706cfa20c2ae80584313c7063f279a9741cf9e5a5f1ccc3240fa6fd23829087"
+        },
+        "old__AccomplishedAlchemist_fresh_c2": {
+          "games": 10,
+          "units": 108561,
+          "cpu_ms": 8547,
+          "wins_sha256": "1bf061c8632f80d03ef3a64f1450d86d7ab45c8209cb222882bcbafa24ebac49",
+          "units_sha256": "378ba8a81a1fd7db793b5e4d9d426a95340b14e4ecbae64314af3c60959ee172"
+        },
+        "old__AccomplishedAlchemist_fresh_c3": {
+          "games": 10,
+          "units": 399006,
+          "cpu_ms": 28515,
+          "wins_sha256": "b17fbe97c5a021ddb36d256ddee5e0a361fb260d427e69dbaa634ace63a7a37b",
+          "units_sha256": "143263ef2e21af4eb4f2b601a14c75eeabc3c2b1434e545a956908d946eec8c6"
+        },
+        "trial__AccomplishedAlchemist_fresh_c3": {
+          "games": 10,
+          "units": 399119,
+          "cpu_ms": 32801,
+          "wins_sha256": "80b7c49685a5878b03142a043dad0c800b49aa535b600eede83d3c0cc1b0bbaa",
+          "units_sha256": "8bf9cfadb56865d070519eb782192f61b09e3d5ddeb425812b718d88828763bc"
+        },
+        "trial__AccomplishedAlchemist_fresh_c4": {
+          "games": 10,
+          "units": 120676,
+          "cpu_ms": 8526,
+          "wins_sha256": "4aae0c1d064477c191e900c5f0ca400b1d20a8cce943b08aa3858d53aa8ff11e",
+          "units_sha256": "c61e25204532f21517171e85acc754a1279e6188dbb57f49d78569f196f4df85"
+        },
+        "old__AccomplishedAlchemist_fresh_c4": {
+          "games": 10,
+          "units": 121873,
+          "cpu_ms": 7839,
+          "wins_sha256": "cd6d1a9fcfa1fdc34ea6971bf67cc62dc054d2e0aa6dfd365a1402adc987329d",
+          "units_sha256": "0601a118b4652e428161e2b6292895c6e9e2e3bc2f6c20c4a624cccc77e1429e"
+        },
+        "old__AccomplishedAlchemist_fresh_c5": {
+          "games": 10,
+          "units": 106861,
+          "cpu_ms": 6208,
+          "wins_sha256": "830797bba7b40572c3f73c54c395c6a42dddd2e3b3d79d9026e0bf553e566319",
+          "units_sha256": "2a622eb408a08808db0e75373535c81e95dbdf62b7ca7c74e4fd1f37a334e327"
+        },
+        "trial__AccomplishedAlchemist_fresh_c5": {
+          "games": 10,
+          "units": 105014,
+          "cpu_ms": 7870,
+          "wins_sha256": "aeee9b718e5d41565591fbbb00401044b81a555e2d36605c7ed7574113a9b5b7",
+          "units_sha256": "08c3bd03241fba3451283b96014d8ed0efebf474c2bc253333c32419cb45ed1a"
+        },
+        "trial__AccomplishedAlchemist_fresh_c6": {
+          "games": 10,
+          "units": 388033,
+          "cpu_ms": 48249,
+          "wins_sha256": "659a93f1f4050d5f685b7ed504ec58cb31fc75feca025fd00af50ff7d26f7d0c",
+          "units_sha256": "b2c8b430fa9241317140dcd8ab4d0e62d614d9ed2a548cec35719ae5721f2669"
+        },
+        "old__AccomplishedAlchemist_fresh_c6": {
+          "games": 10,
+          "units": 387223,
+          "cpu_ms": 36475,
+          "wins_sha256": "cb23979c754f72bb472c158f5a761653d2159cf4811adf572ff08b2718fd0fb2",
+          "units_sha256": "c8fbb90d8de3e6ba7cd0d81683fe2774294f6cc4fd63e31aa1f5509f3b02d806"
+        },
+        "old__AccomplishedAlchemist_fresh_c7": {
+          "games": 10,
+          "units": 173575,
+          "cpu_ms": 15447,
+          "wins_sha256": "fb7a48214ec29e75398bb39312274b6a5966aed5eefcc3023ea85c9fa019fed2",
+          "units_sha256": "be9c344a3d3c0b460876149f59c01bcaa1ebf6258745b1fafc9062316aae1a1d"
+        },
+        "trial__AccomplishedAlchemist_fresh_c7": {
+          "games": 10,
+          "units": 173372,
+          "cpu_ms": 18210,
+          "wins_sha256": "fb7a48214ec29e75398bb39312274b6a5966aed5eefcc3023ea85c9fa019fed2",
+          "units_sha256": "7a80aa4657dfb230bc9fa0bc75eecb49f69ffed7ce72cb3e0690a3020e6930f6"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c0": {
+          "games": 10,
+          "units": 222756,
+          "cpu_ms": 57227,
+          "wins_sha256": "a61df7420da3bd4783e564af145241b7240566e1204dbe4f94b5896c2a4570fc",
+          "units_sha256": "6e2fc5b572164864f2ff1e382441a8e5daa9d414e1846b03c1cc69def48990e3"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c0": {
+          "games": 10,
+          "units": 216584,
+          "cpu_ms": 46413,
+          "wins_sha256": "7962e8050ccc449c0b033d3eaf6f86dff8f17edb2f8e2165ab0434e846e0bd3f",
+          "units_sha256": "1c5b56eed416ca6e71e3a77904b25eca07fd05a84e53e56365a9c59c75c3b650"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c1": {
+          "games": 10,
+          "units": 15996,
+          "cpu_ms": 7721,
+          "wins_sha256": "0e142a0b4a96f5d5a542d29dde46f34e72f33650cdfd8b531f7043c7e9b85904",
+          "units_sha256": "9c937814bcf23b76aad05e0d583e396a93aabd2543b0cb386fce9b94f92c277d"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c1": {
+          "games": 10,
+          "units": 18192,
+          "cpu_ms": 13752,
+          "wins_sha256": "a3ecbe1f597f4ff8cc1a1ddf6c08aad69e55b9aa10367b51a03a5f6190d8044f",
+          "units_sha256": "18c3dd9141ede7dd04f9a8106b3cc6f1614385c31a13a86fdb27b3c99a39c92e"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c2": {
+          "games": 10,
+          "units": 121102,
+          "cpu_ms": 60732,
+          "wins_sha256": "e0f38253fe3b3d9b879ec97ceeaf3174a8ea29169428d78d196255a629428de1",
+          "units_sha256": "3f161b5b82012af1698e21cb36f2a06cc54e189243888de05b7d10f8926e760f"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c2": {
+          "games": 10,
+          "units": 120907,
+          "cpu_ms": 29613,
+          "wins_sha256": "e8990159e826cdad74d2c409815c81fc4d1a4a8ae3d49dfdfca089b347f3d6f2",
+          "units_sha256": "2b7f9bf58cfd99c6c450f2cd849bc7dc2faf0cb52c57ee8f3d2b7f3479eea9c2"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c3": {
+          "games": 10,
+          "units": 33451,
+          "cpu_ms": 8158,
+          "wins_sha256": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+          "units_sha256": "852e9a3694a9757ecb930f3b8796bcc9f2878a5676e637efe88e5a1624b314e0"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c3": {
+          "games": 10,
+          "units": 34347,
+          "cpu_ms": 10096,
+          "wins_sha256": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+          "units_sha256": "b59a32153049d095d4dabe584fa39bd0a0931f2c88bf8c499e9e4e443ea9af61"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c4": {
+          "games": 10,
+          "units": 76334,
+          "cpu_ms": 13516,
+          "wins_sha256": "821bd16b0e8a03f875ff07c166bd89504168dfe9cc43461ab125188dac01efd5",
+          "units_sha256": "b89c3e14bea59e664860242075ced8b3808e7441f81e5758f941dae287648510"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c4": {
+          "games": 10,
+          "units": 75664,
+          "cpu_ms": 9884,
+          "wins_sha256": "8d37104c6aed4ab7cb8837ba87029944694e3ac9ea405f86ba02ca3f102b6365",
+          "units_sha256": "4c122558ef78b7620d8c8584bb10568450cac96f693e680aedb251a4115eb927"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c5": {
+          "games": 10,
+          "units": 223770,
+          "cpu_ms": 43384,
+          "wins_sha256": "e1163688bcc278aedbf16c866217f3a561f90ae773e730a3133c5c07ac2b8fe6",
+          "units_sha256": "b1df4da548cb521f2249a9ec5c87a34bbca6627d7c771a78909de296a738bfe8"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c5": {
+          "games": 10,
+          "units": 230637,
+          "cpu_ms": 52663,
+          "wins_sha256": "da487ff2c7ba98eb4cfa203359cfddcda298f7af169269acd5fc17bfe55e5634",
+          "units_sha256": "a71dfb66dafff293965590783a70f5a8f67ae26feb6f55870295136527023204"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c6": {
+          "games": 10,
+          "units": 100827,
+          "cpu_ms": 26648,
+          "wins_sha256": "1409e6847449112e02d2cbec320a5de4bfb377cd90dce29eed7963dd58930d9a",
+          "units_sha256": "ad792d0afd7aeb938bb1e7248c7bd752848d6f01aa9e4b82f663e751e8a48a24"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c6": {
+          "games": 10,
+          "units": 93436,
+          "cpu_ms": 19315,
+          "wins_sha256": "2a08b4595b6dddddd6545e4cd72bbb830854ef21a7bc6338f1ac6ade44c54c93",
+          "units_sha256": "1cb1e237870d01f9e723c1c9425be6cb8e54eddd98c90a1a214f481933af979b"
+        },
+        "old__EldraziDisplacerFlicker_fresh_c7": {
+          "games": 10,
+          "units": 227089,
+          "cpu_ms": 37587,
+          "wins_sha256": "f6206e2d0753ec24822b2d979ffe0d328ebc83226737e1f44b38961f13ee11b2",
+          "units_sha256": "f2a663518deaf098b12de5dfba291053b36f64173a088e7c58109c1980b5ebf1"
+        },
+        "trial__EldraziDisplacerFlicker_fresh_c7": {
+          "games": 10,
+          "units": 228771,
+          "cpu_ms": 46806,
+          "wins_sha256": "79c7714dbab29bc7c0221b2ff9d92654db41a3b4f9a2e921aec464c5a5013ad0",
+          "units_sha256": "d3c537b2f9c184d1a7ef552f78f00840972d253ca09e79de221cc8428908b1c7"
+        },
+        "old__Snow_fresh_c0": {
+          "games": 10,
+          "units": 800579,
+          "cpu_ms": 80509,
+          "wins_sha256": "4dbf4a279b762384a9956df0d6968ee5be92584c65e937ce1091d79694c80bfc",
+          "units_sha256": "6fa83fa2756d17ab39a125e83dda9bd288e94a1765463b2e2383a515ad8895f0"
+        },
+        "trial__Snow_fresh_c0": {
+          "games": 10,
+          "units": 800579,
+          "cpu_ms": 77582,
+          "wins_sha256": "4dbf4a279b762384a9956df0d6968ee5be92584c65e937ce1091d79694c80bfc",
+          "units_sha256": "6fa83fa2756d17ab39a125e83dda9bd288e94a1765463b2e2383a515ad8895f0"
+        },
+        "trial__Snow_fresh_c1": {
+          "games": 10,
+          "units": 1069270,
+          "cpu_ms": 40697,
+          "wins_sha256": "269082a4f627effa50e67b574c87b8b8e2cd319a36ad9a7218049de98377b0fc",
+          "units_sha256": "72cccb94c09e6b52add9f91dd9b38ff6b40fa0ade1268df0d78564e210913906"
+        },
+        "old__Snow_fresh_c1": {
+          "games": 10,
+          "units": 1069270,
+          "cpu_ms": 36859,
+          "wins_sha256": "269082a4f627effa50e67b574c87b8b8e2cd319a36ad9a7218049de98377b0fc",
+          "units_sha256": "72cccb94c09e6b52add9f91dd9b38ff6b40fa0ade1268df0d78564e210913906"
+        },
+        "old__Snow_fresh_c2": {
+          "games": 10,
+          "units": 381234,
+          "cpu_ms": 11000,
+          "wins_sha256": "3c5d0c89bd9b8d38067221ec6edd5f69c986c4e87442f5f3b81bf8ce8628219f",
+          "units_sha256": "738ce2599a91966c93a9c2320657f40c3cd4f68b6380634faa0780746620d596"
+        },
+        "trial__Snow_fresh_c2": {
+          "games": 10,
+          "units": 381234,
+          "cpu_ms": 13463,
+          "wins_sha256": "3c5d0c89bd9b8d38067221ec6edd5f69c986c4e87442f5f3b81bf8ce8628219f",
+          "units_sha256": "738ce2599a91966c93a9c2320657f40c3cd4f68b6380634faa0780746620d596"
+        },
+        "trial__Snow_fresh_c3": {
+          "games": 10,
+          "units": 1260028,
+          "cpu_ms": 48273,
+          "wins_sha256": "a6cc8be934a21daaf8e3ef0074187ff818f8c81ce74ed74310a779cb7c7ca9cd",
+          "units_sha256": "86f5a746f0b875c96a2b169719a97e6fc44a799bccfd9d77fa9a5ab813113d15"
+        },
+        "old__Snow_fresh_c3": {
+          "games": 10,
+          "units": 1260028,
+          "cpu_ms": 47620,
+          "wins_sha256": "a6cc8be934a21daaf8e3ef0074187ff818f8c81ce74ed74310a779cb7c7ca9cd",
+          "units_sha256": "86f5a746f0b875c96a2b169719a97e6fc44a799bccfd9d77fa9a5ab813113d15"
+        },
+        "old__Snow_fresh_c4": {
+          "games": 10,
+          "units": 913581,
+          "cpu_ms": 27700,
+          "wins_sha256": "1191b22440bef40a2a5fbf0c84e3c47ac75551d6629ac3b80c8897a340dc0f3b",
+          "units_sha256": "9efe940ed719d0d8f29f6782ffbe03401b6f76fe6061e3d9418c0eb0f91a795b"
+        },
+        "trial__Snow_fresh_c4": {
+          "games": 10,
+          "units": 913581,
+          "cpu_ms": 30610,
+          "wins_sha256": "1191b22440bef40a2a5fbf0c84e3c47ac75551d6629ac3b80c8897a340dc0f3b",
+          "units_sha256": "9efe940ed719d0d8f29f6782ffbe03401b6f76fe6061e3d9418c0eb0f91a795b"
+        },
+        "trial__Snow_fresh_c5": {
+          "games": 10,
+          "units": 806393,
+          "cpu_ms": 29468,
+          "wins_sha256": "a137ea745a58d25db31c0c3e8a8408bdae21a50aad0a50f6a5791a8baa130042",
+          "units_sha256": "2c56a5bdb8df222807fd0563589cf3a1ef76ffdd9adaf798c35ba07c3fe3bb83"
+        },
+        "old__Snow_fresh_c5": {
+          "games": 10,
+          "units": 806393,
+          "cpu_ms": 26483,
+          "wins_sha256": "a137ea745a58d25db31c0c3e8a8408bdae21a50aad0a50f6a5791a8baa130042",
+          "units_sha256": "2c56a5bdb8df222807fd0563589cf3a1ef76ffdd9adaf798c35ba07c3fe3bb83"
+        },
+        "old__Snow_fresh_c6": {
+          "games": 10,
+          "units": 455096,
+          "cpu_ms": 15014,
+          "wins_sha256": "f8e28325b3c902baee07f85970b5ed1f233e3fe8fa2c1018e2aaca41bc7d4615",
+          "units_sha256": "dcdac0ca0c996f3b0713db802e2ea767f1898089b6fda67a54af05de1eeff80a"
+        },
+        "trial__Snow_fresh_c6": {
+          "games": 10,
+          "units": 455096,
+          "cpu_ms": 17745,
+          "wins_sha256": "f8e28325b3c902baee07f85970b5ed1f233e3fe8fa2c1018e2aaca41bc7d4615",
+          "units_sha256": "dcdac0ca0c996f3b0713db802e2ea767f1898089b6fda67a54af05de1eeff80a"
+        },
+        "trial__Snow_fresh_c7": {
+          "games": 10,
+          "units": 1414941,
+          "cpu_ms": 52327,
+          "wins_sha256": "74ab75a9ce05a60326aaf8b5f30983ab58515d7388444b012c2243c5092d2a3e",
+          "units_sha256": "7e94417c139f5f25ca25539e83450c7afc01be7468aea31f9710bed1cf3cdb90"
+        },
+        "old__Snow_fresh_c7": {
+          "games": 10,
+          "units": 1414941,
+          "cpu_ms": 47094,
+          "wins_sha256": "74ab75a9ce05a60326aaf8b5f30983ab58515d7388444b012c2243c5092d2a3e",
+          "units_sha256": "7e94417c139f5f25ca25539e83450c7afc01be7468aea31f9710bed1cf3cdb90"
+        }
+      }
+    }
+  },
+  "completed_utc": "2026-12-15T16:34:09.837012+00:00",
+  "result": {
+    "pass_cpu_ms": {
+      "fixed1": 2873946,
+      "variant1": 5701387,
+      "variant2": 5346848,
+      "fixed2": 4844955
+    },
+    "variant_fixed_abba_ratio": 1.4796363907047532,
+    "fixed_repeat_ratio": 1.6858197753193693,
+    "variant_repeat_ratio": 0.937815307047215
+  }
+}

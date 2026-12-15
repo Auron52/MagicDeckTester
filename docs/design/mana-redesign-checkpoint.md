@@ -2320,3 +2320,25 @@ CPU saving or a recovery verdict.
   totals are 658,129.1/615,672.0 s, ratio 1.06896. Across these six blocks,
   37 of 38 A-later/lost games recover and one fails. Both strict adoption
   gates fail, and the older AA 1523401 exact replay remains unresolved.
+- **Serial promotion-index CPU comparison complete (2026-12-15 ~16:34 UTC):**
+  The four-pass fixed/variant/variant/fixed 80-job/800-game replay finished
+  with engine exit 0 for each pass. Its [verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-cpu-match-complete/report.md)
+  checks all 3,200 win turns, digests and search-unit rows against the
+  published fixed candidate and preserves all pass streams and SHA-256
+  hashes. In-game thread CPU is 2,873,946 / 5,701,387 / 5,346,848 /
+  4,844,955 ms. The geometric variant/fixed ratio is 1.47964, but the
+  fixed repeat is 1.68582 times its first pass, and the first eight fixed
+  Gods jobs ended before the 28-worker fifth population started. Both
+  variant passes ran under a large population; the fixed repeat began
+  under the sixth. The archive marks the ratio load-confounded and does
+  not treat it as a causal source cost.
+- **Like-load promotion CPU pass started (2026-12-15 ~16:35 UTC):**
+  After the sixth big engine and serial CPU runner both exited, the pinned
+  [24-worker ABBA runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-promotehash-cpu-24-abba.py)
+  acquired the exclusive big-run lock and started the same 80 jobs per
+  pass on cores 4–27, 16 GiB RSS cap. It found 22.36 GiB available before
+  launch. Runner PID 1081593, first fixed engine PID 1081653, exec session
+  1203, scratch `S8/promotehash-cpu-24-abba-1532000/`. This is the sole
+  large engine process now. Wait for all four passes and a full row/FD
+  verifier before drawing a CPU conclusion; source variants and shared
+  defaults remain unchanged.

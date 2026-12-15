@@ -1,0 +1,94 @@
+{
+  "status": "COMPLETE",
+  "scope": "five highest extra-A-CPU decks, eight ten-game chunks per arm",
+  "games_per_pass": 800,
+  "pass_cpu_ms": {
+    "fixed1": 2873946,
+    "variant1": 5701387,
+    "variant2": 5346848,
+    "fixed2": 4844955
+  },
+  "variant_fixed_abba_ratio": 1.4796363907047532,
+  "causal_cpu_ratio_established": false,
+  "load_timeline": {
+    "fixed1_started_utc": "2026-12-15T11:17:54.311215+00:00",
+    "fixed1_first_eight_Gods_finished_utc": "2026-12-15T11:24:27.418741+00:00",
+    "fifth_big_run_started_utc": "2026-12-15T11:42:02.307277+00:00",
+    "sixth_big_run_started_utc": "2026-12-15T14:06:31.288033+00:00",
+    "pass_completed_utc": {
+      "fixed1": "2026-12-15T12:05:54.738282+00:00",
+      "variant1": "2026-12-15T13:43:05.625505+00:00",
+      "variant2": "2026-12-15T15:12:41.120179+00:00",
+      "fixed2": "2026-12-15T16:34:09.833528+00:00"
+    }
+  },
+  "fixed_repeat_ratio": 1.6858197753193693,
+  "variant_repeat_ratio": 0.937815307047215,
+  "per_deck_cpu_ms_two_passes": {
+    "EldraziDisplacerFlicker": {
+      "old": {
+        "fixed": 291135,
+        "variant": 411535
+      },
+      "trial": {
+        "fixed": 408130,
+        "variant": 590065
+      }
+    },
+    "Gods": {
+      "old": {
+        "fixed": 1786065,
+        "variant": 2532742
+      },
+      "trial": {
+        "fixed": 1974593,
+        "variant": 2660365
+      }
+    },
+    "UnpredictableCyclone": {
+      "old": {
+        "fixed": 457834,
+        "variant": 649992
+      },
+      "trial": {
+        "fixed": 526195,
+        "variant": 756684
+      }
+    },
+    "Snow": {
+      "old": {
+        "fixed": 879083,
+        "variant": 1369895
+      },
+      "trial": {
+        "fixed": 995708,
+        "variant": 1486292
+      }
+    },
+    "AccomplishedAlchemist": {
+      "old": {
+        "fixed": 177934,
+        "variant": 263007
+      },
+      "trial": {
+        "fixed": 222224,
+        "variant": 327658
+      }
+    }
+  },
+  "arm_cpu_ms_two_passes": {
+    "fixed": {
+      "old": 3592051,
+      "trial": 4126850
+    },
+    "variant": {
+      "old": 5227171,
+      "trial": 5821064
+    }
+  },
+  "extra_a_cpu_ms_two_passes": {
+    "fixed": 534799,
+    "variant": 593893
+  },
+  "forecast_divergence_lines_per_pass": 0
+}
