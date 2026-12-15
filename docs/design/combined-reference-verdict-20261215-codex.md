@@ -5,7 +5,8 @@ Objective: classify the two actual failures from the full combined6b reference
 replay, with focused old/current controls, first divergence, likely source cause,
 and targeted fix/fixture recommendations. Concrete Codex goal ACTIVE.
 
-Current stage (2026-12-15 11:46 UTC): two failures classified; root approved a
+Current stage (2026-12-15 11:53 UTC): checker implemented, Python units PASS;
+final focused strict/emit R3 PASS and terminal reviewed. Two failures classified; root approved a
 checker-only bounded adaptive retry and assigned this agent sole ownership of
 `test/viewer_protocol_check.py` and `test/viewer_protocol_check_unit.py`.
 Runtime source6b stays unchanged; no build/PGO/generation/full gate is permitted.
@@ -16,7 +17,8 @@ Verified active-turn status timer: functions.exec cell5, 25-minute notification.
 Root explicitly acknowledged the same-type backup assignment (root timer750,
 continuity_backup145 verified).
 No timer or standby can wake a closed host conversation; owner stays active.
-No local process remains running. No build process was launched.
+No local process remains running. Final R3 driver678428/child678432,
+exec77675/completion48 drained0. No build process was launched.
 
 Evidence: PRIMARY `logs/Triple_Triad_viewer/combined-all-references-r1-20261215`
 finished rc1, no guard failure, 1102 refs: 445ok/654repaired/1beaten/1play-drift/
@@ -87,7 +89,50 @@ same service and return the actual successful65536 stream/valve. Correct the
 false name-pin attribution. No global cap raise, source rollback, ref rewrite,
 GT change, generation or full gate.
 
-Next: implement checker and focused meaningful Python tests; run Python units;
-report code SHA, then admitted focused two-reference SL1 check. Root independently
-reviews diff before launching its full gate. Generic all-action singleton/pinned
+Next: root independently reviews committed checker and terminal receipts before
+launching its full gate. Generic all-action singleton/pinned
 line completeness improvements remain separate follow-up work.
+
+## Checker implementation checkpoint
+
+`test/viewer_protocol_check.py` SHA256
+`1d10c48f615d1b3072b2da9d2dfc4a8036189a3ae29c37266261cb0c592d7d53`;
+unit SHA `4e0d4aa888e717b6fc19ec77b845d1fd49f793aad0462e0f99f7b3474c7a90cf`.
+Python units PASS, whitespace PASS. Root reviewed the first diff positively and
+requested the now-applied seed/game/deck/profile identity checks, decimal-cap
+support and complete child replay telemetry. Both attempted/accepted child steps
+and fallbacks enter the parent totals; missing telemetry is disclosed explicitly.
+
+Pre-review focused R1 driver677506/start78610243, child677511/start78610287,
+normal0 at11:49:04, completioncell38 drained0, peak269627392bytes. Strict two-ref
+PASS (2repaired); emit-resolved two-ref PASS; every replay ingredient and resolved
+stream matches the earlier direct65536 control. This ran checker86db0b and is
+superseded for final validation by R2, never relabelled as the reviewed checker.
+
+R2 BUILD output `build/scratch/combined-reference-checker-fixed-r2-20261215`;
+driver678071/start78620790, child678075/start78620836, exec50692/cell42 drained1.
+FAILED11:50:41, no resource guard, peak225136640bytes. The parser's Counter
+omitted its zero-fallback key; parent correctly rejected incomplete telemetry and
+kept both references gating. Preserved as FAIL, never relabelled. Fixed by explicit
+zero-valued keys; a real `_emit_normal_cap_retry` envelope/parent-boundary unit
+fixture now verifies this exact case.
+
+Final R3 BUILD output `build/scratch/combined-reference-checker-fixed-r3-20261215`;
+driver678428/start78629731, child678432/start78629790, exec77675/cell48 drained0,
+COMPLETE11:52:16.955, peak268046336bytes. All pins rehashed, processes absent,
+strict/emit stderr empty, no guard. Actual last disk free8343511040bytes;
+independent post-run df8343388160bytes. Root's HOLD arrived after launch and
+terminal; no new run was launched after the HOLD. No claim is made about a
+separate earlier host-disk dip outside this attempt's span.
+
+Current reviewed checker1d10c48 against current6b PGO: strict two-ref PASS,
+2repaired/zero gating classes. **166steps includes both isolated retries**,
+2attempts/zero incomplete telemetry/zero stateless fallbacks. `--emit-resolved`
+PASS for both; deck/profile/seed/game/force/side/max-turns/valve/choices/frames
+exactly match earlier direct65536 controls. Independent final receipt:
+`build/scratch/combined-reference-checker-fixed-r3-20261215/terminal-reviewed.json`.
+Python units44PASS; whitespace PASS. Root independently ran/reviewed prior units
+and requested identity/telemetry/doc tightening, all included. Full1102 gate is
+still root-owned and UNRUN for this checker until root schedules it.
+No C++/scripts/CMake/runtime inputs/reference/GT edits. Root baseline R3 may run
+beside this lane; root owns all full-gate scheduling and final deployment.
