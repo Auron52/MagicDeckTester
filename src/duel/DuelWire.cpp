@@ -510,7 +510,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     for (const StagedCard& c : s.players[0].staged_cards) { take(c.card); }
     for (const SuspendedCard& c : s.players[0].suspended_cards) { take(c.card); }
     for (const auto& [n, k] : pool) { for (int i = 0; i < k; ++i) { e.unseen.push_back(n); } }
-    for (const StackEntry& se : s.stack) { e.stack.push_back(StackEntryToJson(s, se)); }
+    for (const StackEntry& se : s.stack) { e.stack.push_back(PublicStackEntryToJson(s, se)); }
     if (universe != nullptr)
     {
         // Every zone the importer rebuilds (the hand and library only by their SIZES: membership is read here to find
@@ -809,6 +809,36 @@ json StackEntryToJson(const GameState& s, const StackEntry& e)
     if (!e.chosen_float_color.empty()) { j["float_color"] = e.chosen_float_color; }
     if (!(e.land_put_credit == ManaPool{})) { j["land_put_credit"] = PoolToJson(e.land_put_credit); }
     return j;
+}
+
+void ClearPrivateStackRiders(StackEntry& e)
+{
+    // These values are selected by the search for a future resolution. The cast's
+    // announced X, modes, targets, alternative costs and splice count remain public.
+    e.devour_count.reset();
+    e.ponder_keep.reset();
+    // tutor_target is overloaded: most values select a card or outcome at
+    // resolution, but these encodings record announced cast targets/costs.
+    // Fixed burn may append its public target to a private prefix.
+    const std::string source = e.source.m_name.str();
+    if (const std::size_t at = e.tutor_target.find("@burn/"); at != std::string::npos)
+    { e.tutor_target.erase(0, at); }
+    else if (source != "Surgical Extraction" && source != "Life from the Loam"
+             && source != "Force of Vigor" && source != "Walk the Aeons")
+    { e.tutor_target.clear(); }
+    e.chosen_float_color.clear();
+    e.land_put_credit = ManaPool{};
+    e.dies_tuck = 0;
+    e.legend_keep = 0;
+    e.scry_pin = -1;
+    e.browbeat_flip = 0;
+}
+
+json PublicStackEntryToJson(const GameState& s, const StackEntry& e)
+{
+    StackEntry public_entry = e;
+    ClearPrivateStackRiders(public_entry);
+    return StackEntryToJson(s, public_entry);
 }
 
 StackEntry StackEntryFromJson(const GameState& s, const json& j)

@@ -313,6 +313,48 @@ TEST_CASE("duel NC: public scalar export drops private plan pins like the in-pro
     CHECK(a.scripted_echo == 3);   // export never mutates the real state
 }
 
+TEST_CASE("duel NC: private stack riders and the transient dies-tuck pin stay out of the responder model")
+{
+    GameState a = StateNc({ "Forest", "Island" }, 0);
+    GameState b = a;
+    StackEntry e{};
+    e.type = StackEntry::EntryType::Spell;
+    e.source = a.players[0].hand[0];
+    e.controller_index = 0;
+    e.chosen_x = 3;
+    e.ponder_keep = 1;
+    e.tutor_target = "Island";
+    e.scry_pin = 2;
+    e.dies_tuck = 1;
+    a.stack.push_back(e);
+    e.ponder_keep = 0;
+    e.tutor_target = "Forest";
+    e.scry_pin = 0;
+    e.dies_tuck = 2;
+    b.stack.push_back(e);
+    a.dies_tuck_pin = 1;
+    b.dies_tuck_pin = 2;
+    const GameState ma = duel::NcModelOfPlayer(a, 0, 991);
+    const GameState mb = duel::NcModelOfPlayer(b, 0, 991);
+    REQUIRE(ma.stack.size() == 1);
+    REQUIRE(mb.stack.size() == 1);
+    CHECK(ma.stack[0].ponder_keep == mb.stack[0].ponder_keep);
+    CHECK(ma.stack[0].tutor_target == mb.stack[0].tutor_target);
+    CHECK(ma.stack[0].scry_pin == mb.stack[0].scry_pin);
+    CHECK(ma.stack[0].dies_tuck == mb.stack[0].dies_tuck);
+    CHECK(ma.stack[0].chosen_x == 3);
+    CHECK(ma.dies_tuck_pin == GameState{}.dies_tuck_pin);
+    CHECK(mb.dies_tuck_pin == GameState{}.dies_tuck_pin);
+    CHECK(duel::PublicScalarsOf(a).at("gs").at("dies_tuck_pin") == 0);
+    CHECK(duel::PublicScalarsOf(a) == duel::PublicScalarsOf(b));
+    CHECK(a.stack[0].tutor_target == "Island");
+    CHECK(b.stack[0].tutor_target == "Forest");
+    // State patches carry the complete entry so the authoritative state keeps its rider.
+    GameState pre = a;
+    pre.stack.clear();
+    CHECK(duel::WindowPatchCheck(pre, a, true).empty());
+}
+
 TEST_CASE("duel NC: the responder model clears non-scalar private plan choices")
 {
     GameState a = StateNc({ "Forest", "Island" }, 0);
