@@ -1,5 +1,41 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## ORCHARD BOUNDED DECISION / SCOUT CONTINUES — 2026-12-15 15:31 UTC
+
+Root remains sole active owner. Strict ownercheck PASS15:29:58, BUILD evidence
+postcompact-owner-check-1530.stdout.json; same frozen trees, protected PRIMARY
+files, 15 R6 pins and reference gate. Donate scout25883/start852875 and
+25942/start853310/session44931 still healthy/no guard, wholepeak4.57GB.
+68178 native journal records persisted15:30:53; still H7 R1 floor. No generation
+or artifact adoption yet. Completionfunctions213 and root timerfunctions129
+remain live; read-only progressmonitorfunctions288 also live, scheduled through
+~15:36. No engine/compiler companion. Root next actualSTATUS15:34:37/TWO17:09:37;
+backupSTATUS15:41:31/TWO17:10:01, heartbeat fresh and ownership acknowledged.
+No closed-host/conversation wake guarantee; current turn stays active.
+
+Bounded read-only Orchard source decision recorded in
+orchard-plainplan-closure-decision-20261215-codex.md, exact frozen private f36.
+Independent backup narrow review PASS: direct outer PlainPlan continuation and
+latent routes are excluded by exact preconditions; BP positive enum depth also
+excludes direct sac-fodder and enumeration-memo latent replay. These narrow
+arguments do NOT close nested callbacks, general cast resolution or escaped
+memo effects. Concrete remaining access includes bp_wave0 full-list lookup83715
+and qualifying base canon159938 -> BpCanonFront/cache writes before final
+runtime rejection. No demonstrated corruption, no activation benefit, no closed
+read-only graph. Stop this activation-repair route at the existing proof boundary:
+no new observer-copy owner, nulling/relaxation, counter build or benchmark.
+Ready remains0/68601 per consumer; old Hinata quality blocker remains independent.
+No source changed. Optional BUILD-only parser download failed networkunreachable;
+no package installed/no claim of type-resolved analysis. Private checkout clean.
+
+Next action remains actual scout completion then strict physical auditor --review,
+root projection/slowcell/identity review and HOST evidence archive; only a bound
+proceed_to=generate review may unlock explicit canonicalfast. Preserve nativeHEAD
+3186 and frozen phasehelper572617. After fallback machine release, separately
+review Triple's exact one-worker native memory diagnostic before choosing whether
+to apply/build the currently unapplied lifetime patch. Broad goal still unfinished.
+
+
 ## TWO-HOUR CHECK / UNAPPLIED LIFETIME CANDIDATE — 2026-12-15 15:10 UTC
 
 Root STATUS actually fired15:05:37, serviced15:06:05 with strict ownercheck PASS;
