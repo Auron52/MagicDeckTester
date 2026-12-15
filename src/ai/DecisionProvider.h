@@ -5925,6 +5925,15 @@ public:
     // spends a card, mana and life and shrinks the opponent's hand -- fewer later cleanup-discard counters).
     virtual bool OffersDiscardSpellTarget(const GameState&, const CardDefinition&, bool /*at_opponent*/) const
     { return true; }
+    // OffersSelfDiscardName -- for a self-targeted "you choose a nonland card" discard (Thoughtseize at OURSELVES,
+    // discard_target_player_chosen_nonland), may autonomous play bin a card of THIS name? The engine emits one cast
+    // variant per distinct nonland name in hand; false RESTRICTS a name away AT EMISSION. Restricting here rather than
+    // in PlanListAdmit matters: the plan signature does not key the self-discard name, so the dedup folds same-cast
+    // name variants into the FIRST emitted one, and an admit that later drops that survivor loses every name (Shades
+    // 2026-12-15: the "bin Increasing Ambition" line was unfindable). Default true -> byte-identical. Never consulted
+    // in human play nor under MTG_UNPRUNED. When every name is refused, the self-target cast is not offered.
+    virtual bool OffersSelfDiscardName(const GameState&, const CardDefinition& /*spell*/, const std::string& /*name*/) const
+    { return true; }
     // SearchesShockLandPay -- does the autonomous land DROP search a shock land's "As this land enters, you may pay N
     // life. If you don't, it enters tapped." (etb_pay_life_to_untap) as two land options, pay / tapped (the land-entry
     // pin, LandShockPayPinned in SpellEffects.h), instead of the engine rule "pay whenever life stays above 0"?

@@ -62449,6 +62449,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     const std::string& nm = pl.hand[static_cast<std::size_t>(hi)].m_name.str();
                     if (std::find(names.begin(), names.end(), nm) == names.end()) { names.push_back(nm); }
                 }
+                // The provider's per-name restriction (DecisionProvider::OffersSelfDiscardName; default true ->
+                // byte-identical). At emission, because the plan signature does not key this name: the dedup keeps the
+                // first variant of a cast set, so a later per-plan drop of that survivor would lose every name.
+                if (!unpruned && !names.empty())
+                {
+                    std::vector<std::string> kept;
+                    for (const std::string& nm : names)
+                    { if (ResolveProvider(state).OffersSelfDiscardName(state, dd, nm)) { kept.push_back(nm); } }
+                    if (kept.empty()) { drop.push_back(i); continue; }
+                    names.swap(kept);
+                }
                 for (std::size_t k = 1; k < names.size(); ++k)
                 {
                     Action v = actions[i];
@@ -115263,6 +115274,78 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     { if (ExtortIncidentalLifeCost(CardDatabase::Instance().LookupCached(c))) { incidental = true; break; } }
                 }
             }
+            // THE AFFORDABILITY BOUND (MTG_EXTORT_AFFORD, DEFAULT ON; =0 off; Shades 2026-12-15). A SOUND identity fold:
+            // a pinned payment the board cannot fund at its trigger DECLINES (ResolveExtortTrigger returns unpaid), so a
+            // variant paying more triggers than the plan has spare mana for really pays fewer, at some subset of its
+            // slots -- an outcome the same plan's variant with that smaller count (latest placement per segment, fact
+            // (1)) matches or beats; and a variant whose extra payment starves a later cast plays a SUBSET plan, whose
+            // own variants are in the list. So a variant paying more than `afford` in total is dropped, where afford is
+            // an UPPER bound on the mana the plan leaves unspent this phase: every untapped source and the floating
+            // pools (AvailableManaPool, after the plan's land drop), plus every producer in HAND net of its cost (the
+            // Exsanguinate X branch's bound: same-plan land-tap bonus credit, in-hand rituals, in-hand mana rocks),
+            // minus the plan's cast costs (an X cast's cost carries its X). Over-estimates only keep a duplicate. Not
+            // computed (no cut) for a plan with an action that can MAKE mana outside that bound -- a loyalty
+            // activation (Liliana's -6 emblem), a sac-for-mana, anything but a cast, a land drop or a tapped-land search
+            // -- nor for a free / alternative / Phyrexian cast (its mana cost is not what it pays).
+            static const bool s_afford = EnvOn("MTG_EXTORT_AFFORD", true);
+            long long hand_pot = 0;
+            std::map<std::string, long long> land_pool;   // land-drop key -> AvailableManaPool total after the drop
+            if (s_afford)
+            {
+                hand_pot = XPotentialFromSamePlanProducers(state, -1) + HinataRitualNetBonus(state, false);
+                for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+                {
+                    const CardDefinition* rd = CardDatabase::Instance().LookupCached(c);
+                    if (rd == nullptr || rd->card.IsLand() || !rd->params.mana_rock) { continue; }
+                    hand_pot += std::max(0, std::max(1, rd->params.produces_amount) - rd->card.m_mana_cost.ManaValue());
+                }
+                hand_pot = std::max<long long>(0, hand_pot);
+            }
+            const long long floating = state.floating_mana.Total() + state.floating_creature_mana.Total()
+                                     + state.floating_bigspell_mana.Total();
+            long long pool_now = -1;   // AvailableManaPool(state).Total(), once per call (lazily)
+            auto afford_of = [&](const TurnSolver::Plan& p) -> long long
+            {
+                if (!s_afford) { return LLONG_MAX; }
+                long long cost = 0;
+                for (const Action& a : p.actions)
+                {
+                    if (is_cast(a))
+                    {
+                        if (a.free_cast || a.alt_cost || a.phyrexian_life > 0) { return LLONG_MAX; }
+                        cost += a.cost.ManaValue();
+                        continue;
+                    }
+                    if (a.kind == Action::Kind::PlayLand) { continue; }
+                    if (a.kind == Action::Kind::ActivatePermAbility && TurnSolver::IsLandSearchActivation(a))
+                    {
+                        const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+                        if (d != nullptr && d->params.land_search_tapped) { continue; }   // its lands arrive tapped
+                    }
+                    return LLONG_MAX;
+                }
+                long long pool = 0;
+                if (p.land_to_play.empty())
+                {
+                    if (pool_now < 0) { pool_now = AvailableManaPool(state).Total(); }
+                    pool = pool_now;
+                }
+                else
+                {
+                    std::string key = p.land_to_play; key += '\x1f'; key += p.fetch_target;
+                    key += '\x1f'; key += p.land_face; if (p.land_from_top) { key += "\x1ftop"; }
+                    auto it = land_pool.find(key);
+                    if (it == land_pool.end())
+                    {
+                        GameState ls = state;
+                        PlayLandByName(ls, p.land_to_play, p.fetch_target, true, p.land_face, -1, p.land_from_top);
+                        it = land_pool.emplace(std::move(key), AvailableManaPool(ls).Total()).first;
+                    }
+                    pool = it->second;
+                }
+                return pool + floating + hand_pot - cost;
+            };
+            std::size_t n_afford_drop = 0;
             std::vector<TurnSolver::Plan> extra;
             std::vector<std::size_t> seg;   // per segment: its slot count (slots are consecutive, in order)
             std::vector<std::size_t> cnt;   // the odometer: payments per segment
@@ -115337,6 +115420,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 std::size_t seg_sum = 0;
                 for (std::size_t g : seg) { seg_sum += g; }
+                const long long afford = afford_of(p);
+                if (afford <= 0) { n_afford_drop += 1; continue; }
                 cnt.assign(seg.size(), 0);
                 for (;;)
                 {
@@ -115344,6 +115429,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     while (k < cnt.size() && cnt[k] == seg[k]) { cnt[k] = 0; ++k; }
                     if (k == cnt.size()) { break; }
                     ++cnt[k];
+                    if (afford < static_cast<long long>(seg_sum))
+                    {
+                        long long paid = 0;
+                        for (std::size_t c : cnt) { paid += static_cast<long long>(c); }
+                        if (paid > afford) { ++n_afford_drop; continue; }
+                    }
                     MihailPayChoices choice;
                     choice.Pin(bound);
                     // The segments tile the LAST seg_sum slots (all of them, except under the x-drain absorption).
@@ -115358,8 +115449,11 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     extra.push_back(std::move(v));
                 }
             }
-            if (axis_census.on && extra.size() >= 1000)
-            { std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu\n", all.size(), extra.size()); }
+            if (axis_census.on && extra.size() + n_afford_drop >= 1000)
+            {
+                std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu afford_dropped=%zu\n", all.size(), extra.size(),
+                             n_afford_drop);
+            }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }
     }

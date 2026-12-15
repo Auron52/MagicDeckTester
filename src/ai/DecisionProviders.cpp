@@ -28571,6 +28571,11 @@ bool ShadesProvider::OffersDiscardSpellTarget(const GameState& s, const CardDefi
     if (at_opponent || !ShadesDiscardPruneOn()) { return true; }
     return ShadesHoldsFlashbackCard(s);
 }
+bool ShadesProvider::OffersSelfDiscardName(const GameState&, const CardDefinition&, const std::string& name) const
+{
+    if (!ShadesDiscardPruneOn()) { return true; }
+    return ShadesFlashbackCard(CardDatabase::Instance().Lookup(name));
+}
 static bool ShadesXDrainSinglePruneOn()
 {
     static const bool on = EnvOn("MTG_SHADES_XDRAIN_SINGLE", true);   // DEFAULT ON; =0 keeps two-Exsanguinate plans
@@ -28594,8 +28599,7 @@ static int ShadesXDrainInHand(const GameState& s)
 }
 bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 {
-    return (ShadesDiscardPruneOn() && ShadesHoldsFlashbackCard(s))
-        || (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2);
+    return ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2;
 }
 // THE SINGLE-EXSANGUINATE FOLD (MTG_SHADES_XDRAIN_SINGLE, DEFAULT ON; =0 keeps them; 2026-12-15). A plan casting two
 // Exsanguinates, X = a and X = b, is DOMINATED by the same plan casting ONE of them at the same place with X = a + b + 2
@@ -28714,18 +28718,6 @@ void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanVie
         {
             std::fprintf(stderr, "[shades-xdrain] plans=%zu singles=%zu doubles=%zu key_hits=%zu acts_eq=%zu dropped=%zu\n",
                          plans.size(), singles.size(), doubles.size(), n_key, n_acts, n_drop);
-        }
-    }
-    if (!ShadesDiscardPruneOn()) { return; }
-    for (std::size_t i = 0; i < plans.size(); ++i)
-    {
-        if (!admit[i] || plans[i].actions == nullptr) { continue; }
-        for (const Action& a : *plans[i].actions)
-        {
-            if (a.kind != Action::Kind::CastFromHand || a.player_target != 0 || a.tutor_target.empty()) { continue; }
-            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-            if (d == nullptr || d->params.discard_target_player_chosen_nonland <= 0) { continue; }
-            if (!ShadesFlashbackCard(CardDatabase::Instance().Lookup(a.tutor_target))) { admit[i] = 0; break; }
         }
     }
 }

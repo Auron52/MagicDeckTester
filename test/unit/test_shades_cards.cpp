@@ -579,3 +579,26 @@ TEST_CASE("Shades provider: self-target discard only to bin a flashback card; on
         CHECK(single);
     }
 }
+
+TEST_CASE("Extort affordability bound: no variant pays more triggers than the plan leaves mana for")
+{
+    // One Swamp under a Crypt Ghast taps for {B}{B}. Two Thoughtseizes spend both: that plan has two extort slots
+    // but no spare mana, so it gets NO paying variant (a pinned payment would decline: the identity fold). One
+    // Thoughtseize leaves {B}: its single slot is still a searched variant.
+    GameState s = ShBase(1);
+    ShPut(s, "Crypt Ghast", 200);
+    s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+    s.players[0].hand.push_back(ShCard("Thoughtseize", 401));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp"});
+    bool two_pinned = false, one_pinned = false, two_seen = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int n = 0;
+        for (const Action& a : p.actions) { if (a.card_name.str() == "Thoughtseize") { ++n; } }
+        if (n == 2) { two_seen = true; if (p.mihail_pay_choice.IsPinned()) { two_pinned = true; } }
+        if (n == 1 && p.mihail_pay_choice.IsPinned()) { one_pinned = true; }
+    }
+    CHECK(two_seen);
+    CHECK_FALSE(two_pinned);
+    CHECK(one_pinned);
+}

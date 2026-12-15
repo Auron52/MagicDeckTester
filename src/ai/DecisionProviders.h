@@ -5749,11 +5749,15 @@ public:
     // same cast at the OPPONENT -- same mana, same 2 life, the same extort triggers, our card kept as a free option (a
     // cleanup discard can still bin it) -- is never worse than discarding a card that has no graveyard use. Restricts
     // only; never consulted in human play or under MTG_UNPRUNED (the engine's gates).
+    // The NAME half is applied at emission (OffersSelfDiscardName), not in PlanListAdmit: the plan signature does not key
+    // the self-discard name, so the dedup folds the name variants into the first emitted one (Exsanguinate), and the old
+    // per-plan drop of that survivor lost the Ambition line too (test_shades_cards "self-target discard", 2026-12-15).
     bool OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell, bool at_opponent) const override;
+    bool OffersSelfDiscardName(const GameState& s, const CardDefinition& spell, const std::string& name) const override;
     bool PlanListFilterLive(const GameState& s) const override;
     void PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
-    // The verdict reads only a plan's actions (no axis varies the discard spell), so it commutes with the axes: applied
-    // to the base list too (a memory bound), and to lazy views.
+    // The single-Exsanguinate verdict reads only a plan's actions and fields, so it commutes with the axes: applied to the
+    // base list too (a memory bound), and to lazy views.
     bool PlanListFilterBeforeAxes(const GameState& s) const override { return PlanListFilterLive(s); }
     bool PlanListAdmitReadsLazyViews(const GameState&) const override { return true; }
     // THE PLAN-LIST PRICE (MTG_SHADES_PLAN_PRICE, DEFAULT ON; =0 off; MTG_SHADES_PLAN_PRICE_PER plans per unit, default
