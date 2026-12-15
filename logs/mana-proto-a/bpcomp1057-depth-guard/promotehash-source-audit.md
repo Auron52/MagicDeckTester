@@ -26,6 +26,7 @@ invariant at those mutation sites; it is not a substitute for runtime tests.
 
 The focused [identity receipt](promotehash-identity-complete/report.md)
 matches 13 EDF play/depth-8 jobs, and the breakpoint unit screen passes all
-10 cases. The full unit suite still has one FIT test failure awaiting a
-fresh fixed-candidate baseline control. The [simultaneous perf samples](aa1523401-simultaneous-perf/report.md)
+10 cases. The later [FIT replay control](promotehash-fit-replay-control/report.md)
+passes the full unit suite after the same test-only correction as the fixed
+candidate. The [simultaneous perf samples](aa1523401-simultaneous-perf/report.md)
 support the scan hotspot diagnosis but do not measure an end-to-end saving.
