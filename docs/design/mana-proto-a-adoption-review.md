@@ -37,6 +37,36 @@ unresolved depth-8 recovery. Until a change closes those gaps **while
 preserving known useful lines** and lowers this repeated rework burden,
 lower churn remains an unproven benefit of the redesign.
 
+### Convergence check and time horizon (2026-12-15)
+
+The list is moving, but **the current closure rate does not yet justify a
+one-month completion forecast**. The EDF 1534977 failure has a narrow
+empty-second-main mirror candidate: its isolated six-block EDF replay
+repairs that exact unlimited-budget miss, improves one other play seed,
+and creates no new later game among 6,000 paired EDF seeds. That is real
+issue-list progress, pending a full 69-deck integration check. In contrast,
+the three net-worse decks remain open, and two recent gate mitigations
+failed because they discarded useful gains. Repeated diagnosis of those
+seeds is not counted as closure. Heavy/capped coverage and the older
+Alchemist unlimited tail remain unresolved, and there is no demonstrated
+CPU reduction below the candidate's 6.90% pooled premium.
+
+Use these dated checks to decide whether the design is converging; they
+are targets, not forecasts from measured throughput:
+
+| Checkpoint | Evidence of progress required | Reconsider the design if |
+|---|---|---|
+| 2026-12-22 | Full 69-deck check of the EDF mirror; at least one of the three net-worse deck mechanisms closed by a source change that preserves the known A gains; explicit inventory of remaining useful coverage gaps | No net-worse mechanism closes, or every repair still trades away useful lines |
+| 2026-12-29 | At most one net-worse deck on the published paired seeds; no unresolved current-candidate depth-8 miss in the proposed source; a measured CPU path that does not remove useful lines | The failure count is flat or new unrecoverable losses appear |
+| By 2027-01-12 | An adoption-ready candidate passes fresh 69-deck held-out quality and every-later-game depth-8 recovery checks, with CPU measured and the coverage list dispositioned | The remaining work cannot plausibly fit before 2027-01-14 |
+
+The working target is a decision-ready design by 2027-01-12, under one
+month from this checkpoint. If these checks fail, narrow or replace the
+integration design rather than extending the same gate/continuation
+patch cycle. A short overrun would require a concrete small residual
+list and a new evidence-based estimate; the current data does not
+support assuming one.
+
 ## Quality evidence
 
 | Population | Play setting | Decks better / tie / worse | A earlier / later / recovered / lost | Failing deck |

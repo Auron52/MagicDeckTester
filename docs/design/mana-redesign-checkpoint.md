@@ -2692,3 +2692,15 @@ CPU saving or a recovery verdict.
   `wip/mana-proto-a-direct-win-trace-20261215` at `fe868cf6f`;
   fixed candidate source, profiles, shared defaults, references,
   ground truth and **HOLD** verdict remain unchanged.
+
+- **User convergence horizon (2026-12-15 ~22:25 UTC):** The user expects
+  visible closure of the issue list and a decision-ready redesign in
+  under a month, with only a small evidence-based overrun; a flat fix
+  rate would call for rethinking the design. The adoption review now
+  carries dated 2026-12-22, 2026-12-29 and 2027-01-12 checks. Count
+  verified source repairs preserving known useful lines, full-deck
+  quality, depth-8 recovery and measured CPU as progress; diagnosis
+  alone is not closure. The isolated EDF empty-second-main mirror has
+  six-block EDF evidence but is not yet a 69-deck-integrated candidate.
+  Three net-worse decks, older AA tail and heavy/capped coverage remain
+  open. The fixed candidate and **HOLD** verdict are unchanged.
