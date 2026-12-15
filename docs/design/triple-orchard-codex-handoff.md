@@ -1,5 +1,20 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 second bottoming wave — 2026-12-15 00:33 UTC
+
+Actual3000s monitor: subwave2x95,944, rollsub964,416, split101,595/812,760,
+roll7=335,863/spec7=24,095, journal564986/0s old/idle0%. First adaptive
+bottoming wave finished; overall floor/convergence incomplete, candidate absent.
+Owner audit00:32:35.885628 + ACTIVE goal pass exact five identities/fresh
+observers/PRIMARY HTTP200/refclean/c9/0d3/cc85 frozen. Driver265185/SID265243
+memory2,316,550,144bytes/host17,875,959,808/disk10,295,422,976/no guard;
+rolling backup present. Actual canonical completion1151 still active. Read-only
+1174 was replaced by verified1179, which returned normally on this wave change;
+rearm read-only observer. Root sole active owner, standby unchanged, next shared
+00:43:57/root00:47:28, separate shared01:07/root02:00:28. No native input
+changes, other engine/compiler, ETA revision or adoption claim. Continue actual
+canonical terminal/evidence review/R5 HOST adoption gates; no closed-host wake.
+
 ## Actual paired ownership check — 2026-12-15 00:20 UTC
 
 Actual rootSTATUS00:18:28.145269 audited00:19:03.962840; actual shared
