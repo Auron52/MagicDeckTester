@@ -26,6 +26,11 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   x_drain_each_opponent, tutor_count_from_graveyard, destroy_opp_creatures_planeswalkers), ShadesProvider routed
   first, unit tests in test/unit/test_shades_cards.cpp. Building `mtg` (log logs/shades/build1.log).
 
+- 2026-12-15 ~04:30 UTC (fixer 2): self-discard fold fixed at emission (243e15b8f), extort affordability bound
+  (243e15b8f), extort spare fold + plan price 4 (01b4ad642 + the PER=4 commit). d5 b20 12-game mean 16.3 s vs the
+  ~17.2 s gate. Fold spot-check at d8 b0 clean. Remaining: the Ambition package wave (not built); suite entry and the
+  3x cost check through `suite_gate.py --cost` (this table is single-game, not the pooled tier measurement).
+
 ## Cards (Stage 2)
 
 | card | tier | params / engine work | 2nd main | viewer bucket | status |
@@ -85,7 +90,7 @@ Fixes (all gated on Shades-only params / ShadesProvider; no other deck's play ca
 - SHADES SINGLE-EXSANGUINATE FOLD (ShadesProvider, `MTG_SHADES_XDRAIN_SINGLE`, default ON): a two-Exsanguinate
   plan is dropped only when the list holds its sibling with ONE Exsanguinate at X = a + b + 2 (or the smallest
   lethal X), same land / other actions / decision fields; never at reachable-self-loss life.
-- SHADES PLAN-LIST PRICE (`MTG_SHADES_PLAN_PRICE`, default ON, 256 plans/unit): the m1 plan list bills the decision
+- SHADES PLAN-LIST PRICE (`MTG_SHADES_PLAN_PRICE`, default ON, 256 plans/unit; recalibrated to 4 in part 2): the m1 plan list bills the decision
   budget (DecisionProvider::PlanListPricePer). Re-pricing only; inert at unlimited budget.
 Disclosed limits: the trigger positions are PREDICTED from the plan's action order (the Visionary axis's
 precedent), not observed (the Well axis's); an execution order that differs from it could misplace a segment
@@ -122,7 +127,7 @@ Unit tests (mtg-test built in this worktree, 2026-12-15): `test_shades_cards.cpp
 assertions); related suites (black_drain*, bloodsun_revelation, clerics_well, elves_provider, wellwisher_elves,
 x_hydras: 139/139; Liliana / Visionary / Well / Revelation / Myriad / Evolving Wilds / Calming Verse / Gray Merchant /
 flashback / CastFromGraveyard name filters: 96/97, the one failure being the Shades case below) pass.
-OPEN DEFECT (Shades provider, self-discard fold): "Shades provider: self-target discard only to bin a flashback
+RESOLVED in part 2 below (was: OPEN DEFECT, Shades provider, self-discard fold): "Shades provider: self-target discard only to bin a flashback
 card" fails at `self_amb`. With 3 Swamps + Thoughtseize + Exsanguinate + Increasing Ambition in hand,
 CollectActions DOES emit Thoughtseize/pt0/tutor=Increasing Ambition, and `MTG_SHADES_DISCARD_PRUNE=0` gives a plan
 with it, but with the fold ON no such plan reaches `ShadesProvider::PlanListAdmit` (instrumented: the admit only
@@ -130,6 +135,72 @@ ever sees tutor=Exsanguinate self plans). So the line is lost UPSTREAM of the ad
 likely a plan-level dedupe/representative choice that merges the self-target variants and keeps the
 Exsanguinate-target one, which the admit then drops. Until fixed, the fold can remove the only legitimate
 self-Thoughtseize line (bin Ambition for flashback); `MTG_SHADES_DISCARD_PRUNE=0` restores it.
+
+## Stage 5f, part 2 (fixer 2, 2026-12-15)
+
+**Self-discard fold defect: FIXED (243e15b8f).** Root cause: `PlanSignatureFast` (TurnSolver.cpp, the `#PT` key)
+keys a discard spell's player target but NOT the self-discard NAME, so plan dedup kept the first name variant in
+hand order (Exsanguinate) and dropped Thoughtseize/pt0/Increasing Ambition; the old `PlanListAdmit` then dropped
+the survivor. (The earlier note that `=0` gave an Ambition plan was wrong: with `=0` only the Exsanguinate-name plan
+survives.) Fix: the name restriction moved to EMISSION (new hook `DecisionProvider::OffersSelfDiscardName`, default
+true; CollectActions' Hymn/Thoughtseize block filters the names before building variants), so the only name offered
+is the flashback card and the dedup has nothing to merge. `PlanListAdmit` keeps only the single-Exsanguinate verdict.
+**SHARED PRE-EXISTING DEFECT (flagged, NOT fixed -- fixing it moves Donate's play):** any deck whose provider offers
+every self-discard name (Donate's Thoughtseize; Shades with `MTG_SHADES_DISCARD_PRUNE=0`) can only ever reach the
+FIRST nonland name of a self-Thoughtseize, because the signature does not key it.
+
+**Extort affordability bound (`MTG_EXTORT_AFFORD`, engine, default ON; 243e15b8f).** A plan whose upper-bound mana
+(pool now + floating + same-plan producers + Hinata ritual net + in-hand rock net, minus the casts' mana value) is
+<= 0 gets no paying variant, and no variant pays more triggers than that bound. Sound: an unaffordable pinned payment
+DECLINES at resolution (`ResolveExtortTrigger`: `TapForCostDirect` fails, return), so it is the base plan again (an
+identity fold). Inert (no cut) for free / alternative / Phyrexian casts and any action but a cast, land drop, or
+tapped land search. Census gi=9 d5 b20: 78K variants dropped game-wide.
+
+**Extort spare fold (`MTG_SHADES_EXTORT_SPARE`, ShadesProvider via the new `ExtortSpareFold` hook, default ON;
+01b4ad642).** With no reachable own death, a plan with no mid-line hand entry (tutor, Ambition, draw), no loyalty
+activation and no land after its casts replaces its latest-m fan by ONE pay-when-spare variant (each trigger pays
+while mana beyond the line's remaining cost is left). Dominance: in this pool spare mana after the line has no other
+use. Fires rarely (gi=9: 141 of 10,383 extort inputs; most plans carry an Ambition/Tutor hand entry); paired d5 b20
+A/B on 8 games neutral (`logs/shades/fix2/ab_spare`, every turn identical, wall within noise).
+
+**Plan-list price calibrated: 256 -> 4 plans per unit.** Plan materialisation was billed at 1/256 unit, ~100x under
+its wall cost (gi=7 d3 b10: one T7 decision 3.46M plans in 9 s; 48% of units spent after the budget). Paired d5 b20
+A/Bs: PER 256 -> 1 mean 42.0 -> 16.9 s on 8 games with identical turns, but PER=1 costs gi=1 a turn (T6 -> T7; PER
+4..256 keep T6). Final: PER=4.
+
+**d5 b20, final defaults, 12 games** (`logs/shades/fix2/ab_per4`, A arm = PER 4; two games run concurrently):
+
+| gi | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | mean |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| wall s | 1.72 | 0.96 | 26.99 | 1.82 | 32.41 | 37.88 | 3.98 | 54.55 | 8.67 | 12.11 | 10.87 | 3.95 | **16.3** |
+| turn | 5 | 6 | 6 | 6 | 7 | 7 | 6 | 7 | 5 | 7 | 6 | 6 | sum 74 |
+
+Gate: 3x Hinata = ~17.2 s/game. Under it, narrowly. PER=1 would give 12.0 s at the cost of one turn on gi=1.
+
+**gi=9 (seed 9010).** d3 b10 now T7 in 7.8 s (pre-fix 5 s / T7; after the first fixes 38 s / T8). d8 b0: T7 in 15.8 s,
+so T7 is the unlimited-budget answer. The T8 was budget starvation at the T6 decision: with `MTG_EXTORT_AFFORD=0` the
+T6 search runs out and casts Bauble + Exsanguinate X=7 at once (opp 10, win T8); with the bound it finds Increasing
+Ambition (Swamp) + Gauntlet of Power, then T7 Exsanguinate X=15 (win T7).
+
+**Fold soundness spot-check, d8 b0** (`logs/shades/fix2/folds/`; each column turns ONE fold off, `MTG_RSS_CAP_GB=2`,
+`--threads 1`, two runs concurrent; base run separately, so wall is unpaired). Turn / wall / peak RSS:
+
+| gi | base (all ON) | AFFORD=0 | SHADES_EXTORT_SPARE=0 | SHADES_XDRAIN_SINGLE=0 | SHADES_DISCARD_PRUNE=0 | XDRAIN_ABSORB=0 | LATEST_FOLD=0 |
+|---|---|---|---|---|---|---|---|
+| 0 | T5 55.1 s 201M | T5 58.9 s | T5 58.2 s | T5 63.2 s | T5 76.1 s | T5 61.6 s | T5 74.3 s |
+| 1 | T6 0.7 s | T6 0.9 s | T6 1.0 s | T6 1.0 s | T6 1.1 s | T6 1.1 s | T6 1.3 s |
+| 3 | T5 11.3 s 777M | T5 13.9 s | T5 15.6 s | T5 15.6 s | T5 18.8 s | T5 15.6 s | T5 15.8 s |
+| 6 | T5 6.8 s | T5 7.6 s | T5 6.5 s | T5 6.9 s | T5 6.9 s | T5 6.8 s | T5 8.3 s |
+| 9 | T7 22.1 s | T7 31.0 s | T7 23.0 s | T7 21.8 s | T7 22.0 s | T7 23.8 s | T7 83.9 s |
+| 11 | T6 56.1 s | T6 99.3 s | T6 74.2 s | T6 71.6 s | T6 105.0 s | T6 72.1 s | T6 124.5 s |
+
+No fold moves a win turn at unlimited budget on these six games (36 off-runs). Caveat for DISCARD_PRUNE=0: by the
+shared signature defect above, its arm can reach only the first self-discard name, so it is not a full "all names"
+arm.
+
+Still OPEN: the Increasing Ambition flashback PACKAGE axis (`ambition-pair`, e.g. 465 -> 9,918 plans at one gi=9 node)
+is the remaining multiplier; the sanctioned shape is budget-staged waves (revwave / `MTG_NESTED_EXH_*` precedent).
+Not built.
 
 ## Provisional deferrals (need USER sign-off)
 

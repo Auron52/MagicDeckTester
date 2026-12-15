@@ -28741,16 +28741,18 @@ bool ShadesProvider::ExtortSpareFold(const GameState&) const
     static const bool on = EnvOn("MTG_SHADES_EXTORT_SPARE", true);   // DEFAULT ON; =0 keeps the latest-m fan
     return on;
 }
-// THE PLAN-LIST PRICE, CALIBRATED (2026-12-15): ONE unit per materialised plan (was 1 per 256). A unit is one simulated
-// turn-step; materialising a Shades plan (a Plan copy through the extort / package / X axes, then the provider filter)
-// costs the same order of wall as a turn-step, so 1/256 left ~99.6% of the plan-building work unbilled: a 10-20 ms
-// budget ran 30-117 s games (decisions at 10x budget in units and far more in wall). Re-pricing only (inert at an
-// unlimited budget). Paired d5 b20 A/B, 8 games (logs/shades/fix2/ab_per1): mean 42.0 s -> 16.9 s, every win turn
-// identical. MTG_SHADES_PLAN_PRICE_PER overrides.
+// THE PLAN-LIST PRICE, CALIBRATED (2026-12-15): ONE unit per FOUR materialised plans (was 1 per 256). A unit is one
+// simulated turn-step; materialising a Shades plan (a Plan copy through the extort / package / X axes, then the provider
+// filter) costs the same order of wall as a turn-step, so 1/256 left ~99.6% of the plan-building work unbilled: a
+// 10-20 ms budget ran 30-117 s games. Re-pricing only (inert at an unlimited budget). Paired d5 b20 A/Bs on seeds
+// 9001+gi: 256 -> 1 (8 games, logs/shades/fix2/ab_per1) mean 42.0 s -> 16.9 s with every win turn identical, but over
+// all 12 games PER=1 loses a turn on gi=1 (T6 -> T7; PER 4..256 keep T6). PER=4 vs PER=1 over 12 games
+// (logs/shades/fix2/ab_per4): mean 16.3 s vs 12.0 s, win-turn sum 74 (= PER 256) vs 75. MTG_SHADES_PLAN_PRICE_PER
+// overrides.
 int ShadesProvider::PlanListPricePer() const
 {
     static const bool on = EnvOn("MTG_SHADES_PLAN_PRICE", true);   // DEFAULT ON; =0 bills nothing
-    static const int per = std::max(1, EnvInt("MTG_SHADES_PLAN_PRICE_PER", 1));
+    static const int per = std::max(1, EnvInt("MTG_SHADES_PLAN_PRICE_PER", 4));
     return on ? per : 0;
 }
 
