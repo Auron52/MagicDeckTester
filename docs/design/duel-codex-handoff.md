@@ -3903,3 +3903,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   given a `STOPPED` marker. The combined candidate's queued Linux full-unit
   gate will test those exact fixtures on the landing candidate binary. This
   removes two obsolete two-slot waiters without discarding a result.
+
+## 189. Codex continuation (2026-12-15 11:46 UTC)
+
+* The main-2-stamp child now has source-pinned validation chained behind its
+  Windows and local build gates. Watchers at `build/scratch/duel/m2_stamps/`
+  are live for the same **48 Telepathy/wire/Morph route jobs** (PID **1679157**),
+  the **23-job exact goldfish/control identity** comparison after full units
+  (PID **1679205**), and the offline seed-21 in-process/split viewer route
+  comparison (PID **1679281**). Their scripts pin child commit `604de3c0f`,
+  source tree `3b8ce0797`, the existing manifests, cards, drivers and
+  comparators; shell syntax and the identity verifier's Python compilation
+  passed. No child build, unit, identity, route or viewer verdict exists yet.
+  A focused One Drop Burn route that reaches a live main-2 stamp remains
+  desirable in addition to the unit and broad route gates before landing this
+  parity correction.
