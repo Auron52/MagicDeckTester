@@ -1,5 +1,36 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Expanded OFF terminal; ten digest-only differences require attribution — 2026-12-15
+
+Actual OFF wrapper1267/session18933 normal0, canonical1, finished02:57:34;
+stageCANONICAL_TIERS_TERMINATED_REQUIRES_COMPLETE_EVIDENCE_REVIEW. Original
+316318/SID316384 retired normally, peak11,817,668,608/no guard. Complete25
+cases/14,325 games,780scenarios/0errors/1102strictrefs0errors/suboptimal2/2.
+Strict original-prefix auditor FAILS: all13,800 original win turns unchanged,
+but10 old play digests differ (13,790 exact turn+digest);525 new tails complete.
+No baseline GT accepted and no tableON launch. Do not call this coverage-only.
+
+Differences: overnightd3 4004gi343,5005gi216/393,6006gi145,7007gi161;
+overnightd5 5005gi74,7007gi161/256;2HGd5 4004gi2,5005gi74.
+Earlier frozen-readiness report explicitly did NOT run fresh c9 overnight;
+its13,800 claim was historical per-game win-turn comparison. Prior bbf3c52d
+Storage smoke proof attributes a same-turn CMC digest change to existing
+default-on MTG_BOTTOM_POST_CLEAR (off restores exact old digest); that is a
+testable hypothesis for these ten, not a completed attribution.
+
+Prepared tracked cmc-baseline-digest-attribution-r5-20261215-codex.py
+replays only these10 physical games in two serial full32 pooled batches,
+default-clear1 then legacy-carry0, same officialPGO/c9/test439/scriptscc85/
+baseline profile/tableoverride none and exact seed=base+gi/game_index=gi.
+Existing flag only, no engine/source/profile/GT changes. OwnSID14GiB/host4/
+swap10/disk4 guards+ALONE/BIG lock; final physical logs HOST, scratch build.
+Default control must reproduce current and legacy arm must recover exact old
+digests for all10 before attributing. No weakening strict auditor/automatic
+GT acceptance. Next launch diagnostic and record actual completion/PIDs;
+then review evidence and explicitly revise adoption contract only if justified.
+Root goal ACTIVE/sole owner, backup standby. Existing timer750/shared58 remain;
+next shared separate03:07/root03:12:28/shared ownership03:13:57.
+
 ## Expanded baseline-OFF running — 2026-12-15 02:50 UTC
 
 Actually launched02:47:19.513106 via reviewed volume-safe runner fb1ed93c...
