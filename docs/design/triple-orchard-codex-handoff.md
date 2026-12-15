@@ -1,5 +1,38 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## USER DONATE BUCKET CLARIFICATION / COIN BATCH LIVE — 2026-12-15 22:10 UTC
+
+User answered the pending context question: the proposal was to merge all four
+of Memory Lapse, Thoughtseize, Toxic Deluge and Innocent Blood, or preserve two
+roles by merging Deluge+Blood separately from Thoughtseize+Lapse. Earlier repeated
+Thoughtseize was a typo for Innocent Blood. Exact user wording and counts are in
+docs/design/donate-user-bucket-options-20261215-codex.md. Initial two-role candidate
+is tracked BROAD decks/Donate/Donate.buckets.json: two merges/four cross-role
+keep_apart constraints, with reasons. Static JSON/names/constraints validation PASS;
+no engine/discovery/quality run. From measured old classes: paired K18/620534
+H1–H7 sides (-44.9%); all-four K17/426362 (-62.1%), versus original1125216. These
+counts are not measured ETAs, and new automatic discovery may move other classes.
+
+No policy written into PRIMARY, active Coin ROOT, or frozen Donate checkout.
+Old K20 scout/probe/archive remain intact. Do NOT launch old fallback helper's
+K20 generate phase: future policy candidate needs its own versioned frozen setup,
+canonical settings/K reconciliation, discovery/fingerprints and compatible scout.
+Do not rewrite fingerprints or pool old K20 probe into changed buckets. The new
+role approximation requires normal in-game adoption checks. Main Coin/Triple
+readiness remains priority; no new profile/engine companion started.
+
+Coin BOTH fresh scoped units PASS:911/911 cases,3403125/3403125 assertions,
+run.log doctest lines65–67; canonical unit stage379s, pooled batch started22:05:20.
+Several jobs including both2HG complete, batch/whole-reference side stages still
+live22:09:33, whole5.864GB/peak9.178GB, no guard. Actual engine snapshot will be
+SHA-verified in physical review; legacy console Release label is not provenance.
+Completion902 independently LIVE22:01; main exec87889/observer23900 unchanged.
+Backup actual STATUS22:00:31.581694 -> full postfire audit22:01:31.872344,
+BUILD rb/standby-postcompact-20261215-status-2201.json: root/timers/Coin/waiter
+identities exact, Donate old session empty and HOST review SHA exact. Next root
+STATUS22:20:38/TWO23:09:38; backup STATUS22:25:31.581/TWO23:10:31.600.
+ee5e7474f pushed normal0. Root sole owner; keep active turn through all reviews.
+
 ## DONATE SCOUT REVIEWED / COIN BOTH RUNNING — 2026-12-15 21:59 UTC
 
 Read-only Coin observer: python3 -u

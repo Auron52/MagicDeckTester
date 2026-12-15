@@ -10,7 +10,7 @@ source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 | Coin Flip | Baseline profile, ten human references, prior suite admission; current6b default65536 eight complete games, all saved-reference replay, full native tests and UI checks pass | Complete current6b canonical smoke/regression, production overnight, paired tie-break, changed-game review and GT acceptance. Then wait for user-initiated mulligan generation. |
 | Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 stopped at its 12 GiB memory guard; resolve tractability before a new baseline attempt, then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
 | CMC Burn | Approved K17 exhaustive policy adopted; learned leaf R3 remains disabled; leafless validation complete | No additional generation while Coin/Triple are being unstuck. |
-| Donate | Frozen82 settings/K20 and complete R=1 scout reviewed; all1,125,216 sides pass, reusable probe preserved on HOST | FAST rough projection138.8h is far beyond an overnight window. Full generation deferred while Coin/Triple readiness remains priority; no generation/adoption started. |
+| Donate | Frozen82 settings/K20 and complete R=1 scout reviewed; all1,125,216 sides pass, reusable probe preserved on HOST | K20 FAST rough projection138.8h exceeds overnight. User's clarified paired merge is prepared in BROAD, expected K18/620,534 sides from old classes; native discovery and quality checks remain unrun. Full generation deferred while Coin/Triple readiness remains priority. |
 
 Triple's viewer milestone is distinct from full artifact-generation admission.
 Its current-source cost/tractability comparison, full Stage5 convergence and
@@ -34,6 +34,15 @@ genuinely stuck. A slow healthy run alone does not trigger cancellation. Donate
 is prepared in a separate frozen82 checkout; settings/K, scout and canonical
 fast generation run serially with the box alone and their adoption checks. Coin
 artifact generation remains a later stage; a value leaf follows mulligan adoption.
+
+The user's corrected Donate bucket suggestion is recorded in
+`donate-user-bucket-options-20261215-codex.md`. The initial candidate groups
+Toxic Deluge+Innocent Blood separately from Thoughtseize+Memory Lapse; all four
+together remains an authorized alternative. Only BROAD has the candidate policy.
+Preserve the frozen K20 scout, and do not launch its old K20 generation helper.
+A changed bucket policy needs a fresh versioned setup, canonical K contract,
+compatible scout and full adoption checks; the old probe cannot be directly pooled
+into changed buckets. No revised-policy engine run has started beside Coin.
 
 After the healthy Donate scout completes and its physical evidence is reviewed
 and preserved, prioritize Coin-only pooled smoke/regression, production overnight and paired tie-break
