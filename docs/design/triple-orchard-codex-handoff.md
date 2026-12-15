@@ -1,5 +1,38 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Orchard R4 applied privately; no compiler beside PGO — 2026-12-15 06:44 UTC
+
+ReleasedH/S checkout .claude/worktrees/orchard-recover-claude now on NEW private
+wip/orchard-fold-diagnostic-r4-codex, cc6512a473bf389bb549111d0f22ca77e3227db0
+PUSHED. Originalwip/orchard-recover-claude stays3012d276d unchanged. ExactR4patch
+SHA3cfd... applied tosource407 (oldTS9a35...), resultingTSfb4c1a00063e2b6101ca3f0340525e9495fa13b9d3cdf2b2064b6299b32b3e08
+and newsourcebd4f32512d0eb1e928a573a2754aae17ff0e1f7e. Reviewed fullinstrumentation
+diff: counters only, existinggates/guards/candidates/workcharges preserved.
+UNCOMPILED/UNRUN locally; no quality/cost/repair/adoption claim. Trackednewledger
+there docs/design/orchard-fold-diagnostic-r4-execution-20261215-codex.md ownsnextstage.
+Root soleowner; priorHS6 remainsinterrupted/released, no oldengine restart.
+WindowsCI49481462695 inprogress; actualghwatch --interval60 session27021/
+completion1696 verifiedrunning; log HOST logs/Orchard_fold_path/r4-20261215.
+Prepared/pycompiled UNLAUNCHED owncheckout orchard-diagnostic-build-guard-20261215-codex.py:
+requires normalreviewedCoinPGO, then official shortRelease build inone small-lane
+slot/compiler1, own6GiB/host8GiBreserve, freezesbd4/aa3/6d49 andsourcefileFB4.
+It mustNOT run beside currentPGO (strictforeignguard). It may run onlywhen
+admitted beside normalCoinverification, and mustfinishbeforeALONEsettings/scout.
+Onlyread/apply/commit/CIwatchwork sofar; PRIMARYPGO82 allpinsrechecked06:41:14PASS.
+OldimmutableS/mtg-codex23-pgo SHA5d7... reverified, originalcensus sourceinputs found
+at build/scratch/claude-orchard/codex26-census-r2/{hinata,stuffy}-base/manifest.json.
+Next prepare minimalattributedOFF/ON physicalcontrols afterlocalbuild, read47local
+counterfamilies; never disableIDhints/removeforeignguards justtoactivatefolding.
+
+## Actual root timer audit — 2026-12-15 06:39 UTC
+
+Actual rootSTATUS06:35:27.668550 observedviafresh750heartbeat and audited06:35:50
+with currentCoinPGO ownerhelper PASS (allpins/protected3/viewer200/currentchild).
+Goal1679 ACTIVE. Backup108 freshsamepath, actualshared06:33:59 auditcompleted.
+NextrootSTATUS~07:04:28/shared06:58:57; separate07:07/08:00. Root750verifiedrunning.
+CurrentPGOinstrumentedTurnSolver completednormal; rest37buildsteps continue,
+peak5.074GB/no guard. No PGOterminal or Coinverification result yet.
+
 ## Current timer transport and prepared verification — 2026-12-15 06:35 UTC
 
 Sharedactual06:33:59 returned105 at06:34:12; replacement108 READY06:34:23,
@@ -3807,3 +3840,29 @@ exactcompletion134469/session25399/cell435 READY. Production500 and fullunit
 evidence remain frozen; no new build/BIG/gen. After four-case review, validate
 the one-line grouping change on the separately integrated Orchard/Triple source
 before any combined-source gameplay, cost or adoption claim.
+
+### Root transition, 2026-12-15 06:56 UTC: native Orchard controls prepared
+
+Source82 official PGO remains sole BIG:536613/536695/start76711371,
+actualexec87823/completion1671/progress1672. Instrumented37-source build ended
+normally and pooled training3jobs/144games is live at32workers. CMC and Donate
+aggregate48-game rows are complete; Coin is pending. Peak own memory5.074GiB,
+no guard; no final PGO/verification claim. Actual owner audit06:48 PASS and
+receipt06:54:27 fresh. Root750 and standby108 observers still running; goalACTIVE.
+
+Private Orchard R4 srcbd4f32512/testaa3bbe/scripts6d4939 controls/build helpers
+committed+pushed b86cf968d after cc6512a47. Local8098ad57e corrects preparation
+timestamp only, pending next push. Original wip/orchard-recover-claude stays3012.
+WindowsCI49481462695/cc6512 remains building, waiter1696 live/session27021.
+Prepared helper paths in orchard-recover-claude/docs/design:
+orchard-diagnostic-build-guard-20261215-codex.py (official Release/compiler1,
+one small slot/cap6) and orchard-fold-path-controls-20261215-codex.py (one
+slot/cap4). Both pycompile/diffcheckPASS, UNLAUNCHED. Controls: existing first
+solo and2HG play-depth game per Hinata/Stuffy,4distinct×old407PGO/R4ReleaseOFF/
+R4ReleaseON=12physical; require BYTEEXACT per-game turn/digest/work and all47
+ON counters, diagnosticsOFF zero counters. No ID-hint removal, no fold behavior
+change and no production pass. Build helper requires source82PGO successful
+terminal review; no local compiler/engine beside its current strict foreign guard.
+After PGO launch Coinovernight+detectorsBIG first, then admit optional smallwork
+only if observed memory permits; retire optionalOrchard before ALONEsettings.
+Primary/viewer/protected3/refs and other agent files unchanged; root solewriter.
