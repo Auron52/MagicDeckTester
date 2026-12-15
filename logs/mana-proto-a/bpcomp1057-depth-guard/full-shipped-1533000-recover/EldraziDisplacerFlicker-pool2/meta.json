@@ -1,0 +1,67 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T13:34:22.208718+00:00",
+  "deck": "EldraziDisplacerFlicker",
+  "population": "full-shipped-1533000",
+  "seeds": [
+    1533865,
+    1533883
+  ],
+  "play": {
+    "1533865": {
+      "old": {
+        "wt": 8,
+        "digest": "f00dca8d1315ebbc",
+        "units": 186955
+      },
+      "trial": {
+        "wt": -1,
+        "digest": "e9c83ff9e32f6a25",
+        "units": 202667
+      }
+    },
+    "1533883": {
+      "old": {
+        "wt": 4,
+        "digest": "6f8b372fbea7f094",
+        "units": 32559
+      },
+      "trial": {
+        "wt": 5,
+        "digest": "af0e21b21ce5c499",
+        "units": 41471
+      }
+    }
+  },
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "runner_sha256": "d320920ff7f7834f72e8dd132f05a9d10edb60be613402c23a026ae721d50b75",
+  "full_manifest_sha256": "65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103",
+  "rss_cap_gb": 8,
+  "workers": 1,
+  "preflight_mem_available_gb": 20.53044891357422,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "scope": "comparison-only exact candidate depth-8/unlimited later-game recoveries",
+  "engine_own_exit": 0,
+  "results": {
+    "1533865": {
+      "wt": 7,
+      "digest": "8e823ae80f146645",
+      "units": 10041576
+    },
+    "1533883": {
+      "wt": 4,
+      "digest": "6f8b372fbea7f094",
+      "units": 7986
+    }
+  },
+  "recovered": {
+    "1533865": true,
+    "1533883": true
+  },
+  "cli_banners": 2,
+  "completed_utc": "2026-12-15T14:16:00.776730+00:00"
+}

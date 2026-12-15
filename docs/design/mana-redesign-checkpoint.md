@@ -2125,3 +2125,14 @@ CPU saving or a recovery verdict.
   The [adoption review](mana-proto-a-adoption-review.md) retains a hold:
   the fifth's two worse decks and the five-block pooled Dragonstorm +2,
   Goblins +1 and Jumbo +1 fail the strict per-deck rule.
+- **Fifth all-deck depth-8 recovery gate closed (2026-12-15 ~14:18 UTC):**
+  The pinned two-game EDF replay exited 0 and its [verified pool archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/EldraziDisplacerFlicker-pool2/report.md)
+  retained both exact traces, win/unit rows, engine streams and 12 rechecked
+  file hashes. A wins turn 7 at 1533865 (original play turn 8; A lost at
+  play) and turn 4 at 1533883 (original play turn 4; A play turn 5). Both
+  meet the original turn with no forecast divergence. The [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/all-deck-summary/report.md)
+  verified all 69 complete decks and reconciled **10/10** later/lost games
+  against their exact fifth-population paired play rows and archived depth-8
+  receipts; its two-file receipt rechecked. Across the five new full blocks,
+  all 33 A-later/lost games recover. The older AA 1523401 tail and sixth
+  population remain open; the quality gate still fails.

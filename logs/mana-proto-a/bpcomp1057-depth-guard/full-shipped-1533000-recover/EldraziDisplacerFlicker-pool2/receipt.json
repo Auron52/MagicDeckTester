@@ -1,0 +1,14 @@
+{
+  "batch.err": "5df38483300cabd1f30c8ec538ef69f4594c0862fe61aca2e4e8a5986aaab4b1",
+  "batch.out": "50f5e5504a04ffcf1d1682cdc1368b669eb83f283a4740af99e0627f5e9ad381",
+  "manifest.json": "5fd085ee62f31fb5e3ac164c82a2d2ffb5570eadf765d7ea1f41652070911bcc",
+  "meta.json": "c8576c954956241702ed0e4c4973b59abe39e6d8fd5b0e18d5d3f71476784763",
+  "report.md": "a43e98ab1e0809ca9e6794be28ef253e79f635494e8fa0e60277f60d53dadad6",
+  "result.json": "eb17fc7636e5254d27bad7e70c51be2ac69fce0b220a188f0acc347576cc1c99",
+  "traces/trial__EldraziDisplacerFlicker_1533865_d8b0_gi1533865.json": "827edfa856ab3a5718da503bc35ff6a6c07404e5981bea43d86887116070de78",
+  "traces/trial__EldraziDisplacerFlicker_1533883_d8b0_gi1533883.json": "130accd19e9a1a300fafcd2f1e60e49353abb32296d9b63b8d1d00cdcd9e757b",
+  "wins/trial__EldraziDisplacerFlicker_1533865_d8b0.units": "2536dda81f9f403f0fd5160b9f0e654fe7672d505b854896ffcd5a3862cae9a2",
+  "wins/trial__EldraziDisplacerFlicker_1533865_d8b0.wins": "917d9474e529613f679410617da05bd762dcc472ba462f33c2e9c325811434b8",
+  "wins/trial__EldraziDisplacerFlicker_1533883_d8b0.units": "b6dc1bb976639adb7cac1790ad7af9f50e8bd6ba41a9c6c8a409b3180b6119fd",
+  "wins/trial__EldraziDisplacerFlicker_1533883_d8b0.wins": "248248c7f66606faa2290a67dd44b763b025ceb8a4ea77ef9460dca5471331fc"
+}

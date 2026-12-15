@@ -1,0 +1,109 @@
+{
+  "status": "COMPLETE",
+  "population": "full-shipped-1533000",
+  "population_receipt_sha256": "8cc0cf83d7b0534cb710fdb3556f0e20d002c59c145c08be180c0cc54a45fad9",
+  "later_count": 10,
+  "recovered_count": 10,
+  "recoveries": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533153,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "500f6df1c6cfbda4",
+      "A_d8_units": 23964,
+      "receipt_files": 24
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533165,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "b2274b1e42b469d3",
+      "A_d8_units": 257585,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533463,
+      "old_play_wt": 5,
+      "A_play_wt": 7,
+      "A_d8_wt": 5,
+      "A_d8_digest": "5b3d8b40a9c36e02",
+      "A_d8_units": 179613,
+      "receipt_files": 24
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533526,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "dc9f11db0abc9442",
+      "A_d8_units": 110566,
+      "receipt_files": 24
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533538,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "3dc1e8d163533170",
+      "A_d8_units": 240617,
+      "receipt_files": 24
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533689,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "fe59ef2313491ff7",
+      "A_d8_units": 46100,
+      "receipt_files": 24
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1533838,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "55f7ea7bd7f12d16",
+      "A_d8_units": 118813,
+      "receipt_files": 24
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1533865,
+      "old_play_wt": 8,
+      "A_play_wt": -1,
+      "A_d8_wt": 7,
+      "A_d8_digest": "8e823ae80f146645",
+      "A_d8_units": 10041576,
+      "receipt_files": 12
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1533883,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "6f8b372fbea7f094",
+      "A_d8_units": 7986,
+      "receipt_files": 12
+    },
+    {
+      "deck": "JumboCactuar",
+      "seed": 1533316,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "e86970e6e7cc2183",
+      "A_d8_units": 563,
+      "receipt_files": 8
+    }
+  ]
+}

@@ -45,9 +45,9 @@ Goblins +1 and Jumbo +1. Elves improves by 80 summed turns, EDF by 16,
 Bruna by seven and Alchemist by five. The middle two populations used
 Jumbo's comparison-only 24 ms setting, so Jumbo's pooled five-block number
 is mixed-budget evidence; the fifth block itself uses shipped 20 ms.
-Eight of the ten fifth-block later/lost games have archived exact candidate
-depth-8/unlimited recoveries. The two EDF replays are still running, so the
-fifth population's recovery gate is open.
+All ten fifth-block later/lost games have archived exact candidate
+depth-8/unlimited recoveries, reconciled against the complete population by
+the [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/all-deck-summary/report.md).
 
 A separate [fresh 5,000-seed paired remeasure](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-complete/report.md)
 of Dragonstorm and Goblins uses the same candidate and each deck's shipped
@@ -117,8 +117,12 @@ in an exact replay with exit 0 and no divergence. Its other six later games
 also [recover by the original turn](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/AccomplishedAlchemist-pool6/report.md)
 in one pinned depth-8 batch with engine exit 0 and no divergence. All eight
 Alchemist/Jumbo later games recover. The completed population has two more
-EDF later/lost games at 1533865 and 1533883; their pinned pooled depth-8
-batch is still running. The final all-deck recovery gate remains open.
+EDF later/lost games at 1533865 and 1533883. Their pinned pooled
+[depth-8 batch](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/EldraziDisplacerFlicker-pool2/report.md)
+exited 0 with no forecast divergence: the original's play turn 8 versus A's
+play loss becomes an A turn-7 win, and the original turn 4 versus A turn 5
+becomes an A turn-4 win. The final all-deck checker verifies all ten
+recoveries against the published paired play rows and receipts.
 An [independent complete-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/interim-complete-decks/report.md)
 reconciles all 1,000 paired seeds for each of Jumbo and Alchemist with the
 eight archived depth-8 receipts. Both decks still fail the per-deck rule.
@@ -145,9 +149,11 @@ one original-only and none A-only.
 The fourth population's two Alchemist later games, 1532750 and 1532759,
 recover T5 and T4 respectively. The [fourth all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-recover/all-deck-summary/report.md)
 verifies both SHA-256 receipts, their exact paired play rows, engine exit 0,
-and no forecast divergence. Thus **all 23 A-later games in the four new full
-populations recover** by the original turn at depth 8/unlimited. The separate
-older Alchemist seed below remains open.
+and no forecast divergence. The [fifth all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/all-deck-summary/report.md)
+reconciles its nine later and one lost game, including both EDF replays,
+against all 69 complete decks. Thus **all 33 A-later or lost games across
+the five new full populations recover** by the original turn at depth 8/
+unlimited. The separate older Alchemist seed below remains open.
 
 An older Accomplished Alchemist later game, seed 1523401, remains unresolved:
 frozen-i137 attempts hit memory caps without a win row. The exact candidate

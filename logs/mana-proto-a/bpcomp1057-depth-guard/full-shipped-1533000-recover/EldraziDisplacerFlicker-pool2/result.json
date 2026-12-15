@@ -1,0 +1,56 @@
+{
+  "status": "COMPLETE",
+  "population": "full-shipped-1533000",
+  "deck": "EldraziDisplacerFlicker",
+  "full_manifest_sha256": "65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103",
+  "runner_sha256": "d320920ff7f7834f72e8dd132f05a9d10edb60be613402c23a026ae721d50b75",
+  "engine_exit": 0,
+  "games": {
+    "1533865": {
+      "target": "EldraziDisplacerFlicker:1533865",
+      "play": {
+        "old": {
+          "wt": 8,
+          "digest": "f00dca8d1315ebbc",
+          "units": 186955
+        },
+        "trial": {
+          "wt": -1,
+          "digest": "e9c83ff9e32f6a25",
+          "units": 202667
+        }
+      },
+      "d8_replay": {
+        "wt": 7,
+        "digest": "8e823ae80f146645",
+        "units": 10041576
+      },
+      "recovered": true,
+      "engine_exit": 0,
+      "fd_lines": []
+    },
+    "1533883": {
+      "target": "EldraziDisplacerFlicker:1533883",
+      "play": {
+        "old": {
+          "wt": 4,
+          "digest": "6f8b372fbea7f094",
+          "units": 32559
+        },
+        "trial": {
+          "wt": 5,
+          "digest": "af0e21b21ce5c499",
+          "units": 41471
+        }
+      },
+      "d8_replay": {
+        "wt": 4,
+        "digest": "6f8b372fbea7f094",
+        "units": 7986
+      },
+      "recovered": true,
+      "engine_exit": 0,
+      "fd_lines": []
+    }
+  }
+}
