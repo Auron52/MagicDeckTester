@@ -1,5 +1,35 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## LIVE R6 / CACHE LEAD CORRECTED — 2026-12-15 13:32 UTC
+
+Root remains sole owner of the SAME resumed objective. R6 driver4270/start278712
+and child4322/start278926 independently live, ~391% CPU/RSS9.09GB at13:31;
+host ~10GiB available, swap almost unused. Completion functions10 and root
+status functions5 both verified running after context handoff. Backup6095
+also live and messaged. No source/flags/recipe changes or duplicate run.
+
+CORRECTION to the previous cache-budget hypothesis: current6b Tier1Ledger.h
+defaults Tier1 ON and defines fixed per-thread budgets. TT Store bypasses the
+older RAM-derived cap when Tier1 is on. Cache residency can change finite-budget
+search work. Legacy MemBudget comments therefore establish NEITHER the current
+RSS diagnosis NOR neutrality of a proposed override. Do not blindly set an
+8GiB cache budget, disable Tier1, or treat the old comments as verification.
+
+Passive live CPU sample, exact child identity checked, completed13:27:50 rc0:
+perf record cycles:u/F99/callgraphs for10s against4322; 3935samples, zero lost.
+BUILD scratch/triple-r6-live-profile-20261215/{receipt.json,record.log,perf.data,
+report.txt}. CollectActions15.06% self (14.99% through CollectUpkeepResponses),
+malloc13%, memmove6.38%, land mana recipes3.79%, choice/action vector copies
+notable. This identifies priority-menu/action construction as a CPU lead, not
+proof of RSS ownership or a proven result-neutral optimization. Inspect current
+candidate6b read-only, NOT primary82. Runtime remains frozen during scoring.
+
+9c3d51135 prepared fullshared --both helper is PUSHED/verified. No shared or
+Coin canonical run launched. Baseline, shared quality, Coin overnight/tie/GT,
+safe PRIMARY landing and actual HTTP viewer proof remain open. Viewer stopped;
+no ready-for-generation claim. Goal API retains obsolete maintenance blocked
+label and exposes no resume transition; explicit user resume governs work.
+
 ## SHARED GATE PREPARED / CACHE-BUDGET LEAD — 2026-12-15 13:26 UTC
 
 R6 stillLIVE (4270/4322, completionfunctions10); roottimerfunctions5. At13:23:23
