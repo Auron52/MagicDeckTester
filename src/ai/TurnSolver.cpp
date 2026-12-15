@@ -105227,7 +105227,8 @@ public:
             if (m_deferred.empty() && !m_deferred_all.empty())
             {
                 m_deferred.swap(m_deferred_all);
-                m_pending_full_hashes.clear();   // no composite slot is waiting outside the active wave
+                std::vector<std::uint64_t>().swap(m_pending_full_bits);
+                m_pending_full_count = 0;   // no composite slot is waiting outside the active wave
             }
             if (m_deferred.empty()) { return false; }
             // Every slot of the previous deviation wave has retired. Keeping those Slots
@@ -105679,9 +105680,10 @@ private:
     bool                     m_devseq_all = false;    // MTG_BP_DEV_SEQ_ALL: every counted occurrence too
     std::vector<Slot>        m_deferred;
     std::vector<Slot>        m_deferred_all;     // MTG_BP_DEV_SEQ_ALL: the composite tier (see Slot::all_tier)
-    // A hash is only a negative filter for PromoteComposite. A collision still reaches the exact Slot comparison;
-    // the count keeps another pending key with the same hash from disappearing when one is promoted.
-    std::unordered_map<std::uint64_t, std::size_t> m_pending_full_hashes;
+    // An OR-only Bloom filter skips only impossible full-slot promotions. Promoted keys may leave stale bits;
+    // collisions still reach the exact Slot comparison. The filter grows only with pending full-list slots.
+    std::vector<std::uint64_t> m_pending_full_bits;
+    std::size_t               m_pending_full_count = 0;
     std::set<std::vector<int>> m_seq_opened;
     int                      m_last_choice = -1;
 
@@ -105727,16 +105729,57 @@ private:
         for (int v : pre) { mix(static_cast<std::uint32_t>(v)); }
         return h;
     }
+    static void PendingBloomMark(std::vector<std::uint64_t>& bits, std::uint64_t hash)
+    {
+        const std::uint64_t mask = static_cast<std::uint64_t>(bits.size() * 64 - 1);
+        const std::uint64_t step = ((hash >> 33) | (hash << 31)) | 1ULL;
+        for (int i = 0; i < 3; ++i)
+        {
+            const std::uint64_t bit = (hash + static_cast<std::uint64_t>(i) * step) & mask;
+            bits[static_cast<std::size_t>(bit >> 6)] |= std::uint64_t{1} << (bit & 63);
+        }
+    }
+    bool PendingBloomMaybe(std::uint64_t hash) const
+    {
+        if (m_pending_full_count == 0) { return false; }
+        const std::uint64_t mask = static_cast<std::uint64_t>(m_pending_full_bits.size() * 64 - 1);
+        const std::uint64_t step = ((hash >> 33) | (hash << 31)) | 1ULL;
+        for (int i = 0; i < 3; ++i)
+        {
+            const std::uint64_t bit = (hash + static_cast<std::uint64_t>(i) * step) & mask;
+            if ((m_pending_full_bits[static_cast<std::size_t>(bit >> 6)]
+                 & (std::uint64_t{1} << (bit & 63))) == 0) { return false; }
+        }
+        return true;
+    }
+    void PendingBloomInsert(std::size_t tmpl, int at, const std::vector<int>& pre)
+    {
+        ++m_pending_full_count;
+        if (m_pending_full_bits.empty()) { m_pending_full_bits.assign(2048, 0); }
+        // Keep about eight bits per pending full slot, up to 64 MiB. Rebuild from the exact pending
+        // slots when growing; the new slot is marked below, before it is pushed to m_deferred_all.
+        if (m_pending_full_count > m_pending_full_bits.size() * 8
+            && m_pending_full_bits.size() < (std::size_t{1} << 23))
+        {
+            std::vector<std::uint64_t> grown(m_pending_full_bits.size() * 2, 0);
+            for (const Slot& slot : m_deferred_all)
+            {
+                if (slot.kcap < 0)
+                { PendingBloomMark(grown, PendingFullHash(slot.base, slot.at, slot.pre)); }
+            }
+            m_pending_full_bits.swap(grown);
+        }
+        PendingBloomMark(m_pending_full_bits, PendingFullHash(tmpl, at, pre));
+    }
     void PromoteComposite(std::size_t tmpl, int at, const std::vector<int>& pre)
     {
-        const auto pending = m_pending_full_hashes.find(PendingFullHash(tmpl, at, pre));
-        if (pending == m_pending_full_hashes.end()) { return; }
+        if (!PendingBloomMaybe(PendingFullHash(tmpl, at, pre))) { return; }
         for (std::size_t i = 0; i < m_deferred_all.size(); ++i)
         {
             Slot& d = m_deferred_all[i];
             if (d.base == tmpl && d.at == at && d.kcap < 0 && d.pre == pre)
             {
-                if (--pending->second == 0) { m_pending_full_hashes.erase(pending); }
+                --m_pending_full_count;   // bits stay set until a rebuild or tier swap
                 d.all_tier = false;
                 m_deferred.push_back(std::move(d));
                 m_deferred_all.erase(m_deferred_all.begin() + static_cast<std::ptrdiff_t>(i));
@@ -105770,7 +105813,7 @@ private:
                 Slot cs{ tmpl, kCompoundBase, at, 0, 0, -1, false, m_empty };
                 cs.pre = dev;
                 cs.all_tier = parent_all;
-                if (parent_all) { ++m_pending_full_hashes[PendingFullHash(tmpl, at, dev)]; }
+                if (parent_all) { PendingBloomInsert(tmpl, at, dev); }
                 (parent_all ? m_deferred_all : m_deferred).push_back(std::move(cs));
             }
         }
@@ -105825,7 +105868,7 @@ private:
                 return;
             }
             Slot cs{ tmpl, kCompoundBase, a2, 0, 0, -1, false, m_empty };
-            if (composite) { ++m_pending_full_hashes[PendingFullHash(tmpl, a2, p2)]; }
+            if (composite) { PendingBloomInsert(tmpl, a2, p2); }
             cs.pre = std::move(p2);
             cs.all_tier = composite;
             (composite ? m_deferred_all : m_deferred).push_back(std::move(cs));
