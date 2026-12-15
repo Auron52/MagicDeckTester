@@ -3169,3 +3169,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   no training, optimized-build, PGO-stamp, or K32 probe verdict yet. The
   Telepathy landing Release builds, Morph Windows CI, and other queued gates
   remain live without terminal results.
+
+## 155. Codex continuation (2026-12-15 05:32 UTC)
+
+* **The K-probe PGO training batch completed.**
+  `duel-kprobe/build/pgo-work/train.log` ends with
+  `=== BATCH done (320 jobs, 8562 games) ===`; its training process PID
+  **1370860** has exited. The source-pinned `pgo_build.sh` watcher PID
+  **657272** remains live and its log has entered stage 3/3,
+  `profile-use + LTO build`, with 21/117 compile steps observed. This is a
+  training-stage result, not a validated PGO binary: `pgo_build.DONE` and
+  the `PGO/SRC_TREE` final-stamp check still await the optimized build. The
+  broad K4/K8/K16/K32 watcher PID **927920** remains live and waiting.
