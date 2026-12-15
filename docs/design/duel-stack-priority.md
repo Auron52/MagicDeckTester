@@ -637,6 +637,17 @@ lockstep; the Utvara timing correction is a separate behavior-changing commit wi
 hook null, the descriptor scaffold itself must be byte-identical. This is a gate for the attack-trigger migration,
 not a reason to suppress individual trigger priority.
 
+**Beginning-of-combat triggers have the same cross-helper requirement.** `GameEngine::CombatPhase` calls
+`FireBeginCombatAttach` (Ardenn) before `FireXenagosCombat`. The S1 prototypes snapshot sources inside each helper,
+then open priority before the next helper runs. If a response to Ardenn removes Xenagos, the later Xenagos scan misses
+an already-triggered ability. Capture both helpers' source cards, controller and chosen targets from the beginning-of-
+combat board before the first descriptor opens. Resolve the records in the established helper order, re-finding only
+objects needed at resolution and re-checking target legality; a source that left does not cancel its trigger. Xenagos's
+target is chosen from the pre-Ardenn board, while its +X/+X amount reads that target's power when the Xenagos trigger
+resolves. Test Ardenn-response removal of Xenagos, a chosen Xenagos target that leaves or becomes illegal, and a
+target whose power Ardenn changed before Xenagos resolves. The null-hook path must keep the current goldfish/rollout
+digest before the BOC S1 points land.
+
 Goldfish and control never see a descriptor (the hook is null). The trade-off is stated: an object resolved inline
 cannot have OTHER objects of its own controller put above it, only the other player's responses and their answers.
 Section 3.2's own-object fold shows that loses nothing in the gauntlet except the named exceptions. Those go through

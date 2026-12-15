@@ -2437,3 +2437,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   queued wire-stamp and public-pin route gates remain the evidence needed
   for actual split/in-process parity; this inspection alone is not a parity
   verdict.
+
+## 127. Codex continuation (2026-12-15 00:38 UTC)
+
+* **The queued S1 beginning-of-combat descriptors need a shared trigger
+  snapshot before landing.** On `wip/duel-s1-xenagos`, `GameEngine::CombatPhase`
+  opens the Ardenn helper's priority points before calling
+  `FireXenagosCombat`; the latter discovers its sources only when called.
+  Thus a test hook or future S2 response that removes Xenagos during an
+  Ardenn descriptor erases a trigger that already fired at the beginning of
+  combat. Pre-Ardenn Xenagos target selection and post-Ardenn power at
+  resolution need explicit tests too. The requirement and capture boundary
+  are now in `duel-stack-priority.md` section 3.3. This is a source-level
+  correctness finding, not a measured play failure: S1 menus at these new points are
+  empty for now. Keep the current source-pinned gates untouched, and do not
+  land the BOC descriptors until a follow-up branch captures both helpers'
+  sources and chosen targets before the first hook, passes focused cross-
+  helper tests, and proves null-hook identity.
