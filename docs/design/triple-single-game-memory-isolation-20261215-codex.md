@@ -48,6 +48,32 @@ authorized to overlap the current Donate scout/Coin verification.
 
 ## Remaining limits and next decision
 
+A better native isolation candidate emerged during the audit: use analyzer
+CLI seed2215055 so scoring gi0 is seed5215055 (original R6 gi54). Run one worker
+for diagnosis. Both calls then use the actual RunForRecords path with a null
+opponent_spawns pointer and initially default profile. Changing SetupGame's
+game_index54 to0 only affects the unused legacy placeholder-land pattern under
+the current setup: OpponentDeck.h170 sets opponent_plays_lands from the diverse
+pool, which SetupGame2922–2925 enables for the standard opponent.
+
+This is a TARGETED DIAGNOSTIC with a shifted seed, never a replacement baseline
+recipe or an adoptable profile. The binary writes a profile at the end of the
+whole analyzer (main.cpp1080–1094); it has no ordinary output-disable flag.
+Therefore any future wrapper must use an exact-byte deck COPY under its
+isolated diagnostic output directory (same filename), keep all real deck/profile
+pins unchanged, and explicitly stop its owned session after the first slow-game
+completion line for gi0. A predeclared wall/resource bound also stops a missing
+or unmatched completion; no automatic retry or phase continuation. The expected
+line is `Card-score slow game: gi=0 elapsed=...ms`; if the first game is under30s
+that marker is absent and the diagnostic cannot claim first-game completion.
+Any scratch profile is untrusted diagnostic output and cannot enter the real
+deck tree. Record stop reason/returncode, exact image/deck/settings, per-case
+census and memory observations. No native diagnostic wrapper is launched yet.
+
+This avoids the CLI pointer substitution below but still does not reproduce
+earlier games' retained worker state or R6's concurrent RSS. It is a way to
+reach the same game setup first, not a whole-run memory reproduction.
+
 GameState's defaulted equality (GameState.h2545) includes opponent_spawns.
 BoardIdentity.h23 forwards to that equality; sixteen call sites compare stored,
 copied, or simulated boards. A named-field grep alone does not establish that
@@ -70,3 +96,21 @@ guard. Do not edit the baseline recipe, reuse a partial profile, or apply the
 separate unmeasured lifetime patch as though it were validated. Current order
 is healthy Donate scout terminal review/archive, then Coin-only final gates;
 this diagnosis is not a reason to delay those gates.
+
+One specific question for the census is whether the expensive call is inside
+the search window or beyond its horizon. TurnSolver::Solve70198 also invokes
+MainPreparationPlans before selecting its best greedy tail, even though entry
+requires a GreedyPermit. That identifies a possible cost location, NOT a defect
+or permission to drop preparation choices. Inspect actual `ctx depth/narrow`
+and plan counts first; any later provider policy needs its own quality evidence,
+and positive-depth legal alternatives remain searched.
+
+## Viewer profile gate checked separately
+
+The CLI's default-profile capability is not the current viewer's readiness
+contract. server.js resolveDeck accepts a missing profile, but tierFrom labels
+it unplayable; index.html fillVersions/init disable such selections. The
+analyze-deck Stage4 workflow requires a measured baseline and the onboarding
+hardening document requires correct autonomous play before user review. No
+synthetic profile or blanket no-profile viewer enablement was introduced by
+this audit. Triple's baseline/tractability and PRIMARY HTTP gates remain owed.

@@ -1,6 +1,47 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+
+## NATIVE TARGET DIAGNOSTIC PREPARED / STATUS PASS — 2026-12-15 16:35 UTC
+
+Root STATUS actually fired16:32:37.803622, strictownercheck PASS16:32:52.264363;
+BUILD postcompact-owner-check-1633.stdout.json. All15R6pins/current6b/692/f734,
+PRIMARYprotectedfiles/referencegate and Donate25883/25942 unchanged. Backup
+STATUSactual16:32:01 serviced16:32:17 independently verifies root+scout; no
+takeover. Root nextSTATUS17:01:37/TWO17:09:37; backup16:57:01/TWO17:10:01.
+Timer129/completion213 independently LIVE16:34. Current scout6300s log241081
+journal records/idle0%, peak4.646GB/no guard; HOSTjournal12.21MB16:34:25.
+Monitor54269 remains active through~17:04; no content scan/engine companion.
+
+Prepared triple-native-memory-isolation-20261215-codex.py, DEFAULT DRY ONLY,
+no engine launched or output dirs created. Native analyzer seed2215055 makes
+FIRST scoringgi0seed5215055, matching original R6gi54 initial setup without
+CLI's added spawnpointer. Exact-byte same-filename deck COPY isolated in BUILD;
+realdeck/profile untouched, copieddefaults explicitly supplied/pinned. All
+source/test/scripts/PGO/runtimeinputs pinned; nonblockingBIG/no engine/compiler
+at launch AND continuously, explicitoneCPU memoryexception,14GiB wholecap,
+host4/swap10/disk4 floors and45min wallbound. Stop OWNsession at gi0slowcompletion
+marker, unexpectedprogress/missingtarget/bounds all recorded; no auto retry.
+SIGTERM/finally cleanup, PID/start identities and TERM/KILL ownedsession guard.
+Any scratchprofile is NONADOPTABLE; even targetcompletion only records a local
+observation, not a baselinePASS or wholeR6 peak. Wholepeak may include nextgame's
+dispatch window. Strict terminal/census review remains required.
+
+Independent narrowreview PASS after fixes: copiedruntimeinputs pinned postrun,
+continuousforeigncompanion check (ownSIDexcluded), postconditionfailure marks
+FAILED. Read-only scanner actually found onlyliveDonate25942 and excluded it
+correctly with ownedSID; syntax/defaultdry/diffcheck PASS. This is preparation,
+not actual engine verification. Isolationdoc now records this cleaner native
+route, freshworker/cache limits and viewerprofilegate audit. No fakeprofile or
+no-profile UI enablement; nativebaseline/tractability/PRIMARYHTTP still owed.
+
+Next remains healthy Donate scout NORMALterminal -> strict physical/projection/
+slowcell review+HOSTarchive -> Coin-onlycanonicalovernight, pairedtie andquality/
+changedgameverdict BEFORE fullDonate generation or Triple diagnostic launch.
+No source/lifetime patch applied and no profile/generator adopted. Root stays
+active; automationtools rechecked16:27 still onlypeek/update, no verified
+closed-conversation/host wake capability.
+
 ## BOUNDED TRIPLE ISOLATION AUDIT — 2026-12-15 16:17 UTC
 
 Root remains sole active owner; existing goal objective continues (goal service
