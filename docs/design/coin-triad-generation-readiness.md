@@ -8,7 +8,7 @@ source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 | Deck | Verified evidence | Work remaining for the requested next stage |
 | --- | --- | --- |
 | Coin Flip | Baseline profile, ten human references, prior suite admission; current6b default65536 eight complete games, all saved-reference replay, full native tests and UI checks pass | Complete current6b canonical production overnight, paired tie-break, changed-game review and GT acceptance. Then wait for user-initiated mulligan generation. |
-| Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 now running; then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
+| Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 stopped at its 12 GiB memory guard; resolve tractability before a new baseline attempt, then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
 | CMC Burn | Approved K17 exhaustive policy adopted; learned leaf R3 remains disabled; leafless validation complete | No additional generation while Coin/Triple are being unstuck. |
 | Donate | Prior frozen coverage, references, Codex-play, suite and cost evidence retained; fresh frozen82 checkout and matching official PGO prepared | User-authorized overnight fallback if main work is exhausted or genuinely stuck; settings/K, scout and generation must run alone. |
 
@@ -18,10 +18,12 @@ all-three-tier admission remain required before generators may run. They do not
 justify leaving the validated human viewer unavailable while waiting for user
 references. Orchard optimization is a separate task and is not a prerequisite.
 
-The ordinary baseline `.profile.json` is required for viewer selection. R6 uses
+The ordinary baseline `.profile.json` is required for viewer selection. R6 stopped
+at its own memory cap on 2026-12-15 at14:08 UTC; its evidence is preserved and
+reviewed, with no completed profile or partial reuse. R6 used
 the standard1000-game/d5/b20/seed2215001 recipe with static defaults; it creates
 no exhaustive keep table or learned value leaf. Four workers are a recorded
-memory recovery after measured larger-worker cap stops; this does not reduce
+memory recovery after measured larger-worker cap stops; this did not reduce
 the recipe. Its fresh output is PRIMARY `logs/Triple_Triad_viewer/
 baseline-profile-r6-20261215` (BUILD-backed from creation). Earlier attempts,
 including the maintenance-stopped R5, remain preserved and are not reused.

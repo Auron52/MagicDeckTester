@@ -1,6 +1,55 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+## R6 OWN-MEMORY STOP REVIEWED / DONATE FALLBACK — 2026-12-15 14:10 UTC
+
+R6 independently hit its own guard14:08:24: committed13074804736bytes exceeds
+12GiB12884901888; host7143825408available anddisk244984958976 were healthy.
+Driver4270/child4322 are gone; completionfunctions128 reattached after user
+interruption and returned1. Exact15pins PASS, ownedchildsessionempty, driver
+absent and realprofileabsent independently reviewed14:10:21. Evidence:
+logs/Triple_Triad_viewer/baseline-profile-r6-20261215/resource-reviewed.json.
+Last milestone50/1000; last slowgi54 completed1401753ms. No partialreuse,
+manualprofile, recipe reduction, newcacheoverride or blindR7 retry. The earlier
+13:49 stableRSS was not a permanent bound: memory grew again at14:08.
+
+This repeated measured memory block triggers the USER's conditional Donate
+fallback. Root announced switching to alone-box frozen82 workflow. Triple's
+memory/tractability and viewer milestone remain open; do not mark the broad
+objective complete or represent Donate as resolving that blocker.
+
+Prepared explicit guarded phases in donate-fallback-phases-20261215-codex.py;
+default invocation launches nothing. It pins exact official82 images/defaults/
+source/test/scripts, requires clean source and no value sidecar, checks previous
+phase identities, runs measured standard48/R24/fidelity0.99 settings/K then
+separate recommend scout then canonical fast+existing adoption gates. Each
+phase explicitly launched only after review; no automatic generation after
+scout. Whole14GiB/initial18/host4/swap10/disk4 guards include all owned children;
+foreign engine/compiler invalidates alone-box measurement. Full actual nproc,
+no sample/seed/K overrides. Failed attempts immutable and journals preserved.
+Logs start BUILD-backed. No Donate phase launched as of this checkpoint.
+
+14:14 preparation review: standby independently cleared settings resource/input
+contract and identified later scout-review/log-routing gaps; addressed before
+launch. All later phases now require a root terminal-reviewed.json binding the
+predecessor receipt and phase.log SHA and explicit proceed_to verdict. Preserve
+all predecessor pins. Canonical mullgen.sh now puts its A/B dirs/pool summaries
+and early-stop evidence beneath existing OUT, so BUILD-backed run output routes
+all A/B scratch without replacing tracked logs/. Generate also stages fresh
+test/logs onBUILD. Three pathsites only; no recipe/seed/quality gate changes.
+Donate script-only commits ef04bcb24 and ac3b4f8b5 PUSHED/verified, final scripts
+e81fa0ae60d0a9cda844a066274e028cf65f7bb7. Source82/testb1 unchanged; official PGO
+retains original scripts1608 build provenance. Helper freezes the later driver
+tree explicitly, checks onlymullgen.sh changed among scripts, and records exact
+original provenance rather than relabeling binary compilation. Bash syntax and
+helper py_compile/default no-launch checks PASS; no simulation yet.
+
+Root timer3867 functions129 reattached/session33810 stilllive; actualSTATUS
+14:07:37 serviced14:08 ownercheckerPASS. Next~14:36:37/separate2h15:09:37.
+Backup6095 functions15/session47957 exactLIVE, nextSTATUS14:25:31/TWO15:09:45.
+Standby is reviewing prepared fallback phases read-only before first launch.
+Current goal remains SAME; API's stale blocked label has no resume transition.
+
 ## CONDITIONAL DONATE FALLBACK PREPARED — 2026-12-15 14:04 UTC
 
 Root remains the sole owner of the same objective. R6 driver4270/child4322

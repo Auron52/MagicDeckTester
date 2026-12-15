@@ -33,6 +33,13 @@ if d['stage']=='RUNNING_STANDARD_BASELINE_PROFILE':
     assert (now-datetime.datetime.fromisoformat(d['last_observed'])).total_seconds()<15
     assert d['committed_bytes']<=12*1024**3
     assert d['host_available_bytes']>=4*1024**3 and d['host_disk_free_bytes']>=4*1024**3
+elif d['stage']=='FAILED_PRESERVED_NO_AUTO_RETRY':
+    terminal=json.loads(receipt.with_name('resource-reviewed.json').read_text())
+    assert terminal['stage']=='RESOURCE_STOP_REVIEWED_NO_AUTO_RETRY'
+    assert terminal['all_pins_exact'] and terminal['exact_session_empty'] and terminal['profile_absent']
+    assert not (R/'decks/Triple Triad/Triple Triad.profile.json').exists()
+    for key in ('pid','child_pid'):
+        assert not Path('/proc/'+str(d[key])).exists()
 review=json.loads((P/'logs/Triple_Triad_viewer/combined-all-references-r2-20261215/terminal-reviewed.json').read_text())
 assert review['full_reference_gate_pass'] and review['source']==trees['src'] and review['checker_test']==trees['test']
 assert review['all_gating_failure_counts']==review['shuffle_and_mull_drift']==0
