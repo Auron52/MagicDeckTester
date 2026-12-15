@@ -4082,6 +4082,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (vt.executor_menu) { os << ", \"executor_menu\": true"; }
             else if (!vt.dropped_names.empty())
             { os << ", \"dropped_names\": "; JsonStr(os, vt.dropped_names); }
+            if (!vt.executor_menu && vt.standalone_casts)
+            { os << ", \"standalone_casts\": true"; }
             os << " },\n";
         }
     }

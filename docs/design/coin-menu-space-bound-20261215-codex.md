@@ -23,6 +23,27 @@ cap increase; human auto_sel is provablyempty. All-sourcefit path must remain
 unchanged and singleton reservation only activates after original overflow.
 No implementation/build launched for this follow-up yet.
 
+09:36 follow-up implementation: reserve all original hand-cast member counts
+only after the original full estimate overflows. Reject an impossible singleton
+reservation or independent-only baseline visibly instead of interpreting zero
+as unbounded. Price the remaining combination groups including their cast-order
+fan; reject an over-budget first group too. Feed every actually removed cast
+member individually through eval_and_push_gated after the normal odometer,
+with empty human auto_sel, ordinary legality/projection/variant/dedup passes,
+false provenance flags and interruption handling. Cycle add-back includes the
+actual singleton reservation. Keep copy-ordinal renumbering unchanged.
+Optional standalone_casts JSON/history says casts remain individually available,
+while combinations or other action choices may be omitted; names and the pin
+acknowledgement remain. Atomic combined lines still use existing pin recovery;
+legacy segment-always=0 is not promised a re-prompt.
+
+Independent Stage5 static review found/fixed empty-base counting and first-group
+overflow; verified no further structural insertion/autonomous-isolation blocker.
+History wording was refined to retain non-cast omissions and avoid promising
+re-prompts under the legacy segment setting. UNCOMPILED/UNRUN successor: actual
+default prefix/full emitted cast alternatives, tiny-cap diagnostic, pin/order
+commits,10Coin refs/broader refs and autonomous byte identity remain required.
+
 Root remains active owner with the same recovery goal, root observer750 and
 standby continuity_backup observer129 verified live. No closed-host wakeup.
 Sourcef15/testc0 candidate frozen; native guarded build601678/601740 is at36/52,

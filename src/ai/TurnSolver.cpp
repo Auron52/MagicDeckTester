@@ -64147,7 +64147,8 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
                                        const std::vector<int>& independent,
                                        bool greedy = false,
                                        const ManaPool* pool = nullptr,
-                                       bool price_cast_orders = false)
+                                       bool price_cast_orders = false,
+                                       std::vector<int>* viewer_singletons = nullptr)
 {
     const int num_independent = static_cast<int>(independent.size());
     groupwave::g_state.call_active = false;   // set true below iff this call has a rank-R group
@@ -64172,9 +64173,9 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
         // Positions(), raw walk positions against Positions() x kWalkFactor. Below both, the menu
         // is enumerated in full -- every reference replay and ordinary frame is unchanged unless it
         // had been truncated by the old raw-product test.
-        const double pcap = viewerplancap::Positions();
+        double pcap = viewerplancap::Positions();
         if (pcap <= 0.0 || groups.empty()) { return; }
-        const double wcap = pcap * viewerplancap::kWalkFactor;
+        double wcap = pcap * viewerplancap::kWalkFactor;
         ManaPool pl;
         if (pool) { pl = *pool; }
         else      { pl = AvailableManaPool(state); pl.AddPool(state.floating_mana); }
@@ -64211,6 +64212,31 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
                 full_raw.second, full.second, pcap);
         }
         if (full.second <= pcap && full.first <= wcap) { return; }
+        // A tighter combination estimate must not delete the only way to cast
+        // a card (Coin8003: Stitch in Time). Reserve a linear fallback BEFORE
+        // spending the remaining budget on combinations. Human auto_sel is
+        // empty, so each rescued member is one cast and expands to one order.
+        // Keep every member, including distinct targets/modes and paid/free
+        // variants; the ordinary legality and signature passes judge them.
+        // Frames that already fit above remain completely unchanged.
+        std::vector<int> cast_members;
+        if (price_cast_orders && viewer_singletons)
+        {
+            for (const std::vector<int>& g : groups)
+            {
+                for (int j : g)
+                { if (cands[j].kind == Action::Kind::CastFromHand) { cast_members.push_back(j); } }
+            }
+            const double reserve = static_cast<double>(cast_members.size());
+            if (reserve >= pcap)
+            {
+                throw std::runtime_error("Viewer menu cannot retain " + std::to_string(cast_members.size())
+                    + " standalone cast choices within its " + viewerplancap::PositionsText(pcap)
+                    + "-position bound");
+            }
+            pcap -= reserve;
+            wcap -= reserve;
+        }
         // POOL INTERCHANGEABLE DUPLICATES BEFORE DROPPING ANY ACTION. A class of n interchangeable
         // copies offers the same menu entry n times over; keeping ONE of its groups leaves every
         // (class -> host) action still clickable and costs the player only the ability to attach a
@@ -64327,6 +64353,12 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
         const int pool_total = static_cast<int>(pl.Total());
         std::vector<int> kept;
         std::pair<double, double> kept_est{ 0.0, 0.0 };
+        if (!cast_members.empty())
+        {
+            kept_est = ViewerGroupEstimate(cands, groups, kept, independent, mb, price_cast_orders);
+            if (kept_est.second > pcap || kept_est.first > wcap)
+            { throw std::runtime_error("Viewer menu cannot fit its independent action choices within the remaining bound"); }
+        }
         int pinned_kept = 0;      // groups kept by the player's override (see the pin pass below)
         {
             std::vector<int> seed;
@@ -64337,7 +64369,7 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
                 seed.push_back(gi);
                 const std::pair<double, double> e =
                     ViewerGroupEstimate(cands, groups, seed, independent, mb, price_cast_orders);
-                if (seed.size() > 1 && (e.second > pcap || e.first > wcap))
+                if ((seed.size() > 1 || !cast_members.empty()) && (e.second > pcap || e.first > wcap))
                 { seed.pop_back(); return false; }
                 kept_est = e;
                 return true;
@@ -64565,7 +64597,8 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
                 // those away too, costing the player actions for nothing. Skipping instead is free:
                 // every kept set is still tested against the same bound, so this can only ever ADD
                 // reachable actions.
-                if (kept.size() > 1 && (e.second > pcap || e.first > wcap)) { kept.pop_back(); continue; }
+                if ((kept.size() > 1 || !cast_members.empty()) && (e.second > pcap || e.first > wcap))
+                { kept.pop_back(); continue; }
                 kept_est = e;
             }
         }
@@ -64646,6 +64679,15 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
                 }
             }
         }
+        if (!cast_members.empty())
+        {
+            std::vector<char> selected(cands.size(), 0);
+            for (int g : kept) { for (int j : groups[g]) { selected[j] = 1; } }
+            for (int j : cast_members)
+            { if (!selected[j]) { viewer_singletons->push_back(j); } }
+            viewerplancap::Acc().standalone_casts = !viewer_singletons->empty()
+                || viewerplancap::Acc().standalone_casts;
+        }
         // Per-group ledger: which groups survived, their width, their cheapest member, and whether
         // the pool could pay it. The aggregate counters above cannot show WHY a specific card was
         // dropped, which is what every round of this bug has actually needed.
@@ -64672,7 +64714,8 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
         }
         viewerplancap::Trunc& acc = viewerplancap::Acc();
         acc.full_positions = std::max(acc.full_positions, full.second);
-        acc.kept_positions = std::max(acc.kept_positions, kept_est.second);
+        acc.kept_positions = std::max(acc.kept_positions, kept_est.second
+            + (viewer_singletons ? static_cast<double>(viewer_singletons->size()) : 0.0));
         acc.dropped_groups = std::max(acc.dropped_groups,
                                       static_cast<int>(groups.size() - kept.size()));
         acc.pinned_groups  = std::max(acc.pinned_groups, pinned_kept);
@@ -97626,8 +97669,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // Targeted provider orders, Solve and autonomous search keep their old cap.
     const bool viewer_price_orders = HumanPlayActive() && OrderingSearchEnabled(state)
         && !ResolveProvider(state).WantsCastOrderingSearch();
+    std::vector<int> viewer_singletons;
     CapGroupsBySituationalRank(state, cands, groups, group_hand_index,
-                               independent, /*greedy=*/false, &pool, viewer_price_orders);
+                               independent, /*greedy=*/false, &pool, viewer_price_orders,
+                               &viewer_singletons);
     if (!viewer_cycle_groups.empty())
     {
         const double pcap = viewerplancap::Positions();
@@ -97646,7 +97691,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (EquipCopyCollapseEnabled()
                 && BuildFungibleEquipClasses(state, cands, groups, vcc) == 0) { vcc.clear(); }
             const double fold = FungibleEquipFoldRatio(groups, vcc.class_of);
-            if (raw.second * fold > pcap || raw.first * fold > wcap)
+            const double reserve = static_cast<double>(viewer_singletons.size());
+            if (raw.second * fold + reserve > pcap || raw.first * fold + reserve > wcap)
             {
                 groups.pop_back();
                 group_hand_index.pop_back();
@@ -97654,7 +97700,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             else
             {
                 viewerplancap::Acc().kept_positions = std::max(
-                    viewerplancap::Acc().kept_positions, raw.second * fold);
+                    viewerplancap::Acc().kept_positions, raw.second * fold + reserve);
             }
         }
     }
@@ -102217,6 +102263,21 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                                });
     }
 
+    // The valve may omit combinations, but every removed hand-cast member
+    // remains playable on its own and the segment loop asks again afterwards.
+    // Use the SAME pricing/legality/projection path as an odometer singleton;
+    // do not resurrect later ritual prunes or bypass saturation/target checks.
+    if (!viewer_singletons.empty())
+    {
+        if (!auto_sel.empty()) { throw std::logic_error("Human standalone casts require empty auto selection"); }
+        for (int j : viewer_singletons)
+        {
+            if (enum_priced_stop || enum_void_poll()) { break; }
+            foldsel::g_from_odometer = false;
+            dupactfold::t_twin = false;
+            eval_and_push_gated(std::vector<int>{ j });
+        }
+    }
     if (enum_priced_stop) { return plans; }
     ds_on_push = nullptr;   // MTG_ENUM_DEDUP_STREAM: the walk is over (Plan B is never compacted)
     if (ds_on && s_ds_verify) { ds_mark(); }   // the verify judges every walk-emitted plan

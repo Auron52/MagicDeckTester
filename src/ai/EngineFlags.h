@@ -3831,6 +3831,9 @@ struct Trunc
     // separately from the two narrowings above because it is the opposite operation -- it is
     // reported so a played-anyway line carries the fact that the ordinary menu did NOT contain it.
     int    pinned_groups  = 0;
+    // Removed hand-cast members are still evaluated individually. The missing
+    // groups then limit combinations, rather than making those casts disappear.
+    bool   standalone_casts = false;
     double full_positions = 0;   // odometer product before the shrink
     double kept_positions = 0;   //   ... and after
     // The card names of the groups that were DROPPED (comma-joined, capped). A COUNT alone is not

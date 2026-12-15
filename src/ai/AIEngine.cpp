@@ -4538,6 +4538,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                           "does not list. (MTG_VIEWER_EXECUTOR_FALLBACK=0 restores the ranked "
                           "slice; MTG_VIEWER_PLAN_CAP=0 enumerates in full.)");
                 }
+                else if (t.standalone_casts && t.dropped_groups > 0)
+                {
+                    EmitPlayEvent(state.turn_number, "plans_truncated",
+                        "Some combinations or other action choices were omitted (" + sizes + ")"
+                        + (t.dropped_names.empty() ? std::string() : "; affected cards: " + t.dropped_names)
+                        + ". Individual hand casts remain available. "
+                        + (t.pinned_groups > 0 ? "Your requested card groups were given priority. " : "")
+                        + "For a line outside this menu, queue it and use \"play it anyway\".");
+                }
                 else if (t.dropped_groups > 0)
                 {
                     EmitPlayEvent(state.turn_number, "plans_truncated",
