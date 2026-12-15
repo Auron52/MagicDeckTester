@@ -1,5 +1,39 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC provisional emulated ladder; play-setting grid live — 2026-12-15 05:40 UTC
+
+Canonical phase C completed all52cells/20,800games, zero intractable. C0K4;
+matrix trustUNSET, no_fallback false; riskgate CLEAN. Actual staged model
+value_play retains mull_gen_depth1/mull_gen_budget_ms3/expected_buckets17,
+matching the adopted K17 profile; metadata-copy fix verified on the real output.
+
+Phase E completed05:32:40 (6arms/8seeds/1,000games =48,000 physicalgames).
+Live mean4.339875; staged4.342 (+.002125,t+2.62,cost.717x) notably worse;
+nlesc4.341 (+.001125,t+1.84,cost.686x); nlfit4.341625 (+.001750,t+3.56,
+cost.648x); emul4.3395 (-.000375,t-.89,cost.916x units/.80x CPU).
+E.5 rule picked emul: notably better than cheapest passing nlfit (-.002125,
+t-3.48), still cheaper than live. At05:32:41 canonical pipeline provisionally
+installed decks/CMC Burn/CMC Burn.value.json in PRIMARY, UNCOMMITTED;
+plain learned evaluator remains staged. leafOFF vs staged all8,000physical
+turns/digests/units byte-identical, ON kept. No final quality/adoption claim.
+
+E.7 now tests160jobs/160,000games onPGO/fullauto32workers; trust recheck,
+skipcal and sparse screen still ahead. Check actual terminal1487, then all
+DECISIONS/physical completeness/residual sparse losers and shipping gates.
+Emul marginal unit savings warrant considering instruction-cost verification
+AFTER this ALONE run, never alongside it. Smoke+regression required before
+landing; overnight if trust moves. Source/test/scripts/base inputs frozen.
+
+Owner audit05:39:20.421220 PASS after actual rootSTATUS05:37:27.730376;
+get_goal tool1514 returned ACTIVE05:40; no goal completion.
+Root750 and backup58 observers/timer daemons retained; no closed-host wake
+promise. Replacement45sec progress1517 ARMED/verified;1501 drained on root
+fire. Same driver439215/start76163263, SID439269/start76163569, actualexec36226/
+completion1487 alive, peak9,887,219,712bytes/no guard. Next shared05:43:57,
+root06:06:28; separate root06:00/shared07:07. PRIMARY expected untracked
+value.json plus protecteduser3, allreferencesclean/viewer8081HTTP200. Root
+sole owner, backup read-only. Broad Coin/Triple/Orchard/Donate remains open.
+
 ## CMC fingerprint and rows complete; canonical leaf continues — 2026-12-15 05:28 UTC
 
 R3 canonical00_freeze completed05:25:54, play fingerprint1cc3b6d1b396... .
