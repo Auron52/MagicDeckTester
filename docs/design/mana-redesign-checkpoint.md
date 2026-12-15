@@ -1710,3 +1710,10 @@ CPU saving or a recovery verdict.
   and raw stderr are published. This is **inconclusive**, neither a recovery
   nor a proof of nonrecovery; the fixed-candidate 24 GiB and 8 GiB-cache 12 GiB
   jobs continue independently. The fixed-candidate FIT test build is ongoing.
+- **Isolated promotion-index AA 1523401 cap-12 retry (2026-12-15 06:16 UTC):**
+  The same pinned variant binary and exact candidate manifest started in
+  `S8/promotehash-aa1523401-cap12/` with one lane slot and its own 12 GiB RSS
+  cap. MemAvailable was about 30 GiB at launch; both fixed-candidate engines
+  remained near 5.5 GiB RSS. Driver PID 909396 and engine PID 909441 were
+  verified live, with an exact-PID waiter armed. This remains an exploratory
+  variant; the original candidate's depth-8 gate is still pending.
