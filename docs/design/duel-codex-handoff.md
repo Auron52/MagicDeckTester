@@ -3289,13 +3289,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   local gate required for landing.
 * To diagnose the two inherited Windows unit failures while the exact Linux
   repro waits in the lane, a new clean, pushed diagnostic branch/worktree
-  `wip/duel-windows-fixture-diag` at `e56989231f0a9d7b5a9c75aecf032b5ec1fe847d`
+  `wip/duel-windows-fixture-diag` at `ae89c550b0b0613a09bba53fb39804835e9f68a5`
   (`.claude/worktrees/duel-windows-fixture-diag`) adds only test logging. Its
   `src` tree is exactly the Morph child’s
   `cdf3e61f8c35051a73770d0433b52226a48129b5`. The human fixture prints
   each seed's prompts and result; the provider fixture prints each route's
-  per-half-turn real-state digests, turn logs, and final digests. This should
+  per-half-turn real-state digests and final digests. This should
   identify the first divergence without changing the tests' decisions or
-  assertions. `git diff --check` passed; Windows CI run **49479989352** is
-  in progress. The original Morph child CI run **49472482594** remains in
+  assertions. The diagnostic deliberately leaves `DuelConfig::log` off:
+  enabling it would force lazy forecast logging and could change search
+  state. `git diff --check` passed; Windows CI run **49480250324** is
+  pending. The superseded logging run **49479989352** was canceled before
+  any test verdict. The original Morph child CI run **49472482594** remains in
   progress. No Windows diagnosis is inferred yet.
