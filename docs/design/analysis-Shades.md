@@ -31,6 +31,29 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   ~17.2 s gate. Fold spot-check at d8 b0 clean. Remaining: the Ambition package wave (not built); suite entry and the
   3x cost check through `suite_gate.py --cost` (this table is single-game, not the pooled tier measurement).
 
+- 2026-12-15 ~14:10 UTC (coordinator): HEAD 50aa0a623.
+  - **Done:**
+    - Smoke 303/303 byte-identical at 0d08c2b4b.
+    - Stage 4 analyzer: the first run hit an RSS-cap abort (a plan-list blow-up) and was fixed by the package wave (ee78dac79). The re-run passed; the profile was committed in 2975dfff9. Discard analysis STATUS_QUO_OK, cost diagnostic COST_NEUTRAL.
+    - Extort wave progressive, default ON (e0ec300e2).
+    - Windows CI red on e0ec300e2 (test_pirates_provider.cpp:472, deck-routing table missing Shades) -> fixed in 50aa0a623, not yet verified locally or by CI.
+    - Shared defect deferred: docs/design/self-discard-name-signature.md (0d08c2b4b).
+  - **First budget-0 backstop screen** (old play, stopped early by the coordinator; logs/shades/backstop/*-preprune.txt): d5 b0 games are degenerate. 9 of 12 blocks abandoned games at 2M units, and CPU is not metered (s30131: 245K units / 1,037 s).
+  - **USER RULINGS (2026-12-15, verbatim):**
+    - "Please work to prune things for shades. You might need to prune the tutors in particular to get a doubler or an exsanguinate only. Nirkana Revenant is a good choice for doubler if we can spare the mana, since it can also hit the opponent. Crypt Ghast is the cheaper alternative."
+    - "Liliana should always +1 on the first turn unless -3 is lethal."
+  - **RUNNING:** the fixer-5 agent. It is building the tutor prune (MTG_SHADES_TUTOR_PRUNE, ON) and the Liliana first-turn +1 prune (MTG_SHADES_LILIANA_PLUS1, ON); looking for other prunes; metering plan-building at unlimited budget; running the wide A/B and the d8 b0 recovery checks; re-screening backstop blocks; and running the unit tests, including the CI fix. Handoff file if it stops: logs/shades/fixer5-handoff.md. Ledger section "Stage 5f, part 5".
+  - **NEXT:**
+    1. Add the rows from logs/shades/rows-draft.txt plus the screened backstop blocks to test/regression_cases.sh.
+    2. Run `suite_gate.py --cost decks/Shades`.
+    3. Run smoke, regression and overnight with `--deck=shades,shades2hg`, then accept, then `test/check_gt_logs.py`.
+    4. Re-run smoke if any shared path moved.
+    5. Stage 5: nonconv/fd-diverge, multi-depth, leaf_tiebreak_check, the claude-play sweep (~15-20 agents), the viewer audit with sweep, verify_deck.py.
+    6. Stage 6 report.
+    7. Land via push_queue (slow box: at most once per 4 h).
+  - **OPEN for the user:** Gauntlet of Power and Liliana are excluded from the tutor targets (the user named only Nirkana and Ghast).
+  - A 2-hourly session-only status cron is armed.
+
 ## Cards (Stage 2)
 
 | card | tier | params / engine work | 2nd main | viewer bucket | status |
@@ -306,6 +329,53 @@ result is a rank-major prefix, monotone in the budget, one limit cuts inside a w
 Unit tests after the default flip (`logs/shades/fix4/unit.log`): Shades TU 16/16 (1,373 assertions); filters
 Liliana / Visionary / Well / Revelation / flashback / Donate / Thoughtseize / extort / Ambition / tutor 230/230
 (23,897); black_drain / bloodsun / clerics_well / elves / wellwisher / x_hydras files 281/281 (21,510).
+
+## Stage 5f, part 5: the USER's prunes, unlimited-root counting (fixer 5, 2026-12-15)
+
+USER rulings (verbatim): "Please work to prune things for shades. You might need to prune the tutors in particular to get
+a doubler or an exsanguinate only. Nirkana Revenant is a good choice for doubler if we can spare the mana, since it can
+also hit the opponent. Crypt Ghast is the cheaper alternative." / "Liliana should always +1 on the first turn unless -3
+is lethal." / "There is no point is keeping no activation for Liliana while it is available. That can be pruned. The +1
+is pure benefit."
+
+- **(T) `MTG_SHADES_TUTOR_PRUNE`, DEFAULT ON** (ShadesProvider::TutorCandidates, the hook every tutor axis and the
+  flashback package axis build from): Diabolic Tutor / Increasing Ambition fetch only Exsanguinate, Nirkana Revenant,
+  Crypt Ghast, in that order. Fallback: fewer restricted copies in the library than the fetch can need (1; 2 for the
+  package) -> restricted names first, then every other legal name (never uncastable, never a short package).
+- **(L) `MTG_SHADES_LILIANA_PLUS1`, DEFAULT ON** (new hook OffersSwampsPumpShrink at the -3 emission): on her entry turn
+  the -3 is offered only if it could be lethal. Sound upper bound used: a combat step still ahead (`is_pre_combat`) and an
+  own creature that CanAttackFull (the -3 adds damage only as combat damage vs the goldfish; no Shades creature has haste).
+- **(N) `MTG_SHADES_LILIANA_NOIDLE`, DEFAULT ON** (new hook EndOfTurnLoyaltyFold + `PerformEndOfTurnLoyaltyFold`, called at
+  the top of BOTH end-step twins, GameEngine::EndStep and SimulateEndAndStartNextTurn, before the mana boundary): a turn
+  never ends with an activatable Liliana idle; her +1 is applied as the last act of the last main phase. Every pass stays
+  offered at every root (unit test); timing (main 1 / main 2, before / after the land) stays searched. Never in human play.
+- **`MTG_PLAN_WORK_COUNT`, DEFAULT ON** (TurnSolver.cpp CountPlanWorkAtUnlimitedRoot). Root cause CONFIRMED structurally:
+  the plan-list price and the package / extort waves bill only `DecisionBudget()`, which is nullptr at an unlimited root,
+  so that work reached no meter. Now counted into gamework (abandon_units) at the same prices at an unlimited decision
+  root; nothing is refused. CORRECTION to the screen's headline: "s30131 245K units / 1,037 s" is a batch-summary
+  artifact -- the job's units= omits its ABANDONED game (gi 0: 2M units in 917 s) while cpu= includes it. Real rates:
+  gi 0 0.46 s/1K units, gi 4 0.60 s/1K vs ~0.3 normal -- unmetered work, but ~1.5-2x, not 4x.
+  Budgeted play: inert by construction (the branch needs g_decision_budget == nullptr inside an open root) and measured:
+  base vs base + `MTG_PLAN_WORK_COUNT=0`, 56/56 digests identical, units identical.
+
+**Paired wide A/B, d5 b20** (56-game manifest, one pooled batch per arm, 12 workers, MTG_RSS_CAP_GB=8, one binary;
+`logs/shades/fix5/wide/`, compare `logs/shades/fix5/cmp.py`; base = T, L, N off). Thread CPU per game:
+
+| arm | gi 0-47 mean / median / max | all 56 mean / median / max | turn sum 0-47 / 56 | batch wall | peak RSS |
+|---|---|---|---|---|---|
+| base | 26.3 / 7.3 / 174.4 | 41.3 / 11.1 / 174.4 | 268 / 318 | 256 s | 1.32 GB |
+| T only | 15.2 / 4.5 / 91.7 | 23.1 / 7.1 / 91.7 | 267 / 316 | 144 s | 0.84 GB |
+| L only | 23.7 / 6.6 / 172.2 | 39.4 / 11.0 / 172.2 | 268 / 318 (56/56 digests identical) | 247 s | 1.34 GB |
+| L + N | 20.9 / 7.0 / 148.8 | 34.4 / 11.9 / 148.8 | 266 / 315 | 227 s | 1.16 GB |
+| all (T+L+N) | **13.6 / 4.4 / 84.1** | **21.1 / 6.5 / 89.0** | 265 / 314 | 126 s | 0.64 GB |
+
+Win-turn changes vs base: T: gi 23 T8->T7, gi 145 T7->T6 (none slower). L+N: gi 18 T6->T5, gi 34 T7->T5, gi 145 T7->T6,
+**gi 35 T5->T6 (slower; d8 b0 recovery NOT yet run)**. All: gi 23 T8->T7, gi 34 T7->T5, gi 145 T7->T6 (none slower).
+
+**Tutor census with the prune off** (base arm, `MTG_TUTOR_CHOSEN_RANK`, 23 real resolutions over 56 games): Gauntlet of
+Power 0, Liliana of the Dark Realms 1 (Ambition); Swamp 6 + one Swamp+Swamp package; Dark Ritual 2 + one in a package;
+Increasing Ambition 2; Exsanguinate 4 (+1 package); Nirkana 4; Crypt Ghast 2. With the prune: Exsanguinate 12, Nirkana 5,
+Ghast 2.
 
 ## Provisional deferrals (need USER sign-off)
 

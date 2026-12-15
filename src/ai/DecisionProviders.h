@@ -5766,6 +5766,19 @@ public:
     // 4): every m1 plan list bills the decision budget for the plans it materialised (DecisionProvider::
     // PlanListPricePer). A re-pricing only, inert at an unlimited budget.
     int PlanListPricePer() const override;
+    // ---- THE USER's SEARCH PRUNES (2026-12-15; definitions in DecisionProviders.cpp, "ShadesProvider: the USER's
+    // prunes"). RESTRICT / ORDER only, autonomous play only (human play and the unpruned gates see every option).
+    //   (T) MTG_SHADES_TUTOR_PRUNE (DEFAULT ON): Diabolic Tutor and Increasing Ambition (hand: one card; flashback: the
+    //       two-card package) fetch only Exsanguinate, Nirkana Revenant or Crypt Ghast, in that order. Fallback: the
+    //       unrestricted list when the library holds fewer of them than the fetch needs.
+    //   (L) MTG_SHADES_LILIANA_PLUS1 (DEFAULT ON): on the turn Liliana of the Dark Realms enters, her -3 is offered only
+    //       where it could be lethal (sound upper bound: a combat step is still ahead and an own creature can attack).
+    //   (N) MTG_SHADES_LILIANA_NOIDLE (DEFAULT ON): a turn never ends with an activatable Liliana unactivated -- the
+    //       end of the last main phase applies her +1 (EndOfTurnLoyaltyFold). Every pass stays offered.
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    bool OffersSwampsPumpShrink(const GameState& s, const Permanent& walker, bool is_pre_combat) const override;
+    int EndOfTurnLoyaltyFold(const GameState& s, const Permanent& walker) const override;
+    bool EndOfTurnLoyaltyFoldLive() const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).

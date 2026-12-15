@@ -3081,6 +3081,23 @@ public:
     // never ask it. Default: every target in both modes.
     virtual bool OffersPumpShrinkTarget(const GameState& s, const Permanent& victim, bool shrink) const
     { (void)s; (void)victim; (void)shrink; return true; }
+    // OffersSwampsPumpShrink -- the same ability, ALL targets: whether the AUTONOMOUS search offers `walker`'s -3 at all
+    // on this enumeration (`is_pre_combat`: a combat step is still ahead this turn). A RESTRICTION hook; human play and
+    // MTG_UNPRUNED never ask it. Default: offered. ShadesProvider (USER 2026-12-15, "Liliana should always +1 on the
+    // first turn unless -3 is lethal").
+    virtual bool OffersSwampsPumpShrink(const GameState& s, const Permanent& walker, bool is_pre_combat) const
+    { (void)s; (void)walker; (void)is_pre_combat; return true; }
+    // EndOfTurnLoyaltyFold -- a DOMINANCE FOLD at the end of the active player's last main phase: the loyalty ability
+    // index `walker` (ours, not yet activated this turn) activates as the last act of that main phase, instead of the
+    // turn ending with it unactivated; -1 = no fold. Applied in BOTH worlds at the same instant (GameEngine::EndStep's
+    // top and TurnSolver's SimulateEndAndStartNextTurn's top, before the mana boundary), never in human play. Only
+    // consulted when EndOfTurnLoyaltyFoldLive() (a cheap per-turn gate). Every "do nothing more" stays offered: the
+    // pass is unchanged, it just no longer leaves the walker idle. Default: none. ShadesProvider (USER 2026-12-15,
+    // "There is no point is keeping no activation for Liliana while it is available. That can be pruned. The +1 is
+    // pure benefit.").
+    virtual int EndOfTurnLoyaltyFold(const GameState& s, const Permanent& walker) const
+    { (void)s; (void)walker; return -1; }
+    virtual bool EndOfTurnLoyaltyFoldLive() const { return false; }
 
     // Search target for a spell-return effect (Sink into Stupor). Generic search is lossless;
     // a deck provider may omit this branch. Human play always sees every legal stack spell.

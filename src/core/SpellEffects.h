@@ -20306,6 +20306,28 @@ inline void ApplyCastLoyaltyActivation(GameState& state, int controller, int cas
     ApplyLoyaltyAbility(state, controller, walker_id, ability_index);
 }
 
+// THE END-OF-TURN LOYALTY FOLD (DecisionProvider::EndOfTurnLoyaltyFold; Shades' Liliana, USER 2026-12-15). Called at the
+// TOP of both worlds' end step -- GameEngine::EndStep and TurnSolver's SimulateEndAndStartNextTurn -- before the mana
+// boundary, i.e. as the last act of the active player's last main phase (sorcery speed, empty stack). Each walker the
+// active player controls that has not activated this turn and whose provider names an ability activates it (the pick of
+// a searched sub-choice is the unpinned front, count -1). A dominance fold the provider proves; never in human play (the
+// person decides). A cheap provider gate first, so every other deck pays one virtual call per turn end and is unchanged.
+inline void PerformEndOfTurnLoyaltyFold(GameState& state)
+{
+    if (HumanPlayActive()) { return; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    if (!prov.EndOfTurnLoyaltyFoldLive()) { return; }
+    const int me = state.active_player_index;
+    std::vector<std::pair<int, int>> todo;   // (walker number, ability index), read before any activation moves the board
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.loyalty <= 0 || p.loyalty_activated_this_turn) { continue; }
+        const int ab = prov.EndOfTurnLoyaltyFold(state, p);
+        if (ab >= 0) { todo.emplace_back(p.card.m_number, ab); }
+    }
+    for (const auto& t : todo) { ApplyLoyaltyAbility(state, me, t.first, t.second); }
+}
+
 // ---- Equipment attach (Lightning Greaves) -------------------------------------------------------
 // Equip: sorcery-speed re-point of an is_equipment permanent onto a controlled creature (CR 701.3;
 // equip ATTACHES, it does not target -- the goldfish has no targeting restrictions anyway). The

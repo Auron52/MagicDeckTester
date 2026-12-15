@@ -28756,6 +28756,116 @@ int ShadesProvider::PlanListPricePer() const
     return on ? per : 0;
 }
 
+// ---- ShadesProvider: the USER's prunes (2026-12-15) -------------------------------------------------------------------
+// (T) THE TUTOR PRUNE (MTG_SHADES_TUTOR_PRUNE, DEFAULT ON; =0 the full generic list). USER: "You might need to prune the
+// tutors in particular to get a doubler or an exsanguinate only. Nirkana Revenant is a good choice for doubler if we can
+// spare the mana, since it can also hit the opponent. Crypt Ghast is the cheaper alternative." Diabolic Tutor and
+// Increasing Ambition (the any-card tutor_to_hand tutors; the flashback package reads the same list through
+// TutorMultisetOptions) fetch only Exsanguinate (x_drain_each_opponent), Nirkana Revenant (a Swamp doubler with a
+// firebreathing pump) or Crypt Ghast (a Swamp doubler), in that order: the first is the base plan's / package option 0's
+// pick, and the axis still searches every listed name. Applied in TutorCandidates, i.e. where the tutor axis and the
+// package axis BUILD their variants (no later per-plan drop, which the plan signature could merge). Gauntlet of Power and
+// Liliana of the Dark Realms are doublers the USER did not name, so they are out. FALLBACK: when the library holds fewer
+// copies of the restricted names than the fetch can need (one; two for a card with tutor_count_from_graveyard, capped by
+// the library), the restricted names come FIRST and every other legal name follows -- never an uncastable or a
+// short-fetching tutor (with one restricted copy left, a two-card package over the restricted list alone would have no
+// full multiset). Restricts / orders only; human play and MTG_UNPRUNED(Tutor) get the generic list.
+static bool ShadesTutorPruneLive()
+{
+    static const bool on = EnvOn("MTG_SHADES_TUTOR_PRUNE", true);   // DEFAULT ON; =0 the full generic list
+    return on && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor);
+}
+static int ShadesTutorRank(const CardDefinition* d)
+{
+    if (d == nullptr) { return -1; }
+    if (d->params.x_drain_each_opponent) { return 0; }
+    if (d->card.IsCreature() && d->params.land_tap_bonus > 0 && d->params.land_tap_bonus_subtype == "Swamp")
+    { return d->params.firebreathing_cost.has_value() ? 1 : 2; }
+    return -1;
+}
+std::vector<std::string> ShadesProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> all = GenericProvider::TutorCandidates(s, controller, pp);
+    if (!ShadesTutorPruneLive() || !pp.tutor_to_hand || !pp.tutor_types.empty() || pp.wish_from_sideboard
+        || pp.tutor_from_graveyard || pp.tutor_up_to_x) { return all; }
+    std::vector<std::pair<int, std::string>> keep;
+    for (const std::string& nm : all)
+    {
+        const int r = ShadesTutorRank(CardDatabase::Instance().Lookup(nm));
+        if (r >= 0 && std::none_of(keep.begin(), keep.end(), [&](const auto& k) { return k.second == nm; }))
+        { keep.emplace_back(r, nm); }
+    }
+    std::stable_sort(keep.begin(), keep.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const Player& ap = s.players[static_cast<std::size_t>(controller)];
+    int copies = 0;
+    for (const Card& c : ap.library)
+    { if (ShadesTutorRank(CardDatabase::Instance().LookupCached(c)) >= 0) { ++copies; } }
+    const int need = std::min<int>(std::max(1, pp.tutor_count_from_graveyard), static_cast<int>(ap.library.size()));
+    std::vector<std::string> out;
+    out.reserve(all.size());
+    for (const auto& k : keep) { out.push_back(k.second); }
+    if (copies >= need && !out.empty()) { return out; }
+    for (const std::string& nm : all)
+    { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }   // the fallback
+    return out;
+}
+static bool ShadesIsLilianaDarkRealms(const CardDefinition* d, int* plus_one = nullptr)
+{
+    if (d == nullptr) { return false; }
+    bool pump = false;
+    int p1 = -1;
+    for (int i = 0; i < static_cast<int>(d->params.loyalty_abilities.size()); ++i)
+    {
+        const std::string& e = d->params.loyalty_abilities[static_cast<std::size_t>(i)].effect;
+        if (e == "search_swamp_to_hand") { p1 = i; }
+        if (e == "swamps_pump_or_shrink_target") { pump = true; }
+    }
+    if (plus_one != nullptr) { *plus_one = p1; }
+    return pump && p1 >= 0;
+}
+// (L) THE ENTRY-TURN +1 (MTG_SHADES_LILIANA_PLUS1, DEFAULT ON; =0 offers the -3 on her entry turn). USER: "Liliana should
+// always +1 on the first turn unless -3 is lethal." On the turn she entered, the -3 (+X/+X or -X/-X on a creature) is
+// offered only where it COULD be lethal, by a SOUND UPPER BOUND: the goldfish opponent has no creature and nothing in this
+// list reads a creature's death or toughness, so the -3 can only add damage as COMBAT damage -- it needs a combat step
+// still ahead this turn (`is_pre_combat`) and an own creature able to attack in it (CanAttackFull: no Shades creature has
+// haste, so one cast this turn cannot). Where the bound fails, no -3 line deals one more point than the same line with
+// the +1 instead, so the -3 cannot be the lethal one. The +1, the -6 and not activating are untouched (the fold (N)
+// below handles the idle). Restricts only.
+bool ShadesProvider::OffersSwampsPumpShrink(const GameState& s, const Permanent& walker, bool is_pre_combat) const
+{
+    static const bool on = EnvOn("MTG_SHADES_LILIANA_PLUS1", true);   // DEFAULT ON; =0 the -3 on her entry turn too
+    if (!on || !walker.entered_this_turn) { return true; }
+    if (!is_pre_combat) { return false; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != walker.controller_index || (!q.card.IsCreature() && !q.is_animated)) { continue; }
+        if (CanAttackFull(q, s.battlefield, walker.controller_index)) { return true; }
+    }
+    return false;
+}
+// (N) NO IDLE LILIANA (MTG_SHADES_LILIANA_NOIDLE, DEFAULT ON; =0 the turn may end with her unactivated). USER: "There is
+// no point is keeping no activation for Liliana while it is available. That can be pruned. The +1 is pure benefit."
+// A DOMINANCE FOLD at the end of our last main phase (DecisionProvider::EndOfTurnLoyaltyFold): a Liliana of the Dark
+// Realms we control that has not activated this turn activates her +1 as the last act of that main phase. Why it
+// dominates ending the turn idle, for this card pool vs the passive opponent: the +1 costs no mana and no card, raises
+// her loyalty (the -6 comes closer; nothing attacks her), and puts a Swamp in hand (a land drop next turn; this list
+// has no hand-size reader and nothing that punishes a card in hand -- the cleanup discard only grows its choice set).
+// Its shuffle is the one effect that is not monotone (the next draws change), and a shuffle is of equal value in
+// expectation. The DECISION stays searched: the +1, -3 and -6 in either main, before or after the land drop, are all
+// still enumerated; only the turn ending without any activation is folded into "+1, then pass". Every pass stays
+// offered at every root. The pick is the land search's front (interchangeable basic Swamps).
+int ShadesProvider::EndOfTurnLoyaltyFold(const GameState&, const Permanent& walker) const
+{
+    int p1 = -1;
+    if (!ShadesIsLilianaDarkRealms(CardDatabase::Instance().LookupCached(walker.card), &p1)) { return -1; }
+    return p1;
+}
+bool ShadesProvider::EndOfTurnLoyaltyFoldLive() const
+{
+    static const bool on = EnvOn("MTG_SHADES_LILIANA_NOIDLE", true);   // DEFAULT ON; =0 a turn may end with her idle
+    return on;
+}
+
 bool WallsProvider::PlanListFilterLive(const GameState& s) const
 {
     const int me = s.active_player_index;

@@ -4486,6 +4486,23 @@ static thread_local int           g_decision_root_nominal_turn = -1;
 static thread_local bool          g_decision_root_blood_sun = false;
 static thread_local bool          g_decision_root_blood_sun_tutor = false;
 SearchBudget* TurnSolver::DecisionBudget()   { return g_decision_budget; }
+// THE UNLIMITED-ROOT COUNT (MTG_PLAN_WORK_COUNT, DEFAULT ON; =0 counts nothing at an unlimited root; Shades 2026-12-15).
+// The plan-list price and the package / extort waves BILL plan-building work to the decision budget, but only to a FINITE
+// one: at an unlimited root DecisionBudget() is nullptr, so that work reached no meter at all, and the per-game ceiling
+// (abandon_units, gamework) could not bound it. Seen on the budget-0 backstop screen: d5 s30131 gi 0 needed 917 s to
+// reach a 2M-unit ceiling (0.46 s per 1K units) and gi 4 0.60 s per 1K, vs ~0.3 s per 1K in budgeted play. This COUNTS
+// the same units, at the same prices, in the per-game work meter (gamework::Add) at an unlimited decision root. Counting
+// is not cutting: nothing reads gamework but the opt-in per-game ceiling and telemetry (decisionwork is disarmed at an
+// unlimited root), so no search at --budget-ms 0 refuses anything it did before; only a game past its abandon_units is
+// voided sooner. Inert at a finite budget (the units are billed there, through the budget, which already feeds gamework)
+// and outside a decision frame. Only reached where a provider prices plan lists (DecisionProvider::PlanListPricePer > 0:
+// Shades; Blood Sun's price is default OFF).
+static inline void CountPlanWorkAtUnlimitedRoot(long long units)
+{
+    static const bool s_on = EnvOn("MTG_PLAN_WORK_COUNT", true);   // DEFAULT ON; =0 counts nothing at an unlimited root
+    if (!s_on || units <= 0 || g_decision_budget != nullptr || !g_decision_root_open) { return; }
+    gamework::Add(units);
+}
 
 void AlchemistComboRouteNoteApplyContext(int other_actions);   // DecisionProviders.cpp (MTG_AA_ROUTE_STATS only)
 int  AlchemistComboRouteOriginId(const GameState& s, int me);  // DecisionProviders.cpp (MTG_AA_ROUTE_ORIGIN only)
@@ -55631,6 +55648,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // HUMAN PLAY: one representative target per mode; the full legal set is asked at resolution.
                     // Ordering score only: +X on a body that can attack is X damage, everything else 1.
                     const int x = CountControlledSwamps(state, state.active_player_index);
+                    // A provider RESTRICTION of the whole ability (OffersSwampsPumpShrink; Shades' entry-turn +1 rule).
+                    if (!HumanPlayActive() && !DecisionUnpruned()
+                        && !ResolveProvider(state).OffersSwampsPumpShrink(state, p, is_pre_combat)) { continue; }
                     for (const Permanent& q : state.battlefield)
                     {
                         if (!q.card.IsCreature() && !q.is_animated) { continue; }
@@ -93247,6 +93267,9 @@ static thread_local int* t_upkeep_tutor_width_probe = nullptr;
 static bool SimulateUpkeepAfterArrivals(GameState& state);   // its second half (below)
 static bool SimulateEndAndStartNextTurn(GameState& state)
 {
+    // The end-of-turn loyalty fold (Shades' Liliana +1) -- lockstep twin of the top of GameEngine::EndStep: the last act
+    // of the last main phase, before the mana boundary. No-op for every deck whose provider has no such fold.
+    PerformEndOfTurnLoyaltyFold(state);
     // Morph CR 708.9 backstop / MTG_FACEDOWN_AUDIT tripwire, once per simulated turn boundary (the rollout's
     // twin of the executor's SBA call). No-op without deck_has_morph.
     NormalizeFaceDownZoneCards(state);
@@ -115247,6 +115270,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                            pkg_b == nullptr ? "none" : (pkg_b->Exhausted() ? "spent" : "open"), pkg_used0,
                            pkg_b == nullptr ? 0LL : static_cast<long long>(pkg_b->Used()),
                            pkg_b == nullptr ? 0LL : static_cast<long long>(pkg_b->Limit()), pkg_per); }
+            // At an unlimited root the wave neither cuts nor bills; COUNT what was built (CountPlanWorkAtUnlimitedRoot).
+            if (pkg_b == nullptr && ResolveProvider(state).PlanListPricePer() > 0)
+            { CountPlanWorkAtUnlimitedRoot(static_cast<long long>(extra.size()) / s_pkg_price_per); }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }
     }
@@ -115673,6 +115699,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                              ext_b == nullptr ? 0LL : static_cast<long long>(ext_b->Used()),
                              ext_b == nullptr ? 0LL : static_cast<long long>(ext_b->Limit()), ext_per);
             }
+            // At an unlimited root the wave neither cuts nor bills; COUNT what was built (CountPlanWorkAtUnlimitedRoot).
+            if (ext_b == nullptr && ResolveProvider(state).PlanListPricePer() > 0)
+            { CountPlanWorkAtUnlimitedRoot(static_cast<long long>(extra.size()) / s_ext_price_per); }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }
     }
@@ -119996,7 +120025,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
     if (const int per = ResolveProvider(state).PlanListPricePer(); per > 0 && !all.empty())
     {
         SearchBudget* const d = TurnSolver::DecisionBudget();
-        if (d == nullptr) { if (cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); } }
+        if (d == nullptr)
+        {
+            if (cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); }
+            CountPlanWorkAtUnlimitedRoot(static_cast<long long>((all.size() + per - 1) / per));   // counted, not billed
+        }
         else { ConsumeAtN(d, unitsite::kPlanPrice, static_cast<long long>((all.size() + per - 1) / per)); }
     }
     // The fixed-victim provider's one payable fallback is a deterministic

@@ -1592,6 +1592,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
 
 void GameEngine::EndStep(GameState& state)
 {
+    // The end-of-turn loyalty fold (Shades' Liliana +1, a provider dominance fold): the last act of the last main phase,
+    // so BEFORE the mana boundary. Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn. No-op for every
+    // deck whose provider has no such fold.
+    PerformEndOfTurnLoyaltyFold(state);
     CrossManaBoundary(state, state.active_player_index);
     state.phase = Phase::Ending;
     state.step  = Step::End;

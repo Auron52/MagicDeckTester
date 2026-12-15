@@ -756,3 +756,184 @@ TEST_CASE("Extort wave: rank-major, billed per variant, rank >= 2 only while the
         CHECK(full);   // a large enough budget reaches every rank
     }
 }
+
+namespace
+{
+std::vector<std::string> ShTutorTargets(const GameState& s, const char* tutor)
+{
+    std::vector<std::string> out;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.card_name.str() != tutor) { continue; }
+            const std::string t = a.tutor_target.str();
+            if (std::find(out.begin(), out.end(), t) == out.end()) { out.push_back(t); }
+        }
+    }
+    return out;
+}
+bool ShTutorTargetsWithin(const std::vector<std::string>& targets, const std::set<std::string>& allowed)
+{
+    for (const std::string& t : targets)
+    {
+        if (t.empty()) { continue; }   // the unpinned base: the provider's front
+        for (const std::string& nm : revpkg::DecodePackage(t).empty() ? std::vector<std::string>{t}
+                                                                      : revpkg::DecodePackage(t))
+        { if (allowed.count(nm) == 0) { return false; } }
+    }
+    return true;
+}
+}   // namespace
+
+TEST_CASE("Shades tutor prune: Diabolic Tutor / Increasing Ambition fetch Exsanguinate, Nirkana, Crypt Ghast only")
+{
+    const ShadesProvider prov;
+    const std::set<std::string> allowed = {"Exsanguinate", "Nirkana Revenant", "Crypt Ghast"};
+    // RESTRICTED + ORDERED: Exsanguinate, then Nirkana before Crypt Ghast, whatever the library order.
+    {
+        GameState s = ShBase(8);
+        s.m_provider = &prov;
+        ShLibrary(s, {"Gauntlet of Power", "Crypt Ghast", "Liliana of the Dark Realms", "Sol Ring", "Nirkana Revenant",
+                      "Exsanguinate", "Swamp"});
+        const std::vector<std::string> c = prov.TutorCandidates(s, 0, ShDef("Diabolic Tutor").params);
+        REQUIRE(c.size() == 3);
+        CHECK(c[0] == "Exsanguinate");
+        CHECK(c[1] == "Nirkana Revenant");
+        CHECK(c[2] == "Crypt Ghast");
+        CHECK(prov.TutorCandidates(s, 0, ShDef("Increasing Ambition").params) == c);
+        // Applied where the variants are BUILT: the hand tutor's axis searches exactly those names.
+        s.players[0].hand.push_back(ShCard("Diabolic Tutor", 400));
+        const std::vector<std::string> dt = ShTutorTargets(s, "Diabolic Tutor");
+        CHECK(ShTutorTargetsWithin(dt, allowed));
+        CHECK(dt.size() >= 3);
+        // The flashback package: every multiset over the restricted names only.
+        const auto opts = TutorMultisetOptions(s, 0, ShDef("Increasing Ambition").params, 2);
+        CHECK(opts.size() == 3);   // {E,N}, {E,G}, {N,G}: one copy each
+        for (const auto& o : opts) { for (const std::string& nm : o) { CHECK(allowed.count(nm) == 1); } }
+        GameState g = s;
+        g.players[0].hand.clear();
+        g.players[0].graveyard.push_back(ShCard("Increasing Ambition", 450));
+        const std::vector<std::string> pk = ShTutorTargets(g, "Increasing Ambition");
+        CHECK(ShTutorTargetsWithin(pk, allowed));
+        CHECK(pk.size() == 3);   // "" (option 0) + options 1, 2
+    }
+    // FALLBACK, hand tutor: none of the three in the library -> the unrestricted list (never uncastable).
+    {
+        GameState s = ShBase(8);
+        s.m_provider = &prov;
+        ShLibrary(s, {"Gauntlet of Power", "Liliana of the Dark Realms", "Sol Ring"});
+        const std::vector<std::string> c = prov.TutorCandidates(s, 0, ShDef("Diabolic Tutor").params);
+        CHECK(c.size() == 3);
+        CHECK(std::find(c.begin(), c.end(), "Gauntlet of Power") != c.end());
+        CHECK(std::find(c.begin(), c.end(), "Liliana of the Dark Realms") != c.end());
+    }
+    // FALLBACK, package: one restricted copy, a fetch of two -> restricted first, then every other name, so a full
+    // two-card package exists; the hand tutor with the same library keeps the restriction (one copy is enough).
+    {
+        GameState s = ShBase(8);
+        s.m_provider = &prov;
+        ShLibrary(s, {"Sol Ring", "Exsanguinate", "Gauntlet of Power"});
+        const std::vector<std::string> c = prov.TutorCandidates(s, 0, ShDef("Increasing Ambition").params);
+        REQUIRE(c.size() == 3);
+        CHECK(c[0] == "Exsanguinate");
+        CHECK_FALSE(TutorMultisetOptions(s, 0, ShDef("Increasing Ambition").params, 2).empty());
+        const std::vector<std::string> d = prov.TutorCandidates(s, 0, ShDef("Diabolic Tutor").params);
+        REQUIRE(d.size() == 1);
+        CHECK(d[0] == "Exsanguinate");
+    }
+}
+
+TEST_CASE("Shades Liliana: entry-turn -3 only where it could be lethal; the idle pass is always offered")
+{
+    const ShadesProvider prov;
+    const CardDefinition& lil = ShDef("Liliana of the Dark Realms");
+    int minus3 = -1;
+    for (int i = 0; i < static_cast<int>(lil.params.loyalty_abilities.size()); ++i)
+    { if (lil.params.loyalty_abilities[static_cast<std::size_t>(i)].effect == "swamps_pump_or_shrink_target") { minus3 = i; } }
+    REQUIRE(minus3 >= 0);
+    auto scan = [&](const GameState& s, bool pre, bool& any_m3, bool& any_lil, bool& idle)
+    {
+        any_m3 = any_lil = idle = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, pre))
+        {
+            if (p.actions.empty()) { idle = true; }
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::ActivateLoyalty) { continue; }
+                any_lil = true;
+                if (a.loyalty_ability == minus3) { any_m3 = true; }
+            }
+        }
+    };
+    auto board = [&](bool lil_new, bool bear_new)
+    {
+        GameState s = ShBase(5);
+        s.m_provider = &prov;
+        ShLibrary(s, {"Swamp", "Swamp", "Sol Ring"});
+        const int li = ShPut(s, "Liliana of the Dark Realms", 300);
+        s.battlefield[static_cast<std::size_t>(li)].entered_this_turn = lil_new;
+        const int bi = ShPutBear(s, 301, 0);
+        s.battlefield[static_cast<std::size_t>(bi)].entered_this_turn = bear_new;
+        return s;
+    };
+    bool m3 = false, any = false, idle = false;
+    // Entry turn, an attacker, combat ahead: the -3 could be lethal -> kept.
+    scan(board(true, false), true, m3, any, idle);
+    CHECK(m3); CHECK(any); CHECK(idle);
+    // Entry turn, the only creature entered this turn (no haste): the -3 cannot add damage -> pruned; +1 stays.
+    scan(board(true, true), true, m3, any, idle);
+    CHECK_FALSE(m3); CHECK(any); CHECK(idle);
+    // Entry turn, after combat: pruned.
+    scan(board(true, false), false, m3, any, idle);
+    CHECK_FALSE(m3); CHECK(any); CHECK(idle);
+    // A later turn: every ability stays.
+    scan(board(false, true), false, m3, any, idle);
+    CHECK(m3); CHECK(idle);
+}
+
+TEST_CASE("Shades Liliana: the end-of-turn fold turns an idle Liliana into her +1; activated or Generic: no change")
+{
+    const ShadesProvider prov;
+    auto make = [&](const DecisionProvider* pv, bool activated)
+    {
+        GameState s = ShBase(5);
+        s.m_provider = pv;
+        ShLibrary(s, {"Swamp", "Sol Ring"});
+        const int li = ShPut(s, "Liliana of the Dark Realms", 300);
+        s.battlefield[static_cast<std::size_t>(li)].loyalty_activated_this_turn = activated;
+        return s;
+    };
+    {
+        GameState s = make(&prov, false);
+        PerformEndOfTurnLoyaltyFold(s);
+        const Permanent* l = ShByNum(s, 300);
+        REQUIRE(l != nullptr);
+        CHECK(l->loyalty == 4);
+        CHECK(l->loyalty_activated_this_turn);
+        CHECK(ShCount(s.players[0].hand, "Swamp") == 1);
+        CHECK(ShCount(s.players[0].library, "Swamp") == 0);
+    }
+    {
+        GameState s = make(&prov, true);
+        PerformEndOfTurnLoyaltyFold(s);
+        CHECK(ShByNum(s, 300)->loyalty == 3);
+        CHECK(s.players[0].hand.empty());
+    }
+    {
+        const GenericProvider gen;
+        GameState s = make(&gen, false);
+        PerformEndOfTurnLoyaltyFold(s);
+        CHECK(ShByNum(s, 300)->loyalty == 3);
+        CHECK(s.players[0].hand.empty());
+    }
+    // The rollout's end step applies it too (the lockstep twin of GameEngine::EndStep).
+    {
+        GameState s = make(&prov, false);
+        s.phase = Phase::PostCombatMain;
+        TurnSolver::SimulateEndAndStartNextTurnForTest(s);
+        const Permanent* l = ShByNum(s, 300);
+        REQUIRE(l != nullptr);
+        CHECK(l->loyalty == 4);
+    }
+}

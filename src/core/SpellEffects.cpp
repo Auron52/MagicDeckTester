@@ -161,6 +161,16 @@ void PerformTutorCountFromGraveyard(GameState& state, int controller, const Card
         const std::vector<std::vector<std::string>> opts = TutorMultisetOptions(state, controller, def.params, count);
         if (!opts.empty()) { names = opts.front(); }
     }
+    // MTG_TUTOR_CHOSEN_RANK (diagnostic, prints only): the package a REAL resolution fetches, beside PerformTutor's
+    // one-card [tutor-chosen] line.
+    if (g_real_resolution && EnvOn("MTG_TUTOR_CHOSEN_RANK"))
+    {
+        std::string pk;
+        for (const std::string& nm : names) { pk += (pk.empty() ? "" : " + ") + nm; }
+        std::fprintf(stderr, "[tutor-chosen] T%d src=%s package=%s%s%s\n", state.turn_number,
+                     def.card.m_name.str().c_str(), pk.c_str(),
+                     heurarm::t_job_name ? " ## job=" : "", heurarm::t_job_name ? heurarm::t_job_name : "");
+    }
     // HUMAN PLAY: the dragon multi-pick over every library copy, the package preselected. "Search for two cards" has
     // no stated quality, so the search must find min(2, library) (CR 701.19b covers only a stated quality): a short
     // pick is topped up from the preselected package, in its order, skipping names the human already took. The
