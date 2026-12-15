@@ -349,3 +349,25 @@ next recurring due10:07:26. Parent /root backup explicitly active in latest
 review instructions. No local engine/build remains active. CI49508915255 exact381
 still Releasecompiling; priorb50CI is separately preserved SUCCESS. No quality,
 activation or speed/adoption claim from counters.
+
+## Read-only private-DVS feasibility — 09:52 UTC
+
+Completed59verdict/bounds preserved and pushed dc5b2fd6ef3fb3060e254c4e08688f311dc72fc0.
+Root explicitly declined another continuation-only compiler and authorized only
+read-only private-DVS/complete-observer-outcome feasibility. New tracked review
+orchard-dvs-private-observer-feasibility-20261215-codex.md inventories populated
+membership reads, destructor writes, pointer lifetimes, private-continuation
+semantics, required outcome transport and symbolic full-copy cost. Four payload
+copies alone are insufficient: strict Context still rejects their nonnull
+pointers, current Apply hides scalar output in Receipts unwind, and DvsDirty can
+write separate line-cache provenance maps. No direct named Apply->FullSearchLine/
+FSLineWin/SolveWithLookahead call found; transitive callback escape safety remains
+unproven, not a demonstrated corruption. Recommendation is no next activation
+implementation/build without a closed small-surface proof and cost argument.
+
+Only own docs changed. Sourcef36/test35e3/scripts6d49 still exact; git diff check
+PASS. No compiler/engine launched. CI49508915255 remains exact381/sourcef36,
+Release compiling09:50; watcher610802/start77803293 and child610811/start77803297
+verified live09:52. Completion156, timer111(next10:07:26) and goal remain ACTIVE;
+parent /root explicitly active backup. Next: actual CI terminal/full-step review,
+then preserve result and report experiment candidate without adoption claim.
