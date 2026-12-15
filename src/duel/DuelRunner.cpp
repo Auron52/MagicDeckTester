@@ -4467,7 +4467,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 X.thread.Run([&] { xv = Snapshot(X.st); });
                 xv.life = ViewLife(X);
                 wire::json exp;
-                Y.thread.Run([&] { exp = ExportJsonOf(Y); });
+                // X's Telepathy may be absent from Y's stale projected board before X's first turn.
+                // Request the hand X can already see, as the peer and split forecast routes do.
+                Y.thread.Run([&] { exp = ExportJsonOf(Y, ViewRevealsHand(xv)); });
                 const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
                 ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed,
                                 cfg, fcpu, &X.dev_cpu_us, nullptr, 0, &fck, nk);
