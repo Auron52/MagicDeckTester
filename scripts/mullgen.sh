@@ -463,7 +463,7 @@ PY
     log "keep (exhaustive vs static) delta: ${dk}t  (negative = exhaustive wins)"
     # The exhaustive table is normally FAR ahead of the static rules (user, 2026-10-08: "it shouldn't
     # even be close"), so a keep check that did NOT stop early is a finding in itself, whatever it says.
-    if [ "${KM_EARLY_STOP:-1}" = 1 ] && [ ! -e "logs/keepmodel_exh_keep_${KEY}_r1/EARLY_STOP.txt" ]; then
+    if [ "${KM_EARLY_STOP:-1}" = 1 ] && [ ! -e "$OUT/keepmodel_exh_keep_${KEY}_r1/EARLY_STOP.txt" ]; then
       log "NOTE: the keep check did NOT stop early -- the new table is not clearly ahead of the static"
       log "      rules, and it usually is by a wide margin. Read the per-seed table below before trusting it."
     fi
