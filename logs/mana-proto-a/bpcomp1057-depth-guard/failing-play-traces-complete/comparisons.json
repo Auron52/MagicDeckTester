@@ -1,0 +1,101 @@
+[
+  {
+    "deck": "Dragonstorm",
+    "seed": 1525305,
+    "old_win_turn": 4,
+    "trial_win_turn": 5,
+    "opening_hand_equal": true,
+    "first_action_divergence": {
+      "phase_index": 9,
+      "old": {
+        "turn": 3,
+        "phase": "MAIN_1",
+        "actions": [
+          "PLAY_LAND:Sandstone Needle"
+        ]
+      },
+      "trial": {
+        "turn": 3,
+        "phase": "MAIN_1",
+        "actions": [
+          "PLAY_LAND:Mercadian Bazaar"
+        ]
+      }
+    }
+  },
+  {
+    "deck": "Dragonstorm",
+    "seed": 1525413,
+    "old_win_turn": 4,
+    "trial_win_turn": 5,
+    "opening_hand_equal": true,
+    "first_action_divergence": {
+      "phase_index": 13,
+      "old": {
+        "turn": 4,
+        "phase": "MAIN_1",
+        "actions": [
+          "PLAY_LAND:Mountain",
+          "CAST_SPELL:Apex of Power",
+          "CAST_SPELL:Rite of Flame",
+          "CAST_SPELL:Pyretic Ritual",
+          "CAST_SPELL:Desperate Ritual",
+          "CAST_SPELL:Desperate Ritual",
+          "CAST_SPELL:Apex of Power",
+          "CAST_SPELL:Rite of Flame",
+          "CAST_SPELL:Desperate Ritual",
+          "CAST_SPELL:Seething Song",
+          "CAST_SPELL:Seething Song",
+          "CAST_SPELL:Seething Song",
+          "CAST_SPELL:Lathliss, Dragon Queen",
+          "CAST_SPELL:Scourge of Valkas",
+          "CAST_SPELL:Irencrag Feat",
+          "CAST_SPELL:Scourge of Valkas"
+        ]
+      },
+      "trial": {
+        "turn": 4,
+        "phase": "MAIN_1",
+        "actions": [
+          "PLAY_LAND:Mountain",
+          "CAST_SPELL:Pyretic Ritual",
+          "CAST_SPELL:Desperate Ritual",
+          "CAST_SPELL:Desperate Ritual",
+          "CAST_SPELL:Apex of Power",
+          "CAST_SPELL:Rite of Flame",
+          "CAST_SPELL:Seething Song",
+          "CAST_SPELL:Seething Song",
+          "CAST_SPELL:Apex of Power",
+          "CAST_SPELL:Rite of Flame",
+          "CAST_SPELL:Desperate Ritual",
+          "CAST_SPELL:Seething Song",
+          "CAST_SPELL:Lathliss, Dragon Queen",
+          "CAST_SPELL:Irencrag Feat",
+          "CAST_SPELL:Scourge of Valkas"
+        ]
+      }
+    }
+  },
+  {
+    "deck": "Goblins",
+    "seed": 1526322,
+    "old_win_turn": 3,
+    "trial_win_turn": 4,
+    "opening_hand_equal": true,
+    "first_action_divergence": {
+      "phase_index": 6,
+      "old": {
+        "turn": 2,
+        "phase": "MAIN_2",
+        "actions": []
+      },
+      "trial": {
+        "turn": 2,
+        "phase": "MAIN_2",
+        "actions": [
+          "CAST_SPELL:Pashalik Mons"
+        ]
+      }
+    }
+  }
+]

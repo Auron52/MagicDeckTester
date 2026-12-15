@@ -1,0 +1,25 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "source_manifests_sha256": {
+    "full-b24-1525000-complete": "b02b63dc7dcb9ac20076032ec33404722ddbebb03e8a5fc82aadf8a63d99e8ef",
+    "full-b24-1526000-complete": "b742d457d3f4a15612c88f9b52f59a70575cc122da395830bbed8552f10e88d1"
+  },
+  "manifest_sha256": "745ebfd4471a6ef6f11381f14129f3c4a57f3f7588ce953f7e7607a51e2a841f",
+  "jobs": 6,
+  "seeds": [
+    1525305,
+    1525413,
+    1526322
+  ],
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "cpu_core": 3,
+  "rss_cap_gb": 4,
+  "engine_exit": 0
+}

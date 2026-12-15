@@ -1,0 +1,8 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Goblins_fresh_c32_1526322: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=2870 units=103185 cpu=2651
+trial__Goblins_fresh_c32_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=3093 units=109782 cpu=2822
+old__Dragonstorm_fresh_c30_1525305: played=1 avg=4.0000 digest=278f8acf8b3574ac ms=19386 units=29954 cpu=17719
+trial__Dragonstorm_fresh_c30_1525305: played=1 avg=5.0000 digest=1a5bb7864ff0bfc5 ms=14108 units=36212 cpu=13042
+trial__Dragonstorm_fresh_c41_1525413: played=1 avg=5.0000 digest=14a55d897623dcf2 ms=30148 units=58705 cpu=27698
+old__Dragonstorm_fresh_c41_1525413: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=8590 units=15026 cpu=7899
+=== BATCH done (6 jobs, 6 games) ===

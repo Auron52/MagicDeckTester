@@ -1,0 +1,24 @@
+box_lane: 12:06 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/failing-play-traces-20261215/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/failing-play-traces-20261215/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/failing-play-traces-20261215/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__Dragonstorm_fresh_c30_1525305 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] trial__Dragonstorm_fresh_c30_1525305 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] trial__Dragonstorm_fresh_c41_1525413 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] old__Dragonstorm_fresh_c41_1525413 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] old__Goblins_fresh_c32_1526322 depth=7 budget=60ms source=value_play provider=Goblins
+[play] trial__Goblins_fresh_c32_1526322 depth=7 budget=60ms source=value_play provider=Goblins
+[batch] workers=1 (hw_concurrency=32, affinity=1, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=1 -> tt_cap=130170880/table fsl_pool=9534MB fsl_cap=2000000 plan_cache=100MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__Goblins_fresh_c32_1526322 gi=0 seed=1526322 lever=2 binds=193 reads=224972 game_ns=2821982258 ggi=1526322 wt=4 fp=8539551865692308024 gate=39321/0/39321/0/25072/55445812 rgate=0/718/0/0/0/5/0/13526/0 tgate=0/15552332/0/0/0/310545/0/11265581/28317354 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=39321/13526/11062/684 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=54726/54726/54726 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=trial__Dragonstorm_fresh_c30_1525305 gi=0 seed=1525305 lever=2 binds=39 reads=249061 game_ns=13041954414 ggi=1525305 wt=5 fp=13884551951334187860 gate=102679/0/102679/0/62806/191187475 rgate=0/2681/0/0/0/0/0/37192/0 tgate=0/60764041/0/0/0/0/0/20650902/109772532 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=102679/37192/3364/1216 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=1792/1700/1700 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=trial__Dragonstorm_fresh_c41_1525413 gi=0 seed=1525413 lever=2 binds=26 reads=1141556 game_ns=27698878815 ggi=1525413 wt=5 fp=5609869682686694475 gate=973270/0/973270/0/811179/1739388807 rgate=0/18413/0/0/0/164/0/143514/0 tgate=0/334338947/0/0/0/7117141/0/49348600/1348584119 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=973270/143514/8630/1036 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=6875/6875/6875 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[goldfish] SLOW-GAME 30148ms  job=trial__Dragonstorm_fresh_c41_1525413 gi=1525413 wt=5 units=58705  repro: --seed 1525413 --game-index 1525413 --games 1
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.2G fsl=0M/0M(of 9534M) plan=0M/99M(of 100M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=11 win_stores=1 nowin_stores=757 widened=98 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=699 stores=1051 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=224 cur_hits=2 prev_hits=0
+[determinism] plan cache refused 18 stores -- shared admission with exact keys, isolated channels and hit-equals-miss pricing; FSL did not bind.
+[rollout-game-cache] lookups=206 hits=31 win_hits=4 stores=450 full_refusals=0
+[enum-memo] hits=82 misses=1975 clears=0
+[solve-memo] hits=665 misses=2865 clears=0
+[m2-search-memo] hits=166 misses=224 clears=0
+[leaf-eval] published=18 ties=12 flips=4 life-equal-ties=8

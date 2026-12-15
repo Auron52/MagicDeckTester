@@ -1,0 +1,28 @@
+{
+  "files_sha256": {
+    "batch.err": "f0a2941db2743080beb3422810fa249cce0f97285ac7404c262c50af047e3f45",
+    "batch.out": "b6e4a4714fbc3154768a9f1190091e8047a2ed996e645b3182e31a19a0b34a63",
+    "comparisons.json": "cc4afd4604c919f728f92ffb99f79219317f6191a87aed5c6d7bb20de6a503c3",
+    "manifest.json": "745ebfd4471a6ef6f11381f14129f3c4a57f3f7588ce953f7e7607a51e2a841f",
+    "meta.json": "dc242658c1c539a8c65cbe62b92245e2e9966543f952b26874310a0250f2032e",
+    "report.md": "9465fb4e8fcef675df5c1c9939785d6589efebd7c2d60a55d0da16bde378182e",
+    "traces/old__Dragonstorm_fresh_c30_1525305_gi1525305.json": "35c4925c49bb6a719d4070ffc26bec185103f13afeaddded80bde1b8ffa2d8a4",
+    "traces/old__Dragonstorm_fresh_c41_1525413_gi1525413.json": "4752cafcbdf8b374ac6bc3f2f1f91472e33553367a3a05507ecf4c6184659c2c",
+    "traces/old__Goblins_fresh_c32_1526322_gi1526322.json": "b10f4344080305521173f63c49351d60db3c657291e8f9d5c0bae59d4e7892f7",
+    "traces/trial__Dragonstorm_fresh_c30_1525305_gi1525305.json": "3fd3676fa1aafe25fc9ecb22ca7876df426ed251d202fed4c6811df7d3ccc5c6",
+    "traces/trial__Dragonstorm_fresh_c41_1525413_gi1525413.json": "442dcff7bca9a0d7e05d135cc30034fc3d8a9e421bee427924e5597a60e47e14",
+    "traces/trial__Goblins_fresh_c32_1526322_gi1526322.json": "3ed1df1cef5e5c0cda34247727818e78261c8722d4cd15e31ac66764bdeb06e1",
+    "wins/old__Dragonstorm_fresh_c30_1525305.units": "233228a4bb3107c8e25e050397496ba48860f37604caed735535b0ee239ed7a4",
+    "wins/old__Dragonstorm_fresh_c30_1525305.wins": "24c2a15c81291d5ed7b516f975bb36e7f2ba37e013d4d27ae5a8e590ae8af698",
+    "wins/old__Dragonstorm_fresh_c41_1525413.units": "7fc0766357f040304012138807abb02ff385bc58e11644eb67553987c3d62b8e",
+    "wins/old__Dragonstorm_fresh_c41_1525413.wins": "8b07f4c841db02ec2e0760014cfd123ce58921fcfd8ac371b1afcb74965c7220",
+    "wins/old__Goblins_fresh_c32_1526322.units": "c2baa7d4fda9f8ac056f013104814b54309bdfa7ac31cb7c8731fbb7fb8f6eb4",
+    "wins/old__Goblins_fresh_c32_1526322.wins": "9b51cfbafb28629b4ba86670c1ad2b2f7564e6f28106ca77e982690835e19471",
+    "wins/trial__Dragonstorm_fresh_c30_1525305.units": "4fbeb714c6a5a3c5c284c3e5eec4b022ec93e45d063fb27a34f3f3825db41a64",
+    "wins/trial__Dragonstorm_fresh_c30_1525305.wins": "07d25c5d10a19b0d9d9faa83dfaedc370640b7d28324c025313a9dce69b0d714",
+    "wins/trial__Dragonstorm_fresh_c41_1525413.units": "88edf6be7c09f68c2829efd551b7d145d74d1c17e36da3d81d8ba00cfbb8e409",
+    "wins/trial__Dragonstorm_fresh_c41_1525413.wins": "f522fd12ff2bb505b8b0120955358cad7b1f0f82f0bbfbe4282b0140c0fa2f6b",
+    "wins/trial__Goblins_fresh_c32_1526322.units": "7d8c7b33887b96b400c1530887b2552bb7832f00034413a5361092649b5d13ca",
+    "wins/trial__Goblins_fresh_c32_1526322.wins": "069f68fc74af55be21d117b284b2a3c0075ea93ad5f166a7e24d63cc03588e7f"
+  }
+}

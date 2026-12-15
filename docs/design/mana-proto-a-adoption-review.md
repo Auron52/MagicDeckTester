@@ -77,6 +77,18 @@ decision where the winning line was displaced. The raw records are in the
 and [third](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/batch.err.gz)
 population engine streams.
 
+The [six paired play traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-play-traces-complete/report.md)
+reproduce all three later games with the exact published win turns, digests
+and search units, and emit no forecast divergence. They locate the first
+action differences: at Dragonstorm 1525305, the original plays Sandstone
+Needle on turn 3 and wins turn 4, while A plays Mercadian Bazaar and waits
+until turn 5; at Dragonstorm 1525413, both play Mountain on turn 4, but the
+original starts with Apex of Power and wins that turn while A starts with
+Pyretic Ritual and wins turn 5; at Goblins 1526322, A casts Pashalik Mons in
+turn-2 second main, while the original passes there and wins with a turn-3
+Matron/Muxus line. The trace pinpoints where the realized plays diverge,
+but it does not identify which search or payment decision caused each choice.
+
 ## Unlimited recovery gate
 
 All six A-later games in fresh 1524000 have [exact candidate depth-8,

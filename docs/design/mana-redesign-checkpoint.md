@@ -1950,3 +1950,16 @@ CPU saving or a recovery verdict.
   replayed early. At 11:52 UTC it verified 4,420 paired games; Boars, Bruna,
   FiveColour and Goblins had all 1,000 pairs and tied, with no turn changes
   in the completed rows. This is interim, not the full-population verdict.
+- **Failing-seed play traces complete (2026-12-15 ~12:08 UTC):**
+  The queued one-slot probe exited 0 and its
+  [six-game archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-play-traces-complete/report.md)
+  checks each replay against the exact published win turn, digest and search
+  units. All six game traces agree with their win rows and emit no forecast
+  divergence. Dragonstorm 1525305 first differs at turn-3 main: original
+  plays Sandstone Needle, A plays Mercadian Bazaar. Dragonstorm 1525413
+  first differs at turn-4 main: both play Mountain, then original casts
+  Apex of Power first and A casts Pyretic Ritual first. Goblins 1526322
+  first differs at turn-2 second main: original passes and A casts
+  Pashalik Mons. The original turn-3 Matron/Muxus win is absent under A.
+  These realized action differences localize the losses but do not prove the
+  upstream search or payment cause. The adoption hold remains unchanged.
