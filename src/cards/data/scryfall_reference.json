@@ -564,8 +564,8 @@
   "Autochthon Wurm": {
     "cmc": 15.0,
     "keywords": [
-      "Trample",
-      "Convoke"
+      "Convoke",
+      "Trample"
     ],
     "mana_cost": "{10}{G}{G}{G}{W}{W}",
     "oracle_text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nTrample",
@@ -1814,6 +1814,17 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Crypt Ghast": {
+    "cmc": 4.0,
+    "keywords": [
+      "Extort"
+    ],
+    "mana_cost": "{3}{B}",
+    "oracle_text": "Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and you gain that much life.)\nWhenever you tap a Swamp for mana, add an additional {B}.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Spirit"
+  },
   "Cryptolith Rite": {
     "cmc": 2.0,
     "keywords": [],
@@ -2111,6 +2122,15 @@
     "keywords": [],
     "mana_cost": "{X}{3}{B}{B}",
     "oracle_text": "Search your library for up to X cards, put those cards into your hand, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
+  "Diabolic Tutor": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{B}{B}",
+    "oracle_text": "Search your library for a card, put that card into your hand, then shuffle.",
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
@@ -2806,6 +2826,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
+  },
+  "Exsanguinate": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{X}{B}{B}",
+    "oracle_text": "Each opponent loses X life. You gain life equal to the life lost this way.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Extraplanar Lens": {
     "cmc": 3.0,
@@ -4477,6 +4506,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "In Garruk's Wake": {
+    "cmc": 9.0,
+    "keywords": [],
+    "mana_cost": "{7}{B}{B}",
+    "oracle_text": "Destroy all creatures you don't control and all planeswalkers you don't control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Incandescent Soulstoke": {
     "cmc": 3.0,
     "keywords": [],
@@ -4494,6 +4532,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Instant"
+  },
+  "Increasing Ambition": {
+    "cmc": 5.0,
+    "keywords": [
+      "Flashback"
+    ],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Search your library for a card and put that card into your hand. If this spell was cast from a graveyard, instead search your library for two cards and put those cards into your hand. Then shuffle.\nFlashback {7}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Indrik Umbra": {
     "cmc": 6.0,
@@ -6263,6 +6312,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Legendary Planeswalker — Bolas"
+  },
+  "Nirkana Revenant": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{B}{B}",
+    "oracle_text": "Whenever you tap a Swamp for mana, add an additional {B}.\n{B}: This creature gets +1/+1 until end of turn.",
+    "power": "4",
+    "toughness": "4",
+    "type_line": "Creature — Vampire Shade"
   },
   "Nissa, Who Shakes the World": {
     "cmc": 5.0,
@@ -10145,6 +10203,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land — Island Swamp"
+  },
+  "Wayfarer's Bauble": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{1}",
+    "oracle_text": "{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
   },
   "Weather the Storm": {
     "cmc": 2.0,
