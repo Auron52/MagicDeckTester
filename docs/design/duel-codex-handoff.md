@@ -4221,3 +4221,31 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   K8 and 11 at K16. The K32 runner is active and no default-K decision is
   supported by the partial sample. The post-correction reference-safety
   scan passed **145 worktrees** at `reference_safe_20261215_1338.log`.
+
+## 204. Codex continuation (2026-12-15 14:47 UTC)
+
+* The corrected M1+m2 parent `wip/duel-m1-m2-ci-fix` at exact
+  `8b6fd09d2dcd53ac25a7a9535dc59722dc922a7e` **passed Windows CI**
+  run **49551710248**: Release build, units, viewer line-build and reference
+  safety. Its source-pinned Linux build and subsequent unit/NC-off gates remain
+  queued. The corrected final public-array child at `89129df24` is still in
+  Windows Release build (run **49552143890**); none of its local gates has a
+  verdict. The earlier S1 upkeep Release build passed, while the combined
+  fixture Release build reached 474/521 objects. No integration source was
+  landed.
+* After the latest docs-only primary commit, read-only `git merge-tree
+  --write-tree feature/control-mode wip/duel-public-arrays-ci-fix` exited 0
+  with tree `10557829b405e679b684c250b110cb43a03aa297`. Its `src` tree
+  `f6bb85db33215e78b9055e69886340694f0e944c` and `test` tree
+  `981ce1c4dcafbe2efb797ac6bf98cdbb05ce24c2` exactly match the
+  corrected final child. The required post-commit reference-safety scan
+  passed **145 worktrees** at `reference_safe_20261215_1349.log`.
+* The broad K probe's strict read-only `arm()` audit reached **158/400**
+  markers and **39/100** complete four-arm states with zero marker,
+  candidate-count, or sample-key errors. Thirty completed states are
+  contested; first choices differ from K32 in 20 at K4, 16 at K8 and 11 at
+  K16. This is still an order-biased partial sample, so no default-K decision
+  follows. The probe runner is live. The existing Utvara declaration-time
+  timing WIP `007e18db7` has already passed its Release build, focused test and
+  full units; its identity and traced Dragons replays remain queued in the
+  small lane, so no duplicate branch was made.
