@@ -1,0 +1,97 @@
+{
+  "source_manifest_sha256": "801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "job_flags": {
+    "full": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AUGMENT_NONBINDING_BOUND": true,
+      "MTG_AUGMENT_NO_PLAN_PRICE": true,
+      "MTG_AUGMENT_LAZY_CAND_RESET": true
+    },
+    "mana_solver_augment_off": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": false,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AUGMENT_NONBINDING_BOUND": true,
+      "MTG_AUGMENT_NO_PLAN_PRICE": true,
+      "MTG_AUGMENT_LAZY_CAND_RESET": true
+    },
+    "mana_plan_cert_off": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": false,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AUGMENT_NONBINDING_BOUND": true,
+      "MTG_AUGMENT_NO_PLAN_PRICE": true,
+      "MTG_AUGMENT_LAZY_CAND_RESET": true
+    },
+    "mana_ideal_order_off": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": false,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AUGMENT_NONBINDING_BOUND": true,
+      "MTG_AUGMENT_NO_PLAN_PRICE": true,
+      "MTG_AUGMENT_LAZY_CAND_RESET": true
+    },
+    "mana_native_tail_off": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": false,
+      "MTG_AUGMENT_NONBINDING_BOUND": true,
+      "MTG_AUGMENT_NO_PLAN_PRICE": true,
+      "MTG_AUGMENT_LAZY_CAND_RESET": true
+    },
+    "augment_nonbinding_bound_off": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AUGMENT_NONBINDING_BOUND": false,
+      "MTG_AUGMENT_NO_PLAN_PRICE": true,
+      "MTG_AUGMENT_LAZY_CAND_RESET": true
+    },
+    "augment_no_plan_price_off": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AUGMENT_NONBINDING_BOUND": true,
+      "MTG_AUGMENT_NO_PLAN_PRICE": false,
+      "MTG_AUGMENT_LAZY_CAND_RESET": true
+    },
+    "augment_lazy_cand_reset_off": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AUGMENT_NONBINDING_BOUND": true,
+      "MTG_AUGMENT_NO_PLAN_PRICE": true,
+      "MTG_AUGMENT_LAZY_CAND_RESET": false
+    }
+  },
+  "started_unix": 1797351063.2429826,
+  "exit": 0,
+  "completed_unix": 1797351090.4150805
+}

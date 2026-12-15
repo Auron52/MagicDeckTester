@@ -1,0 +1,15 @@
+{
+  "binary_sha256": "9a0abbc0105df56ab488eb4e40040bee9ce5bb2b28570db5a1057d8f760379af",
+  "source_tree": "af72a96edba169359c4d9b0ca5653be1109c6c9a",
+  "manifest_sha256": "f64d28426e3d8db4c31e199fa07599cae6ab2542eba9f61c60c2db12953840de",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "0",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "0",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_MANA_SOLVER_PLAY_STATS": "1"
+  },
+  "started_unix": 1797351186.933054,
+  "exit": 0,
+  "completed_unix": 1797351208.1565082
+}

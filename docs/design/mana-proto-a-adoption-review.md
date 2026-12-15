@@ -154,6 +154,17 @@ At 49 complete decks and 49,400 paired seeds, the sixth has five
 later/lost games: four recover and one does not. This independently holds
 adoption regardless of the deck's net improvement.
 
+The [pinned ablation archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-ablation-complete/report.md)
+attributes this exact failure to A's augmentation switch: turning it off
+restores the original turn-3 win and digest, while toggling six other A
+support flags individually leaves turn 4. Turning either or both composite
+breakpoint flags off also leaves the exact turn-4 row. The frozen i137
+pre-composite binary reproduces that row, so this failure predates the
+composite change. The turn-2 search trace enumerates a Wastes → Cloud →
+Emiel plan under A, but the realized line plays Hub and delays Emiel.
+The specific search or payment step that loses the turn-3 continuation is
+still unproven.
+
 ## Unlimited recovery gate
 
 All six A-later games in fresh 1524000 have [exact candidate depth-8,

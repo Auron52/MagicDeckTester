@@ -1,0 +1,449 @@
+box_lane: 16:08 running on 1 slot(s), MTG_RSS_CAP_GB=6: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-old-d8-control/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/edf1534977-fsw-turn2/old/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__EldraziDisplacerFlicker_1534977_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=0@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=1048576@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=0@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=2097152@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Wild Growth@29,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@29,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@29, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=;Wild Growth@29, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen;Wild Growth@13, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@13, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=;Wild Growth@13, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Wild Growth@3,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d1 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d1 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=0@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=1048576@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=0@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, stillborn bp=2097152@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Wild Growth@29,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@29,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@29, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=;Wild Growth@29, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen;Wild Growth@13, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@13, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=;Wild Growth@13, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Wild Growth@3,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1,Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth,Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Cloud of Faeries, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland;Wild Growth@6, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub;Wild Growth@3, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes;Wild Growth@1, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes;Wild Growth, dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Kitchen; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Conservatory; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Brushland; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Aether Hub; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=Adarkar Wastes; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=Kitchen; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Conservatory; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Brushland; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Aether Hub; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=Adarkar Wastes; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d2 oppL=20 tc=-1 p=land=; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T2 d2 oppL=20 p=land=; dig-fold bp=-1@0 cont=[] after=20 tail=-1 best=9 hand=[Brushland,Kitchen,Aether Hub,Adarkar Wastes,Wild Growth,Cloud of Faeries,Emiel the Blessed,Conservatory,]
+[fsw]  T2 d3 oppL=20 tc=-1 p=land=Adarkar Wastes;Cloud of Faeries,Emiel the Blessed, fresh=0 after=20 tail=4 best=9 cutoff=9
+[mana-play] job=old__EldraziDisplacerFlicker_1534977_d8b0 gi=0 seed=1534977 lever=0 binds=0 reads=11029 game_ns=346617782 ggi=1534977 wt=3 fp=12215403718277407829 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=2 nowin_stores=72 widened=8 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=46 stores=82 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=13 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=82 clears=0
+[solve-memo] hits=0 misses=0 clears=0

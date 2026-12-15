@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+full: played=1 avg=4.0000 digest=46b6cee4a4d9bf5e ms=5489 units=4751 cpu=4868
+mana_solver_augment_off: played=1 avg=3.0000 digest=09e7671c29a08348 ms=412 units=2232 cpu=374
+mana_plan_cert_off: played=1 avg=4.0000 digest=46b6cee4a4d9bf5e ms=1628 units=4649 cpu=1474
+mana_ideal_order_off: played=1 avg=4.0000 digest=46b6cee4a4d9bf5e ms=5136 units=4563 cpu=4628
+mana_native_tail_off: played=1 avg=4.0000 digest=46b6cee4a4d9bf5e ms=4066 units=4751 cpu=3677
+augment_nonbinding_bound_off: played=1 avg=4.0000 digest=46b6cee4a4d9bf5e ms=4052 units=4751 cpu=3666
+augment_no_plan_price_off: played=1 avg=4.0000 digest=46b6cee4a4d9bf5e ms=4079 units=4751 cpu=3638
+augment_lazy_cand_reset_off: played=1 avg=4.0000 digest=46b6cee4a4d9bf5e ms=4077 units=4751 cpu=3684
+=== BATCH done (8 jobs, 8 games) ===

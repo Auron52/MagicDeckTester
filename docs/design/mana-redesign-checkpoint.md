@@ -2278,3 +2278,19 @@ CPU saving or a recovery verdict.
   function was exercised against the fifth complete population and found
   exactly its ten published later/lost games across all 69 decks. The
   sixth archive and actual checker run await the full population's exit.
+- **EDF 1534977 attribution ablations (2026-12-15 ~16:15 UTC):**
+  The [61-file verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-ablation-complete/report.md)
+  pins four focused comparisons on the same seed and depth-8/unlimited
+  job. With the current candidate, disabling augmentation while leaving
+  the other A flags on restores the original turn-3 win, digest and 2,232
+  search units. Disabling each of six other supporting A flags separately
+  retains the A turn-4 digest. Switching the composite sequence and depth
+  guard flags off, separately or together, also retains the exact A turn-4
+  digest and 4,751 units. The frozen i137 pre-composite binary reproduces
+  that A turn-4 row. Every ablation exited 0 without forecast divergence.
+  The candidate's failure therefore predates the composite breakpoint fix
+  and is tied to the augmentation switch for this seed. Turn-2 FSW traces
+  show A enumerates a Wastes → Cloud → Emiel plan but realizes Hub → Cloud;
+  this narrows the investigation without proving which search or payment
+  step loses the turn-3 continuation. A fix must preserve A's useful lines
+  in other seeds as required by the adoption bar.

@@ -1,0 +1,33 @@
+{
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_MANA_SOLVER_PLAY_STATS": "1",
+    "MTG_FSW_TRACE": "1",
+    "MTG_FSW_TURN": "2",
+    "MTG_BP_CANON_TRACE": "2"
+  },
+  "runs": {
+    "old": {
+      "manifest_sha256": "60e132d6c9664b98490085f203dfaabf2a1b5fb2a775b855da226d046d260b9f",
+      "exit": 0,
+      "wall_seconds": 0.4296243190765381,
+      "stderr_bytes": 69818,
+      "fsw_lines": 437,
+      "canon_lines": 0,
+      "fd_lines": 0
+    },
+    "A": {
+      "manifest_sha256": "f64d28426e3d8db4c31e199fa07599cae6ab2542eba9f61c60c2db12953840de",
+      "exit": 0,
+      "wall_seconds": 4.317852258682251,
+      "stderr_bytes": 95255,
+      "fsw_lines": 585,
+      "canon_lines": 0,
+      "fd_lines": 0
+    }
+  }
+}
