@@ -1,0 +1,18 @@
+{
+  "source_tree": "11553d2f4f1c09c445d5637aed82efc909ada9bf",
+  "binary_sha256": "7f1ab7512b29cc1cf476c67db852a68eac43126b04a52a961b1b3932c6903c92",
+  "a_mirror_archive_result_sha256": "0659ff150139969def876267f8992e04f4bc567c2ea99fa271c523a97b5487d3",
+  "a_mirror_archive_wins_sha256": "f1feccba4a8131d2cb01229b1a32f264d44608490b050c97eebf786a6183f801",
+  "files_sha256": {
+    "batch.err.gz": "2ce6d99acd86e4102e031e3dfbe0476cd8e3b54237532dd45501108a901a2cfa",
+    "batch.out": "7d3c2fb5dda49386f2ac77eb91ceab5f8f37e334973660780c2a67bcc8b7cdf9",
+    "check-edf-mirror-original-six.py": "fdc7a34458028ce6e90faca23b94d87bd83645a63970c29ff323038c1ecd7930",
+    "manifest.json": "1ccb66d2a372be8384333cf4699c47900231c27ba95820a0a76f416b0c0b855b",
+    "meta.json": "158c2cc039c8c9b144bf5aa9e4344b0b4b68ec522a0d1705a016d65b1e78d7f9",
+    "report.md": "e2161d55e024c7db61178de24b41ae3abeb85880c511e2ea0ff5ba12c1d40505",
+    "result.json": "f4b9478e1afc5bb93a5456060c8c6d2b19e0235dd4d4bd3d2443d8e4bfe18ac9",
+    "run-edf-mirror-original-six.py": "6c9a45f440bcab27ec32e5edfc83a7285bb563ccd533c7a08daf2be0b80a6382",
+    "verify-edf-mirror-original-six-archive.py": "be90f0315ce8dc600b14f1ce3979f215b1bfd29f7c5efc074c00cc46863bc1e5",
+    "wins.tar.gz": "07e307937379fa18025dc52b590b5a891aebd1d3d0ead52ec946e2879a090f7a"
+  }
+}

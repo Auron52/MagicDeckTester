@@ -1,0 +1,2570 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "0b8259f810d651790dadc1ec8c05a5baab4839bc",
+  "source_tree": "11553d2f4f1c09c445d5637aed82efc909ada9bf",
+  "binary_sha256": "7f1ab7512b29cc1cf476c67db852a68eac43126b04a52a961b1b3932c6903c92",
+  "manifest_sha256": "1ccb66d2a372be8384333cf4699c47900231c27ba95820a0a76f416b0c0b855b",
+  "published_all_games_sha256": {
+    "1524000": "0aa35d111bdd7dc02408d87d68abd3d28c6af28c6952f98d8175e3f60f1d87b1",
+    "1525000": "626e111040b916b9bec79f1d782e0e8de8018370042d20af4807c50e91ca6b50",
+    "1526000": "36bf7966bd52b6d9e753016ca7521a0aec64c13b6042cc6546ee6c15935c124c",
+    "1532000": "f0a9187ede14d77f984aa39d580e420a35a1e4cbebbf2f989071a1c2bde0f395",
+    "1533000": "e7673670987ca675b02b83b685f72a54a8dd51d63976a4c27640c76a2a10124b",
+    "1534000": "737c5ea1c3dae98e393f0a5981d1da0090dfab90a22a4897e6b120d6f9ce7326"
+  },
+  "a_mirror_archive_result_sha256": "0659ff150139969def876267f8992e04f4bc567c2ea99fa271c523a97b5487d3",
+  "a_mirror_archive_wins_sha256": "f1feccba4a8131d2cb01229b1a32f264d44608490b050c97eebf786a6183f801",
+  "jobs_checked": 600,
+  "games_checked": 6000,
+  "blocks": {
+    "1524000": {
+      "original_on_vs_off_net_turns": 0,
+      "original_on_vs_off_earlier_seeds": [],
+      "original_on_vs_off_later_seeds": [],
+      "A_on_vs_original_on_net_turns": -8,
+      "A_on_vs_original_on_earlier_seeds": [
+        1524334,
+        1524336,
+        1524375,
+        1524554,
+        1524584,
+        1524741,
+        1524755,
+        1524791,
+        1524848
+      ],
+      "A_on_vs_original_on_later_seeds": [
+        1524845
+      ],
+      "original_on_cpu_ns": 1604492288822
+    },
+    "1525000": {
+      "original_on_vs_off_net_turns": 0,
+      "original_on_vs_off_earlier_seeds": [],
+      "original_on_vs_off_later_seeds": [],
+      "A_on_vs_original_on_net_turns": -4,
+      "A_on_vs_original_on_earlier_seeds": [
+        1525080,
+        1525273,
+        1525690,
+        1525738
+      ],
+      "A_on_vs_original_on_later_seeds": [],
+      "original_on_cpu_ns": 1795012504616
+    },
+    "1526000": {
+      "original_on_vs_off_net_turns": -1,
+      "original_on_vs_off_earlier_seeds": [
+        1526339
+      ],
+      "original_on_vs_off_later_seeds": [],
+      "A_on_vs_original_on_net_turns": -1,
+      "A_on_vs_original_on_earlier_seeds": [
+        1526554,
+        1526921
+      ],
+      "A_on_vs_original_on_later_seeds": [
+        1526635
+      ],
+      "original_on_cpu_ns": 1715439900533
+    },
+    "1532000": {
+      "original_on_vs_off_net_turns": 0,
+      "original_on_vs_off_earlier_seeds": [],
+      "original_on_vs_off_later_seeds": [],
+      "A_on_vs_original_on_net_turns": -2,
+      "A_on_vs_original_on_earlier_seeds": [
+        1532728,
+        1532988
+      ],
+      "A_on_vs_original_on_later_seeds": [],
+      "original_on_cpu_ns": 1711917827246
+    },
+    "1533000": {
+      "original_on_vs_off_net_turns": 0,
+      "original_on_vs_off_earlier_seeds": [],
+      "original_on_vs_off_later_seeds": [],
+      "A_on_vs_original_on_net_turns": -1,
+      "A_on_vs_original_on_earlier_seeds": [
+        1533037,
+        1533437,
+        1533548
+      ],
+      "A_on_vs_original_on_later_seeds": [
+        1533865,
+        1533883
+      ],
+      "original_on_cpu_ns": 1714644938649
+    },
+    "1534000": {
+      "original_on_vs_off_net_turns": 0,
+      "original_on_vs_off_earlier_seeds": [],
+      "original_on_vs_off_later_seeds": [],
+      "A_on_vs_original_on_net_turns": -6,
+      "A_on_vs_original_on_earlier_seeds": [
+        1534093,
+        1534356,
+        1534357,
+        1534621,
+        1534694,
+        1534854,
+        1534909
+      ],
+      "A_on_vs_original_on_later_seeds": [
+        1534798
+      ],
+      "original_on_cpu_ns": 1374422513189
+    }
+  },
+  "original_on_vs_off_changed_win_turn_seeds": [
+    1526339
+  ],
+  "A_on_vs_original_on_net_turns": -22,
+  "A_on_vs_original_on_earlier_seeds": [
+    1524334,
+    1524336,
+    1524375,
+    1524554,
+    1524584,
+    1524741,
+    1524755,
+    1524791,
+    1524848,
+    1525080,
+    1525273,
+    1525690,
+    1525738,
+    1526554,
+    1526921,
+    1532728,
+    1532988,
+    1533037,
+    1533437,
+    1533548,
+    1534093,
+    1534356,
+    1534357,
+    1534621,
+    1534694,
+    1534854,
+    1534909
+  ],
+  "A_on_vs_original_on_later_seeds": [
+    1524845,
+    1526635,
+    1533865,
+    1533883,
+    1534798
+  ],
+  "A_on_vs_original_off_net_turns": -23,
+  "fd_original_on": [
+    1534463
+  ],
+  "fd_original_off": [
+    1534463
+  ],
+  "fd_original_on_only": [],
+  "original_on_cpu_ns": 9915929973055,
+  "job_sha256": {
+    "oldmirror__EldraziDisplacerFlicker_1524000_c0": {
+      "wins": "ccf91a51cf916ca4c27244aa76f03b02d4f2777e409c054693fc6ff2f93c4858",
+      "units": "6d474acb249b0aee38da3bdfc6828b4ccde05c10202360addeb9c474fa4c9dfa"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c1": {
+      "wins": "a81fdfc2ea727a891254e997742c81febbfc5953b57241eeca75210e87cd1395",
+      "units": "efb14e0766c57c69c2a69beffd701840e037dfb60276bfb4d733c97539483b1e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c2": {
+      "wins": "5bb1d43b1e8760a34ab8b634756af91516d3fd4d6c3f9cf08f195e16313cf973",
+      "units": "ddfe44e15403254767099ebdd3dad135de42a8c77e1f94de00739e00e152ee94"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c3": {
+      "wins": "7aa163e41784da38a40f6be9a973e7c25eb5d99acb412b921f895b23700cd69a",
+      "units": "72894033608dc69747eb2b05ce533c3dfeb73cd46bab84fea6803db04f0f91b7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c4": {
+      "wins": "9ef5990ab8348d218906796762129c0798ce2d5dc132a6f4ef1ee3f2d8c5ee19",
+      "units": "cfb2feb39db774a152b37e6d6e9ffaaaac4d4663a002de7362e2b69e6afa9632"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c5": {
+      "wins": "ded5652663d6acf12b359b0dcc2cd72f5bbde3bab28aaaeb4142049c1739f87b",
+      "units": "17ab27d21997d854474cc02d56e87762f047d2f51562a58878210f4041c5e713"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c6": {
+      "wins": "836d447be4e95401629872f1823cb4bd34345e15ffeb5ba16bc030be6ecc67e2",
+      "units": "9e368a89190140c35d222d6b619d1503b415c87ce7e0979e94aa67dae636b824"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c7": {
+      "wins": "6c77972a4d1997e3f66aa5f426452574b7dd7eb9dfaa66dc3c50a2049c54870f",
+      "units": "28a1f184f37d880e2526a5d48ad37a170e10c2c9445061f67657e96d2bfcd0ce"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c8": {
+      "wins": "abee15511ecc1d18d6ba3900447b3995534b818ef4763bdcfc9aeaf5daf3ab2a",
+      "units": "ab4dc1e04b3608dadff884a0348318aa34d9fbf4e066a745567a1e9f89af1cff"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c9": {
+      "wins": "09b6bd4cfb7ce7efbd880944fcb6ab147ef991851d858a161c2bb42bdf70662d",
+      "units": "f62444137f958779f68b99acbb3d417f0f683f22e60609716631c043482b489b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c10": {
+      "wins": "a6b0bb990c36b7741f560296b1ca6b0a67b69730a86957eafadce7aaea2596ad",
+      "units": "31beeb39e7707e2c74acb91a2bb88d958672f0345fa6444760c92c5b5ac1508d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c11": {
+      "wins": "e18c753a383c31fe2250cc89f1ef0babbc3b354b36ffdcf8ff1ee6d26f815762",
+      "units": "ebf7bc0dde928875462923d957258ff230abc358c12643c5935ffa9af8b32604"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c12": {
+      "wins": "7b1db5b7d26691e6164af8de3c114d76a6edb7c9c07b219926dc224305af758f",
+      "units": "0407fc9d721b2fd27b7ca6309773b3535120de41152ec5126de0ed47b7205575"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c13": {
+      "wins": "d74b5f40922b7f0783c6bf411b594b162b8c6399523e4f1820d538e6c31e0d5c",
+      "units": "c6f8af6568999abfa287a6a6a17113a582b68ff89de228b184f65fcd9ff71318"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c14": {
+      "wins": "7ca09f68e1d3d4f6a5b71404e3625f7eda732cabd9b5b679e76cd56c51a5b650",
+      "units": "362cbae2af9c500932da84034b10915ebc8ed103fa150663dc57d96f015e564e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c15": {
+      "wins": "b8c31f43a472947a292042381a5e569fdfd3a71cd797df76b679803839213b2c",
+      "units": "ac1bb360f013765e70ea25f060b1d7ac05a2da5434ce86b2ae180337c82d7c7c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c16": {
+      "wins": "6631d9f2a69077e6e0065106f1208dda3d4ce2079c6601a9d7543edfb1875c5e",
+      "units": "1e33e4cd2184e1b8b0f04a70d15ca2cb4c6fc164fc12fd5cf3048f1ae6e3dcea"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c17": {
+      "wins": "ab17fa7d9c37ecc4ff433db349881a400c9749b1455b92d46ce7fc1c88914955",
+      "units": "81cb59561d69a220914d53703e97246fb2fe3ab90ae82586140095a3abf2e2b5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c18": {
+      "wins": "4be608dad782ab412bd1704904a998afa10cc71e0f647794d2621cac1eccdd06",
+      "units": "363c01d2739ce696c1739e3c8f6f6d17a2048b012026a14ee39e43c35bad168e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c19": {
+      "wins": "3d1932b9abfa5bae390d85d1275c14ef6e055cdfc6db0852015e7f7fd09539c8",
+      "units": "0946386631a637422a7531a18c5975a22325bb61adc95a077ab77a3febb985f2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c20": {
+      "wins": "7bf85756fea44435042d3573221f9b022289f652d0ce8885d46280d40c476307",
+      "units": "e846ef9d144d7204d10c8c7fd946ded940152a60052a6722d09373e05ef98c29"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c21": {
+      "wins": "fa1349997ea18875abb3ba6a6aeaebbefd5d4c9b40473f704e99bd2d365d62de",
+      "units": "bc645905d032719f1de6eeb7fa3aabe820ec2151bc277dc312c01902992ad632"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c22": {
+      "wins": "36275d14f212c24d6fd4c30d35d42e2170cf986dd17955685ffdc4777cf11e2d",
+      "units": "f6146e4664f8ac52690593f92c230d28517a1825a71090aa4ff30d62fff8c408"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c23": {
+      "wins": "4cfbb33c9e794634d9efac4f23cab145453e14c163b58d949131773d651b95e7",
+      "units": "f6d66fbaf6cbdbcb3ea19ff572227b0505c003d190e9293290178d072e42bb2e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c24": {
+      "wins": "eaa22fa59566247da81792774df652a2505667cc3734356333c09b47a1797a0f",
+      "units": "aa62f278f1c1a59fa126dafffb69d339206c31da5fcdc81b2287ecf41c1b9c1d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c25": {
+      "wins": "5cf831f49b667a6d749080302e4590d41078821cb1fa324e3e5febfd7502a602",
+      "units": "e8e1ccf378f1080f290a16d03cd15bbd51ba78475ad8c5fef229d3268e8cec5f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c26": {
+      "wins": "c794f173ae5a6dd46d162927d19a3fd88e3e75d94c8fc1b20335eba969933c29",
+      "units": "4413464080c638a2687fb68ace243d774c03f36b4c071a6319361bd9464a78c9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c27": {
+      "wins": "3d6a8ed57c39e080f8a225189316760c0c6ffb587399011bd35e5c384d70f20e",
+      "units": "a0b40ea2f5808015c4d2eefd3858997671599faad61d094f99ea9e336a854d3f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c28": {
+      "wins": "6cf0cd2d79d6ff5b212475e8090736e338e1245730bbb1ec0de646c56b94271e",
+      "units": "760a98668d65151eb14527307e1a77ea2ebe974df0781a28c998ccd1cf6a0e97"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c29": {
+      "wins": "90418c9a8647df01d611c99a5bd8325c7272fa0814a0bdad82340588d0aa4654",
+      "units": "6c50e4ac0cdc846fc7f9180f686fa8736413cec7370be9f5c8c25174a1f405de"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c30": {
+      "wins": "9f7961619e3a47019897dea9a8367a84e01347d0619c6a0106386639855025f0",
+      "units": "88bed64b953a2709c202d2768e797d20a69ea2acf60cf1fe3008e6f744fa1f36"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c31": {
+      "wins": "5ff5d802e83248d79e6f607183ea086490ccd19cc3800c3cd49fd910d73eefc2",
+      "units": "46ae545fc1c9a37ac54d0464178fb24f9d5dcd87660d3fe6d3f0a74b17897419"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c32": {
+      "wins": "9b1e8460fd5e55f2eb13f63a788a16b8e6588202142a9eef947b6341d9b2ac5b",
+      "units": "5c45c3cf497eb4eb92e0064c62f5a31d2dde19d1038bcb5cf00a2fdf95425498"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c33": {
+      "wins": "f233dd6db8b96219b84f8b8eb8538dc82d65182fd00e8c639954130522380ee1",
+      "units": "83c9a72cdbe780663b5f589600747971027cd7a38f4a1cc4383982c2ca2c17f4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c34": {
+      "wins": "fc38e9adbb60348d4418cf121cb01359d2448640aefd7cce351fb0c84542028e",
+      "units": "55c290f0e4df57a8a64463367955d1d463f3c5af9af758f5ed93ffa8e37ee979"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c35": {
+      "wins": "6c7d1e6fcd7c8837c233ed5a511775d21d2395fca6dba2e577fe18da5c01f4f0",
+      "units": "d763325490ce9c8e60618efd824efd59d3e2732f7f7e29fc38d362c96b5f271e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c36": {
+      "wins": "864c9c6f3b94b657380f268ac2c79009b40180bc13abebdd2046cde8ab9eb770",
+      "units": "76992a5e6403839e49d35a19717710197b240b3d6019c05264a9bc6b58f3e77e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c37": {
+      "wins": "1b6dacd7af9f52d8168e113d2354e9a46e4f3170f461dd72875a418b7dff90e2",
+      "units": "61eaee5f13ad22a76c43e0c4c7ad823d92e3ad5d737b24dad88c2ac10c0d394a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c38": {
+      "wins": "e553cac9e63605249c61fdd9b9365a2071acb811aca893b2b37e77856eb83a06",
+      "units": "2e01ce4a48282fb23f2f5a7330517155f13a00fc7ba40f7ae11291b646937472"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c39": {
+      "wins": "849cabd4c22ae4321a056f87f6021c26dd5f3078f7e4f632fb5f754a0aa1acf5",
+      "units": "364753ff15f0d45faea5a357506f680f1b8e02f96d81d542a30561214d29dfb8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c40": {
+      "wins": "72d079dbfeef4ca1881356c9e2fd61678bc0dd67e2272259f0209c1e5c2f5719",
+      "units": "dea172718258534d9abce8f2367693a354b760cc32d8b73a64306dbeb098ead1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c41": {
+      "wins": "f72f7ecce00b577553bef3933909872aa010d5f3d9e0e951a8e2d1b7aaff8f08",
+      "units": "1bf767f1b2649e7d2f8453ec84f18ca3cf968bbc0a1fea9ade3e998eb144e8ed"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c42": {
+      "wins": "8fde769d48da832fc59d44bd34aa66c479f8f32ec2c3f86388780ce958454b68",
+      "units": "ec9402d9aa5b1b5a2428a70af8ceb774fae4444ffa7e19424d9d4a8d154b802a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c43": {
+      "wins": "452f6acc7e2c0eeb6c18677dfaf48c5b02ab1576c2f2e1d64c0e30326defb455",
+      "units": "a0e1b7e932daac572a32c9bbcbda008504aacdd9a85c10b88fba0a851b94fb9e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c44": {
+      "wins": "49f7770c909a1c777a2772eae25c4436e04f9299c83175c640cb37abf5ab1d26",
+      "units": "16217bcd1dec40a56c397d9c698fba4989a16ab68e2bac9e3e669c3bdec6adcd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c45": {
+      "wins": "eb1e112f04c51903e85ca760de8d3229aba7b8c0129d5fff19b747f4281a7cd5",
+      "units": "4d2ffa633f5352f5c67f4d02ee7e5c100e66bc62d3cadd626638cbd19dfa8af5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c46": {
+      "wins": "9a21feaad0ab049ad0eed54dee872ccfd0f29a956e726fc4739c6c690fa76de7",
+      "units": "5da79568720e15f9d57ca1ea662f9483f8c7352c2d72cafcd3c663c66656032c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c47": {
+      "wins": "2bc19984d2f28b7999b7b91f1533d5c25e3e54c6fe8d6e2de4d6df5b1bdad71d",
+      "units": "d55333506a7fbda520aa4a753e90a5044061d2b73053c124214d8481ad75c4d4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c48": {
+      "wins": "5a81342e7ab26e35cfa2595b49426f05cb839dbe584347f188f3c2ef8021f56f",
+      "units": "2e5f8e725ba5564933f24122334df1f7c59d30aa9291dbf8553dfbbcd879d192"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c49": {
+      "wins": "894b01da027a0961bca79d3cd7874b5679bcf5463808733b9b7f42b66fbc829a",
+      "units": "1a794b202c130cf3752197cf1ac038d457b0ee211fde39eef447ba2c345d728a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c50": {
+      "wins": "10b203510a2f0ddc3c83b927f889a38bee53a847b06863a17aaae321a1c67f13",
+      "units": "db59b5d49c2b41961676983576136bb795a95ecc0e47285f33046112db4de78f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c51": {
+      "wins": "ea1d60ae5439ee76067157210f9406c584d3b85f646b294032c716a31f938c47",
+      "units": "c110971273b423ca094680de5eb250a1d24d7b1a56db3f84961634fa4bd8d94a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c52": {
+      "wins": "98f22ac2c93f2472b69058d342c7633026d5aa682cb568df759ea7f0e3a5d9a9",
+      "units": "9dd2bed81030f91385097e5eedbb3f3153aedaa874677a356e33efff3bedcdbb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c53": {
+      "wins": "f01a3eff2d8277ff37974ab40b7d41e6255f64714f501b65adbfe653a20813d1",
+      "units": "849d8c218bfd7f86e5ffb54aa863ab01582e53e37bd521152f5516c66f0d0372"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c54": {
+      "wins": "6bdd74f6adeaba45e9dc7c63ef8a9e4bc8cfd1d658a33b9b699738c8529791c0",
+      "units": "81dc3013851baaa16149a14561f160fc693e36895e810d954ef7531cd784da33"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c55": {
+      "wins": "d474ce578505e97eed80676ae912b5760b9a802a3233125bb7b6e900df5a86f9",
+      "units": "0790bcfb94aff94c0e0811fb32ea6220dc8468e508f131d2b3aa0b984931416c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c56": {
+      "wins": "7ff11de9b86a2f25718f90febc0de518151a32367adf60665af4b2641d8a76ba",
+      "units": "c19e71f9544740fcc20011ab617507f8c706ebe898d3dfd879b216d7ca9499a1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c57": {
+      "wins": "1fcc153c6418aa73f6894cb4fa982b0127dd87d0ae91e8e402aec2358152593a",
+      "units": "da66da3ce461d43abe9002ab52a45596504c9868c2c078211a520bc2e89da7e1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c58": {
+      "wins": "f23a66195f109ab00c20fc43a88f14938f07879ac4fee3b5934b0bc15ee219d1",
+      "units": "58042630d5e12707a68a3e93441917d93cd07c74d1e7d03396a2470b01190cb6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c59": {
+      "wins": "37e356a554616e5f1dd004c76ba083f7e24443cfba5c963377e2efe046399961",
+      "units": "ee8f0b7c4244f53198d30af8b8755b682b14c7290898786d0bfb4eb7d915f3e5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c60": {
+      "wins": "fa4513d429492814eb6bdd840b78ac83ddbcac2760d3256c69aadf199a36a1fb",
+      "units": "b6d89b58c160f8c6bbe7325bd87634c8652385c263643be15e1c5f0e5af0053f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c61": {
+      "wins": "1fef6d2d4ccf7674c517d94421998663065e2b8080047d43072f6f8af66498b4",
+      "units": "24cd5e88c6e23551078271def0c87aeea35717915ff598296ee42296306e4aad"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c62": {
+      "wins": "8fbbdfeb27ed9f24499ef68731f9bdb5dbd0d060a9f03c7c1d13d191ca5d1ce1",
+      "units": "3619d00e533ab19aaa77711d6c2f8fbb283e5fd379bba4065fed7200788bfa38"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c63": {
+      "wins": "e27b1b1e5ec09d496afda22ce60439031ed09dcd0fc215e2fafb593502ba7d5e",
+      "units": "5e62901eebfa138755da55cd1c73351a0510aadc4fe1df040e876d35e72ff72b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c64": {
+      "wins": "d8e62d86af805c87f363baee202a4ea7edc356f5cbb05fef991aa1df9e9b63d0",
+      "units": "b243c94a8cce782172a7959830bd297579683ea59cb1d6322172d0b8f1f7191c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c65": {
+      "wins": "df057a8e6abaebdc4e6845b476ee0437d163b299cbf3bd329e0d0d2a9522de9f",
+      "units": "f0b3cbb6f88a285c170f65abf1df2fc1df7d53a671813cfe7d325a7a5b251242"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c66": {
+      "wins": "1436c9a294dfea3a94a5070f34d5b10b99351cd35db4f99738df0811eafd6e76",
+      "units": "e04ae859f5dc13f38e4056c6753479ba009f0752cf617e75ffa186348b4635d9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c67": {
+      "wins": "77d4255acaf74e10a27c8d1857b0cdfab18f26cc21719986c125d1d177e2acd0",
+      "units": "0602eb8105c9a8b3e01b4832daf1ec708a260ca6aa5bc99a31f7a17a76126488"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c68": {
+      "wins": "652fef2a7801aba61ba11bac193881604f47057b389d89ec871503725f0b5e82",
+      "units": "e4e4bbd20c6f501e5f920e6a5a2b9d2f8ca0cb0856683a30bc5edf7310f4187d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c69": {
+      "wins": "d0453f2a4154a6220875faa46ccc19b6d33ce2fd0b6082519a1308b12b57ba1c",
+      "units": "5aa14ff42197abb80e61ccb4854dde3acf65929b2669220e7519bb9750356c0b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c70": {
+      "wins": "707dd02c9af23afd34380b391d40c78bbffa8cabdf5886142ed9b901bfd9592f",
+      "units": "1437b2fd6f200c2c89b46e7541fff127eaadcfd7b020cde31c4c862d7b8575e2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c71": {
+      "wins": "471b3a80c439c64cb995cc91c2be9e4324c82c5daffd483082ac26bfec1df366",
+      "units": "32db18f91c33b14bc65a339726f14ffad66c633d389d56e3cdd0655360a1ca89"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c72": {
+      "wins": "ae5f943d8deaacb9409b565144e27cc41f8f1870e250ed342bd0991130c3c607",
+      "units": "4b54c351552c7b9c25f4acbef88c75745587b31351d716451f17a3f9c0d967aa"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c73": {
+      "wins": "30e661538e2b4f286aedc1fcf336c4f1fb26132ff2431b613f73dfb5c7497e1a",
+      "units": "6a61a2d309fb912635a9673cb7470c17d16cf2165d972346e6e1ca3848a9f8e7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c74": {
+      "wins": "65193a80173231379e6814de9be088af3ccb106f0f0f9ee182a327aca84ac650",
+      "units": "f68fe19ca45b3c998c0b1bce581cbbbf27e56d8a45744db12d9f23996be663c6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c75": {
+      "wins": "8860aff20a4c98eeaa8551cb8ceb8d1fdb316a2b6ee13ba0d27cdc37ca79ea00",
+      "units": "0ae661dc61f63918950cd96bb5641099487486211c15c113b8a08efa463c45dd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c76": {
+      "wins": "53f775ad6a869702d7afcfa97c3ef0625f5f375be1dbdcb050d69899da641028",
+      "units": "93c5c8cad5371fc286ebd6c1dab7300209461fbf6852aa1ac375af16fa08698b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c77": {
+      "wins": "d786639dd5a78f20737ff11d7f154c97545d3f33c863fe49880adbc4142022ae",
+      "units": "07ad9018c4343f1b8dc8c5572710d77fb8f4e1d8e85dbc39b77a8131754c278d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c78": {
+      "wins": "10c77e08e169b7543fc80517139373d3c6592fc3a926b0e67860571233765004",
+      "units": "c38ec8a6beea5c4f19ba7f262e64284694f31fcb653510c8213305c35f28b287"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c79": {
+      "wins": "09e5b626824189c102c8200115a1df3743365ca81a722655840c1bba3abd9108",
+      "units": "d223a08834c78509c236b869f93cfd11ae0f70e188514932e4927eeaf52bee0b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c80": {
+      "wins": "53d9f0f4f688de6b25e24ff88d1ed93a9bf8dc49d7bb5e5f31cd4f62f2094d19",
+      "units": "49af3822409498e446b468f565080fa967414e8f36a481ab9f20b0b8301f6fc5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c81": {
+      "wins": "cb09d9c0917d102aadbf132ac4d1cfa3e8103049ee958adf94089268c8afbe9e",
+      "units": "f556c191281f28536a46f5444064c46d693918533f2ca84d3c84e65a035b119a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c82": {
+      "wins": "4db40664de1f701bbb02ba66ddfbfb575804f2e48ad2e07baafe11259baed090",
+      "units": "176568dd5a990dc12297341d9d3a119859e24d604e6a76562a844dfe2c1333c0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c83": {
+      "wins": "6dd73b7f71d004b29ce3a8b0713cfd77a0dce9d7344263674ea6687ac8213871",
+      "units": "aaa46e1f56fab3637841379f6dd184fbe18c3bcf4c8770e01452069159118150"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c84": {
+      "wins": "bfa6467811716748dff87da67429d46f51e723bed1d918300ba999ab501f2b3f",
+      "units": "c8dc51e6fd660c18d4ceebc88755c0e0e0081909e4616e66659558d1d534babd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c85": {
+      "wins": "f514e4a2904c64b90cbeb75e3c753648f353697fc4d5ff6b1cdfc5b70895ce44",
+      "units": "0ec2da5eaf8d4f80524b4a090a33cfbdb884d6b0c1bdfba2490f9bd3b78cf339"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c86": {
+      "wins": "20750012b82d9b101569fe958bb4159cb016c83c14939982134c646f8535d61f",
+      "units": "fd2811ef1f07eda91127e0bb677141056e3c0791c4b390ed7ff843efe426aade"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c87": {
+      "wins": "40a8737579c9a68622204a023f9221a086e78a83847d4618a089689ca383a121",
+      "units": "7a32ebc3f057ae9ff10810e764b43990bd5b890ec994735c50443ee772de08fe"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c88": {
+      "wins": "bf659eb36906b9464db2cea4052139aa911d0639d9d43f89b24845ffdeb90bf8",
+      "units": "54388fd60351f2e86219d820e8eae48bf4d56346209725b5c5e5163975c13140"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c89": {
+      "wins": "eb39b4bdaef19fdb595a58ea37419b85d8cb98d123210aba5f9dd68e2a418c2e",
+      "units": "6d027d71f21097f046897a50e1d96eeee024afda0f5cc7809b287a2c76d75bb1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c90": {
+      "wins": "af667d1263f8d052511dc306b8afa8e54eaaf8301b0f2730e31b8ba4ce0fc81a",
+      "units": "c4e90f22d8598d273cf6d854eeb41287310ed559171107c7a026ae056e2a9c81"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c91": {
+      "wins": "c8a6759999dc119017f4ba0f2e5fe3893fd2a1846179ce3715d04088610fb142",
+      "units": "d45d862e3acf73add00efc43ceb59d48aaf8a168d9113244d6f789ab0c3ca893"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c92": {
+      "wins": "3848af2cd2e48ee99adb1f03541832fbc1e8ecd2c6a1b74bc9284db8ed1a6f9f",
+      "units": "d27310eaf25094ac65cef28f4c5f6b8aaf68d4730a0530046abe9239a78ed5ed"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c93": {
+      "wins": "405ad819a32db91dac83e6ba312f3d9c02144fd4e3c1c9162c0dd57a5730d14e",
+      "units": "2c0cba58fb0cfc745e9c65b83f2a6c8f7f82b3116162a3a75fac1191f7699146"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c94": {
+      "wins": "26770d11928865b4d43da3ae77c6a5b523e6c937037da06fdc9dc547fcd6efdb",
+      "units": "870df0e5b964d7983791a56faba21ed58431adf41c7191b84464de2d200a1194"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c95": {
+      "wins": "756d377670393fcb54843d6b27775e38412f5c12404d91a28911a973e5717e7c",
+      "units": "8e3951b3f00f42e002c37d3873324ab8f140b23dbe1e305a2bba0793978d6855"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c96": {
+      "wins": "56e546c54aee83b097a5c0b4e9da5f47135326d4b7b825b8295484b7abfb5591",
+      "units": "b57afed424fce7ec0ec06a7bd580aaa9bf0a09871d3c4dcbcec295b582965801"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c97": {
+      "wins": "a3ff23156c712d6f47e3e783e84e82115c53270b42c8b6b951f32c8f3690d5a7",
+      "units": "e416aceed8a20dc4374ef445eca01336c579b53e6e54c6bc173ab93273bec583"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c98": {
+      "wins": "c064ae65e4d06e747faa8737c857874a3a4caa8f3ce26543588bf8d583ed839f",
+      "units": "979e0670a07cabf88584543e85070be61cdc40e32c4d42260aefee6d5c7d4aa0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1524000_c99": {
+      "wins": "3abeeb7c73bf119d07a49ed22ecfa3db14dbd1f7a96caa97880ca8e957f7ef7e",
+      "units": "bd5a617182d82a94c9be752328560042ef59734987fe0d9bb3eb4f430983b876"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c0": {
+      "wins": "1aee6b7084c79fd07574b8c0c66cc51144d3f943c959c212be6c9cd46544a1fe",
+      "units": "c4b331b6e2bfbf194a515bc80b596ac3d1082e9d19c360a8b82b3dc5a1a409d0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c1": {
+      "wins": "0e91a94dc494bad8d5d85c03a82ef3203573740d7ab1b9912a6ebfb471f84340",
+      "units": "ee2d47cfab2a4ca9fbfa82ac52be67c5a38e1f8e1d6b754fb9f4352db944ff82"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c2": {
+      "wins": "885b15bc17f41425c3d1992f7e1211e6a1aa80cf0203573d938726e1c9408352",
+      "units": "44c553bc26795b5b3630d0cc9ddbda931dd2d08383f88de0d25b5b0e63123f3f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c3": {
+      "wins": "da26720d269d7ea6786f231a8adcb752973b460adf04f8e88437264e8c245ef1",
+      "units": "ccd993a1c308c8593080cf8a7916f7b6abea474733e3c446afc168e66da63073"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c4": {
+      "wins": "e11af6deb124bb194ca879c95e5a3e730c0fdacf75bdd7c4c7820a551e3a63d4",
+      "units": "48d03d7e39fd22a9a58f8c54655c6f1756b9e0a3be7a1b98744e09319805045e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c5": {
+      "wins": "e41897db10905c31881d988936c70775cecd2ca3fed4afe3837d010548dfde36",
+      "units": "f79b214313c0dfcc9d3c313976a1a1645c1e4164b94583aca8783570c9d1f48f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c6": {
+      "wins": "b389de9f37513e4c6f9165d8cb96bfa61d0ca33a0796fe7d1d9b393c00baeab4",
+      "units": "769c5f5dea12f1bb4a75478d6f9effa67b998a2041b3868ba2b270792865c8d5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c7": {
+      "wins": "f6fd4ca620701302f956a9246e5c517faf8e558cb839b2fbfe84917b2d2fcb0e",
+      "units": "44c1b3d18fedad3df15a85af66ca125ebc3e0a8ed24b6301d92b52146c7dfa48"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c8": {
+      "wins": "6b11f8922fe2f16434c0a1f099e49fa070ebc20000cdfbfaf3c0009d5c4d3e22",
+      "units": "db52c1dc3311385e1bb7719bd6c97d2c664d5594f2ffe64baaa4266dbc39738b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c9": {
+      "wins": "5aea3a1fdb4a577c565106b355b5c62a97838543656f93f1b1409351210ea03d",
+      "units": "e80a5ec8259154876703eb4bbc17d6e9ca7b686b80a914eff3fa1e2e0460298e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c10": {
+      "wins": "d49e0f01407e83cac342d0a6c5c9822dbcc6ede9983ddcc568e3915fb1bcfea2",
+      "units": "1fac53fe9be7fd50d3fca35792fb1417dfed601ac244e3e9c2eee323c951e507"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c11": {
+      "wins": "8c3dc9f61907cebab81c6566a4392a25e625dec4facc87b2658226407645ef0a",
+      "units": "fb7c9022a915b78dc85ec627f1e1f0e7f261c990a136d5b1ce681b29bd44d6cb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c12": {
+      "wins": "9443777dd4b1f3bdde8a5f9dbf98dc1cba4432d38d83fbe7d2cece086f921e1d",
+      "units": "2e78ecf42cc0713d668b57a5d7962813242d553883d6df576d75d8deac647faf"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c13": {
+      "wins": "6711a35d9f487e94dd82c9e4e8b2e7cb16010d6e958e7db844c5c49336e184d7",
+      "units": "30b1a936d7fd4e8515397175e22a82d446578dce486f63f98b8e6c605f96a4d3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c14": {
+      "wins": "9702c0289fdc1f030f451b484453633da87163e052847aae529aa97eaf213b22",
+      "units": "131e19d490b325ba33d7e8b90f5fc27cfbc01ac79f8fe97c4f92fad2acf8d37a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c15": {
+      "wins": "bff2335896a8cb9caee2ee32fa1f7e6f89640d5d901ebab9527bf528eefcaff0",
+      "units": "e7606f8947fb839b425a52b115f73a08afb64d9f50f527a1716a07580562fcf2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c16": {
+      "wins": "fc03866f59793d6a89a531e5426c5da473bf899c246b5f665f67f0774a6d08f0",
+      "units": "273aa1665dffcb734788d5172a594cb264a12b8880a9b23a7198ab56014eb5a4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c17": {
+      "wins": "5e0e9ca08c949d6087ca1866e6d5de39a22515f75012bd542cb2b9171550033d",
+      "units": "0b989bad6f82c83dc29e1ed2b369dc49e9561138adc38b57670863dc5319c615"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c18": {
+      "wins": "2370bd82040dd6ed016bdcee500512b396c234b3cf55ce72b05574f88ce3e8e4",
+      "units": "02be7179b4964902c8b3ce4c6cd30c4d6556bd52c8e6c00dd383fe0787df18a8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c19": {
+      "wins": "f9e232013f2989f0713648f61ce74997452febd79b0c1168baf8cf54275c5255",
+      "units": "15858dcfd5a61943006b381686785a47fcb86fed1c0c92198f78981e163abb79"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c20": {
+      "wins": "3bbe39823b537407e0bc6683658d29208926c4cee1dcf60f9731074d44fb12e3",
+      "units": "ef8bba5fca091bfa0c37d30d43a0944ad0fd0033ca2ee141e44b1a8814b25e42"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c21": {
+      "wins": "d8f142eee28b2c68bf7b8dc456e49c5b384106a753f270087d7b7f2cb6157196",
+      "units": "7eabdf97b63125819db92d61c1b6be255695453cc9b59f90e0bb1a021b5f6083"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c22": {
+      "wins": "bcb532cb0d0788b7f2084a9c236704cc59bb00ccae7130efbe2d997ced65989c",
+      "units": "d4b7bcd5a1e7b85617af222e28d719ea479b45dbc0801614211f5951edac1eb9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c23": {
+      "wins": "db46b7e23f24bc821c0d27307d625668480e1e34d84fe2a674e0211a6ea61c4f",
+      "units": "fc05ec09215b0e021216e22ab40092f3af82d4a1983845ac8479616a9e133f33"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c24": {
+      "wins": "1d47393cfc4943f6df4fab4ccd806adcd4322fa068ff5b21fc6e53bd88d4e11d",
+      "units": "840577367510864dca67c4eeb59896e26c093387ad809ce61760dcb30c8e8f11"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c25": {
+      "wins": "60c4546cb0affc7fcb5325f08de00f5f93101399451fe0d5b25ab9ac794b1115",
+      "units": "5b73b575bb116555192d0d508a50cd644234f87555387966e16e335dc5b27a37"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c26": {
+      "wins": "b114e47b3afaf6c3969521c09a6d7a4058c05f5968efaf4f9315cca9968e5b92",
+      "units": "cf2e180497a71666c276f7465218c52b99b8da1c9fb4fa948c7d0ff7d6ae89da"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c27": {
+      "wins": "0c0ae9d7310e8b135849a984c11e0dee84ceb77a98b94d848d292864e5a8537b",
+      "units": "80851168bf2928bafafec019ac7226a02efec8044a3ecd9d71c905908adf08bd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c28": {
+      "wins": "fef84763dfeea08421b08c83182336df877a109b253162411472447a79e94f50",
+      "units": "a56e5de4f3e1c04f3bf058b9f704fa98992a092c4d06a730b77ec29c54405a2a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c29": {
+      "wins": "d721cb4c2d3b3f489548bb91e711c16b3568e0aa826162e721efd48cfb68d2f8",
+      "units": "5de0f0b2d3f92045bd1afec8bae4b9d0225e427501687a3a47511346f3726e5b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c30": {
+      "wins": "4997772102c97b445a08a6bd2bb336fff93b8f60a337bd2747dad0dad938253d",
+      "units": "c872632c34f2c2e08a319eec0ab3c72c5c0f875454d17fc30c5425255a28a098"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c31": {
+      "wins": "992170003dc91cbd8235ec3487624426026958b9f61c4f0ded19b2e6f175c95e",
+      "units": "ffb50d71a370528774bb2c1391f5cd7c7ffeeecf29276828829e7843b7cba3d1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c32": {
+      "wins": "5e112864d33e377d5179ec02dc18141a18b2616bcdf725aef2cd99089d8c8e29",
+      "units": "0143f0769a863e5de0a52ac1e61442220ec0821555b297e1dcaebd6e184c90dc"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c33": {
+      "wins": "9ed62083ddec78457d527845cdaebfa83b8ff2ed1138f8c1ae27273332c07a2e",
+      "units": "aee120400efecbd2e2b068e614975cc92df7227c3e4594e7d7097e32659f6a04"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c34": {
+      "wins": "22ec9c9a524129f702d1903e1adeb42389406794d3ef3677b34cbf26178ac3cb",
+      "units": "66a793136a6c53b40ea44f65e8bdebe8656ab776f922be7a61eead74a206aa1d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c35": {
+      "wins": "25d63375e8eef6c9655852f9c5d6b7a12acd0705ed184a734879e14daffe766d",
+      "units": "c628680f0b3abd7c956ab39ae261c605700d267351abf0181a86faf3517ef2f5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c36": {
+      "wins": "a278c0292c8ff381d22334721e3213e356f54ecf4179c5a99fbd1deb45cbb51b",
+      "units": "92d90c61f1c79342c22347490b6930cf3b23ab89665b6f99222059da19b2b048"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c37": {
+      "wins": "5fa01af8711ee14a14ac98e079721f5b84370b7446652aaf2cc1407b5fd0c68d",
+      "units": "58d77c7aab7ff0ac3efc90f00e6bbde4d96712e73300cae5a19a7454ee476fcd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c38": {
+      "wins": "a933f4e2a5c082630c1fc1932ec480ed7f496b75aab5f98570c04f1bb0aefadc",
+      "units": "b75a48a93127d503381c0c6c2c413f8c8f849777dcd24d96931bc3e805b9663a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c39": {
+      "wins": "17e1cc336d6563ef3e0179059b49e0fea18c732af31d3d0c267ed5016b373cd6",
+      "units": "275c8c964252ccfd0eea650b0fe550599ad9f1a081a480b468a65b38e0f7e3de"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c40": {
+      "wins": "b3b34eade98a0cdab09b84a0cd5c0cf3d53069592fee0563f08947561d40dc04",
+      "units": "e83dafaffe0033200afcdc09468d353fa4a309f5a23205ea3c70a395e229f63c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c41": {
+      "wins": "38c6d1df2bc521d890f0cd0679ff2c8e28f2e6a01dde45f75669389566f4dc5b",
+      "units": "0cbc6273e8c390beb0c22901bf459be450c8c00d187f899988f20aa173fb6a8e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c42": {
+      "wins": "2514590d260238d412a839dabbe8567eed739ac9dfc98e14905885037d731735",
+      "units": "da4d3d869f1b7fa54d9e1de1370922dc4f7c788e03aa5f5628c93bcb187e7d30"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c43": {
+      "wins": "8fc09e0a14bf84a221310bfec0dbcb654fd381affc15a57b295c0626c0845ec5",
+      "units": "8bf6120ba05846c38ebefd429d43b450a275c6e1e64a583e4e718d18fe8fda5a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c44": {
+      "wins": "dd5843283c7af493dbad665bf2b7c3e24015518aabe0ae7f8834e7be6b904f4c",
+      "units": "a4fd7c8e90950197a80e523fecd4d02a340909d9aa66c9962a477827371746f6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c45": {
+      "wins": "e2e893d35500045c0509061a4b677049dc30fc227897e41d2c3a10db7b6770be",
+      "units": "3e6b1d2642276d910af7dbbb8ad1b51c0ca56acc96c5dfa4d4072e7db6484a3e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c46": {
+      "wins": "2b3452389da668c3bda8e41aaee6dc15c7940f38b1ee139dcdb5c47b3af781db",
+      "units": "53ac1f0a260d85ff69a8eab601018a81a48e11a02b6944b482d6937db9069aa0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c47": {
+      "wins": "855ca375b14d667c7fe1e19b6a5e9feaca4cd847700d20e669690a3509c3cbeb",
+      "units": "20f7204a78aea0bed3989825a78aa63799205d3ff9872115b199e3c8228d4fe9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c48": {
+      "wins": "3c517d64376785a51679688803052cc92ebeee81184eab21fcc2a1f355e49410",
+      "units": "dc12be214acf88f5832032a7866c1a58c09146de7a92fb57b206194a0665123b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c49": {
+      "wins": "5adfcb0a5d4cc1c83aeec2ba2004c83306c4efab4754711c5ba00b1c8f724bc0",
+      "units": "f7d398f67a4db4446a14ff3d33621fd3b51e715a1847840c1a4f9ea0ca25d9ea"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c50": {
+      "wins": "1c1fb875d0734498d6ae982122b26528be7f1f3dd7576170c1103e2cbde5bd16",
+      "units": "ba464e3e15f096b201e991de9aa1398263e76d913e467f05f3c6823c449c64ca"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c51": {
+      "wins": "162d3cb13bae89a4a61a72399608bd7c28ec060cf37c79f76c8f50461971315f",
+      "units": "d384d34b9cc3af5aa6c220583614fd78e10943d3f5b6e6f562bc0c44ca5de709"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c52": {
+      "wins": "8fab4936bcec3b542a8944981da80221944ddfde8faebd3a81ac3594ee05525b",
+      "units": "ef5f65e2224e42ca5d5bcf63c089d95ce7b352f9aebceef0561ffd1ca999b25f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c53": {
+      "wins": "6c5334289982788ad7fc4d43afd28107eecd57a57bce5955910e1216f3131341",
+      "units": "6b751264a610e004df5fbdce6defd22f827c138622fda5a15beb7a17628c6975"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c54": {
+      "wins": "8111833b17c893e0f967ed8d8a00a859ba898258d72dd8e19f4a718cf2ffa944",
+      "units": "89b9bbf465fa90dff8b7a60e51cdcc055e438122e8702e525c8ff5bdfc4c18db"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c55": {
+      "wins": "4b209cc4bb4d48ecc6ebf1266a699cf031d5befdaa356f25564e7b324cf48a72",
+      "units": "b29df644786d9da9f8e0022c7a0c3eee60949f64734508f44f4212c9dc17364a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c56": {
+      "wins": "9cb809f20b74060fa46d684a70bdb7bed5dba74e9b20432c7fe7f2c1085633ea",
+      "units": "0e724a5a0271509f838118211cb52e7ca76ba66861d8a63406c9afcfc712600e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c57": {
+      "wins": "e84075dc34cff1bed44bd606d8d93b7da864db4d19336c51f9d088a98dd43f98",
+      "units": "bf4d768189b010acbb66b8ee9d7fe17ac90dff8fccb31ba88aca551d9ca09fc9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c58": {
+      "wins": "cf296bda57f9b2cafc840dad0df7e907f85f73a8ea761bc34fb0069cd8a984be",
+      "units": "6bb979f2d01179343323c38c68f148b84f432ec4b3a41cf142423722d7f43539"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c59": {
+      "wins": "b0eab0136b15efe2f45e901d374db4a6e93f173c3a4d7a9f570b3665718e1e38",
+      "units": "f61d91d31be9d5fbac826a2412618a809d829673adbec23274cd1251974f7a12"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c60": {
+      "wins": "9f1da437ddcfdf4c93abbe15433a1ce67c9c942323edb60f6d295785a3de9a5b",
+      "units": "fb396ea5e8a38322a545574e9c20ccee2df1d959d260d906e154cc2cbf55b1dd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c61": {
+      "wins": "58fc6a27a9ac8a102cfc012903d6d748138f9b9be379cacb1630b02d397cc3a6",
+      "units": "fbd14684b4cd4fb38b309c2fe91d51607441308a2fecbadadc78830abc25eb8f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c62": {
+      "wins": "eba6558621607462ddb643a7d57be738b7d374a3fe2ec0deed83e6a94b1f0ada",
+      "units": "9ca09ec74f9b46d831930e8d61272bf4f8a2d152c745c368aa11bd621dde7823"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c63": {
+      "wins": "aa0aeeec2d7044c3bdfd76172ecefb499f8519b7b685c8de70d1bf2e22ddba2a",
+      "units": "f14871c976403eb536a7996e86137f8bbf498d3d17afca85abc1f32a53e44ac0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c64": {
+      "wins": "46399e2ad9b5d657bcbbd34bc946c7ed23ddbd5a4ab9cabf4d4ac51befd2dbb6",
+      "units": "b3420d7c79c883b329131c7ade167f6c7de44441bc22109fa2a7bdbae24c014e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c65": {
+      "wins": "c6de4faccccaaa3b3d5826e53715852f327b706bca83f947ad1628e6c46c0f50",
+      "units": "74ed94850f379bd4b8814da468efb93dbff6af5ce09745f4abd044c6d742b300"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c66": {
+      "wins": "806935a2c0cc14d7fc9a8eaac915837c03d3e98a3233603781d2c24368194fc6",
+      "units": "fae351181e58751515c34f201636f3f5e3d300aeb4c5819fae4b092d172dd193"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c67": {
+      "wins": "d1219f75f4ddec8b3d443c01d31a6c3ea10a67b11527e06c7bc3129eb1177d89",
+      "units": "ad8c7ba4ff3dfbf8318850cdb540f4848bab308aa05ee7c58187e14e27b6ffb8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c68": {
+      "wins": "5bf7848df973f1de40c9640c38fe4d73342ffb5b1ee87112a474074ba86ea234",
+      "units": "e4dd6fabe7c3193daed5f601f5b5b8761aa1de0e030477b23ee21e028fcf3aa9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c69": {
+      "wins": "26bf98fa702db063401b01a634e49bbe53c5b5cdb3cee275d5450f40b9136b30",
+      "units": "82ccdb6ea717da3468b9f289eb98f6ea2be3d6e4373f73da6534f3715cb035ed"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c70": {
+      "wins": "e9f27ce8d4fc3ce224b5358ae3cb07572ef6b260a7bf482c73a3806f6d7492b1",
+      "units": "131fb8253e9a377e00e23fba805e5e1b8866de8780a06af7030e2eaa35d154a0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c71": {
+      "wins": "1bd0d93d33689aecb006fa4a6d4d93ec47d0339d7cc6fd0906acf548f209a772",
+      "units": "745130cafbdd5611eb2bb20930673fae3fc8afe79de3bce98de511acaf3b0ac5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c72": {
+      "wins": "91b33fe40a9c4609ea1cd7e9972391ca850ff61fc65d71fd5a86331215fd9f10",
+      "units": "7aa09bafda4b0931faf5b84cef23802bf74e3c7b0ecf52fab8788e913efe9bc3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c73": {
+      "wins": "ceaca606afda4a168972099db7ab2b368dab9c2e37fe654da9f625a5cd03988d",
+      "units": "7043a9fc5b6473b5fa8be57681e463234ef9ef0e51986ab4a1fe8b58cb5a2beb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c74": {
+      "wins": "1d57873cf54a32a2a3bd34dfdeeb45ad937d327a81ce1e7b98b5bfe0b39d0b1d",
+      "units": "f661b655e594428c43bdf3f330f05c1f423432e8ce3e9dbb12c8f1195078b7c7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c75": {
+      "wins": "a10925e51f461d3f1aee59332756ecfda12d9f09892811c0002ae600120188c5",
+      "units": "a8d487c2b28b6202ed1a30a53fcf5973c5cdee8160409eb6b58e69221de81f3b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c76": {
+      "wins": "0dbc384dd253e4cf77fdae0c902ef72b12e65e57bcb5b6674f2986652d05759b",
+      "units": "c6f2eb5cb9d37ce98e2224771ed82963a91105d987af1c589c265e19d464cc5c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c77": {
+      "wins": "a5dcd1c40073d722686d1d7bc5dffdf942759421493bc68a243f41c253c0f3b3",
+      "units": "4dbf0639899c9325ceaf93205a6b6d85e8df0e66103fabe1b3f97ff39f4dde46"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c78": {
+      "wins": "8abe68e32bb5abc950c032e9bfc16f81e73989001a41e2a06ab7e37d90b88c50",
+      "units": "68cbee8da9370f6164de1b985f6f37d13851da720c121a551eceac568235ed73"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c79": {
+      "wins": "68b60a82114704afccfedb2a23e54212712b85289cdb3efe0900cdeddafef572",
+      "units": "bd05d5e82f3e006804c516f9576953e47db7d278ba08798c782744bab452d247"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c80": {
+      "wins": "e997250a71d2a03293449b7ed4613b2e7021282bfd6c9b12c069a0f0b8004367",
+      "units": "b622dba4041f76775760f93dd1f2eb0346981a9b7746b27130398ebd5e71b4a0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c81": {
+      "wins": "371f81ad588060cd21a64127cd6ac66535d4d6c2a37aee4a779b1f8c21b7efde",
+      "units": "2b5b2b9f03373e7f8603b70cc969b6b1f8e32559be1d772a11895d3765ea1adb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c82": {
+      "wins": "904af208e55e42db01595e17a33d75d6c6e2f7a22b2f9510b5e93206a82df6fa",
+      "units": "803d52705560b4419b6f8e8f199286333bbca059302bbe56e694a9c0941f0edb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c83": {
+      "wins": "82c4d4923cf076906b7d39d6ddb6939a577bdde5db020a80036ccc3ee7d7177a",
+      "units": "0ba4951f5ce12ae6b27ed2f51995c565820b5d91a7a65b3dbde3fb673ed63352"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c84": {
+      "wins": "6e414ba7d7443f58c1cfa8bf0fbe87cca6aa2047996b7d575574a02d601b8c64",
+      "units": "ced78182e3f1dedd1bd9e70ab3150f557b2110698f695407eea714e10324f55d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c85": {
+      "wins": "95fcb12d096cfadf7b437c4c8f3a4e443b8ca4538ff0634df50b237394483363",
+      "units": "11d0f29e49344495e7cb89c68f704c70de2da284c03de39b12b44a0bd5e8245f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c86": {
+      "wins": "97af35176d30f0c636528a82a8ac2755c347060426b244002fed681a6123d253",
+      "units": "91e77481a9e800a3010655b504a6b659cf087e3b871f13079cdd558851977f60"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c87": {
+      "wins": "62d2ef22c0c934a381544fafe895a130457859a402ed5bc98c00418d998e7a9f",
+      "units": "d9d0ad04ab4289505e7d4bea7b7b2e7bc600a148d51ba81bfe289dd3872045ef"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c88": {
+      "wins": "a474aa0ca9cc637ea43587ab5cfbe607eac0ae8691db90bd89d2238844d96840",
+      "units": "62a560bd832b17d994257b623811549dbca84066e2ce248194d7318ca3579a08"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c89": {
+      "wins": "fd5550ff2b291704308a0866e5a479328c2fe84d9039ee740011b7cf80165a66",
+      "units": "fd04e2c01efa17e7d3363c912a0787d936accd2c799af43926f4a6b9ef50dc7e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c90": {
+      "wins": "276a62c5c3c794dfd5226021afb935efb793cc8db870a0ba8d3578c6f8f8ec41",
+      "units": "bb88831524580ecb5f8d03e09508108ad94e2467cf33a8c231539e34fe00bb35"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c91": {
+      "wins": "ca313b388ea68227d36b14730182e7d25da3e999728f659537e1ca6a4158a7cf",
+      "units": "498264c06ba1f1dd31b7a0e75ba38df278e765887e3e12f0eb918b9c18b3f50b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c92": {
+      "wins": "4991b45e62c9caec9133f5b5799ccb1edec6f07b1811a45481a20965d60fa1dc",
+      "units": "35de3a0942298fd04f64f96bc44b1506b9932e9c4a6718cfbc1117f68c634a09"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c93": {
+      "wins": "b3938340dbd933e0bd019762c97c49c51aa0f2e910f3e444c694b72adc5a66b8",
+      "units": "8ea1c3714b28d504aef780bb8c28e905f91b81f284eb5d292e0af80904193212"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c94": {
+      "wins": "12ae99d73d06220a50b254b01fd9fa58287ad9d10fc3aba922d2ffb18ea4c130",
+      "units": "2cf1664f6bb6e684c6ecf5498194ed03f867d9799e12fe4bd66f58a9670c0525"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c95": {
+      "wins": "d2133d68d9489a91f984cfeed1eb24cec6fc9bf031a58e8f60d4ccf6b887e8e1",
+      "units": "0eefadc4d009286163be7f833cdac8587627021e69bacbada1d33276b752ea64"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c96": {
+      "wins": "14ace8b37ef30f2e6186a19d5e0841ed2dbec00745e3ad1f7b80670caa3adf88",
+      "units": "941b486e2f0e157c1e6bd60b58b523b70ca47e588c2534bd122eedd38f09e4a1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c97": {
+      "wins": "126ed637ae16aa9084f48b3411116da06cda704834bfa519a8518bf33e30ded7",
+      "units": "42699b6d4040c05310575f9ada94d6094ce4591c66005250c499d4199e4ce96c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c98": {
+      "wins": "3e3c1b57fd2f07768e4f014a3105176e17a10e8ba4fa8824d694741ba7c46d54",
+      "units": "fc2acdee92da80365c1df3e2a7848c66222bad8fba7d66cfe3f8d49640b77fe7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1525000_c99": {
+      "wins": "bac6056b556457eb52b46c6fd0423efe63b007906c59015a015f0c157af481d3",
+      "units": "73f06050415722ac35937c346b93f0d901ea94b0129b2f01e93e219e373ebe0e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c0": {
+      "wins": "c95087ba4317a9a1580ec9af477fb432f397a2f47bc9534909a00445620028fe",
+      "units": "7a4b1962173188444166591c7fb82a27ff1cd1366e64b0b7175026ed1dc76b2a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c1": {
+      "wins": "686477c707e1b99fc7db1e1400cbc0c8d689c9316848a1a16ad979f8ce816dac",
+      "units": "1ad964a1840869e5052b7bb5164b8b38d7d485d439b49b72e0f18d14088d8dae"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c2": {
+      "wins": "394156eaf070fa3828b1fca2e89eb9be6d91768c823b0c427e7093157f346fcb",
+      "units": "a40b02eebfee50eb126f07e0a98356ae83137a5d5da272bb7c4fc0fa21116b3d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c3": {
+      "wins": "b849d447aeef71c516b26c3cf8e26aff73e15ada0485bc8052313093c5ed9ec8",
+      "units": "b31e4a388e62c3adae07d6bef44d0705278cadf49f2896623e35c1333024cbd1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c4": {
+      "wins": "7609f1778f30abb045cd01aa5bd6d9a5a7eb5950099a34f217d84800cd0d1677",
+      "units": "210aa1c6117aac05a240c72c7651660cda38f9e0970946b82bd601627eb6b7f7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c5": {
+      "wins": "bf9ce0145be34fab20451332b7bdbfe21ff7c4091666e683e4abf7b25f00b1fa",
+      "units": "1bcd98a57099b404bd7d6f9a54822746ca14d10041a2e64c060753377900f196"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c6": {
+      "wins": "2250be61ef45843ffedb3178c1af5903cb9ba7717c436c6d332784d4b5da0664",
+      "units": "58fcb0bc5e2710cce15a333e5851b316a0cef6026835f738aab055b4b96da59e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c7": {
+      "wins": "3be2e403ddbc7c9f9517e167b50487229072f7b20407cef7ab1225032f409e16",
+      "units": "c6ccea4cb0cbb0d95130284c730df03d37e672db8cb7227df540a136dfc87883"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c8": {
+      "wins": "1d98108a891d16ecfc47fb4a08d2ed6bb460d8eab7d306a55f3244f5acc8034f",
+      "units": "8f3917763a61bd98455d7ad0f902fa81d48137da25ff220e5ffac249ba465e6d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c9": {
+      "wins": "0b826e4013d64af565f479b40afed7da57568526ee8f5d6f008ddba4d497a69e",
+      "units": "c0c0a496fcfdf0bfa3a2bcc3592290100010ce029ba1d6be07e45aff3597f430"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c10": {
+      "wins": "e27274a9bbc13fd1643c0e5cc8b2b55f51dfce291571a0ad4a31950fcadf4a6d",
+      "units": "df410f6506327e50d9653e89b1fd71d8007e1ac02a2b5ac16965255f32d0bd08"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c11": {
+      "wins": "c7320a2de09839033cfb89a89ca09b60d6c21ea41bb0b1f8cbc726f717e21662",
+      "units": "704d1668df6c3510fbb78b34b23bb93d9079f64b8ed12c075da943d54f0073aa"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c12": {
+      "wins": "6bbcd941a530a3fc5c57ce375a1fb7aa80e0f3c94666984336608d0315af8837",
+      "units": "06b1930b026285953f7349434167feb45a9fd6c9d7f000705b3fbb69cd9a6d36"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c13": {
+      "wins": "2911169f9508777647ddca9a9a91c2b4811a1f0e16e32bdd855cbca83094635c",
+      "units": "faf86603ab804bf623db0363c24208efa9de7fc839c6f726d873575485ebec0e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c14": {
+      "wins": "8eab49dfb02d6c864380292996f115125b1a1e41c7e4a2d185d2a2100017d7c6",
+      "units": "180390b7b33dc6d2570ec49dd1dda25e59cf0a3d3fade9f68ef110450e8a8a73"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c15": {
+      "wins": "e2f9a1113760a58306786b2a955677c89547dd478c925e0f4c9a4a19d5572f64",
+      "units": "dff23151b9fea1e88ef202c6e88a3978ee11a115812de0111939e32843bc45aa"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c16": {
+      "wins": "db1795a75f8671b41e22d4dc269741f0de047f7e5cda9e255e7f76d1c037daec",
+      "units": "e298ce1184b6cf162629f4b05555f33e075c1c5c4ccb6dc385ab4ecc2f3ee2c4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c17": {
+      "wins": "e9117d3104f5e7b3d2592b46aecdc8171a317214ac0587c2d21321f8c94bd7df",
+      "units": "0a394bf2904c257026dec92cb1a10ebbe53ef48af5576382540ff5fa51d4a820"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c18": {
+      "wins": "f64fe2532855b924348b2563927ed75ee47b966ae3c35d1fb343925e8bc5fafc",
+      "units": "0823dd490b68808c71ccbd03d4efbda8ef2e918a450a0001006b67a505be843d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c19": {
+      "wins": "b769d3a4d62e611f747e23ccad80bda0a258b4f5a80ab46d334319dfda50e6ee",
+      "units": "f2fce77b3f527e0c25d51e4222238a00484e43075ec1607f896ff49931a8b8ed"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c20": {
+      "wins": "01fe39f528f5f47518828264328a18e32bc87e8017aa32289e56d186ba69697c",
+      "units": "8e36040d06897174cc0d3308cd4859f0664f6e43c56b435441d61ac81c9b9924"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c21": {
+      "wins": "951d013573669a3b45866c38d440b3aa5ac4f4325c6c1a926b3e51c637d39c2d",
+      "units": "d1168f1cc87417624a5640e2eff63f7356bc2c4714ff7f3c6623e16743ad4d08"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c22": {
+      "wins": "dba89c84f48260ed1fb851b6c1c9000ebc1efd3056d49b0b7f71ac481f7d8b81",
+      "units": "e5e69badbfa52992bed3750d13673f20bf4e93699545059ee2d2424a4c8d19a7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c23": {
+      "wins": "ff747b6b4d717258ff6512922c9431e550da38d1b6e12c8ef656e2597a89f120",
+      "units": "99e2ac19c199e4d97a12f57f7184da43bfaba81e95893d78230334f236e3b773"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c24": {
+      "wins": "c15d977ea9c61000c62c266a8343f9fda8f9a9299b47341f9bc5c6f2783c3580",
+      "units": "58595ea008725f880ecb797a0efbc7871366c0e64c7f1985bb60011e69d47aa0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c25": {
+      "wins": "023a0ee5893e1d2c1b73675ea642167b350884caec8a94d1a4055a79a8b02c6a",
+      "units": "032efcd3ee54851fb5579821c4460bbce2aa4923d6efb23a754b61e31d4a6bad"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c26": {
+      "wins": "4ed1d2d7278054afd3389d16932c517e881b700a5d1869e2d307f50897b1abff",
+      "units": "fd8437e07bf0c57898fc2dcb77ae0a7ff86cd8426abdab7c03e534ae333bd996"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c27": {
+      "wins": "3003ba8585c322d2e9184ba9169c8d8f7038d65e5b36e2999f4bb5dd13225e7c",
+      "units": "7318d6d5ed4bf2ca966c7d93723b8016dc25c5381e0468918bdb9714394a48dd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c28": {
+      "wins": "e3d5f52d7d4cead9470a5c2dacd772ad3a4557eb9481dbcc0d4827d773ae29d1",
+      "units": "453bf80d6c57833fa61b50f8d1283ee516a11c8ea1899bab8d4c859c25da3993"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c29": {
+      "wins": "57ea0e638e390c8f4a57dd90bd8b9e41bcbf1a5a4c9123bdb52ed104494e149f",
+      "units": "066046da0120ef82979da71e0741b84309575cb8b7844e709213b20e5380802d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c30": {
+      "wins": "626fe4d93341401d6b907d69ad0ef4a60ddefdf9b58c929ac51e30e22fb33fd4",
+      "units": "141285c2ebc680608fe19a95b9a67d5ca9d78495cd764b9e552248c0c9d31a6f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c31": {
+      "wins": "f26df25c30af9ded510bec49bf34e3b83aa4488948f0db9117cf89c084719dfb",
+      "units": "4c6aedf1d9495264b9d280a517e88dd38da42645c33495a3a21f6c65ffcfe413"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c32": {
+      "wins": "a57dfafd78da51e4b48051eda37a732786f8e9ccc35e52ed722cd205fe56c3d0",
+      "units": "04974c0a481d992ea2f9991391f6a2cd086cf33366433e5d2ee0a35266b95d6c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c33": {
+      "wins": "647c5872f24104268527f134ccd314c23f06b939fe7426b59c3e3d63fb12f585",
+      "units": "426894635242f8b93ad3f519968b9dce8ebba1788f4f683ba4f40660bd907e73"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c34": {
+      "wins": "1f34d5beffc1b96ec6405afa4b010808de78f0e93db1cd248cab66d34058b514",
+      "units": "dc4b6b5a453fa5f1639a6706cc25aaa018f8d72e2da5a12aad8d2a9c380ae4ca"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c35": {
+      "wins": "55132a389d7016dbd31ac2bdba8697a08179847665578afd1f243944f1175b57",
+      "units": "3b872136811499e9b65dc95b90ebfe004cdd88a35eaa60bb6580b3b92459864b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c36": {
+      "wins": "669546a9e2b11410a390b6a286aecf919667bb1d94e0aa73fbf5f37fbfe74345",
+      "units": "74fffdaa32c81abe3e6edcd3628600e5af7dc659152f1ed18979f078ab81c5a8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c37": {
+      "wins": "fd6deaf8cfb65095d57ad62ab1806bef06451d8c447574f42e619eb3743f690a",
+      "units": "da0cdd10a33b327b8288425b2617cf04e678e56167690352f60b63af4440a074"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c38": {
+      "wins": "5987f1b4683b7b81eb182718262a12b1158dff308510982f2575326b3c66d6e7",
+      "units": "b4b9738293a79a54bc2bb796d46876cd381ccd4c0e85245584f6792d72967382"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c39": {
+      "wins": "c3c5f5af4f45b76519967aac75e568812acf42244d0ad5cc7fe2b70a6e5c6157",
+      "units": "7bac0642f6f9dc0c99a93178b6a16d37f6ce78524b78df4b5b5300ed5db1782d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c40": {
+      "wins": "6eb00534f0f4ab7b442c6611f82574e772de4cc975477e71821fdd9efb8f5457",
+      "units": "f3858bf1336ca2698bd2d483408a96828820bbf3d980af25743a804cb000a9bb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c41": {
+      "wins": "55a7cda7c107d751370cbdcafb6fe8cf8420f6dc944faeb86c4b4b9e908ebbd6",
+      "units": "b2ac7c7cdf14317c2d0865e79d0a30797313b2c077a107bbc6622278f857066e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c42": {
+      "wins": "8725640560c26a73fc5b78a6c21329e946db8dd9564b5253197083e25ca1e9ea",
+      "units": "b0abf4d3451d8d5faeb9e95b961d3c408bc781c22dd3173f35d8c98f0b37f36f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c43": {
+      "wins": "df329d0cc826b836bb00cdaaa9665da1032105f7d642ad9338e13d61ded2bddf",
+      "units": "c98414f2d83cedaed999d31f08abc3d69912fd7dfd681d0bfb9408885738e47b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c44": {
+      "wins": "35e9bc74cf6e8f062395dd6fdcf0e82680d6b6fec60520842d7b9ba585529e92",
+      "units": "3c9044b8b0ce1cb45692b82a24553290326c88e65af8340b19943d692db2ec1e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c45": {
+      "wins": "29e92e9d36ec9442be430598b11533ff1d34aa83444fea9c8ed6b4765e368700",
+      "units": "2d6fee0476d605e2278bd07b2a1d0ac57e0c713aa3521233130b1409b19be7c5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c46": {
+      "wins": "05f1f75e4d1f3687da32991ecdfe03669d4485d5ec961b1a78231134e3e0d243",
+      "units": "c5b4f752d17e9ae25b38b6b27b269b068ac69140f8fdc78fcae0bd6a1323f2c4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c47": {
+      "wins": "24cdcd2b71e49e8d472f96d192b337e20e2543f344878516bff5c675253c2b50",
+      "units": "6010409273b691db92dbbaba969dd079bb0c96222a03e6a5b3ee05be84a0e39e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c48": {
+      "wins": "931b613f4cc11a504ce18a6b4bd49a227bda0fd0196b09eb287fd9819fe09868",
+      "units": "f54b2fd899c0041afa7a48ab125931b9327aae26c8fbe00a6f9a355164272089"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c49": {
+      "wins": "9f5b630b2d2ec18fa944c7e1a32c46e697bf080c0c3e4dcc5f8fcbe7b6e6010e",
+      "units": "67b9a122f660446a31ee9915e3306a1da68b7252863b2abf449446b0d9022748"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c50": {
+      "wins": "fc1775cecc2c47dbdc319a1fe6b474c56577528951d44b28e5628196d2ffffc0",
+      "units": "789d3b996ee5de8588076256ef2f729800d97f3d649964ab02cee62f6e846592"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c51": {
+      "wins": "77eaa02e1bebe86fea677e5750ee126eb79ea0c4b377d241f901207ec4ad7204",
+      "units": "a3bac3a4bb48b2013af2ac69eccb669bf84762509713c9fbb739b72795c84801"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c52": {
+      "wins": "b259b00e4e2fec95e76368c0a05f40ef048ef8987c582eddec90ab241fb5915e",
+      "units": "1db73e49eb5332d0f6ef91fda4fe9f98c2122bd823118e4901ecbe9273775355"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c53": {
+      "wins": "0a7e916d73fc85c1f873058a67edbd62c764d30d3534c008e00c362fcd824649",
+      "units": "844f2fd572b552e349e6bf64496930e2f53d2026cd2d5400ffac6fa2d913e4f0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c54": {
+      "wins": "25ab1366e5d4c4d686d9522a6857aa80691e1ebf75356d61385ea5e45a44dc80",
+      "units": "aaa0bf3396508fb2ad88cb68b9ddd06da697e70d0c9c4ecab4fb7a79388e787b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c55": {
+      "wins": "869fca07b19f6567ed2302335002758b3b7260adce09341d6b05de1b6530e549",
+      "units": "626591cb7ff8ab886e4f94b259534b59035c8c2387ce8537f0501e05cab2761b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c56": {
+      "wins": "0ce11ee4869dddc24ad431c40acb9ae3ecd1201a00d79d7403af8da754ac7a5b",
+      "units": "75fcfeb2ea73e1beb7d842a56cb40d16dcae4968b839d6dbca1ada265f6fe6fe"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c57": {
+      "wins": "3b8d4e5aaf58953961a853eb54167cec819b7efd2db9031443f3d7efe2e06c17",
+      "units": "c854805a73b36663d1433c67debe2a27c34d62343a2655525d44a55415c1e5cd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c58": {
+      "wins": "202de0fbef8cdc5366e00513589ba546600c6a179735287e938e2a4a0f9743b2",
+      "units": "1e3aec5d8a426cd339e03552113e783d72602c599b4e1fd37aa045d8f930bf22"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c59": {
+      "wins": "b38b275ef7615a0c3a18d158baaffc5d105c889dca3c441c7adbb03dcef0e660",
+      "units": "1350a41a702b54b6ad86118a904beb894dd70bdb26b2d25a7c809bb7f8fafb9a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c60": {
+      "wins": "ac77c4c910bfcb25887d73b986471a4985f68a210c58b365024dcba1af6edc75",
+      "units": "05d7b073725dc15081cc3e4e2b3fefefc8c7310575dc27f3e461ead051646a59"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c61": {
+      "wins": "20120f7870d0b5fffe8c5deca656c911e3f3b96feccf403cd1927313d1900c68",
+      "units": "9e7a5805a090a1b1b326320b8bb838ae6c4a9d83e0879aaf66f4f8f2a723b32c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c62": {
+      "wins": "d67d50ca0dfe59e40e82e91a84a93cdeedeae8a354b254a98a702e39d222d90a",
+      "units": "f18e4c7dd8891fbe41deddc1310e66354effe7121fcb5a5947b9a16294ca8428"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c63": {
+      "wins": "536b6cade74053acb9c6124f7c808f28282e26b0d111a31ae210667e7fbd7ed2",
+      "units": "4144c7897f82da315ad589ab28e492e0fcc0a043fad1c0a596a4bf2ae267ab54"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c64": {
+      "wins": "bb05a1f342e546715ae14f059bcbe70309b0cdd2cc8dbbabc52b26180e63f38b",
+      "units": "0bc685ab8c0befcf4e0f486e87013d49e6c48793a8412c4a176c02286c12659d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c65": {
+      "wins": "cd065354d4e279fd85f7c2212a10f206e2fd3f0003a6beee8ab997f435fa2c76",
+      "units": "7042588b8933b9a53d9e8a4273776d03f8811b93020d4fefe3d07156ed50ef87"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c66": {
+      "wins": "089b10ef01db4a770cf52e9647ed44d9b54d1d8e85696ecc79196d24a8985bc2",
+      "units": "7ed5478c5f97cf3ac60aa66905ff1e66dcc9b88ee4dcf4b844429b0947423329"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c67": {
+      "wins": "3b76a354a2ef35c22ff3fd9a5dcb2f51ebeff54320d6b7c4f9a7c568001ecc2f",
+      "units": "fb9425c0a22f5750e8b6a1918574962a2c9e1b3a0238cd46a63cea697366927e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c68": {
+      "wins": "807408d50d665dcb205c77f0da9261c69089bf0ceefd56c0f904a31a64f179bd",
+      "units": "1a790c219c7541aa85cd179a34432d1ce8723da5a34c26f86207b116f8e8a416"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c69": {
+      "wins": "5f51ecd123a6f9acc15dc622fff6e3a7d4ac856ff0ef2a53a8456ed76d768178",
+      "units": "297625ae335ecf44da1d7f4b0d1955fdcad3c16e03dd5df3f45306e0fc694f90"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c70": {
+      "wins": "82b1f52aa262530c34e9e47121a25298deff3b34ad464738f8d821e0c1c61dea",
+      "units": "6f1491544fda7b9aef752c9912410e6342dbf68256befc86ec3bf9951e5a589c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c71": {
+      "wins": "ca829ae5b05a11f2cd6a819161074342245739f9fc2c2b02050bd75537cf5642",
+      "units": "f2c494861800792fafc1c739d845040b2f6ef84a8194851d2f0c16e7b6b4000b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c72": {
+      "wins": "499c99f5e6731d6a88d2ddd32e2d3e4ab20470c3ceac1dfd32a68e6baff41663",
+      "units": "9aa973b69e6828cba2275cddc2c0ed3b8b99f11d070fe3dd5f02bf6b8114c53c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c73": {
+      "wins": "295cb27dc896b9aaceced380a6d7c5200ffb966660fc2407a286d76b6146d5a4",
+      "units": "d8dd50da3ea5aed96d4e8b47781894ee23b41d6bd297f0d5f3fc396bd1010b9d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c74": {
+      "wins": "40c0a50565bc1cd1f2c68ef0a70a8d65c7002b7e2be0ffee5268f6b2ee634def",
+      "units": "42bb17eba0c0f7db2d7d95df3cd5f7332bb8aecb8848ce9904f6aaa7253bd409"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c75": {
+      "wins": "4b8dc3403a92468baafa4278c1277d8a4e92b56485e91082b4a81da21bc21b89",
+      "units": "ba60a244bcc763f21667e45598d48dc59542d6d5f2147b9e5c0d84848066a7fe"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c76": {
+      "wins": "528d192e58794931452ac3f3b46fde473142bc55d70ccc1a5acb06c0a78353ff",
+      "units": "83a6f31d32cd2c06750f0c6bdfd6098b0f0a6bcaa6c51de28dfa54486a687d0d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c77": {
+      "wins": "8c5e26b7499bdc7bd0f9b2fb40d8f973610b4cd3ad6dc627d7f31307d6434cc2",
+      "units": "fa8c1b8c0755c1015a57cbe122128b31d7814461438b7db5e6693f0b1d00b934"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c78": {
+      "wins": "d487c218dc5667265e46bce3df72897be576f8864ef1c0879e124a222187c6e1",
+      "units": "9cdaf4908f6a36619186147c537ee8dd5cbffc9740d66cb41221a9c5146e05c7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c79": {
+      "wins": "114c9e6b557fd9195efd846be56b2e2dee43af7dfff2e732589b889cd5db5a25",
+      "units": "89071501b94fa66ff7b4473355b5723ffc83e5cc28499b581b8c54babbacf56c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c80": {
+      "wins": "a74798e24fbf9f773f71de5faf7b79081376a503107e5674e2d7da2e65300cc1",
+      "units": "8e9025ed62f0b1a5809790f990c323946512e9d60c4b96b51167c92db28a541f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c81": {
+      "wins": "b5e62fe61e8f2903e6f764351e63ca0bd0da251527378f95125368427104ea3d",
+      "units": "6bdd8f45af80f4fbf3c01585b2d0c87076bb6cf5634c97072e75f41b2ee1cb48"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c82": {
+      "wins": "67a9dbd1ee68dd1319230fbae2047b5abd008aadf058e1e97752cc5e3d075152",
+      "units": "98bce32d17c76700eb51ec53a08bd89ca0ae658b9063f19990b2b0538f3cd200"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c83": {
+      "wins": "889e8be11d53fe73bb9adc49394d0e4b080609666cba1e2bb1b97030714b91de",
+      "units": "946b44a0373aa95f187ae65292e46656145b8c7e46d23d2416739bc0b1082116"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c84": {
+      "wins": "918b36b0280f72be2a59e8e8c73689a48550407910859e529090929d9fe4396d",
+      "units": "f94983ba63f4d45af6eb2e2f7cac28d9e51d094ce568a2fca53ea42e0f5775e3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c85": {
+      "wins": "dc8da4a4d002849722c3a25e0a2b09032b6357865c391236b7e6e0d5bcdbac9d",
+      "units": "8492257c5995d42f97c4cb2bea30bf9e09fb9bdef3862da4a63e21b2ee31da0f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c86": {
+      "wins": "b47f7068d4330f7e498abc648139fe8058345f1d879f2f6078989f28e9fb95a7",
+      "units": "0822a1dc0af109020649e66e9f0c2f6c689d9beab7ba8522ff356a9bd544d238"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c87": {
+      "wins": "e21247dc54e9133d98679e85b79616d7b4607c62aad1a55f2d73fba01d02f75f",
+      "units": "6d2ad41675c7f96fccf6e3bf55fb7768f62fa384312f374c4269309bea0a2435"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c88": {
+      "wins": "c9efc7b5da01f10a35a94906b35d36e3f4fccd771a33639df26c1e8477f72cf5",
+      "units": "22eb471f228693f59eb096609d2c66b0adba0e97e54a50a6795bdf4dddbafb57"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c89": {
+      "wins": "95b8121f0aa2ef2027b124119d2584424e4df2403d84137c588a3facb65b52f2",
+      "units": "4c8647f4aa3e866dd65d7f02c05668037d835583d62bfc2bb76bdd48cc00dc10"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c90": {
+      "wins": "daf8a47d0cf331104f1822100195b2c7803d8de09e93ba5a25084d4c2aa0a059",
+      "units": "cb1f8b0031e1b3df9e9ab06a9b938e8362bbc66e24f2f8589082e11a2ca41ba4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c91": {
+      "wins": "6db1dd52904ceb7900e0de2cc9499f3a2549a8aaddf924925cb6c563a49c9ab0",
+      "units": "b22a44574efd0d284b875a8b74c825fdbb1d04647f0060bab70d566a9d5b582c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c92": {
+      "wins": "b8c8707ecdf156351681147d03f7ddd7f47d853b234f646e2f06e448da89f074",
+      "units": "180b26af1ff6d31a8c46a83ae241578faf007b4413bb1a5c89bfaadafc015dc2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c93": {
+      "wins": "db87215ad90bd533dafff8f49ac58434a626da12da01c9d799cd9a6d7f480fa0",
+      "units": "ae571961af8da16a0c965d0ec7f85e253b8f21d297c145eaa5c3e98d50a98c67"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c94": {
+      "wins": "9067c82834a41930adfb0b3cb3add4c831de08a7566f186d910a6e143bb5c4aa",
+      "units": "63b26c3a437239d26949e9201afe3c7a129a29bab8341515846dcdee1a8fd610"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c95": {
+      "wins": "4321270d505a6a3ffba1dd8e2021039b3bcc656982ac7ebe9a3a69176518b00e",
+      "units": "ba4918579e95f5af7d6eade15b53863056ff53f04681af421e64b64618ef1ba3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c96": {
+      "wins": "4d8538c69d461a2d7ea7dbd500d370e6f97087ae979e58f2171bfc016e4bd419",
+      "units": "13fda0fdaac213dc27604734ef22092309e992fb87c4608bc50ad08e175bde1d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c97": {
+      "wins": "8e09153439e3e8f1ec85ca7fb02a4eaa1d877035d9ece73831c07c0df89a4fe4",
+      "units": "c09fbc9e5629932acd1777a7761e711e06f74a4da71bf630f4fdea646dcb425b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c98": {
+      "wins": "617c99a1ada4a52db668d6d74da873106e9c6029367affde5c29004527cd6b59",
+      "units": "f41deb41f3c2011d0913ea548ceb59e3ceb288646c921bfb46b464def802b39a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1526000_c99": {
+      "wins": "0bef1af7782be3b42905c0f9836b04ea0d81538947048bcf77c1c4d0dddce141",
+      "units": "ac158c9019c79e17f3197deec37832e04d5b5c1ab3ad8c1dd7fa79a3d13589b9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c0": {
+      "wins": "7962e8050ccc449c0b033d3eaf6f86dff8f17edb2f8e2165ab0434e846e0bd3f",
+      "units": "1c5b56eed416ca6e71e3a77904b25eca07fd05a84e53e56365a9c59c75c3b650"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c1": {
+      "wins": "0e142a0b4a96f5d5a542d29dde46f34e72f33650cdfd8b531f7043c7e9b85904",
+      "units": "9c937814bcf23b76aad05e0d583e396a93aabd2543b0cb386fce9b94f92c277d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c2": {
+      "wins": "e8990159e826cdad74d2c409815c81fc4d1a4a8ae3d49dfdfca089b347f3d6f2",
+      "units": "2b7f9bf58cfd99c6c450f2cd849bc7dc2faf0cb52c57ee8f3d2b7f3479eea9c2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c3": {
+      "wins": "0ff09454f88c03ad443ba8ffb924a6b0611512561c38739d79691c55a0b79f2e",
+      "units": "852e9a3694a9757ecb930f3b8796bcc9f2878a5676e637efe88e5a1624b314e0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c4": {
+      "wins": "3025db8f6404cbdf8c03944452518054ddfa46441e8ef94aac99bf8bf362b922",
+      "units": "0fd43608ca22e69893c7501bfe35915ae0826ba56ebba6d7fb0003ab2d3cc2d4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c5": {
+      "wins": "e1163688bcc278aedbf16c866217f3a561f90ae773e730a3133c5c07ac2b8fe6",
+      "units": "b1df4da548cb521f2249a9ec5c87a34bbca6627d7c771a78909de296a738bfe8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c6": {
+      "wins": "06a9bd6baf989b7903a22e530033dae8b1bc5e45247cd6c11c85a66450a9d4b9",
+      "units": "65032d4f830d9d20750a9251a9eb746de4a1ff44dbd9c8bf5ea7e0d008cd1fae"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c7": {
+      "wins": "f33cccdb4a6441fedf4c13999af7df8e620f4f4a324e1c1c4b3cc690f54bb385",
+      "units": "fcaf2722e3cb5b2b50f15ab6e413fc8698a90977b3a0aadd892ed5d5375845ca"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c8": {
+      "wins": "0afa49892ef9cbb2d0c0d501c3676089ac7f3a78f49cbd50c9cbe7d107ff4c17",
+      "units": "cac6e56756dac1104ee524567a4d92dd8d20c0a9ed3a46e9382bc5619baf871e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c9": {
+      "wins": "572af22179ec7b1b8bc5db1b2ee0912c4c6fb65e0dc624cb5eb68b00769c5f48",
+      "units": "d3ee8dac41da0b9e52ebb97cf728482ee64f097e798daf0b41b29eaceea1d903"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c10": {
+      "wins": "621d90cdadba5638a4aea7682afe0631fbee48aad95252046b881c1baa59e166",
+      "units": "75b0053044acd811e04721f1df9f956ec46c797bfb80a6c4acd04038173befbf"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c11": {
+      "wins": "42824778b6119e9eb09c8a6e81d8229c3e58bb38e91e4bfebca5bd5b93bd1926",
+      "units": "01e0aebe1c6d2d353553d9ecd2aed182f73a7abe16313c41fded86a491ea97d2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c12": {
+      "wins": "191282952bc83d41ed65d9fb89f4cd6438b0036fb357ed54c29d83ada131f1c5",
+      "units": "aa2d78d33fc1c59f3274d2979087de8e6107e18f505f2614d2b63dbfe1dc8550"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c13": {
+      "wins": "a66c283f4eb204533d8c60597100b1e389c81d6b04ae4f8bc1f8e2f74c331d05",
+      "units": "3053c3e9265923c18ba113157b64ee573c1c09bc44608c7d29c758bf0b1b62d1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c14": {
+      "wins": "99e402fe22c5ac0f14f2d8582c7354938ca269af5449ff6f77a1a22d827a72f7",
+      "units": "8076687d00991ec4c3016f06715013f0b518b1a3dc0f253a12b461fa5763a2c3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c15": {
+      "wins": "aa7810526eb48d78d500e04da5ec8d100294a6898f562a4de4b343d935a3b317",
+      "units": "63bb8026edfc5c0f1521510f43456c86f4470ad730512329169f0652d6187850"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c16": {
+      "wins": "f29986dba577e58ee98d294d81ab06ec52edf1cd10c958f215abdc4e4029f4cd",
+      "units": "409f27394acf4721fa28989aacdeaa1b74ad842049ac1350d5558b0e81f9dac7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c17": {
+      "wins": "fbb443e8d9fb0a5e4b0cac90256168284649da54ef58f667005d811a42d3f967",
+      "units": "5b99746dccbbbbc5b78fe5268eefa8ee347314c24cee638907ca406759bbfbf9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c18": {
+      "wins": "52286edf7227bef7774789ba38159ee9d83558da8aaaf433f13c2b0d129ecf24",
+      "units": "55decdbbd36bc35db3f4baa3f1202323237ca3abbc39c237f472e0db3fc49c98"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c19": {
+      "wins": "61d4c1dd47a407c4e606530aabdc8bb5a2b4aaf13e1a90a960fac836309f0789",
+      "units": "a8aa7f2e190f4a1bbbe5905466428937877370f5423ecc569384c9e37ed26add"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c20": {
+      "wins": "960ff0fd105e4665551ed7d70e992d6d8e7a462567d634415b186df75c261b79",
+      "units": "b1c24ebdd3549e7ea82b661f34123fec005af92d6155ff7a18bbb6cdf9cf70b3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c21": {
+      "wins": "5c27834dc54e9279262b6ef144adf79de7173e774116001e064bf86bb4070430",
+      "units": "326ba6250a238eb6b33516834836949891cd2bd7545139a7964eada4e4d7a905"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c22": {
+      "wins": "63bf46eedbc952d6eab4e57a5bc859f0c89f15aa1a7d5855f9ecb8b966b691a4",
+      "units": "5ab629591d323801bff5b49784c322d0ee46cdf47a8cce112c5f6ee1fd007f38"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c23": {
+      "wins": "0824e318732aade361b7f9c554364af30c7682df18db9cae489139273277508a",
+      "units": "9458e87d0a90377b33a952ffe5e0fbbc912a5d76079504d0dab518d7402554ae"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c24": {
+      "wins": "abc636cf8acc2f404b6088ee72f957023be713e54fc445bb7417d1312639a99c",
+      "units": "d4a38e8c29b44e33d31d5d47752612d1ac8a718237fb394d9fbd7fa0fed718c0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c25": {
+      "wins": "faa834fbdf64ee9180edbf38868e6e7203f6129e99533542fce2b4f573203d78",
+      "units": "c4a2b427b9fc482dde546c8c28274ee676df9b4a0823f65f6367866b21a56f22"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c26": {
+      "wins": "c84346d9099791af6b477720f2315817909be47a3122487ca7bd78bbbe6a82d2",
+      "units": "320b232907327f85956e0fa22c0d892c070d7cb79de307f4650426b91024dc30"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c27": {
+      "wins": "563cf09d88b995a511ac59de9064e796361705c5a0fcad4da9a5834837d706a4",
+      "units": "27b56e446d9faab7a3cb7f1d6fc48125a1d6b59557c6227ee885c403a16690ba"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c28": {
+      "wins": "56caeb8f098f8cd532b5e10f5509e9d2841f42b98751f045ffbc2121a3640f02",
+      "units": "e063981fae329cfa733a5a03117a73f65732d39ff9c5e5475c9d9cf63a9befe6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c29": {
+      "wins": "737bd4fe616748113a475e4c3081949fe765bcf215f2cd44977c019015c9efd0",
+      "units": "d68e03900dbd7ba8629d6ab9897786d357fce23688f2dc90f6105d2829b8b70e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c30": {
+      "wins": "156eca3752d1b32f1e33889aa822ac98d960ad7764abe265bce212c1673bf8cb",
+      "units": "117787a8e7d59e596d95c57e184ccd74011911153fc81e5d75136549fb10242f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c31": {
+      "wins": "0649d82445508c72ea750d839ef1ddec787fd37ebf6549d54a34b6cc2c288eca",
+      "units": "c77d9dbec6cdffb2925aaaff651148d9781d6a9b9816d8c7aab3909e48822884"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c32": {
+      "wins": "813803344a6dac86c76c8420813d428d748ce4e29fb9e522ed647a3185277bbc",
+      "units": "bb2b77b52f3d54c1647ba95e76b78908314e4d01b35b8b6bb44cf13fdfc66bc5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c33": {
+      "wins": "7b67d29f7c7978189abecb5e578294ed890f411a7b235350939257d2d04886e1",
+      "units": "ff9f3b5516c71702f940b7d13115a75d08f9db2d4e1d028f1c985875804e6b08"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c34": {
+      "wins": "51536a5fac1df2b41110ef95285236a3ce7e5cf05fa155395db2f36d8a6883c6",
+      "units": "5ae852c2851e5ba5fd6b0350d88feda815a295cb858868fbbe5dd99a5e555da6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c35": {
+      "wins": "c3405ca52f38641f5dcfbe170a0982fec9ca0602426a514949f0a04a43daf7ef",
+      "units": "82966c6847f2bd6611dc88d73e8023b42d654abf5a4987455b9f58ca4041b755"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c36": {
+      "wins": "c1c3819a85d7e6890abe117602f532907007e0aad686344ed85579214c88bcd6",
+      "units": "2d77b89cbdb84e7f0d5a36f2754a7dc3ac00a84b2a125bff16aaa8b1cd27302a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c37": {
+      "wins": "c8650d55ff0501584d1af9170d72f70c974b24070f1c1354cdd368fd336468d9",
+      "units": "7ef0f1f36a62d95cbb4e91c5e01a22ad782ee69d05f7be781f3cc6aae3638822"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c38": {
+      "wins": "b50dc5a4a725f74a216036161e159402f38a2978726503013fd16331c475d153",
+      "units": "511acb9cec37312f1945ccda55332af4fa0c3f46879ea8fe6e4d07a7a1d954e2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c39": {
+      "wins": "14c017481843205015eaea5eaf00673d091f6cd0a5aedd62f6b77326c3e18a0b",
+      "units": "dcacdb69baf09541217c556a7539da9ef64e4b852298b7724d12c389ce062b95"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c40": {
+      "wins": "e3744087f92c3e3097473be03eda7f09b387199f51f00a712fc50aa2ad1422da",
+      "units": "d8b941e0bf50639a077d915a967c56b1959acb0aa4f76ca8d964c57cdac3f03e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c41": {
+      "wins": "518914e7272c34f74beeb596022376679499a359afb67d52e1fe5d7e85db864b",
+      "units": "c2332b8ea3a26bb8cc63dfa62d319b21c4720d9b422dfae85661305650e1a824"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c42": {
+      "wins": "f40535965f65dc7657340a2b21738a491382646a432f41b867342a25ec0d902c",
+      "units": "84bd7524ac96bb058543bfc2eb4168f94f9e5971fc757fd2f41d8a6efd971385"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c43": {
+      "wins": "bee2abb81b2e036a88a85d746e66237ecfc6be12cc98f38663352cb449369a22",
+      "units": "9269ca98e0098ed83cfcd7b754f5b3a55e5d3aa8f81a71d541ad8468088fde98"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c44": {
+      "wins": "442475675e11a9a2a6d59db990034f2392c1cce50fbf1e5f8f28b3cfb05c7d9f",
+      "units": "7380d102763656481d2772c01e36b0eb656bea0b789da68605476f952fe399ef"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c45": {
+      "wins": "1128830ec328848af11c197dfd273aa9e53c2db8b9b47912c80174c368eb47e0",
+      "units": "20533ea28790779470a902d57d55e47bb9607724376798a82b35619b78495079"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c46": {
+      "wins": "f6fe00fcaa576dfbf37ce5e6428f470bdbdaf8154edaf6ec1eccbca761e84e94",
+      "units": "91604c9adc2a8a3ee80a951bc86469e786a78e93c7c288c9a73dea2549f0dd46"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c47": {
+      "wins": "6f0e71171deb22ad642e00db07ac71fa09740023cae5d013c242cc55f40a12a1",
+      "units": "295442039f7301583f6319958b0856eededee92c8e21cf58d4f5c3cdcc2703cc"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c48": {
+      "wins": "2b76638a3e426c31907c69d008f2dd3ce5a75d6e42aa1187538f09a93d5acc8c",
+      "units": "e482a91e3008083d3a4b283be79f4b335b4869371f5d7c25b0c7c35f96171a33"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c49": {
+      "wins": "fe4b93fa45876ce3f59aefe758ac26765189a5c9ed9485f3f1b2a07555d77d9f",
+      "units": "d75a09ff3ca65c22326381084ef96e8094f2129fb0bcf7b0cd65131667132453"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c50": {
+      "wins": "5b0f76f6435fae722c10a85bd61b28361083304981d49b06ffaec882a52dda74",
+      "units": "8ff3277bf4f53aacf470467ba450af5b1243f6d83efd97de49930775b11cc511"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c51": {
+      "wins": "21776e4d37b6d4019a631380b38669de4b1ab001b1f231016c1af961e3e2ccaf",
+      "units": "e84ae17d4e15ab65cb5f24c97fa5d4d51bc0dedfffae55877f0ab640dda6b40d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c52": {
+      "wins": "9c6b10de96315f0bd9abf96cec4b818292e7aa2f1588057f0a6ad8c90f2e692a",
+      "units": "b4b52e12e3b0f749c26d7fd35572ccfe43e8284592ec88f9fda07e91347f1404"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c53": {
+      "wins": "a48836de4b6e510813710f6ea485b95b2420f6ceba7ae481b72c1f4c29fdadf0",
+      "units": "3987f647ec32728d4648ecb3553a297cd80b65d8f2923b80c897d23aa89cc587"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c54": {
+      "wins": "3a8efc953b187eff51875a2c38bd7d452e98363b3aa438756a1227494b6651fb",
+      "units": "9b44c2eabff5e0187295211cfe0f6e94af730f66e0684c163bfdee6e9064d621"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c55": {
+      "wins": "5854bcc58cf89e03b3c606c37545a7590203ae092456247fec3f0244abd4d134",
+      "units": "bc56707e228d1a3afb80cdeb51dccbbc3f88dbb1d24b38e1dbf6ec75852a15ef"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c56": {
+      "wins": "71bb8e5a2b698126cce7eb770a6725e67fa16bb67ba0aad5c81a53da2cb3296b",
+      "units": "918683b79ec9258bf036486047a11554b0a85232db52c5ca5ab737865e6ca397"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c57": {
+      "wins": "d044098510f158504848bca14038b051230c56e6bf8961b7e5075d5f1b9f49b4",
+      "units": "1938d489776e046676213cb4ba049450b62c2a94a96cbefb7d3fa305f2e8a668"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c58": {
+      "wins": "2076f4e7adcdaf03384ddb77081d2825d9f2d4ca24bd672e946ec95534b5c845",
+      "units": "cff5d9089d82f20a6a2fdf5756983c7f7585876282ee43992f8e48c458bc5eac"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c59": {
+      "wins": "a81efa812cb7bf985708f416660eab70a4f9665c30987995694385ab6570a181",
+      "units": "82d2ac1b5b4978fd6d824459e5c8383a6b32e0c0105457a2d2ada28f9d4606bf"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c60": {
+      "wins": "9369e5d7b1fa9c09a6ca050624d4fcd479e52af3b42bb6a23ae4993c6e4dab66",
+      "units": "b9f591815a6aa065b2648ec0f5066e68b74f611bfb63f6ea3b4629319b8bfb18"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c61": {
+      "wins": "97937b700b7613a91fa5eefb7200eb787d8ed6780c6a9488462989d21f164866",
+      "units": "4d49f9c714e2be9166a7e1e86930feed6ca288c0d400883ecbf658aab482f195"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c62": {
+      "wins": "1b7bd131c146f76acfcc70765032b0ae2a3dd2ece123b98dee42866333ad6a3c",
+      "units": "5bc678ab603af503899308f118a6859fd2e388ff601730d757d0c7ba61e3159a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c63": {
+      "wins": "1c9cb02dff99aecd69e3c1e5669929f7dbff969cc581f8ef4dbe0180be900ffe",
+      "units": "ca9b8cc6f4a4f1e22fa55ea813485121bcbbd855b73b520096d7368c5dd1ddf8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c64": {
+      "wins": "b7256e61dd046bfc89a08ec4fa04020c6bc1b554466072b53fc4b4ef9e53fa5c",
+      "units": "1e0a0f6a1bb272543bc335e9627ea4e76645864582f8038caf8fc01d4d2e1f56"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c65": {
+      "wins": "1c65d09cab463d6e367d88d3f1df6e85bc2cace00136a5f6a4fe20b91b1248cc",
+      "units": "81dd5e0b7d25d9fc9b8e3696dfb64dc0673669ba64ba50bf85f9d55b7d9f7e07"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c66": {
+      "wins": "21d0024c3e5c79f7a7cff44ec061d6ed1544e2802c8a2882d1c33261041c2c3e",
+      "units": "002dec3b27b6fc6f2e0cf30e5a9e7d057ddc31a52656535aa4107bb0e95f7dcb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c67": {
+      "wins": "ae547ead45fdf8ee03d5c7b27006721ea917d2c9d729738f67097704457829aa",
+      "units": "5db2b4146bf29d76ae199da7a9395134576c371969d6d03f075ce1670cccbe0b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c68": {
+      "wins": "a38fde895f718461c6c4848c3ab38650ff53b172ce26620a20d2601b8eece4c0",
+      "units": "4067c8c895773a00ced789e48aa9e7b82b23d5a106802aa23c3dd1f9064f0adf"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c69": {
+      "wins": "8f2ef29e89d80156be2ce5a973686e76e06166db5efaea7573365a100671eff3",
+      "units": "655be9fe166ea1b44080eb0c48587afd236fbfa5b046efc5ba3a7159dcb7d43d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c70": {
+      "wins": "252ecc695bc3fc05f6f2bf0777bd7b7bf58f0b4dfb85ad1f282e52123030ddb3",
+      "units": "3efd1d884b8e18954fcdcc6f0090e9b0ae3fa5de73fd2f87ef5fdbb46ab423a2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c71": {
+      "wins": "e7510a950f597258835f23df12adf15c6ca02102992a7fea5e1285b332308f1d",
+      "units": "5bb93708282584e400ec7e78ce3a24898cdaa5cf7cc5bd7521e9bd2a40fa47ae"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c72": {
+      "wins": "502ae876bdf2b7710b513f4a08cb89531c92e16e4706d1275a6d9182e97e3a89",
+      "units": "65037057b47f8968d449dee90c7504d23edbda54a721d254b3e1e49a6da67758"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c73": {
+      "wins": "bbcabf01a330eb09afca96b547c808dfd6b471031a75bf4c79f2374631f1158e",
+      "units": "5af69a022b60144e033078c036fa7f679c671e802726b84679dd38f6cfb934e3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c74": {
+      "wins": "4986b4cba56a4b775986d707a55a1b45a4e15461b5c8f9ae84cbb6118094b617",
+      "units": "c19f379df69caf14ff590e83a3fcaf90f4a3cd4632d80bb19381566d0a7c0326"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c75": {
+      "wins": "b4093055db154942fe587518e338357a36d1b6beba3ee0bb1e8a50d0a6dc6414",
+      "units": "b34848aecf1572f5f90948976627f7b3139e660c557723c26edeb42f87be0b09"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c76": {
+      "wins": "eb4aa4ed447c797051654cde585b93bf04c57d207c9f1e48bda1dd04ecc6cdbe",
+      "units": "d0a94cba11f89c9f59d34071b1a2d7607763c4f29604621e780e93e7f68b4ce7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c77": {
+      "wins": "ef849e17773fee500007904a360ed244506ea1c72d8dc18881eb38008f3b0038",
+      "units": "2cba0d194ffb45235322cd21b886c3c1fc2a1846a3705ab33c32c3865bde891c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c78": {
+      "wins": "89f526fcdb6cf59f23f98e1e55b79a7ad9bb4870b11303a0dde61d7e72733ba9",
+      "units": "673899e03e00471ec11680736dc63442283d0979e569fa2da0a82658854712af"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c79": {
+      "wins": "2a7a7b7aa865bca9f1bfd219d9efc32f8b80dc19f24ac8ad7dbcb27fea51de06",
+      "units": "6fa0c618b835c464a797ff59d38d8ad8e4fe126a080ab927fcabd1ad5c7d1da3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c80": {
+      "wins": "1964d770c75559dfe96908e5d66fd58195512043bf7c3735826d1bff5c69aae7",
+      "units": "3b376789aa60432a8ad026cbcb11e01aa94df6cceb5ec82662a843dfac95064a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c81": {
+      "wins": "89fb291193b432a1aff6ef92ffb3616690fbb00dd841af5cbcf4503a2bf398b1",
+      "units": "3e7131f390fe41c71c626dc8a9a3b627db127563d62d6cfcfd0e9cd38f455152"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c82": {
+      "wins": "7cdc664bbb0a11cbbaa759539d3a2493ddeaad1d0c1c786ba2358e45efbd1fa9",
+      "units": "1f73d3dee652ef4dce91d74ecfab11f5285b096acf6716d91b7c1ebea4b9cc98"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c83": {
+      "wins": "91eb951b25bbe84789f3c62aa7bf33ae08ac778d18189d36e66563e79ef8f532",
+      "units": "b12560b39e21e8d7eda0108e511de6d6706ce8bb2990ce553df0d184aa8c3336"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c84": {
+      "wins": "8fbf0cfac30572334222edb64e99a4c6287c34ba88ace316d27d2daec903c616",
+      "units": "f28410077628a0c07945877b08a8b18f0f8a3c697756196bff33cb483731f694"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c85": {
+      "wins": "69dbb223bfa0e3528254a1333f2cebfc790e2ded8f1814d8936078b44873dd74",
+      "units": "d0ac569dbea79c61e5c8d9940eab77cff676a9371c3d6a9c6531ceb1e83c0e70"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c86": {
+      "wins": "3a36a7bd32eca75413e88e3b4194717e9dbdd4297444704a46ddc9f9103de744",
+      "units": "a4abe654832493b14c763ee5860655e26ec0b498bfe73f9d5c3688a5457268de"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c87": {
+      "wins": "1c27d5a7a17fd9934b97b2ba77f773ef075a287abb946a76b1d2e0f39fdc6f44",
+      "units": "3299365cec65f3f5107e294dd57b79c98a6d27a8ad3fc5add37d30c0618d89c7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c88": {
+      "wins": "8bbceda462b9b9b6139798745e6129d49167c21b3fd7c6643181904d8570ad43",
+      "units": "5cca5bca0ae139c320688a6cd0753caa3268ccc8749fc39e44f04f54ea19c8a4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c89": {
+      "wins": "d735ee4b45c39980734847aec5284af935a36b09a995c178ebbc79510016ee30",
+      "units": "c3982c211febb274dec72cc5f11ae25216f6ccce19560e9fc1b078409086751f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c90": {
+      "wins": "34f0276201e19a3e249a6651e743b3f8b8b0ce7371f1498da02bbfcbef737e95",
+      "units": "27a7a998eca994ecc5076ff2c59a60bf16243e0b311a8ca4ecdf60e6954f02be"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c91": {
+      "wins": "54d5d71694c35ac740573922ea16d3400cf37a3a753e05c9dd94013676cb8617",
+      "units": "2a319416d9f8eaed29edc78dbf52d9ba2f1dbb4a92d7bbd1890993136e3f5f78"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c92": {
+      "wins": "7ab7cbc26e56500e067904f2fd97e58d786e277ea307fb5da9b16c22f02fc185",
+      "units": "872b810cd749bfd288c96824f7177cda27cc20a449fe1c21b487ec8c9151f8a9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c93": {
+      "wins": "ae1b0849d9a6a1cd3ffbb89f168273ad6cf9e11da203c1baf327cf0de01fdc01",
+      "units": "c8c2d8fefb774e504cfd556ec7300e8665d27646b9e90db1dfa1da636a1ee838"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c94": {
+      "wins": "979e9806a9074e81277fbf4d0b024de3ff63f4039bdbc3f1c3fc58a6f219c1e7",
+      "units": "ccbeee9ad71e0a5360f260f4afb9e8e281daf68a6efe28e7b777043b7f5ae780"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c95": {
+      "wins": "e880959490a0dd546f8d895ac1272404c2814ea44150879f456eabad7b4a3957",
+      "units": "577d8f59b5b8ad42f8036e0f583928a38485504d249a22528e9e7043ddd6ff22"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c96": {
+      "wins": "93d06ca4714cd212416ba2efdec5311bf8dba28b4247e9f7da4b41126057dbae",
+      "units": "034987ee19e5ca9a8b6fb6dfe58032813ea84256dc2ef700e7ee82dd1572bcf6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c97": {
+      "wins": "45578c6eea3a8093e7a019c9bc3a95f28704abc854cd331cb3eed515601b864f",
+      "units": "eb50bf74717f2dc72f3e21ed5447d948680d05d70d07e3ff1ae56061d3a996a1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c98": {
+      "wins": "ad2ccf4160390b90c06f0d90b2f07b51ce00617aadfab059e10e070479aa6183",
+      "units": "ae77170cca0a216e073c9e505373f5927ddabb26d09eb3bb77cc9856df31684a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1532000_c99": {
+      "wins": "a8564a28e7bad2fc53f3e6af43468d1a45d693c36abc9f389b762612ffe1a747",
+      "units": "a3475f315450996c17dea62ad150cda1bca822e7c2d374db0eda1b2322fbf8b6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c0": {
+      "wins": "659b10320130de29b97125d5f4ac9128f76bba1ab6fc4825c2fbd8596371d47e",
+      "units": "e3823e5ef9c256bff58b4945eaac103577eada9fa4acfdfe453c38e1a89099c9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c1": {
+      "wins": "c4988e4e7cb0d4ef1ce2ea591746d1d77f85c67655ffd57c5e5768c82098aba8",
+      "units": "11e3deec2014b0111c0873326caf77b1147522173431b44900488e39d689f847"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c2": {
+      "wins": "adcc27468185032a6a7773d8e86f819f4204a13a011b2e8a526425484e15049f",
+      "units": "28a3f9da7f2f2b66efe5d8d07f70081e598fed5d917a6d6de83839d49117d292"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c3": {
+      "wins": "9df199e358d38e45e4f44d1d1045ab4b0c38fa1a94d62ed0abc232db293a10d6",
+      "units": "d4c026e750e06013c1c5a7168dc4c4e0010670cadccda29f64e6f6895c824ca2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c4": {
+      "wins": "2516cbc6adaf20b29f087c8c2b20bc1f797e032a3471246aaa32af3da94ef41d",
+      "units": "4e0d7173de0ec9ed2569afc691f401a244614e63ab18570ba7a69695a6c9da60"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c5": {
+      "wins": "cb57b31149b4d6bf38798aa5ab601d01aa5ea889ddbbaa9895d4180de8ed5854",
+      "units": "015656029032f301c17412cf2a813efd5748afe29db666626dfbab4d9382bd14"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c6": {
+      "wins": "e7605c6be3817c1f7d8c780d7b760fc4f347af4050560c9e03d7cc008f5bac91",
+      "units": "4b0e8c39fab5a3eb3e84437beef88769020cdf91975a3419addcf540ad33c891"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c7": {
+      "wins": "cfa27d029f6be812a3363160f1b88fc97a71c7b86f44c05ef03b3a63f589d6f9",
+      "units": "770b884c9da4238ec5bb2d183aaac977f1ef56d2b59ecfff7fa84c9018baff11"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c8": {
+      "wins": "f4d3f82b1936fb7aec9780dbb815039ed71f8756782bdb0598bdbac7bb909a22",
+      "units": "b8bd556953b0de714b9760c36cf9a39c161b3d7d44f1ffddbf825ab8b076a147"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c9": {
+      "wins": "126c7159f5d34ae9e5c2ea9047faec5c73d8ea2dabcfd731adf55721517dc5e5",
+      "units": "55d6e1970780e96eb58c8e44e9412d7014255a67d5f83e48b14385d26e02041a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c10": {
+      "wins": "a3cd8ed1c6f106063147236b70a302582c998ea5dfd9113304fb34095fd8ec31",
+      "units": "28dab2bfcdc3adb5398492611658d0fa1b488b1fbb07d8b07af00e8356eb103e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c11": {
+      "wins": "1f446cbd65cb2065bd068cace25494f4a22f0b77954b6da8e1d6025ee5e1ff74",
+      "units": "014d2048b772d2f433217d52b346f1692a14d3c54ab384a74945b3c7dbf7927e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c12": {
+      "wins": "3434f793f622111cd4f06e4f5188e83b139e5de32f6c2021c462ee99754ba41a",
+      "units": "a58b890c81bc01e5a901a23ee5e2bc3b55ed8e5be6ab3cf538664f6106af9c44"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c13": {
+      "wins": "0978380631a935ff2f41f0c54538eae07290a2eb07ba7a1b7a6da636fa798922",
+      "units": "adf79454d81b2efb22db3565656cbe91172e1b57a7b4051a7c841fd3c18599e0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c14": {
+      "wins": "91e84020245409f35ee8e03f0e814e61f8ebf01cb00989d576e2919fb7e92d76",
+      "units": "239c3236f56fb3dd3f72e0e7ff2a1ff3ff1f533edd47fcebdb085f0347c5cebe"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c15": {
+      "wins": "c35171f82859351f1548bd8ca6531298800559e9c5d445e3331eda3af3d7ac0b",
+      "units": "e48560fab1661ddfc8bb0291f8a72d47fd5d3d00ff09b79576e172818d14ca3a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c16": {
+      "wins": "ca0ea3f0ab0e99e8167f9a51be5e033b5de0143f86f7eea41e42eb6cb2f29c4b",
+      "units": "7313555a5900248bd1863ad017b11972b853b4d44310e93208289e3ca026df5e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c17": {
+      "wins": "d6b8a4c279998743782afb5ee549da7421417651397e8a256510843406a835b5",
+      "units": "fe81eb4b20f3eaa05878e87f94173adec049f6ae36f6e78a109cd2a0fd0591ed"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c18": {
+      "wins": "e327b03925c1e5a99c8d6675a2df5b6425bf696d93655aa1f611caea7469c6d6",
+      "units": "6553bf9d37fb77f34fb43fa104c771ff8faea6329ad296388a3c369df0ed2e15"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c19": {
+      "wins": "d0f6a6d94dcf6924143b8b569102e319a34fae9b8d170e331ebcf71926931f7a",
+      "units": "ea7523b22308242da68aee492664d1d58d12d68d75a7165e7d8d0d3de7c69597"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c20": {
+      "wins": "a65e8512a8ea1118836a6bd93fdfa2abb40877021d12b75ed5e1063c3d7942ae",
+      "units": "e2c6e31340e86ec9ec6789c55b1bd9b4dac5c5c4ce5be74a29cb9c26c94e0572"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c21": {
+      "wins": "78d23322f8a5f9d3604a82853cfc318735f08db8f04be665fcc95964fce073c3",
+      "units": "c1246c8ad7ae052abcb76d8cfcbbacc940f7cbff4d097b89ddb4a58eeff9238b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c22": {
+      "wins": "cd73d7932f3717460de41b3ac00d757164071c762512707b514b68db3ebfeab1",
+      "units": "5de34789e5102aa856d88a828edaea717a84546a1504fe081d774089bbea3b2d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c23": {
+      "wins": "334efef7f5e9d9b287185545ae62420ceeee80d593eac235059869f8e61883a0",
+      "units": "098b8e61f88a5434a5fbdeb9e11bef166712abb097664697d61ab3f7ed2566b2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c24": {
+      "wins": "8d05f39934d1c44425d7deaca945c1a355406f474602d253866393c2167628cb",
+      "units": "bda935f701378d6535b78086c67b38db9087c6202043d5d8bf922baf3695d583"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c25": {
+      "wins": "b0900990049d57cbcca9c6037aea6f7af12993ba5cb86b2008c10136964f1d0d",
+      "units": "65a35773892c6d50e3b688636ebaa81e504c944f83993eb2fa27ed3c324bc0cf"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c26": {
+      "wins": "ec935b39d80e16496167f161a23d1b746b738adb8c8a1ba243c036eaad536a80",
+      "units": "21112a4fff1aeef0717d6714f6668d7d9fb9a036e31e438a356c2d1d664d3fe4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c27": {
+      "wins": "25ba84513b6b1548dac9d521edb5252b74492f7b319eef5256f83a0d866d0c5e",
+      "units": "1e787b8ccee42a372f8a97f0f406eab5ace4ba932213495291034862c570da1d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c28": {
+      "wins": "1a5bc151f2b3baf9c50b4cdfd19f4a61ab9212a748ab67482c634c8adcc40c86",
+      "units": "f1e30f7d6ae4282db54246e922ef8b99be29cf97b1214afbb3a12ae7c96f46f5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c29": {
+      "wins": "b91e7eae1b828b7cf320cb113be6a3b24de4394034ebc9aab29cfe4a4aca7dd4",
+      "units": "3384a14633f99b2169240b05ae9e120705583107508ca0291b19f381fe9cafb2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c30": {
+      "wins": "64ce54332adf30827ffbdfa69ac602d57044cdd01c47632e7a3c1c60b6cf314a",
+      "units": "ebade72c467a3724422c7c597431eeb0ab8c17b878e609812819fdf9b8ad9c7a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c31": {
+      "wins": "8f9767909142753de91fac09f2be8f1a7dd544a0dc81877cb5f85c01e8d6731c",
+      "units": "8614654a90cfab384817f1008547c2ad2d7683b055f74fb3826f45f8f6ace666"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c32": {
+      "wins": "e6d007f7da22e94d09b58fc71255b320accb3d1fa76d08000489486fbeb0aa3f",
+      "units": "12500c8729f556da863842f25915cebadd1d37237eaf4abd7bebe974d8c799e3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c33": {
+      "wins": "9a0f2e26804943d475cc5d027a0927dc7b527a2a2b87dda74e18db7f180d0397",
+      "units": "1db044b404d980775501e0f2b83eea42ed67ff4a4d4c780f343ff4e1669f1338"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c34": {
+      "wins": "676e1f7f80b79bbac50ccb12f20935f106d9ddcf6823f5c8aab1de9d78d55a9d",
+      "units": "7de3e47c423e8f78c68f90a995f3d10e0694734f69218571b50604d41894afd2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c35": {
+      "wins": "81a6652769f9b770ad2faac67687f95aa3d244c85e21327e829002d55cc055c8",
+      "units": "4cd28bfa928e52e9fc21c0bd42768b2462f79565bb28a789accce8a571aa2730"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c36": {
+      "wins": "fdb84a98f978ced4659295c22972bfd128767b23cfefea5a999c0ab7ff29d634",
+      "units": "a09728a80532cb603b080d7f63a6896b268d0e58274a1d004baf1bbebc264274"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c37": {
+      "wins": "b21ab32c6f957fc192d75cd5679a7a8ec4410d106d026de2b0a490cffe80cd4d",
+      "units": "8d761efef1938fd199712a2936cee76571869dbd4560a734c8f52721d07722a6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c38": {
+      "wins": "22adb6193dea68c86249b6b4b9fce69e6d0e142a1c4c821f68d33d0bd48eed54",
+      "units": "207196efda422ddd22f0ae524f237281dc682bd51f9d24f7019fa3859361f1f4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c39": {
+      "wins": "ef7cf53a5fe9cd48d69c40738c5a110b1b7d0c26eba75487b6092dba2131c11a",
+      "units": "fa153bc6a9112330474ed650d72a1b821d699297c5a60f7956d1c6f20c722e0d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c40": {
+      "wins": "555104493ae421f3f239302fe5e2b9b21283a73a4a5b66e5ea0311e85bf58f27",
+      "units": "3b0d2ea6a8e8dab17517b6be843f0a8cb34734697dfd81a2b8968db37a541117"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c41": {
+      "wins": "9a5596621ebbc272f4062a5a3facde9401da771e10ecd0182d696be05f9f9034",
+      "units": "e2460816362b2de3af6fda3e6f769bb8f225e17d146d8b8f94ca9d3afa9b3694"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c42": {
+      "wins": "89c10dc4fe49e6515b2c46b3dbdb309f9c2c191b6a4868b0102d5786f319fa0e",
+      "units": "4a4e774d817e73be9da7b2bc02ab43a8487737cd3bee819534563a7aaea6b133"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c43": {
+      "wins": "53867fa8f3782f3518cf62a69c35dc93b667faaf3d6676d62bc693ae8fd0eac4",
+      "units": "4b4b7b288ba038d14cf624462a9e55ebbd640cbb30bb89a4900c9cebdc5ca0e1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c44": {
+      "wins": "711d9550618a85c2bc80c271b4ed8fc8e749c5e739fe4ab739abd7a6ab6102f3",
+      "units": "34601316b48b8feb9f908e6e1515ecf37f9b87b69294d2a18ef547b3f072f232"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c45": {
+      "wins": "533b1cb3f649ea44c0bddc8b5045d1ff485cb01c534f15d8c7c86eeec69f57f7",
+      "units": "8b2cb4619f42c8a8278ad8b472bbdad8aed9672e6bfeaf4a4ee0926890266013"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c46": {
+      "wins": "c24d4837562a59a1b73f73a4fd51d3aa0e317070c351dc26cf311850ea72ae74",
+      "units": "5c81762af31ef73facaf2a41839b041ed31d284709a88de3cc1c7aad11e5f8d0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c47": {
+      "wins": "6f9e2c04419eed07ea681025d98f56ef2dc41409a898a5b3ad7af6639d280215",
+      "units": "8e7aef1df5e067d715c120ce2b4c26b5d24f9f2ac62c0cb7887dbcc9e206e8c9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c48": {
+      "wins": "902729aaa6a7ef8a89e11de1653f534ac109551c8ac03e203a3518eb040a9a2c",
+      "units": "29e9b3be099f4800196f8286ff328a8823e9750b2313144b874b287695b8f275"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c49": {
+      "wins": "bcfda556236aaa6021c950902291fedaf16f3ddeb9a99f109f98e50b8d671ad3",
+      "units": "fc106802bdeb7d50783871c0c6e3f8f97e65323e549dbe9d8f475e775e6c52d4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c50": {
+      "wins": "4824ac1adea6cfb3450799ccfddf5bc6b1d906ae1fcdef2ff032ad6fa4eb6480",
+      "units": "da94983507c55c8851b7b1538472ef29b05ac45d952309ea0a64ad074b9b6c00"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c51": {
+      "wins": "f284af30596da30d5c4f6e7dd8ec59bc04bd63b4427a17dbd4dd4bf3d714043e",
+      "units": "78fca6d7a2972b8f8bef888c85034ca419db50e573ab890f1870f5a31e86e706"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c52": {
+      "wins": "2fedb860344ae5a2bb84c1d38b6347f3efe1fae42538d2607f8f49081afd9eb0",
+      "units": "40c6a00d5a62e5dde22e9221742cc7aed486bce88b4b38068165fcf35c6c898f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c53": {
+      "wins": "c9a31fe6d37257b8d5f51f43bc6d4dad9d5c64198e2a09bc81505335dd209705",
+      "units": "be00d0eb9059ff24b6e0d3d18806d168dcb8f58fd01c0fa509f14502b0e8286b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c54": {
+      "wins": "e7ec8bdb94caa5757fa2f1604304ba52c6111335475eaeb27ad5826dbda7f21e",
+      "units": "8b0479666d3c13a5f85a91fce02dc04ca18a3a218228ada25291d71a0b697c8f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c55": {
+      "wins": "5a691e1aa1d5eb4bda89229ec39bbd16b18750f01364962384a6e13a85f2670b",
+      "units": "a4483eb3b18dc25e79c940c1822711049d16b9e8902cc8d80ec48af3ebcce3f4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c56": {
+      "wins": "da908d52441dc76604c5e97a1ee196c3de374ddb3c326b1b56470d891ef12228",
+      "units": "d1aa3f6eeaf0c0003a48eacf6c43ef5a99542730f07dffe23c7171ec33f725a8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c57": {
+      "wins": "cb851780c1d84e9405164481179eed404eb59c407282f27fe8378781b005fb61",
+      "units": "4c445463c4fa38d367d49376a9aaa6e8081655f31c85bd7a656cc4cff6830282"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c58": {
+      "wins": "77b8a5ff618a3298c010b90476f6b5efd611491126b5dc20c8a5caec1b188ed8",
+      "units": "7c6114829cbd53b6a0ebedd02dc4e53ffa1abf83b32ccd54fd62281dbcf783fd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c59": {
+      "wins": "62258ef8a2869e5f02c5383439a3d07d1e91a0f7e27c2258e5bcb79919acc7a5",
+      "units": "df33b1ddde702a39b3898438b1b1749aa74a2be6f1f330d50751e31c0010cf24"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c60": {
+      "wins": "1eb2de8848413b4cdd8d8f71cd3ac94cda486608612568316cb13d4d5dc3be11",
+      "units": "21931669d9e19db0334e2c44f5a4c85f32a978285ea6fe631fb74f67a38ed35b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c61": {
+      "wins": "95d5681125cc9bdd757b135d763cc7095d666d684805927d37ac2f0895dc7cb1",
+      "units": "e337987f5bc41088b3e7eb312f8b0c4279850aa2637fce30316e4fc93a73a8cb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c62": {
+      "wins": "bc94d0d0dae29f21d85fa18572fe7299dc7108c8e0c32dd604e87efae09d5d23",
+      "units": "463d51f88c5df4d92774bd88f3d5132012bd7e5f116595e24ed324ce91a5f42a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c63": {
+      "wins": "3680412da3b94f73937b618551193fb8fa897e1aafe5d5ad7753fe77add4e396",
+      "units": "9c2f28c2f92b8a38202c317bdfec404c8dde80dc6a394e8bae4d8204e2fe7317"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c64": {
+      "wins": "6d5a9fda299225837a9decfc044a7ed41f2555dbbdc515558f43de7767134d7b",
+      "units": "8e1a309ac2a07d7ab797bdd30f45eb986e5c649ab2e69392e70631a5aaae6071"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c65": {
+      "wins": "7bedd66a796c68ee693aa05a8b54285700e9e58eeca7a10e74959513c3e2c0bc",
+      "units": "3135b9074f0b52f275d99faa42df4ea17be0c4d6d1351b7fb24633a846f86fe5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c66": {
+      "wins": "5983a61381ad08460bdd6b1b78af9ffe3ef23a97ee74409068d5f8beecb8e883",
+      "units": "9667aaa4bee1bb37ea6ca5430d7eb5f2a29a4dff2bd87b11596fde0d8dc327dd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c67": {
+      "wins": "b33a3d27ab8bd6ddd631ca5f69c91cc7dd017932fab7aa1a1fa14be18359fb67",
+      "units": "d3b9a9ef5c2848fbbc9fd784d3b948c70aa2655ace940ba6022e3073c4a5310e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c68": {
+      "wins": "3e8af50ac542b883205fc16d01490b2d50d199bf32fe889e89a8aef0a748e6d0",
+      "units": "48a3538e73953c2377736281799260a3010e994effa55c4928ed894b1be0c7f3"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c69": {
+      "wins": "542135b71307c73859d21714eb61bab8b7e0f66ee36718e27cc028501352b85f",
+      "units": "a4049343b6da2ecb47efaf7bdaaf09133c7bbb234271fc946d66b618ccf38f90"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c70": {
+      "wins": "69c106852d36b3d9c254ef6c7ab90df701ac318b0427aadc43495a7e787a38c6",
+      "units": "d7cf4aad34a25579b916fe2cc662e89f3181655026b8aa3b3dee94e0a5c0dc8a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c71": {
+      "wins": "0c3ecf56cd2d5695a53f8e26ca350f913042629e16d2d036b36636c85985d804",
+      "units": "0e28150edfc6999d2a68287361ee5d2b70a4f7652b2cf8ed7c2b44bfdc775ade"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c72": {
+      "wins": "4e3a49731d6cd0c5104ecc3d3edf30920ca1bde2464180dc6d36645f9e3ced63",
+      "units": "1866f8e054bcadb87fd92aadf6c4215ae1ba1db800afaee1b18104e69184e707"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c73": {
+      "wins": "90c91af900da4760d1114b01a8d42113934c9f401d4d468cfe158013de975e81",
+      "units": "4289b1cce208beaeeccd480f93b6b7063f9c8a4ac0db166761ef5fb4998273e5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c74": {
+      "wins": "8d96fb871d5447b59d149077a75a900ddb8e646d56778e428d7aaf97741558db",
+      "units": "038034706d608a9a039d3e32f970c894c713b2dfaf5c4681316eefd7dc76d3c7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c75": {
+      "wins": "9ef14eab04834b133db6c8e212b1df8c63ba5c7953e0a8ad6edc2427fc6b6781",
+      "units": "093c989593d32b599ecfb0d27e4c442aedf169e7b14d7327f2a7a8f593dbe937"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c76": {
+      "wins": "0992d385b4e3c47755846dafd955e7394050230bec7339fee81287010de0b4ab",
+      "units": "3351b3a57912da4aa07633bf96cc14b58b2babf259c8e17273bf418a9ec7424a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c77": {
+      "wins": "b673abfd182a1064e1f145cb4a255f5780f48be364ddc455ce07f3d21011b480",
+      "units": "3b7e4febe096dc0db2ded43d7aad9cabcd1e708c412d020d687ac1775259071d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c78": {
+      "wins": "e2e7807a77b9be1062bd9928bc532432c7e2905ec99beab9718f073ca9d6a6e5",
+      "units": "a271c9bfefa6f586e0739a6ba244092271b2b3224719dae334f2b2ef0f02f84d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c79": {
+      "wins": "2e80e1d897de57da3eeb19a6e136457351781fa00af6d763bea089fe4799f955",
+      "units": "c00365953825c4d0ffcdcc9c90cc25e2b6b644b8cb5a34b493506846789ab64c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c80": {
+      "wins": "cb6e6dad82689c56b59e8b7db78702c51c75100edb5a48bf8cb78ec38f115781",
+      "units": "320c2652b98d442dffa6471216b9bba9e046b2412f20994dc928c6c10017cec8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c81": {
+      "wins": "689c345803f4fb62b04f256140aa0d46811680ca39b3493ba947d97461c0c731",
+      "units": "d811f37a3440f36ddf8e9f6312debd1ae19c476da4711f77f2472b772adf9dad"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c82": {
+      "wins": "dcdd831ae8b4f37c1a940bfeffbc431ab15cb23a136ba130358af4bc08c1c2f1",
+      "units": "40bce9dc5084802dd3a70f5733fcd918fcaf6963d9fc8914162662050f5aaaec"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c83": {
+      "wins": "f9c7ee73af1e2f3a94696ab1086408f181f0dafc84386810f0931013330fdd68",
+      "units": "c776a0b32787037516d38118bc90b86a8ce42aa86b80f3cdca048c240d0dbbb4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c84": {
+      "wins": "2da860cbb1ba6c9e4526f311da771080ad199f9a3a772231b7b220a06e86b70e",
+      "units": "9a3fb3046dc26c96d51bae6cf4a5006ac25a456871c31aeeda54178e1b745373"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c85": {
+      "wins": "4728507711871d64b89f5345de8ed05e3f7449843d8053ddd89b93513746af07",
+      "units": "61b45bef9991949772d7fc081ff38d91cc7adac22285f41b69a2b5286d649c70"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c86": {
+      "wins": "706dd8bf6fa31353b28fa67a83d9b3ecde488cd94e50712c3e81e85d196a9ee6",
+      "units": "7bf5c2396bf0f06a0ac5e95e1f214b8297156e7f0960d10f7fb9e0597f3ce881"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c87": {
+      "wins": "70d8ba860454ae73f07f0eafbdba9be05b2060004cbf8f1b9b4eb3fc46668be1",
+      "units": "576b6f0a78be5c6a0621c9864df4df2e93a5128a5b4e60d52ba31e0fc857bec7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c88": {
+      "wins": "c58ea2f0e8bdd7e89b2a017786fd50061851988953d3b24da8f647908ca83b16",
+      "units": "d7d56c97cabb0933ea841c9969395758a8a7eae6e10b15093b93e1adb4fee744"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c89": {
+      "wins": "01db18e8f6c25822f841def76ce7422b447b48df202449806ff94b1549e93d24",
+      "units": "48bfb55b7a7355669472307dafb7a6c45939a6d26481f4fdb2698af9dbb1e990"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c90": {
+      "wins": "659b5bb30f94c666cca13df1ef79cbe3c73644e752e2a4da3317d0908d8d6d59",
+      "units": "3cab7057caa07d47bad32d715c63f663462c9765dd6b289150aa43a0d699cbce"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c91": {
+      "wins": "d27c854a0beed50880dc3b2e71c634ee30ca1ea91a34c7a876bdea8facbffbf3",
+      "units": "caeab9fd87fd6e41060095de5e9f99a323aa9a6a4fd6293456a32ca1008aa28c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c92": {
+      "wins": "17a82993aecebfb43966783660bce7dd2cda38f570c59d1212b973996acbfa53",
+      "units": "fa6b2ac347575a5b79dcb3a2ba62c47637c4d993f23b6ab021ddd61efd483a58"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c93": {
+      "wins": "35c31eb0cadff9fdc1c6727de173fec668c8acaa3252bb08998ac22ad2506922",
+      "units": "cd27bcbd70b0b41b674e53b07d920df0c64eaf7f63ddf7d44d1c9c3acb42b40e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c94": {
+      "wins": "88c15d46d3d162be1715479e90a71ce33b5cb69801fab19926d3b1c27d0e6d82",
+      "units": "93134182cdb723124b5f6605e5f83a057cbd10d93b72f9e4d4e1815391325203"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c95": {
+      "wins": "06de90bdb969b6387529a87dd607b1bf170d9579c1eee851653e5331920935d5",
+      "units": "08466d37460006b49bbb1002beb1c12f366f7ddc61eb36e6d67fd33ec90a61e7"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c96": {
+      "wins": "862533500c51521bc9e2e6f7b5e1db1b1e506f624a82b53c53f43dc9bc60250c",
+      "units": "6bf0e51e2d18ee2aed8dd02d7790ed5693dac9ab1c708a222b9c602ce9f621cf"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c97": {
+      "wins": "e6bdf5dcae5a612f4718ed257271cead5b96f9244fc8bb9694dc3a7eb48719d3",
+      "units": "b022d36ab3be7f3e777638aad3ecf7a9ce948e50437865ad0b2ef3242f17f3b8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c98": {
+      "wins": "51a0722a7e73b9c42ee7ab1a1dcddfe1b38eb5ba249a704a223948f021621993",
+      "units": "afe67728e7c2068f55a5d0992617ba4db848dea16af557ba32a4fbe4ff9a067a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1533000_c99": {
+      "wins": "5dd6b7cfd8c45d611146b3f1b6c5a727f5d2dc9c946dfd256b455f461e660d76",
+      "units": "4401b0aefa32113b258eb7ff8ee0467a321f0731701eb1a17382a7740692c2e2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c0": {
+      "wins": "cfef13fe676fc6d6e307a15a4013c09f6b857003bd0fdf1e4e4c131cb23a77b6",
+      "units": "2b00a0dd95b4fc362ec68b232207d357d849f42a9cf29481dda9507648cf375b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c1": {
+      "wins": "f10541d0bf5a7095c3aacde1fd9c585bce5069e6bfcf7e2111bd54e3b6ec8595",
+      "units": "328b6e8feec384ac56435a1e704a3708e487963b89fc7621c40bb40aeb1f7f4c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c2": {
+      "wins": "4731385e9960d602ff6457050473a8f1cb11c7c1689a1bcfbdc99380e2cca177",
+      "units": "506a93602a7b9c69fffe3d0a8067ff6d1938a1f6deb835a533f629758e49b64c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c3": {
+      "wins": "d5c76536ed76eef3118fbac0dcd993a10e829b8b8aa92063209267d16bb8985a",
+      "units": "cda9849e3cfc1fa62310cf3d4db3047fc68e5dbd3d5ca488893a3f1674098828"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c4": {
+      "wins": "abb4b4cb7181ebd0de79d2821acbdea6d1950744cf26d0467736eb969bba732b",
+      "units": "ae7b6ff4672f66e3e2351b63c9b9ffb763aba4b4482e85bbde8849092f957751"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c5": {
+      "wins": "f0fb341092deac54581d34730fcc5110ab4528a8ab386b76039bfe36d301badb",
+      "units": "30f718e462796bb2afa551f9e57b3d375e154fb3513842c19e8f88aaf00ba763"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c6": {
+      "wins": "bce76253159fb7049f9f4944a7d245fe917b9fab6fc3a809c1136297fb37c44a",
+      "units": "74d6644a0c9257e06c1ab06b63fbfaa3fc813ff4711c84c56fc9dbce5831c18b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c7": {
+      "wins": "7cb98d2c8955ec40177b4e8a97969beab36132ffaef8a5838b277e408135f26f",
+      "units": "837805318b57a7db1fafcd2aab18ffe9566a89221990243adee3fbdf4cbcc5d0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c8": {
+      "wins": "69eba25e3f9802833340dc437071adbae2f67fcbfa4a8f1abc455dd4c546d7dd",
+      "units": "71d140a7be12734cbc1e5ffd81ac2459c161538e15dc1e56ef00930f7571160a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c9": {
+      "wins": "74e394aba0ccdb966e14032d211fc461251e6780a7a2a99a828365ab6eb2f331",
+      "units": "b6df150dcdfc95575ba3a23f0f2121e8a0340b3c0a9a610063c3e72c561aa1bf"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c10": {
+      "wins": "5156f1b739c91bcc4fd7ca1ae746e772d03acf733b552e70a681a6acde0ac854",
+      "units": "b0fa93e3f61f246e7e835da489a9371e3f4b133d88bbb052f06fe203214b4e0a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c11": {
+      "wins": "c4c8cbd4f32be94e2fcb49879cf57860220bb2efb332f10530dc69a3f0bf83fe",
+      "units": "093169261995492977b7edc6f4d2e6c94d4a8e7e4456ab550482f83ec3a4cc3c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c12": {
+      "wins": "5ddc37defa2e3204ba4322219a39a96f1d197aa96874de345d169bc0f35b45d8",
+      "units": "8519dcf6ec920deb0e807abc80f5681398493c35dfaa91eebb62a331d75ab5cb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c13": {
+      "wins": "900e8524c7c6feab682f1fca1e47c2536998b5d79f4ed4694d1d7687d25f6816",
+      "units": "8f01e7a8dce335d6f4341267532c8d48eac5da843e3afc863cfd930518610c9b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c14": {
+      "wins": "ed0926e1bf24ef3960c1516af601c5506932cd61d6ea209b89d2cb3d95dfcbda",
+      "units": "42b4914095726179add99dd8c38fd6873c48bc5ed340353b672b4fa79a4d0109"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c15": {
+      "wins": "9a6f2786fea15f72745c6ee9fd677f0fdb62e988a4ce02a4dff4d3e716b4a53c",
+      "units": "b874beb10da718ce2bf86939a6f597e614253900faa8f2542dd64535bdb7146e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c16": {
+      "wins": "39656a8dceaa24fade15be7a3ce6b6866ded46f036209c80abd67d6e27fac4d3",
+      "units": "444ee73afdc5b3ab0871b5d0be18eb3e9e641e6954ae3d35707481bc80614613"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c17": {
+      "wins": "05a5cca5fd80d34e2d9107886b85b6b4bd2b15ea1bea56a3ab35adc11600141b",
+      "units": "f36d90add1f40bf83c01cfd498c0508e440a24935f9b3914b45fa2408f397010"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c18": {
+      "wins": "fa25bc12e80daf3bae4a927059ca7a82a887769c6bd519ee15cf66acf3be3cc7",
+      "units": "f3912707544e3a626061adf52b4ad0c98d30995f95807d627c1ceea69142d3ea"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c19": {
+      "wins": "6a79df637180971d9bd1d7a0b73b1febdc7ce6c581d4ebb1524f0bb8fa31fac4",
+      "units": "d24d4bbba82e2e58286bbf62ac91ff14ddfc1e1bdb68602de0de1ab0c3543c29"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c20": {
+      "wins": "77cb9fe9a49d1dc577b70a7763537d2ccbf8b61c284bfe33beaed5a9883279bd",
+      "units": "91d49b965383c07c0f1a8d906cf446d3d9f6bfb07e4c9e65836738ea032f7046"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c21": {
+      "wins": "48288f28078ce3fe272c3dd58acc0b1d151f0950cc04083a51155d9162acb629",
+      "units": "1afa00b4b23b5b1afe672a6f493230f5b593b6da64eda1ef1eaee2a7cfdfdb32"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c22": {
+      "wins": "2299a6aa363660ca8ef81f58975b4c784d823f1e71bfdfce0eb4357a69f71671",
+      "units": "5ed01dfdc09d334bffb75b13acbe307ccc642f7ff15327f40e9545e1962364d0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c23": {
+      "wins": "8a0ad19e95a3d0c57d2b734e845d3728eab4cc4867c9239e07eec6c13dfa2675",
+      "units": "43dfdab4b14cdd39b69a91a1c60e1201b7e661eaa88dfec16a924f76ebd746a4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c24": {
+      "wins": "ca6088ffdcbcfe882c731a37dd2042f66dd656136b899512e63a4a8f627d9304",
+      "units": "998ac7f6b9c60d9780d922e4848195ab89c8ebc7505161a546c7b2ee35fe44ee"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c25": {
+      "wins": "a44130ac629eba76ee36d7423078a5d7a548edf8558cfb619afefd38168339a1",
+      "units": "0dc3976d350663be9fe8886cfd66ceace32cf9b488691e65255aab3478a7e5f0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c26": {
+      "wins": "e9f268f017b9295a2978202bc106e6b55c355fa44abd3cd01eb0844627361a72",
+      "units": "0107a06642e95114b9538528a05547283f315c87e25d8a0c05dbf99e17944bfc"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c27": {
+      "wins": "e4ad4fbb83dcf3c97e74b6e4e2fb2862781d063a22c3f5ebe6cbcefd2cb3f907",
+      "units": "21991658658f1fd45bfa2d3f39c055c3316a34bd7229f7bceab5a712235d1e17"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c28": {
+      "wins": "baf975a4afc8f61ca8c3ad3c128161c6da2305f234991a8110d33746109c3131",
+      "units": "f6cadffde9a80ad414bc88d4de325c19272dbb63bd1ae908a1ee9934ce1984b6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c29": {
+      "wins": "17a6c1f28f85d8cbb48e640841d65576e1787c2dbb74a454219ea5a3083bcf04",
+      "units": "e21469f953d5716edda7b5450702b1ed621dae9a64daa047c573cc2c8f87aaf8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c30": {
+      "wins": "8bbdc8218bc4a6d25ee0cf524df63210802a4d74b750c105fd945cad3044f7ca",
+      "units": "e81192df250f0918bb170b55c39cc0dd5d41c599b9b4ecf36b9ed712111db978"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c31": {
+      "wins": "4386db2fbab8f243ab241a2bf32300bc7813c7f71f662646418764d48a5158c7",
+      "units": "238474f6b6b72ba0958cccb759f35bdc449c2d4eebb1687699397adc02d47a15"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c32": {
+      "wins": "8180d9db5daffdf4f3987ac889378b29df23aa04bdbd4dcb8867f0b1c62f67bb",
+      "units": "9b5c2323f4bf6b0f1cd4440934c1afa8d87719e7f9a463ae0e66681a4ae0125b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c33": {
+      "wins": "cb1cdcbc212ac24f160b31de0a15b2b4d80be2cbb1aed179c70d788a5929a9ae",
+      "units": "0560ca045b71c240eee892b225fe75a4a5119a5cfda66b5585f64da24552dcc4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c34": {
+      "wins": "a24f491ae080f072904707a02e973b2cb5c673cd73684b422de1c48e520a6c85",
+      "units": "30105ec896a53edcd2283c3bcebaef3c736fc012e8697cbdf67f6d9bda665847"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c35": {
+      "wins": "a55e7b08a3a1916f084e92cf5181a7ac63c85f5c676a65696faa416a8ea159e0",
+      "units": "0556761b3aba2652247bf3e428aa8a65dfa12c3186f26b23e8086cedea1cb0a4"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c36": {
+      "wins": "eb751a95bad1c4ec3b073e3024b4b6486771e23f0edb876dcb630017e569dc0f",
+      "units": "6e8bf36b3d6fc3eb164ea7aac3ab435b1d6076c816b055f5dac6252a76d77195"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c37": {
+      "wins": "42a9e9471c8a8a39dd57500c63ea968293ffee873d5e764915cb8c2b1fea93c1",
+      "units": "18f6988d17a7ae64b07a801e5a3e15abf37bc95045fca041e037904ffaf9ac84"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c38": {
+      "wins": "0749edd5d6da137ca6c6cd77637f6543a9212c722806ffe8550348b391f09ba7",
+      "units": "d56e068b6ea47557957170c1cd7904983079fde26915529938c3e548878d52c0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c39": {
+      "wins": "5a2b4073d75a933e1cad1fe9f97056a05e39a5ca0f7045cd1d27fac7185597fd",
+      "units": "94df4c9363d738166b85250edafbc3d8f68e0d7ee7c0b427fbc6285a6698f71f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c40": {
+      "wins": "01a45d250421a43848a5ce445451a320d7d86a82f79105c50683462db98e6071",
+      "units": "89a579d8a04efe6308488fc054a20f738c9af239972d0daa376494aac3a3dcb0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c41": {
+      "wins": "b5b18588bc2836d1b4954616d30095c6bf2b0f5c35ba6ee3e582edd014e67d82",
+      "units": "0fdea9b6ca07c0ffcfd83bcede9436715e2ed1d6b86de364617ecbca5f154663"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c42": {
+      "wins": "180cdb47c6e372215c1199ec0dc06cbf0316f433ef269c20df889e4ec4d48f7f",
+      "units": "c6545d2a450aacabe78b73ae791bb29157ddc834d250ca537f864269f847df03"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c43": {
+      "wins": "0c3b581d8006cedc73da1e995836bed75ea56226c5009fd0d65fc38fdbc3638d",
+      "units": "18f417d4b240b297fa5cea055e3ce9a32785f1ea6c12d6abf6b62ef663eecf24"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c44": {
+      "wins": "a96dcc7bb633819ecd97517e94e65bbceb841eed04b86bbd170a61086413b247",
+      "units": "d294bf39a4e15bf6f5a7b0978aaeff1361e4f847e0594c948e29e906b55d09e9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c45": {
+      "wins": "d8d893fd8334c54532cbc3de026f5a00d83ba1f6e86d63eeee87365ccb0e2ef6",
+      "units": "7e44e6d4cf1a3887bb68f752d4c5b4e3c112a31d0e3e5e8978deafead3da7d80"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c46": {
+      "wins": "3916b6ed75fdbe6ebe4a1c7a3bf163b7adb996539ebc8c983f1303953d35e34a",
+      "units": "c0efe97c5cacf3f54101803cb513deedea3d22c5c8ed5fd5a2224d3a6f32acbd"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c47": {
+      "wins": "73266c1fc2d069d58caccec08cb7c21d6b4c2eadf7451c8649478f3f5c206915",
+      "units": "39499ba3e1a30a89884a51beb09a1a9b1801530c9b4458f467faa50e734dcb0d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c48": {
+      "wins": "6591727d12f784201a53e4b4239ae95e96cac8b4b19d1f05128d0edf21100131",
+      "units": "a64a253f32ad8d6fd49c660e3f166c602277353e0c738d937f49c6e7b30fb1f0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c49": {
+      "wins": "35a6bba2a87358119906e03c2bcb74c3d974e08c1bdf67b92dbf5f34137b4dfd",
+      "units": "10d08d176454c2d60abe58c2f2862f622d18fd8aba3784f9c24a9ca8bc0b08d0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c50": {
+      "wins": "f2e7bf66607d81806f1845e7e90f717e5394fe20e02ac306cdefdd80655115f2",
+      "units": "5d47187d9cb3450c157cd7d222c00712319ed0a567a4b1a19bb30a1abdb95f15"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c51": {
+      "wins": "19abdac3dc5854f1cad524e43300c0c4a3296f753a53075f6f7fb56cf7bd38e2",
+      "units": "e83cf70003b18c356eba52cfbf6fd8d8c4cca5771b4de8a9a4758d3b703bc07c"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c52": {
+      "wins": "6b712dfb4cd695bc828270963c3411f7ba9c83c9660bd5490f95d9d29ee4ddb2",
+      "units": "14bd0f723c55963ec2099478bec86a38def49c24e6048166eac3574b11efd06a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c53": {
+      "wins": "8252e08843ede25194985352844a84d7ebab33ea97af02d6d909830c1efa99ab",
+      "units": "3dacc9fa830b0dc72f19bff681cdbfba808de3e1aba72519e76df931324c894a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c54": {
+      "wins": "246ea2175622feb9912c4485159519f198ef1a98f50303698a7de688d101fc5c",
+      "units": "351db7987b7580351e511bc90bbbb78b89487c9cc003f6845e5af30f744bfa32"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c55": {
+      "wins": "da6127aabd04cb0a71799cc1a5b7e5d8e21f9ca14e5f809f4e7c3c444ea921b1",
+      "units": "937eb8d46209074168d0abe9733d0ddc877875b5aba15752cadea4e366277883"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c56": {
+      "wins": "d3400b62f32697000b893d7735b028cb87ebdc01fa611afc832d51cc05393137",
+      "units": "89094ce68883ecd065488b0e2b7017e489736a6198defc2a231303c6436b6f8b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c57": {
+      "wins": "66aea64381fb524d84f6fcee643733275f6aaff21370ed416696ba04ec19d158",
+      "units": "55d7b6b082cce049d8fb6b047244411495f83f9d3fa6d72a7dcaf9afa1cfced9"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c58": {
+      "wins": "d4bcd5b7d4e2541b3ca5d53ad3c791499d4f98eabd6326bfe6873a6df10cabf9",
+      "units": "eaa76f247ed6d10aa6007d9fb514664417bf90f4d1ea9cc7818dceb7db26de27"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c59": {
+      "wins": "dfd25aa5d18b559184955aeb7de5f9759bd701da4086785f7c02a79433b4d64b",
+      "units": "edacc4d098bcd385c9e012683430931b9d061b48162963b3590aa3bcba10d70b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c60": {
+      "wins": "214870a88ba5c417c30e27e72957e78d0a51ba15d43f42eb9f48f46cf1c54ac4",
+      "units": "a4c888529fcf05f144a0a9d88c9e9a37f2089eae30ba34715ecf8c7656725794"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c61": {
+      "wins": "372a8bd61f6a40ccfaeb9f84f308a9a457cafad46842cbbb48d426bc10baa0c9",
+      "units": "7e09cebcb432673f3e3de485da8f2016cc578e3a1af1ef0ad35da29834b9be4e"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c62": {
+      "wins": "efefd3bd57ef213d4b604dd6e0ea92065a1addd4c5e0972b9c010d5f84ab82ce",
+      "units": "abdb03ea5ee5384d17bd6bad1a92713b070747fec9eccecc0f7e81e6123da812"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c63": {
+      "wins": "87775c127dc89519a79a37ba037873860b0acd200deccd5a55b1548614fee590",
+      "units": "215048ed42ea2e2f51ea3d4aee554a77ecca81d31a4eb970ae5f33dfa15aa794"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c64": {
+      "wins": "7b841794b64f3c870c8544df56b5cf8730a2a4161193ffb1f1fcb125d6d7cb35",
+      "units": "3eb311f2c6866cbf8b8cb06b326a94633b87ab93855359ea8e5d2390b3143655"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c65": {
+      "wins": "1a7f3cca5a28ddd9abff1faa3737df8d704ea585f8cdae859ab428943336f9e9",
+      "units": "90820ea030a824b1c02ede687dc75a0c346dfa530d49ca9c368f7c1e838c98a8"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c66": {
+      "wins": "683178ab42370e4a2c92ab1b71c29d0d77dead60569b52fb39554ca9db3219cd",
+      "units": "7ec358308422433bd6f71b0674093fdb4bc0c453cb6ec330de3f04275a88d577"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c67": {
+      "wins": "29983e31023ca1044ef6daa9e9cce9dc6b92412d67ec29fe558688f3c3b8f4d7",
+      "units": "2dd7b67f90a8bab9171925b3208d19c76b16735e66e85f0d52c4f6fe597d8061"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c68": {
+      "wins": "85f699b56f931cf605d21cc91aae497432c7982524415ac1e567919fcab30366",
+      "units": "4b23a2a1512de9834184c13645d78f0e1ca2e18e9a119259835c4af8032845a1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c69": {
+      "wins": "f9033f24f4bfee576670de2caee1694c0517fb5f6036b2de26c5d25d3bab0914",
+      "units": "bed0c5f69dfe5744ed36e009049af7a3ddbf7718eaaf712dfc5ee33ed51d889a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c70": {
+      "wins": "b06342d8751ebdb45eceec4a81ef2c13c37f136801b6db6558425748ea9276ad",
+      "units": "5339f46de14f3a2885114588f024c7a3c64281b2cb8604985f6982689049f045"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c71": {
+      "wins": "5151d3638ec7d5e44946df69a92115de7ccad1f92012438ba031bf7fb9dea826",
+      "units": "d015e4f3f60b640c6e1efb96886e8e9c6763931f8618d743fe5ced87f4d30ee6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c72": {
+      "wins": "3b9e62fb99974a9940f3be3b12c4dc25cb60d4b04df88ca40c7e6d249d5e02f5",
+      "units": "553a3becb5925495ce520b2793796368ffd3156ae73c234abd6d0a3904ce33eb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c73": {
+      "wins": "523a5f9f9069a4181cf910fb0c2a90f00c9eb338c0d490ae0dc5787790a7fc05",
+      "units": "ea903cc25af18b7b126a1fa0a06ac1faaa79ab3af4bff2cdc3146744e1ea18c2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c74": {
+      "wins": "6a9442d47e4932a27c7efacefbe465735f84d304d1828239f30185a35a5943d9",
+      "units": "40375bb4a919003b8ee019ee113ea2a8058c859db03a10061f2d8c8fca9c95c1"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c75": {
+      "wins": "f7fb88732bf3ac8e6dbb6f9f364c43b705d13535cde24a75206d5d47e71773bf",
+      "units": "e139daa1a2c382070861eb4213dddc4b49dab6c269154086e04077568f56251d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c76": {
+      "wins": "497d7ad4d69c8c6672c078f7db4bc7d9dedfa6f17a54470fb0d814fc6a784c1f",
+      "units": "bc8a4223c507b3b9ae6b51de6ed8518fae78c0c6d6a5b99f0c958302b629d481"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c77": {
+      "wins": "1f088d65f70f8ebef4e6ef22d44dbde8df8077b2e90dbe2d6e5d3aa5a920fe9a",
+      "units": "c9801ffb7a9e18cf430d41dbd172f908e1eaa18f122132abd1ae04a385b1015a"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c78": {
+      "wins": "5f3ea3d66614fcf859789fe993fcbb137bbbb7c37bdf3ed187d0ab8acc68a5f4",
+      "units": "3c0cec9bf7590416024ebaaf58c8b348f6d13d31847909028b0317001262c14f"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c79": {
+      "wins": "ded5dbfeaf9cec5c938c9d4b532f02c0b286fa151b09e457c0387675ef93d678",
+      "units": "636219761253a2a84d0265268686abe15f672ffc643b5776a7bf8fbffd22ceaa"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c80": {
+      "wins": "732f2166f6de5a8fda21acbce881f7e31c469f417d737d286cd4728b02b90002",
+      "units": "fb4dcf45a0ec5d4aafbfb942d80d93432c4056a1d21adea22989ef6521ec1693"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c81": {
+      "wins": "3fc8e2a1d55da9e395e304df79ab131e626440727acae00ec945c731ab536ed2",
+      "units": "ec42b776cb3e6dc98083eb907a6279ac884f3d559b6f18dfdae61edc3f3e422d"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c82": {
+      "wins": "586d39c0d812522693298ae49fed90a86c50bcc72f2780fd75ce91d4f4f246ec",
+      "units": "7c7d0b35055664eab8ec9a908d5c4f1e175d71b8039af739d4d85fd42e0150af"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c83": {
+      "wins": "0e4bd37b4b1301a4c7e13884667f075d94bace713c4e4f1de571659879b89d3e",
+      "units": "26fe97e9c84443b368bd7b4767782924e4e8308e2b19da1a77e82ab5094a7269"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c84": {
+      "wins": "57211472ec08e30e5075bb5c9567c56b8e562919ead9389ac5a6402ae0b73f10",
+      "units": "01f4a19da0aabcc777cfdc1baa1b99bd703648d79fa0c6642349e0b1b561a8f2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c85": {
+      "wins": "3ef07ed952b24f60b4273b260f823e6ee766d4112539b133614141775f26df2f",
+      "units": "bf88cfc67acefa019ac884f6c0145887fa4f44703ad3131a08a88250e7d48cb0"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c86": {
+      "wins": "8df704baea880097dd1d8174b25fb93d22c68350ccc6057c942cdd92f6537f6f",
+      "units": "e285c55acb2de47d196fff1c85b09295f90dd42baf676acbc359a6fbbf8c1b06"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c87": {
+      "wins": "8c8d2b80841b3caa8a7905fc92f3c25618eec13c511bac5dcca2dfbf2fa064d9",
+      "units": "be19e75589d569d443a7227033272f09adb20e33a52a6a229798a50085d60d46"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c88": {
+      "wins": "de95c836d462db3b2ac7ffec94f60ac8d2aa9949376752b2cccdad1c05e5cfb1",
+      "units": "d2c6da178d3e4353a3c0c50b24a77ba378a9746085c243091dfd9f2b98f060cc"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c89": {
+      "wins": "f725d0420e3ace938a7833776944f2019334d1e4d6ee39bbeb89438975d2b6f6",
+      "units": "95c1b66712dc2f338a70c1cf16600e13003f9288ef9be49596de7eadd5790764"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c90": {
+      "wins": "58bf032820bf368a94dc655cb35d6c6e4b2beb97c54ef57e41ee5bbee1d92b64",
+      "units": "6d4d77ee7c6f3c0ee12a54141530c2336b62b6a4d16b7455c1b6ce9f9c85e1b2"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c91": {
+      "wins": "d6e6595f9e6115db960c93d2ebbac4f8e2c2d44313fa5d4294b7a699869b8602",
+      "units": "be171a569c6279993acf967524384c931b23c6036a5444b78afc90035917d244"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c92": {
+      "wins": "fdd4124f00170f4b431898defff42027399974620827ae454c3a3d8496ffa5f6",
+      "units": "df45e2f28e21f7ee51df5ef7f33778650bba4a5795cfbc630fb96f9b3cc055eb"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c93": {
+      "wins": "c5b01d2a08164dd81cee09fa9ffe5d65b0acb4052941b96ac28571e09d97b8e7",
+      "units": "0939d1085776436b5affa4319a8b8c9cd73ff79770baf70cd27939abb8fd1315"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c94": {
+      "wins": "1047f17162812d73bc54bf46090fe41c8378004bccfd35de57c5975ba4771964",
+      "units": "ac93ebce4e4b4f997c6c4df38a6841998f1c8d1d3449dfde0782626cb4fde97b"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c95": {
+      "wins": "de05790d7d6cca86d4d4f0551141bec6478700a8a24df37f150160f78b156e83",
+      "units": "2b831b09c2d614401fe5d69089c2b795e2b4b3dc2df5d2bd40aa8f85b71dd6a5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c96": {
+      "wins": "2070f780dcc1009077aae6fa2bd2a50629cbc473877ac00988a4b367b3daa05a",
+      "units": "dba9e38c8ad22f61542d03c4d1e1053daf5dc5fb165371e26e9897990ed13f14"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c97": {
+      "wins": "6a68365cf8002e7a8e59c049bd4a43ad764445998a5a3f191f930cb6832e7d21",
+      "units": "5b8d0fd333d1dd0ceeffbdc871accdd39a407825103f6d5c1d504d48106d31b6"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c98": {
+      "wins": "b75d7107ae73610dd779dc69d3a9aa7c91afbddd8da4b813b3abf1720cd63d27",
+      "units": "a7c5b4cebcab94eacd139a01166c7407ea9243208e600a6c5564eb732c3037b5"
+    },
+    "oldmirror__EldraziDisplacerFlicker_1534000_c99": {
+      "wins": "1d8b190dd94b380230a2e9f21afd05981a75babb1cc3591e6fa97ec21c619dba",
+      "units": "19724c0af0c9b4a602344135dffa6edf381be425214e088736052bb29f1386c6"
+    }
+  }
+}

@@ -2766,3 +2766,24 @@ CPU saving or a recovery verdict.
   the divergence but does not explain the missing A projection or
   close the Dragonstorm issue. The fixed candidate and **HOLD**
   verdict are unchanged.
+
+- **EDF mirror integrated quality and pooled control verified
+  (2026-12-15 ~23:52 UTC):** The [69-deck same-seed PGO archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-all69-1534000-complete/report.md)
+  has engine/checker/independent archive-verifier exit 0 for 6,900 A
+  jobs / 69,000 games, 100 matching mirror-on original EDF jobs / 1,000
+  games, and five exact d8/b0 jobs. All 68 non-EDF decks match the
+  published A win turns, digests, units and fingerprints exactly. EDF
+  changes 46 digests/units, 44 fingerprints and only one win turn:
+  1534977 T4→T3. The original EDF sixth block has no win-turn change.
+  Matched sixth-block count is 6 better/62 tie/1 worse (Dragonstorm
+  +1); four later games all recover at d8/b0. No extra forecast
+  divergences. The [six-block original EDF mirror archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-original-six-complete/report.md)
+  independently verifies 600 jobs / 6,000 original-arm games. It
+  finds one original-arm gain at 1526339, so matching A-on versus
+  original-on pooled EDF is −22 summed turns (27 earlier/5 later),
+  versus −23 compared with original-off. All five later games are the
+  archived depth-8 recoveries; no original-on-only FD. This closes
+  the EDF 1534977 recovery miss in the isolated mirror source. Three
+  net-worse decks, the older AA 1523401 cap-exit verdict, CPU and
+  heavy/capped coverage remain open; the fixed candidate source and
+  **HOLD** adoption verdict are unchanged.

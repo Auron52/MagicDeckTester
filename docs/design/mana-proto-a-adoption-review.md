@@ -5,6 +5,8 @@ user's rule requires every deck to be net no worse on a large held-out sample;
 `+1` is not neutral. The candidate fails that rule on the measured lists below.
 The sixth population has also exposed an A-later game that does not recover
 at depth 8/unlimited, independently failing the per-game recovery rule.
+An isolated mirror source now repairs that game in the verified 69-deck
+same-seed screen below; it is not part of the fixed candidate.
 Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
 comparison-only. No shared default, ground truth, clean-deck ledger or reference
 has changed.
@@ -33,19 +35,26 @@ Dragonstorm deficit. These are rejected comparison-only probes, not landed
 fixes. They show that a local repair can move a narrow failure to another
 deck, requiring broad witness replay and fresh held-out validation. The
 current six-block candidate still has three net-worse decks and one
-unresolved depth-8 recovery. Until a change closes those gaps **while
-preserving known useful lines** and lowers this repeated rework burden,
-lower churn remains an unproven benefit of the redesign.
+unresolved depth-8 recovery. The isolated EDF mirror closes that recovery
+miss in the proposed source while preserving the known gains in a full
+69-deck sixth-block screen. It touches shared TurnSolver logic and took
+multiple focused probes plus broad replay to validate. No net-worse deck
+has been repaired, so this is an issue-list closure but not yet evidence
+that the remaining repair process is faster or lower-churn.
 
 ### Convergence check and time horizon (2026-12-15)
 
 The list is moving, but **the current closure rate does not yet justify a
-one-month completion forecast**. The EDF 1534977 failure has a narrow
-empty-second-main mirror candidate: its isolated six-block EDF replay
-repairs that exact unlimited-budget miss, improves one other play seed,
-and creates no new later game among 6,000 paired EDF seeds. That is real
-issue-list progress, pending a full 69-deck integration check. In contrast,
-the three net-worse decks remain open, and two recent gate mitigations
+one-month completion forecast**. The EDF 1534977 recovery miss is now
+closed in a comparison-only source: a [verified 69-deck same-seed screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-all69-1534000-complete/report.md)
+changes only that EDF win turn (T4→T3) among 69,000 A games, with no new
+forecast divergence or non-EDF game-row change. A [six-block matching
+original-arm control](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-original-six-complete/report.md)
+checks the mirror in both arms over 6,000 EDF seeds: A remains net −22
+summed turns, all five later games recover at depth 8/unlimited, and no
+new original-only forecast divergence appears. This is one verified
+source-level issue closure. The three net-worse decks remain open, and
+two recent gate mitigations
 failed because they discarded useful gains. Repeated diagnosis of those
 seeds is not counted as closure. Heavy/capped coverage and the older
 Alchemist unlimited tail remain unresolved, and there is no demonstrated
@@ -67,6 +76,12 @@ patch cycle. A short overrun would require a concrete small residual
 list and a new evidence-based estimate; the current data does not
 support assuming one.
 
+The first December 22 item, the 69-deck EDF mirror check, is complete.
+The required net-worse deck repair for that date is still open. The
+mirror's PGO-to-published-Release CPU ratio does not measure its source
+cost; the earlier same-binary EDF comparison found no reliable CPU
+saving. The 6.90% candidate CPU premium remains an open issue.
+
 ## Quality evidence
 
 | Population | Play setting | Decks better / tie / worse | A earlier / later / recovered / lost | Failing deck |
@@ -77,6 +92,22 @@ support assuming one.
 | [Fresh 1532000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1532000-complete/report.md) | Shipped profiles | 6 / 63 / 0 | 27 / 2 / 1 / 0 | None in this block |
 | [Fresh 1533000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-complete/report.md) | Shipped profiles | **3 / 64 / 2** | 28 / 9 / 0 / 1 | **Alchemist +1; Jumbo +1** summed turn |
 | [Fresh 1534000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-complete/report.md) | Shipped profiles | **6 / 62 / 1** | 28 / 4 / 0 / 1 | **Dragonstorm +1** summed turn |
+
+The isolated [EDF mirror all-deck screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-all69-1534000-complete/report.md)
+replays the sixth population's 69,000 A games and matching original-arm
+EDF 1,000 games with the mirror enabled. Its archive verifier checks
+every raw game row and the depth-8 receipts. All 68 non-EDF decks have
+identical win turns, digests, search units and fingerprints to the
+published A source. EDF improves 1534977 T4→T3 and has 46 changed
+digests and unit rows, 44 changed fingerprints, and no other win-turn
+change. The original EDF arm changes no win turn. Against matching arms,
+the sixth block remains 6 better / 62 tied / 1 worse (Dragonstorm +1);
+its four A-later games all recover at exact depth 8/budget 0. The
+[matching original EDF six-block control](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-original-six-complete/report.md)
+finds one original-arm gain, 1526339, so the mirror-on pooled EDF
+advantage is −22 rather than the mirror-on A versus original-off −23.
+Its five later games are exactly the five archived recoveries. These
+are same-seed source comparisons, not a new held-out population.
 
 The fourth full population uses **all shipped play profiles**. Its complete
 archive verifies 13,800 jobs and 138,000 games, including Jumbo Cactuar at
