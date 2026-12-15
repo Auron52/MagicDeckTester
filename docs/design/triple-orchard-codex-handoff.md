@@ -26,6 +26,11 @@ landing; overnight if trust moves. Source/test/scripts/base inputs frozen.
 
 Owner audit05:39:20.421220 PASS after actual rootSTATUS05:37:27.730376;
 get_goal tool1514 returned ACTIVE05:40; no goal completion.
+Read-only cmc-valueleaf-terminal-review-20261215-codex.py prepared/pycompiled,
+unexecuted until1487 terminal0: checks exact freeze/allmarkers, measure48k
+physical turns+digests, matrix20,800physical, grid160normaljobs/160k aggregate
+(no per-game grid log requested by canonical E.7), optionaltailbatches, K17
+metadata/provenance. It records limits/residuals, never executes games/accepts GT.
 Root750 and backup58 observers/timer daemons retained; no closed-host wake
 promise. Replacement45sec progress1517 ARMED/verified;1501 drained on root
 fire. Same driver439215/start76163263, SID439269/start76163569, actualexec36226/
