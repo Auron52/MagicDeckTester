@@ -1123,6 +1123,27 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   not a clean-machine all-deck causal CPU verdict. Exact streams,
   per-game rows, verifier result and SHA receipt are in
   `bpcomp1057-depth-guard/cpu-match-complete/`.
+- **Matched Jumbo budget CPU sample complete (2026-12-15):** the pinned
+  candidate binary ran 400 shipped seeds per arm at 20/24/24/20 ms,
+  800 games per serial pass on CPU 2. All four passes exited 0, every
+  20-ms win/digest/unit row matched the published 5,000-seed candidate
+  archive, and within-budget repeat rows were identical. In-game thread
+  CPU ms were 106,753 / 117,751 / 113,067 / 105,712, giving a
+  24/20 geometric ABBA ratio **1.086171**. The 20-ms repeat ratio is
+  0.990249 and 24-ms repeat ratio 0.960221, so this focused +8.62%
+  cost has about 4% observed repeat drift. Original win turns are
+  unchanged at 24 ms on these seeds; A's two known b20 losses,
+  1519021 and 1520125, catch up, moving the sampled paired turn sum
+  from +2 to 0. The separate 1522949 both-arm T4→T5 regression at
+  24 ms still blocks a simple Jumbo profile increase. Report, exact
+  rows/streams, verifier result and SHA receipt are in
+  `bpcomp1057-depth-guard/jumbo-budget-cpu-complete/`.
+  Both CPU samples ran while the exact AA 1523401 d8 tail used physical
+  core 0; that background is recorded and limits precision. After both
+  samples, the still-live AA process and all its threads had original
+  affinity `0-31` restored from `0,1`. It remained CPU active at about
+  6.5 GiB RSS after 9 h 47 min, with no win row yet. No shared profile,
+  default, ground truth or adoption change follows.
 - **Matched instruction screen complete (2026-12-14 ~18:30 UTC):**
   `bpcomp1057-depth-guard/run-instr-match.py` pins the frozen and candidate
   Release binaries/source trees and the q1 manifest, selects one ten-game

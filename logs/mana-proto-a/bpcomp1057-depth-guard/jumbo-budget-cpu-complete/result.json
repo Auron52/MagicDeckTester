@@ -1,0 +1,50 @@
+{
+  "status": "COMPLETE",
+  "scope": "400 matched Jumbo seeds per arm; 800 games per pass; serial ABBA",
+  "cpu_ms": {
+    "b20_1": 106753,
+    "b24_1": 117751,
+    "b24_2": 113067,
+    "b20_2": 105712
+  },
+  "b24_over_b20_geometric_cpu_ratio": 1.0861706108152946,
+  "b20_repeat_ratio": 0.9902485176060626,
+  "b24_repeat_ratio": 0.9602211446187293,
+  "units": {
+    "b20": {
+      "old": 2819474,
+      "trial": 2982382
+    },
+    "b24": {
+      "old": 3095688,
+      "trial": 3265923
+    }
+  },
+  "quality": {
+    "b20": {
+      "paired_turn_delta_sum": 2,
+      "A_earlier": 0,
+      "A_later": 2
+    },
+    "b24": {
+      "paired_turn_delta_sum": 0,
+      "A_earlier": 0,
+      "A_later": 0
+    }
+  },
+  "budget_turn_changes": {
+    "old": [],
+    "trial": [
+      {
+        "seed": 1519021,
+        "b20_wt": 5,
+        "b24_wt": 4
+      },
+      {
+        "seed": 1520125,
+        "b20_wt": 4,
+        "b24_wt": 3
+      }
+    ]
+  }
+}

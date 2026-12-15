@@ -1,0 +1,2344 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T02:14:21.622210+00:00",
+  "order": [
+    "b20_1",
+    "b24_1",
+    "b24_2",
+    "b20_2"
+  ],
+  "source_manifest_sha256": "a46450423489944476e3d4e94854c666936a2043fe85e8b8f4a23dadcb01db0e",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "chunks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119
+  ],
+  "jobs_per_pass": 80,
+  "games_per_pass": 800,
+  "available_gb_at_start": 36.40005111694336,
+  "cpu_affinity": [
+    2
+  ],
+  "background_tail_at_start": {
+    "status": "RUNNING",
+    "pid": 676305,
+    "affinity": [
+      0,
+      1
+    ]
+  },
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "runs": {
+    "b20_1": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-15T02:16:09.489022+00:00",
+      "total_cpu_ms": 106753,
+      "rows": {
+        "old__JumboCactuar_fresh_c0": {
+          "games": 10,
+          "units": 53766,
+          "cpu_ms": 1564,
+          "wins_sha256": "8e45c8a050f3c5a0b48030c3f3b1efb27fc6ebfb5b6351d7ae4667211ecd560b",
+          "units_sha256": "1784ae943da6b1870da7bdae99a81c7618428d42f95f8269d5c5d6b5423bff22"
+        },
+        "trial__JumboCactuar_fresh_c0": {
+          "games": 10,
+          "units": 53775,
+          "cpu_ms": 1771,
+          "wins_sha256": "8e45c8a050f3c5a0b48030c3f3b1efb27fc6ebfb5b6351d7ae4667211ecd560b",
+          "units_sha256": "9d1dc331069d539567a6a483897f99e0e5c19907941b3f89c159d7033cab22a3"
+        },
+        "trial__JumboCactuar_fresh_c1": {
+          "games": 10,
+          "units": 102826,
+          "cpu_ms": 1300,
+          "wins_sha256": "c591e392de871a8838ecce57b842a615a23403c97e42fe4612bc4afb52b70ba0",
+          "units_sha256": "070f15d9ac2446a9d415e5d7e95e3cb1c25cc8ca12fe6ac75c7d3b372b2e0546"
+        },
+        "old__JumboCactuar_fresh_c1": {
+          "games": 10,
+          "units": 100311,
+          "cpu_ms": 1129,
+          "wins_sha256": "c591e392de871a8838ecce57b842a615a23403c97e42fe4612bc4afb52b70ba0",
+          "units_sha256": "16866085b9947c03006c2da296f70d02f7ba5186f57d153244efad8bd8a86117"
+        },
+        "old__JumboCactuar_fresh_c2": {
+          "games": 10,
+          "units": 20514,
+          "cpu_ms": 633,
+          "wins_sha256": "bcd7f525ee01b903320aaf54c6ccdb90ebe30bf5f515abdb940ff834944310f6",
+          "units_sha256": "c30b8ffd2450fd945129296424f1f35acb7c8a90aeabb55a5cc2c8ed836e0f02"
+        },
+        "trial__JumboCactuar_fresh_c2": {
+          "games": 10,
+          "units": 53298,
+          "cpu_ms": 888,
+          "wins_sha256": "9026705bf6d03bfe0e0a8bba9a3fd61ee2a67b6a84eedea46b333f00576d752c",
+          "units_sha256": "9fba267ce2bf762f5d2354d0b6b03ee883db0639d466d2e8dee2879386054866"
+        },
+        "trial__JumboCactuar_fresh_c3": {
+          "games": 10,
+          "units": 46612,
+          "cpu_ms": 1246,
+          "wins_sha256": "3aea7cb4e3336ade9188eb4458886c617660fb7e6e09787047b3a82f91783fe3",
+          "units_sha256": "90f64da417792f9f89b101bd7007e44c713a34d5b8de0a8fe165104fc5a83946"
+        },
+        "old__JumboCactuar_fresh_c3": {
+          "games": 10,
+          "units": 43788,
+          "cpu_ms": 934,
+          "wins_sha256": "3aea7cb4e3336ade9188eb4458886c617660fb7e6e09787047b3a82f91783fe3",
+          "units_sha256": "4c7119573c8deda1cda92154f1afb717335371118db5ce5e4e00199f1ee5df20"
+        },
+        "old__JumboCactuar_fresh_c4": {
+          "games": 10,
+          "units": 67199,
+          "cpu_ms": 547,
+          "wins_sha256": "1de671fda1e6930d1e445fbebc38f7420387d8facdabc1b38782db52908b31ee",
+          "units_sha256": "ad4521faae6c79abc74f7e1559339befa6ecdb25b9c707a0ba1509cf4ab183b8"
+        },
+        "trial__JumboCactuar_fresh_c4": {
+          "games": 10,
+          "units": 67203,
+          "cpu_ms": 781,
+          "wins_sha256": "1de671fda1e6930d1e445fbebc38f7420387d8facdabc1b38782db52908b31ee",
+          "units_sha256": "0a353576edd5dbde733132cecaf1df0dd65b17bed36135f31ba36635f54ce0fe"
+        },
+        "trial__JumboCactuar_fresh_c5": {
+          "games": 10,
+          "units": 77941,
+          "cpu_ms": 981,
+          "wins_sha256": "91bbaffc92e517b926779b9f30148b57d54d1911102ed2e5652cc20c99c190f7",
+          "units_sha256": "1270ee6d5e868692ef065520077ad5ea42874763150edb3703fd29dd4592c621"
+        },
+        "old__JumboCactuar_fresh_c5": {
+          "games": 10,
+          "units": 74447,
+          "cpu_ms": 663,
+          "wins_sha256": "91bbaffc92e517b926779b9f30148b57d54d1911102ed2e5652cc20c99c190f7",
+          "units_sha256": "e85c54e85a98ec1d066f086704320343afa9ca11a5be1e405c967480d089199c"
+        },
+        "old__JumboCactuar_fresh_c6": {
+          "games": 10,
+          "units": 155301,
+          "cpu_ms": 3586,
+          "wins_sha256": "5da1e6184ade12e6e92313c64234b4b2b41a7b62f8f5389c4c0a8a9c89d373b1",
+          "units_sha256": "70dea018340f48d0b2465277882a72c4947ac942b045afe97f0a9700718072f1"
+        },
+        "trial__JumboCactuar_fresh_c6": {
+          "games": 10,
+          "units": 158586,
+          "cpu_ms": 3911,
+          "wins_sha256": "5da1e6184ade12e6e92313c64234b4b2b41a7b62f8f5389c4c0a8a9c89d373b1",
+          "units_sha256": "1632bdd0696eebf73fb10305b2dcceb6ae9280d64e3ee88413006d90504f8848"
+        },
+        "trial__JumboCactuar_fresh_c7": {
+          "games": 10,
+          "units": 7923,
+          "cpu_ms": 407,
+          "wins_sha256": "7901e33c20cd06e9c176ef4917764a6ee6dd9d9f1a48f390dd1ce3e501d5266b",
+          "units_sha256": "16bb1a8569f23da8b6abd4c855c90de56fe73bf851fcc28c192725f976fa6e7a"
+        },
+        "old__JumboCactuar_fresh_c7": {
+          "games": 10,
+          "units": 6532,
+          "cpu_ms": 278,
+          "wins_sha256": "7901e33c20cd06e9c176ef4917764a6ee6dd9d9f1a48f390dd1ce3e501d5266b",
+          "units_sha256": "ed16318b1989751a28f9b80ee1394493b14567b647b4f5cb45e328115fb437ed"
+        },
+        "old__JumboCactuar_fresh_c8": {
+          "games": 10,
+          "units": 11906,
+          "cpu_ms": 325,
+          "wins_sha256": "c629910faf898310ad46f1a1260a28719ab456edeab78737c98fed0dbaae3b57",
+          "units_sha256": "0281522f81528bba5539827bd4914df93070cf129859a2e7f36798da73aac184"
+        },
+        "trial__JumboCactuar_fresh_c8": {
+          "games": 10,
+          "units": 11906,
+          "cpu_ms": 366,
+          "wins_sha256": "c629910faf898310ad46f1a1260a28719ab456edeab78737c98fed0dbaae3b57",
+          "units_sha256": "0281522f81528bba5539827bd4914df93070cf129859a2e7f36798da73aac184"
+        },
+        "trial__JumboCactuar_fresh_c9": {
+          "games": 10,
+          "units": 56543,
+          "cpu_ms": 5330,
+          "wins_sha256": "61c7b28c779995ece57b92b41501fb5049c1b39688dea12b971bb51b9f84f08b",
+          "units_sha256": "b72820033273d950319f0bd8c5d92a19db22c94e98da64862d318408e4758e40"
+        },
+        "old__JumboCactuar_fresh_c9": {
+          "games": 10,
+          "units": 52016,
+          "cpu_ms": 4598,
+          "wins_sha256": "61c7b28c779995ece57b92b41501fb5049c1b39688dea12b971bb51b9f84f08b",
+          "units_sha256": "0abdeeb7795a07644f6107aedaf22b1cf7ab668d85a6907a06609d567936cd8a"
+        },
+        "old__JumboCactuar_fresh_c10": {
+          "games": 10,
+          "units": 3772,
+          "cpu_ms": 140,
+          "wins_sha256": "a54d3fe3b242b5d0605c74e66d621c7b9446f764a75146d5dbcaaf518691ba2f",
+          "units_sha256": "5fe7bee727c172d57cdd97b94301525b21d03457fcc20a8ede0f36eca29a959a"
+        },
+        "trial__JumboCactuar_fresh_c10": {
+          "games": 10,
+          "units": 3856,
+          "cpu_ms": 330,
+          "wins_sha256": "a54d3fe3b242b5d0605c74e66d621c7b9446f764a75146d5dbcaaf518691ba2f",
+          "units_sha256": "eafae05aaadfe98cb2675eecdacf3a16ec4f4a6764c197432a445aa7c535ae72"
+        },
+        "trial__JumboCactuar_fresh_c11": {
+          "games": 10,
+          "units": 112827,
+          "cpu_ms": 2237,
+          "wins_sha256": "f1341df26af466c3a3cff4c0bccbe1131913fcc854f0f7a8e1ff1415373d9978",
+          "units_sha256": "10a337df0b6fb78bfa80848668654855d9cdba60ae27f2f7d2cbdf17db8b6faf"
+        },
+        "old__JumboCactuar_fresh_c11": {
+          "games": 10,
+          "units": 104035,
+          "cpu_ms": 1742,
+          "wins_sha256": "f1341df26af466c3a3cff4c0bccbe1131913fcc854f0f7a8e1ff1415373d9978",
+          "units_sha256": "b634baa655670537d016e5fcd51c1cd107f817d96ba3eb6e96915931a2d0254a"
+        },
+        "old__JumboCactuar_fresh_c12": {
+          "games": 10,
+          "units": 132429,
+          "cpu_ms": 2068,
+          "wins_sha256": "e0ab65899c45a3b4b7c5bd9fb5a6cc89b1458fc5bd927413c604c2807b900521",
+          "units_sha256": "82d16edf5af08cfb444eee765740f2ee1be6e6a3ce1a9deb3e00899217dacd35"
+        },
+        "trial__JumboCactuar_fresh_c12": {
+          "games": 10,
+          "units": 132441,
+          "cpu_ms": 2241,
+          "wins_sha256": "e0ab65899c45a3b4b7c5bd9fb5a6cc89b1458fc5bd927413c604c2807b900521",
+          "units_sha256": "ae7a4cc0690b11eef4cce5bbb2ecd5382edf72e5157e38f934a15ee3ef5e39c4"
+        },
+        "trial__JumboCactuar_fresh_c13": {
+          "games": 10,
+          "units": 102280,
+          "cpu_ms": 594,
+          "wins_sha256": "d9f6473e0c0e417e30bc252f23375c2b58821a3eae7a87aae7bdc8ce553a84f1",
+          "units_sha256": "7e8ddf6a68e9304f5d82bc24ecc35652af89e299dbfa2485534bd823880f116b"
+        },
+        "old__JumboCactuar_fresh_c13": {
+          "games": 10,
+          "units": 101813,
+          "cpu_ms": 503,
+          "wins_sha256": "d9f6473e0c0e417e30bc252f23375c2b58821a3eae7a87aae7bdc8ce553a84f1",
+          "units_sha256": "06c85081bc381026e4b643fee9c39c6ac8b1dc2907f8215dd3af2af5966c9968"
+        },
+        "old__JumboCactuar_fresh_c14": {
+          "games": 10,
+          "units": 30339,
+          "cpu_ms": 550,
+          "wins_sha256": "0f4577b0e7c603fec56bd2767d99a781a6522cb5baaf3a54a3bb4d732808b166",
+          "units_sha256": "56c547443c2426bfe11c0437ec8b0d33b13d1ee7d0197276f44922ac7da0f0be"
+        },
+        "trial__JumboCactuar_fresh_c14": {
+          "games": 10,
+          "units": 52722,
+          "cpu_ms": 844,
+          "wins_sha256": "0f4577b0e7c603fec56bd2767d99a781a6522cb5baaf3a54a3bb4d732808b166",
+          "units_sha256": "669597d1231d882268d140d6e7ec32921eb2d45d7f83e0686e55448be3c103aa"
+        },
+        "trial__JumboCactuar_fresh_c15": {
+          "games": 10,
+          "units": 83069,
+          "cpu_ms": 1443,
+          "wins_sha256": "1a6b8766b07f2ede285af8c497a24dc5e34eb446b7b72a1b68076149308d4e3f",
+          "units_sha256": "a80a32f4cd9f96a4ec5469b5860c05f55b07c417d20a727c694c2835a0048443"
+        },
+        "old__JumboCactuar_fresh_c15": {
+          "games": 10,
+          "units": 82542,
+          "cpu_ms": 1243,
+          "wins_sha256": "1a6b8766b07f2ede285af8c497a24dc5e34eb446b7b72a1b68076149308d4e3f",
+          "units_sha256": "62f5b3370dd25d595009e2b80acef05fd3e420242a270c93008f6697df0b6dd0"
+        },
+        "old__JumboCactuar_fresh_c16": {
+          "games": 10,
+          "units": 303711,
+          "cpu_ms": 6455,
+          "wins_sha256": "99e3ff6b1cc0fef476dbe4653358b21ee91e3cc679686faa6d3a4380c5d300f3",
+          "units_sha256": "bde6de38796c98f7e3bbadef9f59eda668cc81fd52ed6c5b1fc1a3945ac4b52c"
+        },
+        "trial__JumboCactuar_fresh_c16": {
+          "games": 10,
+          "units": 304198,
+          "cpu_ms": 7328,
+          "wins_sha256": "99e3ff6b1cc0fef476dbe4653358b21ee91e3cc679686faa6d3a4380c5d300f3",
+          "units_sha256": "137abffd20332f7aa64ad77072defc523909d5a1c14b12c0952ba1dc23989821"
+        },
+        "trial__JumboCactuar_fresh_c17": {
+          "games": 10,
+          "units": 137174,
+          "cpu_ms": 1054,
+          "wins_sha256": "bf82f7b296c206293d8ace53054a35737bb2dec66eca0ff20d94f37de92c26c1",
+          "units_sha256": "78174b49219febdc10fa43c54bf1d525031139579f4882e6b46f73c582f31ebb"
+        },
+        "old__JumboCactuar_fresh_c17": {
+          "games": 10,
+          "units": 111889,
+          "cpu_ms": 683,
+          "wins_sha256": "bf82f7b296c206293d8ace53054a35737bb2dec66eca0ff20d94f37de92c26c1",
+          "units_sha256": "abeadd195223f198416bd8b966febbc286f4d05218f8210bcce3035ac47e883f"
+        },
+        "old__JumboCactuar_fresh_c18": {
+          "games": 10,
+          "units": 29477,
+          "cpu_ms": 677,
+          "wins_sha256": "d1bfd8c2cb3b82ec3ed4e2370996595431d91bbb9af38cc1a9d8af9d51ca4a66",
+          "units_sha256": "b8133d3dd6b87e595220edbda7a4f66529458006c400aed75c83a732309431b3"
+        },
+        "trial__JumboCactuar_fresh_c18": {
+          "games": 10,
+          "units": 31286,
+          "cpu_ms": 1034,
+          "wins_sha256": "d1bfd8c2cb3b82ec3ed4e2370996595431d91bbb9af38cc1a9d8af9d51ca4a66",
+          "units_sha256": "62654f61417b384769d4185ce0641514f41de2c94527257fb576f2edddfc395d"
+        },
+        "trial__JumboCactuar_fresh_c19": {
+          "games": 10,
+          "units": 84925,
+          "cpu_ms": 1189,
+          "wins_sha256": "27d6260f6cf3cccede5e52c4306f2f5e24945b3b08625434ff1cf420325e0b3c",
+          "units_sha256": "edfa14a8830cab63955e8d52231f4bbfb2df6346d47fd0e030068f7e33ea8bd5"
+        },
+        "old__JumboCactuar_fresh_c19": {
+          "games": 10,
+          "units": 84405,
+          "cpu_ms": 889,
+          "wins_sha256": "27d6260f6cf3cccede5e52c4306f2f5e24945b3b08625434ff1cf420325e0b3c",
+          "units_sha256": "ec77bac7d7bbde19f7239a4ba635ad277dd8b83f5f44ae8abc61cf360522abd6"
+        },
+        "old__JumboCactuar_fresh_c100": {
+          "games": 10,
+          "units": 92785,
+          "cpu_ms": 1309,
+          "wins_sha256": "90efd88a5cee6248b0526d4e7f6a5c5f50bdbb15dbbebde4d95b41d7c03673e0",
+          "units_sha256": "35909b45c5669a3d98f1b57f92ee7a378794494ed832dfb361f6fe83f5fbfee0"
+        },
+        "trial__JumboCactuar_fresh_c100": {
+          "games": 10,
+          "units": 92785,
+          "cpu_ms": 1485,
+          "wins_sha256": "90efd88a5cee6248b0526d4e7f6a5c5f50bdbb15dbbebde4d95b41d7c03673e0",
+          "units_sha256": "35909b45c5669a3d98f1b57f92ee7a378794494ed832dfb361f6fe83f5fbfee0"
+        },
+        "trial__JumboCactuar_fresh_c101": {
+          "games": 10,
+          "units": 49210,
+          "cpu_ms": 1199,
+          "wins_sha256": "92e3dc789ddc2d1bf82ac839cd1eee70902f93593191189cb86997803e6907f6",
+          "units_sha256": "32322cabdb15fc726d2d64617339f2a9159692a71b47a7c83f8fe799c60ad526"
+        },
+        "old__JumboCactuar_fresh_c101": {
+          "games": 10,
+          "units": 48308,
+          "cpu_ms": 1030,
+          "wins_sha256": "92e3dc789ddc2d1bf82ac839cd1eee70902f93593191189cb86997803e6907f6",
+          "units_sha256": "ff5214ef43739899dc9f6102262887533cf05f5ae0bc27a90ed8b656ff065d09"
+        },
+        "old__JumboCactuar_fresh_c102": {
+          "games": 10,
+          "units": 30174,
+          "cpu_ms": 817,
+          "wins_sha256": "7d2f5a7b780bc25e4ba1c84b5755097d1c86b15e5620b2e54d7fdc9431222560",
+          "units_sha256": "807a9166637200b664358de89a4828a05c21d432d7df5c0a10bd229aa1934cd9"
+        },
+        "trial__JumboCactuar_fresh_c102": {
+          "games": 10,
+          "units": 30333,
+          "cpu_ms": 1036,
+          "wins_sha256": "7d2f5a7b780bc25e4ba1c84b5755097d1c86b15e5620b2e54d7fdc9431222560",
+          "units_sha256": "2110ec698132f3aafd3e1bb719c7710a50c37b9633916c37d3856f8edf8bdb41"
+        },
+        "trial__JumboCactuar_fresh_c103": {
+          "games": 10,
+          "units": 55214,
+          "cpu_ms": 943,
+          "wins_sha256": "1e6dfb8637a75735a2ca8933b42efdf8e96378fc7e12034ec520482ab77199a2",
+          "units_sha256": "16d28c5881a4e79f8562f98fbe672180cf57303f22e4d9d19d3df99a4d425714"
+        },
+        "old__JumboCactuar_fresh_c103": {
+          "games": 10,
+          "units": 55181,
+          "cpu_ms": 657,
+          "wins_sha256": "1e6dfb8637a75735a2ca8933b42efdf8e96378fc7e12034ec520482ab77199a2",
+          "units_sha256": "264b898eb1f0d66c16e44aa4fd9ccf588bf8f016779d781e22b35def6bf13198"
+        },
+        "old__JumboCactuar_fresh_c104": {
+          "games": 10,
+          "units": 11528,
+          "cpu_ms": 262,
+          "wins_sha256": "ffe4f0cd87654950eb8d4c3962797784422656909b350c346bd9d0369a2e0570",
+          "units_sha256": "1047bfc0aa922731474a044cd11f0329b066651bd3ee1bb2442cdaf5beff3e1c"
+        },
+        "trial__JumboCactuar_fresh_c104": {
+          "games": 10,
+          "units": 12395,
+          "cpu_ms": 412,
+          "wins_sha256": "ffe4f0cd87654950eb8d4c3962797784422656909b350c346bd9d0369a2e0570",
+          "units_sha256": "f5fddc62bec69d09274a7f8d0b231225b77463cf4be51284f7d0c753533fc8a6"
+        },
+        "trial__JumboCactuar_fresh_c105": {
+          "games": 10,
+          "units": 38847,
+          "cpu_ms": 1010,
+          "wins_sha256": "577ebfa0238419a97c7678fbc664592b7fd44bc863d19737831d34f55a1d8043",
+          "units_sha256": "a88fce055ada5230bcfcebabe3a0b5f6e89f4ec7de7d5de78c46ac1995ced717"
+        },
+        "old__JumboCactuar_fresh_c105": {
+          "games": 10,
+          "units": 38783,
+          "cpu_ms": 820,
+          "wins_sha256": "577ebfa0238419a97c7678fbc664592b7fd44bc863d19737831d34f55a1d8043",
+          "units_sha256": "783235b299230d4728df9ec892dc8dacf35568faced00cc4093b189a9de9bf4c"
+        },
+        "old__JumboCactuar_fresh_c106": {
+          "games": 10,
+          "units": 61318,
+          "cpu_ms": 526,
+          "wins_sha256": "5ced7dbc98f9f377dc27a0272eefeb7f8e1cb91a421fa5b72e6d175edda2222b",
+          "units_sha256": "5a55e2c4eee937037bed17b83d0bc37a41476383b732bea8b6d1fc2f0c52f3d3"
+        },
+        "trial__JumboCactuar_fresh_c106": {
+          "games": 10,
+          "units": 61387,
+          "cpu_ms": 614,
+          "wins_sha256": "5ced7dbc98f9f377dc27a0272eefeb7f8e1cb91a421fa5b72e6d175edda2222b",
+          "units_sha256": "a0abe27b229b5903e07e6ad0594bc6b82bc2a28e55f60a598e108ecf7949007a"
+        },
+        "trial__JumboCactuar_fresh_c107": {
+          "games": 10,
+          "units": 21199,
+          "cpu_ms": 600,
+          "wins_sha256": "007ff85efe1161e76347861c9e03c4c2ed5fa70089d17f303e1e71a0dffb8a1f",
+          "units_sha256": "2a758a17fe56ba1d64d4e89ad48d99ba4ea86a06407c0cea80b4f59ff98ef13c"
+        },
+        "old__JumboCactuar_fresh_c107": {
+          "games": 10,
+          "units": 20818,
+          "cpu_ms": 500,
+          "wins_sha256": "007ff85efe1161e76347861c9e03c4c2ed5fa70089d17f303e1e71a0dffb8a1f",
+          "units_sha256": "48a8530adbbb185ae802e6815090e2591e0764590977d6a31412edb4a1915178"
+        },
+        "old__JumboCactuar_fresh_c108": {
+          "games": 10,
+          "units": 73340,
+          "cpu_ms": 1196,
+          "wins_sha256": "61aef8f18f1965576d5cbe0f7b5927119b28c2ec09d2aaa7cda7e11ac48cc6bb",
+          "units_sha256": "8d51aa914438a4f2d88f6a984e2edbdf0e1a13c28e76f9c145aa6e55ca0f98fa"
+        },
+        "trial__JumboCactuar_fresh_c108": {
+          "games": 10,
+          "units": 73626,
+          "cpu_ms": 1705,
+          "wins_sha256": "61aef8f18f1965576d5cbe0f7b5927119b28c2ec09d2aaa7cda7e11ac48cc6bb",
+          "units_sha256": "36dabf87f274f2718cb6d00569575a86ff657399c25624ee1876b7431453fc40"
+        },
+        "trial__JumboCactuar_fresh_c109": {
+          "games": 10,
+          "units": 43245,
+          "cpu_ms": 717,
+          "wins_sha256": "43f3ee57c5c88a716de4d3dae4efb370e7d75b1824869414d8007dfa9bc07e7e",
+          "units_sha256": "8416a696faf5d8e655273388d49da0ca70b72a756047a88b09036cd75e462968"
+        },
+        "old__JumboCactuar_fresh_c109": {
+          "games": 10,
+          "units": 44022,
+          "cpu_ms": 594,
+          "wins_sha256": "43f3ee57c5c88a716de4d3dae4efb370e7d75b1824869414d8007dfa9bc07e7e",
+          "units_sha256": "42d362b3ea4fe8e54157e074f1f44e3d4e56ac83d32fd4d9cb2e45b19c1275a0"
+        },
+        "old__JumboCactuar_fresh_c110": {
+          "games": 10,
+          "units": 115062,
+          "cpu_ms": 1171,
+          "wins_sha256": "d63e5aa272d5eb6c0dfd0e5748c169aeb9d5948b63a6fe27d850cfab9e43ac7e",
+          "units_sha256": "57d9f730f2e5fb995a359959ae50f58f7b397ffec5479d264d55e4f16666bee0"
+        },
+        "trial__JumboCactuar_fresh_c110": {
+          "games": 10,
+          "units": 118112,
+          "cpu_ms": 1450,
+          "wins_sha256": "d63e5aa272d5eb6c0dfd0e5748c169aeb9d5948b63a6fe27d850cfab9e43ac7e",
+          "units_sha256": "8b267d2303e2329a0d3aec7c311aded518ce74004894c9a6922f6e3d870e39fd"
+        },
+        "trial__JumboCactuar_fresh_c111": {
+          "games": 10,
+          "units": 50186,
+          "cpu_ms": 792,
+          "wins_sha256": "8215553f6a38eccaabd6a0367fc60a54c88685873e1583b2ae7d1ccaf2785a99",
+          "units_sha256": "fb6089c892a7a023e49cb0cc592a5e0af7e87d91f18e19f78203db93f9a8252b"
+        },
+        "old__JumboCactuar_fresh_c111": {
+          "games": 10,
+          "units": 49324,
+          "cpu_ms": 629,
+          "wins_sha256": "8215553f6a38eccaabd6a0367fc60a54c88685873e1583b2ae7d1ccaf2785a99",
+          "units_sha256": "06c73b5de081b030a69a9a3f865331f8825008cb66ddde30999c2991fc5b82a2"
+        },
+        "old__JumboCactuar_fresh_c112": {
+          "games": 10,
+          "units": 138313,
+          "cpu_ms": 1933,
+          "wins_sha256": "878ebc96d90559c1fd1fae54360ff79133d60733ab71eb250773fe2cf82d96e9",
+          "units_sha256": "06041220f96cba74dc9328f395e9b21ac094e61deed9918bd4224e6a7fedf25a"
+        },
+        "trial__JumboCactuar_fresh_c112": {
+          "games": 10,
+          "units": 141593,
+          "cpu_ms": 2553,
+          "wins_sha256": "da204e9397f22fbdd60b03ea433f9750666d693156baecf9df8c5fec74583408",
+          "units_sha256": "56a9fe7c9490d82124c109cebdf502ae286bead00f7d1ab83a2d020816591308"
+        },
+        "trial__JumboCactuar_fresh_c113": {
+          "games": 10,
+          "units": 105681,
+          "cpu_ms": 2656,
+          "wins_sha256": "aeac1fb8a8e8fadd4ef39a38d01f3b9e649cb5e64d610eee418d7190091f9728",
+          "units_sha256": "b056f7bab980c7baea841040ddf708bded4a4ee475f8d736677257fe7d59b1d0"
+        },
+        "old__JumboCactuar_fresh_c113": {
+          "games": 10,
+          "units": 102426,
+          "cpu_ms": 2203,
+          "wins_sha256": "aeac1fb8a8e8fadd4ef39a38d01f3b9e649cb5e64d610eee418d7190091f9728",
+          "units_sha256": "ce43f3d2ea3bb1fb2b235ecef2c981b3cd783436fbb99c16d105b4d0c9e3d0de"
+        },
+        "old__JumboCactuar_fresh_c114": {
+          "games": 10,
+          "units": 6198,
+          "cpu_ms": 258,
+          "wins_sha256": "2705531cf0d63b8ce224d74967c88bdbced3d297a42069e269c597cf5018095f",
+          "units_sha256": "c30fa71eab9dec8e16866cec44c5ca9b0c3a771e38b87e32982147480285905d"
+        },
+        "trial__JumboCactuar_fresh_c114": {
+          "games": 10,
+          "units": 6353,
+          "cpu_ms": 351,
+          "wins_sha256": "2705531cf0d63b8ce224d74967c88bdbced3d297a42069e269c597cf5018095f",
+          "units_sha256": "2a51c4a68954358954e12d3be9779ad73f9bdc9318c7aece5a9bb79b0f169407"
+        },
+        "trial__JumboCactuar_fresh_c115": {
+          "games": 10,
+          "units": 14430,
+          "cpu_ms": 1054,
+          "wins_sha256": "c0228a5d64727738317fb5d83b143c9ced0e968d110e7b46778be36217721327",
+          "units_sha256": "a55d91f1489a778c21d51864d4f39e58cd24bf985f2f1da2a1cb42409fa32dee"
+        },
+        "old__JumboCactuar_fresh_c115": {
+          "games": 10,
+          "units": 14384,
+          "cpu_ms": 568,
+          "wins_sha256": "c0228a5d64727738317fb5d83b143c9ced0e968d110e7b46778be36217721327",
+          "units_sha256": "e8fdc93632173a1a87880fbc7f4f8a601e0df304d366f86eba561df91a957ccf"
+        },
+        "old__JumboCactuar_fresh_c116": {
+          "games": 10,
+          "units": 65215,
+          "cpu_ms": 690,
+          "wins_sha256": "5a97a9f9d1140e68aaecfe30d43d8d9224da02c4af7a4070b56936e5e5d2dff5",
+          "units_sha256": "0ddf04393dcfd85e265b2c9e4f8822ac474de4e4b2af3b64d432cc85f3a45222"
+        },
+        "trial__JumboCactuar_fresh_c116": {
+          "games": 10,
+          "units": 65221,
+          "cpu_ms": 851,
+          "wins_sha256": "5a97a9f9d1140e68aaecfe30d43d8d9224da02c4af7a4070b56936e5e5d2dff5",
+          "units_sha256": "102a5759ef85f87923af49cc675565a34f9884884f908cd5797a2a4bcc4248b1"
+        },
+        "trial__JumboCactuar_fresh_c117": {
+          "games": 10,
+          "units": 162654,
+          "cpu_ms": 1885,
+          "wins_sha256": "71bcb167b611298837ac22571cf86001886bb91624780e688459ed11c81fb91d",
+          "units_sha256": "f926eaf3cb78d33e1530fd896143bedadfa4cdc204bfca5bc3b71a391827c919"
+        },
+        "old__JumboCactuar_fresh_c117": {
+          "games": 10,
+          "units": 128054,
+          "cpu_ms": 1552,
+          "wins_sha256": "71bcb167b611298837ac22571cf86001886bb91624780e688459ed11c81fb91d",
+          "units_sha256": "e88ed9089653bdfac6781208169a5c75c50ee172b1a2e4a109a6e2b57114cc31"
+        },
+        "old__JumboCactuar_fresh_c118": {
+          "games": 10,
+          "units": 31144,
+          "cpu_ms": 501,
+          "wins_sha256": "781a772b463c7b8dcb7453917b1ae7b9f50df4980468b468884315b53ddc9bd6",
+          "units_sha256": "565226bcf67cba5492f1df16adc79fb5925c47d79cd58b7818bd42ae516eb70f"
+        },
+        "trial__JumboCactuar_fresh_c118": {
+          "games": 10,
+          "units": 35580,
+          "cpu_ms": 850,
+          "wins_sha256": "781a772b463c7b8dcb7453917b1ae7b9f50df4980468b468884315b53ddc9bd6",
+          "units_sha256": "fd92ab92ead27c77bcce5d49ede6e8c6b01db7381d672e1f6be7c687bb346945"
+        },
+        "trial__JumboCactuar_fresh_c119": {
+          "games": 10,
+          "units": 122940,
+          "cpu_ms": 1632,
+          "wins_sha256": "225e34e5a1149fb256c27e1f56fe73228eb7fa467610f8c2b30e1af4e24d2e68",
+          "units_sha256": "87ae81fc87dbe7e17229fa5f6f425442cabed90e2c6ccb742c60429e4a5fd413"
+        },
+        "old__JumboCactuar_fresh_c119": {
+          "games": 10,
+          "units": 122905,
+          "cpu_ms": 1260,
+          "wins_sha256": "225e34e5a1149fb256c27e1f56fe73228eb7fa467610f8c2b30e1af4e24d2e68",
+          "units_sha256": "1d44e86a29e7da09d86483959ac41f4d78654d51a686736a29e6b603c1186061"
+        }
+      }
+    },
+    "b24_1": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-15T02:18:08.809168+00:00",
+      "total_cpu_ms": 117751,
+      "rows": {
+        "old__JumboCactuar_fresh_c0": {
+          "games": 10,
+          "units": 56834,
+          "cpu_ms": 1618,
+          "wins_sha256": "8e45c8a050f3c5a0b48030c3f3b1efb27fc6ebfb5b6351d7ae4667211ecd560b",
+          "units_sha256": "62e6a4d4107aa6d59887d9806467d9e1ae5321546ea67e608a90d7c4a75e1340"
+        },
+        "trial__JumboCactuar_fresh_c0": {
+          "games": 10,
+          "units": 56843,
+          "cpu_ms": 1849,
+          "wins_sha256": "8e45c8a050f3c5a0b48030c3f3b1efb27fc6ebfb5b6351d7ae4667211ecd560b",
+          "units_sha256": "b4f535d01fdb8e5c30bf8f4fb0fb5e5d8dfacd74e8f8d3f3398346ec395af471"
+        },
+        "trial__JumboCactuar_fresh_c1": {
+          "games": 10,
+          "units": 116835,
+          "cpu_ms": 1347,
+          "wins_sha256": "c591e392de871a8838ecce57b842a615a23403c97e42fe4612bc4afb52b70ba0",
+          "units_sha256": "4831b68c0bea7942fc91e668f932fdc3eaac850f57c55d18c8481c486492c4db"
+        },
+        "old__JumboCactuar_fresh_c1": {
+          "games": 10,
+          "units": 114312,
+          "cpu_ms": 1161,
+          "wins_sha256": "c591e392de871a8838ecce57b842a615a23403c97e42fe4612bc4afb52b70ba0",
+          "units_sha256": "7d79dffad0852bc02edd275f670a29d8e2663b25dcdb954dc6ca8ab8b1b4ea7d"
+        },
+        "old__JumboCactuar_fresh_c2": {
+          "games": 10,
+          "units": 19841,
+          "cpu_ms": 609,
+          "wins_sha256": "bcd7f525ee01b903320aaf54c6ccdb90ebe30bf5f515abdb940ff834944310f6",
+          "units_sha256": "973555316a61fab08fd5568e024c692066ed1345803ee4f3a9ec179a03446dd0"
+        },
+        "trial__JumboCactuar_fresh_c2": {
+          "games": 10,
+          "units": 56827,
+          "cpu_ms": 931,
+          "wins_sha256": "bcd7f525ee01b903320aaf54c6ccdb90ebe30bf5f515abdb940ff834944310f6",
+          "units_sha256": "ae9b4e64a4a3ae41845c0ba7744f2ad806ae8d4050825c5501fa230d6c0bcd1e"
+        },
+        "trial__JumboCactuar_fresh_c3": {
+          "games": 10,
+          "units": 50108,
+          "cpu_ms": 1194,
+          "wins_sha256": "3aea7cb4e3336ade9188eb4458886c617660fb7e6e09787047b3a82f91783fe3",
+          "units_sha256": "efc6a641056a865aeaa0233af1df31781eec85daf4592617b12063e56d590ae9"
+        },
+        "old__JumboCactuar_fresh_c3": {
+          "games": 10,
+          "units": 47357,
+          "cpu_ms": 913,
+          "wins_sha256": "3aea7cb4e3336ade9188eb4458886c617660fb7e6e09787047b3a82f91783fe3",
+          "units_sha256": "9891b7980639d706784e08d7b0e31d3c91546fb8eea5cd31c5546fa87d3c0d0e"
+        },
+        "old__JumboCactuar_fresh_c4": {
+          "games": 10,
+          "units": 77995,
+          "cpu_ms": 546,
+          "wins_sha256": "1de671fda1e6930d1e445fbebc38f7420387d8facdabc1b38782db52908b31ee",
+          "units_sha256": "eb60cdfe21862f0dd6d2b629902bfbc8d71b51521d9d7d93495c1375578ba1cc"
+        },
+        "trial__JumboCactuar_fresh_c4": {
+          "games": 10,
+          "units": 77999,
+          "cpu_ms": 802,
+          "wins_sha256": "1de671fda1e6930d1e445fbebc38f7420387d8facdabc1b38782db52908b31ee",
+          "units_sha256": "72508a6158c67edfa5ce5b830d362731b2014b1532131e3991e5440443c7d6eb"
+        },
+        "trial__JumboCactuar_fresh_c5": {
+          "games": 10,
+          "units": 88259,
+          "cpu_ms": 992,
+          "wins_sha256": "91bbaffc92e517b926779b9f30148b57d54d1911102ed2e5652cc20c99c190f7",
+          "units_sha256": "f07a2f490d8c65340be75ef7c9a951cf29c1a8ed24112b5964c59d3e7c9413b1"
+        },
+        "old__JumboCactuar_fresh_c5": {
+          "games": 10,
+          "units": 82386,
+          "cpu_ms": 601,
+          "wins_sha256": "91bbaffc92e517b926779b9f30148b57d54d1911102ed2e5652cc20c99c190f7",
+          "units_sha256": "26ca19bc31a3cc0bd77f2bcff2cb7a7ffa8967cfe2bd1fdddae7f75a755de789"
+        },
+        "old__JumboCactuar_fresh_c6": {
+          "games": 10,
+          "units": 179898,
+          "cpu_ms": 5547,
+          "wins_sha256": "5da1e6184ade12e6e92313c64234b4b2b41a7b62f8f5389c4c0a8a9c89d373b1",
+          "units_sha256": "1c34533a18be98ceaa9411539f1884451bebae48de827a2a9649c19308869f72"
+        },
+        "trial__JumboCactuar_fresh_c6": {
+          "games": 10,
+          "units": 179907,
+          "cpu_ms": 5842,
+          "wins_sha256": "5da1e6184ade12e6e92313c64234b4b2b41a7b62f8f5389c4c0a8a9c89d373b1",
+          "units_sha256": "2f5fbc99b034047c6bc014bbf8f79a0ed9933a3d28dd0fd721c1864d63a97781"
+        },
+        "trial__JumboCactuar_fresh_c7": {
+          "games": 10,
+          "units": 7923,
+          "cpu_ms": 444,
+          "wins_sha256": "7901e33c20cd06e9c176ef4917764a6ee6dd9d9f1a48f390dd1ce3e501d5266b",
+          "units_sha256": "16bb1a8569f23da8b6abd4c855c90de56fe73bf851fcc28c192725f976fa6e7a"
+        },
+        "old__JumboCactuar_fresh_c7": {
+          "games": 10,
+          "units": 6532,
+          "cpu_ms": 291,
+          "wins_sha256": "7901e33c20cd06e9c176ef4917764a6ee6dd9d9f1a48f390dd1ce3e501d5266b",
+          "units_sha256": "ed16318b1989751a28f9b80ee1394493b14567b647b4f5cb45e328115fb437ed"
+        },
+        "old__JumboCactuar_fresh_c8": {
+          "games": 10,
+          "units": 11906,
+          "cpu_ms": 311,
+          "wins_sha256": "c629910faf898310ad46f1a1260a28719ab456edeab78737c98fed0dbaae3b57",
+          "units_sha256": "0281522f81528bba5539827bd4914df93070cf129859a2e7f36798da73aac184"
+        },
+        "trial__JumboCactuar_fresh_c8": {
+          "games": 10,
+          "units": 11906,
+          "cpu_ms": 376,
+          "wins_sha256": "c629910faf898310ad46f1a1260a28719ab456edeab78737c98fed0dbaae3b57",
+          "units_sha256": "0281522f81528bba5539827bd4914df93070cf129859a2e7f36798da73aac184"
+        },
+        "trial__JumboCactuar_fresh_c9": {
+          "games": 10,
+          "units": 78928,
+          "cpu_ms": 5547,
+          "wins_sha256": "61c7b28c779995ece57b92b41501fb5049c1b39688dea12b971bb51b9f84f08b",
+          "units_sha256": "07f05a73620cc39af3adb834086d4081884af15d8cb4b64ade0b6a25a840dc7f"
+        },
+        "old__JumboCactuar_fresh_c9": {
+          "games": 10,
+          "units": 74509,
+          "cpu_ms": 4871,
+          "wins_sha256": "61c7b28c779995ece57b92b41501fb5049c1b39688dea12b971bb51b9f84f08b",
+          "units_sha256": "af38f0643ac5fedbccbe068a33a06042e6ad27ef1541977323e4691bc34fff71"
+        },
+        "old__JumboCactuar_fresh_c10": {
+          "games": 10,
+          "units": 3772,
+          "cpu_ms": 145,
+          "wins_sha256": "a54d3fe3b242b5d0605c74e66d621c7b9446f764a75146d5dbcaaf518691ba2f",
+          "units_sha256": "5fe7bee727c172d57cdd97b94301525b21d03457fcc20a8ede0f36eca29a959a"
+        },
+        "trial__JumboCactuar_fresh_c10": {
+          "games": 10,
+          "units": 3856,
+          "cpu_ms": 323,
+          "wins_sha256": "a54d3fe3b242b5d0605c74e66d621c7b9446f764a75146d5dbcaaf518691ba2f",
+          "units_sha256": "eafae05aaadfe98cb2675eecdacf3a16ec4f4a6764c197432a445aa7c535ae72"
+        },
+        "trial__JumboCactuar_fresh_c11": {
+          "games": 10,
+          "units": 126426,
+          "cpu_ms": 2435,
+          "wins_sha256": "bac3b01907c6730bd046aa832c9ef88fd5d64b3c94dd394248b293c3a07bfae1",
+          "units_sha256": "83e6e3b367fefda2e6dd584014a64d60f3513e89c129d47b04a4e3eebc208d5d"
+        },
+        "old__JumboCactuar_fresh_c11": {
+          "games": 10,
+          "units": 117634,
+          "cpu_ms": 1948,
+          "wins_sha256": "bac3b01907c6730bd046aa832c9ef88fd5d64b3c94dd394248b293c3a07bfae1",
+          "units_sha256": "45dfdb8cf7844f73ecc9d68bb01ef5e9ebd67867663474248fb8ddd620671df8"
+        },
+        "old__JumboCactuar_fresh_c12": {
+          "games": 10,
+          "units": 146781,
+          "cpu_ms": 2272,
+          "wins_sha256": "e0ab65899c45a3b4b7c5bd9fb5a6cc89b1458fc5bd927413c604c2807b900521",
+          "units_sha256": "0f3783b51da60549f0e242cb2859addd96529613e51330ff6f329ba1e6681a56"
+        },
+        "trial__JumboCactuar_fresh_c12": {
+          "games": 10,
+          "units": 146793,
+          "cpu_ms": 2440,
+          "wins_sha256": "e0ab65899c45a3b4b7c5bd9fb5a6cc89b1458fc5bd927413c604c2807b900521",
+          "units_sha256": "e8d04f58cccf4f5cc8f23c380de5ebfd3cf26b294c112e0f5f7f07e680fde48f"
+        },
+        "trial__JumboCactuar_fresh_c13": {
+          "games": 10,
+          "units": 117600,
+          "cpu_ms": 666,
+          "wins_sha256": "d9f6473e0c0e417e30bc252f23375c2b58821a3eae7a87aae7bdc8ce553a84f1",
+          "units_sha256": "0ac5aa335f889b8c9f1e691e169109f932da7c27a64de32088182667fc945d20"
+        },
+        "old__JumboCactuar_fresh_c13": {
+          "games": 10,
+          "units": 117133,
+          "cpu_ms": 551,
+          "wins_sha256": "d9f6473e0c0e417e30bc252f23375c2b58821a3eae7a87aae7bdc8ce553a84f1",
+          "units_sha256": "7d4f22a6a3d984e926721769c3a757e9ffdd6dac6131170f02011e6b056df8e8"
+        },
+        "old__JumboCactuar_fresh_c14": {
+          "games": 10,
+          "units": 30339,
+          "cpu_ms": 577,
+          "wins_sha256": "0f4577b0e7c603fec56bd2767d99a781a6522cb5baaf3a54a3bb4d732808b166",
+          "units_sha256": "56c547443c2426bfe11c0437ec8b0d33b13d1ee7d0197276f44922ac7da0f0be"
+        },
+        "trial__JumboCactuar_fresh_c14": {
+          "games": 10,
+          "units": 47217,
+          "cpu_ms": 845,
+          "wins_sha256": "d10c8cb3c6c4a5af7cc4a138a53c91cc0e6870a34cdd9d8ed49253f22a3703fe",
+          "units_sha256": "43454e18af483381ca5bc6e03f8aa352a50b140363d5ec4e31c0f90efc88bfb0"
+        },
+        "trial__JumboCactuar_fresh_c15": {
+          "games": 10,
+          "units": 71211,
+          "cpu_ms": 1566,
+          "wins_sha256": "7c475764b2b37c8ad8abc024395135d80420b63614d7a2ad8cbe3d3084319ba3",
+          "units_sha256": "713532508b71e0ea737b133abaa7a76fbdc853c1da890e012214a86ed8afe584"
+        },
+        "old__JumboCactuar_fresh_c15": {
+          "games": 10,
+          "units": 70681,
+          "cpu_ms": 1282,
+          "wins_sha256": "7c475764b2b37c8ad8abc024395135d80420b63614d7a2ad8cbe3d3084319ba3",
+          "units_sha256": "19cdc8046aa6d6383b3ba9e080613b2d9068872029f9709d16c82993b57d9327"
+        },
+        "old__JumboCactuar_fresh_c16": {
+          "games": 10,
+          "units": 332680,
+          "cpu_ms": 8757,
+          "wins_sha256": "99e3ff6b1cc0fef476dbe4653358b21ee91e3cc679686faa6d3a4380c5d300f3",
+          "units_sha256": "620332ba0885fbc8e83b4b1eb4aade108d8702ba4380f328346b00c0e226183b"
+        },
+        "trial__JumboCactuar_fresh_c16": {
+          "games": 10,
+          "units": 333167,
+          "cpu_ms": 8930,
+          "wins_sha256": "99e3ff6b1cc0fef476dbe4653358b21ee91e3cc679686faa6d3a4380c5d300f3",
+          "units_sha256": "6a8c14afcfccce20b4041649c492674b176bc33d805e64d2dd9eae91c1bf8717"
+        },
+        "trial__JumboCactuar_fresh_c17": {
+          "games": 10,
+          "units": 156730,
+          "cpu_ms": 1093,
+          "wins_sha256": "bf82f7b296c206293d8ace53054a35737bb2dec66eca0ff20d94f37de92c26c1",
+          "units_sha256": "75642e6b001dd3710c30e3d489dd0c0b5e8b2a459e4a8dac050810b44a17ef0f"
+        },
+        "old__JumboCactuar_fresh_c17": {
+          "games": 10,
+          "units": 126427,
+          "cpu_ms": 722,
+          "wins_sha256": "bf82f7b296c206293d8ace53054a35737bb2dec66eca0ff20d94f37de92c26c1",
+          "units_sha256": "c04218f3e6f0c9a19f3cfa9315b1b6b3f94341a4aa336227489d920dd1295b5d"
+        },
+        "old__JumboCactuar_fresh_c18": {
+          "games": 10,
+          "units": 27508,
+          "cpu_ms": 678,
+          "wins_sha256": "d1bfd8c2cb3b82ec3ed4e2370996595431d91bbb9af38cc1a9d8af9d51ca4a66",
+          "units_sha256": "01c4e9f80b238c1bdcebc5693b967a8e5d2b36f55af465836faccf3617b1a9e9"
+        },
+        "trial__JumboCactuar_fresh_c18": {
+          "games": 10,
+          "units": 29317,
+          "cpu_ms": 1002,
+          "wins_sha256": "d1bfd8c2cb3b82ec3ed4e2370996595431d91bbb9af38cc1a9d8af9d51ca4a66",
+          "units_sha256": "fb2e6d7fedfccbf194ddd742dd9c3b940eaae97c44df7b2b0df308f2317c0759"
+        },
+        "trial__JumboCactuar_fresh_c19": {
+          "games": 10,
+          "units": 95775,
+          "cpu_ms": 1290,
+          "wins_sha256": "27d6260f6cf3cccede5e52c4306f2f5e24945b3b08625434ff1cf420325e0b3c",
+          "units_sha256": "c968a19586ebef283bc8aa1d965305ad21de729494f8c937182e80701e74cbd7"
+        },
+        "old__JumboCactuar_fresh_c19": {
+          "games": 10,
+          "units": 95254,
+          "cpu_ms": 920,
+          "wins_sha256": "27d6260f6cf3cccede5e52c4306f2f5e24945b3b08625434ff1cf420325e0b3c",
+          "units_sha256": "feadb9aec2f2434ad3946b8743b6780f609b231eeb7ccdb2d46facc2103e8696"
+        },
+        "old__JumboCactuar_fresh_c100": {
+          "games": 10,
+          "units": 88756,
+          "cpu_ms": 1241,
+          "wins_sha256": "90efd88a5cee6248b0526d4e7f6a5c5f50bdbb15dbbebde4d95b41d7c03673e0",
+          "units_sha256": "31567a2b60e1b9c8a503672273632d3b913ffbac92c35b1fa5f750cb42b15362"
+        },
+        "trial__JumboCactuar_fresh_c100": {
+          "games": 10,
+          "units": 88756,
+          "cpu_ms": 1405,
+          "wins_sha256": "90efd88a5cee6248b0526d4e7f6a5c5f50bdbb15dbbebde4d95b41d7c03673e0",
+          "units_sha256": "31567a2b60e1b9c8a503672273632d3b913ffbac92c35b1fa5f750cb42b15362"
+        },
+        "trial__JumboCactuar_fresh_c101": {
+          "games": 10,
+          "units": 54358,
+          "cpu_ms": 1254,
+          "wins_sha256": "92e3dc789ddc2d1bf82ac839cd1eee70902f93593191189cb86997803e6907f6",
+          "units_sha256": "410bf94f2af9bdbca34ff539f1658b6d6612893a721dc016e4c639f8c37e5326"
+        },
+        "old__JumboCactuar_fresh_c101": {
+          "games": 10,
+          "units": 53456,
+          "cpu_ms": 1103,
+          "wins_sha256": "92e3dc789ddc2d1bf82ac839cd1eee70902f93593191189cb86997803e6907f6",
+          "units_sha256": "9e4e0325ad3ad46440ff820397b209dcbea9f61b6f6ca66e90434fbd76ab25ec"
+        },
+        "old__JumboCactuar_fresh_c102": {
+          "games": 10,
+          "units": 30174,
+          "cpu_ms": 815,
+          "wins_sha256": "7d2f5a7b780bc25e4ba1c84b5755097d1c86b15e5620b2e54d7fdc9431222560",
+          "units_sha256": "807a9166637200b664358de89a4828a05c21d432d7df5c0a10bd229aa1934cd9"
+        },
+        "trial__JumboCactuar_fresh_c102": {
+          "games": 10,
+          "units": 30333,
+          "cpu_ms": 1028,
+          "wins_sha256": "7d2f5a7b780bc25e4ba1c84b5755097d1c86b15e5620b2e54d7fdc9431222560",
+          "units_sha256": "2110ec698132f3aafd3e1bb719c7710a50c37b9633916c37d3856f8edf8bdb41"
+        },
+        "trial__JumboCactuar_fresh_c103": {
+          "games": 10,
+          "units": 62439,
+          "cpu_ms": 927,
+          "wins_sha256": "1e6dfb8637a75735a2ca8933b42efdf8e96378fc7e12034ec520482ab77199a2",
+          "units_sha256": "39fc6c45d7adcd8b7ca25fb777b89870010034db72379086d309fb82075ccbd6"
+        },
+        "old__JumboCactuar_fresh_c103": {
+          "games": 10,
+          "units": 62406,
+          "cpu_ms": 650,
+          "wins_sha256": "1e6dfb8637a75735a2ca8933b42efdf8e96378fc7e12034ec520482ab77199a2",
+          "units_sha256": "c40f8f40f1908af6dbaeab153a42a0981326c854583fa8602cf74df7fe4a130a"
+        },
+        "old__JumboCactuar_fresh_c104": {
+          "games": 10,
+          "units": 10683,
+          "cpu_ms": 238,
+          "wins_sha256": "ffe4f0cd87654950eb8d4c3962797784422656909b350c346bd9d0369a2e0570",
+          "units_sha256": "a0b904c3c2da43ebe326715b0316987a0cf53bb4956c8c6b5ce09b8a666ebe25"
+        },
+        "trial__JumboCactuar_fresh_c104": {
+          "games": 10,
+          "units": 11550,
+          "cpu_ms": 403,
+          "wins_sha256": "ffe4f0cd87654950eb8d4c3962797784422656909b350c346bd9d0369a2e0570",
+          "units_sha256": "506eac6f08b8b03c29ad4dda39724389b0c93275dbc7ccb7b4993e90e7cae165"
+        },
+        "trial__JumboCactuar_fresh_c105": {
+          "games": 10,
+          "units": 41193,
+          "cpu_ms": 1041,
+          "wins_sha256": "577ebfa0238419a97c7678fbc664592b7fd44bc863d19737831d34f55a1d8043",
+          "units_sha256": "054c90b7caa96b1fa178298d325407b8f00cd7d4b979647d8e0b945bbe072781"
+        },
+        "old__JumboCactuar_fresh_c105": {
+          "games": 10,
+          "units": 41129,
+          "cpu_ms": 836,
+          "wins_sha256": "577ebfa0238419a97c7678fbc664592b7fd44bc863d19737831d34f55a1d8043",
+          "units_sha256": "d6f897e054eb9dfce90cfc8eca185eb0835222a538c6898fa955de629810a735"
+        },
+        "old__JumboCactuar_fresh_c106": {
+          "games": 10,
+          "units": 69128,
+          "cpu_ms": 595,
+          "wins_sha256": "5ced7dbc98f9f377dc27a0272eefeb7f8e1cb91a421fa5b72e6d175edda2222b",
+          "units_sha256": "3fe058f1a8f7757dbc5ce076656ee9fb625afee99e0f3bdd2d219d6b29cf57af"
+        },
+        "trial__JumboCactuar_fresh_c106": {
+          "games": 10,
+          "units": 69197,
+          "cpu_ms": 682,
+          "wins_sha256": "5ced7dbc98f9f377dc27a0272eefeb7f8e1cb91a421fa5b72e6d175edda2222b",
+          "units_sha256": "6e74875f5cb80aadde5a872043d44b8307e2ff5b52657ab557b44ab3bb22c842"
+        },
+        "trial__JumboCactuar_fresh_c107": {
+          "games": 10,
+          "units": 21199,
+          "cpu_ms": 626,
+          "wins_sha256": "007ff85efe1161e76347861c9e03c4c2ed5fa70089d17f303e1e71a0dffb8a1f",
+          "units_sha256": "2a758a17fe56ba1d64d4e89ad48d99ba4ea86a06407c0cea80b4f59ff98ef13c"
+        },
+        "old__JumboCactuar_fresh_c107": {
+          "games": 10,
+          "units": 20818,
+          "cpu_ms": 509,
+          "wins_sha256": "007ff85efe1161e76347861c9e03c4c2ed5fa70089d17f303e1e71a0dffb8a1f",
+          "units_sha256": "48a8530adbbb185ae802e6815090e2591e0764590977d6a31412edb4a1915178"
+        },
+        "old__JumboCactuar_fresh_c108": {
+          "games": 10,
+          "units": 80371,
+          "cpu_ms": 1215,
+          "wins_sha256": "61aef8f18f1965576d5cbe0f7b5927119b28c2ec09d2aaa7cda7e11ac48cc6bb",
+          "units_sha256": "5278e5b0c5f9ba5f2c4c4ef6ee9e9b4104a560e1c17f973b66f8b9a3a11af9ca"
+        },
+        "trial__JumboCactuar_fresh_c108": {
+          "games": 10,
+          "units": 80657,
+          "cpu_ms": 1725,
+          "wins_sha256": "61aef8f18f1965576d5cbe0f7b5927119b28c2ec09d2aaa7cda7e11ac48cc6bb",
+          "units_sha256": "5f6ae69e885f31add6fc7bf30a07081751532329b9027e99a2240e5bffebde52"
+        },
+        "trial__JumboCactuar_fresh_c109": {
+          "games": 10,
+          "units": 50434,
+          "cpu_ms": 771,
+          "wins_sha256": "43f3ee57c5c88a716de4d3dae4efb370e7d75b1824869414d8007dfa9bc07e7e",
+          "units_sha256": "515255eb3588233201b4eaa4150b8f480335752614314a47253fbed7158ea793"
+        },
+        "old__JumboCactuar_fresh_c109": {
+          "games": 10,
+          "units": 49904,
+          "cpu_ms": 656,
+          "wins_sha256": "43f3ee57c5c88a716de4d3dae4efb370e7d75b1824869414d8007dfa9bc07e7e",
+          "units_sha256": "f6a18527f97a9f718413a6b0c44892ac3981b474a3a220756e65871793b9fdec"
+        },
+        "old__JumboCactuar_fresh_c110": {
+          "games": 10,
+          "units": 133081,
+          "cpu_ms": 1269,
+          "wins_sha256": "d63e5aa272d5eb6c0dfd0e5748c169aeb9d5948b63a6fe27d850cfab9e43ac7e",
+          "units_sha256": "00d7697eafc6a7466367d068dc7bf3f4aa01502d1839b5cec0e12a27997c916c"
+        },
+        "trial__JumboCactuar_fresh_c110": {
+          "games": 10,
+          "units": 136267,
+          "cpu_ms": 1601,
+          "wins_sha256": "d63e5aa272d5eb6c0dfd0e5748c169aeb9d5948b63a6fe27d850cfab9e43ac7e",
+          "units_sha256": "ba7ee05ed46e223aaaa03b0a5a88c66475fa9644a35b4d6a12199af1c76cebd3"
+        },
+        "trial__JumboCactuar_fresh_c111": {
+          "games": 10,
+          "units": 53773,
+          "cpu_ms": 818,
+          "wins_sha256": "8215553f6a38eccaabd6a0367fc60a54c88685873e1583b2ae7d1ccaf2785a99",
+          "units_sha256": "dfee72892eb76296a4f4b370d53a3ffd7b71d746b9367059cb99853feb6fe73b"
+        },
+        "old__JumboCactuar_fresh_c111": {
+          "games": 10,
+          "units": 52911,
+          "cpu_ms": 646,
+          "wins_sha256": "8215553f6a38eccaabd6a0367fc60a54c88685873e1583b2ae7d1ccaf2785a99",
+          "units_sha256": "e56fe784f1800a95a5bb32fe8e9e8c9e5e368b5c329e5b09d60423125e23e94a"
+        },
+        "old__JumboCactuar_fresh_c112": {
+          "games": 10,
+          "units": 142558,
+          "cpu_ms": 2015,
+          "wins_sha256": "878ebc96d90559c1fd1fae54360ff79133d60733ab71eb250773fe2cf82d96e9",
+          "units_sha256": "e7ac181e5d7196244f5c2ff33db77a9ba5aa679b9abe6492ef4a08b354abdd2c"
+        },
+        "trial__JumboCactuar_fresh_c112": {
+          "games": 10,
+          "units": 144025,
+          "cpu_ms": 2408,
+          "wins_sha256": "878ebc96d90559c1fd1fae54360ff79133d60733ab71eb250773fe2cf82d96e9",
+          "units_sha256": "0b8475f7d4a19c10992934a8b5ed5abaa01d40e47a88836449db72e036e68b76"
+        },
+        "trial__JumboCactuar_fresh_c113": {
+          "games": 10,
+          "units": 110227,
+          "cpu_ms": 2569,
+          "wins_sha256": "aeac1fb8a8e8fadd4ef39a38d01f3b9e649cb5e64d610eee418d7190091f9728",
+          "units_sha256": "897217df33e0bf10ffb5bd5efc3f844ab9720dacff9e0f97fd8ee0ac87b00b6d"
+        },
+        "old__JumboCactuar_fresh_c113": {
+          "games": 10,
+          "units": 106973,
+          "cpu_ms": 2244,
+          "wins_sha256": "aeac1fb8a8e8fadd4ef39a38d01f3b9e649cb5e64d610eee418d7190091f9728",
+          "units_sha256": "89b18f61f7e788643e1e8db574a346b842614eed9dfa0a48a51b29e7c032fc5f"
+        },
+        "old__JumboCactuar_fresh_c114": {
+          "games": 10,
+          "units": 6198,
+          "cpu_ms": 270,
+          "wins_sha256": "2705531cf0d63b8ce224d74967c88bdbced3d297a42069e269c597cf5018095f",
+          "units_sha256": "c30fa71eab9dec8e16866cec44c5ca9b0c3a771e38b87e32982147480285905d"
+        },
+        "trial__JumboCactuar_fresh_c114": {
+          "games": 10,
+          "units": 6353,
+          "cpu_ms": 372,
+          "wins_sha256": "2705531cf0d63b8ce224d74967c88bdbced3d297a42069e269c597cf5018095f",
+          "units_sha256": "2a51c4a68954358954e12d3be9779ad73f9bdc9318c7aece5a9bb79b0f169407"
+        },
+        "trial__JumboCactuar_fresh_c115": {
+          "games": 10,
+          "units": 14430,
+          "cpu_ms": 1076,
+          "wins_sha256": "c0228a5d64727738317fb5d83b143c9ced0e968d110e7b46778be36217721327",
+          "units_sha256": "a55d91f1489a778c21d51864d4f39e58cd24bf985f2f1da2a1cb42409fa32dee"
+        },
+        "old__JumboCactuar_fresh_c115": {
+          "games": 10,
+          "units": 14384,
+          "cpu_ms": 565,
+          "wins_sha256": "c0228a5d64727738317fb5d83b143c9ced0e968d110e7b46778be36217721327",
+          "units_sha256": "e8fdc93632173a1a87880fbc7f4f8a601e0df304d366f86eba561df91a957ccf"
+        },
+        "old__JumboCactuar_fresh_c116": {
+          "games": 10,
+          "units": 77529,
+          "cpu_ms": 802,
+          "wins_sha256": "5a97a9f9d1140e68aaecfe30d43d8d9224da02c4af7a4070b56936e5e5d2dff5",
+          "units_sha256": "8382f33311cd1a5fff8cff645caeeba0c8d7595a05519b161106723f822896ed"
+        },
+        "trial__JumboCactuar_fresh_c116": {
+          "games": 10,
+          "units": 77535,
+          "cpu_ms": 1035,
+          "wins_sha256": "5a97a9f9d1140e68aaecfe30d43d8d9224da02c4af7a4070b56936e5e5d2dff5",
+          "units_sha256": "66c36ec32afcff3508553123045195e1d3b73cd397712e25917332d1a3c77fc4"
+        },
+        "trial__JumboCactuar_fresh_c117": {
+          "games": 10,
+          "units": 180438,
+          "cpu_ms": 2131,
+          "wins_sha256": "71bcb167b611298837ac22571cf86001886bb91624780e688459ed11c81fb91d",
+          "units_sha256": "c84ae88a4e1c07d4b43235ee7d22446b68f324f6f93e95ac00235c642f80a261"
+        },
+        "old__JumboCactuar_fresh_c117": {
+          "games": 10,
+          "units": 149552,
+          "cpu_ms": 1704,
+          "wins_sha256": "71bcb167b611298837ac22571cf86001886bb91624780e688459ed11c81fb91d",
+          "units_sha256": "175f4911322a52c46c71537f6f354d3fa89343271acfc9541cf39c06b17116a8"
+        },
+        "old__JumboCactuar_fresh_c118": {
+          "games": 10,
+          "units": 25345,
+          "cpu_ms": 418,
+          "wins_sha256": "781a772b463c7b8dcb7453917b1ae7b9f50df4980468b468884315b53ddc9bd6",
+          "units_sha256": "2e3dd44de743b6bdd2295c99e0a9bfc2c5b6ff8cc19e7c168b78b56cd022cfaf"
+        },
+        "trial__JumboCactuar_fresh_c118": {
+          "games": 10,
+          "units": 38544,
+          "cpu_ms": 819,
+          "wins_sha256": "781a772b463c7b8dcb7453917b1ae7b9f50df4980468b468884315b53ddc9bd6",
+          "units_sha256": "8b69277033726c8445a48b428814fdf2ec983d48653fd4913d87eeee04590a4d"
+        },
+        "trial__JumboCactuar_fresh_c119": {
+          "games": 10,
+          "units": 140588,
+          "cpu_ms": 1676,
+          "wins_sha256": "225e34e5a1149fb256c27e1f56fe73228eb7fa467610f8c2b30e1af4e24d2e68",
+          "units_sha256": "095607c5329843b9821e9570db765fce8d8d6ffe7cfca900b647b6238b40a3f2"
+        },
+        "old__JumboCactuar_fresh_c119": {
+          "games": 10,
+          "units": 140553,
+          "cpu_ms": 1359,
+          "wins_sha256": "225e34e5a1149fb256c27e1f56fe73228eb7fa467610f8c2b30e1af4e24d2e68",
+          "units_sha256": "ec29e209241f4013213b2ec2f84879403cd5c14c1a7e90e3066c9e9f667439a1"
+        }
+      }
+    },
+    "b24_2": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-15T02:20:03.258441+00:00",
+      "total_cpu_ms": 113067,
+      "rows": {
+        "old__JumboCactuar_fresh_c0": {
+          "games": 10,
+          "units": 56834,
+          "cpu_ms": 1607,
+          "wins_sha256": "8e45c8a050f3c5a0b48030c3f3b1efb27fc6ebfb5b6351d7ae4667211ecd560b",
+          "units_sha256": "62e6a4d4107aa6d59887d9806467d9e1ae5321546ea67e608a90d7c4a75e1340"
+        },
+        "trial__JumboCactuar_fresh_c0": {
+          "games": 10,
+          "units": 56843,
+          "cpu_ms": 1865,
+          "wins_sha256": "8e45c8a050f3c5a0b48030c3f3b1efb27fc6ebfb5b6351d7ae4667211ecd560b",
+          "units_sha256": "b4f535d01fdb8e5c30bf8f4fb0fb5e5d8dfacd74e8f8d3f3398346ec395af471"
+        },
+        "trial__JumboCactuar_fresh_c1": {
+          "games": 10,
+          "units": 116835,
+          "cpu_ms": 1359,
+          "wins_sha256": "c591e392de871a8838ecce57b842a615a23403c97e42fe4612bc4afb52b70ba0",
+          "units_sha256": "4831b68c0bea7942fc91e668f932fdc3eaac850f57c55d18c8481c486492c4db"
+        },
+        "old__JumboCactuar_fresh_c1": {
+          "games": 10,
+          "units": 114312,
+          "cpu_ms": 1196,
+          "wins_sha256": "c591e392de871a8838ecce57b842a615a23403c97e42fe4612bc4afb52b70ba0",
+          "units_sha256": "7d79dffad0852bc02edd275f670a29d8e2663b25dcdb954dc6ca8ab8b1b4ea7d"
+        },
+        "old__JumboCactuar_fresh_c2": {
+          "games": 10,
+          "units": 19841,
+          "cpu_ms": 644,
+          "wins_sha256": "bcd7f525ee01b903320aaf54c6ccdb90ebe30bf5f515abdb940ff834944310f6",
+          "units_sha256": "973555316a61fab08fd5568e024c692066ed1345803ee4f3a9ec179a03446dd0"
+        },
+        "trial__JumboCactuar_fresh_c2": {
+          "games": 10,
+          "units": 56827,
+          "cpu_ms": 924,
+          "wins_sha256": "bcd7f525ee01b903320aaf54c6ccdb90ebe30bf5f515abdb940ff834944310f6",
+          "units_sha256": "ae9b4e64a4a3ae41845c0ba7744f2ad806ae8d4050825c5501fa230d6c0bcd1e"
+        },
+        "trial__JumboCactuar_fresh_c3": {
+          "games": 10,
+          "units": 50108,
+          "cpu_ms": 1233,
+          "wins_sha256": "3aea7cb4e3336ade9188eb4458886c617660fb7e6e09787047b3a82f91783fe3",
+          "units_sha256": "efc6a641056a865aeaa0233af1df31781eec85daf4592617b12063e56d590ae9"
+        },
+        "old__JumboCactuar_fresh_c3": {
+          "games": 10,
+          "units": 47357,
+          "cpu_ms": 923,
+          "wins_sha256": "3aea7cb4e3336ade9188eb4458886c617660fb7e6e09787047b3a82f91783fe3",
+          "units_sha256": "9891b7980639d706784e08d7b0e31d3c91546fb8eea5cd31c5546fa87d3c0d0e"
+        },
+        "old__JumboCactuar_fresh_c4": {
+          "games": 10,
+          "units": 77995,
+          "cpu_ms": 539,
+          "wins_sha256": "1de671fda1e6930d1e445fbebc38f7420387d8facdabc1b38782db52908b31ee",
+          "units_sha256": "eb60cdfe21862f0dd6d2b629902bfbc8d71b51521d9d7d93495c1375578ba1cc"
+        },
+        "trial__JumboCactuar_fresh_c4": {
+          "games": 10,
+          "units": 77999,
+          "cpu_ms": 799,
+          "wins_sha256": "1de671fda1e6930d1e445fbebc38f7420387d8facdabc1b38782db52908b31ee",
+          "units_sha256": "72508a6158c67edfa5ce5b830d362731b2014b1532131e3991e5440443c7d6eb"
+        },
+        "trial__JumboCactuar_fresh_c5": {
+          "games": 10,
+          "units": 88259,
+          "cpu_ms": 1024,
+          "wins_sha256": "91bbaffc92e517b926779b9f30148b57d54d1911102ed2e5652cc20c99c190f7",
+          "units_sha256": "f07a2f490d8c65340be75ef7c9a951cf29c1a8ed24112b5964c59d3e7c9413b1"
+        },
+        "old__JumboCactuar_fresh_c5": {
+          "games": 10,
+          "units": 82386,
+          "cpu_ms": 595,
+          "wins_sha256": "91bbaffc92e517b926779b9f30148b57d54d1911102ed2e5652cc20c99c190f7",
+          "units_sha256": "26ca19bc31a3cc0bd77f2bcff2cb7a7ffa8967cfe2bd1fdddae7f75a755de789"
+        },
+        "old__JumboCactuar_fresh_c6": {
+          "games": 10,
+          "units": 179898,
+          "cpu_ms": 5544,
+          "wins_sha256": "5da1e6184ade12e6e92313c64234b4b2b41a7b62f8f5389c4c0a8a9c89d373b1",
+          "units_sha256": "1c34533a18be98ceaa9411539f1884451bebae48de827a2a9649c19308869f72"
+        },
+        "trial__JumboCactuar_fresh_c6": {
+          "games": 10,
+          "units": 179907,
+          "cpu_ms": 5757,
+          "wins_sha256": "5da1e6184ade12e6e92313c64234b4b2b41a7b62f8f5389c4c0a8a9c89d373b1",
+          "units_sha256": "2f5fbc99b034047c6bc014bbf8f79a0ed9933a3d28dd0fd721c1864d63a97781"
+        },
+        "trial__JumboCactuar_fresh_c7": {
+          "games": 10,
+          "units": 7923,
+          "cpu_ms": 408,
+          "wins_sha256": "7901e33c20cd06e9c176ef4917764a6ee6dd9d9f1a48f390dd1ce3e501d5266b",
+          "units_sha256": "16bb1a8569f23da8b6abd4c855c90de56fe73bf851fcc28c192725f976fa6e7a"
+        },
+        "old__JumboCactuar_fresh_c7": {
+          "games": 10,
+          "units": 6532,
+          "cpu_ms": 278,
+          "wins_sha256": "7901e33c20cd06e9c176ef4917764a6ee6dd9d9f1a48f390dd1ce3e501d5266b",
+          "units_sha256": "ed16318b1989751a28f9b80ee1394493b14567b647b4f5cb45e328115fb437ed"
+        },
+        "old__JumboCactuar_fresh_c8": {
+          "games": 10,
+          "units": 11906,
+          "cpu_ms": 312,
+          "wins_sha256": "c629910faf898310ad46f1a1260a28719ab456edeab78737c98fed0dbaae3b57",
+          "units_sha256": "0281522f81528bba5539827bd4914df93070cf129859a2e7f36798da73aac184"
+        },
+        "trial__JumboCactuar_fresh_c8": {
+          "games": 10,
+          "units": 11906,
+          "cpu_ms": 358,
+          "wins_sha256": "c629910faf898310ad46f1a1260a28719ab456edeab78737c98fed0dbaae3b57",
+          "units_sha256": "0281522f81528bba5539827bd4914df93070cf129859a2e7f36798da73aac184"
+        },
+        "trial__JumboCactuar_fresh_c9": {
+          "games": 10,
+          "units": 78928,
+          "cpu_ms": 5613,
+          "wins_sha256": "61c7b28c779995ece57b92b41501fb5049c1b39688dea12b971bb51b9f84f08b",
+          "units_sha256": "07f05a73620cc39af3adb834086d4081884af15d8cb4b64ade0b6a25a840dc7f"
+        },
+        "old__JumboCactuar_fresh_c9": {
+          "games": 10,
+          "units": 74509,
+          "cpu_ms": 4914,
+          "wins_sha256": "61c7b28c779995ece57b92b41501fb5049c1b39688dea12b971bb51b9f84f08b",
+          "units_sha256": "af38f0643ac5fedbccbe068a33a06042e6ad27ef1541977323e4691bc34fff71"
+        },
+        "old__JumboCactuar_fresh_c10": {
+          "games": 10,
+          "units": 3772,
+          "cpu_ms": 144,
+          "wins_sha256": "a54d3fe3b242b5d0605c74e66d621c7b9446f764a75146d5dbcaaf518691ba2f",
+          "units_sha256": "5fe7bee727c172d57cdd97b94301525b21d03457fcc20a8ede0f36eca29a959a"
+        },
+        "trial__JumboCactuar_fresh_c10": {
+          "games": 10,
+          "units": 3856,
+          "cpu_ms": 321,
+          "wins_sha256": "a54d3fe3b242b5d0605c74e66d621c7b9446f764a75146d5dbcaaf518691ba2f",
+          "units_sha256": "eafae05aaadfe98cb2675eecdacf3a16ec4f4a6764c197432a445aa7c535ae72"
+        },
+        "trial__JumboCactuar_fresh_c11": {
+          "games": 10,
+          "units": 126426,
+          "cpu_ms": 2389,
+          "wins_sha256": "bac3b01907c6730bd046aa832c9ef88fd5d64b3c94dd394248b293c3a07bfae1",
+          "units_sha256": "83e6e3b367fefda2e6dd584014a64d60f3513e89c129d47b04a4e3eebc208d5d"
+        },
+        "old__JumboCactuar_fresh_c11": {
+          "games": 10,
+          "units": 117634,
+          "cpu_ms": 1906,
+          "wins_sha256": "bac3b01907c6730bd046aa832c9ef88fd5d64b3c94dd394248b293c3a07bfae1",
+          "units_sha256": "45dfdb8cf7844f73ecc9d68bb01ef5e9ebd67867663474248fb8ddd620671df8"
+        },
+        "old__JumboCactuar_fresh_c12": {
+          "games": 10,
+          "units": 146781,
+          "cpu_ms": 2280,
+          "wins_sha256": "e0ab65899c45a3b4b7c5bd9fb5a6cc89b1458fc5bd927413c604c2807b900521",
+          "units_sha256": "0f3783b51da60549f0e242cb2859addd96529613e51330ff6f329ba1e6681a56"
+        },
+        "trial__JumboCactuar_fresh_c12": {
+          "games": 10,
+          "units": 146793,
+          "cpu_ms": 2467,
+          "wins_sha256": "e0ab65899c45a3b4b7c5bd9fb5a6cc89b1458fc5bd927413c604c2807b900521",
+          "units_sha256": "e8d04f58cccf4f5cc8f23c380de5ebfd3cf26b294c112e0f5f7f07e680fde48f"
+        },
+        "trial__JumboCactuar_fresh_c13": {
+          "games": 10,
+          "units": 117600,
+          "cpu_ms": 642,
+          "wins_sha256": "d9f6473e0c0e417e30bc252f23375c2b58821a3eae7a87aae7bdc8ce553a84f1",
+          "units_sha256": "0ac5aa335f889b8c9f1e691e169109f932da7c27a64de32088182667fc945d20"
+        },
+        "old__JumboCactuar_fresh_c13": {
+          "games": 10,
+          "units": 117133,
+          "cpu_ms": 550,
+          "wins_sha256": "d9f6473e0c0e417e30bc252f23375c2b58821a3eae7a87aae7bdc8ce553a84f1",
+          "units_sha256": "7d4f22a6a3d984e926721769c3a757e9ffdd6dac6131170f02011e6b056df8e8"
+        },
+        "old__JumboCactuar_fresh_c14": {
+          "games": 10,
+          "units": 30339,
+          "cpu_ms": 576,
+          "wins_sha256": "0f4577b0e7c603fec56bd2767d99a781a6522cb5baaf3a54a3bb4d732808b166",
+          "units_sha256": "56c547443c2426bfe11c0437ec8b0d33b13d1ee7d0197276f44922ac7da0f0be"
+        },
+        "trial__JumboCactuar_fresh_c14": {
+          "games": 10,
+          "units": 47217,
+          "cpu_ms": 866,
+          "wins_sha256": "d10c8cb3c6c4a5af7cc4a138a53c91cc0e6870a34cdd9d8ed49253f22a3703fe",
+          "units_sha256": "43454e18af483381ca5bc6e03f8aa352a50b140363d5ec4e31c0f90efc88bfb0"
+        },
+        "trial__JumboCactuar_fresh_c15": {
+          "games": 10,
+          "units": 71211,
+          "cpu_ms": 1594,
+          "wins_sha256": "7c475764b2b37c8ad8abc024395135d80420b63614d7a2ad8cbe3d3084319ba3",
+          "units_sha256": "713532508b71e0ea737b133abaa7a76fbdc853c1da890e012214a86ed8afe584"
+        },
+        "old__JumboCactuar_fresh_c15": {
+          "games": 10,
+          "units": 70681,
+          "cpu_ms": 1283,
+          "wins_sha256": "7c475764b2b37c8ad8abc024395135d80420b63614d7a2ad8cbe3d3084319ba3",
+          "units_sha256": "19cdc8046aa6d6383b3ba9e080613b2d9068872029f9709d16c82993b57d9327"
+        },
+        "old__JumboCactuar_fresh_c16": {
+          "games": 10,
+          "units": 332680,
+          "cpu_ms": 6356,
+          "wins_sha256": "99e3ff6b1cc0fef476dbe4653358b21ee91e3cc679686faa6d3a4380c5d300f3",
+          "units_sha256": "620332ba0885fbc8e83b4b1eb4aade108d8702ba4380f328346b00c0e226183b"
+        },
+        "trial__JumboCactuar_fresh_c16": {
+          "games": 10,
+          "units": 333167,
+          "cpu_ms": 7140,
+          "wins_sha256": "99e3ff6b1cc0fef476dbe4653358b21ee91e3cc679686faa6d3a4380c5d300f3",
+          "units_sha256": "6a8c14afcfccce20b4041649c492674b176bc33d805e64d2dd9eae91c1bf8717"
+        },
+        "trial__JumboCactuar_fresh_c17": {
+          "games": 10,
+          "units": 156730,
+          "cpu_ms": 1075,
+          "wins_sha256": "bf82f7b296c206293d8ace53054a35737bb2dec66eca0ff20d94f37de92c26c1",
+          "units_sha256": "75642e6b001dd3710c30e3d489dd0c0b5e8b2a459e4a8dac050810b44a17ef0f"
+        },
+        "old__JumboCactuar_fresh_c17": {
+          "games": 10,
+          "units": 126427,
+          "cpu_ms": 683,
+          "wins_sha256": "bf82f7b296c206293d8ace53054a35737bb2dec66eca0ff20d94f37de92c26c1",
+          "units_sha256": "c04218f3e6f0c9a19f3cfa9315b1b6b3f94341a4aa336227489d920dd1295b5d"
+        },
+        "old__JumboCactuar_fresh_c18": {
+          "games": 10,
+          "units": 27508,
+          "cpu_ms": 630,
+          "wins_sha256": "d1bfd8c2cb3b82ec3ed4e2370996595431d91bbb9af38cc1a9d8af9d51ca4a66",
+          "units_sha256": "01c4e9f80b238c1bdcebc5693b967a8e5d2b36f55af465836faccf3617b1a9e9"
+        },
+        "trial__JumboCactuar_fresh_c18": {
+          "games": 10,
+          "units": 29317,
+          "cpu_ms": 992,
+          "wins_sha256": "d1bfd8c2cb3b82ec3ed4e2370996595431d91bbb9af38cc1a9d8af9d51ca4a66",
+          "units_sha256": "fb2e6d7fedfccbf194ddd742dd9c3b940eaae97c44df7b2b0df308f2317c0759"
+        },
+        "trial__JumboCactuar_fresh_c19": {
+          "games": 10,
+          "units": 95775,
+          "cpu_ms": 1214,
+          "wins_sha256": "27d6260f6cf3cccede5e52c4306f2f5e24945b3b08625434ff1cf420325e0b3c",
+          "units_sha256": "c968a19586ebef283bc8aa1d965305ad21de729494f8c937182e80701e74cbd7"
+        },
+        "old__JumboCactuar_fresh_c19": {
+          "games": 10,
+          "units": 95254,
+          "cpu_ms": 916,
+          "wins_sha256": "27d6260f6cf3cccede5e52c4306f2f5e24945b3b08625434ff1cf420325e0b3c",
+          "units_sha256": "feadb9aec2f2434ad3946b8743b6780f609b231eeb7ccdb2d46facc2103e8696"
+        },
+        "old__JumboCactuar_fresh_c100": {
+          "games": 10,
+          "units": 88756,
+          "cpu_ms": 1232,
+          "wins_sha256": "90efd88a5cee6248b0526d4e7f6a5c5f50bdbb15dbbebde4d95b41d7c03673e0",
+          "units_sha256": "31567a2b60e1b9c8a503672273632d3b913ffbac92c35b1fa5f750cb42b15362"
+        },
+        "trial__JumboCactuar_fresh_c100": {
+          "games": 10,
+          "units": 88756,
+          "cpu_ms": 1380,
+          "wins_sha256": "90efd88a5cee6248b0526d4e7f6a5c5f50bdbb15dbbebde4d95b41d7c03673e0",
+          "units_sha256": "31567a2b60e1b9c8a503672273632d3b913ffbac92c35b1fa5f750cb42b15362"
+        },
+        "trial__JumboCactuar_fresh_c101": {
+          "games": 10,
+          "units": 54358,
+          "cpu_ms": 1221,
+          "wins_sha256": "92e3dc789ddc2d1bf82ac839cd1eee70902f93593191189cb86997803e6907f6",
+          "units_sha256": "410bf94f2af9bdbca34ff539f1658b6d6612893a721dc016e4c639f8c37e5326"
+        },
+        "old__JumboCactuar_fresh_c101": {
+          "games": 10,
+          "units": 53456,
+          "cpu_ms": 1106,
+          "wins_sha256": "92e3dc789ddc2d1bf82ac839cd1eee70902f93593191189cb86997803e6907f6",
+          "units_sha256": "9e4e0325ad3ad46440ff820397b209dcbea9f61b6f6ca66e90434fbd76ab25ec"
+        },
+        "old__JumboCactuar_fresh_c102": {
+          "games": 10,
+          "units": 30174,
+          "cpu_ms": 813,
+          "wins_sha256": "7d2f5a7b780bc25e4ba1c84b5755097d1c86b15e5620b2e54d7fdc9431222560",
+          "units_sha256": "807a9166637200b664358de89a4828a05c21d432d7df5c0a10bd229aa1934cd9"
+        },
+        "trial__JumboCactuar_fresh_c102": {
+          "games": 10,
+          "units": 30333,
+          "cpu_ms": 1018,
+          "wins_sha256": "7d2f5a7b780bc25e4ba1c84b5755097d1c86b15e5620b2e54d7fdc9431222560",
+          "units_sha256": "2110ec698132f3aafd3e1bb719c7710a50c37b9633916c37d3856f8edf8bdb41"
+        },
+        "trial__JumboCactuar_fresh_c103": {
+          "games": 10,
+          "units": 62439,
+          "cpu_ms": 922,
+          "wins_sha256": "1e6dfb8637a75735a2ca8933b42efdf8e96378fc7e12034ec520482ab77199a2",
+          "units_sha256": "39fc6c45d7adcd8b7ca25fb777b89870010034db72379086d309fb82075ccbd6"
+        },
+        "old__JumboCactuar_fresh_c103": {
+          "games": 10,
+          "units": 62406,
+          "cpu_ms": 656,
+          "wins_sha256": "1e6dfb8637a75735a2ca8933b42efdf8e96378fc7e12034ec520482ab77199a2",
+          "units_sha256": "c40f8f40f1908af6dbaeab153a42a0981326c854583fa8602cf74df7fe4a130a"
+        },
+        "old__JumboCactuar_fresh_c104": {
+          "games": 10,
+          "units": 10683,
+          "cpu_ms": 239,
+          "wins_sha256": "ffe4f0cd87654950eb8d4c3962797784422656909b350c346bd9d0369a2e0570",
+          "units_sha256": "a0b904c3c2da43ebe326715b0316987a0cf53bb4956c8c6b5ce09b8a666ebe25"
+        },
+        "trial__JumboCactuar_fresh_c104": {
+          "games": 10,
+          "units": 11550,
+          "cpu_ms": 393,
+          "wins_sha256": "ffe4f0cd87654950eb8d4c3962797784422656909b350c346bd9d0369a2e0570",
+          "units_sha256": "506eac6f08b8b03c29ad4dda39724389b0c93275dbc7ccb7b4993e90e7cae165"
+        },
+        "trial__JumboCactuar_fresh_c105": {
+          "games": 10,
+          "units": 41193,
+          "cpu_ms": 1010,
+          "wins_sha256": "577ebfa0238419a97c7678fbc664592b7fd44bc863d19737831d34f55a1d8043",
+          "units_sha256": "054c90b7caa96b1fa178298d325407b8f00cd7d4b979647d8e0b945bbe072781"
+        },
+        "old__JumboCactuar_fresh_c105": {
+          "games": 10,
+          "units": 41129,
+          "cpu_ms": 814,
+          "wins_sha256": "577ebfa0238419a97c7678fbc664592b7fd44bc863d19737831d34f55a1d8043",
+          "units_sha256": "d6f897e054eb9dfce90cfc8eca185eb0835222a538c6898fa955de629810a735"
+        },
+        "old__JumboCactuar_fresh_c106": {
+          "games": 10,
+          "units": 69128,
+          "cpu_ms": 592,
+          "wins_sha256": "5ced7dbc98f9f377dc27a0272eefeb7f8e1cb91a421fa5b72e6d175edda2222b",
+          "units_sha256": "3fe058f1a8f7757dbc5ce076656ee9fb625afee99e0f3bdd2d219d6b29cf57af"
+        },
+        "trial__JumboCactuar_fresh_c106": {
+          "games": 10,
+          "units": 69197,
+          "cpu_ms": 677,
+          "wins_sha256": "5ced7dbc98f9f377dc27a0272eefeb7f8e1cb91a421fa5b72e6d175edda2222b",
+          "units_sha256": "6e74875f5cb80aadde5a872043d44b8307e2ff5b52657ab557b44ab3bb22c842"
+        },
+        "trial__JumboCactuar_fresh_c107": {
+          "games": 10,
+          "units": 21199,
+          "cpu_ms": 614,
+          "wins_sha256": "007ff85efe1161e76347861c9e03c4c2ed5fa70089d17f303e1e71a0dffb8a1f",
+          "units_sha256": "2a758a17fe56ba1d64d4e89ad48d99ba4ea86a06407c0cea80b4f59ff98ef13c"
+        },
+        "old__JumboCactuar_fresh_c107": {
+          "games": 10,
+          "units": 20818,
+          "cpu_ms": 496,
+          "wins_sha256": "007ff85efe1161e76347861c9e03c4c2ed5fa70089d17f303e1e71a0dffb8a1f",
+          "units_sha256": "48a8530adbbb185ae802e6815090e2591e0764590977d6a31412edb4a1915178"
+        },
+        "old__JumboCactuar_fresh_c108": {
+          "games": 10,
+          "units": 80371,
+          "cpu_ms": 1209,
+          "wins_sha256": "61aef8f18f1965576d5cbe0f7b5927119b28c2ec09d2aaa7cda7e11ac48cc6bb",
+          "units_sha256": "5278e5b0c5f9ba5f2c4c4ef6ee9e9b4104a560e1c17f973b66f8b9a3a11af9ca"
+        },
+        "trial__JumboCactuar_fresh_c108": {
+          "games": 10,
+          "units": 80657,
+          "cpu_ms": 1748,
+          "wins_sha256": "61aef8f18f1965576d5cbe0f7b5927119b28c2ec09d2aaa7cda7e11ac48cc6bb",
+          "units_sha256": "5f6ae69e885f31add6fc7bf30a07081751532329b9027e99a2240e5bffebde52"
+        },
+        "trial__JumboCactuar_fresh_c109": {
+          "games": 10,
+          "units": 50434,
+          "cpu_ms": 752,
+          "wins_sha256": "43f3ee57c5c88a716de4d3dae4efb370e7d75b1824869414d8007dfa9bc07e7e",
+          "units_sha256": "515255eb3588233201b4eaa4150b8f480335752614314a47253fbed7158ea793"
+        },
+        "old__JumboCactuar_fresh_c109": {
+          "games": 10,
+          "units": 49904,
+          "cpu_ms": 647,
+          "wins_sha256": "43f3ee57c5c88a716de4d3dae4efb370e7d75b1824869414d8007dfa9bc07e7e",
+          "units_sha256": "f6a18527f97a9f718413a6b0c44892ac3981b474a3a220756e65871793b9fdec"
+        },
+        "old__JumboCactuar_fresh_c110": {
+          "games": 10,
+          "units": 133081,
+          "cpu_ms": 1264,
+          "wins_sha256": "d63e5aa272d5eb6c0dfd0e5748c169aeb9d5948b63a6fe27d850cfab9e43ac7e",
+          "units_sha256": "00d7697eafc6a7466367d068dc7bf3f4aa01502d1839b5cec0e12a27997c916c"
+        },
+        "trial__JumboCactuar_fresh_c110": {
+          "games": 10,
+          "units": 136267,
+          "cpu_ms": 1571,
+          "wins_sha256": "d63e5aa272d5eb6c0dfd0e5748c169aeb9d5948b63a6fe27d850cfab9e43ac7e",
+          "units_sha256": "ba7ee05ed46e223aaaa03b0a5a88c66475fa9644a35b4d6a12199af1c76cebd3"
+        },
+        "trial__JumboCactuar_fresh_c111": {
+          "games": 10,
+          "units": 53773,
+          "cpu_ms": 808,
+          "wins_sha256": "8215553f6a38eccaabd6a0367fc60a54c88685873e1583b2ae7d1ccaf2785a99",
+          "units_sha256": "dfee72892eb76296a4f4b370d53a3ffd7b71d746b9367059cb99853feb6fe73b"
+        },
+        "old__JumboCactuar_fresh_c111": {
+          "games": 10,
+          "units": 52911,
+          "cpu_ms": 629,
+          "wins_sha256": "8215553f6a38eccaabd6a0367fc60a54c88685873e1583b2ae7d1ccaf2785a99",
+          "units_sha256": "e56fe784f1800a95a5bb32fe8e9e8c9e5e368b5c329e5b09d60423125e23e94a"
+        },
+        "old__JumboCactuar_fresh_c112": {
+          "games": 10,
+          "units": 142558,
+          "cpu_ms": 1970,
+          "wins_sha256": "878ebc96d90559c1fd1fae54360ff79133d60733ab71eb250773fe2cf82d96e9",
+          "units_sha256": "e7ac181e5d7196244f5c2ff33db77a9ba5aa679b9abe6492ef4a08b354abdd2c"
+        },
+        "trial__JumboCactuar_fresh_c112": {
+          "games": 10,
+          "units": 144025,
+          "cpu_ms": 2469,
+          "wins_sha256": "878ebc96d90559c1fd1fae54360ff79133d60733ab71eb250773fe2cf82d96e9",
+          "units_sha256": "0b8475f7d4a19c10992934a8b5ed5abaa01d40e47a88836449db72e036e68b76"
+        },
+        "trial__JumboCactuar_fresh_c113": {
+          "games": 10,
+          "units": 110227,
+          "cpu_ms": 2557,
+          "wins_sha256": "aeac1fb8a8e8fadd4ef39a38d01f3b9e649cb5e64d610eee418d7190091f9728",
+          "units_sha256": "897217df33e0bf10ffb5bd5efc3f844ab9720dacff9e0f97fd8ee0ac87b00b6d"
+        },
+        "old__JumboCactuar_fresh_c113": {
+          "games": 10,
+          "units": 106973,
+          "cpu_ms": 2226,
+          "wins_sha256": "aeac1fb8a8e8fadd4ef39a38d01f3b9e649cb5e64d610eee418d7190091f9728",
+          "units_sha256": "89b18f61f7e788643e1e8db574a346b842614eed9dfa0a48a51b29e7c032fc5f"
+        },
+        "old__JumboCactuar_fresh_c114": {
+          "games": 10,
+          "units": 6198,
+          "cpu_ms": 264,
+          "wins_sha256": "2705531cf0d63b8ce224d74967c88bdbced3d297a42069e269c597cf5018095f",
+          "units_sha256": "c30fa71eab9dec8e16866cec44c5ca9b0c3a771e38b87e32982147480285905d"
+        },
+        "trial__JumboCactuar_fresh_c114": {
+          "games": 10,
+          "units": 6353,
+          "cpu_ms": 342,
+          "wins_sha256": "2705531cf0d63b8ce224d74967c88bdbced3d297a42069e269c597cf5018095f",
+          "units_sha256": "2a51c4a68954358954e12d3be9779ad73f9bdc9318c7aece5a9bb79b0f169407"
+        },
+        "trial__JumboCactuar_fresh_c115": {
+          "games": 10,
+          "units": 14430,
+          "cpu_ms": 1063,
+          "wins_sha256": "c0228a5d64727738317fb5d83b143c9ced0e968d110e7b46778be36217721327",
+          "units_sha256": "a55d91f1489a778c21d51864d4f39e58cd24bf985f2f1da2a1cb42409fa32dee"
+        },
+        "old__JumboCactuar_fresh_c115": {
+          "games": 10,
+          "units": 14384,
+          "cpu_ms": 552,
+          "wins_sha256": "c0228a5d64727738317fb5d83b143c9ced0e968d110e7b46778be36217721327",
+          "units_sha256": "e8fdc93632173a1a87880fbc7f4f8a601e0df304d366f86eba561df91a957ccf"
+        },
+        "old__JumboCactuar_fresh_c116": {
+          "games": 10,
+          "units": 77529,
+          "cpu_ms": 785,
+          "wins_sha256": "5a97a9f9d1140e68aaecfe30d43d8d9224da02c4af7a4070b56936e5e5d2dff5",
+          "units_sha256": "8382f33311cd1a5fff8cff645caeeba0c8d7595a05519b161106723f822896ed"
+        },
+        "trial__JumboCactuar_fresh_c116": {
+          "games": 10,
+          "units": 77535,
+          "cpu_ms": 969,
+          "wins_sha256": "5a97a9f9d1140e68aaecfe30d43d8d9224da02c4af7a4070b56936e5e5d2dff5",
+          "units_sha256": "66c36ec32afcff3508553123045195e1d3b73cd397712e25917332d1a3c77fc4"
+        },
+        "trial__JumboCactuar_fresh_c117": {
+          "games": 10,
+          "units": 180438,
+          "cpu_ms": 2084,
+          "wins_sha256": "71bcb167b611298837ac22571cf86001886bb91624780e688459ed11c81fb91d",
+          "units_sha256": "c84ae88a4e1c07d4b43235ee7d22446b68f324f6f93e95ac00235c642f80a261"
+        },
+        "old__JumboCactuar_fresh_c117": {
+          "games": 10,
+          "units": 149552,
+          "cpu_ms": 1715,
+          "wins_sha256": "71bcb167b611298837ac22571cf86001886bb91624780e688459ed11c81fb91d",
+          "units_sha256": "175f4911322a52c46c71537f6f354d3fa89343271acfc9541cf39c06b17116a8"
+        },
+        "old__JumboCactuar_fresh_c118": {
+          "games": 10,
+          "units": 25345,
+          "cpu_ms": 434,
+          "wins_sha256": "781a772b463c7b8dcb7453917b1ae7b9f50df4980468b468884315b53ddc9bd6",
+          "units_sha256": "2e3dd44de743b6bdd2295c99e0a9bfc2c5b6ff8cc19e7c168b78b56cd022cfaf"
+        },
+        "trial__JumboCactuar_fresh_c118": {
+          "games": 10,
+          "units": 38544,
+          "cpu_ms": 849,
+          "wins_sha256": "781a772b463c7b8dcb7453917b1ae7b9f50df4980468b468884315b53ddc9bd6",
+          "units_sha256": "8b69277033726c8445a48b428814fdf2ec983d48653fd4913d87eeee04590a4d"
+        },
+        "trial__JumboCactuar_fresh_c119": {
+          "games": 10,
+          "units": 140588,
+          "cpu_ms": 1704,
+          "wins_sha256": "225e34e5a1149fb256c27e1f56fe73228eb7fa467610f8c2b30e1af4e24d2e68",
+          "units_sha256": "095607c5329843b9821e9570db765fce8d8d6ffe7cfca900b647b6238b40a3f2"
+        },
+        "old__JumboCactuar_fresh_c119": {
+          "games": 10,
+          "units": 140553,
+          "cpu_ms": 1357,
+          "wins_sha256": "225e34e5a1149fb256c27e1f56fe73228eb7fa467610f8c2b30e1af4e24d2e68",
+          "units_sha256": "ec29e209241f4013213b2ec2f84879403cd5c14c1a7e90e3066c9e9f667439a1"
+        }
+      }
+    },
+    "b20_2": {
+      "engine_exit": 0,
+      "completed_utc": "2026-12-15T02:21:50.016317+00:00",
+      "total_cpu_ms": 105712,
+      "rows": {
+        "old__JumboCactuar_fresh_c0": {
+          "games": 10,
+          "units": 53766,
+          "cpu_ms": 1532,
+          "wins_sha256": "8e45c8a050f3c5a0b48030c3f3b1efb27fc6ebfb5b6351d7ae4667211ecd560b",
+          "units_sha256": "1784ae943da6b1870da7bdae99a81c7618428d42f95f8269d5c5d6b5423bff22"
+        },
+        "trial__JumboCactuar_fresh_c0": {
+          "games": 10,
+          "units": 53775,
+          "cpu_ms": 1746,
+          "wins_sha256": "8e45c8a050f3c5a0b48030c3f3b1efb27fc6ebfb5b6351d7ae4667211ecd560b",
+          "units_sha256": "9d1dc331069d539567a6a483897f99e0e5c19907941b3f89c159d7033cab22a3"
+        },
+        "trial__JumboCactuar_fresh_c1": {
+          "games": 10,
+          "units": 102826,
+          "cpu_ms": 1319,
+          "wins_sha256": "c591e392de871a8838ecce57b842a615a23403c97e42fe4612bc4afb52b70ba0",
+          "units_sha256": "070f15d9ac2446a9d415e5d7e95e3cb1c25cc8ca12fe6ac75c7d3b372b2e0546"
+        },
+        "old__JumboCactuar_fresh_c1": {
+          "games": 10,
+          "units": 100311,
+          "cpu_ms": 1133,
+          "wins_sha256": "c591e392de871a8838ecce57b842a615a23403c97e42fe4612bc4afb52b70ba0",
+          "units_sha256": "16866085b9947c03006c2da296f70d02f7ba5186f57d153244efad8bd8a86117"
+        },
+        "old__JumboCactuar_fresh_c2": {
+          "games": 10,
+          "units": 20514,
+          "cpu_ms": 634,
+          "wins_sha256": "bcd7f525ee01b903320aaf54c6ccdb90ebe30bf5f515abdb940ff834944310f6",
+          "units_sha256": "c30b8ffd2450fd945129296424f1f35acb7c8a90aeabb55a5cc2c8ed836e0f02"
+        },
+        "trial__JumboCactuar_fresh_c2": {
+          "games": 10,
+          "units": 53298,
+          "cpu_ms": 868,
+          "wins_sha256": "9026705bf6d03bfe0e0a8bba9a3fd61ee2a67b6a84eedea46b333f00576d752c",
+          "units_sha256": "9fba267ce2bf762f5d2354d0b6b03ee883db0639d466d2e8dee2879386054866"
+        },
+        "trial__JumboCactuar_fresh_c3": {
+          "games": 10,
+          "units": 46612,
+          "cpu_ms": 1243,
+          "wins_sha256": "3aea7cb4e3336ade9188eb4458886c617660fb7e6e09787047b3a82f91783fe3",
+          "units_sha256": "90f64da417792f9f89b101bd7007e44c713a34d5b8de0a8fe165104fc5a83946"
+        },
+        "old__JumboCactuar_fresh_c3": {
+          "games": 10,
+          "units": 43788,
+          "cpu_ms": 931,
+          "wins_sha256": "3aea7cb4e3336ade9188eb4458886c617660fb7e6e09787047b3a82f91783fe3",
+          "units_sha256": "4c7119573c8deda1cda92154f1afb717335371118db5ce5e4e00199f1ee5df20"
+        },
+        "old__JumboCactuar_fresh_c4": {
+          "games": 10,
+          "units": 67199,
+          "cpu_ms": 556,
+          "wins_sha256": "1de671fda1e6930d1e445fbebc38f7420387d8facdabc1b38782db52908b31ee",
+          "units_sha256": "ad4521faae6c79abc74f7e1559339befa6ecdb25b9c707a0ba1509cf4ab183b8"
+        },
+        "trial__JumboCactuar_fresh_c4": {
+          "games": 10,
+          "units": 67203,
+          "cpu_ms": 807,
+          "wins_sha256": "1de671fda1e6930d1e445fbebc38f7420387d8facdabc1b38782db52908b31ee",
+          "units_sha256": "0a353576edd5dbde733132cecaf1df0dd65b17bed36135f31ba36635f54ce0fe"
+        },
+        "trial__JumboCactuar_fresh_c5": {
+          "games": 10,
+          "units": 77941,
+          "cpu_ms": 1011,
+          "wins_sha256": "91bbaffc92e517b926779b9f30148b57d54d1911102ed2e5652cc20c99c190f7",
+          "units_sha256": "1270ee6d5e868692ef065520077ad5ea42874763150edb3703fd29dd4592c621"
+        },
+        "old__JumboCactuar_fresh_c5": {
+          "games": 10,
+          "units": 74447,
+          "cpu_ms": 657,
+          "wins_sha256": "91bbaffc92e517b926779b9f30148b57d54d1911102ed2e5652cc20c99c190f7",
+          "units_sha256": "e85c54e85a98ec1d066f086704320343afa9ca11a5be1e405c967480d089199c"
+        },
+        "old__JumboCactuar_fresh_c6": {
+          "games": 10,
+          "units": 155301,
+          "cpu_ms": 3527,
+          "wins_sha256": "5da1e6184ade12e6e92313c64234b4b2b41a7b62f8f5389c4c0a8a9c89d373b1",
+          "units_sha256": "70dea018340f48d0b2465277882a72c4947ac942b045afe97f0a9700718072f1"
+        },
+        "trial__JumboCactuar_fresh_c6": {
+          "games": 10,
+          "units": 158586,
+          "cpu_ms": 3819,
+          "wins_sha256": "5da1e6184ade12e6e92313c64234b4b2b41a7b62f8f5389c4c0a8a9c89d373b1",
+          "units_sha256": "1632bdd0696eebf73fb10305b2dcceb6ae9280d64e3ee88413006d90504f8848"
+        },
+        "trial__JumboCactuar_fresh_c7": {
+          "games": 10,
+          "units": 7923,
+          "cpu_ms": 410,
+          "wins_sha256": "7901e33c20cd06e9c176ef4917764a6ee6dd9d9f1a48f390dd1ce3e501d5266b",
+          "units_sha256": "16bb1a8569f23da8b6abd4c855c90de56fe73bf851fcc28c192725f976fa6e7a"
+        },
+        "old__JumboCactuar_fresh_c7": {
+          "games": 10,
+          "units": 6532,
+          "cpu_ms": 284,
+          "wins_sha256": "7901e33c20cd06e9c176ef4917764a6ee6dd9d9f1a48f390dd1ce3e501d5266b",
+          "units_sha256": "ed16318b1989751a28f9b80ee1394493b14567b647b4f5cb45e328115fb437ed"
+        },
+        "old__JumboCactuar_fresh_c8": {
+          "games": 10,
+          "units": 11906,
+          "cpu_ms": 313,
+          "wins_sha256": "c629910faf898310ad46f1a1260a28719ab456edeab78737c98fed0dbaae3b57",
+          "units_sha256": "0281522f81528bba5539827bd4914df93070cf129859a2e7f36798da73aac184"
+        },
+        "trial__JumboCactuar_fresh_c8": {
+          "games": 10,
+          "units": 11906,
+          "cpu_ms": 358,
+          "wins_sha256": "c629910faf898310ad46f1a1260a28719ab456edeab78737c98fed0dbaae3b57",
+          "units_sha256": "0281522f81528bba5539827bd4914df93070cf129859a2e7f36798da73aac184"
+        },
+        "trial__JumboCactuar_fresh_c9": {
+          "games": 10,
+          "units": 56543,
+          "cpu_ms": 5325,
+          "wins_sha256": "61c7b28c779995ece57b92b41501fb5049c1b39688dea12b971bb51b9f84f08b",
+          "units_sha256": "b72820033273d950319f0bd8c5d92a19db22c94e98da64862d318408e4758e40"
+        },
+        "old__JumboCactuar_fresh_c9": {
+          "games": 10,
+          "units": 52016,
+          "cpu_ms": 4588,
+          "wins_sha256": "61c7b28c779995ece57b92b41501fb5049c1b39688dea12b971bb51b9f84f08b",
+          "units_sha256": "0abdeeb7795a07644f6107aedaf22b1cf7ab668d85a6907a06609d567936cd8a"
+        },
+        "old__JumboCactuar_fresh_c10": {
+          "games": 10,
+          "units": 3772,
+          "cpu_ms": 139,
+          "wins_sha256": "a54d3fe3b242b5d0605c74e66d621c7b9446f764a75146d5dbcaaf518691ba2f",
+          "units_sha256": "5fe7bee727c172d57cdd97b94301525b21d03457fcc20a8ede0f36eca29a959a"
+        },
+        "trial__JumboCactuar_fresh_c10": {
+          "games": 10,
+          "units": 3856,
+          "cpu_ms": 327,
+          "wins_sha256": "a54d3fe3b242b5d0605c74e66d621c7b9446f764a75146d5dbcaaf518691ba2f",
+          "units_sha256": "eafae05aaadfe98cb2675eecdacf3a16ec4f4a6764c197432a445aa7c535ae72"
+        },
+        "trial__JumboCactuar_fresh_c11": {
+          "games": 10,
+          "units": 112827,
+          "cpu_ms": 2218,
+          "wins_sha256": "f1341df26af466c3a3cff4c0bccbe1131913fcc854f0f7a8e1ff1415373d9978",
+          "units_sha256": "10a337df0b6fb78bfa80848668654855d9cdba60ae27f2f7d2cbdf17db8b6faf"
+        },
+        "old__JumboCactuar_fresh_c11": {
+          "games": 10,
+          "units": 104035,
+          "cpu_ms": 1790,
+          "wins_sha256": "f1341df26af466c3a3cff4c0bccbe1131913fcc854f0f7a8e1ff1415373d9978",
+          "units_sha256": "b634baa655670537d016e5fcd51c1cd107f817d96ba3eb6e96915931a2d0254a"
+        },
+        "old__JumboCactuar_fresh_c12": {
+          "games": 10,
+          "units": 132429,
+          "cpu_ms": 2138,
+          "wins_sha256": "e0ab65899c45a3b4b7c5bd9fb5a6cc89b1458fc5bd927413c604c2807b900521",
+          "units_sha256": "82d16edf5af08cfb444eee765740f2ee1be6e6a3ce1a9deb3e00899217dacd35"
+        },
+        "trial__JumboCactuar_fresh_c12": {
+          "games": 10,
+          "units": 132441,
+          "cpu_ms": 2300,
+          "wins_sha256": "e0ab65899c45a3b4b7c5bd9fb5a6cc89b1458fc5bd927413c604c2807b900521",
+          "units_sha256": "ae7a4cc0690b11eef4cce5bbb2ecd5382edf72e5157e38f934a15ee3ef5e39c4"
+        },
+        "trial__JumboCactuar_fresh_c13": {
+          "games": 10,
+          "units": 102280,
+          "cpu_ms": 597,
+          "wins_sha256": "d9f6473e0c0e417e30bc252f23375c2b58821a3eae7a87aae7bdc8ce553a84f1",
+          "units_sha256": "7e8ddf6a68e9304f5d82bc24ecc35652af89e299dbfa2485534bd823880f116b"
+        },
+        "old__JumboCactuar_fresh_c13": {
+          "games": 10,
+          "units": 101813,
+          "cpu_ms": 496,
+          "wins_sha256": "d9f6473e0c0e417e30bc252f23375c2b58821a3eae7a87aae7bdc8ce553a84f1",
+          "units_sha256": "06c85081bc381026e4b643fee9c39c6ac8b1dc2907f8215dd3af2af5966c9968"
+        },
+        "old__JumboCactuar_fresh_c14": {
+          "games": 10,
+          "units": 30339,
+          "cpu_ms": 554,
+          "wins_sha256": "0f4577b0e7c603fec56bd2767d99a781a6522cb5baaf3a54a3bb4d732808b166",
+          "units_sha256": "56c547443c2426bfe11c0437ec8b0d33b13d1ee7d0197276f44922ac7da0f0be"
+        },
+        "trial__JumboCactuar_fresh_c14": {
+          "games": 10,
+          "units": 52722,
+          "cpu_ms": 855,
+          "wins_sha256": "0f4577b0e7c603fec56bd2767d99a781a6522cb5baaf3a54a3bb4d732808b166",
+          "units_sha256": "669597d1231d882268d140d6e7ec32921eb2d45d7f83e0686e55448be3c103aa"
+        },
+        "trial__JumboCactuar_fresh_c15": {
+          "games": 10,
+          "units": 83069,
+          "cpu_ms": 1442,
+          "wins_sha256": "1a6b8766b07f2ede285af8c497a24dc5e34eb446b7b72a1b68076149308d4e3f",
+          "units_sha256": "a80a32f4cd9f96a4ec5469b5860c05f55b07c417d20a727c694c2835a0048443"
+        },
+        "old__JumboCactuar_fresh_c15": {
+          "games": 10,
+          "units": 82542,
+          "cpu_ms": 1255,
+          "wins_sha256": "1a6b8766b07f2ede285af8c497a24dc5e34eb446b7b72a1b68076149308d4e3f",
+          "units_sha256": "62f5b3370dd25d595009e2b80acef05fd3e420242a270c93008f6697df0b6dd0"
+        },
+        "old__JumboCactuar_fresh_c16": {
+          "games": 10,
+          "units": 303711,
+          "cpu_ms": 6350,
+          "wins_sha256": "99e3ff6b1cc0fef476dbe4653358b21ee91e3cc679686faa6d3a4380c5d300f3",
+          "units_sha256": "bde6de38796c98f7e3bbadef9f59eda668cc81fd52ed6c5b1fc1a3945ac4b52c"
+        },
+        "trial__JumboCactuar_fresh_c16": {
+          "games": 10,
+          "units": 304198,
+          "cpu_ms": 6952,
+          "wins_sha256": "99e3ff6b1cc0fef476dbe4653358b21ee91e3cc679686faa6d3a4380c5d300f3",
+          "units_sha256": "137abffd20332f7aa64ad77072defc523909d5a1c14b12c0952ba1dc23989821"
+        },
+        "trial__JumboCactuar_fresh_c17": {
+          "games": 10,
+          "units": 137174,
+          "cpu_ms": 1001,
+          "wins_sha256": "bf82f7b296c206293d8ace53054a35737bb2dec66eca0ff20d94f37de92c26c1",
+          "units_sha256": "78174b49219febdc10fa43c54bf1d525031139579f4882e6b46f73c582f31ebb"
+        },
+        "old__JumboCactuar_fresh_c17": {
+          "games": 10,
+          "units": 111889,
+          "cpu_ms": 663,
+          "wins_sha256": "bf82f7b296c206293d8ace53054a35737bb2dec66eca0ff20d94f37de92c26c1",
+          "units_sha256": "abeadd195223f198416bd8b966febbc286f4d05218f8210bcce3035ac47e883f"
+        },
+        "old__JumboCactuar_fresh_c18": {
+          "games": 10,
+          "units": 29477,
+          "cpu_ms": 669,
+          "wins_sha256": "d1bfd8c2cb3b82ec3ed4e2370996595431d91bbb9af38cc1a9d8af9d51ca4a66",
+          "units_sha256": "b8133d3dd6b87e595220edbda7a4f66529458006c400aed75c83a732309431b3"
+        },
+        "trial__JumboCactuar_fresh_c18": {
+          "games": 10,
+          "units": 31286,
+          "cpu_ms": 1001,
+          "wins_sha256": "d1bfd8c2cb3b82ec3ed4e2370996595431d91bbb9af38cc1a9d8af9d51ca4a66",
+          "units_sha256": "62654f61417b384769d4185ce0641514f41de2c94527257fb576f2edddfc395d"
+        },
+        "trial__JumboCactuar_fresh_c19": {
+          "games": 10,
+          "units": 84925,
+          "cpu_ms": 1151,
+          "wins_sha256": "27d6260f6cf3cccede5e52c4306f2f5e24945b3b08625434ff1cf420325e0b3c",
+          "units_sha256": "edfa14a8830cab63955e8d52231f4bbfb2df6346d47fd0e030068f7e33ea8bd5"
+        },
+        "old__JumboCactuar_fresh_c19": {
+          "games": 10,
+          "units": 84405,
+          "cpu_ms": 859,
+          "wins_sha256": "27d6260f6cf3cccede5e52c4306f2f5e24945b3b08625434ff1cf420325e0b3c",
+          "units_sha256": "ec77bac7d7bbde19f7239a4ba635ad277dd8b83f5f44ae8abc61cf360522abd6"
+        },
+        "old__JumboCactuar_fresh_c100": {
+          "games": 10,
+          "units": 92785,
+          "cpu_ms": 1283,
+          "wins_sha256": "90efd88a5cee6248b0526d4e7f6a5c5f50bdbb15dbbebde4d95b41d7c03673e0",
+          "units_sha256": "35909b45c5669a3d98f1b57f92ee7a378794494ed832dfb361f6fe83f5fbfee0"
+        },
+        "trial__JumboCactuar_fresh_c100": {
+          "games": 10,
+          "units": 92785,
+          "cpu_ms": 1484,
+          "wins_sha256": "90efd88a5cee6248b0526d4e7f6a5c5f50bdbb15dbbebde4d95b41d7c03673e0",
+          "units_sha256": "35909b45c5669a3d98f1b57f92ee7a378794494ed832dfb361f6fe83f5fbfee0"
+        },
+        "trial__JumboCactuar_fresh_c101": {
+          "games": 10,
+          "units": 49210,
+          "cpu_ms": 1098,
+          "wins_sha256": "92e3dc789ddc2d1bf82ac839cd1eee70902f93593191189cb86997803e6907f6",
+          "units_sha256": "32322cabdb15fc726d2d64617339f2a9159692a71b47a7c83f8fe799c60ad526"
+        },
+        "old__JumboCactuar_fresh_c101": {
+          "games": 10,
+          "units": 48308,
+          "cpu_ms": 991,
+          "wins_sha256": "92e3dc789ddc2d1bf82ac839cd1eee70902f93593191189cb86997803e6907f6",
+          "units_sha256": "ff5214ef43739899dc9f6102262887533cf05f5ae0bc27a90ed8b656ff065d09"
+        },
+        "old__JumboCactuar_fresh_c102": {
+          "games": 10,
+          "units": 30174,
+          "cpu_ms": 831,
+          "wins_sha256": "7d2f5a7b780bc25e4ba1c84b5755097d1c86b15e5620b2e54d7fdc9431222560",
+          "units_sha256": "807a9166637200b664358de89a4828a05c21d432d7df5c0a10bd229aa1934cd9"
+        },
+        "trial__JumboCactuar_fresh_c102": {
+          "games": 10,
+          "units": 30333,
+          "cpu_ms": 1027,
+          "wins_sha256": "7d2f5a7b780bc25e4ba1c84b5755097d1c86b15e5620b2e54d7fdc9431222560",
+          "units_sha256": "2110ec698132f3aafd3e1bb719c7710a50c37b9633916c37d3856f8edf8bdb41"
+        },
+        "trial__JumboCactuar_fresh_c103": {
+          "games": 10,
+          "units": 55214,
+          "cpu_ms": 895,
+          "wins_sha256": "1e6dfb8637a75735a2ca8933b42efdf8e96378fc7e12034ec520482ab77199a2",
+          "units_sha256": "16d28c5881a4e79f8562f98fbe672180cf57303f22e4d9d19d3df99a4d425714"
+        },
+        "old__JumboCactuar_fresh_c103": {
+          "games": 10,
+          "units": 55181,
+          "cpu_ms": 638,
+          "wins_sha256": "1e6dfb8637a75735a2ca8933b42efdf8e96378fc7e12034ec520482ab77199a2",
+          "units_sha256": "264b898eb1f0d66c16e44aa4fd9ccf588bf8f016779d781e22b35def6bf13198"
+        },
+        "old__JumboCactuar_fresh_c104": {
+          "games": 10,
+          "units": 11528,
+          "cpu_ms": 252,
+          "wins_sha256": "ffe4f0cd87654950eb8d4c3962797784422656909b350c346bd9d0369a2e0570",
+          "units_sha256": "1047bfc0aa922731474a044cd11f0329b066651bd3ee1bb2442cdaf5beff3e1c"
+        },
+        "trial__JumboCactuar_fresh_c104": {
+          "games": 10,
+          "units": 12395,
+          "cpu_ms": 401,
+          "wins_sha256": "ffe4f0cd87654950eb8d4c3962797784422656909b350c346bd9d0369a2e0570",
+          "units_sha256": "f5fddc62bec69d09274a7f8d0b231225b77463cf4be51284f7d0c753533fc8a6"
+        },
+        "trial__JumboCactuar_fresh_c105": {
+          "games": 10,
+          "units": 38847,
+          "cpu_ms": 976,
+          "wins_sha256": "577ebfa0238419a97c7678fbc664592b7fd44bc863d19737831d34f55a1d8043",
+          "units_sha256": "a88fce055ada5230bcfcebabe3a0b5f6e89f4ec7de7d5de78c46ac1995ced717"
+        },
+        "old__JumboCactuar_fresh_c105": {
+          "games": 10,
+          "units": 38783,
+          "cpu_ms": 829,
+          "wins_sha256": "577ebfa0238419a97c7678fbc664592b7fd44bc863d19737831d34f55a1d8043",
+          "units_sha256": "783235b299230d4728df9ec892dc8dacf35568faced00cc4093b189a9de9bf4c"
+        },
+        "old__JumboCactuar_fresh_c106": {
+          "games": 10,
+          "units": 61318,
+          "cpu_ms": 557,
+          "wins_sha256": "5ced7dbc98f9f377dc27a0272eefeb7f8e1cb91a421fa5b72e6d175edda2222b",
+          "units_sha256": "5a55e2c4eee937037bed17b83d0bc37a41476383b732bea8b6d1fc2f0c52f3d3"
+        },
+        "trial__JumboCactuar_fresh_c106": {
+          "games": 10,
+          "units": 61387,
+          "cpu_ms": 631,
+          "wins_sha256": "5ced7dbc98f9f377dc27a0272eefeb7f8e1cb91a421fa5b72e6d175edda2222b",
+          "units_sha256": "a0abe27b229b5903e07e6ad0594bc6b82bc2a28e55f60a598e108ecf7949007a"
+        },
+        "trial__JumboCactuar_fresh_c107": {
+          "games": 10,
+          "units": 21199,
+          "cpu_ms": 606,
+          "wins_sha256": "007ff85efe1161e76347861c9e03c4c2ed5fa70089d17f303e1e71a0dffb8a1f",
+          "units_sha256": "2a758a17fe56ba1d64d4e89ad48d99ba4ea86a06407c0cea80b4f59ff98ef13c"
+        },
+        "old__JumboCactuar_fresh_c107": {
+          "games": 10,
+          "units": 20818,
+          "cpu_ms": 501,
+          "wins_sha256": "007ff85efe1161e76347861c9e03c4c2ed5fa70089d17f303e1e71a0dffb8a1f",
+          "units_sha256": "48a8530adbbb185ae802e6815090e2591e0764590977d6a31412edb4a1915178"
+        },
+        "old__JumboCactuar_fresh_c108": {
+          "games": 10,
+          "units": 73340,
+          "cpu_ms": 1217,
+          "wins_sha256": "61aef8f18f1965576d5cbe0f7b5927119b28c2ec09d2aaa7cda7e11ac48cc6bb",
+          "units_sha256": "8d51aa914438a4f2d88f6a984e2edbdf0e1a13c28e76f9c145aa6e55ca0f98fa"
+        },
+        "trial__JumboCactuar_fresh_c108": {
+          "games": 10,
+          "units": 73626,
+          "cpu_ms": 1729,
+          "wins_sha256": "61aef8f18f1965576d5cbe0f7b5927119b28c2ec09d2aaa7cda7e11ac48cc6bb",
+          "units_sha256": "36dabf87f274f2718cb6d00569575a86ff657399c25624ee1876b7431453fc40"
+        },
+        "trial__JumboCactuar_fresh_c109": {
+          "games": 10,
+          "units": 43245,
+          "cpu_ms": 743,
+          "wins_sha256": "43f3ee57c5c88a716de4d3dae4efb370e7d75b1824869414d8007dfa9bc07e7e",
+          "units_sha256": "8416a696faf5d8e655273388d49da0ca70b72a756047a88b09036cd75e462968"
+        },
+        "old__JumboCactuar_fresh_c109": {
+          "games": 10,
+          "units": 44022,
+          "cpu_ms": 601,
+          "wins_sha256": "43f3ee57c5c88a716de4d3dae4efb370e7d75b1824869414d8007dfa9bc07e7e",
+          "units_sha256": "42d362b3ea4fe8e54157e074f1f44e3d4e56ac83d32fd4d9cb2e45b19c1275a0"
+        },
+        "old__JumboCactuar_fresh_c110": {
+          "games": 10,
+          "units": 115062,
+          "cpu_ms": 1180,
+          "wins_sha256": "d63e5aa272d5eb6c0dfd0e5748c169aeb9d5948b63a6fe27d850cfab9e43ac7e",
+          "units_sha256": "57d9f730f2e5fb995a359959ae50f58f7b397ffec5479d264d55e4f16666bee0"
+        },
+        "trial__JumboCactuar_fresh_c110": {
+          "games": 10,
+          "units": 118112,
+          "cpu_ms": 1471,
+          "wins_sha256": "d63e5aa272d5eb6c0dfd0e5748c169aeb9d5948b63a6fe27d850cfab9e43ac7e",
+          "units_sha256": "8b267d2303e2329a0d3aec7c311aded518ce74004894c9a6922f6e3d870e39fd"
+        },
+        "trial__JumboCactuar_fresh_c111": {
+          "games": 10,
+          "units": 50186,
+          "cpu_ms": 814,
+          "wins_sha256": "8215553f6a38eccaabd6a0367fc60a54c88685873e1583b2ae7d1ccaf2785a99",
+          "units_sha256": "fb6089c892a7a023e49cb0cc592a5e0af7e87d91f18e19f78203db93f9a8252b"
+        },
+        "old__JumboCactuar_fresh_c111": {
+          "games": 10,
+          "units": 49324,
+          "cpu_ms": 639,
+          "wins_sha256": "8215553f6a38eccaabd6a0367fc60a54c88685873e1583b2ae7d1ccaf2785a99",
+          "units_sha256": "06c73b5de081b030a69a9a3f865331f8825008cb66ddde30999c2991fc5b82a2"
+        },
+        "old__JumboCactuar_fresh_c112": {
+          "games": 10,
+          "units": 138313,
+          "cpu_ms": 1968,
+          "wins_sha256": "878ebc96d90559c1fd1fae54360ff79133d60733ab71eb250773fe2cf82d96e9",
+          "units_sha256": "06041220f96cba74dc9328f395e9b21ac094e61deed9918bd4224e6a7fedf25a"
+        },
+        "trial__JumboCactuar_fresh_c112": {
+          "games": 10,
+          "units": 141593,
+          "cpu_ms": 2592,
+          "wins_sha256": "da204e9397f22fbdd60b03ea433f9750666d693156baecf9df8c5fec74583408",
+          "units_sha256": "56a9fe7c9490d82124c109cebdf502ae286bead00f7d1ab83a2d020816591308"
+        },
+        "trial__JumboCactuar_fresh_c113": {
+          "games": 10,
+          "units": 105681,
+          "cpu_ms": 2604,
+          "wins_sha256": "aeac1fb8a8e8fadd4ef39a38d01f3b9e649cb5e64d610eee418d7190091f9728",
+          "units_sha256": "b056f7bab980c7baea841040ddf708bded4a4ee475f8d736677257fe7d59b1d0"
+        },
+        "old__JumboCactuar_fresh_c113": {
+          "games": 10,
+          "units": 102426,
+          "cpu_ms": 2226,
+          "wins_sha256": "aeac1fb8a8e8fadd4ef39a38d01f3b9e649cb5e64d610eee418d7190091f9728",
+          "units_sha256": "ce43f3d2ea3bb1fb2b235ecef2c981b3cd783436fbb99c16d105b4d0c9e3d0de"
+        },
+        "old__JumboCactuar_fresh_c114": {
+          "games": 10,
+          "units": 6198,
+          "cpu_ms": 260,
+          "wins_sha256": "2705531cf0d63b8ce224d74967c88bdbced3d297a42069e269c597cf5018095f",
+          "units_sha256": "c30fa71eab9dec8e16866cec44c5ca9b0c3a771e38b87e32982147480285905d"
+        },
+        "trial__JumboCactuar_fresh_c114": {
+          "games": 10,
+          "units": 6353,
+          "cpu_ms": 351,
+          "wins_sha256": "2705531cf0d63b8ce224d74967c88bdbced3d297a42069e269c597cf5018095f",
+          "units_sha256": "2a51c4a68954358954e12d3be9779ad73f9bdc9318c7aece5a9bb79b0f169407"
+        },
+        "trial__JumboCactuar_fresh_c115": {
+          "games": 10,
+          "units": 14430,
+          "cpu_ms": 1040,
+          "wins_sha256": "c0228a5d64727738317fb5d83b143c9ced0e968d110e7b46778be36217721327",
+          "units_sha256": "a55d91f1489a778c21d51864d4f39e58cd24bf985f2f1da2a1cb42409fa32dee"
+        },
+        "old__JumboCactuar_fresh_c115": {
+          "games": 10,
+          "units": 14384,
+          "cpu_ms": 543,
+          "wins_sha256": "c0228a5d64727738317fb5d83b143c9ced0e968d110e7b46778be36217721327",
+          "units_sha256": "e8fdc93632173a1a87880fbc7f4f8a601e0df304d366f86eba561df91a957ccf"
+        },
+        "old__JumboCactuar_fresh_c116": {
+          "games": 10,
+          "units": 65215,
+          "cpu_ms": 663,
+          "wins_sha256": "5a97a9f9d1140e68aaecfe30d43d8d9224da02c4af7a4070b56936e5e5d2dff5",
+          "units_sha256": "0ddf04393dcfd85e265b2c9e4f8822ac474de4e4b2af3b64d432cc85f3a45222"
+        },
+        "trial__JumboCactuar_fresh_c116": {
+          "games": 10,
+          "units": 65221,
+          "cpu_ms": 830,
+          "wins_sha256": "5a97a9f9d1140e68aaecfe30d43d8d9224da02c4af7a4070b56936e5e5d2dff5",
+          "units_sha256": "102a5759ef85f87923af49cc675565a34f9884884f908cd5797a2a4bcc4248b1"
+        },
+        "trial__JumboCactuar_fresh_c117": {
+          "games": 10,
+          "units": 162654,
+          "cpu_ms": 1832,
+          "wins_sha256": "71bcb167b611298837ac22571cf86001886bb91624780e688459ed11c81fb91d",
+          "units_sha256": "f926eaf3cb78d33e1530fd896143bedadfa4cdc204bfca5bc3b71a391827c919"
+        },
+        "old__JumboCactuar_fresh_c117": {
+          "games": 10,
+          "units": 128054,
+          "cpu_ms": 1515,
+          "wins_sha256": "71bcb167b611298837ac22571cf86001886bb91624780e688459ed11c81fb91d",
+          "units_sha256": "e88ed9089653bdfac6781208169a5c75c50ee172b1a2e4a109a6e2b57114cc31"
+        },
+        "old__JumboCactuar_fresh_c118": {
+          "games": 10,
+          "units": 31144,
+          "cpu_ms": 458,
+          "wins_sha256": "781a772b463c7b8dcb7453917b1ae7b9f50df4980468b468884315b53ddc9bd6",
+          "units_sha256": "565226bcf67cba5492f1df16adc79fb5925c47d79cd58b7818bd42ae516eb70f"
+        },
+        "trial__JumboCactuar_fresh_c118": {
+          "games": 10,
+          "units": 35580,
+          "cpu_ms": 801,
+          "wins_sha256": "781a772b463c7b8dcb7453917b1ae7b9f50df4980468b468884315b53ddc9bd6",
+          "units_sha256": "fd92ab92ead27c77bcce5d49ede6e8c6b01db7381d672e1f6be7c687bb346945"
+        },
+        "trial__JumboCactuar_fresh_c119": {
+          "games": 10,
+          "units": 122940,
+          "cpu_ms": 1581,
+          "wins_sha256": "225e34e5a1149fb256c27e1f56fe73228eb7fa467610f8c2b30e1af4e24d2e68",
+          "units_sha256": "87ae81fc87dbe7e17229fa5f6f425442cabed90e2c6ccb742c60429e4a5fd413"
+        },
+        "old__JumboCactuar_fresh_c119": {
+          "games": 10,
+          "units": 122905,
+          "cpu_ms": 1236,
+          "wins_sha256": "225e34e5a1149fb256c27e1f56fe73228eb7fa467610f8c2b30e1af4e24d2e68",
+          "units_sha256": "1d44e86a29e7da09d86483959ac41f4d78654d51a686736a29e6b603c1186061"
+        }
+      }
+    }
+  },
+  "completed_utc": "2026-12-15T02:21:50.017547+00:00"
+}

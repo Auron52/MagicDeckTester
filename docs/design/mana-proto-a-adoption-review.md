@@ -91,9 +91,15 @@ Alchemist depth-8 tail. Every game row matched published data. Its candidate/
 frozen ABBA ratio is **1.004734**, while the candidate's two repeats differ
 by 0.86% and the frozen repeats by 0.20%. The measured +0.47% is smaller
 than candidate repeat drift, so this focused slice does not establish a
-precise incremental CPU cost or an all-deck estimate. The Jumbo 20-versus-24-ms
-CPU replay remains to be measured.
+precise incremental CPU cost or an all-deck estimate. A separate
+[matched Jumbo 20/24/24/20-ms CPU replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-budget-cpu-complete/report.md)
+on 400 seeds per arm gives a **24/20 CPU ratio of 1.086171**. At 24 ms,
+the two known shipped-budget A-later games catch up and the sampled paired
+turn sum moves from +2 to 0; the original arm's turns are unchanged in
+this slice. The 24-ms repeats differ by about 4%, and the separately
+observed seed 1522949 worsens in both arms at 24 ms. This is a focused
+cost estimate, not support for changing Jumbo's shipped profile.
 
-The older Alchemist verdict and matched Jumbo budget CPU measurement remain open.
-Until those are published and the per-deck quality deficits are resolved,
+The older Alchemist depth-8 verdict remains open. Until it is resolved and
+the per-deck quality deficits are addressed,
 the current candidate has no adoption case under the user's stated bar.
