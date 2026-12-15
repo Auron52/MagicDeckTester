@@ -1,0 +1,66 @@
+{
+  "card_scores": {
+    "Crypt Ghast": [
+      0.49190869145857885,
+      0.21453311656181562
+    ],
+    "Dark Ritual": [
+      0.494214876033058,
+      0.19055944055943996
+    ],
+    "Diabolic Tutor": [
+      0.10413804945054927
+    ],
+    "Exsanguinate": [
+      -0.2743011182108628,
+      -0.28990384615384546
+    ],
+    "Gauntlet of Power": [
+      -0.24110486891385818
+    ],
+    "Hymn to Tourach": [
+      -0.42475605452169507
+    ],
+    "In Garruk's Wake": [
+      -0.4934169840184879
+    ],
+    "Increasing Ambition": [
+      -0.20583832335329344
+    ],
+    "Liliana of the Dark Realms": [
+      0.03439612106964507
+    ],
+    "Myriad Landscape": [
+      0.07124639517244802
+    ],
+    "Nirkana Revenant": [
+      0.4054596667865269,
+      -0.28313205462151636
+    ],
+    "Phyrexian Arena": [
+      -0.16784586481192765
+    ],
+    "Sol Ring": [
+      0.8350066282874913
+    ],
+    "Thoughtseize": [
+      -0.3483293976362729
+    ],
+    "Wayfarer's Bauble": [
+      0.08947764074849118,
+      -0.26454388984509425
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}
