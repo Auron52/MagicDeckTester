@@ -4122,3 +4122,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `wip/duel-public-damage-arrays` candidate has the same divergence; its
   source-pinned offline seed-21 route comparison is queued and must decide
   that. No viewer default or primary server has changed.
+
+## 200. Codex continuation (2026-12-15 13:01 UTC)
+
+* The main-2 hidden-stamp child `wip/duel-m2-stamps` at exact commit
+  `604de3c0fc3ec364cfff6a263e28551dc019d16b` **passed Windows CI**
+  run `49528958868`, including its Release build, unit tests, viewer
+  line-build and reference-safety steps. The source tree remains pinned at
+  `3b8ce0797d75382e0a0c75cdf6f9a361b6830995`, with clean `src` and
+  `test`. Its CI watcher wrote `m2_stamps/ci_watch.DONE=rc=0`; the Linux
+  gate PID `1667523` has entered the small-job lane for its Release build.
+  Focused and full Linux units, then identity, route, viewer and NC-off
+  checks, still have no verdict.
+* The M1+m2 integration Windows run `49538245330` and public-damage-array
+  final-child Windows run `49540479911` remain in Release build. Their
+  Linux gates and downstream source-pinned checks remain queued. The
+  four-arm K probe is live at 131/400 `PROBED` markers; no default-K
+  decision is supported yet.
