@@ -3237,3 +3237,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   **2026-12-15T05:40:41Z**; watcher PID **927920** and its runner PID
   **1398581** are live under `BOX.lock`, with the first K4 arm logged and a
   K8 child executing. No broad report or default-K verdict exists yet.
+
+## 158. Codex continuation (2026-12-15 05:48 UTC)
+
+* The new Morph entry-identity child remains clean and source-pinned at
+  `fbe8f8dca`. A read-only `git merge-tree --write-tree` against current
+  primary exited 0 with tree
+  **`4cc046c630694829d7c00c35e6a7a194dd8cb096`**; its `src` tree is
+  exactly the child source tree
+  **`cdf3e61f8c35051a73770d0433b52226a48129b5`**. This proves a
+  conflict-free source transplant shape at this checkpoint, not a gate pass.
+  Windows CI **49472482594**, its pinned local build, and the inherited
+  human/provider Linux repro remain live or queued.
+* The broad K probe has completed its first four arms for the first
+  Antilife turn-one state. K4 chose pass; K8 and K16 chose the same fetch
+  plus Utopia Sprawl line; K32 chose a fetch plus Wild Growth line. This
+  is one state and cannot decide K convergence. The 400-arm runner remains
+  live under the big job lock.
