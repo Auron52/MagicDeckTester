@@ -1418,10 +1418,21 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // 508): a moved Colossus Hammer swings this combat and a moved Lightning Greaves lets a
     // summoning-sick creature attack. Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared
     // body). Param-gated inert for every other deck.
-    if (FireBeginCombatAttach(state, state.active_player_index, /*live=*/true))
+    // All beginning-of-combat triggers already exist before either one opens priority. Record
+    // source cards and targets on the same board; their effects still read the live board later.
+    std::vector<BeginCombatAttachTrigger> ardenn_triggers;
+    std::vector<XenagosCombatTrigger> xenagos_triggers;
+    if (duelhook::t_priority != nullptr)
+    {
+        ardenn_triggers = CaptureBeginCombatAttachTriggers(state, state.active_player_index, true);
+        xenagos_triggers = CaptureXenagosCombatTriggers(state, state.active_player_index, true);
+    }
+    if (FireBeginCombatAttach(state, state.active_player_index, /*live=*/true,
+                              duelhook::t_priority != nullptr ? &ardenn_triggers : nullptr))
     { m_ai.DropCommittedLineForCtrlInject(); }
     if (duelhook::TurnOver()) { return; }
-    if (FireXenagosCombat(state, state.active_player_index))
+    if (FireXenagosCombat(state, state.active_player_index, true,
+                          duelhook::t_priority != nullptr ? &xenagos_triggers : nullptr))
     { m_ai.DropCommittedLineForCtrlInject(); }
     if (duelhook::TurnOver()) { return; }
     // DUEL WINDOW, BEGINNING OF COMBAT (core/DuelResponseHooks.h, WP10a; null outside a duel side's real turn): after

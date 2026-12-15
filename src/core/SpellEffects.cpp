@@ -1598,11 +1598,48 @@ static bool CanStillResolveArdennAttach(const GameState& state, int controller, 
     return false;
 }
 
-bool FireBeginCombatAttach(GameState& state, int controller, bool live)
+static BeginCombatAttachTrigger ChooseBeginCombatAttachTrigger(
+    GameState& state, int controller, bool live, const Card& source)
 {
-    bool priority_changed = false;
-    // The trigger survives its source leaving before resolution, so snapshot the source cards,
-    // not only ids that would have to be found again after another trigger or response.
+    BeginCombatAttachTrigger out;
+    out.source = source;
+    const int src_num = source.m_number;
+    const std::string src_name = source.m_name.str();
+    // Ardenn may target a player when there is no useful creature host.
+    std::vector<int> hosts;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& h = state.battlefield[i];
+        if (h.controller_index != controller || (!h.card.IsCreature() && !h.is_animated)
+            || CreatureHasShroud(h, state)
+            || ProtectedFromSource(h, source.m_color_mask, /*is_spell=*/false)) { continue; }
+        hosts.push_back(i);
+    }
+    if (hosts.empty()) { return out; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    out.choice = prov.BeginCombatAttach(state, controller, src_num, hosts, /*pinned_host_num=*/0);
+    out.target_num = out.choice.host_num;
+    if (live && g_play_attach_host_chooser)
+    {
+        int heur = -1;
+        for (int i = 0; i < static_cast<int>(hosts.size()); ++i)
+        { if (state.battlefield[hosts[i]].card.m_number == out.choice.host_num) { heur = i; } }
+        const int picked = (*g_play_attach_host_chooser)(state, controller, src_name, hosts, heur);
+        if (picked == -1) { out.choice = DecisionProvider::BeginCombatAttachChoice{}; out.target_num = 0; }
+        else if (picked >= 0 && picked < static_cast<int>(hosts.size()))
+        {
+            const int hn = state.battlefield[hosts[picked]].card.m_number;
+            out.target_num = hn;
+            if (hn != out.choice.host_num)
+            { out.choice = prov.BeginCombatAttach(state, controller, src_num, hosts, hn); }
+        }
+    }
+    return out;
+}
+
+std::vector<BeginCombatAttachTrigger> CaptureBeginCombatAttachTriggers(
+    GameState& state, int controller, bool live)
+{
     std::vector<Card> sources;
     for (const Permanent& p : state.battlefield)
     {
@@ -1610,9 +1647,35 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.begin_combat_attach_all) { sources.push_back(p.card); }
     }
-    if (sources.empty()) { return false; }
-    for (const Card& src_card : sources)
+    std::vector<BeginCombatAttachTrigger> triggers;
+    triggers.reserve(sources.size());
+    for (const Card& source : sources)
+    { triggers.push_back(ChooseBeginCombatAttachTrigger(state, controller, live, source)); }
+    return triggers;
+}
+
+bool FireBeginCombatAttach(GameState& state, int controller, bool live,
+                           const std::vector<BeginCombatAttachTrigger>* captured)
+{
+    bool priority_changed = false;
+    // The trigger survives its source leaving before resolution, so snapshot the source cards,
+    // not only ids that would have to be found again after another trigger or response.
+    std::vector<Card> sources;
+    if (captured != nullptr)
+    { for (const auto& trigger : *captured) { sources.push_back(trigger.source); } }
+    else
     {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != controller || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d && d->params.begin_combat_attach_all) { sources.push_back(p.card); }
+        }
+    }
+    if (sources.empty()) { return false; }
+    for (std::size_t trigger_index = 0; trigger_index < sources.size(); ++trigger_index)
+    {
+        const Card& src_card = sources[trigger_index];
         const int src_num = src_card.m_number;
         const std::string src_name = src_card.m_name.str();
         // The legal TARGETS: controlled creatures (an animated land included), minus shroud -- this
@@ -1620,17 +1683,9 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live)
         // player is a legal target on paper and never a useful one here: our Equipment on their
         // creature only helps them, and an Equipment on a non-creature or a player is illegal and
         // simply does not move (CR 301.5c; 2020-11-10 ruling) -- so the set is our creatures.
-        std::vector<int> hosts;
-        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-        {
-            const Permanent& h = state.battlefield[i];
-            if (h.controller_index != controller) { continue; }
-            if (!h.card.IsCreature() && !h.is_animated) { continue; }
-            if (CreatureHasShroud(h, state)) { continue; }
-            if (ProtectedFromSource(h, src_card.m_color_mask, /*is_spell=*/false)) { continue; }
-            hosts.push_back(i);
-        }
-        if (hosts.empty())
+        BeginCombatAttachTrigger trigger = captured != nullptr ? (*captured)[trigger_index]
+            : ChooseBeginCombatAttachTrigger(state, controller, live, src_card);
+        if (trigger.target_num == 0)
         {
             if (live && duelhook::t_priority != nullptr)
             { priority_changed |= OpenArdennPriority(state, src_card, controller, 0); }
@@ -1638,30 +1693,8 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live)
             continue;
         }
         const DecisionProvider& prov = ResolveProvider(state);
-        DecisionProvider::BeginCombatAttachChoice ch =
-            prov.BeginCombatAttach(state, controller, src_num, hosts, /*pinned_host_num=*/0);
-        int chosen_target_num = ch.host_num;
-        // HUMAN PLAY: the target through the same attach_host board-click Sigarda's Aid and the
-        // Skyhunter attach use -- the full legal set, the provider's pick preselected, -1 declines
-        // (the printed "may"). The pieces for a human-chosen host are the provider's selection FOR
-        // THAT HOST (every piece whose move does not lower this combat's damage, loose pieces
-        // included); the "any number" subset itself is not surfaced (disclosed). Nulled by
-        // RevealLogPause, so rollouts never reach it, and `live` keeps the projection off it too.
-        if (live && g_play_attach_host_chooser)
-        {
-            int heur = -1;
-            for (int i = 0; i < static_cast<int>(hosts.size()); ++i)
-            { if (state.battlefield[hosts[i]].card.m_number == ch.host_num) { heur = i; } }
-            const int picked = (*g_play_attach_host_chooser)(state, controller, src_name, hosts, heur);
-            if (picked == -1) { ch = DecisionProvider::BeginCombatAttachChoice{}; chosen_target_num = 0; }
-            else if (picked >= 0 && picked < static_cast<int>(hosts.size()))
-            {
-                const int hn = state.battlefield[hosts[picked]].card.m_number;
-                chosen_target_num = hn; // the target was chosen even if no attachment is profitable
-                if (hn != ch.host_num)
-                { ch = prov.BeginCombatAttach(state, controller, src_num, hosts, hn); }
-            }
-        }
+        DecisionProvider::BeginCombatAttachChoice ch = trigger.choice;
+        const int chosen_target_num = trigger.target_num;
         // Virtual stack object for the duel's real turn. The target is fixed before priority;
         // the chosen pieces are recomputed on the post-response board at resolution.
         bool this_priority_changed = false;
@@ -1671,7 +1704,6 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live)
             priority_changed |= this_priority_changed;
             if (duelhook::TurnOver()) { return priority_changed; }
         }
-        if (chosen_target_num == 0) { continue; }
         if (!CanStillResolveArdennAttach(state, controller, chosen_target_num, src_card.m_color_mask)) { continue; }
         if (this_priority_changed)
         {

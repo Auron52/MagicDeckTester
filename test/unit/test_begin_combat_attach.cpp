@@ -134,6 +134,90 @@ TEST_CASE("Duel S1: Ardenn's inline trigger exposes its chosen target and rechec
     CHECK(AttachedTo(s, hammer) == ardenn); // target left; the ability fizzles
 }
 
+TEST_CASE("Duel S1: Ardenn response cannot erase a simultaneous Xenagos trigger")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Ardenn, Intrepid Archaeologist", 10);
+    Put(s, "Xenagos, God of Revels", 11);
+    Put(s, "Stinkweed Imp", 20);
+    s.scripted_combat_landfall_target = 1; // Ardenn, then Imp in Xenagos's legal set
+    PriorityHookGuard guard;
+    static int ardenn_seen = 0;
+    static int xenagos_seen = 0;
+    ardenn_seen = xenagos_seen = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger) { return false; }
+        REQUIRE(site.object != nullptr);
+        if (site.object->source.m_number == 10)
+        {
+            ++ardenn_seen;
+            state.battlefield.erase(std::remove_if(state.battlefield.begin(), state.battlefield.end(),
+                [](const Permanent& p) { return p.card.m_number == 11; }), state.battlefield.end());
+            for (Permanent& p : state.battlefield)
+            { if (p.card.m_number == 20) { p.temp_power_bonus += 2; } }
+            return true;
+        }
+        CHECK(site.object->source.m_number == 11);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].permanent_index == 20);
+        ++xenagos_seen;
+        return false;
+    };
+    const auto ardenn = CaptureBeginCombatAttachTriggers(s, 0, true);
+    const auto xenagos = CaptureXenagosCombatTriggers(s, 0, true);
+    REQUIRE(ardenn.size() == 1);
+    REQUIRE(xenagos.size() == 1);
+    CHECK(xenagos[0].target_num == 20);
+    CHECK(FireBeginCombatAttach(s, 0, true, &ardenn));
+    CHECK_FALSE(FireXenagosCombat(s, 0, true, &xenagos));
+    CHECK(ardenn_seen == 1);
+    CHECK(xenagos_seen == 1);
+    const auto imp = std::find_if(s.battlefield.begin(), s.battlefield.end(),
+        [](const Permanent& p) { return p.card.m_number == 20; });
+    REQUIRE(imp != s.battlefield.end());
+    CHECK(imp->temp_power_bonus == 5); // response +2, then Xenagos uses the live 3 power
+    CHECK(imp->temp_tough_bonus == 3);
+    CHECK(imp->temp_haste);
+}
+
+TEST_CASE("Duel S1: a Xenagos target removed at Ardenn priority still gets its stack point")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Ardenn, Intrepid Archaeologist", 10);
+    Put(s, "Xenagos, God of Revels", 11);
+    Put(s, "Stinkweed Imp", 20);
+    s.scripted_combat_landfall_target = 1;
+    PriorityHookGuard guard;
+    static int xenagos_seen = 0;
+    xenagos_seen = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger) { return false; }
+        REQUIRE(site.object != nullptr);
+        if (site.object->source.m_number == 10)
+        {
+            state.battlefield.erase(std::remove_if(state.battlefield.begin(), state.battlefield.end(),
+                [](const Permanent& p) { return p.card.m_number == 20; }), state.battlefield.end());
+            return true;
+        }
+        CHECK(site.object->source.m_number == 11);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].permanent_index == 20);
+        ++xenagos_seen;
+        return false;
+    };
+    const auto ardenn = CaptureBeginCombatAttachTriggers(s, 0, true);
+    const auto xenagos = CaptureXenagosCombatTriggers(s, 0, true);
+    REQUIRE(xenagos.size() == 1);
+    CHECK(xenagos[0].target_num == 20);
+    CHECK(FireBeginCombatAttach(s, 0, true, &ardenn));
+    CHECK_FALSE(FireXenagosCombat(s, 0, true, &xenagos));
+    CHECK(xenagos_seen == 1); // targeted trigger exists, then fails to resolve
+}
+
 TEST_CASE("Duel S1: Ardenn's trigger survives its source leaving before resolution")
 {
     EnsureCardsLoaded();
