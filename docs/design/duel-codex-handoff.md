@@ -3918,3 +3918,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   A focused One Drop Burn route that reaches a live main-2 stamp remains
   desirable in addition to the unit and broad route gates before landing this
   parity correction.
+
+## 190. Codex continuation (2026-12-15 11:46 UTC)
+
+* A focused live-route gate is now queued for the main-2-stamp child. A prior
+  One Drop Burn trace for exact base9 job `B9__onedropburn__e188_g03n`
+  records a turn-4 **MAIN_2 Skewer the Critics** cast. The new six-job
+  `m2_stamps/m2_routes.json` retains that A/B seed and game index, with NC
+  known on/off and in-process, public-scratch (`peer_fb`), and split routes.
+  `m2_stamps/verify_m2_routes.py` requires all six jobs, zero split gaps,
+  exact `peer_fb`/split wins, duel result and forecast parity, and at least
+  one matching main-2 stager cast in both peer and split B traces. Its watcher
+  PID **1682759** is live and waits for the child source-pinned build before
+  taking two small-lane slots. Manifest triplets, shell syntax and verifier
+  Python compilation passed; there is no route result yet. If NC changes the
+  replay so no main-2 stager fires, the coverage gate will fail explicitly and
+  require another seed rather than silently claiming this behavior was tested.
