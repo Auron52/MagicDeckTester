@@ -3594,3 +3594,31 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   This partial sample is not a convergence or default-K decision. The latest
   reference-safety scan passed across **139** worktrees at
   `build/scratch/duel/reference_safe_20261215_s1_ci_map_0936.log`.
+
+## 175. Codex continuation (2026-12-15 10:03 UTC)
+
+* **Two queued local integration builds were stopped after confirming a
+  deterministic link blocker.** The exact `wip/duel-stack-privacy` commit
+  `4a1dd6ea0` and `wip/duel-s1-tp-integration` commit `e11153cb2` had already
+  failed Windows link on the three public-state helper symbols. Their clean
+  local sources still lacked the external wrappers added by `0c85df935`.
+  Both pinned local gates had just entered full Release builds, so their
+  `mtg-test` links would fail without reaching units. Their process groups
+  were stopped; partial build logs remain and both scratch gates have explicit
+  `STOPPED` markers. This freed four small-lane slots for valid queued work.
+* The combined S1/Telepathy branch now has a clean, pushed child
+  **`wip/duel-s1-tp-linkfix` at `cc5ff127de7a5b2928e1304162ec459d0038de36`**,
+  source tree **`f801c043886155f4e9fb156ec6707537c3eb2923`**. It
+  cherry-picks the exact `0c85df935` split-helper export fix onto `e11153cb2`;
+  `git diff --check` passed. Source-pinned local Release build, focused S1/NC/
+  wire cases and full units are queued at
+  `build/scratch/duel/s1tp_linkfix/gate.sh`, watcher PID **1612797**.
+  Windows CI run **49514253442** is in progress with watcher PID **1612988**.
+  Neither has a verdict. This repairs linkage only; S1 identity, parity,
+  attack-trigger declaration batching, and the D300 gate remain outstanding.
+* The public-pins linkfix Windows CI run **49512336976** remains in progress
+  with a detached watcher at
+  `build/scratch/duel/public_pins_linkfix/ci_watch.sh` (PID **1611635**).
+  Its local gate is queued. The reference-safety scan after that branch and
+  handoff commit passed across **139** worktrees:
+  `build/scratch/duel/reference_safe_20261215_public_pins_linkfix_0955.log`.
