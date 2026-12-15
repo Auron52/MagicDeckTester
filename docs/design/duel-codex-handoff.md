@@ -4564,3 +4564,10 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The broad K probe reached 345/400 markers with its runner live. The
   Telepathy direct-export correction and combined integration gates remain
   pending; no source was landed on the primary branch.
+* After the Militia child worktree was created, the reference scan passed
+  **151** checkouts/worktrees at
+  `build/scratch/duel/reference_safe_20261215_2316.log`. A fresh
+  conflict-free `git merge-tree --write-tree HEAD 4a04badef` returned
+  `ac683f7b00759b2d448e7a6b37ae7f172054ee6d`; its prospective `src`
+  and `test` trees exactly match the pinned Telepathy-corrected child.
+  Merge shape is clear, but runtime gates are still pending.
