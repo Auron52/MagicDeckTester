@@ -1,0 +1,66 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T22:57:27.785582+00:00",
+  "source_commit": "0b8259f810d651790dadc1ec8c05a5baab4839bc",
+  "source_tree": "11553d2f4f1c09c445d5637aed82efc909ada9bf",
+  "binary_sha256": "7f1ab7512b29cc1cf476c67db852a68eac43126b04a52a961b1b3932c6903c92",
+  "pgo_src_tree": "11553d2f4f1c09c445d5637aed82efc909ada9bf",
+  "published_all_games_sha256": "737c5ea1c3dae98e393f0a5981d1da0090dfab90a22a4897e6b120d6f9ce7326",
+  "source_recovery_manifest_sha256": {
+    "AccomplishedAlchemist:1534061": "780537de62093a0db2ebb9ce1eb4603b8a0b5908e605cea674829efe1f0d3dd7",
+    "AccomplishedAlchemist:1534487": "08dd75201064c521b750d8f47702d5921e871e65d98fd41a4447c32e96f997e0",
+    "Dragonstorm:1534904": "eff90f0e7412ff449608e0330715ae876fc79a9479a077a063f4f15e1be80f9f",
+    "EldraziDisplacerFlicker:1534798": "d31250187be9551bbe54ccffc78c2ff61b19f812383c826570d72c92c11a5381",
+    "EldraziDisplacerFlicker:1534977": "f64d28426e3d8db4c31e199fa07599cae6ab2542eba9f61c60c2db12953840de"
+  },
+  "runner_sha256": "0de521b53812e53cd4747875b6e648241fd4eb055b08d5a400ba653793733b83",
+  "jobs": 5,
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1"
+  },
+  "slots": 2,
+  "rss_cap_gb_per_slot": 4,
+  "finished_utc": "2026-12-15T22:57:34.960422+00:00",
+  "engine_exit": 0,
+  "fd_lines": [],
+  "rows": {
+    "AccomplishedAlchemist:1534061": {
+      "original_play_turn": 4,
+      "d8_turn": 4,
+      "digest": "a2c2e0254631dc0e",
+      "units": 15344,
+      "recovered": true
+    },
+    "AccomplishedAlchemist:1534487": {
+      "original_play_turn": 4,
+      "d8_turn": 4,
+      "digest": "5383fbfe3f5a2cb8",
+      "units": 13103,
+      "recovered": true
+    },
+    "Dragonstorm:1534904": {
+      "original_play_turn": 7,
+      "d8_turn": 7,
+      "digest": "65e7f85dfebdb38d",
+      "units": 5982,
+      "recovered": true
+    },
+    "EldraziDisplacerFlicker:1534798": {
+      "original_play_turn": 4,
+      "d8_turn": 4,
+      "digest": "8760ab80b9603a61",
+      "units": 8951,
+      "recovered": true
+    },
+    "EldraziDisplacerFlicker:1534977": {
+      "original_play_turn": 3,
+      "d8_turn": 3,
+      "digest": "69b7d8d4406565e5",
+      "units": 145,
+      "recovered": true
+    }
+  }
+}

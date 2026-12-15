@@ -1,0 +1,33 @@
+{
+  "published_manifest_sha256": "801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048",
+  "published_all_games_sha256": "737c5ea1c3dae98e393f0a5981d1da0090dfab90a22a4897e6b120d6f9ce7326",
+  "source_tree": "11553d2f4f1c09c445d5637aed82efc909ada9bf",
+  "binary_sha256": "7f1ab7512b29cc1cf476c67db852a68eac43126b04a52a961b1b3932c6903c92",
+  "files_sha256": {
+    "check-edf-mirror-all69-1534000.py": "322efc627bd19da7e89b21dd6ad4d025c24a03004d7b867bae0d3bdf296c343f",
+    "check-edf-mirror-original-1534000.py": "3a424568c4ed36a889c718341a0ae6f8c2087bb7bbd24bdf05aa2758d9dec241",
+    "depth8/batch.err.gz": "ecff6aae5fe5f92457770b54a7f91cbcfd31d9beda95b031089b214d28c100a9",
+    "depth8/batch.out": "2a4d59d991942c92de16135dee967db2a57cb816ef82dbd6a3876ed392cc20a3",
+    "depth8/manifest.json": "f38d9832ae62caf25f8cee837a0cff6ebe12f67933b4859c8fe0e77a6fbe35e7",
+    "depth8/meta.json": "32bd94c6a18e3e0066117d7678d83227120e0dd55be8bf06c1d326c3554af11e",
+    "depth8/wins.tar.gz": "b2e3a1d64fccb9124da3965bb4a193c4c17e566b5542895669682f9c5f2fdc84",
+    "original-edf/batch.err.gz": "a923be5d4d1fd19aadbb63f24a617fcef50061f3b1a2d0f472be2ad3ea90ffe2",
+    "original-edf/batch.out": "97b459491f36877199dd1a7bb37dccf6008874da5fd8451bc72406282789e86c",
+    "original-edf/manifest.json": "befaf6955159c67a950543128b7b58c866c789cf20d96525e8afc2056a8ec972",
+    "original-edf/meta.json": "47e9999c77f446638a56928adbbacd47925b26c4ec9ec3d022b609120cdca295",
+    "original-edf/result.json": "6ff6cfe1e56a0195b727f23f77398f47a05b6a04b32c20f99cfb2b9cab7f7572",
+    "original-edf/wins.tar.gz": "089d7e8059b3bedee672743d4d3d62059cd4ee077eb51fd69e0d29b4bb8f4c79",
+    "report.md": "658383e632b0edd19a252e3672b9f75d36c44d8904dbde4a051cfc93a48102c6",
+    "run-edf-mirror-all69-1534000-d8.py": "0de521b53812e53cd4747875b6e648241fd4eb055b08d5a400ba653793733b83",
+    "run-edf-mirror-all69-1534000.py": "1e6b5ace4416e74c95beb6028e5f3a8db431d17a41e4e5e19cdd65615e029b6f",
+    "run-edf-mirror-original-1534000.py": "d93ffd46bd869dd585758806e2e22c1e463bf4ccc566685420e90f1d10ef7f9a",
+    "summary.json": "8be6abb8b94676362d4d5c52686863470bf3f326900e6fa0ced44c2c131856d4",
+    "trial-all69/batch.err.gz": "b44030ab349fb5e65d3edaffeb99c6bfbe92429e46083e109ff78a24947e4e2e",
+    "trial-all69/batch.out": "d73c56f093aa5e4cf13988ebef7171cd21ee81868c8cbffb2f87412eb11670bf",
+    "trial-all69/manifest.json": "05b104ff64983906130f417cd9b57f6d8e307717f054177c8564ac2bd446d279",
+    "trial-all69/meta.json": "b3f63eedc2ddca97081626238bc044c76f5b8e53657b2797adcc7888387a39f4",
+    "trial-all69/result.json": "7cf7cbd39a9b85df145645053ba1ef76e43cc77ec0f1ce89fc0c35c977488767",
+    "trial-all69/wins.tar.gz": "251286bc52ab416a68d1fb52eb2b213ecbd7a71307a9dd6500248c476411e9cd",
+    "verify-edf-mirror-all69-archive.py": "373d2cd324515900d2e65b335c5d878253b321648071768580e0e0195aea25e3"
+  }
+}
