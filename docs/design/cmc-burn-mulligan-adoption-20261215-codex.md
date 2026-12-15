@@ -111,3 +111,34 @@ The definitive uncompressed profile SHA256 is
 `a46dd9d5157d43832b3b755c850ea3ca19f69fb3767d8509a00471d77630d869`;
 raw SHA256 is `e9ff51c11b361304616ee4e5c8a29e63256450d4aa491b8b0b0c00579267f424`.
 Value-leaf generation is a later stage and is not evidence for this adoption.
+
+## Shared integration verification
+
+The current shared source tree `25e8bfb96a4b328d3ea800ba13ae843796f99181`
+was built in Release and checked with the full smoke suite on 2026-12-15.
+All 303 jobs and 93,285 physical games finished normally; all 787 scenarios
+passed. The four CMC fingerprints changed as expected for table adoption, while
+all 299 other cases matched current shared ground truth. The harness therefore
+returned 1 before acceptance; this is not a claim that its pre-acceptance run was
+green. Every one of the 1,175 CMC smoke games reproduced the frozen table-ON
+run's win turn and play digest exactly, with matching physical manifests.
+`cmc-burn-shared-parity-20261215-codex.json` records that independent review.
+
+Only the 25 CMC fingerprints and their physical win logs were promoted through
+the canonical, deck-scoped acceptance interface. All unrelated fingerprints,
+per-game GT and prior binding notes were preserved. The global consistency
+gate then passed 1,762 keys with zero stale or missing logs. The full smoke was
+not repeated merely to turn the four reviewed CMC changes green.
+
+The regression and overnight measurements remain the preserved, fully audited
+`c9aec00fb0c0af967049a904d9ab6256edc08f6b` results above; they were not rerun
+or represented as full measurements of the newer shared source. Later Buyback,
+Anvil, Scepter, Ascension and suspend changes were reviewed for CMC relevance.
+CMC's Autochthon Wurm uses the unchanged permissive convoke-provider default;
+the other new guards do not apply to its card pool. The measured current-source
+smoke parity supports carrying these CMC-only results forward. Later changes
+remain within the normal periodic checkpoint policy for the unmeasured tiers.
+
+The current shared base `c4b14d26e1edb95c6776bb71b46cfdcc71580bb6` passed
+[Windows CI](https://github.com/Auron52/MagicDeckTester/actions/runs/49443598871).
+Value-leaf generation still follows landing and a fresh current-source PGO build.

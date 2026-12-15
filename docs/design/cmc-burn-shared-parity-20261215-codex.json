@@ -1,0 +1,56 @@
+{
+  "checked": "2026-12-15T04:04:15.397239+00:00",
+  "measured_current_source": "25e8bfb96a4b328d3ea800ba13ae843796f99181",
+  "native_adoption_source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "smoke_jobs": 303,
+  "scenarios_passed": 787,
+  "cmc_physical_games_exact": 1175,
+  "cmc_cases": {
+    "cmcburn_smoke_d0_s1001": {
+      "games": 1000,
+      "fingerprint": "5.4610/48bdd2554b403f61",
+      "wins_sha256": "cbe231ae6f2bf46bdd96a39baf98f635e622161909296271e398085d62828a89",
+      "native_wins_sha256": "cbe231ae6f2bf46bdd96a39baf98f635e622161909296271e398085d62828a89"
+    },
+    "cmcburn_smoke_d3_s1001": {
+      "games": 50,
+      "fingerprint": "4.2800/db5b35bd64dc2e89",
+      "wins_sha256": "5d489317289c46132a9b3611d6e043da16593c3ceb94af07fc940b127739ce75",
+      "native_wins_sha256": "5d489317289c46132a9b3611d6e043da16593c3ceb94af07fc940b127739ce75"
+    },
+    "cmcburn_smoke_d5_s1001": {
+      "games": 100,
+      "fingerprint": "4.2200/12521b827e5cc00a",
+      "wins_sha256": "435406c340fce47f5879b3326209b8effc82656c1b76adf66f7085e952e5a7a6",
+      "native_wins_sha256": "435406c340fce47f5879b3326209b8effc82656c1b76adf66f7085e952e5a7a6"
+    },
+    "cmcburn2hg_smoke_d5_s1001": {
+      "games": 25,
+      "fingerprint": "4.3200/25db4d47aea7cd0e",
+      "wins_sha256": "8c7077c9a3005142b31181709384054cbd5f3a98083032cfd952369aac17b2b6",
+      "native_wins_sha256": "8c7077c9a3005142b31181709384054cbd5f3a98083032cfd952369aac17b2b6"
+    }
+  },
+  "mismatches": {
+    "cmcburn_smoke_d0_s1001": {
+      "expected": "5.7850/e188409ebb2b94d3",
+      "got": "5.4610/48bdd2554b403f61"
+    },
+    "cmcburn_smoke_d3_s1001": {
+      "expected": "4.5200/6c6f06f6fd77c43f",
+      "got": "4.2800/db5b35bd64dc2e89"
+    },
+    "cmcburn_smoke_d5_s1001": {
+      "expected": "4.4500/3b1bbc2e68e7b596",
+      "got": "4.2200/12521b827e5cc00a"
+    },
+    "cmcburn2hg_smoke_d5_s1001": {
+      "expected": "4.6400/c17bd34e567c6b2e",
+      "got": "4.3200/25db4d47aea7cd0e"
+    }
+  },
+  "unrelated_mismatches": {},
+  "archive_sha256": "9d4b576d4817a5fc73ce6ed9c32c854399008139d857bf6d43c701a6a59e75be",
+  "passed": true,
+  "gt_accepted": false
+}
