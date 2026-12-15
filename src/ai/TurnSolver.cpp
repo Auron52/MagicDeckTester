@@ -99021,7 +99021,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // ...and the FIRST-EQUIP WAIVER (Forge Anew / Kili): the gate's terms bake each equip's printed
     // generic, so the waived equip would be charged in full -- the same bail, to the waiver-aware
     // scalar bound (waiver_bound above). The haste-dork precedent.
-    if (selection_gate_eligible && !augment_walk_widened)
+    // MTG_AUGMENT_WIDEN_SUSPEND_GATE=0 is a comparison-only ablation,
+    // DEFAULT ON: keep the old exact gate even when A widens the walk.
+    // It may reject newly reachable subsets and is not a candidate fix.
+    static const bool s_aug_widen_suspend_gate = EnvOn("MTG_AUGMENT_WIDEN_SUSPEND_GATE", true);
+    if (selection_gate_eligible && (!augment_walk_widened || !s_aug_widen_suspend_gate))
     {
         auto idx = std::make_unique<ManaGateIndex>();
         // `&state`: the ETB-untap refund, per SELECTION (tighter than the scalar bound's whole-list
