@@ -182,11 +182,28 @@ TEST_CASE("Duel provider: duel classes whose hooks are inert preserve the duel o
         c.max_turns = 15;
         c.job = "unit-dp";
         const char* route = duel_prov ? (key.empty() ? "duel" : "duel-shared") : "gold";
-        c.on_half_turn = [route](int round, bool a_moved, const GameState&, const GameState&,
+        const auto state_line = [](const GameState& s)
+        {
+            std::string out = "life=" + std::to_string(s.players[0].life) + " hand=";
+            for (const Card& c : s.players[0].hand)
+            { out += std::to_string(c.m_number) + ":" + c.m_name.str() + ","; }
+            out += " bf=";
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index == 0)
+                { out += std::to_string(p.card.m_number) + ":" + p.card.m_name.str() + (p.tapped ? "t," : ","); }
+            }
+            out += " gy=";
+            for (const Card& c : s.players[0].graveyard)
+            { out += std::to_string(c.m_number) + ":" + c.m_name.str() + ","; }
+            return out;
+        };
+        c.on_half_turn = [route, state_line](int round, bool a_moved, const GameState& a, const GameState& b,
                                  const std::string& ad, const std::string& bd)
         {
-            std::fprintf(stderr, "[provider-fixture-diag] route=%s round=%d side=%c a_state=%s b_state=%s\n",
-                         route, round, a_moved ? 'A' : 'B', ad.c_str(), bd.c_str());
+            const std::string as = state_line(a), bs = state_line(b);
+            std::fprintf(stderr, "[provider-fixture-diag] route=%s round=%d side=%c a_state=%s b_state=%s A{%s} B{%s}\n",
+                         route, round, a_moved ? 'A' : 'B', ad.c_str(), bd.c_str(), as.c_str(), bs.c_str());
         };
         std::fprintf(stderr, "[provider-fixture-diag] route=%s begin\n", route);
         const duel::DuelResult result = duel::RunDuel(c);
