@@ -517,7 +517,8 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.exile = s.exile;
     e.perms = s.battlefield;
     // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
-    // came from the list).
+    // came from the list). A face-down card remains unseen: subtracting its real name would reveal its identity
+    // through the remaining counts, even though the public permanent / stack entry uses a generic face.
     std::map<std::string, int> pool;
     for (const Card& c : mainboard) { ++pool[c.m_name.str()]; }
     std::set<int> taken;
@@ -525,12 +526,9 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     {
         if (c.m_number >= kProjBase) { return; }
         if (taken.count(c.m_number) != 0) { return; }
-        // A face-down card is still one of the real mainboard cards, although
-        // its battlefield name is a synthesized public 2/2 face.
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
-        const std::string name = def != nullptr && !def->params.face_down_real_name.empty()
-            ? def->params.face_down_real_name : c.m_name.str();
-        auto it = pool.find(name);
+        if (def != nullptr && !def->params.face_down_real_name.empty()) { return; }
+        auto it = pool.find(c.m_name.str());
         if (it != pool.end() && it->second > 0) { --it->second; taken.insert(c.m_number); }
     };
     for (const Permanent& p : s.battlefield) { if (p.owner_index == 0 && !p.is_token) { take(p.card); } }

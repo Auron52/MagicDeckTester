@@ -393,13 +393,22 @@ TEST_CASE("Duel wire: a face-down identity stays private on public routes")
     REQUIRE(den != nullptr);
     Card real = den->card;
     real.m_number = 77;
-    const json exp = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real }, "morph"));
+    const CardDefinition* firecat = CardDatabase::Instance().Lookup("Blistering Firecat");
+    REQUIRE(firecat != nullptr);
+    const json exp = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
     CHECK(exp.at("perms").at(0).at("card").at("name") == "Face-down creature");
     CHECK(exp.at("stack").at(0).at("source").at("name") == "Face-down creature");
-    CHECK(exp.at("unseen").empty());
+    CHECK(exp.at("unseen") == json::array({ "Blistering Firecat", "Den Protector" }));
     CHECK(s.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
     CHECK(s.stack[0].source.m_name.str() == "Den Protector (Face-down)");
     s.battlefield.clear();
-    const json stack_only = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real }, "morph"));
-    CHECK(stack_only.at("unseen").empty());
+    const json stack_only = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
+    CHECK(stack_only.at("unseen") == exp.at("unseen"));
+    // The unseen counts must be identical whichever of two Morph cards is the hidden face.
+    const CardDefinition* firecat_face = CardDatabase::Instance().Lookup("Blistering Firecat (Face-down)");
+    REQUIRE(firecat_face != nullptr);
+    s.stack[0].source = firecat_face->card;
+    s.stack[0].source.m_number = 77;
+    const json alternate = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
+    CHECK(alternate.at("unseen") == stack_only.at("unseen"));
 }
