@@ -1,0 +1,36 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T15:59:36.067388+00:00",
+  "seed": 1534977,
+  "arm": "old",
+  "depth": 8,
+  "budget_ms": 0,
+  "workers": 1,
+  "rss_cap_gb": 6,
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "full_manifest_sha256": "801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048",
+  "trial_recovery_receipt_sha256": "42a597182e8a69b9c8f28336f579b0e5553c5d9a4ad2fc4d92f1903426c61970",
+  "runner_sha256": "6dde5da3802a63ab5c625c8a08af4a9bc2f5dd727f19a4137bb7fc8c438ce3cf",
+  "engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_MANA_SOLVER_PLAY_STATS": "1",
+    "MTG_DUMP_UNITS": "1"
+  },
+  "available_gib_at_start": 15.782791137695312,
+  "completed_utc": "2026-12-15T15:59:37.267901+00:00",
+  "engine_exit": 0,
+  "result": {
+    "wt": 3,
+    "digest": "69b7d8d4406565e5",
+    "units": 2232
+  },
+  "fd_lines": [],
+  "original_play": {
+    "wt": 3,
+    "digest": "69b7d8d4406565e5",
+    "units": 2233
+  }
+}

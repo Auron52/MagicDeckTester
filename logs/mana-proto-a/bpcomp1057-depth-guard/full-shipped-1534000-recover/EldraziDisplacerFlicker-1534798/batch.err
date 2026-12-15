@@ -1,0 +1,12 @@
+box_lane: 15:56 running on 1 slot(s), MTG_RSS_CAP_GB=6: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1534000-recover-EldraziDisplacerFlicker-1534798-cap6/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1534000-recover-EldraziDisplacerFlicker-1534798-cap6/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1534000-recover-EldraziDisplacerFlicker-1534798-cap6/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__EldraziDisplacerFlicker_1534798_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__EldraziDisplacerFlicker_1534798_d8b0 gi=0 seed=1534798 lever=2 binds=0 reads=928449 game_ns=19574557082 ggi=1534798 wt=4 fp=15299677152848186482 gate=902095/41/901739/315/285004/6527550148 rgate=0/171792/25/0/0/23605/0/421669/0 tgate=0/4408755604/1288776/0/0/1355491697/0/124618441/637395630 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=902095/421669/2987/3350 pc=1/0/0/0/0/84134/0/0 repair=29/28/17476563 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=207004/42/824155148/8863
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/8M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=2 win_stores=0 nowin_stores=124 widened=16 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=118 stores=153 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=27 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=154 clears=0
+[solve-memo] hits=0 misses=0 clears=0

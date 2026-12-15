@@ -3,6 +3,8 @@
 **Recommendation: hold adoption of the current composite candidate.** The
 user's rule requires every deck to be net no worse on a large held-out sample;
 `+1` is not neutral. The candidate fails that rule on the measured lists below.
+The sixth population has also exposed an A-later game that does not recover
+at depth 8/unlimited, independently failing the per-game recovery rule.
 Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
 comparison-only. No shared default, ground truth, clean-deck ledger or reference
 has changed.
@@ -126,6 +128,31 @@ recoveries against the published paired play rows and receipts.
 An [independent complete-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/interim-complete-decks/report.md)
 reconciles all 1,000 paired seeds for each of Jumbo and Alchemist with the
 eight archived depth-8 receipts. Both decks still fail the per-deck rule.
+
+The sixth shipped-settings population is still running. Its completed
+Dragonstorm deck has 1,000 paired seeds and is **+1 summed turn** under A:
+one earlier game, seed 1534607, and one A-lost game, seed 1534904, where
+the original wins turn 7. The lost game [recovers turn 7](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/Dragonstorm-1534904/result.json)
+in an exact candidate depth-8/unlimited replay with engine exit 0 and no
+forecast divergence; all eight archive hashes were rechecked. Dragonstorm's
+deficit across the six full blocks is now **+3** at its unchanged shipped
+budget. At the 43-complete-deck snapshot, the sixth has three later/lost
+games, all with archived recoveries. The full population and its final
+all-deck checker are pending, so this is interim evidence.
+
+The sixth population's completed EDF deck is net **−5** over 1,000 paired
+seeds, but its [1534977 A replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/EldraziDisplacerFlicker-1534977/result.json)
+fails the recovery rule: the original play run wins turn 3, while A wins
+turn 4 at play settings **and** at depth 8/unlimited. The exact candidate
+replay exited 0 with no forecast divergence, so this is a terminal
+unrecovered result. A pinned [original-arm depth-8 control](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-old-d8-control/result.json)
+on the same candidate binary and shared flags still wins turn 3, with the
+same digest as its original play run. Both replay archives have eight
+rechecked SHA-256 files. EDF 1534798, the sixth block's other EDF later
+game, [recovers turn 4](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/EldraziDisplacerFlicker-1534798/result.json).
+At 49 complete decks and 49,400 paired seeds, the sixth has five
+later/lost games: four recover and one does not. This independently holds
+adoption regardless of the deck's net improvement.
 
 ## Unlimited recovery gate
 

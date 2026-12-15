@@ -2214,3 +2214,47 @@ CPU saving or a recovery verdict.
   and checks byte identity across the four passes. Its own engine RSS cap is
   16 GiB. It has not run; keep it queued until the sixth population is
   terminal and its recovery/archive work has priority.
+- **Sixth-block Dragonstorm lost-game recovery (2026-12-15 ~15:54 UTC):**
+  The live scanner verified Dragonstorm's full 1,000 paired shipped-setting
+  seeds. A wins turn 4 instead of the original's turn 5 at 1534607, but
+  loses at 1534904 where the original wins turn 7; the complete deck is
+  **+1 summed turn** under A. The unit-test build was cleanly interrupted
+  at 118/394 steps to release core 3. Exact candidate depth-8/unlimited
+  replay of the lost seed passed pinned paired-row, binary, source and
+  manifest preflight, exited 0, and won turn 7 with no forecast divergence.
+  Its [eight-file archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/Dragonstorm-1534904/result.json)
+  passed an independent SHA-256 receipt recheck. This closes Dragonstorm's
+  depth-8 recovery within its complete deck, but the sixth population's
+  other decks and final all-deck checker remain pending. The sixth now has
+  43 complete decks and 44,410 paired seeds at this snapshot, with three
+  later/lost games: the two already recovered Alchemist games and this
+  recovered Dragonstorm game. The isolated unit build resumed from its
+  partial objects on core 3 (shell PID 1072103, box-lane PID 1072105,
+  session 65399, `S8/promotehash-fastempty-test-build-resume2.log`); interrupt
+  it again if another exact-candidate recovery needs the slot. Dragonstorm's
+  earlier pooled +2 deficit from the first five full blocks is now +3 over
+  six blocks at its unchanged shipped play budget. Adoption remains on hold.
+- **Sixth-block EDF depth-8 recovery failure (2026-12-15 ~16:00 UTC):**
+  The live paired-row scanner exposed EDF later games 1534798 (original
+  turn 4, A turn 5) and 1534977 (original turn 3, A turn 4). The isolated
+  unit build was interrupted again at step 4/278 in its resumed
+  ninja invocation, freeing the one lane slot. Both exact candidate
+  depth-8/unlimited A replays passed pinned preflight and exited 0 with no
+  forecast divergence. [1534798](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/EldraziDisplacerFlicker-1534798/result.json)
+  recovered turn 4, but [1534977](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/EldraziDisplacerFlicker-1534977/result.json)
+  won only turn 4: **the unlimited-recovery gate fails.** Both eight-file
+  archives passed independent SHA-256 receipt rechecks. A pinned
+  [original-arm control](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-old-d8-control/result.json)
+  on the same candidate binary, seed, depth, budget and shared flags exited
+  0 and retained the original turn-3 win, with no forecast divergence; its
+  eight-file receipt also rechecked. The original play and d8 digests match
+  (`69b7d8d4406565e5`); the A d8 digest is `8a3ac248fdf21b83`.
+  Original play/d8 units are 2,233/2,232; A d8 units are 4,751.
+  This is an A-specific unresolved search-quality/completeness gap in the
+  current composite candidate, not a cap exit or an unresolved long tail.
+  At this checkpoint the sixth has 49 complete decks, 49,400 paired seeds,
+  and five later/lost games: four recovered and this one unrecovered.
+  EDF itself is net −5 summed turns over its full 1,000 paired seeds, but
+  that does not waive the per-game recovery rule. The full sixth archive,
+  all-deck checker and root-cause analysis remain pending; keep adoption on
+  hold. The fast-empty unit build remains paused at its partial objects.

@@ -1,0 +1,20 @@
+{
+  "seed": 1534977,
+  "original_play": {
+    "wt": 3,
+    "digest": "69b7d8d4406565e5",
+    "units": 2233
+  },
+  "A_depth8": {
+    "wt": 4,
+    "digest": "8a3ac248fdf21b83",
+    "units": 4751
+  },
+  "old_depth8": {
+    "wt": 3,
+    "digest": "69b7d8d4406565e5",
+    "units": 2232
+  },
+  "engine_exit": 0,
+  "fd_lines": []
+}
