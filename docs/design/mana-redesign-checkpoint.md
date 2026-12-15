@@ -24,7 +24,10 @@ Available memory at launch was 41.63 GiB. The separate
 `archive-failing-decks-fresh.py` verifier must check all jobs and 20,000
 win/unit rows, CPU, banners, flags and manifest identity before publication.
 Any A-later game in this new block then needs an exact candidate d8/b0
-recovery replay. No profile/default or adoption decision follows from a
+recovery replay. `recover-failing-decks-fresh.py` and
+`archive-failing-decks-recovery.py` are prepared to verify each exact
+paired play seed and retain its replay receipt, including before the full
+batch finishes. No profile/default or adoption decision follows from a
 provisional run.
 
 ## Codex continuation 2026-12-15 02:50 UTC — older Alchemist retry
