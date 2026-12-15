@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+
+## BOUNDED TRIPLE ISOLATION AUDIT — 2026-12-15 16:17 UTC
+
+Root remains sole active owner; existing goal objective continues (goal service
+still exposes old blocked label without a resume transition). Timer129 and
+Donate completion213 independently verified LIVE16:14; root nextSTATUS16:32:37,
+TWO17:09:37, backupSTATUS16:31:31/TWO17:10:01. Scout25883/25942 remains healthy,
+peak4.623GB/no guard; latest continuous log5100s/191702 journal records, HOST
+journal9.81MB16:16:55. Monitor54269 continues; no companion or phase change.
+
+New read-only triple-single-game-memory-isolation-20261215-codex.md records
+actual scoring seed5215055(gi54)/5215003(gi2), analyzer-vs-CLI spawn difference,
+empty-pattern/provider-gate evidence, initial default profile BEFORE NO_GATE,
+sidecar absence and existing census. Independently narrow-reviewed; malformed
+sourcehash corrected to actual40char6b63bd916d387fd7efb42ac3a848d19021efab8b.
+No exact CLI equivalence claim: defaulted GameState equality includes the pointer
+and requires cache argument; fresh one-game RSS cannot clear retained/concurrent
+R6 peak. No engine/source patch/build/diagnostic launched. Unmeasured lifetime
+patch remains unapplied. Current healthy scout terminal physical review/HOST
+archive -> Coin-only final canonical gates remains the next-stage priority.
+
 ## PHYSICAL COIN REVIEW PREPARED / ROOT STATUS PASS — 2026-12-15 16:07 UTC
 
 Root STATUS actually fired16:03:37.792117, strictownercheck PASS16:03:39;
