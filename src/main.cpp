@@ -4396,9 +4396,14 @@ static void WriteBottomDecisionJson(std::ostream& os, const std::vector<Card>& h
 // `static_default`, and lists the search's value of each option (mean win turn over the blind samples; null = not
 // valued, e.g. a fold twin, which shares its twin's value) -- so the viewer and a reader of a saved reference can see
 // why. Absent on every other frame, which therefore stays byte-identical.
+// DEFERRED (--search-defaults-defer, what the play viewer passes since 2026-12-15): the valuation is NOT run for the
+// frame -- the frame keeps the static rule's default and says `default_source: "static", search_deferred: true`, which
+// tells the viewer this frame has a search-backed default it can fetch asynchronously (server.js runSearchDefault,
+// which re-asks the same frame with the eager --search-defaults). See ClaudePlayHarness::sd_defer.
 struct SearchDefaultInfo
 {
     bool                on             = false;
+    bool                deferred       = false;   // eligible, but the valuation was deferred (static default shown)
     int                 static_default = -1;
     int                 depth          = 0;
     int                 budget_ms      = 0;
@@ -4407,6 +4412,11 @@ struct SearchDefaultInfo
 };
 static void WriteSearchDefaultJson(DecisionJson& d, std::ostream& os, const SearchDefaultInfo* sdi)
 {
+    if (sdi != nullptr && sdi->deferred && !sdi->on)
+    {
+        d.Word("default_source", "static").Bool("search_deferred", true);
+        return;
+    }
     if (sdi == nullptr || !sdi->on) { return; }
     d.Word("default_source", "search").Int("static_default", sdi->static_default)
      .Int("search_depth", sdi->depth).Int("search_budget_ms", sdi->budget_ms).Int("search_samples", sdi->samples);
@@ -7794,6 +7804,15 @@ struct ClaudePlayHarness
     // result is independent of the thread count and the real game's thread is untouched.
     // Off by default: autonomous play, every tier and every reference replay without the flag are byte-identical.
     bool search_defaults = false;
+    // --search-defaults-defer (the play viewer; USER 2026-12-15, hand-playing Buyback: "Why is casting Brainstorm so
+    // insanely slow in the viewer?"). The valuation is hundreds of rest-of-game playouts per frame -- minutes on a
+    // combo deck -- so it must never run inside the step that SHOWS the frame, nor inside a replay of picks the human
+    // already made (the save replay, a validate, a stateless fallback). Under this flag the emitted frame and the
+    // --log-dir trace entry of an explicit pick carry the STATIC default plus `search_deferred: true` and the search is
+    // not run; only a reply of -1 ("take the AI's pick", which must mean the pick the eager flag would have shown)
+    // still computes it, so a recorded -1 replays exactly as it did before. The viewer fetches the recommendation
+    // separately with the eager flag and always replies an explicit index.
+    bool sd_defer        = false;
     int  sd_depth        = 5;
     int  sd_budget_ms    = 20;
     int  sd_max_turns    = 20;
@@ -7815,11 +7834,13 @@ struct ClaudePlayHarness
                                                                bool is_pre, const std::vector<SdAnswer>& answers);
     // The look frames (scry / Ponder reorder): fills `out` and returns the default option index, or `static_def`
     // when the search does not apply to this look.
+    // `compute` false = only decide whether the search applies (out.deferred) and keep `static_def` (sd_defer).
     int SearchTopDefault(const GameState& s, const std::vector<Card>& looked, LookKind kind,
-                         const std::vector<TopOption>& opts, int static_def, SearchDefaultInfo& out);
+                         const std::vector<TopOption>& opts, int static_def, bool compute, SearchDefaultInfo& out);
     // The put-back frames ("(put back: top)" / "(put back: second)"): the examined index to default to.
     int SearchPutBackDefault(const GameState& s, int controller, const std::string& source,
-                             const std::vector<Card>& examined, int static_def, SearchDefaultInfo& out);
+                             const std::vector<Card>& examined, int static_def, bool compute,
+                             SearchDefaultInfo& out);
 
   private:
     // Install() in five parts, grouped by how a chooser gets its answer. Member functions, so
@@ -8468,7 +8489,8 @@ static int SdPick(const std::vector<std::vector<int>>& vals, int static_def)
 }
 
 int ClaudePlayHarness::SearchTopDefault(const GameState& s, const std::vector<Card>& looked, LookKind kind,
-                                        const std::vector<TopOption>& opts, int static_def, SearchDefaultInfo& out)
+                                        const std::vector<TopOption>& opts, int static_def, bool compute,
+                                        SearchDefaultInfo& out)
 {
     out = SearchDefaultInfo{};
     const HumanDrawSpellSnapshot* snap = g_human_draw_spell;
@@ -8511,6 +8533,7 @@ int ClaudePlayHarness::SearchTopDefault(const GameState& s, const std::vector<Ca
         answers.push_back(std::move(a));
     }
     if (answers.size() < 2) { return static_def; }
+    if (!compute) { out.deferred = true; out.static_default = static_def; return static_def; }   // sd_defer
     const std::vector<std::vector<int>> vals =
         SearchDefaultValues(*snap, m, s.phase == Phase::PreCombatMain, answers);
     if (vals.size() != answers.size()) { return static_def; }
@@ -8526,7 +8549,7 @@ int ClaudePlayHarness::SearchTopDefault(const GameState& s, const std::vector<Ca
 }
 
 int ClaudePlayHarness::SearchPutBackDefault(const GameState& s, int controller, const std::string& source,
-                                            const std::vector<Card>& examined, int static_def,
+                                            const std::vector<Card>& examined, int static_def, bool compute,
                                             SearchDefaultInfo& out)
 {
     out = SearchDefaultInfo{};
@@ -8593,6 +8616,7 @@ int ClaudePlayHarness::SearchPutBackDefault(const GameState& s, int controller, 
         for (const Cls& cb : classes) { add(top_key, top_num, cb.key, cb.nums[0]); }
     }
     if (answers.size() < 2) { return static_def; }
+    if (!compute) { out.deferred = true; out.static_default = static_def; return static_def; }   // sd_defer
     const std::vector<std::vector<int>> vals =
         SearchDefaultValues(*snap, SpellDrawCount(snap->pre, snap->def->params), s.phase == Phase::PreCombatMain, answers);
     if (vals.size() != answers.size()) { return static_def; }
@@ -8636,12 +8660,20 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             }
             // --search-defaults: the search-backed default, computed only where it is read -- the emitted frame,
             // a reply that takes the default, and the saved trace -- never for a recorded pick replayed silently.
+            // Under --search-defaults-defer (sd_defer) only a reply that takes the default (`need`) computes it; the
+            // emitted frame and the trace of an explicit pick show the static rule with `search_deferred`.
+            // sd_state: 0 = not asked, 1 = applicability only (deferred), 2 = computed.
             const int static_def = def;
             SearchDefaultInfo sdi;
-            bool sd_done = false;
-            auto search_def = [&]()
+            int sd_state = 0;
+            auto search_def = [&](bool need)
             {
-                if (!sd_done) { sd_done = true; def = SearchTopDefault(s, looked, kind, opts, static_def, sdi); }
+                const bool compute = need || !sd_defer;
+                if (sd_state == 0 || (compute && sd_state == 1))
+                {
+                    sd_state = compute ? 2 : 1;
+                    def = SearchTopDefault(s, looked, kind, opts, static_def, compute, sdi);
+                }
                 return def;
             };
             int di = static_cast<int>(cursor);
@@ -8650,19 +8682,19 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             {
                 int chosen = choices[cursor++];
                 ++decisions_made;
-                if (chosen < 0 || chosen >= static_cast<int>(opts.size())) { chosen = search_def(); }
+                if (chosen < 0 || chosen >= static_cast<int>(opts.size())) { chosen = search_def(true); }
                 if (!log_dir.empty())
                 {
                     std::ostringstream ss;
                     ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
-                    WriteTopDecisionJson(ss, s, source, looked, kind, opts, search_def(), di, &sdi);
+                    WriteTopDecisionJson(ss, s, source, looked, kind, opts, search_def(false), di, &sdi);
                     ss << "}";
                     trace.push_back(ss.str());
                 }
                 return opts[chosen].disp;
             }
             std::cout << "<<<CLAUDE_DECISION>>>\n";
-            WriteTopDecisionJson(std::cout, s, source, looked, kind, opts, search_def(), di, &sdi);
+            WriteTopDecisionJson(std::cout, s, source, looked, kind, opts, search_def(false), di, &sdi);
             std::cout << "<<<END_DECISION>>>\n";
             std::cout.flush();
             if (AwaitMoreChoices()) { goto claude_retry_6; }
@@ -9409,16 +9441,19 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
             // --search-defaults: a Brainstorm put-back frame's default is the search's (SearchPutBackDefault),
             // computed only where it is read (the emitted frame, a -1 reply, the saved trace). Every other dig frame,
             // and every frame without the flag, keeps the engine's pick untouched.
+            // Under --search-defaults-defer (sd_defer) only a -1 reply (`need`) computes it; the emitted frame and the
+            // trace of an explicit pick show the static pick with `search_deferred` (see the top chooser's sd_state).
             const bool putback_frame = search_defaults && source.find("(put back: ") != std::string::npos;
             SearchDefaultInfo sdi;
-            bool sd_done = false;
+            int  sd_state = 0;
             int  sd_pick = heuristic_pick;
-            auto search_def = [&]()
+            auto search_def = [&](bool need)
             {
-                if (putback_frame && !sd_done)
+                const bool compute = need || !sd_defer;
+                if (putback_frame && (sd_state == 0 || (compute && sd_state == 1)))
                 {
-                    sd_done = true;
-                    sd_pick = SearchPutBackDefault(s, controller, source, examined, heuristic_pick, sdi);
+                    sd_state = compute ? 2 : 1;
+                    sd_pick = SearchPutBackDefault(s, controller, source, examined, heuristic_pick, compute, sdi);
                 }
                 return sd_pick;
             };
@@ -9433,19 +9468,19 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
                 if (!ok) { chosen = heuristic_pick; }
                 // "Take the AI's pick" (-1) takes the default the frame SHOWED. Without the flag -1 passes through and
                 // the resolver applies its own default, exactly as before.
-                if (chosen == -1 && putback_frame) { chosen = search_def(); }
+                if (chosen == -1 && putback_frame) { chosen = search_def(true); }
                 if (!log_dir.empty())
                 {
                     std::ostringstream ss;
                     ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
-                    WriteDigDecisionJson(ss, s, source, examined, legal, search_def(), di, &sdi);
+                    WriteDigDecisionJson(ss, s, source, examined, legal, search_def(false), di, &sdi);
                     ss << "}";
                     trace.push_back(ss.str());
                 }
                 return chosen;
             }
             std::cout << "<<<CLAUDE_DECISION>>>\n";
-            WriteDigDecisionJson(std::cout, s, source, examined, legal, search_def(), di, &sdi);
+            WriteDigDecisionJson(std::cout, s, source, examined, legal, search_def(false), di, &sdi);
             std::cout << "<<<END_DECISION>>>\n";
             std::cout.flush();
             if (AwaitMoreChoices()) { goto claude_retry_11; }
@@ -10893,7 +10928,8 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
                          int auto_depth = -1, int auto_budget_ms = -1,
                          bool legacy_passive_opponent_lands = false,
                          bool legacy_shared_shuffle_ordinal = false,
-                         bool search_defaults = false)
+                         bool search_defaults = false,
+                         bool search_defaults_defer = false)
 {
     g_play_magus_upkeep_prompt = magus_upkeep_prompt;
     GameState state = GoldFishRunner::SetupGame(deck, seed, game_index,
@@ -10988,6 +11024,7 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
     {
         const PlaySettings ps = ResolvePlaySettings(profile, -1, -1, false);
         h.search_defaults = true;
+        h.sd_defer        = search_defaults_defer;
         h.sd_depth        = ps.depth;
         h.sd_budget_ms    = ps.budget_ms;
         h.sd_max_turns    = max_turns;
@@ -13179,6 +13216,7 @@ int main(int argc, char* argv[])
     bool        play_interactive = false;   // --interactive: viewer persistent-child mode
     bool        choices_then_auto = false;  // --choices-then-auto: search plays on after the prefix
     bool        search_defaults   = false;  // --search-defaults: search-backed resolution defaults (the play viewer)
+    bool        search_defaults_defer = false;  // --search-defaults-defer: the same, valued only on a -1 reply (the viewer)
     bool        legacy_passive_opponent_lands = false; // replay references recorded before opponent land play
     bool        legacy_shared_shuffle_ordinal = false; // replay references recorded before the opponent's own shuffle ordinal
     std::string firebreathe_str;      // #4: "turn:count,..." firebreathe-amount side-channel (turn-keyed)
@@ -13224,6 +13262,7 @@ int main(int argc, char* argv[])
         if (flag == "--interactive")         { play_interactive = true; continue; }   // viewer persistent-child mode (value-less; see ClaudePlayHarness::AwaitMoreChoices)
         if (flag == "--choices-then-auto")   { choices_then_auto = true; continue; } // reference prefix, then the shipped search (see ClaudePlayHarness::then_auto)
         if (flag == "--search-defaults")     { search_defaults = true; continue; }   // Ponder / Preordain / Brainstorm frames default to the search's answer (see ClaudePlayHarness::search_defaults)
+        if (flag == "--search-defaults-defer") { search_defaults = true; search_defaults_defer = true; continue; }   // the same, but deferred: frames show the static default + search_deferred (see ClaudePlayHarness::sd_defer)
         if (flag == "--exhaustive-keep")     { force_exhaustive_keep = true; continue; }
         if (flag == "--ignore-play-profile") { ignore_play_profile = true; continue; }
         if (flag == "--eval-draw")           { eval_on_play = false; continue; }
@@ -13541,7 +13580,7 @@ int main(int argc, char* argv[])
                                  jitte_str, jitte_prompt, force_attackers_str, tap_pref_str,
                                  play_interactive, choices_then_auto, full_enum_str,
                                  auto_depth, auto_budget_ms, legacy_passive_opponent_lands,
-                                 legacy_shared_shuffle_ordinal, search_defaults);
+                                 legacy_shared_shuffle_ordinal, search_defaults, search_defaults_defer);
         }
 
         // Forced-mulligan replay (isolates play from mulligan/bottoming): reconstruct a recorded

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """SEARCH-BACKED RESOLUTION DEFAULTS (--search-defaults) -- protocol check on real reference positions.
 
-The play viewer passes --search-defaults, under which a Ponder order / shuffle, a Preordain scry and a Brainstorm
+Under --search-defaults (the eager form; the play viewer's /api/search-default route passes it, its frames pass
+--search-defaults-defer -- see test/viewer_search_default_async_check.py) a Ponder order / shuffle, a Preordain scry and a Brainstorm
 put-back frame default to the answer the SHIPPED search values best from the state each answer leaves, valued on
 blind samples of the unknown library (main.cpp ClaudePlayHarness::search_defaults; tools/play/DECISIONS.md, the
 `scry` / `reorder` and Brainstorm `dig` rows). USER 2026-12-13, on the Donate references: "A lot of the

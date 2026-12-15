@@ -307,6 +307,27 @@ if [ "$MODE" != line ]; then
   fi
 fi
 
+# 1e1) ASYNC SEARCH-BACKED CANTRIP DEFAULT (python + node + jsdom + binary). ~3 min (the one eager Brainstorm valuation
+#      the async route runs is most of it). USER 2026-12-15, Buyback: "Why is casting Brainstorm so insanely slow in the
+#      viewer?" A Brainstorm put-back frame must come back with the static default and `search_deferred` (no valuation),
+#      /api/search-default must return the eager recommendation, a step past the frame must cancel it, a -1 reply must
+#      still mean the search's pick, and a save must not run the search. tools/play/DECISIONS.md, "Search-backed cantrip
+#      defaults are asynchronous".
+if [ "$MODE" != line ]; then
+  if command -v python3 >/dev/null 2>&1 && command -v node >/dev/null 2>&1 && [ -f "$HERE/viewer_search_default_async_check.py" ]; then
+    if [ ! -f "$BIN" ]; then
+      echo "FAIL: async search-default check needs the binary but '$BIN' is missing."
+      rc=1
+    else
+      echo "--- viewer async search-backed cantrip default (a Brainstorm frame never waits on the search) ---"
+      if MTG_BIN="$BIN" python3 "$HERE/viewer_search_default_async_check.py"; then :; else
+        echo "FAIL: a search-backed cantrip default blocks a frame or a save, or its async route broke."
+        rc=1
+      fi
+    fi
+  fi
+fi
+
 # 1e2) BUYBACK LOOP (python + node + binary). Two scenario runs, a few seconds. The USER's Sprout Swarm loop
 #      (2026-12-15: "it pops up a lot of dialogs"): the client's buyback badge + LOOP expansion
 #      (tools/play/linebuild.js) is driven through the engine one line per frame, and every line must ACCEPT

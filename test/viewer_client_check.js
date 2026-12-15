@@ -94,6 +94,10 @@ function makeFetch() {
       out = server.runValidate(body, String(body.line == null ? '' : body.line));
     } else if (u.pathname === '/api/ai-hint' || u.pathname === '/api/keep-hint') {
       out = { kind: u.pathname.slice(5), hasSidecar: false };   // benign; browser treats as fire-and-forget
+    } else if (u.pathname === '/api/search-default') {
+      // Benign: the deferred cantrip recommendation is a fire-and-forget fill-in (its own check is
+      // test/viewer_search_default_async_check.py); running the real valuation here would cost minutes.
+      out = { kind: 'search-default', applies: false };
     } else {
       out = { kind: 'error', error: 'unrouted ' + u.pathname };
     }

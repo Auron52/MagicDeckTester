@@ -215,7 +215,9 @@ function intParam(v, dflt) {
 // compares it against its own constant and, crucially, treats its ABSENCE as "older than the day
 // this check was added" -- which is the only way a stale server can be detected at all, since a
 // stale server cannot serve a field it has never heard of.
-const SERVER_API = 5;   // 5 = viewer opt-in for Magus upkeep activation
+const SERVER_API = 6;   // 6 = search-backed cantrip defaults are DEFERRED: frames carry `search_deferred`,
+                        //     the recommendation comes from /api/search-default (runSearchDefault)
+                        // 5 = viewer opt-in for Magus upkeep activation
                         // 4 = reference-safety: save-reference returns `backup`, /api/decks `referenceSafety`
 
 // Build the argv for one --claude-play invocation.
@@ -272,7 +274,7 @@ function fullEnumArg(list) {
 // steps (see runStep) — the sidecar parse is expensive (up to tens of seconds on big decks), so it
 // must never be on the per-turn hot path. This is the VIEWER opting in; default --claude-play (the
 // engine-test sweep/oracle) deliberately stays table-less (see main.cpp AttachExhaustiveSidecar).
-function buildArgs(p, logDir, validateLine, exhaustiveKeep) {
+function buildArgs(p, logDir, validateLine, exhaustiveKeep, eagerSearchDefault) {
   const { deckPath, profilePath } = resolveDeck(p.deck, p.version);
   const args = [deckPath];
   if (profilePath) args.push('--profile', profilePath);
@@ -345,10 +347,17 @@ function buildArgs(p, logDir, validateLine, exhaustiveKeep) {
   // SEARCH-BACKED RESOLUTION DEFAULTS (USER 2026-12-13, Donate references: "A lot of the recommendations in Donate
   // games don't make sense for Ponder, Preordain or Brainstorm"). A Ponder order / shuffle, a Preordain scry and a
   // Brainstorm put-back frame's AI pick is the shipped search's best-valued answer, found without clairvoyance
-  // (main.cpp ClaudePlayHarness::search_defaults; the frame carries default_source / static_default /
-  // search_values). A recorded pick never reads it, so references replay identically with or without the flag.
-  // PLAY_SEARCH_DEFAULTS=0 restores the provider's static rule.
-  if (SEARCH_DEFAULTS) args.push('--search-defaults');
+  // (main.cpp ClaudePlayHarness::search_defaults). A recorded pick never reads it, so references replay identically
+  // with or without the flag. PLAY_SEARCH_DEFAULTS=0 restores the provider's static rule.
+  //
+  // DEFERRED, NEVER INLINE (USER 2026-12-15, hand-playing Buyback: "Why is casting Brainstorm so insanely slow in the
+  // viewer?"). The valuation is hundreds of rest-of-game playouts per frame (minutes on Buyback), so every spawn that
+  // serves the human or replays a finished game -- /api/step, the interactive child, /api/validate, the stateless
+  // fallback, the SAVE replay -- passes --search-defaults-defer: the frame comes back at once with the STATIC rule's
+  // default and `search_deferred: true`, and a recorded pick never triggers the search. Only runSearchDefault
+  // (/api/search-default, fired by the browser in parallel with the modal) passes the eager --search-defaults and
+  // returns the recommendation. tools/play/DECISIONS.md, "Search-backed cantrip defaults are asynchronous".
+  if (SEARCH_DEFAULTS) args.push(eagerSearchDefault ? '--search-defaults' : '--search-defaults-defer');
   if (validateLine != null) args.push('--validate-line', validateLine);
   return args;
 }
@@ -727,6 +736,103 @@ async function runAiHint(p) {
     win_optimal: Array.isArray(d.hand) ? d.hand.map(c => (c.win_optimal === undefined ? null : c.win_optimal)) : null,
   };
 }
+
+// ---- ASYNC SEARCH-BACKED CANTRIP DEFAULT (Ponder / Preordain / Brainstorm put-back) ----------
+//
+// USER 2026-12-15, hand-playing Buyback: "Why is casting Brainstorm so insanely slow in the viewer?" The
+// search-backed default (main.cpp ClaudePlayHarness::SearchPutBackDefault / SearchTopDefault) values every answer of
+// the frame -- a Brainstorm top slot is every ordered pair of identity classes in hand, ~36-49 answers -- on 8 blind
+// samples, each a rest-of-game playout at the deck's SHIPPED play settings: hundreds of searches, minutes of wall on
+// Buyback. It used to run INSIDE the step that emitted the frame, so the human waited minutes for a modal, and inside
+// the SAVE replay for every put-back frame of the game, which pushed a Buyback save past the step timeout.
+//
+// Now the step's engine runs with --search-defaults-defer (buildArgs): the frame arrives at once carrying the static
+// rule's default and `search_deferred: true`. The browser then POSTs /api/search-default, and THIS re-runs the same
+// prefix statelessly with the eager --search-defaults on a separate, asynchronously spawned process (never spawnSync:
+// it must not freeze the event loop that serves the human's next /api/step) and returns the frame's search fields,
+// which the browser patches into the modal. The keep-hint / AI-hint pattern (runKeepHint, runAiHint), with two
+// differences that the cost forces:
+//   * NO TIMEOUT. A valuation that runs for minutes is the normal case on a combo deck, and a cut-off one is not a
+//     result (repo rule: no timeouts). Instead it is CANCELLED as soon as it is no longer wanted: a /api/step for any
+//     other frame (the human answered, rewound or started a new game) kills it (cancelSearchDefaultUnless), so an
+//     abandoned valuation never competes with the game for the CPU.
+//   * ONE IN FLIGHT, results CACHED by the exact argv: a repaint or an undo back onto the frame re-asks the same
+//     question and is answered from the cache (or joins the running valuation) instead of starting another.
+let sdHint = null;            // { key, child, promise, cancelled } -- the one in-flight valuation
+const sdCache = new Map();    // argv key -> result (insertion order = age; bounded)
+const SD_CACHE_MAX = 64;
+
+function searchDefaultKey(p) {
+  return JSON.stringify([sessionBin(p), buildArgs(p, null, null, false, true)]);
+}
+
+function cancelSearchDefault(reason) {
+  const h = sdHint;
+  if (!h) return;
+  sdHint = null;
+  h.cancelled = reason || 'cancelled';
+  try { h.child.kill('SIGKILL'); } catch (e) {}
+}
+
+// Called on every /api/step: a step whose prefix is not the in-flight valuation's frame means that frame was answered
+// (or abandoned), so the valuation is dropped. A re-step at the SAME prefix (the reject/retry path) keeps it.
+function cancelSearchDefaultUnless(p) {
+  if (!sdHint) return;
+  let key = null;
+  try { key = searchDefaultKey(p); } catch (e) { /* unresolvable deck: not this frame */ }
+  if (key !== sdHint.key) cancelSearchDefault('answered');
+}
+
+// The search fields of an eagerly-computed frame, as the browser patches them in.
+function searchDefaultResult(d) {
+  const out = { kind: 'search-default', decision_index: d.decision_index, type: d.type, source: d.source || null,
+                applies: d.default_source === 'search', heuristic_default: d.heuristic_default };
+  if (out.applies) {
+    for (const k of ['default_source', 'static_default', 'search_depth', 'search_budget_ms', 'search_samples',
+                     'search_values']) out[k] = d[k];
+  }
+  return out;
+}
+
+function runSearchDefault(p) {
+  if (!SEARCH_DEFAULTS) return Promise.resolve({ kind: 'search-default', applies: false, disabled: true });
+  let key, bin, args;
+  try { bin = sessionBin(p); args = buildArgs(p, null, null, false, true); key = JSON.stringify([bin, args]); }
+  catch (e) { return Promise.resolve({ kind: 'search-default-error', error: String(e && e.message || e) }); }
+  if (sdCache.has(key)) return Promise.resolve(sdCache.get(key));
+  if (sdHint && sdHint.key === key) return sdHint.promise;
+  cancelSearchDefault('superseded');
+  const child = spawn(bin, args, { cwd: ROOT });
+  const h = { key, child, cancelled: null, promise: null };
+  h.promise = new Promise((resolve) => {
+    let stdout = '', settled = false;
+    const done = (r) => {
+      if (settled) return;
+      settled = true;
+      if (sdHint === h) sdHint = null;
+      if (r.kind === 'search-default') {
+        sdCache.set(key, r);
+        while (sdCache.size > SD_CACHE_MAX) sdCache.delete(sdCache.keys().next().value);
+      }
+      resolve(r);
+    };
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', () => {});
+    child.stdin.on('error', () => {});
+    child.on('error', (err) => done({ kind: 'search-default-error', error: String(err) }));
+    child.on('close', () => {
+      if (h.cancelled) return done({ kind: 'search-default-cancelled', reason: h.cancelled });
+      const raw = extractBlock(stdout, '<<<CLAUDE_DECISION>>>', '<<<END_DECISION>>>');
+      if (!raw) return done({ kind: 'search-default-error', error: 'no decision markers' });
+      let d;
+      try { d = JSON.parse(raw); } catch (e) { return done({ kind: 'search-default-error', error: 'bad decision JSON: ' + e.message }); }
+      done(searchDefaultResult(d));
+    });
+  });
+  sdHint = h;
+  return h.promise;
+}
+process.on('exit', () => cancelSearchDefault('exit'));
 
 // Reconcile a hand-assembled line against the model at the first un-chosen main phase.
 // Returns { kind:'validation', verdict, ... } for a verdict, or — if the first un-chosen
@@ -1539,6 +1645,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/step') {
       const p = await readBody(req);
+      // A valuation for a frame this step has moved past is dropped (see runSearchDefault).
+      cancelSearchDefaultUnless(p);
       const out = await runStepCached(p, null);
       // Ledger the frame the human is about to answer -- this is the ONLY record of what the live
       // session actually saw, and it is what /api/save is audited against (see auditTrace).
@@ -1551,6 +1659,13 @@ const server = http.createServer(async (req, res) => {
       // the user's next /api/step (advance to turn 1). The browser has already shown the decision.
       const p = await readBody(req);
       return sendJson(res, 200, await runAiHint(p));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/search-default') {
+      // Async SEARCH-BACKED default for the current Ponder / Preordain / Brainstorm put-back frame (see
+      // runSearchDefault). The browser has already shown the frame with the static rule's default; this fills the
+      // search's recommendation in when it lands, and never gates the human's answer.
+      const p = await readBody(req);
+      return sendJson(res, 200, await runSearchDefault(p));
     }
     if (req.method === 'POST' && url.pathname === '/api/keep-hint') {
       // Async mulligan-TABLE hint for the current pre-game decision (see runKeepHint). Non-blocking:
@@ -1748,6 +1863,9 @@ module.exports = { runStep, runValidate, listDecks, resolveDeck, buildArgs, BIN,
                    // the route wiring (does /api/step ledger? does /api/save audit?) is not
                    // reachable by calling the helpers directly, and that wiring is the whole fix.
                    runStepCached, runValidateCached, saveTrace, auditTrace, frameFingerprint, recordFrame,
+                   // async search-backed cantrip default, for test/viewer_search_default_async_check.js
+                   runSearchDefault, cancelSearchDefault, cancelSearchDefaultUnless,
+                   searchDefaultInFlight: () => (sdHint ? sdHint.key : null),
                    sessionBin, sessionFor, gameKey, PIN_BIN, SESSION_DIR, httpServer: server,
                    // deck maturity, for test/viewer_deck_beta_check.js
                    tierFrom, benchState, manaState, deckMaturity, countOptimalRefs, MIN_OPTIMAL_REFS, STABLE_REFS, KEEPMODEL_EXTS,

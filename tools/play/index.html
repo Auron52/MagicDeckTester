@@ -724,7 +724,7 @@ const CARD_BACK_IMG = 'https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9
 const MAX_TURNS = 8;
 // The server behaviour this page assumes (see SERVER_API in server.js and checkServerFresh below).
 // Bump BOTH together when a server.js change alters what the client can rely on.
-const CLIENT_API = 5;
+const CLIENT_API = 6;
 let S = { choices:[], history:[], decision:null, prev:null, over:false, result:null,
           plan:[], hadReject:false, busy:false, leMode:false, vialMode:null, firebreathe:{}, storageHold:{}, castOrder:{}, jitte:{},
           // MANUAL TAP/PAY (docs/design/viewer-manual-tap-pay.md). `tapMode` armed => clicking one of
@@ -4992,6 +4992,8 @@ function renderDecisionPanel(d, dec){
   // on-arrival doesn't loop. fetchKeepHint falls back to the deep-search hint for a table-less deck.
   if ((dec==='mulligan' || dec==='bottom') && !(d.ai_set&&d.ai_set.length)
       && d._keepHint===undefined && !d._keepHintPending) fetchKeepHint(d);
+  // A Ponder / Preordain / Brainstorm put-back frame whose search-backed default was deferred: fetched the same way.
+  if (d.search_deferred && d._sd===undefined && !d._sdPending) fetchSearchDefault(d);
 }
 function hideDecPanel(){ const p=$('decpanel'); p.className=''; p.innerHTML=''; delete p.dataset.decisionIndex; delete p.dataset.decisionType; const b=$('decback'); b.className=''; b.style.display='none'; }
 
@@ -5081,11 +5083,38 @@ function cardMini(name, extraCls, ver){ return `<span class="cardmini ${extraCls
 // SEARCH-BACKED DEFAULTS (--search-defaults; main.cpp ClaudePlayHarness::search_defaults). When a Ponder / Preordain /
 // Brainstorm put-back frame's AI pick came from the search, say so and show each option's mean win turn (the search's
 // value over its blind samples; lower is better). Frames without the disclosure render exactly as before.
+// ASYNCHRONOUS (USER 2026-12-15, Buyback: "Why is casting Brainstorm so insanely slow in the viewer?"): the engine sends
+// the frame at once with the deck rule's default and `search_deferred: true`; fetchSearchDefault asks
+// /api/search-default in the background and patches the search's answer in when it lands. Until then the AI pick is
+// the rule's, and every click (including "Take the AI's pick") sends an EXPLICIT index, so nothing waits on it.
 function searchDefaultSub(d){
-  if (d.default_source!=='search') return '';
+  if (d.default_source!=='search'){
+    if (!d.search_deferred) return '';
+    const st=d._sd;
+    const msg=(st&&st.kind==='search-default'&&!st.applies)?'the search does not apply to this frame.'
+             :(st&&st.kind&&st.kind!=='search-default')?`unavailable (${esc(st.error||st.reason||st.kind)}).`
+             :'computing… (you can pick now; it fills in when ready)';
+    return `<div class="sub sdpending">AI pick = the deck rule's answer. Search recommendation: ${msg}</div>`;
+  }
   const sv=d.search_values||[], st=d.static_default;
   const rule=(st!=null && st!==d.heuristic_default && sv[st]!=null)?` The deck rule's pick would be ≈T${Number(sv[st]).toFixed(2)}.`:'';
   return `<div class="sub">AI pick = the search's best answer (depth ${d.search_depth}, ${d.search_samples} blind samples of the unknown library; ≈T = mean win turn, lower is better).${rule}</div>`;
+}
+// Fetch the search-backed default for a deferred frame (see searchDefaultSub; server.js runSearchDefault). One shot per
+// frame; the server drops the valuation the moment the human answers, so a late reply is simply ignored here.
+function fetchSearchDefault(d){
+  d._sdPending = true;
+  const captured = d.decision_index;
+  post('/api/search-default', cfg({})).then(h=>{
+    d._sdPending = false;
+    if (h && h.kind==='search-default' && h.decision_index===captured && h.applies){
+      d.default_source=h.default_source; d.static_default=h.static_default;
+      d.search_depth=h.search_depth; d.search_budget_ms=h.search_budget_ms; d.search_samples=h.search_samples;
+      d.search_values=h.search_values; d.heuristic_default=h.heuristic_default;
+    }
+    d._sd = h || { kind:'search-default-error', error:'no reply' };
+    if (S.decision===d) renderBoard();
+  }).catch(e=>{ d._sdPending=false; d._sd={ kind:'search-default-error', error:String(e&&e.message||e) }; if (S.decision===d) renderBoard(); });
 }
 function searchValueTag(d, i){
   if (d.default_source!=='search') return '';
@@ -5277,8 +5306,11 @@ function digPanelHtml(d){
          searchValueTag(d,c.index)+
          (def?`<span class="deftag">AI pick</span>`:'')+`</span>`;
     });
+    // The AI's pick is sent as its EXPLICIT index, never -1: under --search-defaults-defer a -1 reply would make the
+    // engine compute the search inline (the old blocking path) -- and the pick the human saw is the one to take.
+    const aiEx=(d.examined||[]).find(c=>c.index===d.heuristic_default);
     h+=`</div><div class="pbtns" style="margin-top:10px"><span class="spacer"></span>`+
-       `<button class="ghost" data-opt="-1">Take the AI's pick</button></div>`;
+       `<button class="ghost" data-opt="${aiEx?aiEx.index:-1}">Take the AI's pick${aiEx?' ('+esc(aiEx.name)+')':''}</button></div>`;
     return h;
   }
   // RIPPLE (Thrumming Stone; Shadowborn INT-3) reuses this modal ("(ripple reveal)" in the source): the one

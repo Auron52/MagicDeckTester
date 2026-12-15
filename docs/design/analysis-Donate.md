@@ -2625,6 +2625,10 @@ see a number of weird recommendations in my references so far."*
 - **Validation.** Smoke full on the hooked build ALL PASS 303/303 unchanged; VPC on Hinata/Niv/Cyclone/Worldfire/Donate
   (50 refs) identical per reference on the base and the new binary (20 ok, 30 repaired, both); Donate 10/10 with the
   flag on; `test/search_default_check.py` PASS.
+- **Made asynchronous 2026-12-15** (USER, Buyback: *"Why is casting Brainstorm so insanely slow in the viewer?"*):
+  the viewer now passes `--search-defaults-defer`, so these frames show the static rule at once and the search's
+  answer arrives from `/api/search-default` when it is ready; saves and replays never run it.
+  `tools/play/DECISIONS.md`, "Search-backed cantrip defaults are asynchronous".
 - **OPEN, USER decision:** the tie fallback in the viewer -- the generic rule (current) or the Donate keep buckets
   (recommended). For autonomous play the same buckets would be an ordering-only option-0 change
   (`MTG_DONATE_KEEP_BUCKETS=1`, `MTG_DONATE_BUCKET_RESTRICT=0`), adopted only after an A/B.
