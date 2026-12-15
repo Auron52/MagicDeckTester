@@ -1,5 +1,46 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CURRENT CHECKPOINT — 2026-12-15 10:15 UTC
+
+Source e9/testc0/scripts1608 remains frozen in Coin candidate. PGO2116 is still
+actually running: instrumented37/37 build finished and canonical3job/144game
+full32worker training entered by10:14:05. Whole-session peak8182591488bytes,
+no guard. Strict ALONE engine/compiler remains in force through completion.
+Root source/protected/viewer/timer ownership audit10:06:00 PASS.
+
+Prepared and pushed dace8b519: coin-menu-default-eight-{20261215-codex.py,
+worker-20261215-codex.py,review-20261215-codex.py}. Uses new actual e9 PGO and
+separately recorded source82/b1/badc checker, eight fresh default65536 walks
+(no valve override), gzip raw protocol/stderr from creation on BUILD, own3GiB/
+host4 one small-lane worker; strict streaming review requires all8normal and
+24independent raw-prefix byte checks. UNLAUNCHED until actual current PGO review.
+Prepared terminal PGO reviewer cedb17829 verifies normal receipt, all pins/
+images/stamps, three48game training footers, canonical144games. UNRUN.
+
+Root independently reviewed old complete production job10:10:17:1000unique
+indices0..999, penalized sum4318/avg4.3180, one normal footer digestcbe1a7a188932a19,
+all11old input pins exact. Review saved BUILD scratch/codex-coin-menu-bound/
+recovery-review-20261215/old-complete-job-reviewed.json. Other997+621partial
+rows remain diagnostics; no fake individual digests/units or partial journals.
+New production recovery helpers are AUTHORED, NOT COMMITTED/LAUNCHED pending
+independent static review: rebuild identical canonical24job manifest, reuse only
+one whole1000job, ONE interleaved23k/fullnproc batch with durable --game-log-dir/
+--resume from first launch. All production measurement remains honest source82;
+e9 sample/refs are separate evidence. Pin actual consumed files/defaults/binary/
+original commit instead of unrelatedGT, allowing later PRIMARY viewer/GT landing
+without relabeling measured source. No artifact-admission claim.
+
+Independent same-type Stage5 reviewer coin_menu_bound_review acknowledged10:14,
+new narrow goal ACTIVE, actual25min timer31 verified, root explicit backup.
+STATIC helper/provenance/resource review only, no engines/probes/compilers or
+shared source/helper edits. Root solewriter, reviewers handoff recorded here.
+Orchard reviewer timer111 lacked visible expected fire; agent explicitly
+replaced/verified205 at10:08:22, next10:33:22, completion156 still live. Orchard
+214reference scan normal0 preserved/pushed4b0ed8aac; CI49508915255 still pending.
+
+No engine/profile/GT mutation in PRIMARY; old24k/R10 preserved, CMC complete,
+Donate ready, Triple blocked. Root keeps ACTIVE goal/turn; no closed-host wake.
+
 ## CURRENT CHECKPOINT — 2026-12-15 10:05 UTC
 
 Root same ACTIVE goal. Coin e9/testc0/scripts1608 remains frozen; candidate
