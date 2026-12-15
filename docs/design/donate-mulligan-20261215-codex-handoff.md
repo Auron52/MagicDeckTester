@@ -1,5 +1,21 @@
 # Donate conditional overnight fallback
 
+Current stage (2026-12-15 14:46 UTC): SETTINGS COMPLETE AND REVIEWED. Driver19227
+and child19286 exited normally14:43:58; owned session empty, all frozen pins
+exact, peak3.818GB. Standard48/R24 screen selectedd1/b1 at0.345x unitcost;
+rawrho0.9629, reference noise ceiling0.9581, normalizedfidelity1.0000 clears0.99.
+This does not claim identical raw rankings. Discovery400probes atplayd5/b20
+producedK20: only Bloodstained Mire/Flooded Strand/Polluted Delta merge; every
+other card remains a singleton, including Toxic Deluge and Innocent Blood.
+Only generation-contract depth/budget/K changed in the baseline profile.
+Root strict review and small final summaries persist onHOST at PRIMARY
+logs/Donate_mullgen/fallback-reviews-20261215/settings/terminal-reviewed.json;
+active BUILD output links that review. No value/keep profile or generation was
+created. Next is the separate recommend scout and its measured feasibility
+review, then canonical fast+all adoption gates. Existing root timer3867 and
+standby6095 remain active; no ownership transfer. Profile settings are committed
+before scout so generation starts from a clean committed checkout.
+
 Owner: Codex `/root`; standby `/root/postcompact_continuity_backup`. Resume the
 same broad Coin/Triple readiness objective in
 `wip/triple-triad-codex:docs/design/triple-orchard-codex-handoff.md`.
