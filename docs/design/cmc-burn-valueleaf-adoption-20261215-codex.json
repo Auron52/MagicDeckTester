@@ -1,0 +1,489 @@
+{
+  "reviewed": "2026-12-15T06:05:37.758077+00:00",
+  "source": "25e8bfb96a4b328d3ea800ba13ae843796f99181",
+  "normal_jobs": 25,
+  "physical_games": 14325,
+  "cases": [
+    {
+      "key": "cmcburn_smoke_d0_s1001",
+      "games": 1000,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 0,
+      "units": 0
+    },
+    {
+      "key": "cmcburn_smoke_d3_s1001",
+      "games": 50,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 0,
+      "units": 166172
+    },
+    {
+      "key": "cmcburn_smoke_d5_s1001",
+      "games": 100,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 4,
+      "units": 243394
+    },
+    {
+      "key": "cmcburn2hg_smoke_d5_s1001",
+      "games": 25,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 2,
+      "units": 57461
+    },
+    {
+      "key": "cmcburn_regression_d0_s2002",
+      "games": 1000,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 0,
+      "units": 0
+    },
+    {
+      "key": "cmcburn_regression_d3_s2002",
+      "games": 75,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 3,
+      "units": 190326
+    },
+    {
+      "key": "cmcburn_regression_d5_s2002",
+      "games": 150,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 4,
+      "units": 340288
+    },
+    {
+      "key": "cmcburn_regression_d5_s3003",
+      "games": 150,
+      "net_turns": 3,
+      "slower": 3,
+      "faster": 0,
+      "changed_digests": 8,
+      "units": 502030
+    },
+    {
+      "key": "cmcburn2hg_regression_d5_s2002",
+      "games": 75,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 1,
+      "units": 273874
+    },
+    {
+      "key": "cmcburn_overnight_d0_s4004",
+      "games": 2000,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 0,
+      "units": 0
+    },
+    {
+      "key": "cmcburn_overnight_d0_s6006",
+      "games": 2000,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 0,
+      "units": 0
+    },
+    {
+      "key": "cmcburn_overnight_d0_s8008",
+      "games": 2000,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 0,
+      "units": 0
+    },
+    {
+      "key": "cmcburn_overnight_d0_s10010",
+      "games": 2000,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 0,
+      "units": 0
+    },
+    {
+      "key": "cmcburn_overnight_d3_s4004",
+      "games": 400,
+      "net_turns": 3,
+      "slower": 3,
+      "faster": 0,
+      "changed_digests": 15,
+      "units": 1331540
+    },
+    {
+      "key": "cmcburn_overnight_d3_s5005",
+      "games": 400,
+      "net_turns": 4,
+      "slower": 5,
+      "faster": 1,
+      "changed_digests": 18,
+      "units": 1234622
+    },
+    {
+      "key": "cmcburn_overnight_d3_s6006",
+      "games": 400,
+      "net_turns": 0,
+      "slower": 1,
+      "faster": 1,
+      "changed_digests": 14,
+      "units": 1314453
+    },
+    {
+      "key": "cmcburn_overnight_d3_s7007",
+      "games": 400,
+      "net_turns": 3,
+      "slower": 3,
+      "faster": 0,
+      "changed_digests": 22,
+      "units": 1297351
+    },
+    {
+      "key": "cmcburn_overnight_d5_s4004",
+      "games": 425,
+      "net_turns": 0,
+      "slower": 1,
+      "faster": 1,
+      "changed_digests": 33,
+      "units": 1314158
+    },
+    {
+      "key": "cmcburn_overnight_d5_s5005",
+      "games": 425,
+      "net_turns": 2,
+      "slower": 2,
+      "faster": 0,
+      "changed_digests": 23,
+      "units": 1157501
+    },
+    {
+      "key": "cmcburn_overnight_d5_s6006",
+      "games": 425,
+      "net_turns": -2,
+      "slower": 0,
+      "faster": 2,
+      "changed_digests": 21,
+      "units": 1275254
+    },
+    {
+      "key": "cmcburn_overnight_d5_s7007",
+      "games": 425,
+      "net_turns": 1,
+      "slower": 1,
+      "faster": 0,
+      "changed_digests": 18,
+      "units": 1149192
+    },
+    {
+      "key": "cmcburn2hg_overnight_d5_s4004",
+      "games": 100,
+      "net_turns": 0,
+      "slower": 1,
+      "faster": 1,
+      "changed_digests": 11,
+      "units": 532592
+    },
+    {
+      "key": "cmcburn2hg_overnight_d5_s5005",
+      "games": 100,
+      "net_turns": 1,
+      "slower": 1,
+      "faster": 0,
+      "changed_digests": 6,
+      "units": 445443
+    },
+    {
+      "key": "cmcburn2hg_overnight_d5_s6006",
+      "games": 100,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 4,
+      "units": 381186
+    },
+    {
+      "key": "cmcburn2hg_overnight_d5_s7007",
+      "games": 100,
+      "net_turns": 0,
+      "slower": 0,
+      "faster": 0,
+      "changed_digests": 7,
+      "units": 403265
+    }
+  ],
+  "totals_games_and_net_turns": {
+    "d0": [
+      10000,
+      0
+    ],
+    "d3": [
+      1725,
+      10
+    ],
+    "play": [
+      2100,
+      4
+    ],
+    "2hg": [
+      500,
+      1
+    ]
+  },
+  "searched_slower_games": [
+    {
+      "key": "cmcburn_regression_d5_s3003",
+      "gi": 49,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_regression_d5_s3003",
+      "gi": 119,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_regression_d5_s3003",
+      "gi": 120,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s4004",
+      "gi": 270,
+      "old": 4,
+      "new": 5,
+      "recovery_4x_16x": [
+        4,
+        4
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s4004",
+      "gi": 281,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s4004",
+      "gi": 335,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s5005",
+      "gi": 35,
+      "old": 4,
+      "new": 5,
+      "recovery_4x_16x": [
+        4,
+        4
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s5005",
+      "gi": 80,
+      "old": 7,
+      "new": 8,
+      "recovery_4x_16x": [
+        7,
+        7
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s5005",
+      "gi": 196,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s5005",
+      "gi": 222,
+      "old": 4,
+      "new": 5,
+      "recovery_4x_16x": [
+        4,
+        4
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s5005",
+      "gi": 357,
+      "old": 4,
+      "new": 5,
+      "recovery_4x_16x": [
+        4,
+        4
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s6006",
+      "gi": 207,
+      "old": 4,
+      "new": 5,
+      "recovery_4x_16x": [
+        4,
+        4
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s7007",
+      "gi": 46,
+      "old": 4,
+      "new": 5,
+      "recovery_4x_16x": [
+        4,
+        4
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s7007",
+      "gi": 107,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d3_s7007",
+      "gi": 239,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d5_s4004",
+      "gi": 405,
+      "old": 6,
+      "new": 7,
+      "recovery_4x_16x": [
+        6,
+        6
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d5_s5005",
+      "gi": 80,
+      "old": 7,
+      "new": 8,
+      "recovery_4x_16x": [
+        7,
+        7
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d5_s5005",
+      "gi": 323,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn_overnight_d5_s7007",
+      "gi": 283,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        6,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn2hg_overnight_d5_s4004",
+      "gi": 20,
+      "old": 5,
+      "new": 6,
+      "recovery_4x_16x": [
+        5,
+        5
+      ]
+    },
+    {
+      "key": "cmcburn2hg_overnight_d5_s5005",
+      "gi": 80,
+      "old": 7,
+      "new": 8,
+      "recovery_4x_16x": [
+        8,
+        7
+      ]
+    }
+  ],
+  "all_21_slower_games_recover": true,
+  "all_214_changed_games_exact_proper_baseline": true,
+  "units_smoke_old_new": [
+    676823,
+    467027
+  ],
+  "unit_cases_assertions": [
+    344,
+    3360439
+  ],
+  "scenarios": 787,
+  "references": 1102,
+  "verdict": "Canonical cost-first adoption retained: all 21 slowers recover; full play rows +4/2100, 2HG +1/500, d3 +10/1725, d0 unchanged. This is a small quality/cost trade, not a quality improvement.",
+  "preserved": {
+    "shipping-evidence": {
+      "path": "/workspaces/MagicDeckTester/logs/CMC_Burn_valueleaf/r3-shipping-tiers-20261215/shipping-evidence.tar.gz",
+      "sha256": "8630509e17529f5093a394e2f8c7d4694f576ef5d652c9595fa9a09ccbf129cd"
+    },
+    "changed-traces": {
+      "path": "/workspaces/MagicDeckTester/logs/CMC_Burn_valueleaf/r3-shipping-tiers-20261215/changed-traces.tar.gz",
+      "sha256": "51d3dadce255ec81b27b29486a16c0b34dc048b3c8b806a601f8154b6b4ceb52"
+    }
+  },
+  "ready_for_deliberate_gt_acceptance": true,
+  "gt_accepted": false,
+  "artifact_landed": false
+}
