@@ -530,3 +530,14 @@ tomorrow."*
     run (every suite deck, play and generation shapes).
   - **Choose:** the floor that covers most games outright (e.g. p90-p95). Report how much of the heavy tail's hit
     volume falls into overflow at each candidate size, and confirm the choice in the matched-cost A/B.
+
+## Data point: Buyback, 2026-12-15 (Claude)
+
+A further live instance of the #5/#6 class (solve memos whose hits skip charges). The Buyback PERF part 7 agent ran 16
+paired d5 b20 games of the suite rows (seeds 2002+g / 3003+g) with `MTG_BIG_SOLVE_MEMO` (solve-memo cap 16,384 ->
+262,144). s2002 gi9 (a mulligan game) kept its digest but charged **827,532** units against **827,571** at the default
+cap: a capacity-only change moved units by 39. The decision did not move here, but by the governing rule above cache
+capacity may change wall time only, never units. No speed gain either (CPU 1.016x), so the lever buys nothing for
+Buyback. The code comment at `solvememo::Cap` (`src/ai/TurnSolver.cpp`, "the cap moves COST, never the answer") is true
+for the answer at this point but not for units, so it should be corrected when this project fixes the charge. Details:
+`docs/design/analysis-Buyback.md`, "PERF, part 7".
