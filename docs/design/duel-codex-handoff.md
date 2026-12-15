@@ -4067,3 +4067,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   reference-safety scan passed **142 worktrees** at
   `reference_safe_20261215_m1m2_1224.log`; the newly created public-array
   worktree needs the next scan.
+
+## 197. Codex continuation (2026-12-15 12:36 UTC)
+
+* The public-array child now has the landing-tree checks queued behind its
+  exact-commit CI and source-pinned Release build: **23-job goldfish/control
+  identity** (PID **1718179**), **48 Telepathy/wire/Morph/known route jobs**
+  (PID **1718181**), and offline seed-21 **in-process/split viewer parity**
+  (PID **1718186**). A 12-job legacy **NC-off** arm and strict parent→child
+  report (PID **1718402**) waits for the integrated parent NC-off comparison;
+  a 10-job paired Cyclone/Hydras **M1 focus** against the M1+m2 parent
+  (PID **1718757**) requires complete games, traces and a live BOC Wave use
+  on the child. These scripts pin exact source commits/trees, manifests,
+  cards and binary provenance; shell syntax and Python verifier compilation
+  passed. All remain queued and have no route verdict.
