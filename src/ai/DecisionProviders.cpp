@@ -26,6 +26,7 @@
 #include "DecisionProviders.h"
 
 #include "../core/SpellEffects.h"   // shared rules helpers + the archetype heuristic free fns
+#include "../core/FreeTurns.h"      // freeturn::SpawnNeedsLand (Shades opponent-discard fold)
 #include "../core/OpponentDeck.h"   // frozen printed copy counts for Mill's Surgical target rule
 #include "../deck/DeckLoader.h"     // Decklist
 #include "LandPlay.h"               // PlayLandFromHand (the combo route's land drop)
@@ -28566,9 +28567,60 @@ static bool ShadesHoldsFlashbackCard(const GameState& s)
     { if (ShadesFlashbackCard(CardDatabase::Instance().LookupCached(c))) { return true; } }
     return false;
 }
+// THE OPPONENT-DISCARD FOLD (MTG_SHADES_OPP_DISCARD_FOLD, DEFAULT ON; =0 always offers the cast at the opponent; fixer 6,
+// 2026-12-15). Thoughtseize / Hymn to Tourach at the OPPONENT is offered only while an extort trigger could be live at
+// the cast this turn: an extort permanent of ours on the battlefield, an extort card in hand, or a tutor that could bring
+// one (Diabolic Tutor in hand, Increasing Ambition in hand or in the graveyard) with one in the library. SOUND for this
+// list: nothing in it reads the opponent's hand (no Tourach watcher -- re-checked: OpponentDiscardWatcherCount), the
+// passive opponent never casts, and its scheduled spawns do not need its lands in this deck (re-checked:
+// freeturn::SpawnNeedsLand, which a Hymn's land discard could otherwise move); a cast spell is read only by extort. So
+// without a reachable extort trigger the cast is {B} / {B}{B} (and Thoughtseize's 2 life) for no effect, dominated by not
+// casting it (the card stays in hand; nothing reads our hand size). Restricts only; human play and MTG_UNPRUNED never ask.
+static bool ShadesOppDiscardFoldOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_OPP_DISCARD_FOLD", true);   // DEFAULT ON; =0 always offer at the opponent
+    return on;
+}
+static bool ShadesExtortReachable(const GameState& s)
+{
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.extort > 0) { return true; }
+    }
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    bool tutor = false;
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->params.extort > 0) { return true; }
+        if (IsLibraryTutor(d->params) || d->params.tutor_to_hand) { tutor = true; }
+    }
+    for (const Card& c : pl.graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.tutor_count_from_graveyard > 0) { tutor = true; }
+    }
+    if (!tutor) { return false; }
+    for (std::size_t i = 0; i < pl.library.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(pl.library.RawAt(i));
+        if (d != nullptr && d->params.extort > 0) { return true; }
+    }
+    return false;
+}
 bool ShadesProvider::OffersDiscardSpellTarget(const GameState& s, const CardDefinition&, bool at_opponent) const
 {
-    if (at_opponent || !ShadesDiscardPruneOn()) { return true; }
+    if (at_opponent)
+    {
+        if (!ShadesOppDiscardFoldOn()) { return true; }
+        if (OpponentDiscardWatcherCount(s, s.active_player_index) > 0 || freeturn::SpawnNeedsLand(s)) { return true; }
+        return ShadesExtortReachable(s);
+    }
+    if (!ShadesDiscardPruneOn()) { return true; }
     return ShadesHoldsFlashbackCard(s);
 }
 bool ShadesProvider::OffersSelfDiscardName(const GameState&, const CardDefinition&, const std::string& name) const

@@ -528,6 +528,7 @@ TEST_CASE("Shades provider: self-target discard only to bin a flashback card; on
     {
         GameState s = ShBase(3);
         s.m_provider = &prov;
+        ShPut(s, "Crypt Ghast", 399);   // an extort trigger is live, so the cast at the opponent stays (opp-discard fold)
         s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
         s.players[0].hand.push_back(ShCard("Exsanguinate", 401));
         ShLibrary(s, {"Swamp", "Swamp"});
@@ -995,5 +996,65 @@ TEST_CASE("Shades Gauntlet colour fold: black only while the list proves no othe
         s.m_provider = &prov;
         ShLibrary(s, {"Crypt Ghast", breaker});
         CHECK(prov.EtbChoiceCandidates(s, 0, g).size() == 5);
+    }
+}
+
+TEST_CASE("Shades opponent-discard fold: Thoughtseize / Hymn at the opponent only while an extort trigger is reachable")
+{
+    const ShadesProvider prov;
+    const CardDefinition& ts = ShDef("Thoughtseize");
+    const CardDefinition& hy = ShDef("Hymn to Tourach");
+    auto at_opp = [&](const GameState& s)
+    {
+        int n = 0;
+        for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.player_target == 1
+                && (a.card_name.str() == "Thoughtseize" || a.card_name.str() == "Hymn to Tourach")) { ++n; }
+        }
+        return n;
+    };
+    auto base = [&]()
+    {
+        GameState s = ShBase(4);
+        s.m_provider = &prov;
+        s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+        s.players[0].hand.push_back(ShCard("Hymn to Tourach", 401));
+        ShLibrary(s, {"Swamp", "Crypt Ghast", "Sol Ring"});
+        return s;
+    };
+    {   // nothing can extort this turn: dominated by not casting -> neither is offered at the opponent
+        GameState s = base();
+        CHECK_FALSE(prov.OffersDiscardSpellTarget(s, ts, true));
+        CHECK_FALSE(prov.OffersDiscardSpellTarget(s, hy, true));
+        CHECK(at_opp(s) == 0);
+        CHECK(GenericProvider().OffersDiscardSpellTarget(s, ts, true));   // the shape the fold removes
+    }
+    {   // a Crypt Ghast on the battlefield
+        GameState s = base();
+        ShPut(s, "Crypt Ghast", 300);
+        CHECK(prov.OffersDiscardSpellTarget(s, ts, true));
+        CHECK(at_opp(s) == 2);
+    }
+    {   // one in hand
+        GameState s = base();
+        s.players[0].hand.push_back(ShCard("Crypt Ghast", 402));
+        CHECK(prov.OffersDiscardSpellTarget(s, hy, true));
+    }
+    {   // a tutor in hand with one in the library; the same tutor with none left -> folded
+        GameState s = base();
+        s.players[0].hand.push_back(ShCard("Diabolic Tutor", 403));
+        CHECK(prov.OffersDiscardSpellTarget(s, ts, true));
+        GameState t = ShBase(4);
+        t.m_provider = &prov;
+        t.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+        t.players[0].hand.push_back(ShCard("Diabolic Tutor", 403));
+        ShLibrary(t, {"Swamp", "Sol Ring"});
+        CHECK_FALSE(prov.OffersDiscardSpellTarget(t, ts, true));
+    }
+    {   // Increasing Ambition in the graveyard (its flashback tutors two)
+        GameState s = base();
+        s.players[0].graveyard.push_back(ShCard("Increasing Ambition", 404));
+        CHECK(prov.OffersDiscardSpellTarget(s, ts, true));
     }
 }
