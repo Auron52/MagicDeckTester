@@ -217,3 +217,16 @@ Root review and explicit native admission. Owner remains active with concrete
 goal and verified25min yielded timer cell10; root is backup. No local engine,
 compiler, analyzer or test-runtime process exists. No closed-host continuation
 claim. Every other worktree/PRIMARY file remains outside this integrator's scope.
+
+### Final static card/helper scope check
+Semantic cards.json additions are exactly Congregation at Dawn, Platinum Emperion,
+Triple Triad and One with the Multiverse. Existing changes are Windswept Heath,
+Marsh Flats, Bloodstained Mire, Wooded Foothills, Misty Rainforest, Verdant
+Catacombs, Arbor Elf, Emrakul and Voyaging Satyr; no removed or Coin entries.
+Current EngineFlags, HeuristicArm, HeuristicDefaults and viewer-cap module are
+unchanged. No new default-off capability gate was added; native main/upkeep
+responses are present as normal implemented capability. Current-source runtime
+validation remains UNRUN pending root admission. Candidate clean and all15
+integration commits through65bdb057d pushed only to the named WIP branch.
+Reference-safety scanner is read-only exec session4178, completion waiter42;
+status timer10 remains armed. Root remains backup and sole landing owner.
