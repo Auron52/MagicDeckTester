@@ -184,3 +184,30 @@ only kills its captured session on failure; no automatic retry. Parent /root
 backup informed of exact processes. ACTIVE goal/timer26 and separate CIwaiter61
 remain live. No native unit/engine/control authorized until normal build is
 reviewed and root coordinates next stage. A running build is not completion.
+
+## Ownership/progress check — 09:14:49 UTC
+
+Owner still active; parent /root backup confirmed by08:59 explicit build admission.
+Timer26 and completion waiters96(native)/61(CI) verified live. Exact native driver
+599508/start77595857, child599556/start77596050 and CIwatcher587904/start77455735
+all live. Native build32/52, changed TurnSolver and main/analyzer objects compiled,
+no errors; peak4,459,585,536bytes, latest hostavailable18,764,619,776. CI still
+Release compiling at exact3e10. No local unit/engine/control launched; remain
+ACTIVE through completed build review, further admission and actual verification.
+
+## Native build-r1 NORMAL0 — 09:16:58 UTC
+
+All52 Ninja steps completed, including changed test_rfx_pipeline.cpp and allthree
+links. Completion waiter96 drained terminal0. Driver599508 and child599556 both
+exited. Independently rehashed all6receipt pins,3frozen images and three source
+subtrees; PASS. Peak session committed4,459,585,536bytes; no guard fired. Receipt
+stage COMPLETE_RELEASE_BUILD_REQUIRES_TESTS. mtgSHA5d9455eecea06fe5e69aae84181465829f53e4bfc91bd7cc60c23356cef5b0c1;
+unitSHA805627b2aad7011083a905fb73ad94c5a6da914c02042eb6307c447f6fd5f93a.
+Root received normal receipt evidence and request for focused-unit admission.
+No native test/control engine yet launched; no adoption/quality claim.
+
+At09:17:26 replaced prior status timer26 at this stage boundary with fresh
+25-minute recurring timer111, verified live (next due09:42:26); old26 retired.
+Goal remains ACTIVE, CI completion61 remains live, root backup confirmed active
+09:15. The active-turn timer does not guarantee host wake after conversation
+closure; parent explicitly retains backup ownership coverage.
