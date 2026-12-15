@@ -1,5 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 KEEP passes; confounded BOTTOM active — 2026-12-15 02:28 UTC
+
+Actual canonical KEEP early stop02:26:59 after4×1000/arm, seeds4004/5005/
+6006/7007, all four favor exhaustive. Static4.4630→exhaustive4.25525,
+delta-0.207750t/SE0.0154/t-13.46, per-seed deltas-0.218/-0.176/-0.246/
+-0.191. Existing one-sided strong-evidence rule t<=-8/min4 met; default
+planned16×1000 unchanged, no manually reduced sample. Pooled/per-seed/early
+stop reports retained under logs/keepmodel_exh_keep_CMC_Burn_{POOLED.txt,r1/}.
+KEEP passes; whole validation/adoption not complete. Confounded BOTTOM r1
+now active16×1000/arm, MTG_CONFOUND_BOTTOM=3; original canonical regression
+and expanded R5 adoption gates remain. Same actual1151/265185/SID265243.
+Read-only1237 returned normally on validation-phase transition; rearm observer.
+
+Shared actual02:23:58.229266 audited02:24:31.256243 + ACTIVE goal, five
+exact identities/fresh observers/PRIMARY HTTP200/refclean/frozen c9/0d3/cc85
+pass. Memory3,904,385,024/host16,172,515,328/disk9,938,649,088/no guard;
+stage gap02:27 memory1.09GB/host19.04GB. Root sole owner/backup standby;
+next root02:43:28/shared02:48:57, separate04:00:28/03:07. No native input,
+other engine/compiler/GT/adoption changes; await actual terminal/evidence review.
+
 ## R5 candidate written; canonical KEEP A/B active — 2026-12-15 02:16 UTC
 
 Actual generation complete→artifact check→FIRST VERSION validation02:10:54.
