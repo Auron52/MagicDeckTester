@@ -1,5 +1,46 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CRITICAL PATH CHANGED — 2026-12-15 10:38 UTC
+
+To meet the clarified user targets, root intentionally retired its OWN
+superseded e9-only validation PGO at10:36:55. That training was in a4/32worker
+slow tail and its strict ALONE guard blocked all actual Triple integration builds;
+final combined6b63 source will require its own PGO. This is not cancellation of
+user-requested generation and not an engine failure. Exact intent is preserved:
+`logs/Coin_Flip_generation/menu-current-source-pgo-20261215/intentional-superseded-validation-retirement.json`.
+Driver625290/start77981646 received verifiedpidfdSIGTERM; handler retired ONLY
+owned625379 session. Completion2116 actual143 drained. Root independently
+verified sessionempty,625290/625379/628061 retired, all frozen inputs exact.
+Receipt FAILED_PRESERVED_NO_AUTO_RETRY is the expected interrupted-build stage,
+not a current PGO pass. Old instrumented build/training evidence retained.
+
+Root explicitly ADMITTED integrator triple_viewer_integration to actual combined
+official Release development mtg+analyze and explicitmtg-test build, one BIGlock
+`build/scratch/claude_box.lock`, two compilerworkers (memoryexception), wholeowned
+session12GiBcap,host4GiB/SwapFree10GiB/disk4GiB floors,initial16GiBavailable/disk6.
+Agent must record fresh pins, completionwaiter, timer and current evidence;
+then freshly built full/focusedunits and priorityprotocol/DOM. Source6b63 /
+test72527/scriptsf734 frozen until reviewedterminal. Root solefinalPGO/longgate/
+PRIMARYlanding owner. No enginesource or protected PRIMARY input changed.
+Root/standby acknowledge criticalpathchange; active goal stays open.
+
+Prepared e9-only default8 and source82 production23k helpers remain UNLAUNCHED
+and must not be blindly retried. Gate actual final combinedsource instead.
+Prepared root whole-reference guard committed/pushed44c846c99:
+`docs/design/combined-viewer-reference-gate-20261215-codex.py`; syntaxPASS,
+no launch. It requires reviewed official combinedPGO, exact current source/test/
+scripts and all reference/deck/engine/protected-input hashes, fullnproc32 ONEBIG,
+whole14GiB/host4/disk4 guard, and leaves actual result review explicitly owed.
+
+Root live Scryfall scoped Triple audit PASS:24names,15costed compared,15match,
+normal0. Offline fields1057 zerohardmismatch/unfetched normal0, saved
+`build/scratch/triple-viewer-integration-20261215-field-audit.json`, SHA
+669a68485588f8a7ba9c8bdbd1050dedc278d252812865af50e95d9cb2f8bce3.
+WorldlyTutor/Terastodon bracket annotations and Emperion reminder-only text
+advisories were read; current legal target/life behavior requires runtime tests,
+not a blanket oracle-string mismatch. No analyzer/profile generation yet.
+
+
 ## ACTIVE VIEWER INTEGRATION — 2026-12-15 10:31 UTC
 
 Root goal remains ACTIVE. Latest user clarification means Triple Triad must be
