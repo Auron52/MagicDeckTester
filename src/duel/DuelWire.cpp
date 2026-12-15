@@ -821,11 +821,14 @@ void ClearPrivateStackRiders(StackEntry& e)
     // resolution, but these encodings record announced cast targets/costs.
     // Fixed burn may append its public target to a private prefix.
     const std::string source = e.source.m_name.str();
-    // These two uses of chosen_x select an outcome as the spell resolves;
-    // neither is an announced X cost. Champion and Money also reuse the Aura
-    // target slot for a choice made on entering or resolving.
-    if (source == "Galvanic Alchemist" || source == "Expropriate") { e.chosen_x.reset(); }
-    if (source == "Nova Chaser" || source == "Expropriate") { e.enchant_target = 0; }
+    // A non-X creature's chosen_x is an enter/own-ETB choice, not an announced
+    // X cost (Felidar, Kitesail, Terastodon, Galvanic Alchemist, and the other
+    // FireOwnEtbTriggers consumers). Its target slot is likewise an enter
+    // choice, except for a bestow cast whose Aura target is announced.
+    const bool pending_creature = e.type == StackEntry::EntryType::Spell && e.source.IsCreature()
+                               && !e.source.m_mana_cost.has_x;
+    if (pending_creature || source == "Expropriate") { e.chosen_x.reset(); }
+    if ((pending_creature && !e.bestow) || source == "Expropriate") { e.enchant_target = 0; }
     if (const std::size_t at = e.tutor_target.find("@burn/"); at != std::string::npos)
     { e.tutor_target.erase(0, at); }
     else if (source != "Surgical Extraction" && source != "Life from the Loam"
