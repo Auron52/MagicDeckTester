@@ -1,5 +1,60 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## ACTUAL PROFILE / COIN CHECKS — 2026-12-15 11:25 UTC
+
+Current combined PGO R2 COMPLETE normal0 at11:18:18, independent root strictreview
+11:18:45: allpins/training1job48/source6b63/test72527/scriptsf734/PGOstamp/freshimages exact.
+mtg SHA ae7688ef18f3c1d31bde32c19192a4c4151531194a76c3f2952e58e9de839b5e;
+analyzer8f6d10e95c3fe275851030d8b7986e9dc4c661c3956f4d5f888061907b4d8966.
+Snapshotlogs/Triple_Triad_viewer/current-source-pgo-r2-20261215 BUILD-backed.
+PGO completion2255 drained0. No play/generation inference from compiler training.
+
+Baseline R1 fullactual32 started11:19:16, stopped11:21:27 on OWN12GiB memory
+cap: peak12973121536bytes, host7.163GBavailable/disk5.949GBfloors HELD. Engine
+also emitted rss-cap diagnostic/inflightindices; no profile or usable partial
+score table produced. Root reviewedallpins/exactSIDempty/profileabsent11:22:32,
+originalreceipt+stderr+resource-reviewed.json preserved, no source/accuracychange.
+
+Recovery BASELINE R2 LIVE at11:24:19: driver664162/start78463331,
+child664314/start78463740, exec5457/completion2291 READY. Output PRIMARY
+logs/Triple_Triad_viewer/baseline-profile-r2-20261215 (BUILD fromcreation).
+Measured memoryexception: machine32, taskset affinity0..15 =>16 actualworkers;
+SAME1000/d5/b20/seed2215001/staticdefault/NO_GATE recipe, allfresh, no R1 reuse.
+Whole12GiB cap/host4/swap10/disk4 floors unchanged; initial16GiB RAM and5GiB disk
+(output-only24cardscorevectors+shortstderr, no compiler/pergame logs). Code38cb504bd
+PUSHED. Resourceexception follows user blanketauthority for appropriate recovery.
+No exhaustive keep/bottom or learnedleaf generation.
+
+Coin DEFAULT65536 full8 scalar checks LIVE: driver660201/start78441336,
+child660268/start78441842, exec76141/completion2280 READY. Output PRIMARY
+logs/Coin_Flip_generation/combined-default-eight-20261215 BUILD-backedfromcreation.
+Actual6bPGO+6bruntimecarddata, independently corrected checker82/b1/badc ancestry
+separate. SL1 own3/host4/swap10/disk4; at11:23 seed8001 afterfourfirstseeds,
+peak297484288bytes. Threeindependentprefixrechecks/game; finalfull8+strictreview
+stillowed. No oldboundedresult relabelled default/full/current.
+
+UnitR2 656225/656264/2262 stillLIVE, officialcompile~94/255remainingaftercached
+R1; full/focused/nativeprotocol pending. Freshverifier found8human-only branches
+skippedby normalenv; supplementaryfreshmode1 exact8 REQUIRED. Prepared candidate
+docs/design/triple-human-only-validation-20261215-codex.py at1ca14497a PUSHED,
+root reviewed; guards4GiBwhole/host4/swap10/disk4/SL1; mustwaitnormalR2 COMPLETE
+snapshot, no duplicatebuild. ActualHTTPstillOWED. Rootexplicitbackup ofverifier.
+
+Refsafe root7071/completion2277 LIVE: check_references_safe.py --help ignores
+flag and actually scansALLworktrees; no duplicate scan. Secondaryinactivehistorical
+output inventory36931/completion2292 READONLY LIVE; no secondcompressionyet.
+Old59stderrhostgzipmanifestcomplete/bytesroundtripretained; no references/journals
+moved. Hostdisk5.949GB11:24, ongoingguardsunchanged.
+
+PRIMARYstill82/b1/viewer110960:8081. ProtectedCRLFTripledeck unchanged. Byte-safe
+futurelanding: gitattributes textauto/eollf; PRIMARY git hash-object --path equals
+candidateblobd0c334195fa18e61d7bd9d8a0df68bcc0b644d7c despite CRLF diskbytes.
+PRIMARY isancestor ofcandidate. Can add/commit SAMEdeckbytes then rebase onto
+candidate (identicaladddropsasempty) per NO MERGE policy, verifying protectedSHA
+before/after. Do not delete/move/reset/overwrite input to land. No landing yet.
+RootgoalACTIVE/timer750+backup143 active; nextrootSTATUS11:25:27/TWO12:00:27.
+
+
 ## CURRENT RESOURCE RECOVERY / OWNER — 2026-12-15 11:13 UTC
 
 11:15 UPDATE: root ADMITTED unitR2 after completed lossless1.739GB hostreclaim

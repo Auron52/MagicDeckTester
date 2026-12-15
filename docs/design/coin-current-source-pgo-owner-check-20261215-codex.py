@@ -62,10 +62,18 @@ for path, active, checkout in (
      'RUNNING_OFFICIAL_PGO', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Triple_Triad_viewer/current-source-pgo-r2-20261215/receipt.json',
      'RUNNING_OFFICIAL_PGO', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('logs/Triple_Triad_viewer/baseline-profile-20261215/receipt.json',
+     'RUNNING_STANDARD_BASELINE_PROFILE', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('logs/Triple_Triad_viewer/baseline-profile-r2-20261215/receipt.json',
+     'RUNNING_STANDARD_BASELINE_PROFILE', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('logs/Coin_Flip_generation/combined-default-eight-20261215/receipt.json',
+     'RUNNING_SCALAR_PROTOCOL', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('build/scratch/triple-viewer-readiness-20261215/unit-validation-r1/receipt.json',
      'RUNNING_SMALL_LANE_UNIT_BUILD_AND_VALIDATION', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('build/scratch/triple-viewer-readiness-20261215/unit-validation-r2/receipt.json',
      'RUNNING_SMALL_LANE_UNIT_BUILD_AND_VALIDATION', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('build/scratch/triple-viewer-readiness-20261215/human-only-validation-r1/receipt.json',
+     'RUNNING_FRESH_HUMAN_ONLY_EXACT8', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Coin_Flip_generation/menu-bound-build-r1-20261215/receipt.json',
      'RUNNING_RELEASE_BUILD', ROOT / '.claude/worktrees/coin-menu-bound-codex'),
     ('logs/Coin_Flip_generation/menu-bound-build-r2-20261215/receipt.json',
@@ -86,7 +94,7 @@ for path, active, checkout in (
         continue
     lane = json.loads(receipt_path.read_text())
     assert all(hashlib.sha256(Path(p).read_bytes()).hexdigest() == h for p, h in lane['pins'].items())
-    expected_trees = lane.get('trees') or {'src': lane['source'], 'test': lane['test']}
+    expected_trees = lane.get('trees') or lane.get('engine_trees') or {'src': lane['source'], 'test': lane['test']}
     # A terminal candidate build is historical evidence once its owner advances
     # to the reviewed successor. Verify its recorded commit, never relabel its
     # immutable images as the successor's source. Active builds remain HEAD-bound.
