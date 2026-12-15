@@ -3222,3 +3222,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   syntax passed; no Linux verdict exists yet. This test retains the exact
   fixtures, so a pass would isolate a Windows-specific integration issue,
   while a failure would establish a cross-platform regression.
+
+## 157. Codex continuation (2026-12-15 05:41 UTC)
+
+* **The K-probe PGO build passed and the broad convergence probe began.**
+  `kprobe/pgo_build.DONE=rc=0`; `build/PGO/SRC_TREE` matches the clean pinned
+  probe source tree **`d079baa17d0eedffc3cde1b301f1f462a1527551`**,
+  and `mtg --version` reports Release, commit `f7ac4dc3d4ecf720ac364e59567a8e668ce0836e`,
+  `src_dirty=false`, and that same tree. The final 100-state plan generated
+  successfully (`plan2.final.DONE=rc=0`) with SHA-256
+  **`efd4e9ae697e93684a5138813ff3b1d2bb0b1e6a32f6901326467a8eac14bf72`**,
+  identical to the absolute-path preflight plan. The 400-arm dry run passed
+  (`broad.dryrun.DONE=rc=0`). `broad.STARTED` is stamped
+  **2026-12-15T05:40:41Z**; watcher PID **927920** and its runner PID
+  **1398581** are live under `BOX.lock`, with the first K4 arm logged and a
+  K8 child executing. No broad report or default-K verdict exists yet.
