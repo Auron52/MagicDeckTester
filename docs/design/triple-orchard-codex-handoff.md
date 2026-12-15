@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## USER PRIORITY OVERRIDE — 2026-12-15 10:19 UTC
+
+USER: "We should focus on unsticking everything before doing additional mulligan profiles."
+
+This supersedes prior next-stage artifact scheduling. Do not launch additional
+Coin/Donate/other mulligan profiles while unresolved deck blockers remain.
+Finish already-running e9 PGO and necessary Coin viewer verification, then
+prioritize Triple Triad correctness/cost failures and Orchard search blockers.
+CMC Burn remains complete. The prepared23k production recovery is committed
+but UNLAUNCHED and lower priority than unblocking the decks; no new artifact
+generation was started. Value-leaf/artifact work must not displace this priority.
+
+Helper independent review complete; recovery provenance blocker fixed by binding
+all apparatus names/hashes, engine and PGO receipt to original source82 run.
+Default-eight strict reviewer now requires three DISTINCT prefix checks/game,
+derives actual total and asserts24 before reporting the gate. Candidate commit
+ab6793322, sourcee9/testc0/scripts1608 unchanged. Reviewer narrow goal complete,
+timer31 retired; root remains active with standby. PGO2116/CI2063 still live.
+
+Next read-only investigation resumes from existing Triple/Orchard failed-game
+and cost evidence while PGO's strict ALONE engine/compiler guard is active.
+No new engine/build companion until PGO completes normally and is reviewed.
+
 ## CURRENT CHECKPOINT — 2026-12-15 10:15 UTC
 
 Source e9/testc0/scripts1608 remains frozen in Coin candidate. PGO2116 is still
