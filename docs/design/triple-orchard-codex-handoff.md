@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## DONATE SCOUT FLOOR LIVE — 2026-12-15 15:00 UTC
+
+Discovery completed after694s: K20 matches measured expected_buckets; exact class
+members AND all400-element signatures equal the archived settings cache. Meta
+is identical except expected gen-config playdigest7923f378bab85c02. Actual log
+hand counts equal independent bounded-composition calculation below. Continuous
+R1 floor now live on actual32threads, no guard; receipt14:59:55 own4.50GB versus
+whole14GiB. Driver25883/start852875, child25942/start853310/session44931 and
+completionfunctions213 remain the same. Nativejournal HOST, original cache HOST,
+logs BUILD. No runtime profile or generation/adoption yet.
+
+Prepared terminal-only audit donate-scout-physical-review-20261215-codex.py:
+default dryrun launches nothing/writes nothing, syntax/default/diffcheck PASS.
+Read-only standby source review confirmed FNV/DP/schema/settings checks; its
+strict-array/type feedback was applied. --review only AFTER normal COMPLETE_SCOUT
+checks all1125216 physical cell sides, exact counts1 and sums/sumsq, reachability,
+uniqueness, current/archived fingerprints/pins/trees, absent runtimeprofile and
+terminal empty-session/journal-removal evidence. It prints evidence only; root
+must separately assess actual projection/slowcells and write bound terminal
+review before explicit generate launch. Frozen phasehelper572617 unchanged.
+
 ## SCOUT REVIEW PREPARATION / READ-ONLY TRIPLE LEADS — 2026-12-15 14:57 UTC
 
 Root continues sole ownership after context compaction. Completionfunctions213
