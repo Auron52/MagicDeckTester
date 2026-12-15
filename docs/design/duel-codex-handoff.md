@@ -2756,3 +2756,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `build/scratch/duel/morph_privacy/`; script syntax passed, but no build or
   test result exists. A 132-worktree reference safety scan is running after
   the new worktree was created.
+
+## 138. Codex continuation (2026-12-15 02:42 UTC)
+
+* The reference safety scan passed across **132** checkouts/worktrees: every
+  untracked or modified reference is on origin or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_morph_privacy.log`).
+* K4 advanced to **1,196/1,199** `.wins`; K1 is complete at 1,199 and K8 at
+  1,198. The batch PID 4113180 remains live. The force-survival Release build
+  passed at 520/520 (`m1forcesurvival/build.DONE=rc=0`), but its focused test
+  and the M1 Aria focused test are still queued. The stack-privacy, S1/TP
+  integration and morph-privacy source-pinned builds remain queued with empty
+  build logs. None of these is a unit, route, identity or K verdict.
