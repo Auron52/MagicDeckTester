@@ -445,6 +445,25 @@ void ApplyStatePatch(GameState& s, const json& p)
 #define MTG_X(m) PatchGet<std::remove_cv_t<decltype(s.m)>>(gs, #m, [&](auto v) { s.m = v; }, [](auto& g) { return &g.m; }, s);
         MTG_FCD_GS(MTG_X)
 #undef MTG_X
+        // These two public damage counters are std::array, which PatchGet's
+        // scalar/C-array dispatch skips. Keep the private combat_hand array
+        // on the separate hand-stamp summary path.
+        if (const auto it = gs.find("player_dealt_damage_this_turn"); it != gs.end())
+        {
+            if (!it->is_array() || it->size() != 2) { throw wire::ProtocolGap("patch: dealt-damage pair shape"); }
+            for (int i = 0; i < 2; ++i)
+            {
+                const int n = it->at(i).get<int>();
+                if (n < 0 || n > 255) { throw wire::ProtocolGap("patch: dealt-damage bits out of range"); }
+                s.player_dealt_damage_this_turn[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(n);
+            }
+        }
+        if (const auto it = gs.find("noncombat_damage_received_this_turn"); it != gs.end())
+        {
+            if (!it->is_array() || it->size() != 2) { throw wire::ProtocolGap("patch: noncombat-damage pair shape"); }
+            for (int i = 0; i < 2; ++i)
+            { s.noncombat_damage_received_this_turn[static_cast<std::size_t>(i)] = it->at(i).get<int>(); }
+        }
     }
     for (int i = 0; i < 2; ++i)
     {
@@ -505,6 +524,10 @@ json StatePatchOf(const GameState& a, const GameState& b, bool hand_known)
 #define MTG_X(m) PatchPut<std::remove_cv_t<decltype(a.m)>>(gs, #m, a.m, b.m);
     MTG_FCD_GS(MTG_X)
 #undef MTG_X
+    if (a.player_dealt_damage_this_turn != b.player_dealt_damage_this_turn)
+    { gs["player_dealt_damage_this_turn"] = json::array({ b.player_dealt_damage_this_turn[0], b.player_dealt_damage_this_turn[1] }); }
+    if (a.noncombat_damage_received_this_turn != b.noncombat_damage_received_this_turn)
+    { gs["noncombat_damage_received_this_turn"] = json::array({ b.noncombat_damage_received_this_turn[0], b.noncombat_damage_received_this_turn[1] }); }
     if (!gs.empty()) { p["gs"] = std::move(gs); }
     for (int i = 0; i < 2; ++i)
     {
@@ -596,6 +619,8 @@ json AllScalarsOf(const GameState& g)
 #define MTG_X(m) PatchPut<std::remove_cv_t<decltype(g.m)>>(gs, #m, g.m, g.m, true);
     MTG_FCD_GS(MTG_X)
 #undef MTG_X
+    gs["player_dealt_damage_this_turn"] = json::array({ g.player_dealt_damage_this_turn[0], g.player_dealt_damage_this_turn[1] });
+    gs["noncombat_damage_received_this_turn"] = json::array({ g.noncombat_damage_received_this_turn[0], g.noncombat_damage_received_this_turn[1] });
     // Determinise clears the owner's private stacked-top identity for an NC
     // responder. The exporter cannot assume the responder has the same NC
     // setting, so never send that identity as a scalar.
