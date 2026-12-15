@@ -1,5 +1,39 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## TWO-HOUR CHECK / UNAPPLIED LIFETIME CANDIDATE — 2026-12-15 15:10 UTC
+
+Root STATUS actually fired15:05:37, serviced15:06:05 with strict ownercheck PASS;
+TWO_HOUR actually fired15:09:37.749, serviced15:10:00 with another ownercheck
+PASS. BUILD evidence postcompact-owner-check-1506.stdout.json and
+postcompact-owner-check-two-hour-1509.stdout.json. Inputs/trees/refs unchanged,
+same Donate scout25883+25942, wholepeak4.523GB/no guard. >21629 completed scout
+records persisted by15:08. NextrootSTATUS15:34:37/TWO17:09:37; standby actual
+STATUS next15:16:01 with its separate TWO15:09:45 due. Completionfunctions213,
+root timerobserverfunctions129 stay live. Tools rechecked: automation peek/update
+only, no create; still NO closed-conversation/closed-host wake guarantee.
+
+Prepared docs/design/triple-prep-lifetime-candidate-20261215.patch WITHOUT
+applying it to any source tree. Exact frozen6b TurnSolver.cpp SHA
+a6fa0309aa7a5f41d026e71bce830f290862a5f56810947dd27c1f3521f0fde4;
+git apply --check PASS. Five scratch-container swaps after main-preparation DFS
+release pending/visited/completed/tutor_start_memo/all_plain_memo before deferred
+endpoint base-plan emission. Independent standby static audit PASS: no later
+consumer, deferred scripts retain shared prefix chains, endpoint/order untouched.
+UNCOMPILED / UNMEASURED / NOT ADOPTED. It may only reduce DFS-scratch/base-plan
+overlap; it cannot reduce peak while DFS itself is active, and surviving tails
+may still dominate. No claim it fixes R6. No source or engine changed beside
+Donate. Current-source baseline candidate remains exact6b.
+
+Safer future diagnostic than seed/index CLI emulation: run original native
+analyzer1000/d5/b20/max8/CLIseed2215001/defaultprofile with ONE worker (recorded
+memory-diagnosis exception) and existing MTG_PREP_CENSUS=4, under independent
+resource guard; capture exact gi2/54 memory and census ownership as encountered.
+This preserves scoring's real no-spawn SetupGame route and full recipe rather
+than inventing an opponent-mode override. Proposed ONLY; do not launch beside
+Donate or call another blind baseline retry. Inspect census and allocation/RSS
+evidence before deciding whether to apply/build the lifetime candidate, and
+reverify behavior/resources on any new source before replacing the6b candidate.
+
 ## DONATE SCOUT FLOOR LIVE — 2026-12-15 15:00 UTC
 
 Discovery completed after694s: K20 matches measured expected_buckets; exact class
