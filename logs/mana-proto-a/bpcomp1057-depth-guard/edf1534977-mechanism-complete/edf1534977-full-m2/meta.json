@@ -1,0 +1,22 @@
+{
+  "status": "COMPLETE",
+  "seed": 1534977,
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_MANA_SOLVER_PLAY_STATS": "1",
+    "MTG_FD_TRACE": "1",
+    "MTG_EDF_M2": "1"
+  },
+  "engine_exit": 0,
+  "row": {
+    "wt": 3,
+    "digest": "7dbd5592fded06c8",
+    "units": 417
+  },
+  "manifest_sha256": "f64d28426e3d8db4c31e199fa07599cae6ab2542eba9f61c60c2db12953840de"
+}

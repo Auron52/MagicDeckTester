@@ -171,8 +171,20 @@ breakpoint flags off also leaves the exact turn-4 row. The frozen i137
 pre-composite binary reproduces that row, so this failure predates the
 composite change. The turn-2 search trace enumerates a Wastes → Cloud →
 Emiel plan under A, but the realized line plays Hub and delays Emiel.
-The specific search or payment step that loses the turn-3 continuation is
-still unproven.
+The [pinned mechanism probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-mechanism-complete/report.md)
+locates the missing projection. Both arms' single-main search sees a
+verified turn-4 win at pass 4 and stops, although real execution of the
+original Wastes line goes off on turn 3 in the executor's empty post-combat
+pass. The search omits that empty pass, so its turn-3 go-off does not rank
+the Wastes line. A full searched second main (`MTG_EDF_M2=1`) makes the
+same pinned A seed choose Wastes and win turn 3 in 417 search units; A's
+current turn-4 result takes 4,751 units. This is a one-seed mechanism
+control, not a proposed default: the EDF design record preserves the
+user's instruction against searching an extra main, and the full-main
+budgeted experiment previously regressed another seed. The existing EDF
+combo-rule search query and the game line cache controls do not change this
+seed. A single-main mirror of the executor's empty pass remains experimental
+and is not part of the candidate or the adoption verdict.
 
 ## Unlimited recovery gate
 

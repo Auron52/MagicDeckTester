@@ -1,0 +1,12 @@
+box_lane: 17:50 running on 1 slot(s), MTG_RSS_CAP_GB=6: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/edf1534977-cache-probe/A_game_cache_off/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/edf1534977-cache-probe/A_game_cache_off/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__EldraziDisplacerFlicker_1534977_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[p16] k=decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json s=1534977 T1 sm=0 used=4751 limit=0 cd=4 n=8 | P1:10/0/0/1/9 P2:119/0/0/1/9 P3:3198/0/0/1/9 P4:6/0/0/1/4 P1:0/0/0/2/9 P2:0/0/0/2/9 P3:1408/0/0/2/9 P4:10/0/0/2/9
+[mana-play] job=trial__EldraziDisplacerFlicker_1534977_d8b0 gi=0 seed=1534977 lever=2 binds=0 reads=167040 game_ns=2223686558 ggi=1534977 wt=4 fp=8069705885668513869 gate=27182/158/27005/19/4689/606396702 rgate=0/1268/106/0/0/9613/0/11506/0 tgate=0/17928707/2728372/0/0/580280993/0/2236019/3222611 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=27182/11506/5591/1576 pc=1889/1889/1218/0/671/137822677/0/0 repair=1908/19/733398128 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=8064/0/168723587/8064
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/3M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=57 win_stores=0 nowin_stores=72 widened=8 full_refusals=0
+[id-hint-game] lookups=19 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=94 clears=0
+[solve-memo] hits=0 misses=0 clears=0

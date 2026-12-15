@@ -1,0 +1,80 @@
+{
+  "status": "COMPLETE",
+  "seed": 1534977,
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "common_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_MANA_SOLVER_PLAY_STATS": "1",
+    "MTG_P16_TRACE": "1"
+  },
+  "runs": {
+    "old_control": {
+      "arm": "old",
+      "flags": {},
+      "engine_exit": 0,
+      "row": {
+        "wt": 3,
+        "digest": "69b7d8d4406565e5",
+        "units": 2232
+      },
+      "manifest_sha256": "60e132d6c9664b98490085f203dfaabf2a1b5fb2a775b855da226d046d260b9f",
+      "p16_lines": [
+        "[p16] k=decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json s=1534977 T1 sm=0 used=2232 limit=0 cd=4 n=4 | P1:10/0/0/1/9 P2:117/0/0/1/9 P3:2101/0/0/1/9 P4:4/0/0/1/4"
+      ],
+      "game_cache_disagreements": []
+    },
+    "A_control": {
+      "arm": "A",
+      "flags": {},
+      "engine_exit": 0,
+      "row": {
+        "wt": 4,
+        "digest": "8a3ac248fdf21b83",
+        "units": 4751
+      },
+      "manifest_sha256": "f64d28426e3d8db4c31e199fa07599cae6ab2542eba9f61c60c2db12953840de",
+      "p16_lines": [
+        "[p16] k=decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json s=1534977 T1 sm=0 used=4751 limit=0 cd=4 n=8 | P1:10/0/0/1/9 P2:119/0/0/1/9 P3:3198/0/0/1/9 P4:6/0/0/1/4 P1:0/0/0/2/9 P2:0/0/0/2/9 P3:1408/0/0/2/9 P4:10/0/0/2/9"
+      ],
+      "game_cache_disagreements": []
+    },
+    "A_game_cache_off": {
+      "arm": "A",
+      "flags": {
+        "MTG_GAME_LINE_CACHE": "0"
+      },
+      "engine_exit": 0,
+      "row": {
+        "wt": 4,
+        "digest": "8a3ac248fdf21b83",
+        "units": 4751
+      },
+      "manifest_sha256": "f64d28426e3d8db4c31e199fa07599cae6ab2542eba9f61c60c2db12953840de",
+      "p16_lines": [
+        "[p16] k=decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json s=1534977 T1 sm=0 used=4751 limit=0 cd=4 n=8 | P1:10/0/0/1/9 P2:119/0/0/1/9 P3:3198/0/0/1/9 P4:6/0/0/1/4 P1:0/0/0/2/9 P2:0/0/0/2/9 P3:1408/0/0/2/9 P4:10/0/0/2/9"
+      ],
+      "game_cache_disagreements": []
+    },
+    "A_game_cache_verify": {
+      "arm": "A",
+      "flags": {
+        "MTG_GAME_LINE_CACHE_VERIFY": "1"
+      },
+      "engine_exit": 0,
+      "row": {
+        "wt": 4,
+        "digest": "8a3ac248fdf21b83",
+        "units": 4751
+      },
+      "manifest_sha256": "f64d28426e3d8db4c31e199fa07599cae6ab2542eba9f61c60c2db12953840de",
+      "p16_lines": [
+        "[p16] k=decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json s=1534977 T1 sm=0 used=4751 limit=0 cd=4 n=8 | P1:10/0/0/1/9 P2:119/0/0/1/9 P3:3198/0/0/1/9 P4:6/0/0/1/4 P1:0/0/0/2/9 P2:0/0/0/2/9 P3:1408/0/0/2/9 P4:10/0/0/2/9"
+      ],
+      "game_cache_disagreements": []
+    }
+  }
+}

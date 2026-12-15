@@ -2403,3 +2403,20 @@ CPU saving or a recovery verdict.
   reliable CPU saving in this focused slice. All passes ran after the two
   Alchemist cap exits, with no concurrent tail. Keep the variant
   comparison-only; the existing candidate and adoption hold are unchanged.
+- **EDF 1534977 search mechanism pinned (2026-12-15 ~18:00 UTC):**
+  The [59-file SHA-256 archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1534977-mechanism-complete/report.md)
+  retains print-only search/pass traces, cache and rule-query controls, and
+  the full-second-main diagnostic on the pinned candidate binary and exact
+  depth-8/budget-0 A manifest. Both arms' single-main search projects turn
+  4 and stops at pass 4; original real play wins turn 3 when its empty
+  post-combat pass auto-blinks. A plays Hub on turn 2 and wins turn 4.
+  `MTG_EDF_M2=1` lets the same A seed find the Wastes → Cloud → Emiel
+  turn-2 line and a verified turn-3 second-main go-off at pass 3, in 417
+  units versus A's 4,751-unit turn-4 control. This is a one-seed
+  representability diagnosis only: the user previously ruled out an extra
+  searched main for EDF, and a prior budgeted full-M2 case regressed.
+  Game-line-cache-off/verify and `MTG_EDF_CO_ROOT/LOOK=1` reproduce the
+  turn-4 A row. A new isolated source worktree is testing a single-main
+  mirror of the executor's empty post-combat go-off; neither the pinned
+  candidate nor the adoption hold changes before that experiment is
+  measured.

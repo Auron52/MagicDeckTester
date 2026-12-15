@@ -1,0 +1,44 @@
+box_lane: 17:54 running on 1 slot(s), MTG_RSS_CAP_GB=6: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/edf1534977-fd-trace/old/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/edf1534977-fd-trace/old/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__EldraziDisplacerFlicker_1534977_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[fd] T1 pre=1 ENTER #0 cast=0 hand=8 committed=0
+[fd] T1 LINE win=4 | pre:spells[Wild Growth]{land=Brushland} | pre:spells[Cloud of Faeries,Emiel the Blessed]{land=Adarkar Wastes} | pre:spells[Wild Growth]{land=Kitchen} | pre:<pass>{land=<none>}
+[fd-plan] T1 phase=0 land=Brushland: Wild Growth->#6 ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0
+[fd-plan]   Wild Growth kind=0 hand=3 cost={G} tutor= float= traits=0
+[fd-plan] T1 phase=1 land=Adarkar Wastes: Cloud of Faeries + Emiel the Blessed ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0
+[fd-plan]   Cloud of Faeries kind=0 hand=2 cost={1}{U} tutor= float= traits=0
+[fd-plan]   Emiel the Blessed kind=0 hand=3 cost={2}{W}{W} tutor= float= traits=0
+[fd-plan] T1 phase=2 land=Kitchen: Wild Growth->#1 + Emiel the Blessed(x1) ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0
+[fd-plan]   Wild Growth kind=0 hand=3 cost={G} tutor= float= traits=0
+[fd-plan]   Emiel the Blessed kind=29 hand=-1 cost={3} tutor= float= traits=0
+[fd-plan] T1 phase=3 land=(defer):  ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0
+[fd-pred]   turn=1 POST-CLEANUP hand_lands=5 handsize=8 hand=[Brushland#6; Kitchen#29; Aether Hub#3; Adarkar Wastes#1; Wild Growth#53; Cloud of Faeries#10; Emiel the Blessed#21; Conservatory#13; ] nomax=0 libtop=Conservatory; Wild Growth; Overgrowth; Emiel the Blessed; Yavimaya Coast; Eldrazi Displacer; Brushland; Brushland; Training Grounds; Trace of Abundance; Overgrowth; Trace of Abundance;  (libsize=52)
+[fd-pred]   turn=1 pre opp_life=20 hand_lands=4 LE=0 nomax=0 my_creatures=0  spells[Wild Growth]
+[fd-pred]   turn=2 POST-CLEANUP hand_lands=5 handsize=7 hand=[Kitchen#29; Aether Hub#3; Adarkar Wastes#1; Cloud of Faeries#10; Emiel the Blessed#21; Conservatory#13; Conservatory#14; ] nomax=0 libtop=Wild Growth; Overgrowth; Emiel the Blessed; Yavimaya Coast; Eldrazi Displacer; Brushland; Brushland; Training Grounds; Trace of Abundance; Overgrowth; Trace of Abundance; Emiel the Blessed;  (libsize=51)
+[fd-pred]   turn=2 pre opp_life=20 hand_lands=4 LE=0 nomax=0 my_creatures=2  spells[Cloud of Faeries,Emiel the Blessed]
+[fd-pred]   turn=3 POST-CLEANUP hand_lands=4 handsize=5 hand=[Kitchen#29; Aether Hub#3; Conservatory#13; Conservatory#14; Wild Growth#54; ] nomax=0 libtop=Overgrowth; Emiel the Blessed; Yavimaya Coast; Eldrazi Displacer; Brushland; Brushland; Training Grounds; Trace of Abundance; Overgrowth; Trace of Abundance; Emiel the Blessed; Shivan Gorge;  (libsize=50)
+[fd-pred]   turn=3 pre opp_life=16 hand_lands=3 LE=0 nomax=0 my_creatures=2  spells[Wild Growth]
+[fd-pred]   turn=4 POST-CLEANUP hand_lands=3 handsize=4 hand=[Aether Hub#3; Conservatory#13; Conservatory#14; Overgrowth#38; ] nomax=0 libtop=Emiel the Blessed; Yavimaya Coast; Eldrazi Displacer; Brushland; Brushland; Training Grounds; Trace of Abundance; Overgrowth; Trace of Abundance; Emiel the Blessed; Shivan Gorge; Wild Growth;  (libsize=49)
+[fd-pred]   turn=4 pre opp_life=-4 hand_lands=20 LE=0 nomax=0 my_creatures=3  <pass>
+[fd] T1 line win=4 searched_depth=4 verified=1 phases=4 used=2232
+[fd]   phase pre=1 land=Brushland + Wild Growth mana_added=0
+[fd]   phase pre=1 land=Adarkar Wastes + Cloud of Faeries + Emiel the Blessed mana_added=0
+[fd]   phase pre=1 land=Kitchen + Wild Growth + Emiel the Blessed(x1) mana_added=0
+[fd]   phase pre=1 land=(defer) mana_added=0
+[fd] T1 pre=1 POP committed land=Brushland + Wild Growth (left 3)
+[fd] T1 pre=0 ENTER #0 cast=1 hand=6 committed=3
+[fd] T2 pre=1 ENTER #0 cast=0 hand=7 committed=3
+[fd] T2 pre=1 POP committed land=Adarkar Wastes + Cloud of Faeries + Emiel the Blessed (left 2)
+[fd] T2 pre=0 ENTER #0 cast=2 hand=4 committed=2
+[fd] T3 pre=1 ENTER #0 cast=0 hand=5 committed=2
+[fd] T3 pre=1 POP committed land=Kitchen + Wild Growth + Emiel the Blessed(x1) (left 1)
+[fd] T3 pre=0 ENTER #0 cast=1 hand=3 committed=1
+[mana-play] job=old__EldraziDisplacerFlicker_1534977_d8b0 gi=0 seed=1534977 lever=0 binds=0 reads=11029 game_ns=134804984 ggi=1534977 wt=3 fp=12215403718277407829 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=2 nowin_stores=72 widened=8 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=46 stores=82 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=13 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=82 clears=0
+[solve-memo] hits=0 misses=0 clears=0
