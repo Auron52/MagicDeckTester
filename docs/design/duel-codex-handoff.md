@@ -3566,3 +3566,31 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   its suite lacks the cross-helper declaration-snapshot cases in section 3.3
   of `duel-stack-priority.md`, and section 84's trigger-loss proof still
   applies. Do not restart or land that prototype from its CI status.
+
+## 174. Codex continuation (2026-12-15 09:53 UTC)
+
+* **The isolated public-pins gate exposed the known split-helper link gap.**
+  `build/scratch/duel/public_pins/build.DONE=rc=1` after `mtg` linked but
+  `mtg-test` failed on unresolved `duel::PublicScalarsOf`,
+  `PublicHandStampsOf`, and `ApplyPublicHandStamps`. This is the same
+  anonymous-namespace export issue diagnosed in section 151; it does not
+  exercise the privacy change's unit or route behavior. The original
+  `wip/duel-public-pins` commit `3bb7b5150` and its failed logs remain intact.
+  Its NC-off dependent watcher was stopped before it could use the stale child
+  source pin.
+* A clean, pushed child `wip/duel-public-pins-linkfix` at
+  **`e1cebb4644f3b92eda14962e125b9fa268797381`** cherry-picks the exact
+  split-helper export fix `0c85df935` onto public-pins. Its `src` tree is
+  **`e99e9031bae4085999a37f4965aff9f071d165b0`**; `git diff --check`
+  passed. The new source- and manifest-pinned Release build, full units,
+  12 Telepathy routes and 24 wire routes are queued at
+  `build/scratch/duel/public_pins_linkfix/gate.sh`, watcher PID **1603475**.
+  No linkfix gate verdict exists yet. The older NC-off A/B watcher has not
+  been replaced; rebuild its parent and child pin chain after both unit gates
+  pass.
+* The broad K convergence probe remains live. A read-only check with the
+  strict report's arm verifier passed **22/100** complete four-arm states at
+  this checkpoint, with no marker, candidate-count, or sample-key errors.
+  This partial sample is not a convergence or default-K decision. The latest
+  reference-safety scan passed across **139** worktrees at
+  `build/scratch/duel/reference_safe_20261215_s1_ci_map_0936.log`.
