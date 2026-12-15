@@ -2177,3 +2177,7 @@ CPU saving or a recovery verdict.
   partial objects on core 3, shell PID 1061183, box-lane PID 1061185,
   session 27331, log `S8/promotehash-fastempty-test-build-resume1.log`.
   Interrupt it again if a new exact-candidate recovery needs the slot.
+  At 15:09, trial chunk 46 finished: the complete Alchemist deck is net
+  **−6 summed turns** over 1,000 paired seeds, with exactly these two
+  A-later games. Both are already recovered; its interim deck-level
+  recovery census is closed pending the final all-deck checker.
