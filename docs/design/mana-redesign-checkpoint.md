@@ -2570,3 +2570,19 @@ CPU saving or a recovery verdict.
   nested source of the cost. The fixed candidate, shipped profile,
   shared defaults, ground truth, references and **HOLD** verdict remain
   unchanged.
+- **Dragonstorm 1534904 scalar walk-widening cause isolated
+  (2026-12-15 ~20:22 UTC):** The pinned candidate's per-game payment
+  stats show A makes 6,406 gate asks, **zero pay admits**, and 6,406
+  refusals on this seed. An isolated source branch adds comparison-only
+  `MTG_AUGMENT_WALK_EXTRA=0` at the scalar bound; unset and explicit on
+  arms reproduce the published A loss. The
+  [seven-row verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-walk-extra-ablation-complete/report.md)
+  shows that A with walk widening off exactly restores the original
+  T7 digest, 46,753 units, all fallback candidate costs and depth-4
+  entry, while still making 7,231 A gate asks with zero pay admits.
+  Thus widening is causal for the 486 added fallback units on this
+  seed. The mechanism within widening (extra odometer positions or
+  exact-gate suppression) remains open. This ablation may lose useful
+  lines elsewhere and is not an adoption candidate; the fixed
+  candidate, profile, defaults, references, ground truth and **HOLD**
+  verdict remain unchanged.

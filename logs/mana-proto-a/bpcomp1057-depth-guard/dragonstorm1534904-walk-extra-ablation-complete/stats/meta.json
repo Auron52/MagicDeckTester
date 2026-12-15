@@ -1,0 +1,12 @@
+{
+  "source_commit": "841e0598ede9f53f24f028e84809760cf2af31a5",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_MANA_SOLVER_PLAY_STATS": "1"
+  }
+}

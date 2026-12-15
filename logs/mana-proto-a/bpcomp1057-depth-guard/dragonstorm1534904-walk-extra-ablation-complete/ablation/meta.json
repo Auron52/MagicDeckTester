@@ -1,0 +1,100 @@
+{
+  "source_commit": "0b90c0aa9a53759331a3e8353aace18bfd28284d",
+  "source_tree": "0e82402f06dee8624ee9f525165a79dd462f3615",
+  "binary_sha256": "2200ea14c2d10568b8df51dde80e4c818e4c9c8879c95a06ed79ebb536d41d09",
+  "controls": {
+    "old_default": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2",
+        "MTG_LA_CAND_TRACE": "1534904",
+        "MTG_LA_CAND_TRACE_TURN": "2"
+      },
+      "win_turn": 7,
+      "digest": "65e7f85dfebdb38d",
+      "units": 46753,
+      "fd_count": 0
+    },
+    "old_walk_off": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2",
+        "MTG_LA_CAND_TRACE": "1534904",
+        "MTG_LA_CAND_TRACE_TURN": "2",
+        "MTG_AUGMENT_WALK_EXTRA": "0"
+      },
+      "win_turn": 7,
+      "digest": "65e7f85dfebdb38d",
+      "units": 46753,
+      "fd_count": 0
+    },
+    "a_default": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2",
+        "MTG_LA_CAND_TRACE": "1534904",
+        "MTG_LA_CAND_TRACE_TURN": "2"
+      },
+      "win_turn": -1,
+      "digest": "9c02c8132daa2c40",
+      "units": 36908,
+      "fd_count": 0
+    },
+    "a_walk_on": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2",
+        "MTG_LA_CAND_TRACE": "1534904",
+        "MTG_LA_CAND_TRACE_TURN": "2",
+        "MTG_AUGMENT_WALK_EXTRA": "1"
+      },
+      "win_turn": -1,
+      "digest": "9c02c8132daa2c40",
+      "units": 36908,
+      "fd_count": 0
+    },
+    "a_walk_off": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_MANA_SOLVER_PLAY_STATS": "1",
+        "MTG_LA_PASS_TRACE": "1534904",
+        "MTG_LA_PASS_TRACE_TURN": "2",
+        "MTG_LA_CAND_TRACE": "1534904",
+        "MTG_LA_CAND_TRACE_TURN": "2",
+        "MTG_AUGMENT_WALK_EXTRA": "0"
+      },
+      "win_turn": 7,
+      "digest": "65e7f85dfebdb38d",
+      "units": 46753,
+      "fd_count": 0
+    }
+  }
+}

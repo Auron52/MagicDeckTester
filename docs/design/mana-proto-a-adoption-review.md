@@ -153,6 +153,7 @@ estimate. A comparison-only 24 ms control raises the gate to 16,232.70,
 enters depth 4, and reproduces the T7 Territory line. These controls
 identify the threshold crossing; they do not establish that A's extra
 work can safely be removed or support a deck-wide budget increase.
+
 A [ten-control flag ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-la-flag-ablation-complete/report.md)
 pins this seed's extra depth-2/3 work to core
 `MTG_MANA_SOLVER_AUGMENT`: turning it off exactly restores the original
@@ -160,12 +161,23 @@ pass costs, digest and T7 result, while toggling each of the six
 companion flags leaves the gate crossing and loss unchanged. This
 identifies the responsible feature for this seed, not which work inside
 it can safely be saved.
+
 A [per-candidate fallback trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-la-candidate-cost-complete/report.md)
 reconciles all 486 extra units: A adds 7 units in each of three pass
 candidates at depth 2 and 142, 151 and 172 units in those candidates
 at depth 3. The Medallion candidate costs one unit in both arms. These
 pass plans may carry different land choices that the current plan
 description omits; the nested source of the extra work remains open.
+
+A [scalar walk-widening ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-walk-extra-ablation-complete/report.md)
+pinpoints this seed's cause more closely. With core augmentation still
+enabled, disabling only its optimistic walk widening restores the
+original T7 game row, digest, and depth-2/3 candidate costs. A's
+payment gate still makes 7,231 queries and refuses every one; under
+the published A arm it makes 6,406 queries and also admits none. The
+walk widening creates this finite-budget loss without a positive A
+payment admission on this seed. Disabling it generally could remove
+resource-funded lines, so this comparison is not a candidate fix.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
