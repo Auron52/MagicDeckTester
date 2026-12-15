@@ -2,6 +2,17 @@
 
 ## OWNER STATUS / READ-ONLY OBSERVER RENEWED — 2026-12-15 18:04 UTC
 
+18:30 root STATUS update: actualfire18:28:37.911062, strict audit PASS
+18:29:18.825361 normal0, BUILD postcompact-owner-check-1829.stdout.json. All15
+R6pins/currenttrees/referencegate exact, onlyliveBIGDonate25883/25942. Whole
+4.738GB/peak4.754GB, host15.59GB, swap25.77GB, disk244.98GBHOST/688.75GBBUILD;
+no guard. Separate18:26 SHAcheck confirms all3 PRIMARY protectedfiles exact,
+including31CRLFTripledeck; PRIMARY has onlythose3 knownuntracked paths, BROAD
+cleanHEAD5f7389f76 (PUSH verified0). Root timer129/completion213 LIVE18:29.
+Root nextSTATUS18:57:37/TWO19:09:37; backupSTATUS18:37:31.611/TWO19:10:01.614.
+Monitor62512/start2032924/session43088 remains live through~19:02:56;
+latestengine13200s/546997journal. No phase/source/recipe change; rootsoleowner.
+
 18:13 standby update: actual heartbeat STATUSfire18:12:31.611728 (not the
 previous estimated18:12:01), serviced18:12:49; exactroot3867/267968,
 standby6095/321363, Donate25883/852875 ->25942/853310 all live/nonzombie,
