@@ -2751,3 +2751,18 @@ CPU saving or a recovery verdict.
   EDF replay is prepared for after the big run because the mirror flag
   can also affect the original arm. No candidate or adoption verdict
   changed.
+
+- **Dragonstorm 1525413 decision host pinned (2026-12-15 ~23:12 UTC):**
+  A [six-row exact trace archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1525413-turn1-host-complete/report.md)
+  holds paired original/A P16, top-level SolveWithLookahead, and
+  FullSearchLine turn-one diagnostics under the published 20 ms
+  composite jobs. All six raw win/digest/unit rows reproduce the
+  published T4/15,026-unit original and T5/58,705-unit A, no FD.
+  The original T1 leafless depth-4 pass completes for 14,293 units
+  and projects T4 under Dwarven Hold plus two Lotus Blooms. A's T1
+  depth-4 pass completes for 17,279 units with no projected win and
+  commits depth 2. The top-level SolveWithLookahead T1 trace prints
+  nothing; the value-play leafless search is the host. This locates
+  the divergence but does not explain the missing A projection or
+  close the Dragonstorm issue. The fixed candidate and **HOLD**
+  verdict are unchanged.

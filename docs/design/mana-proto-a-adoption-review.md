@@ -166,6 +166,17 @@ turn-2 second main, while the original passes there and wins with a turn-3
 Matron/Muxus line. The trace pinpoints where the realized plays diverge,
 but it does not identify which search or payment decision caused each choice.
 
+The [exact turn-one Dragonstorm 1525413 traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1525413-turn1-host-complete/report.md)
+locate an earlier search divergence behind its turn-four action difference.
+All six diagnostic raw game rows reproduce the published original T4/A T5
+turns, digests and units. The original value-play leafless depth-4 pass
+completes in 14,293 units and projects T4 from `Dwarven Hold` plus two
+`Lotus Bloom` suspends; A's depth-4 pass completes in 17,279 units but
+projects no win and commits depth 2. The existing top-level
+`SolveWithLookahead` trace emits nothing at turn 1, identifying the
+value-play leafless search as the relevant host. The trace does not yet
+explain which A branch loses that projection or repair the deficit.
+
 The two later full-population deficit examples now have [paired action
 traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-play-traces-next-complete/report.md)
 that reproduce all four published game rows. Dragonstorm 1534904 first
