@@ -1,0 +1,120 @@
+{
+  "status": "COMPLETE",
+  "scope": "five highest extra-A-CPU decks, eight ten-game chunks per arm",
+  "games_per_pass": 800,
+  "pass_cpu_ms": {
+    "fixed1": 3997079,
+    "variant1": 4127615,
+    "variant2": 3967112,
+    "fixed2": 3973801
+  },
+  "variant_fixed_abba_ratio": 1.0153421104349027,
+  "matched_worker_configuration": true,
+  "run_conditions": {
+    "fixed1": {
+      "started_utc": "2026-12-15T16:34:46.777996+00:00",
+      "completed_utc": "2026-12-15T16:38:55.409590+00:00",
+      "available_gib_at_start": 22.36175537109375,
+      "background_pids_at_start": {
+        "836550": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/traces ",
+        "857130": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/traces "
+      }
+    },
+    "variant1": {
+      "started_utc": "2026-12-15T16:38:55.410844+00:00",
+      "completed_utc": "2026-12-15T16:43:02.993360+00:00",
+      "available_gib_at_start": 19.859970092773438,
+      "background_pids_at_start": {
+        "836550": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/traces ",
+        "857130": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/traces "
+      }
+    },
+    "variant2": {
+      "started_utc": "2026-12-15T16:43:02.995001+00:00",
+      "completed_utc": "2026-12-15T16:47:02.690061+00:00",
+      "available_gib_at_start": 19.867176055908203,
+      "background_pids_at_start": {
+        "836550": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/traces ",
+        "857130": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/traces "
+      }
+    },
+    "fixed2": {
+      "started_utc": "2026-12-15T16:47:02.692260+00:00",
+      "completed_utc": "2026-12-15T16:51:03.567984+00:00",
+      "available_gib_at_start": 18.37997055053711,
+      "background_pids_at_start": {
+        "836550": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-cap24/traces ",
+        "857130": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-oldaa-d8-1523401-mem8-cap12/traces "
+      }
+    }
+  },
+  "fixed_repeat_ratio": 0.9941762472045211,
+  "variant_repeat_ratio": 0.9611148326576001,
+  "per_deck_cpu_ms_two_passes": {
+    "AccomplishedAlchemist": {
+      "old": {
+        "fixed": 206273,
+        "variant": 204566
+      },
+      "trial": {
+        "fixed": 255409,
+        "variant": 254931
+      }
+    },
+    "Gods": {
+      "old": {
+        "fixed": 1767383,
+        "variant": 1790691
+      },
+      "trial": {
+        "fixed": 1914313,
+        "variant": 1938001
+      }
+    },
+    "EldraziDisplacerFlicker": {
+      "old": {
+        "fixed": 337021,
+        "variant": 339264
+      },
+      "trial": {
+        "fixed": 487689,
+        "variant": 493085
+      }
+    },
+    "Snow": {
+      "old": {
+        "fixed": 902645,
+        "variant": 942811
+      },
+      "trial": {
+        "fixed": 989302,
+        "variant": 1032593
+      }
+    },
+    "UnpredictableCyclone": {
+      "old": {
+        "fixed": 515413,
+        "variant": 509203
+      },
+      "trial": {
+        "fixed": 595432,
+        "variant": 589582
+      }
+    }
+  },
+  "arm_cpu_ms_two_passes": {
+    "fixed": {
+      "old": 3728735,
+      "trial": 4242145
+    },
+    "variant": {
+      "old": 3786535,
+      "trial": 4308192
+    }
+  },
+  "extra_a_cpu_ms_two_passes": {
+    "fixed": 513410,
+    "variant": 521657
+  },
+  "forecast_divergence_lines_per_pass": 0
+}

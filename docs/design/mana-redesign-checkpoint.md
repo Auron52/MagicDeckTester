@@ -2342,3 +2342,18 @@ CPU saving or a recovery verdict.
   large engine process now. Wait for all four passes and a full row/FD
   verifier before drawing a CPU conclusion; source variants and shared
   defaults remain unchanged.
+- **Like-load promotion CPU comparison complete (2026-12-15 ~16:52 UTC):**
+  All four 24-worker passes exited 0. The independent
+  [verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-cpu-24-abba-complete/report.md)
+  reconciles all 3,200 win turns, digests and search-unit rows against the
+  published fixed candidate, checks identical forecast-divergence output,
+  and preserves the streams, per-game files, load timestamps and SHA-256
+  receipts. Its six-file receipt was independently rechecked. Fixed/variant/
+  variant/fixed in-game thread CPU is 3,997,079 / 4,127,615 / 3,967,112 /
+  3,973,801 ms. The geometric variant/fixed ABBA ratio is 1.01534;
+  fixed repeat is 0.99418 and variant repeat is 0.96111. The measured
+  1.53% index excess is smaller than its 3.89% repeat drift, so this
+  focused screen establishes no reliable CPU saving. It corrects the
+  load-confounded serial 1.48 ratio without proving a precise all-deck
+  source cost. The fixed composite candidate and adoption status stay as
+  before; the small fast-empty optimization is still in an isolated build.

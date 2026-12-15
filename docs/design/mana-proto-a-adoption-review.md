@@ -349,7 +349,25 @@ digests, search units and fingerprints match the fixed candidate exactly,
 as do all 26 forecast-divergence records. Its variant/fixed per-game thread
 CPU ratio is 0.97937 under different concurrent loads, so it does not
 isolate a source-only saving. A pinned serial four-pass CPU comparison is
-running to measure that cost with matched jobs and repeated passes.
+also [complete](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-cpu-match-complete/report.md),
+with every game row identical. Its 1.47964 geometric variant/fixed CPU
+ratio is load-confounded: the first fixed pass began before a 28-worker
+population, while both variant passes and the last fixed pass ran under a
+large population. The fixed repeat rose 68.6%, so the serial ratio cannot
+be attributed to the source change.
+
+A separate [like-load 24-worker ABBA replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-cpu-24-abba-complete/report.md)
+ran fixed/variant/variant/fixed on the same 80 jobs and 800 games per pass,
+after the sixth population finished. The independent archive checker
+verified all 3,200 game win turns, digests and search units against the
+published fixed candidate; all four passes exited 0 and have matching
+forecast-divergence output. In-game thread CPU was 3,997,079 / 4,127,615 /
+3,967,112 / 3,973,801 ms, giving a geometric variant/fixed ratio of
+**1.01534**. The fixed repeats differ by 0.58% and the variant repeats by
+3.89%. This focused sample supplies no reliable CPU saving for the index;
+the measured 1.53% excess is smaller than its repeat drift. It does not
+estimate all-deck incremental cost or erase the candidate's 6.90% pooled
+A/original CPU premium.
 
 An isolated [Bloom-filter variant AA replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-aa1523401/cap10/receipt.json)
 of older seed 1523401 reached its own 10 GiB RSS cap and exited 137 after

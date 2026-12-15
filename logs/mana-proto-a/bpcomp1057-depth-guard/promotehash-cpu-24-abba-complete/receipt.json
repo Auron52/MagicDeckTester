@@ -1,0 +1,16 @@
+{
+  "source_manifest_sha256": "837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9",
+  "identity_archive_sha256": "63fcb4d507606269d106456647fca394d2bca3c7e8372ad510b719715c11595f",
+  "binary_sha256": {
+    "fixed": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+    "variant": "df02cab21f3b757df3362e213fd2cbecc04f73bd71aefd33b5015424529a50b9"
+  },
+  "files_sha256": {
+    "manifest.json": "3a97d87bc045cb8998358003a4e37d6be5e8f46bb7980e35d4f7f3c09d3b46da",
+    "meta.json": "76a73178f76c24e00dc8920069a3b2737241cb1bb8a91f1bcf06a44d0f8bdf97",
+    "report.md": "42f55cac3ca8a91ebc1381c9f6243c81e769398ede2816063ba5e940f0269833",
+    "result.json": "5e7a80ea459ed107a96f60841447f8c1727437414337da27f3d8ad54c8867762",
+    "run-promotehash-cpu-24-abba.py": "20db82e943a3a93fecff1f3a082f81533657a684b9b8dc407b88416a8f6dee87",
+    "runs.tar.gz": "8594255e5e7c6241afc4a13866ecccafadbd4cd19971358ecaa64d8e432eec5a"
+  }
+}
