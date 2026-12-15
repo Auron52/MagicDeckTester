@@ -3664,3 +3664,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   source-pinned local Release build/full-unit gate PID **1616207** waits for
   that CI run to pass before entering the small-job lane. No combined verdict
   exists yet. The parent integration run and gate remain pinned and active.
+
+## 178. Codex continuation (2026-12-15 10:11 UTC)
+
+* The final S1/fixture/precheck child has a source-pinned route watcher at
+  `build/scratch/duel/s1_fixture_precheck/routes_after_build.sh`, PID
+  **1616782**. Its shell syntax passed and it is live, waiting for the child's
+  Release `build.DONE`. It pins commit `aaf9db430`, source tree `b26d6dfa4`,
+  card data, four route manifests, and six verifier scripts. The five data
+  and manifest SHA-256 values were rechecked at launch. On build success it
+  runs **12 Telepathy, 24 wire, 6 Morph, and 6 known-Morph** routes through
+  the small lane, with strict parity and face-down coverage verdicts recorded
+  separately. No combined route result exists yet; this watcher does not
+  substitute for full units, duel identity, or D300.
