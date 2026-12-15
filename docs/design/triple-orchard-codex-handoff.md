@@ -1,5 +1,54 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CURRENT RESOURCE RECOVERY / OWNER — 2026-12-15 11:13 UTC
+
+Original combined PGO645793/645887 and unit645430/645460 BOTH stopped11:04:31
+on hostdisk4292038656bytes BELOW4GiB. No RAM/engine/test failure. Root reviewed
+allfrozenpins/exactsessionsEMPTY: BUILD scratch/triple-viewer-readiness-20261215/disk-guard-reviewed-20261215.json.
+Completions2208/2220 drained; originals immutable, NO unit outcome exists.
+
+InactiveSepstagepreservation49files2842648416bytes completed11:05:06;
+rootindependentlyrehashedall49 originalsymlinkpaths11:12:55 PASS. Additional
+59inactivepreNovscreeningSTDERR files losslesslycompressed ONHOST11:10:54:
+1887509750raw ->148264080gzipbytes, allroundtripSHAverified before rawunlink;
+no references/deck artifacts/journals eligible. Archives remain named
+<original>.preserved-20261215.gz; fullrestoremanifest HOST
+logs/Triple_Triad_viewer/inactive-stderr-preservation-20261215.json.
+Hostfree7198670848bytes aftercompletion. fstrim attempted but filesystem ioctls
+notpermitted byhost; no discard applied. Guards/floors unchanged.
+
+Reviewed official PGO --resume-use R2 LIVE: driver654505/start78384994,
+SID654640/start78385541, exec93519/completion2255 READY. Root helperbb2d70659:
+docs/design/combined-viewer-pgo-r2-20261215-codex.py. Output PRIMARY
+logs/Triple_Triad_viewer/current-source-pgo-r2-20261215 (BUILD fromcreation).
+Retains completed same6b63 CMC48training/profdata/exactTRAIN_ARGS/SRC pins;
+no repeat instrumented/training phase. Final use/link compiling; two compiler/LTO
+workers, own12/host4/swap10/disk4GiB unchanged. Initial16RAM/6disk passed.
+UnitR2 PREPARED (notlaunched) BROAD docs/design/combined-viewer-unit-validation-r2-20261215-codex.py;
+sameofficialincrementalunit build/full/focused/nativeprotocol, own8/host4/swap10/disk4,
+raisedinitialdisk6. Serialize untilPGOLTOcomplete to avoid temporarydiskpeak.
+
+Fresh Stage5 same-type verifier /root/triple_terminal_verifier NOW AVAILABLE;
+initialspawnfailedhostthreadlimit whileolderagentsclosed, secondspawn succeeded.
+Its goalACTIVE/timer3 LIVE, root explicitly backup. Verifier READONLY runtime;
+candidate docs only. Oldintegrator250K handedoff/cacf571ccPUSHED and monitors
+retired after rootownership; don't resume oldagent. Root sole runtime/deploy owner.
+Primary82/viewer200 unchanged, Triplebaselineprofile STILL ABSENT.
+
+Rootownercheck11:12:54 PASS allpins/identities/newR2+protected/viewer200;
+root750/standby143 LIVE. Root nextSTATUS11:25:27,TWO12:00:27; backupactualTWO11:07
+serviced/ownership11:09serviced,next11:33:57/separate13:07. GoalACTIVE.
+Orchardprivate narrowcountertaskCOMPLETE64cd78f30 (native35/2263,8physical
+exactcontrols,Windows49508915255SUCCESS) and timersretired; no optimization adopted,
+no Triple dependency. Old e9Windows49509156338 SUCCESS11:01:35 exact765961a60;
+historicalsourcee9 evidence only. CurrentcombinedCI49519860494/2196 stillpending.
+
+NEXT strictactualR2PGOreview; launch officialunitR2 withwaiter; baseline1000d5b20
+prepared5d6161473/latestR2path; rootcurrentCoin8helpersalsoR2path; whole-reference
+checker takes explicit actualreceipt. Actual safePRIMARYlanding/restart/HTTPstill
+OWED. No exhaustive/valueleaf/no finalgeneration-ready claims.
+
+
 ## CURRENT OWNER CHECKPOINT — 2026-12-15 11:01 UTC
 
 Root goal ACTIVE and sole final landing/profile/long-gate owner. User requires
