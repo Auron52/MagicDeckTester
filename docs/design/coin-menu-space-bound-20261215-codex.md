@@ -1,5 +1,34 @@
 # Coin manual-menu memory investigation — 2026-12-15
 
+## Current checkpoint — 2026-12-15 09:58 UTC
+
+Root owns the same ACTIVE recovery goal with timer750 and same-type backup
+continuity_backup observer133, no verified closed-host continuation. Source
+e9c42b3882477bd3afcfa90235f7724f636b6e6b / testc0 / scripts1608 is frozen.
+Native R2 normal0 at09:50:12, three images independently rehashed against exact
+receipt/recorded commit and current trees. mtg SHA
+e3a44ea6a3ffffa530e87852b8103c63d8b83618f5b1d42263fbeb04eec278d9.
+R2 Windows49509156338 exact765961a60 watcher2063 pending; old f15CI2004 distinct.
+
+Focused R2 actually ran09:55:10–31, driver616630/start77928329,
+child616657/start77928548, exec17496/completion2082 drained1. Peak406974464bytes,
+no guard. Native units, complete physical-state comparison, ALL old bounded
+single-cast alternatives, repeated default prefix byte identity, and actual
+Stitch cast passed before the cast-order assertion. The assertion incorrectly
+used JSON array row order: JsonBattlefield sorts names (main.cpp317), while
+idx preserves physical order. Saved result has Tavern#58 idx23, Efreet#15 idx24,
+which matches requested Tavern→Efreet. This is a checker error, not evidence
+that the engine ignored order. Preserve all R2 output/receipt unchanged.
+
+Reviewed recovery helper coin-menu-focused-r3-20261215-codex.py sorts battlefield
+rows by idx for this assertion; all other checks, source/images/resource guards
+unchanged. New immutable output menu-focused-r3-20261215, not yet launched.
+R2 stopped before pin, tiny-cap and ten-reference stages; those remain UN-RUN.
+No full-eight/autonomous-equivalence/generation/adoption claim. Next launch
+reviewed R3, then current-source autonomous identity and legitimate PGO gates.
+
+The historical entries below retain prior provenance.
+
 ## Current checkpoint — 2026-12-15 09:20 UTC
 
 09:25 update: native52/52 NORMAL0 finished09:20:43, imagee7746ddae8d2e1e089fc31cfbf53f2f43a35ce741a80cf82583265f38875d77e,
