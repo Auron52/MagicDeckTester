@@ -2914,3 +2914,42 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The fresh reference safety scan passed across **133** checkouts/worktrees:
   every untracked or modified reference is on origin or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_sampling_review.log`).
+
+## 144. Codex continuation (2026-12-15 03:29 UTC)
+
+* **A previously revealed Morph needs an explicit known-identity path.**
+  `MarkRevealedHand` sets `Card::m_public_known` on cards the opponent has
+  seen. On a face-down cast, `AIEngine::CastSpellFromHand` builds
+  `entry.source` from the synthesized card definition and copies only the
+  hand card's number; its `m_public_known` flag is lost. The Morph WIP then
+  masks that stack/battlefield card on the public wire and in the NC model,
+  and the sampler treats its identity as unknown. That is appropriate for a
+  truly unseen Morph, but forgets a card tracked from a revealed hand. The
+  current focused tests cover only unseen face-down cards. Before landing
+  Morph privacy/sampling, add a test where Telepathy (or a reveal) exposes a
+  hand card, the revealer leaves, and that exact card is cast face down;
+  both in-process and split opponent models must retain the known identity
+  while still treating the visible permanent as a face-down 2/2. The fix
+  must preserve knowledge through the cast and public projection, and must
+  exclude that known card from the blind face/hidden-zone exchange. The
+  source-pinned Morph branches and their live gates were not edited.
+* A separate follow-on worktree `.claude/worktrees/duel-morph-known` now
+  holds pushed `wip/duel-morph-known` at **`19b20ebff`** (source tree
+  **`f08676729c1`**), based on the unchanged sampling WIP. The real executor
+  and rollout carry `m_public_known` from the hand card to the face-down
+  stack/permanent card. Public wire masking, `Snapshot`, and NC sampling now
+  distinguish a known face from an unseen one; `ExportOf` subtracts a known
+  face's real name from `unseen`. Focused tests cover real and rollout casts,
+  public wire/export, in-process NC, and split scratch import. `git diff
+  --check` passed and the branch was pushed; GitHub build run
+  **49456174908** is in progress and has a background watcher. The pinned
+  Release/focused/full-unit gate is live as PID **1286346** under
+  `build/scratch/duel/morph_known/`, queued behind the two active small-lane
+  builds. **No compile, unit, route, or identity verdict exists yet.**
+* The child gate now has source-pinned dependents: 12 Telepathy plus 24 wire
+  route jobs (watcher **1287007**), six Morph in-process/peer-fallback/split
+  routes (**1287028**), and 23 goldfish/control identity jobs against the
+  unchanged sampling parent (**1287057**). A coverage watcher (**1287249**)
+  requires an actual `{3}` face-down cast in a split/peer-fallback Morph
+  pair. Their shell syntax and Python verifiers passed, and manifest/card
+  SHA-256 values match the pinned inputs. None has run a job yet.
