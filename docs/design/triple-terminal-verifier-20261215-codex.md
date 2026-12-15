@@ -80,8 +80,10 @@ No terminal PASS yet.
 ## Coverage finding requiring a supplemental human-mode run
 
 R2 sanitizes all inherited MTG flags and enables only build/RSS settings.
-Eight focused test cases explicitly return without assertions when
-`!HumanPlayActive()`; that function caches `MTG_HUMAN_PLAY` on its first call.
+Eight focused test cases return before their human-specific assertions when
+`!HumanPlayActive()`; seven do so immediately, while the Aura case first checks
+the autonomous protection restriction. `HumanPlayActive()` caches
+`MTG_HUMAN_PLAY` on its first call.
 Thus a normal full/focused PASS will not establish these paths. Root notified;
 retain the normal run (three other Triad cases intentionally require autonomous
 mode), then use the same fresh snapshot in a new process with
@@ -96,3 +98,66 @@ mode), then use the same fresh snapshot in a new process with
 
 This requires no engine/source/build change and must not interrupt current R2.
 Root owns its supplemental command/guard/receipt and actual PRIMARY checks.
+
+### Exact supplemental command plan — root executes after the fresh snapshot exists
+
+Use ONE new guarded subprocess, cwd the candidate checkout, same R2 snapshot.
+Start from the R2 sanitized environment; then set and assert the literal values
+`MTG_HUMAN_PLAY=1`, `MTG_UNPRUNED=1`, and the root-chosen session RSS cap. Record
+both values, full argv, binary SHA256, frozen src/test/scripts and exact PID/start
+in its receipt. A single doctest invocation pools these eight cases; keep the
+normal R2 run to exercise autonomous-only coverage.
+
+```python
+names = [
+    "native human priority: quiet preview certifies an announced prefix and restores capture sinks",
+    "native human priority: preview refuses to certify queued steps beyond the pending trigger",
+    "native human priority: actual viewer host answers a cost trigger and returns to a fresh main",
+    "native human priority: incomplete menu proofs preserve proposals without escaping into real play",
+    "free cast source: Aura protection injection preserves a Human Greaves release and restricted enabler",
+    "free cast source: a Human live sacrifice override opens priority before the parent effect",
+    "literal land untappers: human production menu exposes every physical legal target",
+    "literal land untappers: an untapped target does not silently tap for mana",
+]
+assert len(names) == 8 and all("," not in name for name in names)
+command = [str(fresh_r2_snapshot), "--no-colors=true", "--success=true",
+           "--duration=true", "--test-case=" + ",".join(names)]
+env.update(MTG_HUMAN_PLAY="1", MTG_UNPRUNED="1")
+assert env["MTG_HUMAN_PLAY"] == env["MTG_UNPRUNED"] == "1"
+```
+
+Doctest2.4.11's checked-in build dependency parses comma-separated `test-case`
+and boolean `success`, `duration`, `no-colors` explicitly. The names have no
+commas/wildcards, so the one argument selects precisely these eight cases.
+`--success=true` is intentional: the terminal log must contain passed assertions
+from every selected case, including the human-specific lines below, rather than
+only an8-case footer that could count early returns as successful tests.
+
+Expected substantive assertions, in name order:
+
+1. Preview reports pending priority, no mutation/error/unrequested prompt,
+   restores external capture sinks, and keeps the implicit payment continuation.
+2. A queued Bolt beyond Culling's cost trigger is refused as unpayable, while
+   exact state remains unchanged; legacy preview also rejects the suffix.
+3. Actual external host preserves pending Culling+shuffle stack, accepts an
+   instant response, then either returns to fresh main or retains the lethal
+   pending stack; covers both mains and lethal/nonlethal response.
+4. Enumeration restores all outer sinks and real state; retains single Culling,
+   both Culling/Bolt orders and the Karoo position without firing a live prompt.
+5. `REQUIRE(selected != nullptr)` after the human guard, then both actual Auras
+   attach to71 after moving Greaves to72. Autonomous protection assertions alone
+   are insufficient evidence for this case.
+6. Actual live sacrifice override selects Eldrazi10, retains preselected Arbor12,
+   opens parent+shuffle priority before ritual mana, then Bolt wins with exactly
+   one main prompt/one sacrifice prompt/two priority prompts.
+7. Actual human `EnumerateMainPlans` activation target set equals exactly
+   `{(3721,3723),(3722,3723),(3722,3724)}`; no physical target disappears.
+8. Both rollout and executor leave target3742 untapped and create no unsolicited
+   mana; explicit prior Forest tap retains exactly one green without another tap,
+   for both Arbor and Satyr.
+
+Acceptance: normal rc0; footer8/8passed/0failed, actual nonzero successful
+assertions logged from each case and each guarded branch; source and binary
+hashes unchanged; owned session empty; no guard fired. Dynamic assertion count
+is measured from the actual footer, not predicted from static macros. This is
+supplementary unit evidence, not a substitute for PRIMARY HTTP choices.
