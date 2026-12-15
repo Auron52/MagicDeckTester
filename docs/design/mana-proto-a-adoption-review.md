@@ -108,6 +108,20 @@ Pooled over their 414,000 games, original and A thread CPU are 298,002.3 s
 and 318,528.1 s: **A/original 1.06888**, or 20,525.7 s extra. EDF,
 UnpredictableCyclone, Gods and Alchemist account for 36.7% of that
 difference. The CPU pool has the same mixed Jumbo budget noted above.
+The largest five deck contributions, pooled from those three published
+`result.json` files, are:
+
+| Deck | Extra A thread CPU | A/original CPU | A/original units |
+|---|---:|---:|---:|
+| EldraziDisplacerFlicker | 2,221.8 s | 1.306 | 1.051 |
+| UnpredictableCyclone | 1,849.7 s | 1.169 | 1.003 |
+| Gods | 1,801.9 s | 1.056 | 1.000 |
+| AccomplishedAlchemist | 1,661.2 s | 1.367 | 1.006 |
+| Snow | 1,470.5 s | 1.097 | 1.000 |
+
+These five account for 43.9% of the pooled extra CPU. Units are the
+deterministic search charge; their ratios do not explain CPU time by
+themselves.
 The focused 5,000-seed failing-deck remeasure has within-run A/original
 thread CPU ratios of **1.17783** for Dragonstorm and **1.18400** for
 Goblins. These are deck-specific candidate costs at shipped settings,
