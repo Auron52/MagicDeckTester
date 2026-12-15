@@ -1,5 +1,45 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## TRANSIENT DISK STOP / FINAL CHECKER GATE — 2026-12-15 11:55 UTC
+
+Root remains ACTIVE owner/goal; STATUS actually fired11:54:27.247813,
+observer750 heartbeat11:54:39 confirmed; root audit session8904 pending.
+Backup145 next11:58:57; separate root TWO12:00:27. No closed-host wake guarantee.
+
+BaselineR3 STOPPED11:50:59 on HOST DISK280588288bytes below4GiB. This was
+NOT an eight-worker memory-cap failure: peak12117626880bytes BELOW12GiB,
+hostRAM8.464GB andswap24.204GB floors held. Root2339 drained1; exactdriver676332
+andchild676384 absent. Independent review allpins/SIDempty/profileabsent11:52:51
+resource-reviewed.json preserved. Hostdisk spontaneously recovered8.343GB by
+11:52:20; external cause UNKNOWN. Root did NOT launch further archival/deletion.
+Recovery R4 helper880487c1a PUSHED/PREPARED ONLY, SAMEeightworkers/SAMEfixed
+1000/d5/b20/seed2215001; lower concurrency not justified by R3 disk-only outcome.
+No source changes/newPGO/no inherited partial profile.
+
+Checker fix ACCEPTED2dd3fa2c7 PUSHED candidateWIP, actualtesttree
+692dfb8df0f672d9c9ef5bc83499fa8b813c4826; runtime6b/scriptsf734 unchanged.
+Root independently reviewed and ran44PythonchecksPASS. FinalfocusedR3 strict+
+emit2refs COMPLETE11:52:16 no guards/peak268046336/allpins verified: bothrepaired,
+166steps INCLUDING2isolatedretry attempts/0incomplete/0statelessfallbacks;
+resolvedstreams byte-equivalent to direct65536controls. OldR2 telemetryfailed
+closed and is preserved; absentCounterfallback0 was fixed via realchildboundary
+fixture. R1 preroot-tightening evidence retained separately. Final Stage5 agent
+combined_reference_verdict scopedgoal COMPLETE/timer5 retired; finalhandoff
+candidate docs/design/combined-reference-verdict-20261215-codex.md09127fbdd
+PUSHED. Do not resume306K agent for newwork; use fresh agent if needed.
+
+Root WHOLE1102 reference gateR2 LIVE: driver679118, child679311/start78644733,
+session18867/completion2373 READY, fullactual32workers, immutableBUILD-backed
+PRIMARY logs/Triple_Triad_viewer/combined-all-references-r2-20261215.
+Engineactual6bPGO ae7688 separate from newcheckertest692dfb; all1108rawrefs+
+trackeddecks pinned. Whole12GiB/host4/swap10/disk4 floors unchanged.
+Next root terminalstrictreview classes/stderr/allpins/exactSIDempty; ifPASS
+launch baselineR4 same8 with completionwatcher and track disk. PRIMARY remains
+source82/viewer110960:8081 until actual reviewed baseline+safe landing+HTTP.
+Coin default65536full8 passed; finalcurrentcanonicalovernight/tie helper prepared
+6d83d5ed6 only; no exhaustive mulligan/valueleaf work. Actual user-stage goal
+remains Coin waiting generation, Triple waiting user references IN PRIMARY viewer.
+
 ## BASELINE LIVE / CHECKER CORRECTION — 2026-12-15 11:50 UTC
 
 Root goal/timer750/backup145 remain ACTIVE. UnitR2 and human supplement now
