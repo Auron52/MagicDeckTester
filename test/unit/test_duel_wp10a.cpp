@@ -728,3 +728,30 @@ TEST_CASE("Duel S1: a modal attack trigger keeps its declaration mode and surviv
     ApplyAttackModalTriggers(lethal, 0, one, &chosen);
     CHECK(lethal.players[1].life == 0);   // The source left, but its already-created trigger resolves.
 }
+
+TEST_CASE("Duel S1: a hone trigger survives its attacking source")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Dwalin, Weaponmaster", 10);
+    put(s, "Bone Saw", 20);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto hone = CaptureAttackHoneTriggers(s, 0, declared);
+    REQUIRE(hone.size() == 1);
+    CHECK(hone[0].source.m_number == 10);
+    CHECK(hone[0].counters == 1);
+    Erase(s, 10);
+    ApplyAttackHoneCounters(s, 0, declared, &hone);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 20))].hone_counters == 1);
+}

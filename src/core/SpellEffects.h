@@ -7318,9 +7318,42 @@ inline void ApplyHoneAllEquipment(GameState& state, int controller, int n)
 // to THIS combat -- the Beastmaster Ascension property -- which is why the attack projections
 // carry CountAttackHonePump below. Self-only ("whenever DWALIN ... attacks", CR 508.2), so only a
 // DECLARED hone source fires it; a token put onto the battlefield attacking was never declared.
-inline void ApplyAttackHoneCounters(GameState& state, int controller,
-                                    const std::vector<int>& declared_attacker_indices)
+struct AttackHoneTrigger
 {
+    Card source;
+    int controller = 0;
+    int counters = 0;
+};
+
+inline std::vector<AttackHoneTrigger> CaptureAttackHoneTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackHoneTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& a = state.battlefield[idx];
+        if (a.controller_index != controller || a.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (!d || d->params.hone_counters_on_enter_or_attack <= 0) { continue; }
+        out.push_back({a.card, controller, d->params.hone_counters_on_enter_or_attack});
+    }
+    return out;
+}
+
+inline void ApplyAttackHoneCounters(GameState& state, int controller,
+                                    const std::vector<int>& declared_attacker_indices,
+                                    const std::vector<AttackHoneTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        int total = 0;
+        for (const AttackHoneTrigger& trigger : *captured)
+        { if (trigger.controller == controller) { total += trigger.counters; } }
+        ApplyHoneAllEquipment(state, controller, total);
+        return;
+    }
     if (declared_attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     int total = 0;

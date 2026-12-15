@@ -1472,11 +1472,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Titan's already-triggered damage by removing the Titan from combat or the battlefield.
     // Keep their priority points closed until every attack-trigger helper consumes this batch.
     std::vector<AttackQuestTrigger> quest_triggers;
+    std::vector<AttackHoneTrigger> hone_triggers;
     std::vector<AttackDamageTrigger> damage_triggers;
     std::vector<AttackModalTrigger> modal_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
+        hone_triggers = CaptureAttackHoneTriggers(state, state.active_player_index, atk_idx);
         damage_triggers = CaptureAttackDamageTriggers(state, state.active_player_index, atk_idx);
         modal_triggers = CaptureAttackModalTriggers(state, state.active_player_index, atk_idx);
     }
@@ -1487,7 +1489,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // (CR 508.4) and must not trigger it. Mirrors TurnSolver::SimulateCombat (lockstep). Gated inert.
     ApplyAttackQuestCounters(state, state.active_player_index, atk_idx,
                              duelhook::t_priority != nullptr ? &quest_triggers : nullptr);
-    ApplyAttackHoneCounters(state, state.active_player_index, atk_idx);
+    ApplyAttackHoneCounters(state, state.active_player_index, atk_idx,
+                            duelhook::t_priority != nullptr ? &hone_triggers : nullptr);
 
     // Inferno Titan's attack half ("whenever this creature enters or attacks, it deals 3 damage"):
     // 3 to the opponent's face per attacking copy. Fired HERE, before the Adeline token block, for
