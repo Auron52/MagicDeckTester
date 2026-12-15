@@ -3677,3 +3677,41 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the small lane, with strict parity and face-down coverage verdicts recorded
   separately. No combined route result exists yet; this watcher does not
   substitute for full units, duel identity, or D300.
+
+## 179. Codex continuation (2026-12-15 10:26 UTC)
+
+* **The two combined S1 Windows runs exposed a source merge error before
+  units.** Exact commits `b23e7d5c3` (run **49514814396**) and
+  `aaf9db430` (**49515349840**) both failed Release compilation at
+  `DuelRunner.cpp:2112/2115`: the blind response menu copied and pointed to
+  `duelhook::WindowSite`, while S1's hook migration had renamed that type to
+  `duelhook::PrioritySite`. The other compiler errors cascade from those two
+  declarations. Failed logs are in `s1_fixture_integration/windows_49514814396.log`
+  and `s1_fixture_precheck/windows_49515349840.log`. Both CI-gated Linux
+  build watchers stopped before lane admission; the precheck route watcher
+  stopped with its source gate. No combined unit or parity result was obtained.
+* Clean, pushed linear child **`wip/duel-s1-fixture-hookfix` at
+  `eac531492478f16ce46fde213bca6d73596e9bfa`**, source tree
+  **`49c6a13852df444c001eeaf0108bbe3b23b1a180`**, changes exactly
+  those two declarations to `PrioritySite`. `git diff --check` passed and a
+  read-only merge-tree with primary exited 0. Windows CI run
+  **49518173138** is in progress with watcher PID **1627544**. Its source-
+  pinned local Release/full-unit gate PID **1627628** waits for Windows CI
+  success; route watcher PID **1627713** waits for its build and then runs the
+  48 pinned Telepathy/wire/Morph routes. Neither has a verdict yet. The
+  unsafe attack-trigger prototype remains excluded.
+* Three older isolated Morph WIPs (`58f8aefe0`, `33fdac569`, `49652cd3d`)
+  are exact ancestors of the Windows-green combined fixture, but each exact
+  Windows run failed on the public-state export link issue later fixed by
+  `0c85df935`. Their local `mtg-test` builds therefore could not reach units
+  or routes and were stopped, with explicit `STOPPED` markers and logs kept.
+  Dependent watchers exited. The freed lane admitted the Morph-fixed build,
+  S1 priority units and viewer-c17 diagnostic; those newer gates remain live.
+  The broad K probe remains live at **98/400** arm markers, with no complete
+  report or default-K decision.
+* A read-only merge-tree for the preceding final child `aaf9db430` against
+  primary exited 0 with tree `964e829f96ad60a91a490f86183f920dd718b012`;
+  its `src` tree equals the child and its handoff blob equals primary. This
+  structural evidence did not override the Windows compile failure. The
+  reference-safety scan after the new worktree passed across **140** trees at
+  `build/scratch/duel/reference_safe_20261215_s1_combo_1011.log`.
