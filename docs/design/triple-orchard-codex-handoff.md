@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Expanded baseline-OFF running — 2026-12-15 02:50 UTC
+
+Actually launched02:47:19.513106 via reviewed volume-safe runner fb1ed93c...
+and exact command below. Driver316318/start75361157, childSID316384/
+start75361863, execsession18933; actual whole completion1267 verified running.
+All25 cases/14,325 games in one pooled smoke+regression+overnight batch,
+official PGO/c9/test439/scriptscc85 frozen, full32/ALONE, profile override
+`MTG_EXHAUSTIVE_PROFILE=none`. Same14GiB whole-session/4GiB host/10GiB swap/
+4GiB disk running guards; no quality/GT/adoption verdict yet.
+
+New tracked baseline owner helper checks actual316318/316384 and currenttest439;
+read-only progress helper scopes manifests/batch to this attempt's starttime.
+Actual shared02:48:58.347140 audited02:49:30.342574 +ACTIVE goal (backup02:49:28):
+five exact identities/fresh observers/PRIMARY HTTP200/refclean/frozen trees
+pass. Memory6,680,076,288/peak11,817,668,608/host12,518,150,144/
+disk9,535,823,872/no guard;2/25 case results200games written at02:49.
+Read-only1273 READY02:49:52, observes current baseline receipt/actual timers;
+actual completion1267 is separate. Root sole owner/backup standby; root750/
+shared58 unchanged. Next root03:12:28/shared03:13:57, separate04:00:28/03:07.
+No closed-host wakeup guarantee; keep active turn through complete review.
+Next actual baseline terminal→audit full25cases/13,800 original exact+525new→
+deliberate coverage-only acceptance→fresh test pin/tableON and attribution.
+
 ## R5 terminal reviewed; expanded OFF baseline ready — 2026-12-15 before launch
 
 Actual whole1151/session64104 normal0 finished02:39:15.172302,
