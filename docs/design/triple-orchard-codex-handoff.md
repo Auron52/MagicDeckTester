@@ -1,5 +1,34 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## TableON terminal reviewed; canonical attribution running — 2026-12-15 03:14 UTC
+
+Actual tableON finished03:13:29.863978, wrapper1299/session27158 drained0,
+canonical1 (changed GT), no guard, peak11,435,806,720bytes. All25 cases/14,325
+physicalgames complete; full win indices/env/FNV/batch fingerprints, semantic
+manifests vsOFF, pins and scenario/ref/suboptimal gates reviewed at03:14:11.
+All25 means improve, delta-.0525 to-.453t/game. Saved HOST
+.../table-on/terminal-reviewed.json (complete per-game changes), final env/results
+and tier-evidence all preserved; no tableON GT accepted/no adoption yet.
+
+Canonical attribution actually launched03:14:29.045065: driver359144/
+start75523772, first childSID359232/start75525301, exec67309/completion1319
+armed and verified running. Tracked recipe cmc-pooled-adoption-attribution-r5-
+20261215-codex.py uses unmodified test/keep_adoption_attribution.py, combines
+all3tier manifests into25 unique jobs, runs solo then2HG serially, OFF/ON
+physical traces on build scratch then preserves finalHOST. Full32/ALONE/BIG/
+14GiB ownSID/host4/swap10/disk4 guard; sourcec9/test7bcb318/scriptscc85/PGO
+and all baselineGT/tablefiles pinned. Exact OFF/ON reproductions required;
+canonical UNEXPLAINED is preserved for the prescribed targeted keepON+
+MTG_EXHAUSTIVE_BOTTOM=0 residue diagnosis, never auto-adopted. No extraengine.
+Next completion->read all verdicts/all searched slower->target unexplained
+physical games only->deliberate adoption/profile+raw gzip/GT/commit/landing
+before leaf metadata fix and canonical leaf generation.
+
+Root actual03:12:27 timer audited03:12:44 and shared03:13:58 audited03:14:14
++ACTIVEgoal. PRIMARY HTTP200/refclean, both observers live, root soleowner/
+backup standby. Next root03:41:28/shared03:38:57, separate04:00/05:07. No
+verified closed-host continuation; active turn retained.
+
 ## Expanded tableON actually running — 2026-12-15 03:09 UTC
 
 Actual forward runner start03:09:09.330733, driver339074/start75492140,
