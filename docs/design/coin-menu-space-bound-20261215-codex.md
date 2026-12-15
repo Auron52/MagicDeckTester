@@ -1,5 +1,37 @@
 # Coin manual-menu memory investigation — 2026-12-15
 
+## Current checkpoint — 2026-12-15 09:20 UTC
+
+Root remains active owner with the same recovery goal, root observer750 and
+standby continuity_backup observer129 verified live. No closed-host wakeup.
+Sourcef15/testc0 candidate frozen; native guarded build601678/601740 is at36/52,
+completion1998 live. Windows49503610254 exact92c23061c building; watcher2004 live.
+No candidate engine or new unit case has yet run. The two new estimate tests
+belong to the full Windows target, not the scoped native test executable.
+
+Prepared helper coin-menu-candidate-default-prefix-20261215-codex.py requires
+normal build receipt/image/source pins, runs the exact bad prefix under default
+65536 (override unset), owns2GiB/host8GiB and one small-lane worker. It compares
+the complete physical state against the old8192 control and requires every
+distinct affordable kept card family from that control. Its output is a NEW
+BUILD-volume directory linked from PRIMARY logs; prefix success alone is not a
+full-game/default-gate/generation verdict. Launch only after normal build review.
+
+Old R10 six complete games now strictly reviewed:1723 decisions/18 independent
+byte-exact stateless-prefix checks/0flags. Full8/default65536 still false.
+Both old24k/R10 attempts remain immutable after HOSTdiskguard stop08:54:45.
+Root preserved another16inactive Sep3/4 CG diagnostic files3340528583bytes,
+normal0 09:16:16 with all inventories exact through original path symlinks.
+No references/journals moved. HOSTfree fluctuates around7.3GB; resource guards
+remain required. Orchard candidate normal native build complete09:16:58,
+focused-unit phase admitted in its separate one-slot lane; its agent owns it.
+
+Next: exact candidate prefix, scoped native units,10strict Coin refs and broader
+pin/cycle/saturation/reference coverage, autonomous byte identity; freeze final
+source before current PGO and production recovery. No old24k automatic retry.
+
+The sections below retain the historical investigation and source provenance.
+
 Owner Codex `/root`; same ACTIVE broader recovery goal. Root status timer
 4019788/start67159635, observer750, <=30min status and separate two-hour checks.
 Same-type read-only standby /root/continuity_backup owns daemon4095203 and
