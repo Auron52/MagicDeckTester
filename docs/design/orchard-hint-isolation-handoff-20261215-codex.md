@@ -299,3 +299,16 @@ Watcher610802/start77803293 and ghchild610811/start77803297 live, exec16175,
 completion156 armed/verified, ghinterval60. HOSTwatcher.json in windows-ci-49508915255;
 raw watchlog onBUILDscratch/codex-orchard-hint-isolation/windows-ci-49508915255.
 Timer111/goal ACTIVE; parent backup informed all exact processes and distinctions.
+
+## R2 native build NORMAL0 — 09:37:48 UTC
+
+Completion153 drained0, driver610511/child610539 exited. Receipt sourcef36/
+test35e3/scripts6d49, exact recordedcommit381842e3c. Independent6pins+3images+
+subtree hashes rechecked PASS, raw final8/8 and official donefooter. Ninja's
+initial9-step estimate became8 after generation; no build failure. Peak session
+4,459,712,512bytes, no guard. Frozen mtgSHA
+bfdcb1c48d27bc45de4aefbbf9429a95a64bb020991fc832abb6355a4afd4515;
+unitSHA11ede79844c47010dbec1f00b2b1be43b2a46a6ef609c223d379f555be889e16.
+Root informed and normalbuild review/R2focused-unit admission requested. No R2
+unit/engine/control launched. CI49508915255 exact381 still pending, completion156
+live; timer111/goal ACTIVE, parent /root backup acknowledged.
