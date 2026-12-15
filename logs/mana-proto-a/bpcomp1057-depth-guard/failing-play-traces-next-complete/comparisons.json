@@ -1,0 +1,53 @@
+[
+  {
+    "deck": "Dragonstorm",
+    "seed": 1534904,
+    "old_win_turn": 7,
+    "trial_win_turn": null,
+    "opening_hand_equal": true,
+    "first_action_divergence": {
+      "phase_index": 4,
+      "old": {
+        "turn": 2,
+        "phase": "MAIN_1",
+        "actions": [
+          "PLAY_LAND:Unclaimed Territory"
+        ]
+      },
+      "trial": {
+        "turn": 2,
+        "phase": "MAIN_1",
+        "actions": [
+          "PLAY_LAND:Mountain",
+          "CAST_SPELL:Rite of Flame",
+          "CAST_SPELL:Ruby Medallion"
+        ]
+      }
+    }
+  },
+  {
+    "deck": "JumboCactuar",
+    "seed": 1533316,
+    "old_win_turn": 4,
+    "trial_win_turn": 5,
+    "opening_hand_equal": true,
+    "first_action_divergence": {
+      "phase_index": 0,
+      "old": {
+        "turn": 1,
+        "phase": "MAIN_1",
+        "actions": [
+          "PLAY_LAND:Forest",
+          "CAST_SPELL:Utopia Sprawl"
+        ]
+      },
+      "trial": {
+        "turn": 1,
+        "phase": "MAIN_1",
+        "actions": [
+          "PLAY_LAND:Forest"
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,6 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__JumboCactuar_fresh_c31_1533316: played=1 avg=4.0000 digest=2096691d60279be1 ms=36 units=5610 cpu=33
+trial__JumboCactuar_fresh_c31_1533316: played=1 avg=5.0000 digest=42cd7cc4cc5971ed ms=135 units=19520 cpu=132
+trial__Dragonstorm_fresh_c90_1534904: played=1 avg=9.0000 digest=2721ed640a8a218b ms=1053 units=36908 cpu=1051
+old__Dragonstorm_fresh_c90_1534904: played=1 avg=7.0000 digest=0a5115c5c43adb0d ms=1338 units=46753 cpu=1326
+=== BATCH done (4 jobs, 4 games) ===

@@ -1,0 +1,22 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "source_manifests_sha256": {
+    "full-shipped-1534000-complete": "801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048",
+    "full-shipped-1533000-complete": "65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103"
+  },
+  "manifest_sha256": "9c83479562bf03cd4bf11a37d2515fcf4afd623739814bef4418b4837047c100",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "jobs": 4,
+  "seeds": [
+    1534904,
+    1533316
+  ],
+  "engine_exit": 0
+}

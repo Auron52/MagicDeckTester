@@ -2478,3 +2478,15 @@ CPU saving or a recovery verdict.
   Dragonstorm +3, Goblins +1 and Jumbo +1 still block adoption under
   the full six-population gate. The main prototype source tree remains
   `af72a96edba169359c4d9b0ca5653be1109c6c9a`.
+- **Later Dragonstorm/Jumbo play decisions localized
+  (2026-12-15 ~19:20 UTC):** A four-job paired trace batch on the pinned
+  composite binary reproduced every published win/digest/unit row for
+  Dragonstorm 1534904 (original T7, A loss) and Jumbo 1533316
+  (original T4, A T5), with identical opening hands and no forecast
+  divergence. The [verified trace archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-play-traces-next-complete/report.md)
+  locates the first action split: Dragonstorm turn-2 first main original
+  Unclaimed Territory versus A Mountain → Rite of Flame → Ruby
+  Medallion; Jumbo turn-1 first main original Forest → Utopia Sprawl
+  versus A Forest only. This identifies the finite-budget decisions to
+  inspect next, not their search cause. Both A games recover in their
+  already published exact depth-8 replays. No profile or default changed.

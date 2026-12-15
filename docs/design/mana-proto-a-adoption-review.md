@@ -108,6 +108,18 @@ turn-2 second main, while the original passes there and wins with a turn-3
 Matron/Muxus line. The trace pinpoints where the realized plays diverge,
 but it does not identify which search or payment decision caused each choice.
 
+The two later full-population deficit examples now have [paired action
+traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-play-traces-next-complete/report.md)
+that reproduce all four published game rows. Dragonstorm 1534904 first
+diverges on turn 2: original plays Unclaimed Territory, while A plays
+Mountain, Rite of Flame and Ruby Medallion; original wins T7 and A
+loses. Jumbo 1533316 first diverges on turn 1: original plays Forest
+and Utopia Sprawl, while A plays Forest only; original wins T4 and A
+T5. Both pairs have identical opening hands and no forecast divergence.
+The traces locate finite-budget decisions but do not yet explain why
+search selected them. The exact depth-8 recoveries and the per-deck
+quality deficits remain as reported.
+
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
 **+1** summed turn on their complete 1,000 paired seeds.
