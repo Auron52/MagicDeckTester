@@ -2,6 +2,25 @@
 
 ## LIVE R6 / CACHE LEAD CORRECTED — 2026-12-15 13:32 UTC
 
+13:44 follow-up: b7117d86f strictbaseline helper PUSHED, prepared only. New
+triple-primary-http-walk-20261215-codex.js prepared/dryrun+syntax PASS, NOTrun.
+It requires actual PRIMARY node PID/start/cwd, source6b, exactreviewed PGO image
+and originalCRLFdeck; actual HTTP /api/decks, /api/step, literal LineBuild land
+validation /api/validate, currentmenu indices, cross-turn nativepriority, normal
+terminal and audited /api/save toignoredlogs only. NEVER/api/save-reference.
+Raw requests/responses gofreshBUILD; fails preserve rawdata. Optional real
+upkeep tutor response uses cast_card_number (generic card_number is0 forSpells).
+Coverage stillrequires actualinspection and refinements againstliveframes; no
+HTTPproof claimed from preparation. Fullshared helper nowenables BOTHnonconv
+andFDoracles in the original pooled --both measurement, avoiding an unnecessary
+separate legality rerun. It remains NOTlaunched and GTunchanged.
+Root STATUS heartbeatactuallyrolled13:38:37; serviced13:39:01 ownercheckerPASS
+(exact15pins, source/refs, both fresh timers andactualR6identities). Timerfunctions5
+remainsrunning, nextSTATUS~14:07:37/TWO15:09:37; backupnextSTATUS14:00:01.
+USER notesoldworktrees availableforfuturecleanup; about230GiBfree, no deletion
+needed or authorizedimmediatecleanup inferred. Reference/work ownership scan
+and safe_worktree_remove required beforefuture removal.
+
 13:37 follow-up: checkpoint08695cd85 PUSHED. Prepared terminal-only strict
 review helper review-triple-baseline-r6-20261215-codex.py (dryrun, pycompile,
 diffcheck PASS; NOT yet --review). It requires normal completion, exact15pins,

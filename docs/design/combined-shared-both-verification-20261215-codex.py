@@ -52,7 +52,7 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
  fcntl.flock(lock,fcntl.LOCK_EX);m=mem()
  assert m['MemAvailable']>=18*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
  env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS','REGRESSION_GT','REGRESSION_GT_LOGS','VPC_SKIP','VPC_ALWAYS','SCEN_SKIP','HUMAN_PLAY','UNPRUNED')}
- env.update(MTG_BIN=str(PGO/'mtg'),MTG_BUILD_JOBS='1',MTG_RSS_CAP_GB='14',THREADS='0',MTG_PGO_REQUIRE='1')
+ env.update(MTG_BIN=str(PGO/'mtg'),MTG_BUILD_JOBS='1',MTG_RSS_CAP_GB='14',THREADS='0',MTG_PGO_REQUIRE='1',MTG_FLAG_NONCONV='1',MTG_FD_ORACLE='1')
  r.update(actual_nproc=int(subprocess.check_output(['nproc'],text=True)),environment={k:v for k,v in env.items() if k.startswith('MTG_') or k=='THREADS'});frozen()
  with (O/'run.log').open('w') as log:
   child=subprocess.Popen(r['command'],cwd=R,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);start=Path(f'/proc/{child.pid}/stat').read_text().split(') ',1)[1].split()[19]
