@@ -4033,3 +4033,37 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   result digests and zero split gaps and reporting paired outcome/CPU deltas.
   Manifest, cards, verifier and source hashes are pinned. Shell syntax passed;
   no arm has run yet, and any NC-off difference still needs trace review.
+
+## 196. Codex continuation (2026-12-15 12:33 UTC)
+
+* The isolated corrected wire-stamp branch completed its outstanding gates:
+  `wire_stamps/parity.ALL.DONE=rc=0` reports **24 exact route jobs**, eight
+  `peer_fb`/split pairs, **zero split gaps**, and no in-process differences.
+  `wire_stamps/fcdiag.ALL.DONE=rc=0` completed its one-game Merfolk field
+  probe. The latter is diagnostic completion, not field parity: among 13
+  import comparisons, **four still name `player_dealt_damage_this_turn`**.
+  The hidden hand+library multiset matched at all 13 points. The branch's
+  `AllScalarsOf`/`StatePatchOf` macro skips `std::array` fields; the public
+  `noncombat_damage_received_this_turn` counter is also skipped, while the
+  equally shaped `combat_hand` array contains private card numbers and must
+  remain on the hand-stamp summary path.
+* A narrow correction is clean and pushed as
+  `wip/duel-public-damage-arrays` at **`e9ec1ac182db05fedc9ca6ef66ef4e49d771155d`**
+  (`src` tree `f6bb85db33215e78b9055e69886340694f0e944c`, parent
+  `c4318483a`). It explicitly exports, patches and imports just the two
+  public damage arrays; a focused NC unit requires their values on the scalar
+  wire and checks that private `combat_hand` and `m1_hand` are absent. `git
+  diff --check` passed. Windows CI **49540479911** is building the exact
+  commit; its watcher PID **1716725** uses `gh run watch --interval 60
+  --exit-status`. The source- and test-tree pinned Linux Release, focused
+  one-case and full-unit gate PID **1716878** waits for CI. A one-game
+  Merfolk forecast-field diagnostic PID **1717254** waits for that build and
+  requires both public damage arrays to match after import. No verdict on
+  this new branch exists yet; the fix is a demonstrated wire omission, not a
+  proven cause of the interactive viewer seed-21 divergence.
+* The M1+m2 integration CI **49538245330** and main-2 child CI
+  **49528958868** are still in their Windows Release build steps. The broad
+  K probe reached **124/400** arm markers and remains live. The prior
+  reference-safety scan passed **142 worktrees** at
+  `reference_safe_20261215_m1m2_1224.log`; the newly created public-array
+  worktree needs the next scan.
