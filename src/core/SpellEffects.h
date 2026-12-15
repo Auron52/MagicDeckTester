@@ -20864,21 +20864,21 @@ inline bool AttachSpellCastLegal(const GameState& state, int controller)
 // AttachSpellCastLegal's Theft does. Before this it was cast anyway and ResolveEnchantTarget's fallback
 // put it on whatever the ranking chose, a plan no sibling enumerates ([enchant-retarget] on 20
 // NivMizzetCombo games d3 b10: 14,769 -> 0 with this check). Now the realised state is the sibling's without the Aura, which the post-apply
-// dedup folds. An unset host (0), a land Aura and a target lost AFTER the cast (a payment that sacrifices
-// it) are untouched (the resolution's fallback still covers the last). Read by the rollout's hand cast
+// dedup folds. A target lost AFTER the cast (a payment that sacrifices it) is untouched here (the
+// resolution's fallback still covers it). Read by the rollout's hand cast
 // (TurnSolver's apply_one) and the executor's (AIEngine::CastSpellFromHand), both BEFORE paying.
+//
+// Every Aura spell is checked, land Auras and an unset host included: an Aura spell TARGETS what it
+// will enchant (CR 303.4a), and with no legal target it cannot be cast (CR 601.2c). Before this a land
+// Aura whose pinned host had gained shroud (a Trace of Abundance cast earlier in the same plan) was
+// cast anyway and ResolveEnchantTarget's fallback moved it to another land, a target it never chose.
+// LegalEnchantTargets is the one legality list (enchant restrictions, shroud, controller).
 inline bool AuraSpellCastLegal(const GameState& state, int controller, const CardDefinition& def, int enchant_target)
 {
-    if (!def.params.is_aura || def.params.is_land_aura || enchant_target <= 0) { return true; }
-    for (const Permanent& p : state.battlefield)
-    {
-        if ((p.controller_index == controller
-             || (def.params.aura_can_target_opponent_creature && HumanPlayActive()))
-            && p.card.IsCreature() && p.card.m_number == enchant_target
-            && CreatureTargetableByAuraSpell(p, state, controller))
-        { return true; }
-    }
-    return false;
+    if (!def.params.is_aura) { return true; }
+    const auto legal = LegalEnchantTargets(state, controller, def.params);
+    return enchant_target <= 0 ? !legal.empty()
+                              : std::find(legal.begin(), legal.end(), enchant_target) != legal.end();
 }
 
 // The IDENTITY CLASS of a creature as an attach HOST, shared by the two attach-effect enumerations
