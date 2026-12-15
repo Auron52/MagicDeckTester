@@ -1655,3 +1655,66 @@ deck over. The perf work has so far been measured on blocks lighter than the sui
 
 Unusual: Buyback d0 at s2002 averages 8.637 (1,000 games), which is near the max_turns+1 = 9 ceiling. The greedy
 runner rarely wins by T8, so d0 rows on this deck measure very little.
+
+## PERF, part 7: the suite's own seeds, and the beyond-horizon leaf (2026-12-15, Claude perf agent)
+
+Scratch: `build/scratch/buyback/perf7/` (`cen/` per-decision census, `tr/` + `h1/` ladder pass traces, `prof/` flat
+profiles of Buyback and Hinata, `sm/` solve-memo cap probe, `g0/` the baseline gate mirror, `lf/` the leaf A/B on the
+suite seeds, `ho/` the held-out leaf A/B, `rec/` slower-game recoveries, `gate/` the official gate re-run,
+`tools/` the manifest builder and readers). Six workers (or lane slots) throughout. Binary: HEAD `2ba6a3413`
+(src = `a40770285`).
+
+### Where the suite's units go (`cen/`: `MTG_TURN_CENSUS`, the regression rows' own games: d5 b20, seeds 2002+g and 3003+g, g = 0..59, six single-thread processes, 120 games, 0 contended rows)
+
+The census reproduces the official gate's unit count exactly (277,989 units per game; 4,558 decision roots, 38 per
+game).
+
+| Slice | Units | Note |
+|---|---:|---|
+| **pre-keep-table bottom trials** (`probe=1`) | **68.9%** | 29 of 120 games mulligan; they carry 69% of all units. The ten heaviest games hold 46% |
+| real-play decisions (`probe=0`) | 31.1% | 10.8 decision roots per game, 86k units per game: about Hinata's whole game (71k) |
+| main 1 / main 2 | 95.5% / 4.5% | main 2 roots are cheap |
+| breakpoint re-solves (`site=2`, every hand-entry / draw re-solve) | 3.0% | **the Sprout loop does NOT re-solve per iteration**: late turns are cheap (T5+ is 23% of units, T6+ 9%) |
+| turns 1-4 | 76.8% | the expensive decisions are early main-1 setup turns |
+| FullSearchLine host (`root=2`) | 72.3% | of which decisions over their 18,000-unit budget hold 47.8% of all units |
+| units past a decision's budget | 15.4% | |
+
+Pass trace (`tr/`, `MTG_IDPROJ_TRACE`, 24 of the games): the over-budget decisions are a near-free pass 1 (17-400
+units: its leaves are constant-leaf or memo hits) followed by a pass 2 the start gate admits on that tiny cost, which
+then runs to completion at 2-3x the budget (e.g. s3006 gi3 T2: pass 1 17 units, pass 2 51,864). Inside pass 2 each
+root candidate's leaves are scored by the **1-ply horizon leaf** (`MTG_FD_LEAF_DEPTH` default 1): a full candidate
+list (26-133 candidates) plus one greedy rollout per candidate on EVERY simulated turn of EVERY leaf (`h1/`,
+`[idproj-hist]`: 16-39 lists and 200-1,500 candidates per root candidate per simulated turn).
+
+**Profile** (`prof/`: Profile build, perf cpu-clock, six suite games vs twenty Hinata games, same binary): flat and
+almost the same as Hinata's. The largest Buyback-over-Hinata self-time gaps are the combat projection's board-width
+scans (`ComputeLordBonus` 1.18% vs 0.23%, `CreatureHasDoubleStrike` 0.67% vs 0, `PendingAttackDamageImpl`,
+`EquipBonusFor`, `BuildAttackTapCtx`: ~3.5% together vs ~1%) and `CollectActions` (5.6% vs 4.2%, spread over many
+battlefield loops; no single hot line). No per-node fix there is worth more than ~2-3%.
+
+**Solve-memo capacity** (`sm/`, `MTG_BIG_SOLVE_MEMO` per job, 16 paired games before it was stopped): CPU 1.016x, so no
+gain; and NOT unit-identical: s2002 gi9 (a mulligan game) kept its digest but read 827,532 units against 827,571. A
+cache size moved units, which the USER's 2026-10-30 rule ("caches must not change units") forbids. Recorded here as a
+finding; not pursued (no gain to buy).
+
+### The baseline at six workers (`g0/`: the gate's rows mirrored as one job per game, d5 b20 seeds 2002+g / 3003+g, 120 games; Hinata d5 b30 on the regression rows' 300 games in the same batch)
+
+Buyback **17.37 s CPU per game, Hinata 5.67 s: 3.06x** (units 277,989 per game, identical to the official gate's).
+The official gate's 3.23x was read as wall at 24 workers on 24 hardware threads (hyperthreads), where Buyback's longer
+games share cores for longer; at six workers wall equals CPU and the deck is just over the line.
+
+### The beyond-horizon leaf: `search_leaf_depth: 0` (`lf/`, suite seeds, one batch: base, leaf 0, leaf 0 with a 1-ply first rollout turn; Hinata interleaved)
+
+The profile key `search_leaf_depth` (MulliganProfile.h; Melira Pod and Landfall ship 0) replaces the 1-ply lookahead
+at every simulated turn of every horizon rollout with the greedy playout. It is the playout policy BEYOND the horizon,
+so the search window is untouched (the no-greedy rule's permitted greedy). `search_leaf_first_turn_depth: 1` keeps one
+searched ply on the outermost rollout's first turn.
+
+| Arm (d5 b20, 120 suite games) | Avg turn | CPU/game | **x Hinata** | Units/game | vs base: net game-turns, better / worse |
+|---|---:|---:|---:|---:|---|
+| base (shipped) | 6.842 | 16.5 s | **3.09x** | 277,989 | -- |
+| **leaf 0** | **6.508** | **10.9 s** | **2.05x** | 212,094 | **-40 (mean -0.333, se 0.066), 27 / 1**; CPU 0.66x |
+| leaf 0, first turn 1 | 6.558 | 25.6 s | 4.78x | 369,744 | -34, 28 / 7; CPU 1.55x (dominated: dropped) |
+
+The one slower leaf-0 game, s2002 gi17 (T6 -> T7 at b20), **recovers at b100** (`rec/`): leaf 0 wins T6 at b100 and
+b200 (base T6 at b20, b100, b200).
