@@ -1,6 +1,24 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## OWNER / OBSERVER CHECKPOINT — 2026-12-15 20:03 UTC
+## OWNER / OBSERVER CHECKPOINT — 2026-12-15 20:26 UTC
+
+Root STATUS actual20:24:37.962452; strict audit PASS observed20:24:59.855809,
+normal0, BUILD rb/postcompact-owner-check-2025.stdout.json. All15 pins/current
+trees/reference gate exact; Donate is sole BIG, whole/peak4.868GB, host15.46GB,
+swap25.77GB/HOST245.71GB/BUILD688.74GB, no guard. Root timer129/completion213
+independently LIVE20:25. Standby actual fire20:19:01.607541, full postfire audit
+20:19:42.858704: exact identities/fresh receipt/no takeover; BUILD
+rb/standby-postcompact-20261215-status-2019.json. Next root STATUS20:53:37/
+TWO21:09:37; standby STATUS20:44:01.607/TWO21:10:01.615. Observer9754 remains
+live through~21:01:32. e5cd68dfc push verified normal0. Root sole owner, no
+source, recipe, phase or artifact change. Smaller-hand floor work continues.
+
+20:18 progress transition observed in native log:19800s phase=floor,
+roll7=796480 (all seven-card floor cells), rollsub=8476, sub=8188/328736
+(27.3/s over the latest interval), journal804669, idle0.0%, cap40. All worker
+settings unchanged. Whole4.827GB/peak4.850GB/no guard. This is progress telemetry,
+not a terminal physical-data verdict. Root still owns the healthy scout alone;
+normal terminal review/archive then Coin gates remain next.
 
 Read-only observer56881 ended normally20:02:19. Renewed same exact command
 below: PID81658/start2744600/session9754,72x50s until~21:01:32. First snapshot
