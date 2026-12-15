@@ -802,11 +802,17 @@ TEST_CASE("Shades tutor prune: Diabolic Tutor / Increasing Ambition fetch Exsang
         CHECK(c[1] == "Nirkana Revenant");
         CHECK(c[2] == "Crypt Ghast");
         CHECK(prov.TutorCandidates(s, 0, ShDef("Increasing Ambition").params) == c);
-        // Applied where the variants are BUILT: the hand tutor's axis searches exactly those names.
+        // Applied where the variants are BUILT: the hand tutor's axis is an INDEX pin (Plan::tutor_choice) into this
+        // ranked list, sized off it -- the base (the front, Exsanguinate) plus one variant per further name, 1..2.
         s.players[0].hand.push_back(ShCard("Diabolic Tutor", 400));
-        const std::vector<std::string> dt = ShTutorTargets(s, "Diabolic Tutor");
-        CHECK(ShTutorTargetsWithin(dt, allowed));
-        CHECK(dt.size() >= 3);
+        std::set<int> dt;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            for (const Action& a : p.actions)
+            { if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Diabolic Tutor") { dt.insert(p.tutor_choice); break; } }
+        }
+        CHECK(dt.size() == 3);
+        CHECK(*dt.rbegin() == 2);   // never an index past the restricted list
         // The flashback package: every multiset over the restricted names only.
         const auto opts = TutorMultisetOptions(s, 0, ShDef("Increasing Ambition").params, 2);
         CHECK(opts.size() == 3);   // {E,N}, {E,G}, {N,G}: one copy each
@@ -854,10 +860,11 @@ TEST_CASE("Shades Liliana: entry-turn -3 only where it could be lethal; the idle
     REQUIRE(minus3 >= 0);
     auto scan = [&](const GameState& s, bool pre, bool& any_m3, bool& any_lil, bool& idle)
     {
-        any_m3 = any_lil = idle = false;
+        any_m3 = any_lil = false;
+        // The pass is appended by the hosts, never by the enumerator (IdlePassWithAxes: element 0 is the pass).
+        idle = !TurnSolver::IdlePassWithAxes(s).empty() && TurnSolver::IdlePassWithAxes(s)[0].actions.empty();
         for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, pre))
         {
-            if (p.actions.empty()) { idle = true; }
             for (const Action& a : p.actions)
             {
                 if (a.kind != Action::Kind::ActivateLoyalty) { continue; }
@@ -897,10 +904,10 @@ TEST_CASE("Shades Liliana: entry-turn -3 only where it could be lethal; the idle
         ShPutBear(s, 302, 0);
         s.battlefield.back().entered_this_turn = true;
         std::set<std::pair<int, int>> m3s;   // (target, mode)
-        bool saw_idle = false;
+        const std::vector<TurnSolver::Plan> pass = TurnSolver::IdlePassWithAxes(s);
+        const bool saw_idle = !pass.empty() && pass[0].actions.empty();
         for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
         {
-            if (p.actions.empty()) { saw_idle = true; }
             for (const Action& a : p.actions)
             { if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability == minus3) { m3s.insert({a.enchant_target, a.chosen_x}); } }
         }
