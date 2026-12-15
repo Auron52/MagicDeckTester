@@ -19,6 +19,7 @@ import time
 P = Path('/workspaces/MagicDeckTester')
 INPUT = P / 'build/scratch/root-cache-preservation-20261215/inputs.json'
 OUT = P / 'logs/Triple_Triad_viewer/inactive-primary-bincache-preservation-20261215.json'
+ARCHIVES = OUT.parent / 'inactive-primary-bincaches-preserved-20261215'
 now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
     with p.open('rb') as stream:
@@ -39,7 +40,7 @@ for item in inputs:
     assert stat.st_mtime < cutoff
     assert not subprocess.check_output(['git', 'ls-files', '--', str(path.relative_to(P))], cwd=P)
     assert subprocess.run(['fuser', str(path)], capture_output=True).returncode == 1
-    assert not Path(str(path) + '.preserved-20261215.gz').exists()
+    assert not (ARCHIVES / path.parent.name / (path.name + '.gz')).exists()
 
 receipt = dict(owner='/root', backup='/root/continuity_backup', started=now(),
                pid=os.getpid(), driver_starttime=Path('/proc/self/stat').read_text().split(') ',1)[1].split()[19],
@@ -59,7 +60,8 @@ atexit.register(preserve_failed)
 save()
 for item in inputs:
     path = Path(item['path'])
-    archive = Path(str(path) + '.preserved-20261215.gz')
+    archive = ARCHIVES / path.parent.name / (path.name + '.gz')
+    archive.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(str(archive) + '.tmp')
     assert not temporary.exists()
     receipt.update(current_path=str(path),current_temporary=str(temporary),last_observed=now())
