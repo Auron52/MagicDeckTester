@@ -1475,12 +1475,14 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackHoneTrigger> hone_triggers;
     std::vector<AttackDamageTrigger> damage_triggers;
     std::vector<AttackModalTrigger> modal_triggers;
+    std::vector<AttackChooseOneTrigger> choose_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
         hone_triggers = CaptureAttackHoneTriggers(state, state.active_player_index, atk_idx);
         damage_triggers = CaptureAttackDamageTriggers(state, state.active_player_index, atk_idx);
         modal_triggers = CaptureAttackModalTriggers(state, state.active_player_index, atk_idx);
+        choose_triggers = CaptureAttackChooseOneTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1507,7 +1509,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Elder Gargaroth's "choose one" attack trigger (token / life / draw): same CR 508.4 point, the searched
     // GameState::scripted_attack_choose_mode pin. Mirrors TurnSolver's SimulateOneCombat (lockstep, ONE shared
     // helper). Deck-gated inert.
-    ApplyAttackChooseOneTriggers(state, state.active_player_index, atk_idx);
+    ApplyAttackChooseOneTriggers(state, state.active_player_index, atk_idx,
+                                 duelhook::t_priority != nullptr ? &choose_triggers : nullptr);
 
     // Primeval Titan's attack trigger ("whenever this creature enters or attacks, you may search
     // your library for up to two land cards, put them onto the battlefield tapped"): same CR 508.4

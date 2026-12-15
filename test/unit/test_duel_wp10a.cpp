@@ -755,3 +755,33 @@ TEST_CASE("Duel S1: a hone trigger survives its attacking source")
     ApplyAttackHoneCounters(s, 0, declared, &hone);
     CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 20))].hone_counters == 1);
 }
+
+TEST_CASE("Duel S1: a choose-one trigger keeps its mode after its attacker leaves")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_attack_choose_one = true;
+    const CardDefinition* d = CardDatabase::Instance().Lookup("Elder Gargaroth");
+    REQUIRE(d != nullptr);
+    Permanent p;
+    p.card = d->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    const int life_mode[] = { 1 };
+    s.scripted_attack_choose_mode = static_cast<std::int16_t>(AttackChoosePackModes(life_mode, 1));
+    const std::vector<int> declared{Find(s, 10)};
+    const auto chosen = CaptureAttackChooseOneTriggers(s, 0, declared);
+    REQUIRE(chosen.size() == 1);
+    CHECK(chosen[0].source.m_number == 10);
+    CHECK(chosen[0].mode == 1);
+
+    Erase(s, 10);
+    const int token_mode[] = { 0 };
+    s.scripted_attack_choose_mode = static_cast<std::int16_t>(AttackChoosePackModes(token_mode, 1));
+    ApplyAttackChooseOneTriggers(s, 0, declared, &chosen);
+    CHECK(s.players[0].life == 23);
+    CHECK(s.scripted_attack_choose_mode == -1);
+    CHECK(s.battlefield.empty());   // The later pin could not change the captured life mode to a token.
+}

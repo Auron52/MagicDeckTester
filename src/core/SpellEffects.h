@@ -30432,6 +30432,48 @@ inline void AttackChooseOneSearchModes(const GameState& state, int controller, c
           && std::find(kept.begin(), kept.end(), m) == kept.end()) { kept.push_back(m); } }
     out = kept.empty() ? legal : kept;
 }
+struct AttackChooseOneTrigger
+{
+    Card source;
+    int controller = 0;
+    int mode = 0;
+};
+
+// Modes are chosen as the objects enter the stack, before another attack trigger can
+// change the board or the provider's default. The source may leave before resolution.
+inline std::vector<AttackChooseOneTrigger> CaptureAttackChooseOneTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackChooseOneTrigger> out;
+    if (!state.deck_has_attack_choose_one) { return out; }
+    const int packed = state.scripted_attack_choose_mode;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    std::vector<int> modes, legal;
+    int ordinal = 0;
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& self = state.battlefield[idx];
+        if (self.controller_index != controller || self.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
+        if (d == nullptr || !d->params.attack_choose_one) { continue; }
+        int mode = AttackChooseModePinAt(packed, ordinal++);
+        AttackChooseOneLegalModes(d->params, legal);
+        if (legal.empty()) { continue; }
+        if (std::find(legal.begin(), legal.end(), mode) == legal.end())
+        {
+            AttackChooseOneSearchModes(state, controller, *d, modes);
+            mode = modes.front();
+        }
+        if (g_play_attack_mode_chooser != nullptr)
+        {
+            const int pick = (*g_play_attack_mode_chooser)(state, controller, self.card.m_name.str(), mode);
+            if (std::find(legal.begin(), legal.end(), pick) != legal.end()) { mode = pick; }
+        }
+        out.push_back({self.card, controller, mode});
+    }
+    return out;
+}
 // Resolve ONE mode of one trigger (shared by both worlds through ApplyAttackChooseOneTriggers).
 // Returns false when the draw decked us (the caller stops resolving).
 inline bool ResolveAttackChooseOneMode(GameState& state, int controller, const CardParams& p,
@@ -30498,11 +30540,26 @@ inline bool ResolveAttackChooseOneMode(GameState& state, int controller, const C
 // a trigger resolves even if its source has since left (CR 603.3). The pin is SPENT afterwards whether or not a
 // trigger fired, so a variant whose Gargaroth never attacked leaves combat in its base plan's state (the
 // MTG_COMBAT_PIN_FOLD comparison) and a later projection this turn reads the default.
-inline void ApplyAttackChooseOneTriggers(GameState& state, int controller, const std::vector<int>& attacker_indices)
+inline void ApplyAttackChooseOneTriggers(GameState& state, int controller, const std::vector<int>& attacker_indices,
+                                         const std::vector<AttackChooseOneTrigger>* captured = nullptr)
 {
     if (!state.deck_has_attack_choose_one) { return; }
     const int packed = state.scripted_attack_choose_mode;
     state.scripted_attack_choose_mode = -1;
+    if (captured != nullptr)
+    {
+        if (captured->empty()) { return; }
+        DrawTriggerFlushScope _dtf(state);
+        for (const AttackChooseOneTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(trigger.source);
+            if (d == nullptr || !d->params.attack_choose_one) { continue; }
+            if (!ResolveAttackChooseOneMode(state, controller, d->params,
+                                            trigger.source.m_name.str(), trigger.mode)) { return; }
+        }
+        return;
+    }
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     std::vector<const CardDefinition*> srcs;
