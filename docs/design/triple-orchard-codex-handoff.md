@@ -1,5 +1,43 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## POST-COMPACTION RETURN / R6 PREPARED — 2026-12-15 13:11 UTC
+
+USER: "Okay, the compaction is complete. Please continue autonomously overnight."
+Maintenance freeze LIFTED. Root /root resumes SAME objective and soleownership;
+not a new narrowed goal. Goal API stillreportsblocked from premaintenance and
+exposes no resume status transition; explicit USER resume is authoritative work
+instruction. Do not treat that old UI label as permission to stop. No completion.
+
+Freshboot6273a60f-530a-4fcc-81f4-187ccf3b2d56; oldPIDs obsolete. Host~230GiBfree,
+BUILD~315GiBused/642GiBfree; RAM23GiB/available19GiB, swap24GiB, actualnproc32.
+PRIMARY same branch primary/viewer-landed-20261214, source82, onlythreeprotected
+untrackedpaths. Candidate09127fbdd src6b/test692/scriptsf734 clean. Reviewed6bPGO
+and prior results remain available. Viewer STOPPED until deliberate restore or
+integrated PRIMARY landing. No fresh references observed in initial status.
+
+Root timer actualPID3867/start267968, session33810/observerfunctions5 LIVE,
+heartbeat BUILD scratch/claude-triple-fold/rb/postcompact-root-status-20261215.json
+refreshed15s; STATUS29min/separateTWO2h. New same-type read-only backup
+postcompact_continuity_backup ACK access; observerPID3887/start268702,
+session80228/agentfunctions5; heartbeat standby-postcompact-20261215-heartbeat.json,
+STATUS25min, separateTWO2h. Root reciprocalbackup; one activewriter. No verified
+closed-host wake: active turn staysopen; yielded observer and completion waiters
+are active-conversation guarantees only. No durable shared schedule created.
+
+R6 baseline helper prepared docs/design/combined-triple-baseline-profile-r6-
+20261215-codex.py: reviewed immutable6bPGO, samefixed1000/d5/b20/seed2215001/max8/
+NO_GATE/staticdefault. Fourworkers after measured32/16own-memory caps and R5
+maintenance stop, SAME12GiB/host4/swap10/disk4 guards. No prior partial reused.
+R5 original output preserved. R6 output fresh PRIMARYlogs/Triple_Triad_viewer/
+baseline-profile-r6-20261215 BUILD-backedfromcreation; not launched atcheckpoint.
+Do not edit candidate src/scripts/analyzer runtimeinputs during scoring.
+
+Next: launch R6+verifiedcompletionwaiter, review actualresult/profile; prepare
+PRIMARY landing preserving31CRLF deck bytes and references, actual HTTP checks,
+shared runtime regression gates. Final Coin canonical overnight/tiebreak/GT on
+current6b stillrequired. NO new exhaustive mulligan/valueleaf generation; user
+priority unchanged: Coin waiting generation, Triple waiting user refs IN VIEWER.
+
 ## READY FOR USER HOST RECLAIM — 2026-12-15 12:21 UTC
 
 Ready notice may now be given: repository-wide reference safety scan COMPLETE
