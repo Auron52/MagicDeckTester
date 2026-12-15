@@ -4249,3 +4249,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   timing WIP `007e18db7` has already passed its Release build, focused test and
   full units; its identity and traced Dragons replays remain queued in the
   small lane, so no duplicate branch was made.
+
+## 205. Codex continuation (2026-12-15 15:14 UTC)
+
+* The corrected final child `wip/duel-public-arrays-ci-fix` at exact
+  `89129df2435386425f7b9383dc90d10bbdc1db7d` **passed Windows CI** run
+  **49552143890** at 15:13 UTC: Release build, units, viewer line-build and
+  reference safety. Together with the corrected parent CI pass in §204, this
+  clears the Windows compile defect from the stale `WindowSite` unit. Both
+  Linux Release builds are still queued under the small-job lane; neither
+  corrected branch has a local build, route, viewer, identity, M1 focus or
+  NC-off verdict. Do not land the final child until those gates pass.
+* The combined S1 fixture Release build passed (`s1_fixture_hookfix/build.DONE`
+  is `rc=0`), following its earlier Windows CI pass. Its full units, identity,
+  route and offline viewer parity gates are queued. The S1 upkeep Release
+  build also passed; its full units are queued. The broad K probe remains
+  live at 167/400 arm markers, with no default-K decision. The post-§204
+  reference-safety scan passed 145 worktrees at
+  `reference_safe_20261215_1449.log`. The primary checkout still has only
+  the user's pre-existing benchmark and scratch-file changes outside this
+  handoff.
