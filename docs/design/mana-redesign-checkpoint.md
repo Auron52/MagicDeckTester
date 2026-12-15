@@ -2097,6 +2097,14 @@ CPU saving or a recovery verdict.
   key. It is unbuilt and unmeasured. The running fixed and original variant
   binaries and their source trees are unchanged; do not treat this follow-up
   as a candidate or ship it without unit, identity and CPU checks.
+  The follow-up branch is pushed. A [focused serial runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-promotehash-fastempty-gods.py)
+  is prepared for eight exact Gods jobs (80 games, seeds 1532000–1532039)
+  on core 2. It will require the four-pass CPU control to finish, a clean
+  pinned fast-empty source tree and Release binary, then verify every win,
+  digest, unit and forecast-divergence row against the published fixed
+  candidate. Syntax and manifest selection pass; it has not run because
+  the new binary has not been built and all four small-job lane slots are
+  occupied by validation work.
 - **Fifth population complete; sixth launched (2026-12-15 ~14:07 UTC):**
   The fifth shipped-settings 69-deck block completed with engine and analyzer
   exit 0. Its [verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-complete/report.md)
