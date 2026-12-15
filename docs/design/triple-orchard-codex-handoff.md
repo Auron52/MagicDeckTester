@@ -2,6 +2,17 @@
 
 ## READ-ONLY OBSERVER RENEWED / CENSUS LIMITS — 2026-12-15 17:07 UTC
 
+17:11 TWO update: actual root fire17:09:37.842195, strict audit PASS
+17:10:10.775049 normal0 (BUILD postcompact-owner-check-1710-two-hour.stdout.json).
+Allpins/trees exact, only liveownerDonate; whole4.670GB/peak4.685GB, host15.61GB,
+swap25.77GB, disk245GBHOST/688GBBUILD. Actual enginefloor8400s339020roll7,
+338733journal, recent43–52/s/idle0%; no slow warning. Completion213 LIVE17:10.
+Root nextTWO19:09:37/STATUS17:30:37. Backup serviced scheduledTWO17:10:01 at
+17:10:43, exactroot+standby+scout identities/freshreceipt; nextTWO19:10:01.614,
+STATUS17:22:01. Its actual stdoutfire timestamp was not separately surfaced;
+do not claim one. Evidence standby-postcompact-20261215-two-hour-1710.json.
+2a20d5517 pushverifiednormal0; root soleowner, no phase or recipe changed.
+
 Monitor54269 ended normal0 at17:04:25. Replacement exact command remains
 python3 -u /workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/donate-scout-progress-20261215.py
 PID52138/start1677095/session87809,72x50s through~18:03:38; reads BUILDreceipt/log
