@@ -203,8 +203,9 @@ executes both phases and verifies a turn-6 win. With this test-only change
 cases and 3,858,795/3,858,795 assertions. The same test blob on the
 [isolated promotion-index variant](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-fit-replay-control/report.md)
 also passes its focused case and complete 4,867-case unit suite. Both engine
-source trees are unchanged. The variant's AA depth-8 replay and incremental
-end-to-end CPU effect remain open.
+source trees are unchanged. The variant's AA depth-8 replay subsequently
+exited at its memory cap without a verdict; its incremental end-to-end CPU
+effect remains open.
 Two [short variant perf snapshots](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-perf-samples/report.md)
 at about 8 and 20 minutes into its isolated AA replay show no dominant
 promotion scan. They were taken at different search stages from the fixed
@@ -223,7 +224,14 @@ reached a different search stage than the still-running exact-candidate
 replays, so their RSS differences alone do not isolate the hash index's
 memory cost. A same-seed 69-deck variant run has begun with the exact pinned
 fourth-population manifest to test broad game-row identity; it is an
-exploratory source comparison, not a new held-out quality block.
+exploratory source comparison, not a new held-out quality block. That
+[complete same-seed comparison](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-full-shipped-1532000-complete/report.md)
+has now finished with engine and analyzer exit 0: all 138,000 win turns,
+digests, search units and fingerprints match the fixed candidate exactly,
+as do all 26 forecast-divergence records. Its variant/fixed per-game thread
+CPU ratio is 0.97937 under different concurrent loads, so it does not
+isolate a source-only saving. A pinned serial four-pass CPU comparison is
+running to measure that cost with matched jobs and repeated passes.
 
 The older Alchemist depth-8 verdict remains open. Until it is resolved and
 the per-deck quality deficits are addressed,

@@ -1889,3 +1889,17 @@ CPU saving or a recovery verdict.
   fixed-candidate manifest; engine PID 998628 was verified live. This is a
   diagnostic variant run. The two exact candidate Alchemist replays remain
   open. No adoption/default change.
+- **Promotion-index full identity and matched CPU launch (2026-12-15 ~11:19 UTC):**
+  The isolated hash-index branch completed the exact fixed-candidate fourth
+  population manifest, 69 decks × 1,000 paired seeds, with engine and
+  analyzer exit 0. The [complete same-seed archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-full-shipped-1532000-complete/report.md)
+  independently compares all 138,000 win turns, digests, deterministic units
+  and fingerprints and all 26 forecast-divergence records: **zero differences**.
+  Its 11 archived file hashes recheck. Variant/fixed per-game thread CPU is
+  0.97937 in these differently loaded batch runs; that number is descriptive,
+  not an isolated source cost. The pinned 800-game-per-pass
+  fixed/variant/variant/fixed [matched CPU runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-promotehash-cpu-match.py)
+  started at 11:17:54 UTC on core 2, with one worker and an 8 GiB RSS cap.
+  Its driver PID 1004623 and engine PID 1004699 were verified live, with an
+  exact-PID waiter. This source variant remains comparison-only; the two
+  exact-candidate Alchemist replays and the Bloom diagnostic remain open.

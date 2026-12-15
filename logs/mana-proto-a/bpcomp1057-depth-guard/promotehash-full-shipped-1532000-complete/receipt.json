@@ -1,0 +1,18 @@
+{
+  "fixed_population_receipt_sha256": "f562070dc7246aaf7c28af77c18cfb7c7c5489895e048cde17d8cf33cec34a8d",
+  "variant_binary_sha256": "df02cab21f3b757df3362e213fd2cbecc04f73bd71aefd33b5015424529a50b9",
+  "variant_source_tree": "e4b0dd5d8126f931e8b0e9195e11cf4d8c439504",
+  "files_sha256": {
+    "all-games.json.gz": "08db29a14dedb9d7f8008ab7b1194d42245126fee3990190de5127baa857f204",
+    "batch.err.gz": "adc78b18ab34f7eab3a8507b41d2bd611f07d9255a7d2f46991d2104437166ef",
+    "batch.out": "2b44670993dc17186dff23f81a3c9d7ad254cd7ce6d0d974e4e1d22ee8c8bf3f",
+    "identity.json": "63fcb4d507606269d106456647fca394d2bca3c7e8372ad510b719715c11595f",
+    "main69-table.md": "b339ca3e5c19610c248deb226a774dc434516587e0b3eaf1a736022ee18b70fc",
+    "manifest.json": "837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9",
+    "meta.json": "aac31796e89c4500cf3b416ea49712ab32e065cea73a22c00d2153860c56df14",
+    "report.md": "b3203f7b27986d2b3e88995b6ca8993bb08559ae70a7c6dfc4573eec5922aba2",
+    "result.json": "17b851166f8ccfdf34a93bf3bd8eb6c0ac723affe388c8abb3b9f85c91ff22a1",
+    "wall/all.txt": "8555829c738ef3187120f8e42cd36b6362ac93d2847c7e9b0fd3859c356ba257",
+    "wins.tar.gz": "ecf90219764c412e1ecf9c743eff3a279d7bb146d3f9e94d654e7ae6c522823c"
+  }
+}

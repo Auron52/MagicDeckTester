@@ -1,0 +1,21 @@
+{
+  "game_rows_checked": 138000,
+  "mismatched_games": 0,
+  "mismatched_fields": {},
+  "field_differences": [],
+  "forecast_divergences_fixed": 26,
+  "forecast_divergences_variant": 26,
+  "forecast_divergences_missing": [],
+  "forecast_divergences_added": [],
+  "fixed_cpu_ns": {
+    "old": 110245502009131,
+    "trial": 118021309279661
+  },
+  "variant_cpu_ns": {
+    "old": 107914458881714,
+    "trial": 115642287546355
+  },
+  "fixed_A_original_cpu_ratio": 1.0705317416930622,
+  "variant_A_original_cpu_ratio": 1.071610688175822,
+  "variant_fixed_cpu_ratio": 0.9793659672462676
+}
