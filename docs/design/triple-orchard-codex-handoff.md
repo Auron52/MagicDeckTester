@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## SCOUT REVIEW PREPARATION / READ-ONLY TRIPLE LEADS — 2026-12-15 14:57 UTC
+
+Root continues sole ownership after context compaction. Completionfunctions213
+and root timerfunctions129 both verified LIVE; standby acknowledged ownership.
+Scout discovery78% at540s, no guard. Native3186/helper572617 stay frozen.
+
+Independent bounded-composition count from actual60-card Donate list and archived
+K20 classes: H1=20,H2=204,H3=1417,H4=7548,H5=32904,H6=122275,H7=398240;
+total562608 compositions /1125216 play-draw cell sides. Terminal scout review
+must verify each reachable composition exactly once, bounded by bucket card
+multiplicity, both actual counts exactly1, matching sums/sumsq, and exact digest/
+deck/bucket/config fingerprints. Source's probe meta R remains the recipe CAP40;
+actual per-cell count1 is the evidence of the R1 floor. No current runtime table
+or adoption is authorized merely by a normal scout exit. Projection is rough
+(source computes FAST as half the COMPLETE upper estimate), not a completion SLA.
+
+Read-only Triple follow-up: MainPreparationPlans retains visited/completed/pending,
+tutor_start_memo and all_plain_memo while it later emits surviving endpoint base
+lists. These scratch containers have no consumer after DFS; releasing them before
+emission is a possible lifetime optimization, NOT measured RSS ownership or a
+proven fix. No code was changed. The much larger surviving tails may dominate.
+Future census/allocation evidence must distinguish these owners before changing
+the frozen candidate. No engine/compiler launched beside Donate.
+
+Exact-replay nuance: CLI --game-index0 selects an empty spawn vector and may be
+usable for the no-spawn analyzer game at the same seed. SetupGame's current
+opponent-land route does not consume game_index; legacy placeholder land setup
+does. However nullptr versus empty-vector presence also guards passive burn-target
+pruning in SpellEffects.h, so this is NOT yet proven exact by merely changing the
+index. Preserve the analyzer's actual seed5215055/index54 and verify relevant
+provider/board behavior before calling any future replay equivalent.
+
 
 ## DONATE RECOMMEND SCOUT LIVE — 2026-12-15 14:48 UTC
 
