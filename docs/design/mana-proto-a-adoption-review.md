@@ -1,4 +1,4 @@
-# Mana prototype A: adoption review (provisional, 2026-12-14)
+# Mana prototype A: adoption review (provisional, 2026-12-15)
 
 **Recommendation: hold adoption of the current composite candidate.** The
 user's rule requires every deck to be net no worse on a large held-out sample;
@@ -13,7 +13,7 @@ has changed.
 |---|---|---:|---:|---|
 | [Fresh 1524000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-complete/report.md) | Shipped profiles | 5 / 64 / 0 | 35 / 6 / 1 / 0 | None in this block |
 | [Fresh 1525000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1525000-complete/report.md) | Jumbo comparison-only 24 ms; others shipped | **4 / 64 / 1** | 37 / 10 / 0 / 0 | **Dragonstorm +2** summed turns |
-| Fresh 1526000, in progress | Same comparison-only settings | Pending | Pending | Complete Goblins slice **+1** summed turn |
+| [Fresh 1526000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/report.md) | Same comparison-only settings | **3 / 65 / 1** | 15 / 5 / 0 / 0 | **Goblins +1** summed turn |
 
 Each complete population is 69 decks × 1,000 paired fresh seeds per arm.
 The 1524000 candidate's clean deck count does not erase the separate
@@ -32,7 +32,7 @@ does not give a clean fix: at 32–80 ms both arms lose the turn-4 line at
 [budget grid](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-budget-grid-complete/report.md)
 retains every exact row.
 
-The third population's complete Goblins slice is original mean 3.718 and A
+The third population's complete Goblins deck is original mean 3.718 and A
 mean 3.719, one later game and no earlier offset. Frozen i137 reproduces the
 same win turns and digests, so this deficit predates the composite change.
 That game recovers at depth 8. A focused [60–200 ms grid](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins-budget-grid-complete/report.md)
@@ -47,14 +47,17 @@ All ten A-later games in fresh 1525000 recover by the original play turn;
 the [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-recover/all-deck-summary/report.md)
 verifies each receipt against the complete population's per-game rows.
 The third population's Goblins later game also recovers turn 3 at depth 8.
-Three additional Alchemist later games found in completed paired chunks
+Three additional Alchemist later games
 ([1526678](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-recover/AccomplishedAlchemist-1526678/result.json),
 [1526728](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-recover/AccomplishedAlchemist-1526728/result.json), and
 [1526772](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-recover/AccomplishedAlchemist-1526772/result.json))
 recover T5, T4 and T5 respectively under the same exact candidate depth-8,
 unlimited setting. Each replay exited 0 with no forecast divergence and has
-an archived SHA-256 receipt. The complete population may expose more later
-games, so its all-deck recovery gate remains open.
+an archived SHA-256 receipt. EDF 1526635 also recovers T3 from play T4.
+The [all-deck checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-recover/all-deck-summary/report.md)
+reconciles all five later games against the completed population and their
+receipts. Its 31 forecast-divergence lines cover 16 games: 15 in both arms,
+one original-only and none A-only.
 
 An older Accomplished Alchemist later game, seed 1523401, remains unresolved:
 frozen-i137 attempts hit memory caps without a win row, and the exact candidate
@@ -63,8 +66,8 @@ failed recovery. Five other older Alchemist later games have recovered.
 
 ## Cost and remaining checks
 
-The complete candidate populations use 6.65% and 7.08% more per-game thread CPU
-under A than the original arm, respectively. That is the A payment-solver cost
+The three complete candidate populations use 6.65%, 7.08% and 6.92% more
+per-game thread CPU under A than the original arm, respectively. That is the A payment-solver cost
 within one candidate binary, not the incremental cost of the composite change.
 On a focused 200-game serial ABBA screen, the candidate used
 [4.98% fewer user-space instructions](../../logs/mana-proto-a/bpcomp1057-depth-guard/instr-match-complete/report.md)
@@ -74,7 +77,6 @@ all-deck CPU-time estimate. Matched candidate-versus-frozen CPU and Jumbo
 and third full population terminate, so they run without the current heavy
 load.
 
-The third population's final 69-deck result, all of its later-game depth-8
-checks, the older Alchemist verdict and both matched CPU measurements remain
-open. Until those are published and the per-deck quality deficits are resolved,
+The older Alchemist verdict and both matched CPU measurements remain open.
+Until those are published and the per-deck quality deficits are resolved,
 the current candidate has no adoption case under the user's stated bar.

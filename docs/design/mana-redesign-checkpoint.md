@@ -966,6 +966,31 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   one-worker small lane. The two serial CPU runners' preflights now also
   require this new big batch to terminate, preserving an uncontended CPU
   comparison. No new population result or adoption follows yet.
+- **Third full candidate population and d8 gate complete (2026-12-15):**
+  the 1526000–1526999 28-worker batch exited 0. The analyzer verified
+  all 13,800 jobs and 138,000 games; the independent archive checker
+  pinned the manifest, source tree and binary, compared the shifted
+  1525000 job templates, classified every FD line and retained raw
+  engine streams, per-game win/unit data and SHA receipts under
+  `bpcomp1057-depth-guard/full-b24-1526000-complete/`.
+  Deck means are **3 better / 65 tie / 1 worse**: Elves −0.009,
+  EldraziDisplacerFlicker −0.001, NivMizzetCombo −0.001 and
+  **Goblins +0.001**. There are 15 A-earlier and five A-later games,
+  no lost or newly recovered wins. Within-run A/original thread CPU
+  is 1.06925; that does not isolate the composite's causal cost.
+  Thirty-one FD lines span 16 games: 15 in both arms, one original-only,
+  none A-only; no stderr repair was needed.
+  Exact pinned candidate A depth-8/unlimited replays of all five later
+  games exited 0, recovered by the original play turn and had no FD:
+  AccomplishedAlchemist 1526678/1526728/1526772, EDF 1526635 and
+  Goblins 1526322. The all-deck checker reconciled every replay receipt
+  against the complete population's paired play rows and published
+  `bpcomp1057-depth-guard/full-b24-1526000-recover/all-deck-summary/`.
+  This closes the third population's recovery gate. The strict per-deck
+  adoption bar still fails on Goblins (+1 summed turn here) and on
+  Dragonstorm (+2 in the earlier 1525000 population). Older AA 1523401
+  and the matched CPU measurements remain open. No shared default,
+  profile, ground truth, ledger or reference changed.
 - **Dragonstorm play-budget mitigation probe (2026-12-14
   ~22:45 UTC):** exact candidate two-arm, two-seed depth-5 jobs at
   20/24/32/40/80 ms all exited 0, had the expected 20 CLI budget

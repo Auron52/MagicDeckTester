@@ -1,0 +1,31 @@
+[fd-diverge] seed=1526526 job=old__Bruna_fresh_c52 gi=6 realized_win=6 predicted_win=5 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526526 job=trial__Bruna_fresh_c52 gi=6 realized_win=6 predicted_win=5 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526839 job=old__Bruna_fresh_c83 gi=9 realized_win=6 predicted_win=5 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526839 job=trial__Bruna_fresh_c83 gi=9 realized_win=6 predicted_win=5 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526844 job=old__Boars_fresh_c84 gi=4 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526844 job=trial__Boars_fresh_c84 gi=4 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526640 job=old__Clerics_fresh_c64 gi=0 realized_win=8 predicted_win=7 proven_at_turn=2 leaf_est=6 blind_salt=-1
+[fd-diverge] seed=1526640 job=trial__Clerics_fresh_c64 gi=0 realized_win=8 predicted_win=7 proven_at_turn=2 leaf_est=6 blind_salt=-1
+[fd-diverge] seed=1526365 job=trial__Gods_fresh_c36 gi=5 realized_win=7 predicted_win=5 proven_at_turn=1 leaf_est=5 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1526365 job=old__Gods_fresh_c36 gi=5 realized_win=7 predicted_win=5 proven_at_turn=1 leaf_est=5 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1526930 job=old__Gods_fresh_c93 gi=0 realized_win=9 predicted_win=5 proven_at_turn=2 leaf_est=5 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1526930 job=trial__Gods_fresh_c93 gi=0 realized_win=9 predicted_win=5 proven_at_turn=2 leaf_est=5 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1526370 job=trial__TreasureHunt_fresh_c37 gi=0 realized_win=9 predicted_win=7 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526370 job=old__TreasureHunt_fresh_c37 gi=0 realized_win=9 predicted_win=7 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526500 job=old__TreasureHunt_fresh_c50 gi=0 realized_win=7 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526500 job=trial__TreasureHunt_fresh_c50 gi=0 realized_win=7 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526521 job=old__TreasureHunt_fresh_c52 gi=1 realized_win=7 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526521 job=trial__TreasureHunt_fresh_c52 gi=1 realized_win=7 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526977 job=trial__TreasureHunt_fresh_c97 gi=7 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526977 job=old__TreasureHunt_fresh_c97 gi=7 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526016 job=old__Burn_fresh_c1 gi=6 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=4 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1526016 job=trial__Burn_fresh_c1 gi=6 realized_win=5 predicted_win=4 proven_at_turn=1 leaf_est=4 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1526297 job=old__BloodSun_fresh_c29 gi=7 realized_win=9 predicted_win=5 proven_at_turn=5 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526297 job=trial__BloodSun_fresh_c29 gi=7 realized_win=9 predicted_win=5 proven_at_turn=5 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526767 job=old__MazesEnd_fresh_c76 gi=7 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526767 job=trial__MazesEnd_fresh_c76 gi=7 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526385 job=old__NivMizzetCombo_fresh_c38 gi=5 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526801 job=old__NivMizzetCombo_fresh_c80 gi=1 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526801 job=trial__NivMizzetCombo_fresh_c80 gi=1 realized_win=6 predicted_win=5 proven_at_turn=4 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526951 job=trial__Snow_fresh_c95 gi=1 realized_win=7 predicted_win=6 proven_at_turn=3 leaf_est=none blind_salt=-1
+[fd-diverge] seed=1526951 job=old__Snow_fresh_c95 gi=1 realized_win=7 predicted_win=6 proven_at_turn=3 leaf_est=none blind_salt=-1

@@ -1,0 +1,138 @@
+{
+  "lines": 31,
+  "games": 16,
+  "classes": {
+    "both": 15,
+    "old": 1
+  },
+  "interleaving_repairs": 0,
+  "by_game": [
+    {
+      "job_suffix": "BloodSun_fresh_c29",
+      "seed": 1526297,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Boars_fresh_c84",
+      "seed": 1526844,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Bruna_fresh_c52",
+      "seed": 1526526,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Bruna_fresh_c83",
+      "seed": 1526839,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Burn_fresh_c1",
+      "seed": 1526016,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Clerics_fresh_c64",
+      "seed": 1526640,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Gods_fresh_c36",
+      "seed": 1526365,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Gods_fresh_c93",
+      "seed": 1526930,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "MazesEnd_fresh_c76",
+      "seed": 1526767,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c38",
+      "seed": 1526385,
+      "arms": [
+        "old"
+      ]
+    },
+    {
+      "job_suffix": "NivMizzetCombo_fresh_c80",
+      "seed": 1526801,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "Snow_fresh_c95",
+      "seed": 1526951,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c37",
+      "seed": 1526370,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c50",
+      "seed": 1526500,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c52",
+      "seed": 1526521,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    },
+    {
+      "job_suffix": "TreasureHunt_fresh_c97",
+      "seed": 1526977,
+      "arms": [
+        "old",
+        "trial"
+      ]
+    }
+  ]
+}

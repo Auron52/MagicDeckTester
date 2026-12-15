@@ -1,0 +1,59 @@
+{
+  "status": "COMPLETE",
+  "population": "full-b24-1526000",
+  "population_receipt_sha256": "b4308e7ff3870a4aee96f47153d8706112871dd12ba6d7cb6db3abd38d02eaa7",
+  "later_count": 5,
+  "recovered_count": 5,
+  "recoveries": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1526678,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "a09230e03e5b86dc",
+      "A_d8_units": 85668,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1526728,
+      "old_play_wt": 4,
+      "A_play_wt": 5,
+      "A_d8_wt": 4,
+      "A_d8_digest": "4fc6d66eac470d3a",
+      "A_d8_units": 7803,
+      "receipt_files": 8
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1526772,
+      "old_play_wt": 5,
+      "A_play_wt": 6,
+      "A_d8_wt": 5,
+      "A_d8_digest": "45d819f654da5c54",
+      "A_d8_units": 893618,
+      "receipt_files": 8
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1526635,
+      "old_play_wt": 3,
+      "A_play_wt": 4,
+      "A_d8_wt": 3,
+      "A_d8_digest": "da4d27728cbefc64",
+      "A_d8_units": 14153,
+      "receipt_files": 8
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1526322,
+      "old_play_wt": 3,
+      "A_play_wt": 4,
+      "A_d8_wt": 3,
+      "A_d8_digest": "34b1c87e556b9bf2",
+      "A_d8_units": 18810,
+      "receipt_files": 8
+    }
+  ]
+}
