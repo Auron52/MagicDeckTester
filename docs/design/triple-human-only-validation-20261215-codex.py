@@ -164,7 +164,9 @@ signal.signal(signal.SIGTERM, lambda s, f: sys.exit(128 + s))
 save()
 initial = mem()
 assert initial['MemAvailable'] >= 8 * GIB and initial['SwapFree'] >= 10 * GIB
-assert shutil.disk_usage(PRIMARY).free >= 6 * GIB
+# Root-approved admission adjustment: exactly8 existing tests, no compile or
+# binary copy, and a small success-assertion log; retain the actual4GiB floor.
+assert shutil.disk_usage(PRIMARY).free >= 5 * GIB
 env = {k: v for k, v in os.environ.items() if not k.startswith(('MTG_', 'PGO_', 'KM_', 'MULLGEN_', 'H_'))
        and k not in ('LD_PRELOAD', 'MALLOC_CONF', 'THREADS', 'REGRESSION_GT', 'REGRESSION_GT_LOGS')}
 env.update(MTG_RSS_CAP_GB='4', MTG_HUMAN_PLAY='1', MTG_UNPRUNED='1')

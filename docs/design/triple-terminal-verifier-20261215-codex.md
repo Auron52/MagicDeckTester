@@ -180,7 +180,7 @@ pins and frozen trees before admitting the single fresh SL1 process. Pins includ
 the helper itself, normal R2 receipt/stage receipts/snapshot, all three source
 files for the exact8 cases, inherited R2 pins and protected PRIMARY three files.
 Output is immutable BUILD `human-only-validation-r1`; no build step.
-Initial floors8GiBavailable/10GiBswap/6GiBdisk, runtime own4GiB ceiling and
+Initial floors8GiBavailable/10GiBswap/5GiBdisk, runtime own4GiB ceiling and
 host4GiB/swap10GiB/disk4GiB floors; same verified pidfd session guard, no timeout.
 Child independently asserts both mode values before invoking the snapshot and
 records them. Success requires normal8/8footer, measured assertion footer,
@@ -191,6 +191,10 @@ Preparation validation: py_compile PASS with pyc on BUILD; checked doctest
 console/parser implementation; synthetic log parser accepts expected formatting
 and rejects zero-case, missing human-branch marker and wrong-scope examples.
 `git diff --check` PASS. These are helper checks, not engine test results.
+Root explicitly adjusted only initial disk admission6to5GiB at11:40: hostfree
+6184554496bytes, supplement is exactly8tests/no compile/no binary copy/small log.
+Runtime disk4GiB floor and every other guard remain unchanged. Helper recompiled
+after the change; prior attempts/results preserved. ROOT remains sole launcher.
 
 ## Independent normal unit R2 terminal verdict — PASS
 
