@@ -93,6 +93,15 @@
    "total_core_ms": 155379,
    "worst_case": "burn_regression_d3_b10"
   },
+  "buyback": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 10439.375,
+   "jobs": 6,
+   "key": "buyback",
+   "tier": "regression",
+   "total_core_ms": 1322147,
+   "worst_case": "buyback_regression_d5_b20"
+  },
   "clerics": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 6559.156,
@@ -294,11 +303,11 @@
   },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 5748.4067,
+   "cost_per_game_ms": 4842.7433,
    "jobs": 7,
    "key": "hinata",
    "tier": "regression",
-   "total_core_ms": 2539433,
+   "total_core_ms": 2251012,
    "worst_case": "hinata_regression_d5_b30"
   },
   "hydras": {

@@ -108,6 +108,7 @@ declare -A DECK_FILE=(
   [worldfire]=decks/Worldfire/Worldfire.cod
   [keepmana]="decks/Keep Mana/Keep Mana.cod"
   [donate]=decks/Donate/Donate.cod
+  [buyback]=decks/Buyback/Buyback.cod
   [coinflip]="decks/Coin Flip/Coin Flip.cod"
   [elves]=decks/Elves/Elves.cod
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.cod"
@@ -187,6 +188,7 @@ declare -A DECK_PROF=(
   [worldfire]=decks/Worldfire/Worldfire.profile.json
   [keepmana]="decks/Keep Mana/Keep Mana.profile.json"
   [donate]=decks/Donate/Donate.profile.json
+  [buyback]=decks/Buyback/Buyback.profile.json
   [coinflip]="decks/Coin Flip/Coin Flip.profile.json"
   [elves]=decks/Elves/Elves.profile.json
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.profile.json"
@@ -278,6 +280,15 @@ SMOKE_CASES=(
   "donate       3 1001   10 10"
   "donate       5 1001   40 20"
   "donate2hg    5 1001   20 20"
+  # buyback (Buyback, Simic Sprout Swarm buyback): ADDED 2026-12-15 by the suite-entry agent (docs/design/analysis-Buyback.md,
+  # "Regression suite entry"), all three tiers at once, pre-artifact ENTRY set, P5 shape (d5 b20 play rows, one small
+  # d3 b10 sanity row). BuybackProvider, no value_play block -> play rows are d5 b20. No keep table / value leaf yet,
+  # so GT WILL move when they land. buyback2hg: the smoke-only searched 2HG canary (no card scales with opponents;
+  # the Sprout Swarm token clock must deal 30 team life instead of 20).
+  "buyback      0 1001 1000 0"
+  "buyback      3 1001   10 10"
+  "buyback      5 1001   40 20"
+  "buyback2hg   5 1001   20 20"
   # coinflip (Coin Flip): DRAFTED 2026-12-09 for the same-run suite cost gate (docs/design/analysis-Coin Flip.md);
   # pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). CoinFlipProvider, no
   # value_play block -> play rows are d5 b20. No keep table / value leaf yet, so GT WILL move when they land.
@@ -1024,6 +1035,11 @@ REGRESSION_CASES=(
   "donate       3 2002   15 10"
   "donate       5 2002   60 20"
   "donate       5 3003   60 20"
+  # buyback: ENTRY set (see the SMOKE block, 2026-12-15).
+  "buyback      0 2002 1000 0"
+  "buyback      3 2002   15 10"
+  "buyback      5 2002   60 20"
+  "buyback      5 3003   60 20"
   # coinflip: ENTRY set (see the SMOKE block).
   "coinflip     0 2002 1000 0"
   "coinflip     3 2002   15 10"
@@ -1226,6 +1242,15 @@ REGRESSION_CASES=(
   # d3 s30161 used 31.6 core-s, d5 s30301 used 67.4 core-s.
   "donate           3 30161   3 0"
   "donate           5 30301   3 0"
+  # Buyback unlimited backstop (2026-12-15): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
+  # (30001..30541 step 20, 3 games each, d3+d5, abandon_units 2000000, MTG_SLOW_GAME_MS=5000; binary a40770285,
+  # 6 then 24 workers): 87 of 168 games hit the 2M-unit cap, and a finishing game costs up to ~320 core-s. Blocks
+  # whose gi0 finishes at BOTH depths: 30081, 30241, 30301, 30361, 30381, 30501. 30081 is the cheapest whose first
+  # TWO games do (d3 314k + 32k units, d5 25k + 15k; ~43 core-s), so 30081 x2 here, 30241 and 30361 (gi0 each) in
+  # OVERNIGHT. Re-checked under the shipped search_leaf_depth 0 (2026-12-15): d3 22,110 units (avg 5.0), d5 39,683
+  # (byte-identical: the lazy leaf owns an unlimited search).
+  "buyback          3 30081   2 0"
+  "buyback          5 30081   2 0"
   "burn             5 30001  20 0"
   "colossus         3 30001  20 0"
   "colossus         5 30001  20 0"
@@ -1789,6 +1814,17 @@ OVERNIGHT_CASES=(
   "donate       5  5005  300 20"
   "donate       5  6006  300 20"
   "donate       5  7007  300 20"
+  # buyback: overnight ENTRY set (2026-12-15; Hinata's pre-keep-table shape, P5: one d3 sanity row). No buyback2hg
+  # overnight rows (the smoke canary covers the 2HG path).
+  "buyback      0  4004 2000 0"
+  "buyback      0  6006 2000 0"
+  "buyback      0  8008 2000 0"
+  "buyback      0 10010 2000 0"
+  "buyback      3  4004   25 10"
+  "buyback      5  4004  300 20"
+  "buyback      5  5005  300 20"
+  "buyback      5  6006  300 20"
+  "buyback      5  7007  300 20"
   # coinflip: overnight ENTRY set (2026-12-09; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
   # coinflip2hg overnight rows (the smoke/regression canary covers the 2HG path).
   "coinflip     0  4004 2000 0"
@@ -2038,6 +2074,13 @@ OVERNIGHT_CASES=(
   # depths (67.2 / 78.7 core-s at d3 / d5 in the same screen).
   "donate           3 30221   3 0"
   "donate           5 30221   3 0"
+  # Buyback unlimited backstop: see the REGRESSION block (screen 2026-12-15); 30241 gi0 (d3 58k / d5 27k units) and
+  # 30361 gi0 (d3 197k / d5 78k; the only block whose six games all finished) at both depths. Under the shipped
+  # search_leaf_depth 0 (2026-12-15): 30241 d3 30,744 / d5 27,140 units, 30361 d3 29,128 / d5 77,564.
+  "buyback          3 30241   1 0"
+  "buyback          5 30241   1 0"
+  "buyback          3 30361   1 0"
+  "buyback          5 30361   1 0"
   "burn             5 30101  20 0"
   "colossus         3 30301  20 0"
   "colossus         5 30301  20 0"
