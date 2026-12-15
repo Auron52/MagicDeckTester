@@ -3890,3 +3890,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   was stopped before admission and marked `STOPPED`. The combined candidate
   has the same source/test work plus the fixture repair and passed Windows CI;
   its local gates remain the next validation step.
+
+## 188. Codex continuation (2026-12-15 11:43 UTC)
+
+* Two older fixture-only Linux gates were still waiting in the small-lane
+  FIFO with zero-byte build logs. The exact `test_duel_human.cpp` and
+  `test_duel_provider.cpp` blobs from `wip/duel-human-block-fixture`
+  `a3453222c` are already in the Windows-green combined candidate
+  `eac531492`; the provider-only branch's test blob is the same. Their
+  source-pinned local gate PIDs **1488475/1488512** (provider) and
+  **1498402/1498454** (human) were stopped before lane admission and each
+  given a `STOPPED` marker. The combined candidate's queued Linux full-unit
+  gate will test those exact fixtures on the landing candidate binary. This
+  removes two obsolete two-slot waiters without discarding a result.
