@@ -1,5 +1,52 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## COIN TIEBREAK MEMORY STOP REVIEWED / R2 PREPARED — 2026-12-15 23:35 UTC
+
+Root sole owner and active. First32-worker tiebreak stopped its own14GiB guard
+23:29:24.765739 at15,033,159,680bytes,774,144bytes above15,032,385,536cap. Host
+4,910,698,496bytes still above4GiB floor; swap25.756GB/disks244.76/688.11GB healthy,
+foreign_companions empty. Driver141491/child141593 absent, SID empty; exact-PID
+completion982 returned0 (owner ended23:29:27.403100), main81148 drainedrc1 with
+own-session resourceguard. Observer87083 terminal remains to drain; notifier1023
+ended for guard. No quality pass, GT acceptance, partial reuse or generation.
+
+Root strict resource review and independent standby resource review PASS for
+failure classification only: all13 pins exact, frozen6b/692/f734 clean, exact
+owned session empty, actual live-image proof retained. Partial batch has2846
+unique well-formed completed Gi/wt records of24000, no BATCHdone footer. All
+original artifacts/helper/reader remain unchanged. RealHOST six-file archive
+logs/Coin_Flip_generation/combined-reviews-20261215/tiebreak-memory-stop/
+terminal-reviewed.json SHA9f7d15d3991747a90af7cecc0099a8177944d01c1c6dd555294d67ac9d37c765;
+originalreceipt SHAaa4dc6e6892cddc8c723dc90c8ea007ce51f20f908df9e4b3e99cf737dfe995c.
+Root approves versioned16-worker memory recovery at full unchanged12k pairs/
+24000games, same seeds/d5b20/both flag arms/source/image. No partial reuse.
+
+Prepared BROAD docs/design/combined-coin-tiebreak-memory-r2-20261215-codex.py,
+new output combined-tiebreak-memory-r2-20261215 and tagcoinflip-combined-memory-r2-20261215,
+CLI --threads16 plus THREADS16 and recorded actualnproc/workerexception. Prior
+resource verdict/receipt hardpinned. Same oneBIG/fullwhole14GiB/initial18available/
+host4/swap10/disk4 guards/no companion. Syntax/dry/diff checks PASS; independent
+helper/reader/checker review requested. New physical reader:
+combined-coin-physical-review-memory-r2-20261215-codex.py tiebreak --review
+checks same12k/24k full paired recipe plus exactR2command/thread/resourcepin.
+Ownerchecker explicitly recognizes the hardpinned reviewed original resource
+stop and newR2 receipt; no source/pin refresh. Transition audit running, no engine.
+
+Before root launch: preserve/recheck old archive hashes, then unlink ONLY inactive
+ROOT/logs/leaf_tiebreak canonical symlink after verifying exact old physical target;
+keep that target and every file. New wrapper stages a fresh canonical symlink.
+Exact next root command (after narrow independent review):
+python3 -u docs/design/combined-coin-tiebreak-memory-r2-20261215-codex.py tiebreak --launch
+Then arm exact-PID/start completion waiter, record identities/update backup, keep
+root129/backup15 STATUS/TWO timers active. Root nextSTATUS23:47:38/TWODec16 01:09:38;
+backup nextSTATUS23:41:01.630/TWODec16 01:10:31.619.172441b0d pushed normal0.
+
+After full R2 completion: strict new paired physical reader -> production signbar
+and every worse-pair original-depth unlimited replays (prepared manifest builder
+can consume the extracted new physical report). NO_SIGN requires disjoint larger
+extension, not PASS. Then root quality/GT verdict before Triple diagnostic/baseline/
+PRIMARY viewer. Donate revised buckets remain prepared only; no fallback engine.
+
 ## COIN OVERNIGHT REVIEWED / TIEBREAK RUNNING — 2026-12-15 22:43 UTC
 
 23:21 STATUS checkpoint: actualfire23:18:38.144670; full audit49848 normal0,

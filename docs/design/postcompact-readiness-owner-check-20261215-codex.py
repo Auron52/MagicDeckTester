@@ -88,6 +88,7 @@ for name,path in (
     ('coin_both',P/'logs/Coin_Flip_generation/combined-both-20261215/receipt.json'),
     ('coin_overnight',P/'logs/Coin_Flip_generation/combined-overnight-20261215/receipt.json'),
     ('coin_tiebreak',P/'logs/Coin_Flip_generation/combined-tiebreak-20261215/receipt.json'),
+    ('coin_tiebreak_memory_r2',P/'logs/Coin_Flip_generation/combined-tiebreak-memory-r2-20261215/receipt.json'),
     ('triple_native_isolation',P/'logs/Triple_Triad_viewer/native-memory-isolation-20261215/receipt.json')):
     if not path.exists(): continue
     phase=json.loads(path.read_text())
@@ -110,10 +111,21 @@ for name,path in (
     else:
         expected=('DIAGNOSTIC_TERMINATED_REQUIRES_REVIEW' if name=='triple_native_isolation'
                   else 'CANONICAL_VERIFICATION_TERMINATED_REQUIRES_COMPLETE_PHYSICAL_AND_FLAG_REVIEW')
-        assert phase['stage']==expected,(name,phase['stage'])
-        if name!='triple_native_isolation':
-            assert phase['returncode'] in ((0,1) if name in ('coin_both','coin_overnight') else (0,))
-            assert not phase.get('guard_fired')
+        resource_stop=name=='coin_tiebreak' and phase['stage']=='FAILED_PRESERVED_NO_AUTO_RETRY'
+        if resource_stop:
+            reviewed=P/'logs/Coin_Flip_generation/combined-reviews-20261215/tiebreak-memory-stop/terminal-reviewed.json'
+            assert sha(reviewed)=='9f7d15d3991747a90af7cecc0099a8177944d01c1c6dd555294d67ac9d37c765'
+            verdict=json.loads(reviewed.read_text())
+            assert verdict['resource_review_passed'] and not verdict['quality_review_passed']
+            assert verdict['receipt_sha256']==sha(path)
+            assert verdict['proceed_to']=='tiebreak_memory_r2' and verdict['partial_reuse_approved'] is False
+            assert phase['guard_fired'] and not phase['foreign_companions']
+            assert phase['peak_committed_bytes']==15033159680>14*1024**3
+        else:
+            assert phase['stage']==expected,(name,phase['stage'])
+            if name!='triple_native_isolation':
+                assert phase['returncode'] in ((0,1) if name in ('coin_both','coin_overnight') else (0,))
+                assert not phase.get('guard_fired')
         for key in ('pid','child_pid'): assert not Path('/proc/'+str(phase[key])).exists(),(name,key)
         for proc in Path('/proc').iterdir():
             if not proc.name.isdigit(): continue
