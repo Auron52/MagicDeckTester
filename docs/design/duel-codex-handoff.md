@@ -4081,3 +4081,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   on the child. These scripts pin exact source commits/trees, manifests,
   cards and binary provenance; shell syntax and Python verifier compilation
   passed. All remain queued and have no route verdict.
+
+## 198. Codex continuation (2026-12-15 12:47 UTC)
+
+* A read-only `git merge-tree --write-tree feature/control-mode
+  wip/duel-public-damage-arrays` exited 0 with tree
+  `fda034d922e799c447e38cc1f8ff17427bf878e2`. Its `src` tree
+  `f6bb85db33215e78b9055e69886340694f0e944c` and `test` tree
+  `69326eedefcdad45458c8e80cb7927b0779e0941` are **byte identical**
+  to the pushed public-array child. The primary's intervening handoff commits
+  add no extra source/test delta to that candidate. This proves a clean
+  prospective source merge, but no source is landed and the candidate still
+  needs its CI, Linux, route, viewer and NC-off verdicts.
+* A read-only strict K marker audit at **126/400** arms found **31/100**
+  complete four-arm states, with no marker, candidate-count or sample-key
+  errors. The runner PID **1398581** remains live; no default-K decision is
+  made from this partial sample. The current 143-worktree reference-safety
+  scan is running at `reference_safe_20261215_wait_1246.log`.
