@@ -1,0 +1,18 @@
+{
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "play_manifest_sha256": "624b91dc551d62725ce2abfbf4cbfc1c0e051188cf74fa0b1501a620c705c114",
+  "files_sha256": {
+    "archive-old-aa1523401-cap-exits.py": "ec015153a387510eb731ef12dc01c9f42884cb45e579c886474c13b82a222b6f",
+    "cap24/batch.err.gz": "6150e85e942d7151b735ce6d0ee15d429d1537f953a37682123a75f2faa4aa83",
+    "cap24/batch.out.gz": "de282b10f267994793871b1dcf30699a7ea82aefd4527688d3d66fa718f64a0b",
+    "cap24/manifest.json": "8f8284e8d2ac8cc383c8e12d05fefaff1bb7b2ba9b2ac6613c94a11a7c7db69f",
+    "cap24/meta.json": "bea5b6aaa3e1dcc52fc22b48f64026e114db61f8ce86ac50f325d3f9fd05eb0e",
+    "mem8-cap12/batch.err.gz": "707aa12999382969a6ab61f3bc90e487dabdb7e1a9bd485dc0e697f1c15ddbde",
+    "mem8-cap12/batch.out.gz": "de282b10f267994793871b1dcf30699a7ea82aefd4527688d3d66fa718f64a0b",
+    "mem8-cap12/manifest.json": "8f8284e8d2ac8cc383c8e12d05fefaff1bb7b2ba9b2ac6613c94a11a7c7db69f",
+    "mem8-cap12/meta.json": "2fda6265fee3564e15708df31f5913e1f87931339e031e86a857d11f4e110a4d",
+    "report.md": "5e523285b6e3da2ad1528a81e55e38211939c871f68f7bf4a3c551b576a5b39b",
+    "result.json": "e792bf89642f5eeb70d06cd01e3faff3e193b5d8236fd2ff5d1b6662d2f43c6b"
+  }
+}

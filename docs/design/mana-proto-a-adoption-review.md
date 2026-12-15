@@ -208,14 +208,18 @@ separate older Alchemist seed below remains open.
 An older Accomplished Alchemist later game, seed 1523401, remains unresolved:
 frozen-i137 attempts hit memory caps without a win row. The exact candidate
 depth-8/unlimited [12 GiB attempt](../../logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-d8/1523401/receipt.json)
-also exited 137 without a win row after 10 hours. Its 24 GiB retry is running.
-A cap exit is inconclusive, not a failed recovery. Five other older Alchemist
+also exited 137 without a win row after 10 hours. A 24 GiB retry and an
+8 GiB cache-budget replay under a 12 GiB cap ran concurrently. Both
+[exited at their own RSS caps](../../logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1523401-two-cap-exits-complete/report.md)
+after 14.5 and 13.5 hours respectively, with no win row or forecast
+divergence. Their pinned candidate source, binary, job template and raw
+streams are preserved in an 11-file SHA-256 verified archive. Cap exits
+are inconclusive, not failed recoveries. Five other older Alchemist
 later games have recovered.
 Those five exact candidate depth-8 controls also match win turn, digest and
 units under a [smaller 8 GiB cache budget](../../logs/mana-proto-a/bpcomp1057-depth-guard/aa-cache8-controls-complete/report.md).
-An exact first-seed lower-cache replay is now running separately under a
-12 GiB RSS cap while the original 24 GiB retry continues. Neither has a
-recovery verdict yet; the five controls do not resolve seed 1523401.
+The two first-seed retries have no recovery verdict; the five controls do
+not resolve seed 1523401.
 
 ## Cost and remaining checks
 
@@ -385,6 +389,7 @@ divergence. It is inconclusive. The Bloom source variant remains
 comparison-only; its complete unit suite and focused EDF identity pass,
 but this cap exit supplies no AA recovery verdict or end-to-end CPU saving.
 
-The older Alchemist depth-8 verdict remains open. Until it is resolved and
+The older Alchemist depth-8 verdict remains open after the two cap exits.
+Until it is resolved and
 the per-deck quality deficits are addressed,
 the current candidate has no adoption case under the user's stated bar.

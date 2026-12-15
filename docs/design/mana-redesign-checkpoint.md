@@ -2371,3 +2371,22 @@ CPU saving or a recovery verdict.
   The one-core failure is a test setup artifact; no candidate source or
   shared default changed. A pinned 24-worker ABBA runner and checker are
   prepared for the isolated variant, pending sufficient available memory.
+- **Older Alchemist 1523401 retries hit their own caps (2026-12-15 ~17:19 UTC):**
+  The exact candidate's default-cache 24 GiB replay ran 14.5 hours and
+  exited 137 at its explicit 24.03 GiB RSS cap. Its 8 GiB cache-budget
+  control ran 13.5 hours and exited 137 at its explicit 12.02 GiB RSS cap.
+  Neither produced a win row or forecast divergence. The
+  [11-file verified archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1523401-two-cap-exits-complete/report.md)
+  retains both exact manifests, metadata, compressed streams and SHA-256
+  receipt; an independent recheck passed. These cap exits leave recovery
+  unresolved, separate from the terminal EDF 1534977 recovery failure.
+  Their departure freed memory for the isolated fast-empty CPU run.
+- **Fast-empty like-load CPU replay started (2026-12-15 ~17:20 UTC):**
+  The [pinned four-pass runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-promotehash-fastempty-cpu-24-abba.py)
+  acquired the big-run lock with 43.09 GiB available, 24 workers on cores
+  4–27, a 12 GiB RSS safety cap and no concurrent Alchemist tail. Its
+  driver PID is 1091470 and first fixed engine PID is 1091530. It will
+  replay the same 80 shipped-setting jobs per pass in fixed/fast-empty/
+  fast-empty/fixed order and verify every game row against the published
+  fixed candidate. The [archive checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/check-promotehash-fastempty-cpu-24-abba.py)
+  is prepared for the terminal run; no CPU conclusion yet.

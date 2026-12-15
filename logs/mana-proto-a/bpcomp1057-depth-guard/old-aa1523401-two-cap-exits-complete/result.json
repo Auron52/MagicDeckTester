@@ -1,0 +1,31 @@
+{
+  "status": "COMPLETE",
+  "seed": 1523401,
+  "original_play_turn": 4,
+  "A_play_turn": 5,
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "cap_exits": {
+    "cap24": {
+      "rss_cap_gb": 24,
+      "mem_budget_mb": null,
+      "started_utc": "2026-12-15T02:48:44.368267+00:00",
+      "completed_utc": "2026-12-15T17:19:10.952704+00:00",
+      "engine_exit": 137,
+      "has_win_row": false,
+      "forecast_divergence_lines": 0,
+      "own_rss_cap_marker": true
+    },
+    "mem8-cap12": {
+      "rss_cap_gb": 12,
+      "mem_budget_mb": 8192,
+      "started_utc": "2026-12-15T03:49:03.177293+00:00",
+      "completed_utc": "2026-12-15T17:19:19.432209+00:00",
+      "engine_exit": 137,
+      "has_win_row": false,
+      "forecast_divergence_lines": 0,
+      "own_rss_cap_marker": true
+    }
+  },
+  "recovery_verdict": "unresolved"
+}
