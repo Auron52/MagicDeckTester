@@ -2601,3 +2601,19 @@ CPU saving or a recovery verdict.
   narrower bound must preserve 1534607. The fixed candidate, profile,
   shared defaults, references, ground truth and **HOLD** verdict are
   unchanged.
+- **Dragonstorm exact-gate suspension isolated
+  (2026-12-15 ~20:39 UTC):** A second comparison-only private branch
+  keeps the selection-exact mana gate active while A's scalar walk
+  remains widened. Its [verified four-seed archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-walk-gate-four-complete/report.md)
+  has 16 exact rows across default, explicit on, gate kept and walk off.
+  Default/on exactly reproduce published A; gate-kept and walk-off
+  exactly reproduce original turns, digests and units on all four
+  Dragonstorm changed seeds. Every A payment-stat row has zero pay
+  admits, including the A-earlier 1534607 T4 game. Thus the changed
+  lines on these seeds come from suspending the selection-exact gate,
+  rather than from positive A payment verdicts or widened odometer
+  positions alone. Keeping that gate wholesale also loses the useful
+  T4 line; it is a diagnostic, not a fix. The next task is to identify
+  the gate refusal hiding 1534607 and separate it from work on the
+  three deficit seeds. Candidate, profile, shared defaults, references,
+  ground truth and **HOLD** verdict remain unchanged.

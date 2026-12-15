@@ -184,6 +184,15 @@ original row on all three A-later/lost seeds, but it also removes A's
 turn-4 win at 1534607 and returns to original turn 5. A narrower
 bound must retain that useful line. These four controls do not measure
 the full 6,000-seed off-arm result.
+An [exact-gate suspension ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-walk-gate-four-complete/report.md)
+separates the widening effects on all four changed seeds. Keeping the
+selection-exact mana gate active while leaving the widened odometer
+enabled yields the original turn, digest and unit row for all four;
+default and explicit-on arms retain the published A rows. Per-game
+payment stats show zero A pay admits throughout. The gain and the
+deficits arise from suspending this gate, so keeping it wholesale also
+loses the useful T4 line. A selective gate would need to distinguish
+that line from the wasted work.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
