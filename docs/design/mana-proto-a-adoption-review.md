@@ -120,6 +120,13 @@ The traces locate finite-budget decisions but do not yet explain why
 search selected them. The exact depth-8 recoveries and the per-deck
 quality deficits remain as reported.
 
+A [separate turn-1 Jumbo search trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo1533316-fsw-t1-complete/report.md)
+narrows seed 1533316: both arms consider `Forest → Utopia Sprawl`.
+Original finds a T4 tail from it at depth 4; A's depth-4 pass reports
+no win there, then its depth-1 fallback scores Sprawl T6 versus Forest
+alone T5. This explains the selected turn-1 action but does not yet
+identify the deeper finite-budget cost or branch that makes A miss T4.
+
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
 **+1** summed turn on their complete 1,000 paired seeds.

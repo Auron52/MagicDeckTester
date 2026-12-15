@@ -2490,3 +2490,12 @@ CPU saving or a recovery verdict.
   versus A Forest only. This identifies the finite-budget decisions to
   inspect next, not their search cause. Both A games recover in their
   already published exact depth-8 replays. No profile or default changed.
+- **Jumbo 1533316 turn-1 search trace pinned (2026-12-15 ~19:22 UTC):**
+  Separate one-job old/A runs with print-only `MTG_FSW_TRACE=1` at turn 1
+  reproduce the published T4/5,610-unit and T5/19,520-unit rows.
+  The [verified raw trace archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo1533316-fsw-t1-complete/report.md)
+  shows both arms enumerate `Forest → Utopia Sprawl`. Original finds a
+  T4 tail at depth 4; A gets no win from that plan at depth 4, then its
+  depth-1 fallback scores Sprawl T6 and Forest alone T5. This locates
+  A's turn-1 choice after plan enumeration; the deeper budget/branch
+  cause is still open. No profile or source changed.
