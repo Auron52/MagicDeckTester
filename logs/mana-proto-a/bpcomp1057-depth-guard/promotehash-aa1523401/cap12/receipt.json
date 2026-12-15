@@ -1,0 +1,9 @@
+{
+  "scope": "isolated promotion-index variant A-only AA 1523401 d8/unlimited, 12 GiB cap",
+  "files": {
+    "batch.err": "6fe1eda8f000b33399d34ac5f438b1242f75f61ec7166b9e4fc0aec1e2d543ea",
+    "batch.out": "a7bd4c4d04dd0fe833fa242b3da67e6f1b3e5a433e4bbda8029e717a2258b2f2",
+    "manifest.json": "8f8284e8d2ac8cc383c8e12d05fefaff1bb7b2ba9b2ac6613c94a11a7c7db69f",
+    "meta.json": "a8c6a1948ceab06de370472dfa5296185265149d19d707d911649e703be8afdf"
+  }
+}

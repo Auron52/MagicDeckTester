@@ -1825,3 +1825,18 @@ CPU saving or a recovery verdict.
   this does not isolate the composite's incremental cost. Adoption remains
   on hold, with no shared default, profile, ground truth, ledger or reference
   change.
+- **Promotion-index AA cap-12 terminal and broad identity run (2026-12-15 ~08:59 UTC):**
+  The isolated hash-index variant's exact AA 1523401 A-only depth-8/unlimited
+  replay exited 137 at its own 12 GiB RSS cap after 10,277 seconds, with no
+  win/unit row and no forecast divergence. Its [pinned terminal archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-aa1523401/cap12/receipt.json)
+  is inconclusive for recovery; both fixed-candidate AA replays remain live.
+  A dry-run preflight of the variant's full 69-deck × 1,000-seed manifest
+  matched the fixed candidate's exact SHA-256
+  `837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9`.
+  A comparison-only variant run then started at 28 workers and an 18 GiB
+  process cap, pinned to binary `df02cab2` and source tree `e4b0dd5d`.
+  Driver PID 965607, engine PID 965729 and outer PID 965604 were verified;
+  the outer PID has an exact waiter. This run checks broad win-turn, digest,
+  unit and forecast-divergence identity against the complete fixed-candidate
+  block. It does not add an independent held-out quality sample or establish
+  a causal CPU saving. No adoption/default change follows.

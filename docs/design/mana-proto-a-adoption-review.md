@@ -215,11 +215,15 @@ promotion lambda and none of the variant's 385 samples there. The engines
 were at different search stages, so this is a hotspot diagnosis rather than
 an end-to-end CPU comparison.
 The [isolated AA replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-aa1523401/cap6/receipt.json)
-subsequently exited 137 at its own 6 GiB RSS cap after about 41 minutes of
-engine time, with no win row and no forecast divergence. Its depth-8 recovery
-verdict is inconclusive; the two exact fixed-candidate replays remain live.
-A 12 GiB retry of the same isolated variant and manifest began at 06:16 UTC;
-it is exploratory and does not replace either exact-candidate replay.
+exited 137 at its own 6 GiB RSS cap after about 41 minutes of engine time.
+Its [12 GiB retry](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-aa1523401/cap12/receipt.json)
+also exited 137 at its own cap after 10,277 seconds, with no win row and no
+forecast divergence. Both depth-8 verdicts are inconclusive. The variant
+reached a different search stage than the still-running exact-candidate
+replays, so their RSS differences alone do not isolate the hash index's
+memory cost. A same-seed 69-deck variant run has begun with the exact pinned
+fourth-population manifest to test broad game-row identity; it is an
+exploratory source comparison, not a new held-out quality block.
 
 The older Alchemist depth-8 verdict remains open. Until it is resolved and
 the per-deck quality deficits are addressed,
