@@ -175,7 +175,9 @@ A/Bs: PER 256 -> 1 mean 42.0 -> 16.9 s on 8 games with identical turns, but PER=
 | wall s | 1.72 | 0.96 | 26.99 | 1.82 | 32.41 | 37.88 | 3.98 | 54.55 | 8.67 | 12.11 | 10.87 | 3.95 | **16.3** |
 | turn | 5 | 6 | 6 | 6 | 7 | 7 | 6 | 7 | 5 | 7 | 6 | 6 | sum 74 |
 
-Gate: 3x Hinata = ~17.2 s/game. Under it, narrowly. PER=1 would give 12.0 s at the cost of one turn on gi=1.
+Gate: 3x Hinata = ~17.2 s/game. Under it, narrowly.
+
+Unit tests (full mtg-test at bb5334167): 4921/4921 cases, 3,861,526 assertions; Shades TU 15/15 (599). PER=1 would give 12.0 s at the cost of one turn on gi=1.
 
 **gi=9 (seed 9010).** d3 b10 now T7 in 7.8 s (pre-fix 5 s / T7; after the first fixes 38 s / T8). d8 b0: T7 in 15.8 s,
 so T7 is the unlimited-budget answer. The T8 was budget starvation at the T6 decision: with `MTG_EXTORT_AFFORD=0` the
