@@ -2635,7 +2635,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle. [REAL battlefield fetchland (Boars I1, 2026-11-13; the Wooded Foothills / Arid Mesa shape): its entry and searched activation are separate decisions; the activation pays 1 life and sacrifices this land as costs, then searches Forest or Plains (by CURRENT subtype, so a Stomping Ground or a basic Forest qualifies) and shuffles. It cannot tap for mana. Instant-speed activation is collapsed to our searched main-phase activation slots. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (the Scalding Tarn / Misty Rainforest shape; its Forest/Plains-typed targets reach those colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). 2026-11-22: Boars I1 had moved the hint to a separate hand_fixing_produces key that only Creature Giving's cleanup-discard cover read, so every other land-drop / fixing reader saw a Heath in hand as colourless and held it behind a dual or basic (Five Colour d0, Anti-Lifegain, Creature Giving regressions; docs/design/heath-produces-2026-11-22.md).]",
+   "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Plains card, put it onto the battlefield, then shuffle. [REAL battlefield fetchland (Boars I1, 2026-11-13; the Wooded Foothills / Arid Mesa shape): its entry and searched activation are separate decisions; the activation pays 1 life and sacrifices this land as costs, then searches Forest or Plains (by CURRENT subtype, so a Stomping Ground or a basic Forest qualifies) and shuffles. It cannot tap for mana. Native Triad priority offers the actual stacked activation in upkeep and both mains, with resolution-time target, entry and shock decisions. Its named provider retains held and crack-on-play land-drop choices; other decks retain their existing timing policies. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (the Scalding Tarn / Misty Rainforest shape; its Forest/Plains-typed targets reach those colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). 2026-11-22: Boars I1 had moved the hint to a separate hand_fixing_produces key that only Creature Giving's cleanup-discard cover read, so every other land-drop / fixing reader saw a Heath in hand as colourless and held it behind a dual or basic (Five Colour d0, Anti-Lifegain, Creature Giving regressions; docs/design/heath-produces-2026-11-22.md).]",
    "template": "custom",
    "parameters": {
     "produces": [
@@ -2691,7 +2691,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle. [REAL battlefield fetchland for a HUMAN (Donate Stage 2, 2026-12-09; the Misty Rainforest / Windswept Heath shape): in the viewer its land drop offers every target to crack on play AND a hold, and a held Mire's activation pays 1 life and sacrifices it as costs, then searches a Swamp or Mountain card by CURRENT subtype (Watery Grave, a basic Swamp) and shuffles; it cannot tap for mana. AUTONOMOUS play has NO hold (USER 2026-11-14: 'Only very specific decks care about the hold'; the Misty ruling 2026-11-16): fetch_hold_human_only keeps the legacy immediate route at every life total (PerformFetch at the land drop: pulls the provider's FetchCandidates pick, that land enters resolving its own shock/tapped choice, pay 1 life, fetchland to graveyard), so Anti-Lifegain and Minotaur play exactly as before. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (a global per-card hint: it omits U although in Donate it fetches Watery Grave -- left as is, changing it would move the other Mire decks); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). 'Then shuffle' IS modelled (ShuffleAfterSearch, deterministic and lockstep), and a fail-to-find still shuffles (CR 701.19b, WhiffShuffle). Instant-speed activation is collapsed to the searched main-phase activation slots.]",
+   "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Swamp or Mountain card, put it onto the battlefield, then shuffle. [REAL battlefield fetchland for a HUMAN (Donate Stage 2, 2026-12-09; the Misty Rainforest / Windswept Heath shape): in the viewer its land drop offers every target to crack on play AND a hold, and a held Mire's activation pays 1 life and sacrifices it as costs, then searches a Swamp or Mountain card by CURRENT subtype (Watery Grave, a basic Swamp) and shuffles; it cannot tap for mana. AUTONOMOUS play has NO hold (USER 2026-11-14: 'Only very specific decks care about the hold'; the Misty ruling 2026-11-16): fetch_hold_human_only keeps the legacy immediate route at every life total (PerformFetch at the land drop: pulls the provider's FetchCandidates pick, that land enters resolving its own shock/tapped choice, pay 1 life, fetchland to graveyard), so Anti-Lifegain and Minotaur play exactly as before. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (a global per-card hint: it omits U although in Donate it fetches Watery Grave -- left as is, changing it would move the other Mire decks); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). 'Then shuffle' IS modelled (ShuffleAfterSearch, deterministic and lockstep), and a fail-to-find still shuffles (CR 701.19b, WhiffShuffle). Instant-speed activation is collapsed to the searched main-phase activation slots. A blocked or deferred activation leaves a real battlefield fetchland; its searched activation pays the life and sacrifices it only when those costs are legal.]",
    "template": "custom",
    "parameters": {
     "produces": [
@@ -2720,7 +2720,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle. [REAL battlefield fetchland: its entry and searched activation are separate decisions; the activation pays 1 life and sacrifices this land as costs, then searches Mountain or Forest and shuffles. It cannot tap for mana. Instant-speed activation is collapsed to our searched main-phase activation slots. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (its pre-2026-11-06 legacy hint; its Mountain/Forest-typed targets reach those colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). Restored 2026-11-22 with Windswept Heath (docs/design/heath-produces-2026-11-22.md).]",
+   "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Mountain or Forest card, put it onto the battlefield, then shuffle. [REAL battlefield fetchland: its entry and searched activation are separate decisions; the activation pays 1 life and sacrifices this land as costs, then searches Mountain or Forest and shuffles. It cannot tap for mana. Native Triad priority offers the actual stacked activation in upkeep and both mains, with resolution-time target, entry and shock decisions. Its named provider retains held and crack-on-play land-drop choices; other decks retain their existing timing policies. Keeps a W/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (its pre-2026-11-06 legacy hint; its Mountain/Forest-typed targets reach those colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). Restored 2026-11-22 with Windswept Heath (docs/design/heath-produces-2026-11-22.md).]",
    "template": "custom",
    "parameters": {
     "produces": [
@@ -4833,7 +4833,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle. [REAL battlefield fetchland for a HUMAN (Sea Creatures I1, 2026-11-16; the Windswept Heath / Wooded Foothills shape): in the viewer its land drop offers every target to crack on play AND a hold, and a held Misty's activation pays 1 life and sacrifices it as costs, then searches a Forest or Island card by CURRENT subtype (Breeding Pool, Hedge Maze, a basic) and shuffles; it cannot tap for mana. AUTONOMOUS play has NO hold (USER 2026-11-16: 'We don't need the hold option for those decks or for this deck.' '(in searched)' 'The viewer can keep it.'): fetch_hold_human_only keeps the legacy immediate route at every life total (PerformFetch at the land drop: pulls the provider's FetchCandidates pick, that land enters resolving its own shock/tapped choice, pay 1 life, fetchland to graveyard) -- the Scalding Tarn / Polluted Delta shim, per card. Keeps a W/U/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (its Forest/Island-typed targets reach all five colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). 'Then shuffle' IS modelled (ShuffleAfterSearch, deterministic and lockstep), and a fail-to-find still shuffles (CR 701.19b, WhiffShuffle). Instant-speed activation is collapsed to the searched main-phase activation slots.]",
+   "oracle_text": "{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle. [REAL battlefield fetchland for a HUMAN (Sea Creatures I1, 2026-11-16; the Windswept Heath / Wooded Foothills shape): in the viewer its land drop offers every target to crack on play AND a hold, and a held Misty's activation pays 1 life and sacrifices it as costs, then searches a Forest or Island card by CURRENT subtype (Breeding Pool, Hedge Maze, a basic) and shuffles; it cannot tap for mana. Outside native Triad context, AUTONOMOUS play has NO hold (USER 2026-11-16: 'We don't need the hold option for those decks or for this deck.' '(in searched)' 'The viewer can keep it.'): fetch_hold_human_only keeps the legacy immediate route at every life total (PerformFetch at the land drop: pulls the provider's FetchCandidates pick, that land enters resolving its own shock/tapped choice, pay 1 life, fetchland to graveyard) -- the Scalding Tarn / Polluted Delta shim, per card. Keeps a W/U/B/R/G `produces` ONLY so a copy in HAND counts as a flexible colour source for fixing heuristics (its Forest/Island-typed targets reach all five colours via duals); a fetchland on the battlefield has no mana ability (EffectiveProducesFor). 'Then shuffle' IS modelled (ShuffleAfterSearch, deterministic and lockstep), and a fail-to-find still shuffles (CR 701.19b, WhiffShuffle). Native Triad context exempts this legacy shim: its provider retains held and crack-on-play choices, and the actual stacked activation is available during upkeep and both mains with resolution-time target, entry and shock decisions.]",
    "template": "custom",
    "parameters": {
     "produces": [
@@ -6823,13 +6823,15 @@
    "keywords": [],
    "power": 1,
    "toughness": 1,
-   "oracle_text": "{T}: Untap target Forest. [Modelled as a mana source LIVE only while a controlled Forest exists (mana_requires_land_subtype) whose tap is ONE MORE TAP of a controlled Forest: tap the Forest, untap it, tap it again -- the Forest ends as it started and nothing else changes, so N Arbor Elves + >=1 Forest = N extra Forest taps (several Arbors may all re-tap the same Forest; the ability names no limit). The re-tap is that Forest's FULL yield INCLUDING its land Auras ('whenever enchanted land is tapped for mana' fires again): {G} for a plain Forest, {G}{G} with Wild Growth, {G} + the locked colour with Utopia Sprawl, stacked Auras stacked (UntapLandHostsOf, read through the shared land-Aura helpers by the pool, colour gates, flow oracle, backtracker and the real tap alike). WHICH Forest: only the Aura bonus differs between Forests, and a Forest whose bonus is a sub-multiset of another's is weakly dominated (the other adds everything it adds; a goldfish has no mana burn and surplus floats), so it is folded away; Forests with INCOMPARABLE bonuses (a blue Sprawl's {U} vs a Wild Growth's {G}) stay distinct and the PAYER picks -- the backtracker branches over every class, the greedy payer takes the largest (then first) and falls back to the backtracker, projections credit the over-approximation. Its own {G} is the Forest's own mana (only basic Forests in any list running it). Human play re-taps the default class (no Forest picker).]",
+   "oracle_text": "{T}: Untap target Forest. [Literal activation targets any currently legal Forest, including an opponent's, and uses the stack. Human activation never implicitly taps the target. Native Triad rules context searches owned pre-cast priority sequences: real land tap with its chosen base mode and all Aura bonuses, targeted untap announcement, resolution, and another real tap. Mana colours, physical host, floating mana and same-main continuation remain actual state; the untapper supplies no synthetic printed G or Aura credit inside payment. The old nonnative payer projection remains a compatibility route for existing decks.]",
    "template": "mana_dork",
    "parameters": {
     "produces": [
      "G"
     ],
-    "mana_requires_land_subtype": "Forest"
+    "mana_requires_land_subtype": "Forest",
+    "untap_target_land": true,
+    "untap_target_land_subtype": "Forest"
    }
   },
   {
@@ -6848,6 +6850,24 @@
     ],
     "untap_creature_cost": "{G}",
     "untap_creature_subtype": "Elf"
+   }
+  },
+  {
+   "name": "Congregation at Dawn",
+   "mana_cost": "{G}{G}{W}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for up to three creature cards, reveal them, then shuffle and put those cards on top in any order.",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_top": true,
+    "tutor_top_count": 3,
+    "tutor_types": [
+     "Creature"
+    ]
    }
   },
   {
@@ -9206,13 +9226,8 @@
   {
    "name": "Hollow One",
    "mana_cost": "{5}",
-   "types": [
-    "Artifact",
-    "Creature"
-   ],
-   "subtypes": [
-    "Golem"
-   ],
+   "types": ["Artifact", "Creature"],
+   "subtypes": ["Golem"],
    "keywords": [],
    "power": 4,
    "toughness": 4,
@@ -16010,7 +16025,7 @@
    ],
    "power": 15,
    "toughness": 15,
-   "oracle_text": "This spell can't be countered.\nWhen you cast this spell, take an extra turn after this one.\nFlying, protection from spells that are one or more colors, annihilator 6\nWhen Emrakul is put into a graveyard from anywhere, its owner shuffles their graveyard into their library. [Can't be countered: cant_be_countered (inert against the passive opponent; its reader is the self-targeted Remand, which may target Emrakul and draws, Emrakul resolving anyway). Cast trigger: cast_trigger_extra_turns 1 -- pushed above the spell at EVERY cast (EffectHandler::PushCastTriggers for hand casts and PushFreeCast's free casts -- cascade, Unpredictable Cyclone -- and the rollout's inline twin in apply_one), so it resolves first, and two casts give two extra turns. An extra turn is a full turn of ours (untap clears summoning sickness, so an Emrakul cast this turn attacks in it; upkeep; draw; a new land drop; mains; combat; end; cleanup); the passive opponent takes no turn before it (no notional upkeep or draw, no scheduled spawn). EXTRA TURNS DO NOT COUNT TOWARD THE TURN COUNT (USER ruling 2026-10-26): GameState::turn_number is the ROUND, so the reported win turn and every search comparison are in rounds; an extra turn costs no search ply (depth counts rounds), so it is always searched inside the window. Flying inert (no blockers). Annihilator 6: the annihilator param -- at declare attackers the defending player sacrifices six permanents, oldest first (the opponent's choice, a fixed rule); LIVE, because the goldfish opponent's scheduled spawns (8 of 10 games) are the Ulamogs' preferred targets. Protection from spells that are one or more colors: protection_from_colored_spells -- a COLORED SPELL can't target Emrakul (CR 702.16b; SpellTargetBlockedByProtection): the {X} count-target burn order (Crackle with Power, Fall of the Titans -- shared by the search, the rollout, the executor and the viewer menu) and the fixed any-target burn pins skip it. Abilities are not spells and still target it (the Ulamog triggers are colorless abilities anyway; Drop of Honey's upkeep trigger is an enchantment's ability and does not target). Remand targets the SPELL on the stack, where a permanent's protection does not function. Damage prevention from colored spells (CR 702.16e) is implied, not separately modelled: in every list holding Emrakul (Cyclone, Storage Lands) a colored spell can only damage it through a target. NOT modelled (no Emrakul deck reaches them): a colored Aura spell or own-creature pump trick targeting it (CreatureTargetableByAuraSpell / the trick target pickers do not read the param), and enchant / block / equip protection (Emrakul has protection from spells only, so those do not apply). Graveyard trigger: put_into_graveyard_shuffles_graveyard -- a TRIGGER (not Progenitus's replacement): Emrakul reaches the graveyard first, then its owner shuffles the WHOLE graveyard, Emrakul included, into the library (search-salted shuffle), after the whole event that moved it (the cleanup discard, a legend-rule batch); fired from the shared discard hook and every creature death (legend rule, Ulamog the Infinite Gyre's destroy, sacrifice). Exile is not a graveyard (Ulamog the Ceaseless Hunger's exile does not trigger it). Legend rule modelled (keep the oldest: the copies differ only in summoning sickness, and the doomed one fires the same graveyard shuffle).]",
+   "oracle_text": "This spell can't be countered.\nWhen you cast this spell, take an extra turn after this one.\nFlying, protection from spells that are one or more colors, annihilator 6\nWhen Emrakul is put into a graveyard from anywhere, its owner shuffles their graveyard into their library. [Can't be countered: cant_be_countered (inert against the passive opponent; its reader is the self-targeted Remand, which may target Emrakul and draws, Emrakul resolving anyway). Cast trigger: cast_trigger_extra_turns 1 -- pushed above the spell at EVERY cast (EffectHandler::PushCastTriggers for hand casts and PushFreeCast's free casts -- cascade, Unpredictable Cyclone -- and the rollout's inline twin in apply_one), so it resolves first, and two casts give two extra turns. An extra turn is a full turn of ours (untap clears summoning sickness, so an Emrakul cast this turn attacks in it; upkeep; draw; a new land drop; mains; combat; end; cleanup); the passive opponent takes no turn before it (no notional upkeep or draw, no scheduled spawn). EXTRA TURNS DO NOT COUNT TOWARD THE TURN COUNT (USER ruling 2026-10-26): GameState::turn_number is the ROUND, so the reported win turn and every search comparison are in rounds; an extra turn costs no search ply (depth counts rounds), so it is always searched inside the window. Flying inert (no blockers). Annihilator 6: the annihilator param -- at declare attackers the defending player sacrifices six permanents, oldest first (the opponent's choice, a fixed rule); LIVE, because the goldfish opponent's scheduled spawns (8 of 10 games) are the Ulamogs' preferred targets. Protection from spells that are one or more colors: protection_from_colored_spells -- a COLORED SPELL can't target Emrakul (CR 702.16b; SpellTargetBlockedByProtection): the {X} count-target burn order (Crackle with Power, Fall of the Titans -- shared by the search, the rollout, the executor and the viewer menu) and the fixed any-target burn pins skip it. Abilities are not spells and still target it (the Ulamog triggers are colorless abilities anyway; Drop of Honey's upkeep trigger is an enchantment's ability and does not target). Remand targets the SPELL on the stack, where a permanent's protection does not function. Colored spell damage prevention (CR 702.16e) is checked for direct and sweep damage, including final reflected recipients; ability damage remains distinct, and damage-cannot-be-prevented overrides prevention. Aura cast menus and resolution carry the actual spell source and reject a protected chosen target before entry; a non-targeting Aura PUT remains legal. General colored pump/removal target coverage, Bestow creature fallback and full prevention/redirection choice ordering remain OPEN. Enchant / block / equip protection does not apply because this is protection from spells only. Graveyard trigger: put_into_graveyard_shuffles_graveyard -- a TRIGGER (not Progenitus's replacement): Emrakul reaches the graveyard first, then its owner shuffles the WHOLE graveyard, Emrakul included, into the library (search-salted shuffle), after the whole event that moved it (the cleanup discard, a legend-rule batch); fired from the shared discard hook and every creature death (legend rule, Ulamog the Infinite Gyre's destroy, sacrifice). Exile is not a graveyard (Ulamog the Ceaseless Hunger's exile does not trigger it). Legend rule uses the shared searched/Human keep choice; a doomed copy reaches the graveyard shuffle machinery.]",
    "template": "vanilla_creature",
    "parameters": {
     "cant_be_countered": true,
@@ -16681,7 +16696,7 @@
    "keywords": [],
    "power": 1,
    "toughness": 2,
-   "oracle_text": "{T}: Untap target land. [Every land in this deck is a Forest, so the Arbor Elf untap-Forest mana model credits the full land tap including Wild Growth, Utopia Sprawl and Overgrowth. Human-play mana payment uses the highest-yield Forest automatically; the exact activated ability remains available to the rules engine.]",
+   "oracle_text": "{T}: Untap target land. [Literal activation targets any currently legal land, including a non-Forest or an opponent's, and uses the stack. Human activation never implicitly taps the target. Native Triad rules context searches owned real tap / stacked untap / resolution / retap sequences with each host's actual base mode, colours, Aura bonuses and costs; no synthetic G enters its payer or projections. The legacy Forest-based payer projection remains outside native Triad context for existing decks.]",
    "template": "mana_dork",
    "parameters": {
     "produces": [
@@ -21829,6 +21844,51 @@
    "oracle_text": "Buyback {5} (You may pay an additional {5} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDraw a card. [The draw uses the shared draw template; buyback is optional at cast and returns the physical card only as it resolves.]",
    "template": "draw_spell",
    "parameters": {"buyback_cost": "{5}", "draw": 1}
+  },
+  {
+   "name": "Platinum Emperion",
+   "mana_cost": "{8}",
+   "types": ["Artifact", "Creature"],
+   "subtypes": ["Golem"],
+   "keywords": [],
+   "power": 8,
+   "toughness": 8,
+   "oracle_text": "Your life total can't change.",
+   "template": "vanilla_creature",
+   "parameters": {
+    "controller_life_cant_change": true
+   }
+  },
+  {
+     "name": "Triple Triad",
+     "mana_cost": "{3}{R}{R}{R}",
+     "types": [
+        "Enchantment"
+     ],
+     "subtypes": [],
+     "keywords": [],
+     "oracle_text": "At the beginning of your upkeep, each player exiles the top card of their library. Until end of turn, you may play the card you own exiled this way and each other card exiled this way with lesser mana value than it without paying their mana costs.",
+     "template": "custom",
+     "parameters": {
+        "upkeep_triad_exile_free_play": true
+     }
+  },
+  {
+     "name": "One with the Multiverse",
+     "mana_cost": "{6}{U}{U}",
+     "types": [
+        "Enchantment"
+     ],
+     "subtypes": [],
+     "keywords": [],
+     "oracle_text": "You may look at the top card of your library any time.\nYou may play lands and cast spells from the top of your library.\nOnce during each of your turns, you may cast a spell from your hand or the top of your library without paying its mana cost.",
+     "template": "custom",
+     "parameters": {
+        "library_top_look": true,
+        "play_lands_from_library_top": true,
+        "cast_spells_from_library_top": true,
+        "free_hand_or_top_cast_once_own_turn": true
+     }
   }
 ]
 }

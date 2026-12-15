@@ -646,6 +646,171 @@ TEST_CASE("Cyclone phase 2: the cast-trigger-target axis -- one variant per opti
         else { ++variants; max_rank = std::max(max_rank, static_cast<int>(p.cast_trigger_target_choice)); }
     }
     CHECK(base >= 1);
-    CHECK(variants >= 3);
-    CHECK(max_rank >= 3);
+    if (HumanPlayActive())
+    {
+        // The real target chooser receives the full legal menu at resolution, not searched rank variants.
+        CHECK(variants == 0);
+        CHECK(max_rank == -1);
+    }
+    else
+    {
+        CHECK(variants >= 3);
+        CHECK(max_rank >= 3);
+    }
+}
+
+
+TEST_CASE("Cyclone phase 2: cast target menus respect protection on noncreatures and current controller")
+{
+    EnsureCards2();
+    GameState state = Base2(3,0,20);
+    Put2(state,"Sol Ring",30);
+    state.battlefield.back().card.AddKeyword(Keyword::Shroud);
+    Put2(state,"Forest",31,1);
+    state.battlefield.back().card.AddKeyword(Keyword::Hexproof);
+    Put2(state,"Progenitus",32);
+    Put2(state,"Forest",33);
+    state.battlefield.back().card.AddKeyword(Keyword::Hexproof); // our hexproof is legal
+    Put2(state,"Forest",34);
+    state.battlefield.back().temp_indestructible = true; // legal to exile or try to destroy
+    Put2(state,"Sterling Grove",35);
+    Put2(state,"Wild Growth",36); // Grove grants this noncreature shroud
+    std::vector<std::vector<int>> classes;
+    CastTriggerTargetClasses(state,0,false,classes);
+    std::vector<int> offered;
+    for (const auto& group : classes)
+    { for (int index : group) { offered.push_back(state.battlefield[index].card.m_number); } }
+    std::sort(offered.begin(),offered.end());
+    CHECK(offered == std::vector<int>{33,34,35});
+}
+
+TEST_CASE("Cyclone phase 2: cast trigger resolution rechecks new shroud and opponent hexproof")
+{
+    EnsureCards2();
+    for (bool destroy : {false,true})
+    for (int blocked : {50,51})
+    {
+        GameState state = Base2(3,0,20);
+        Put2(state,"Forest",50,1);
+        Put2(state,"Sol Ring",51);
+        Put2(state,"Forest",52);
+        for (const auto& target : state.battlefield)
+        { REQUIRE(CastTriggerPermanentTargetLegal(state,0,target)); }
+        state.battlefield[0].card.AddKeyword(Keyword::Hexproof);
+        state.battlefield[1].card.AddKeyword(Keyword::Shroud);
+        ResolveCastTriggerTargets(state,0,destroy ? kGyre : kHunger,{blocked,52},destroy);
+        REQUIRE(state.battlefield.size() == 2);
+        CHECK(state.battlefield[0].card.m_number == 50);
+        CHECK(state.battlefield[1].card.m_number == 51);
+        if (destroy)
+        {
+            REQUIRE(state.players[0].graveyard.size() == 1);
+            CHECK(state.players[0].graveyard.front().m_number == 52);
+        }
+        else
+        {
+            REQUIRE(state.exile.size() == 1);
+            CHECK(state.exile.front().m_number == 52);
+        }
+    }
+}
+
+
+TEST_CASE("Cyclone phase 2: colored spell sweep prevents Emrakul damage in both event pipelines")
+{
+    EnsureCards2();
+    for (bool reflected : {false,true})
+    for (bool colorless : {false,true})
+    {
+        GameState state = Base2(3,0,20);
+        state.reflect_armed = reflected;
+        Put2(state,kEmrakul,71);
+        Put2(state,"Voyaging Satyr",72);
+        CardDefinition sweep = Def2("Pyroclasm");
+        if (colorless) { sweep.card = Def2("Eldrazi Conscription").card; }
+        PerformDamageAllCreatures(state,0,sweep,2);
+        const auto emrakul = std::find_if(state.battlefield.begin(),state.battlefield.end(),
+            [](const Permanent& p) { return p.card.m_number == 71; });
+        REQUIRE(emrakul != state.battlefield.end());
+        CHECK(emrakul->damage == (colorless ? 2 : 0));
+        CHECK(std::none_of(state.battlefield.begin(),state.battlefield.end(),
+            [](const Permanent& p) { return p.card.m_number == 72; }));
+    }
+}
+
+TEST_CASE("Cyclone phase 2: Emrakul protection prevents opponent spell sweep but allows permanent ability damage")
+{
+    EnsureCards2();
+    GameState state = Base2(3,0,20);
+    Put2(state,kEmrakul,71,1);
+    Put2(state,"Voyaging Satyr",72,1);
+    const CardDefinition& spell = Def2("Call Forth the Tempest");
+    state.mv_cast_this_turn = spell.card.m_mana_cost.ManaValue()+2;
+    PerformMvCastDamageOppCreatures(state,0,spell);
+    REQUIRE(state.battlefield.size() == 1);
+    CHECK(state.battlefield.front().damage == 0);
+    CHECK(DealPermanentAbilityDamage(state,0,Def2("Niv-Mizzet, the Firemind"),2,71,false));
+    CHECK(state.battlefield.front().damage == 2);
+}
+
+
+TEST_CASE("Cyclone phase 2: protection uses final damage recipient and distinguishes colored Pyrohemia ability")
+{
+    EnsureCards2();
+    for (bool reflected : {false,true})
+    {
+        GameState state = Base2(3,0,20); state.reflect_armed = reflected;
+        Put2(state,kEmrakul,71); Put2(state,"Pyrohemia",73);
+        ApplyPermAbility(state,0,73,PermAbilityMode::PingAll);
+        REQUIRE(state.battlefield.size() == 2);
+        CHECK(state.battlefield.front().damage == 1);
+    }
+    for (bool toward_emrakul : {false,true})
+    {
+        GameState state = Base2(3,0,20);
+        Put2(state,kEmrakul,71); Put2(state,"Voyaging Satyr",72);
+        dmgrx::Batch event;
+        event.src.push_back({Def2("Pyroclasm").card,0,false,true});
+        event.hits.push_back({0,{false,toward_emrakul ? 72 : 71},1,false,false});
+        event.shields.push_back({toward_emrakul ? 72 : 71,toward_emrakul ? 71 : 72});
+        const auto result = dmgrx::DealDamageBatch(state,event);
+        CHECK(state.battlefield[0].damage == 0);
+        CHECK(state.battlefield[1].damage == (toward_emrakul ? 0 : 1));
+        CHECK(result.creature_damage == (toward_emrakul ? 0 : 1));
+    }
+}
+
+
+TEST_CASE("Cyclone phase 2: prevented spell damage is excluded from Tamanoa gain and unpreventable damage is dealt")
+{
+    EnsureCards2();
+    for (bool reflected : {false,true})
+    for (int source_kind : {0,1,2}) // colored spell, real permanent ability, colorless spell
+    {
+        GameState state = Base2(3,0,20);
+        state.dmg_events_armed = true; state.reflect_armed = reflected;
+        Put2(state,kEmrakul,71); Put2(state,"Tamanoa",72);
+        if (source_kind == 1)
+        {
+            Put2(state,"Pyrohemia",73);
+            ApplyPermAbility(state,0,73,PermAbilityMode::PingAll);
+        }
+        else
+        {
+            CardDefinition spell = Def2("Rolling Earthquake");
+            if (source_kind == 2) { spell.card = Def2("Eldrazi Conscription").card; }
+            PerformDamageEachCreatureAndPlayer(state,0,spell,1);
+        }
+        const int creatures_hit = source_kind == 0 ? 1 : 2;
+        CHECK(state.players[0].life == 20 + creatures_hit + gamesetup::OpponentHeads());
+        CHECK(state.battlefield[0].damage == (source_kind == 0 ? 0 : 1));
+    }
+    for (bool reflected : {false,true})
+    {
+        GameState state = Base2(3,0,20); state.reflect_armed = reflected;
+        state.damage_cant_be_prevented_this_turn = true;
+        Put2(state,kEmrakul,71);
+        CHECK(PerformDamageAllCreatures(state,0,Def2("Pyroclasm"),2) == 2);
+        CHECK(state.battlefield.front().damage == 2);
+    }
 }

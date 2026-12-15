@@ -1,4 +1,5 @@
 #pragma once
+#include "../core/CardOrigins.h"
 
 // End-of-turn STATE DOMINANCE -- the sound core of docs/design/eot-dominance-pruning.md.
 //
@@ -238,7 +239,15 @@
 // Luck and coin counts are folded as exact-match fields in Build() below.
 // DotH source marker: a transient original-object link, rejected by AtCleanBoundary.
 // 344 + 8 (merge: Scepter imprint and Coin Flip both added 8 bytes; each folded its own field).
-static_assert(sizeof(Permanent) == 352,
+// Triple Triad (rebased onto the above; 352 + 16 = 368, 1920 + 168 = 2088):
+// Actual pending mana-tap life loss is a BOUNDARY ASSERTION beside mana_tap_mark;
+// it is transported/hashed during payments and refused at clean boundaries.
+// delayed_death_head replaces the scalar pending_death_trigger with an arena coordinate.
+// BOUNDARY ASSERTION: all heads (including phased-out objects) and arena contents
+// must have expired before Build can compare states. Arena capacity is storage only.
+// One with the Multiverse adds one packed bit: EXACT-MATCH, set-gated in Build,
+// including phased-out objects. Both turn hosts clear it for every object.
+static_assert(sizeof(Permanent) == 368,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // The point of CounterList: this is what makes the erase path a memmove. If a future field breaks
@@ -303,7 +312,7 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // field) and THE SIZE DID NOT MOVE -- it and land_entered_this_turn are now 1-bit fields sharing the last byte of
 // the four-bool slot (a plain fifth bool measured 232). Logged for the emblem_team_pump blind spot above.
 // Classification: an EXACT-MATCH field, folded in Build() when true, verbatim emblem_team_pump's reasoning.
-static_assert(sizeof(Player) == 224,
+static_assert(sizeof(Player) == 232,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // 688 -> 696 (2026-09-01): ManaPool gained `wild_c`, and GameState embeds one as floating_mana.
@@ -742,7 +751,14 @@ static_assert(sizeof(Player) == 224,
 // flip tape) on a blinded search copy, FOLDED in Build() value-gated (0 in real play and every unblinded search).
 // DotH pending queue/cursor (+32): transient obligations are rejected by AtCleanBoundary.
 // 1912 + 8 (merge with the Donate cluster stamps; both sides folded their own fields).
-static_assert(sizeof(GameState) == 1920,
+// Triple Triad (rebased onto the above; 352 + 16 = 368, 1920 + 168 = 2088):
+// +24 bytes: delayed_death_nodes owns the immutable source/event arena. Its contents
+// are a BOUNDARY ASSERTION below; unreachable same-turn history also fails closed.
+// +48 bytes: head2 graveyard and native exile permissions, exact-folded through
+// FoldTriadRulesState below; explicit physical origins also join local hand identity.
+// +48 bytes: owned current declaration numbers and waiting trigger entries;
+// exact-folded by FoldTriadRulesState and refused by AtCleanBoundary.
+static_assert(sizeof(GameState) == 2088,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -943,7 +959,12 @@ inline bool AtCleanBoundary(const GameState& s)
     // Pending upkeep triggers are transient, identity-sensitive obligations, not a clean
     // dominance boundary. Fully keyed by the sim/physical keys; memberwise board equality.
     if (!s.upkeep_sac_tutor_triggers.empty() || s.next_upkeep_sac_tutor != 0) { return false; }
+    if (!s.delayed_death_nodes.empty())       { return false; }
+    for (const Permanent& p : s.phased_out_permanents)
+    { if (p.delayed_death_head != 0) { return false; } }
     if (!s.stack.empty())                     { return false; }
+    if (!s.declared_attack_priority_numbers.empty() || !s.waiting_declared_attack_triggers.empty())
+    { return false; }
     if (s.floating_mana.Total() > 0)          { return false; }
     if (s.floating_creature_mana.Total() > 0) { return false; }   // creature-only float: same class
     if (s.floating_bigspell_mana.Total() > 0) { return false; }   // big-spell-only float (Troyan): same class
@@ -959,7 +980,7 @@ inline bool AtCleanBoundary(const GameState& s)
         // Until-end-of-turn state that cleanup is supposed to have cleared. If any survives, the
         // state is not where we think it is and no comparison is safe.
         if (p.upkeep_sac_tutor_source) { return false; }
-        if (p.damage != 0 || p.pending_death_trigger != 0)          { return false; }
+        if (p.damage != 0 || p.delayed_death_head != 0)          { return false; }
         if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)     { return false; }
         if (p.temp_haste || p.is_animated || p.exile_at_end
             || p.sac_at_end_step || p.destroy_at_end_if_attacked
@@ -970,8 +991,9 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_attack_despite_defender)                         { return false; }   // Assault Formation until-EOT grant
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
+        if (p.declared_attack_member)                              { return false; }
         if (p.marked_for_destruction)                               { return false; }
-        if (p.mana_tap_mark != 0)                                   { return false; }   // Prevent Damage: an unflushed tap trigger
+        if (p.mana_tap_mark != 0 || p.mana_tap_life_loss != 0)       { return false; }   // Prevent Damage: an unflushed tap trigger
     }
     return true;
 }
@@ -1000,6 +1022,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // ---- exact-match scalars and zones -------------------------------------------------------
     std::uint64_t e = 0x0D0117ull;
     auto fold = [&e](std::uint64_t v) { e = Mix(e, v); };
+    FoldTriadRulesState(s, fold);
 
     fold(static_cast<std::uint64_t>(s.turn_number));
     // EXTRA TURNS: pending / taken / in_extra_turn are exact-match (more pending is never worse, but the
@@ -1511,6 +1534,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
                 fold(static_cast<std::uint64_t>(held.card.m_number));
                 fold(held.card.m_name_hash);
                 fold(static_cast<std::uint64_t>(held.controller_index));
+                if (held.multiverse_free_cast_used) { fold(0x4D554C5449564552ull); }
                 for (const Counter& c : held.counters)
                 { fold(static_cast<std::uint64_t>(c.type)); fold(static_cast<std::uint64_t>(c.count)); }
             }
@@ -1670,6 +1694,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // A staged copy is a DIFFERENT resource from a plain one (it expires), so its expiry rides
         // the element hash and a staged card can only ever match another with the same expiry.
         std::uint64_t h = c.m_name_hash;
+        FoldCardOrigin(c, [&](std::uint64_t value) { h = Mix(h, value); });
         if (c.m_is_staged) { h = Mix(h ^ 0x57A6E0ull, static_cast<std::uint64_t>(c.m_staged_expiry)); }
         n.hand.push_back(h);
     }
@@ -1783,6 +1808,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.storied_draw_used_this_turn)      { mfold(0x57091ull); }
         if (p.enduring_noncreature)             { mfold(0xE1DC0ull); }   // Enduring Innocence (noncreature return)
         // Stromkirk Condemned's "activate only once each turn" (Vampires A2): exact-match, gated on SET.
+        if (p.multiverse_free_cast_used) { mfold(0x4D554C5449564552ull); }
         if (p.once_per_turn_used)               { mfold(0x0CE7Aull); }
         // Scythecat Cub's "second time this turn" bits: exact-match, gated on SET (the same shape).
         if (p.landfall_resolved_once)           { mfold(0x5C7C1ull); }

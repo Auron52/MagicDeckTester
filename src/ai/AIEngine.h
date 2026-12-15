@@ -59,6 +59,13 @@ public:
     // Cast a selected instant tutor during upkeep, using the ordinary paid-spell path.
     // The caller supplies the library target selected before the draw step.
     bool CastUpkeepTutor(GameState& state, int hand_number, const std::string& target);
+    // Cast one fully selected ordinary instant/flash variant at priority. The
+    // caller retains the stack/step boundary and decides when anything resolves.
+    bool CastPrioritySpell(GameState& state, const Action& action);
+    // Announce an internally selected owned ordinary-main Action through the
+    // same physical source, riders and payer as priority casts. Leaves resolution
+    // and subsequent priority to the caller; no future main tail is executed.
+    bool CastMainSpell(GameState& state, const Action& action, bool is_pre_combat);
     bool CastMiracleFromHand(GameState& state, int hand_number);
 
     // Echo upkeep resolution (CR 702.29) at TRUE upkeep timing -- called from
@@ -178,6 +185,7 @@ public:
     // it to depth removes the search/executor and single-deck/batch config-mismatch
     // footguns that an independent toggle caused.
     bool LookaheadBottoming() const { return m_lookahead_depth > 0; }
+    bool SearchDepthActive() const { return m_lookahead_depth > 0; }
     // Does this engine SEARCH its turns (depth > 0, not a rollout engine, not human play)? Read only by the
     // MTG_DOTH_AXIS_STATS census at the real upkeep (GameEngine::UpkeepTail), which counts a searched game's
     // Defense of the Heart resolutions that no plan's pin covered.
@@ -278,13 +286,21 @@ public:
     void DecideCrossingFetch(GameState& state);
     // ...and the resolution node for an uncovered one met by the real upkeep (a ripple free copy); the thunk is what
     // GameEngine::UpkeepStep installs (SpellEffects.h t_real_stut_node).
+    bool DecideUpkeepResponses(GameState& state);
+    bool DecideCleanupResponses(GameState& state);
+    bool DecideDeclaredAttackResponse(GameState& state, CombatContinuationPosition position,
+                                      UpkeepResponseChoice& choice);
     int DecideResolutionFetch(GameState& state, int controller, const CardParams& pp, const Card& card,
                               const SuspendArrivalCtx& ctx);
     static int RealStutNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp, const Card& card,
                                  const SuspendArrivalCtx& ctx);
     int DecideResolutionLand(GameState& state, int controller, const CardParams& pp, const Card& card,
                              const SuspendArrivalCtx& ctx);
-    void DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional);
+    AttackDefenderDeclarations DecideAttackDefenders(GameState& state, const std::vector<int>& attackers,
+                                                     CombatContinuationPosition position);
+    void DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional,
+        std::optional<CombatContinuationPosition> position = std::nullopt,
+        const DeclaredAttackTriggers* captured = nullptr);
     static int RealLandNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp,
                                  const Card& card, const SuspendArrivalCtx& ctx);
 
@@ -631,7 +647,7 @@ private:
     bool TryPlaySpecificLand(GameState& state, const std::string& name,
                              const std::string& fetch_target = "",
                              const std::string& land_face = "", int rad_mode = -1,
-                             bool from_top = false);
+                             bool from_top = false, int exile_number = 0);
 
     // "Dig when stuck" land abilities: cycling (e.g. Lonely Sandbar) and sacrifice-to-draw
     // (e.g. Fiery Islet) to draw toward Treasure Hunt. Gated by ShouldConsiderDig (no draw
@@ -680,6 +696,7 @@ private:
     // Remove a spell from hand, tap sources to pay, and push a StackEntry.
     // alt_lifegain > 0 casts via an alternative cost (Invigorate / Skyshroud Cutter / Reverent
     // Silence): pay no mana and instead make the opponent gain alt_lifegain life.
+    bool CastOwnedSpell(GameState& state, const Action& action);
     void CastSpellFromHand(GameState& state, Card& hand_card, ManaPool& available,
                            int alt_lifegain = 0, std::string tutor_target = "",
                            int chosen_x = 0, int own_targets = 0, int ponder_keep = -1,
@@ -744,6 +761,7 @@ struct HumanCommitPreview
     bool                     fallback = false;  // the fallback replaced the human's order
     std::string              fallback_message;  // its history line (what changed, exactly)
     std::vector<std::string> errors;            // "**" steps not matched / ambiguous / unpayable
+    bool                     priority_pending = false; // validated prefix awaits an actual priority decision
     bool                     unpayable = false; // "**": the queued order cannot pay -- the commit
                                                 // applies NOTHING of the segment (never reorders it)
     std::vector<std::string> dropped;           // trial_result: casts the applied plan drops

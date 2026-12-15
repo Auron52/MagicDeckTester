@@ -38,3 +38,18 @@ Next: integrate C1..C5, scoped core patch, and necessary post-core correctness;
 resolve conflicts against current source without wholesale file replacement.
 No engine/compiler/test processes owned here. Root owns Coin PGO and all PRIMARY
 files. Existing Triple/Orchard worktrees belong to other agents and are read-only.
+
+## Integration checkpoint A
+C1 `cfa974dae`; C2+CI fixture `0c5875bdc`; C3 `9a9997988`;
+C4 `ec8b45634`; C5 `d5f730171`. All applied without conflicts.
+Scoped core patch from `58e1eb95a` has 80 paths, excluding all historical logs,
+references and design ledgers. `scryfall_reference.json` semantic changes are
+exactly four new cards; removed historical wholesale Unicode escape churn,
+leaving 36 inserted lines and retaining current reference additions.
+Only core conflict: three TurnSolver regions. Kept current HorizonM1 fold plus
+new native-priority declaration; kept current Coin Fiery payoff milestone list
+and use the new physical `source_card` for hand/top/exile uniformity; retained
+native completion catch before the current RolloutTurnDepth declaration.
+Coin memory-bound menu implementation and latest PRIMARY UI additions applied
+cleanly. `git diff --cached --check` passed. These are static merge observations,
+not native verification. Next: post-core correctness and scoped static checks.

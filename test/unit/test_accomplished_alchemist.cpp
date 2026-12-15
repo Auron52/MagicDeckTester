@@ -1804,11 +1804,11 @@ TEST_CASE("Arbor Elf facing incomparable Forests ({U} Sprawl vs {G} Wild Growth)
     { GameState t = s; CHECK(TapForCostShared(t, gg, false, nullptr, true)); }
     { GameState t = s; CHECK(TapForCostBacktrack(t, gg, false, ManaPool{})); }
     { GameState t = s; CHECK_FALSE(TapForCostShared(t, uu, false, nullptr, true)); }
-    // A Forest whose bonus is a superset ({U} + {G}) dominates both: one class again.
+    // A larger bonus sorts first; both physical hosts remain choices.
     GameState d = s;
     const int wg2 = PutAa(d, "Wild Growth");
     AttachAa(d, wg2, fu);
-    CHECK(UntapLandHostCount(d, *ByNumAa(d, arbor)) == 1);
+    CHECK(UntapLandHostCount(d, *ByNumAa(d, arbor)) == 2);
     CHECK(LandAuraBonus(d, *ByNumAa(d, arbor)) == 2);
 }
 

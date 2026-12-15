@@ -83,6 +83,7 @@ enum class LookKind;     // core/GameLogger.h
 #include <vector>
 
 struct Action;
+struct UpkeepResponseChoice;
 
 // Mechanics supplied to a provider that ranks an emerge victim for depth-0 play.
 // The solver computes payment and combat; the provider owns the judgement weights.
@@ -244,6 +245,10 @@ struct RankObjectScope
 class DecisionProvider
 {
 public:
+    // Playout/d0 default only. Searched priority nodes fan every admitted choice.
+    virtual int DefaultUpkeepResponse(const GameState&, const std::vector<UpkeepResponseChoice>&) const
+    { return 0; } // first admitted response; specialized providers may select another legal action
+
     virtual ~DecisionProvider() = default;
 
     // A provider may omit an early on-demand land-payment policy only when its
@@ -4016,6 +4021,17 @@ public:
     // its ordinary wave, so this changes order only; no package is added or removed from the search.
     virtual std::vector<std::vector<std::string>> RevelationPriorityPackages(const GameState&, int) const
     { return {}; }
+    // Order only: the engine validates each preferred top-first package against its complete
+    // legal menu and appends all remaining packages. A provider cannot remove a legal choice here.
+    virtual std::vector<std::vector<std::string>> OrderedTutorTopPriorityPackages(
+        const GameState&, int, const CardParams&) const { return {}; }
+    // Candidate-set restriction before ordered-package permutations are built.
+    // Nullopt retains the complete menu; an owned vector supplies one package.
+    // Human/unpruned callers bypass this hook. Names/counts are validated against
+    // the already-censused legal copies, without generating the full menu.
+    virtual std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
+        const GameState&, int, const CardParams&,
+        const std::vector<std::pair<std::string,int>>&) const { return std::nullopt; }
     // Provider-owned X restriction. Priority packages are emitted before this
     // ordinary X loop and remain available at their own X. Default: all X.
     virtual bool RevelationXPruneActive() const { return false; }

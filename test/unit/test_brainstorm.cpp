@@ -625,10 +625,13 @@ TEST_CASE("AuraSpellCastLegal: an Aura spell needs its searched host to be a leg
     GameState s = BoardBs({ "Tandem Lookout", "Curiosity" }, {});
     const CardDefinition& cur = DefBs("Curiosity");
     const CardDefinition& isl = DefBs("Island");
-    CHECK(AuraSpellCastLegal(s, 0, cur, 0));      // unset host: the resolution's ranking picks
+    // Unset host: legal only when SOME legal host exists (CR 601.2c). The resolution's ranking
+    // then picks among them; with the Lookout still in hand there is none.
+    CHECK_FALSE(AuraSpellCastLegal(s, 0, cur, 0));
     CHECK_FALSE(AuraSpellCastLegal(s, 0, cur, 21));   // the Lookout is still in hand (never cast / bounced)
     CHECK(AuraSpellCastLegal(s, 0, isl, 21));     // not an Aura: nothing to check
     PutBs(s, "Tandem Lookout", 30);
+    CHECK(AuraSpellCastLegal(s, 0, cur, 0));      // unset host with a legal host on the battlefield
     CHECK(AuraSpellCastLegal(s, 0, cur, 30));     // on the battlefield, ours, targetable
     s.battlefield.back().controller_index = 1;
     CHECK_FALSE(AuraSpellCastLegal(s, 0, cur, 30));   // not ours: the plan never names one
