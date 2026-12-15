@@ -384,3 +384,15 @@ worktrees, final OK every untracked/modified reference on origin or autosave,
 no warnings. Log SHA25623f9144f2da8339127e4966d3c24aef55bfd7345a7d9eceb4c212ea1fce369cf.
 No reference edits. Windows49508915255 still Release compiling at10:03; its head
 381842e3c/sourcef36 remains exact. Only CI remains pending for this scoped task.
+
+Ownership checkpoint10:07:56 serviced: owner ACTIVE, parent /root and its standby
+both actually running; CIwatcher610802/start77803293 and gh610811/start77803297
+live. Old timer111 was still yielded but produced no second-fire output when
+polled around its expected10:07:26 boundary; do not count an unseen fire as
+evidence. Retired111 explicitly and armed/verified replacement recurring25minute
+cell205 at10:08:22 (next due10:33:22), control key
+orchard_hint_isolation_owner_timer_r3. Its immediate armed notification records
+owner/backup/UTC/interval, and each25minute notification requires an actual
+ownership/progress check. Completion156 remains active; no duplicate CIwatcher.
+Goal ACTIVE, only Windows terminal verification pending. Source/test/helpers
+unchanged; parent backup informed of timer replacement and exact state.
