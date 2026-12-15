@@ -2,6 +2,20 @@
 
 ## CMC shipping tiers reviewed; overnight follow-up prepared — 2026-12-15 06:00 UTC
 
+
+06:01 actual overnight LAUNCHED: driver490787/start76520142, childSID490839/
+start76520428, actualexec52864/completion1588 ARMED, progress1591 VERIFIED45sec.
+HOST owner-registration.json saved; stage-specific overnight-owner-check normal0
+at06:00:57.918128 (frozeninputs/protected3/refs/viewer200). Actual rootTWOHOUR
+06:00:27.710055 audited there; goal1590 ACTIVE06:01. Root750 staysrunning; next
+rootTWO08:00:28/rootSTATUS06:06:28/shared06:08:57/sharedTWO07:07.
+16normalovernightjobs/11,700games complete, canonical per-game audit stilllive.
+Preliminary physicalread:12d3slower/2faster net+10;4playslower/3faster net+1;
+2HG2slower/1faster net+1, all8,000d0turns/digests unchanged.192searchedgames
+havechangeddigests total. These are NOT accepted/verdicts; await actual1588,
+then classify all18searchedslowers and properbaseline traced replay of every
+changedgame before global review/accept. No source/GT/artifact mutation whilelive.
+
 Shipping1549 actualwrapperexit0; underlying canonical --both expected1 on six
 changed fingerprints, normal9jobs/2,625games. Completed05:53:30; peak10,615,742,464/
 no guard.344unitcases/3,360,439assertions PASS;787scenariosPASS; full1,102refs:
