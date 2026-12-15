@@ -135,6 +135,17 @@ this slice. The 24-ms repeats differ by about 4%, and the separately
 observed seed 1522949 worsens in both arms at 24 ms. This is a focused
 cost estimate, not support for changing Jumbo's shipped profile.
 
+Earlier frozen-A profiling on fresh1036 attributed about 1,248 s of added
+CPU to `AskImpl` gate checks and estimated 1,400–2,000 s in
+`ResourceAugmentWalkExtra`; these are historical site estimates, not a
+breakdown of the current candidate's 20,525.7 s excess. Gate checks are
+repeated for many board/subset pairs, while `WalkExtra` rebuilds candidate
+summaries even when it admits nothing. Cutting the subset questions changes
+which lines can enter the search and needs a sound coverage argument. Exact
+caching or lazy summary construction could reduce repeated work while keeping
+the candidate set; neither optimization is measured in this review. These
+remain CPU design work, not grounds to relax the recovery or per-deck gates.
+
 The older Alchemist depth-8 verdict remains open. Until it is resolved and
 the per-deck quality deficits are addressed,
 the current candidate has no adoption case under the user's stated bar.
