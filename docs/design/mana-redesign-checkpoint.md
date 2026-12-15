@@ -1691,4 +1691,10 @@ at `b399ad4c3` adds a negative hash filter while keeping the original exact
 slot comparison and ordering. Its [first focused replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-identity-complete/report.md)
 matches the measured candidate on all 13 EDF composite play/depth-8 jobs,
 including deterministic units and forecast divergences. The variant is not
-the adoption candidate; its unit build and broader validation are pending.
+the adoption candidate. Its freshly built [unit screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-unit-screen/report.md)
+passes all 10 breakpoint-sequence cases (246 assertions), but the full suite
+has one FIT shallow-rollout case with three failing assertions. The same case
+fails in isolation. A fixed-candidate unit target is rebuilding to establish
+whether this failure predates the promotion index. The isolated variant AA
+1523401 d8/unlimited engine began at 05:34 UTC under a 6 GiB cap; its verdict
+is pending. No main-branch source or shared default changed.

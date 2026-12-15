@@ -1,0 +1,16 @@
+{
+  "status": "COMPLETE_WITH_FAILURE",
+  "variant_commit": "b399ad4c3",
+  "variant_source_tree": "e4b0dd5d8126f931e8b0e9195e11cf4d8c439504",
+  "test_binary_sha256": "20bd80165d5f862221b0ec7142f9a5e6514f65aa0050bb8d0cf559a905c42a95",
+  "focused_bp_cases": 10,
+  "focused_bp_assertions": 246,
+  "focused_bp_failures": 0,
+  "full_cases": 4867,
+  "full_passed": 4866,
+  "full_failed": 1,
+  "full_assertions": 3858792,
+  "full_failed_assertions": 3,
+  "isolated_fit_failed_assertions": 3,
+  "attribution": "candidate baseline control pending"
+}

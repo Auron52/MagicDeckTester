@@ -171,6 +171,11 @@ The isolated variant (`b399ad4c3`) has a [focused identity receipt](../../logs/m
 all seven EDF composite play jobs and six depth-8 jobs match the candidate's
 win turns, digests, deterministic units and forecast-divergence lines. This
 does not establish an all-deck CPU saving or change the adoption candidate.
+Its [unit screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-unit-screen/report.md)
+passes all 10 breakpoint-sequence cases (246 assertions), but the full suite
+has one FIT shallow-rollout case with three failing assertions. The same case
+fails alone; a freshly rebuilt fixed-candidate control is pending to attribute
+it. The variant is not validated by a green full suite.
 
 The older Alchemist depth-8 verdict remains open. Until it is resolved and
 the per-deck quality deficits are addressed,
