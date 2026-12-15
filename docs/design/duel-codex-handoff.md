@@ -3273,3 +3273,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   run 49472482594 remains in progress, as does its queued local gate. The
   broad K4/K8/K16/K32 runner is live on the Antilife turn-four K32 arm.
   No new gate verdict or default-K decision follows from these partial runs.
+
+## 160. Codex continuation (2026-12-15 06:32 UTC)
+
+* **Both Telepathy landing Release builds passed.**
+  `tpviewer_landing/build.DONE=rc=0` and `tpprimary/build.DONE=rc=0` each
+  follow all 521/521 compile/link steps. Their source-pinned full-unit gates
+  are queued in the small-job lane, with no unit or downstream parity verdict
+  yet. The Telepathy-only commit `8d9fe6db4` has successful Windows CI run
+  49366907209. At current primary `e30409fd8`, a read-only `git merge-tree
+  --write-tree feature/control-mode wip/duel-telepathy-primary-landing`
+  exited 0 with tree `74f4c525fdfdc6dbb7622c0f845ec0c66254a586`; its
+  `src` tree `c5f4dcf24e0366481edd61f6857f9462ab836ba5` exactly matches
+  the pinned branch. This is landing shape and build evidence, not the full
+  local gate required for landing.
+* To diagnose the two inherited Windows unit failures while the exact Linux
+  repro waits in the lane, a new clean, pushed diagnostic branch/worktree
+  `wip/duel-windows-fixture-diag` at `e56989231f0a9d7b5a9c75aecf032b5ec1fe847d`
+  (`.claude/worktrees/duel-windows-fixture-diag`) adds only test logging. Its
+  `src` tree is exactly the Morph child’s
+  `cdf3e61f8c35051a73770d0433b52226a48129b5`. The human fixture prints
+  each seed's prompts and result; the provider fixture prints each route's
+  per-half-turn real-state digests, turn logs, and final digests. This should
+  identify the first divergence without changing the tests' decisions or
+  assertions. `git diff --check` passed; Windows CI run **49479989352** is
+  in progress. The original Morph child CI run **49472482594** remains in
+  progress. No Windows diagnosis is inferred yet.
