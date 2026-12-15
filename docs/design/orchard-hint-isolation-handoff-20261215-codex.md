@@ -229,3 +229,18 @@ units-r1-20261215/receipt.json and raw focused/out.txt+err.txt preserved. Stderr
 includes subtype-registry Creature warning, no unit failure. Parent informed,
 controls still UNLAUNCHED pending normal-unit review/resource coordination.
 CI49498801787 remains pending. Goal/timer111 ACTIVE; parent /root active backup.
+
+## Short51-counter controls RUNNING — 09:21:36 UTC
+
+Root independently reviewed35focused cases/2263assertions and all11pins+3images,
+then admitted exact prepared controls command above, one slot/own4GiB/host8GiB.
+Actual admission MemAvailable19,785,076,736; SwapFree24,530,583,552;
+HOSTfree6,731,337,728bytes. Driver606789/start77726810, OFFchild606861/start77727343,
+exec12662, completion waiter122 armed and verified live immediately. Phase runs
+exactly4newOFF then4newON games, allfour old R4physical baseline outputs reused,
+no old engine rerun. Raw BUILDscratch/codex-orchard-hint-isolation/controls-r1-20261215;
+HOSTreceipt primarylogs/Orchard_hint_isolation/controls-r1-20261215/receipt.json.
+Parent /root backup informed exact ownership; timer111 and goal ACTIVE. Source
+b50/test35e3/scripts6d49 and allfrozen images unchanged. Results require normal
+terminal and independent raw51counter/wins/units review; no quality/wall/adoption
+claim follows from controls alone.
