@@ -64057,6 +64057,40 @@ static std::vector<std::vector<int>> ViewerGroupCosts(const std::vector<Action>&
     return out;
 }
 
+static std::pair<double, double> ViewerGroupEstimate(
+    const std::vector<Action>& cands, const std::vector<std::vector<int>>& groups,
+    const std::vector<int>& gsel, const std::vector<int>& independent,
+    int mana_bound, bool price_cast_orders)
+{
+    if (!price_cast_orders)
+    {
+        return viewerplancap::Estimate(ViewerGroupCosts(cands, groups, gsel),
+                                      static_cast<int>(independent.size()), mana_bound);
+    }
+    auto reorderable = [](const Action& a)
+    { return a.kind == Action::Kind::CastFromHand && !a.sacrifice_land; };
+    std::vector<std::vector<viewerplancap::OrderCost>> costs;
+    costs.reserve(gsel.size());
+    for (int g : gsel)
+    {
+        std::vector<viewerplancap::OrderCost> members;
+        members.reserve(groups[g].size());
+        for (int j : groups[g])
+        { members.push_back({ cands[j].cost.ManaValue(), reorderable(cands[j]) }); }
+        costs.push_back(std::move(members));
+    }
+    int noncast_independent = 0;
+    for (int j : independent)
+    {
+        // Independents were always credited without a mana charge. Preserve
+        // that upper bound, but include a free-bank/legacy independent cast
+        // in the same cast count as a grouped one.
+        if (reorderable(cands[j])) { costs.push_back({ { 0, true } }); }
+        else { ++noncast_independent; }
+    }
+    return viewerplancap::EstimateCastOrders(costs, noncast_independent, mana_bound);
+}
+
 static int ManaPruneBound(const ManaPool& pool, const std::vector<Action>& cands,
                           int extra_credit = 0, const GameState* etb_state = nullptr,
                           const GameState* put_state = nullptr);
@@ -64110,10 +64144,12 @@ static double FungibleEquipFoldRatio(const std::vector<std::vector<int>>& groups
 static void CapGroupsBySituationalRank(const GameState& state, const std::vector<Action>& cands,
                                        std::vector<std::vector<int>>& groups,
                                        std::vector<int>& group_hand_index,
-                                       int num_independent,
+                                       const std::vector<int>& independent,
                                        bool greedy = false,
-                                       const ManaPool* pool = nullptr)
+                                       const ManaPool* pool = nullptr,
+                                       bool price_cast_orders = false)
 {
+    const int num_independent = static_cast<int>(independent.size());
     groupwave::g_state.call_active = false;   // set true below iff this call has a rank-R group
     const int  R        = groupwave::g_state.tranche_rank;   // -1 = normal (capped) mode
     const bool gate_off = GroupCapDisabled() || DecisionUnpruned(UnprunedGate::GroupCap);
@@ -64154,7 +64190,7 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
         { vcc.clear(); }
         const double fold = FungibleEquipFoldRatio(groups, vcc.class_of);
         const std::pair<double, double> full_raw =
-            viewerplancap::Estimate(ViewerGroupCosts(cands, groups, all), num_independent, mb);
+            ViewerGroupEstimate(cands, groups, all, independent, mb, price_cast_orders);
         const std::pair<double, double> full{ full_raw.first * fold, full_raw.second * fold };
         // MTG_VIEWER_VALVE_DIAG -- why did this frame's menu get narrowed? The valve's inputs are
         // otherwise invisible, and the first attempt at this fix was aimed at the wrong one of them
@@ -64229,8 +64265,8 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
                 group_hand_index.swap(ph);
                 std::vector<int> pall(groups.size());
                 for (int g = 0; g < static_cast<int>(groups.size()); ++g) { pall[g] = g; }
-                const std::pair<double, double> pe = viewerplancap::Estimate(
-                    ViewerGroupCosts(cands, groups, pall), num_independent, mb);
+                const std::pair<double, double> pe = ViewerGroupEstimate(
+                    cands, groups, pall, independent, mb, price_cast_orders);
                 viewerplancap::Trunc& pacc = viewerplancap::Acc();
                 pacc.full_positions = std::max(pacc.full_positions, full.second);
                 pacc.pooled_groups  = std::max(pacc.pooled_groups, pooled);
@@ -64300,7 +64336,7 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
             {
                 seed.push_back(gi);
                 const std::pair<double, double> e =
-                    viewerplancap::Estimate(ViewerGroupCosts(cands, groups, seed), num_independent, mb);
+                    ViewerGroupEstimate(cands, groups, seed, independent, mb, price_cast_orders);
                 if (seed.size() > 1 && (e.second > pcap || e.first > wcap))
                 { seed.pop_back(); return false; }
                 kept_est = e;
@@ -64522,7 +64558,7 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
                 if (pass == 0 && group_min_mv(groups[r.second]) > pool_total) { continue; }
                 kept.push_back(r.second);
                 const std::pair<double, double> e =
-                    viewerplancap::Estimate(ViewerGroupCosts(cands, groups, kept), num_independent, mb);
+                    ViewerGroupEstimate(cands, groups, kept, independent, mb, price_cast_orders);
                 // KEEP SCANNING rather than stopping at the first group that does not fit. The
                 // ranked order is by SituationalCardRank, not by width, so the group that overflows
                 // the bound is routinely followed by narrow ones that still fit -- and `break` threw
@@ -64594,7 +64630,7 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
                 {
                     grp.assign(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(n));
                     const std::pair<double, double> e =
-                        viewerplancap::Estimate(ViewerGroupCosts(cands, groups, kept), num_independent, mb);
+                        ViewerGroupEstimate(cands, groups, kept, independent, mb, price_cast_orders);
                     if (e.second > pcap || e.first > wcap) { break; }
                     w = n; best_e = e;
                 }
@@ -73747,7 +73783,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // deferred tranches belong to the SEARCH hosts; see groupwave above). greedy=true selects the
     // tighter MTG_SOLVE_SPACE_CAP product bound (see SolveSpaceCap for the g88 curve).
     CapGroupsBySituationalRank(state, cands, groups, group_hand_index,
-                               static_cast<int>(independent.size()), /*greedy=*/true);
+                               independent, /*greedy=*/true);
 
     // Feasible-aware early ritual-drop: when no payoff is reachable this turn, remove the ritual groups
     // before the odometer enumerates their powerset (byte-identical; see DropRitualGroupsIfNoPayoff).
@@ -97584,8 +97620,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             group_hand_index.erase(group_hand_index.begin() + g);
         }
     }
+    // Price full-permutation human menus conservatively, even where the later
+    // saturation pass may fold orders. Rfx setup/sweeper pairs still expand
+    // under saturation, and re-added cycle groups can change that predicate.
+    // Targeted provider orders, Solve and autonomous search keep their old cap.
+    const bool viewer_price_orders = HumanPlayActive() && OrderingSearchEnabled(state)
+        && !ResolveProvider(state).WantsCastOrderingSearch();
     CapGroupsBySituationalRank(state, cands, groups, group_hand_index,
-                               static_cast<int>(independent.size()), /*greedy=*/false, &pool);
+                               independent, /*greedy=*/false, &pool, viewer_price_orders);
     if (!viewer_cycle_groups.empty())
     {
         const double pcap = viewerplancap::Positions();
@@ -97598,8 +97640,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             group_hand_index.push_back(viewer_cycle_keys[i - 1]);
             std::vector<int> all(groups.size());
             for (int g = 0; g < static_cast<int>(groups.size()); ++g) { all[g] = g; }
-            const std::pair<double, double> raw = viewerplancap::Estimate(
-                ViewerGroupCosts(cands, groups, all), static_cast<int>(independent.size()), mb);
+            const std::pair<double, double> raw = ViewerGroupEstimate(
+                cands, groups, all, independent, mb, viewer_price_orders);
             FungibleEquipClasses vcc;
             if (EquipCopyCollapseEnabled()
                 && BuildFungibleEquipClasses(state, cands, groups, vcc) == 0) { vcc.clear(); }

@@ -71,3 +71,37 @@ orchard-hint-isolation-codex source/tests/handoff; root is its explicit backup.
 Do not edit that candidate or original Orchard diagnostic source. CMC artifacts
 are complete/shared3e8e42649; no regeneration. Protected primary build.lock,
 run4.pid, TripleTriad.cod and all reference files remain untouched.
+
+## Candidate and independent static review — 2026-12-15 08:58 UTC
+
+Root authored viewer-only weighted estimate in EngineFlags/TurnSolver with
+two independent-brute-force/factorial-cutoff tests in existing preventdamageTU.
+Full-permutation human mode prices k! for selected non-sacrifice hand casts up
+to5, canonical-only6+ exactly matching expansion cutoff; raw walk kept separate.
+Grouped and independent cast classification uses real Actionkind/sacrificeflag.
+Solve/autonomous/targeted-provider ordering retain old estimate; no new flags,
+no RSScap change. Existing explicit truncation/pin passes consume new estimate.
+
+Independent same-type Stage5review coin_menu_bound_review (goalcomplete/timer
+retired, rootbackup) found new pre-cap saturation exemption unsound: RFX still
+expands under saturation, and re-added cycles can invalidate saturation. Root
+REMOVED that exemption, conservatively prices full human-permutation modes
+even where later saturation may fold. Exact later saturation predicate untouched.
+Reviewer found DP/cutoff and structural autonomous gate correct, but no runtime
+claim. Existing global equip-fold ratio can underestimate mixed-cost payable
+classes (counterexample978actual vs869.333estimate); inherited, no equipclass
+on Coinbadframe, not silently mixed with this patch. This is not a globally
+rigorous menu-memory bound. Independent-only cap bypass also inherited.
+
+STILL UNCOMPILED. Required: actualbadprefix underdefault65536 with measured
+resources/distinctcardcoverage; all10Coin saved refs + relevant otherrefs;
+pin/cycle/saturation checks; appropriate unit and byte-identity production
+smoke. No landing/readiness claim.
+
+Both oldCoin24k and R10bounded checks stopped08:54:45 on HOSTdisk4,281,614,336
+bytes<4GiB, ownRAMbelowcaps; all evidence preserved, notenginefailure. R10
+six fullnormalgames0flags plus7thfullwalk awaitingindependentchecks; nofull8.
+Rootpreserved34inactive Oct24 Landfalllogcopies1.714GB toBUILD, SHAinventories
+matchthroughoriginalpathsymlink, complete08:55:13; currentHOSTfree7.48GB and
+MemAvailable19GiB. Recovery reviewed before any relaunch. Orchardagent is
+authorized one guarded shortReleasecompiler afteractualadmission.
