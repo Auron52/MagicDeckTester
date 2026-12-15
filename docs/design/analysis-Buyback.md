@@ -1910,3 +1910,30 @@ carry over. Start fresh on the full-thread machine:
 * **Open USER questions** (none blocks the generation): `MTG_BUYBACK_EXPLORATION_NEEDS_LAND` default (measured net -3, no
   slower game, no cost change; currently OFF); readings of "last Sprout" (= no other Sprout in hand) and the three land
   types (fetch / regular / bounce); whether Exploration stays on the hold-the-land-drop list.
+
+## USER reference games (2026-12-15, Claude)
+
+The USER hand-played Buyback in the viewer (references/Buyback/, all committed and pushed). Intent replay
+(`viewer_protocol_check.py`) and the search bench (`scripts/ref_bench.py --deck buyback`, the shipped engine on the
+reference's exact opening hand) as of `ce12e9461`:
+
+| Reference | Mulligan | USER | Search | Replay |
+|---|---|---|---|---|
+| claude_s1_gi0 | to 6 | T6 | T6 | ok (repaired after aaf229673, see below) |
+| claude_s2_gi1 | to 5 | no win by T8 | T8 | ok (repaired) |
+| claude_s3_gi2 | to 6 | T5 | T5 | ok |
+| claude_s4_gi3 | to 5 | T6 | T6 | ok |
+| claude_s5_gi4 | to 6 | no win by T8 | T6 | repaired (stale plan indices) |
+
+The search is never slower than the USER. Where it is faster (s2, s5) it is likely clairvoyant: USER on s5, *"another
+rough game for the non-clairvoyant where I couldn't find Sprout Swarm until it was too late to help"* and *"this is the
+kind of game where the search probably does better by manipulating shuffles"* -- the shuffles are deterministic, so a
+search that sees the library can time fetch cracks and Brainstorm put-backs to land the draws it wants. Not a defect to
+chase; the references are the non-clairvoyant benchmark.
+
+s1 and s2 were recorded before `aaf229673` (buyback badge, auto-convoke, per-creature convoke prompt deleted) and
+stopped replaying on it; the replay checker now maps their old-era cast orders and convoke frames (cause and fix in
+`docs/design/reference-intent-replay.md`). Viewer fixes made while the USER played: `d02a328d9` (a save replays with
+no timeout), `aaf229673` (buyback badge on the card, convoke paid free-bodies-first with no dialog, attacker convoked
+only when the line needs its mana, loop a bought-back cast with no prompts, removing a queued permanent removes what
+is queued on it), `ce12e9461` (search-backed cantrip defaults computed asynchronously; saves/replays never run them).
