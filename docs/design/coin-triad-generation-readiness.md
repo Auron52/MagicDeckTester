@@ -7,7 +7,7 @@ source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 
 | Deck | Verified evidence | Work remaining for the requested next stage |
 | --- | --- | --- |
-| Coin Flip | Current6b BOTH strict physical/quality review passes all13jobs/2247games with no changed games/flags;911 scoped units,787 scenarios and1102 references pass; baseline, ten human references, full native tests and UI checks retained | Production overnight RUNNING, then source comparison, paired tie-break, changed-game/quality and GT verdict. Then wait for user-initiated mulligan generation. |
+| Coin Flip | Current6b BOTH strict physical/quality review passes all13jobs/2247games with no changed games/flags;911 scoped units,787 scenarios and1102 references pass; baseline, ten human references, full native tests and UI checks retained | Production overnight/source comparison PASS for9237 identical records. Paired tie-break, changed-game/quality and GT verdict remain. Then wait for user-initiated mulligan generation. |
 | Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 stopped at its 12 GiB memory guard; resolve tractability before a new baseline attempt, then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
 | CMC Burn | Approved K17 exhaustive policy adopted; learned leaf R3 remains disabled; leafless validation complete | No additional generation while Coin/Triple are being unstuck. |
 | Donate | Frozen82 settings/K20 and complete R=1 scout reviewed; all1,125,216 sides pass, reusable probe preserved on HOST | K20 FAST rough projection138.8h exceeds overnight. User's clarified paired merge is prepared in BROAD, expected K18/620,534 sides from old classes; native discovery and quality checks remain unrun. Full generation deferred while Coin/Triple readiness remains priority. |
@@ -61,9 +61,7 @@ reference/suboptimal stages and fresh911-case scoped unit run. BOTH finished
 normally and passed strict physical/quality review at22:11 UTC:13jobs/2247games,
 zero changed games/NEW rows/detector flags/slowdowns,787 scenarios and all1102
 references. Its HOST verdict archive is `logs/Coin_Flip_generation/
-combined-reviews-20261215/both/`. Overnight is RUNNING as of22:14:
-driver120805/start3529152, child120886/start3529624, exec98852. Tiebreak remains
-UNRUN. No GT is accepted by these helpers. See the handoff for completion watcher
+combined-reviews-20261215/both/`. Overnight finished normally22:35 and strict physical/source comparison passed: all9237 outcomes/digests equal old82, including1200 production games. HOST overnight verdict is preserved beside BOTH. The incremental unit build is bridged to the identical freshly linked BOTH image with pinned evidence and a fresh911-case execution. Tiebreak remains UNRUN, prepared next. No GT is accepted by these helpers. See the handoff for completion watcher
 and timer identities. Synthetic parser fixtures establish preparation only.
 
 The preserved source82 overnight run contains all9237 outcomes for the same13
@@ -74,7 +72,7 @@ all changed games and the1200-game production subset separately. The earlier
 rows remain NEW in committed GT: this comparison is supporting quality evidence,
 not acceptance. Only manifest jobs count; unrelated stale archive members do not.
 The archived Release label is inaccurate for the old run, whose actual preserved
-snapshot bytes match the pinned official PGO image. Current comparison is UNRUN.
+snapshot bytes match the pinned official PGO image. Current comparison PASS: all9237 physical records/digests identical; production mean4.331666666666667 unchanged. No GT acceptance yet.
 
 Coin `both` creates BUILD-backed canonical smoke/regression/combined symlinks.
 If the later full shared gate needs those canonical paths, first finish/review

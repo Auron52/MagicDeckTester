@@ -291,11 +291,46 @@ if is_tier:
         assert sha(O/name)==digest
         consumed.add(O/name)
     build_log=(O/'unit-build.log').read_text()
-    assert re.search(r'Built target mtg-regression-test|Linking CXX executable (?:[^\s]*/)?mtg-regression-test|ninja: no work to do',build_log)
+    target_built=re.compile(r'Built target mtg-regression-test|Linking CXX executable (?:[^\s]*/)?mtg-regression-test|ninja: no work to do')
+    unit_build_provenance='current target build or no-work log'
+    if not target_built.search(build_log):
+        # Ninja may run only generated metadata, without printing "no work".
+        # This exception is confined to the frozen overnight run, and bridges
+        # its identical image to the archived, freshly linked BOTH target.
+        assert args.phase=='overnight'
+        assert r['returncode']==0
+        assert build_log.count('>>> build: Release on 1 jobs -> build/Release/')==1
+        assert build_log.splitlines()[-1]=='>>> done: build/Release/  (config=Release, optimized)'
+        assert re.search(r'^\[\d+/\d+\] Computing engine fingerprint \(MTG_ENGINE_FP\)$',build_log,re.M)
+        assert re.search(r'^\[\d+/\d+\] Generating MTG_\* flag registry$',build_log,re.M)
+        prior_dir=P/'logs/Coin_Flip_generation/combined-reviews-20261215/both'
+        terminal_path=prior_dir/'terminal-reviewed.json'
+        prior_path=prior_dir/'receipt.json'
+        assert sha(terminal_path)=='6f1b309611296ffd27a0e97a67e71f03e1eafe1a4fed6b408405c6ac90535097'
+        assert sha(prior_path)=='6cefe8bb9cd4a460eb18694a2c0ef51f4a98a732164e63374a23e912d21ea80c'
+        terminal,prior=read(terminal_path),read(prior_path)
+        assert terminal['review_passed'] and terminal['physical_review_passed']
+        assert terminal['receipt_sha256']==sha(prior_path)
+        assert prior['phase']=='both' and prior['returncode']==0 and not prior.get('guard_fired')
+        assert prior['trees']==r['trees']
+        # BOTH additionally pins the full reference corpus. All current shared
+        # apparatus/Coin input pins must match that prior receipt.
+        assert all(prior['pins'].get(path)==digest for path,digest in r['pins'].items())
+        assert prior['scoped_unit_evidence']['unit-image']==r['scoped_unit_evidence']['unit-image']
+        prior_build=prior_dir/'unit-build.log'
+        prior_inventory=prior_dir/'scoped-unit-inventory.json'
+        assert sha(prior_build)==prior['scoped_unit_evidence']['unit-build.log']
+        assert re.search(r'Linking CXX executable (?:[^\s]*/)?mtg-regression-test',prior_build.read_text())
+        assert sha(prior_inventory)==sha(inventory_path)
+        prior_image=P/'logs/Coin_Flip_generation/combined-both-20261215/unit-image'
+        assert sha(prior_image)==prior['scoped_unit_evidence']['unit-image']==sha(O/'unit-image')
+        consumed.update((terminal_path,prior_path,prior_build,prior_inventory,prior_image))
+        unit_build_provenance='official incremental metadata build; image identical to pinned fresh BOTH target build'
     unit=(O/'unit-run.log').read_text()
     summaries=re.findall(r'test cases:\s+(\d+) \|\s+(\d+) passed \| 0 failed\s*\|\s*0 skipped',unit)
     assert len(summaries)==1 and tuple(map(int,summaries[0]))==(911,911)
     result.update(scenarios=n,scoped_unit_cases=int(summaries[0][0]),
+                  unit_build_provenance=unit_build_provenance,
                   searched_slower=[x for x in changes if x['delta']>0 and '_d0_' not in x['key']],
                   interpretation='NEW rows, changed games and detector flags need root verdict; no GT promotion or readiness approval.')
 else:

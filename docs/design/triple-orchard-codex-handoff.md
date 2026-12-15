@@ -1,5 +1,50 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## COIN OVERNIGHT REVIEWED / TIEBREAK NEXT — 2026-12-15 22:44 UTC
+
+Root sole owner, active turn retained. Overnight driver120805/child120886 ended
+normally: child22:35:08.103438, final22:35:09.721892. Main98852, exact-PID waiter934
+and observer41227 drained0; no engine remains. Strict physical+old82 comparison
+normal0:13jobs/9237games, every Gi/win-turn/digest identical, zero changed/slowdowns/
+detector flags; production1200 mean4.331666666666667 unchanged. Fresh911 units/
+3403125assertions and787 scenarios PASS.13NEW rows still require eventual GT adoption.
+
+The reader initially rejected a legitimate metadata-only incremental build.
+Narrow overnight-only bridge now binds the hardpinned prior BOTH HOST terminal/
+receipt, exact source/test/scripts and matching13 shared input pins (BOTH has5448),
+same CMake/inventory/build apparatus, fresh prior target link and identical unit
+image bc23f256002797268e12c39d0c158712ef4ed63e82e1b70262eaf696ea0c079d.
+Current official successful metadata build and fresh current unit execution remain
+required. Reader SHA89deb845fdc226529a504e649193deaee34f45b8a0dc13ee04d92055fd335a6e.
+Actual-evidence fixture accepts this bridge, rejects8 corruptions (phase/rc/tree/
+pin/image/footer/metadata/inventory); no engine. Original BOTH archived reader is
+unchanged. Independent backup confirmed actual build/image/test evidence and
+identified the corrected pin subset condition; final narrow review requested.
+
+Real HOST archive logs/Coin_Flip_generation/combined-reviews-20261215/overnight/
+contains29 copied/rehashed files, including all13 wins, comparison/physical audit,
+receipts/logs/env/fixtures/readers/inventory. terminal-reviewed.json SHA
+ dc9e5cccdce1ad070a148fdd1aada4b93b76a79969cf25361d942758d79c8de6;
+original receipt SHA80d4c4712cfd884b6d441832fb58334794fcd950d9316ae584892eebd263544a.
+Root verdict PASS overnight only -> tiebreak. Health lines interpreted: ignored
+script marker with actual PGO SHA proof; normal memory config; three-quarter RSS
+advisory/in-flight list, peak11802214400bytes<14GiB/no guard; bounded cache full/
+refusals with all outcomes complete and identical. Per-game units not verified.
+BUILD rb/coin-overnight-old82-versus-new6b-20261215.json contains full comparison
+and physical audit; coin-combined-overnight-physical-20261215.json extracted.
+
+Next exact root command from BROAD:
+python3 -u docs/design/combined-coin-canonical-verification-20261215-codex.py tiebreak --launch
+Production12blocks x1000pairs/24000games, one BIG/fullactualnproc/no companion.
+Arm exact-PID/start completion waiter, update identities here, notify backup.
+After completion strict paired physical review and quality/sign bar; NO_SIGN is
+not PASS, extend as instructed. Every worse pair needs both-arm unlimited replay
+at original winning depth. No GT acceptance or generation-ready claim yet.
+Root timer129/PID3867/start267968 independently LIVE22:39, nextSTATUS22:49:38/
+TWO23:09:38; backup nextSTATUS22:50:31.587/TWO23:10:31.600. No durable closed-host
+wakeup available, so keep turn active. Existing Codex goal resumed by user remains
+API-labelled blocked; API has no resume transition, limitation unchanged.
+
 ## COIN BOTH REVIEWED / OVERNIGHT RUNNING — 2026-12-15 22:14 UTC
 
 22:22 STATUS update: root actualfire22:20:38.032148; strict full postfire audit
