@@ -56,10 +56,11 @@ staged_logs = PHYSICAL / ('tier-logs' if PHASE == 'overnight' else 'leaf_tiebrea
 staged_logs.mkdir()
 log_link.parent.mkdir(parents=True, exist_ok=True)
 log_link.symlink_to(staged_logs, target_is_directory=True)
-r = {'owner': '/root', 'backup': '/root/continuity_backup', 'driver_starttime': Path('/proc/self/stat').read_text().split(') ',1)[1].split()[19], 'pgo_build_trees': pgo['trees'], 'pid': os.getpid(), 'started': now(), 'stage': 'WAITING_BIG',
+r = {'owner': '/root', 'backup': '/root/postcompact_continuity_backup', 'driver_starttime': Path('/proc/self/stat').read_text().split(') ',1)[1].split()[19], 'pgo_build_trees': pgo['trees'], 'pid': os.getpid(), 'started': now(), 'stage': 'WAITING_BIG',
      'phase': PHASE, 'trees': trees, 'pins': pins, 'peak_committed_bytes': 0,
      'gt_accepted': False, 'generation_ready': False,
-     'concurrency': 'One BIG run under common lock; guarded one-slot protocol work may use the small lane'}
+     'resource_policy': 'Whole14GiB cap, initial18GiB available, host4GiB/swap10GiB/disk4GiB floors, fullactual32, NO compiler/engine companion. Old production wholepeak13677154304 exceeded12GiB but stayedbelow14GiB; prior12GiB tightening was for a compiler companion absent here. Guard stops require explicit review, no automatic retry.',
+     'concurrency': 'One BIG run under common lock; NO compiler or engine companion while this14GiB canonical verification runs'}
 
 def save():
     temporary = OUT / 'receipt.json.tmp'
@@ -78,10 +79,10 @@ frozen(); save(); print(json.dumps({'READY': True, 'pid': os.getpid(), 'phase': 
 with (PRIMARY / 'build/scratch/claude_box.lock').open('a') as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
     m = mem()
-    assert m['MemAvailable'] >= 16 * GIB and m['SwapFree'] >= 10 * GIB and shutil.disk_usage(PRIMARY).free >= 6 * GIB
+    assert m['MemAvailable'] >= 18 * GIB and m['SwapFree'] >= 10 * GIB and shutil.disk_usage(PRIMARY).free >= 6 * GIB
     env = {k: v for k, v in os.environ.items() if not k.startswith(('MTG_', 'PGO_', 'KM_', 'MULLGEN_', 'H_'))
            and k not in ('LD_PRELOAD', 'MALLOC_CONF', 'THREADS', 'REGRESSION_GT', 'REGRESSION_GT_LOGS', 'VPC_SKIP', 'SCEN_SKIP')}
-    env.update(MTG_BIN=str(PGO / 'mtg'), MTG_BUILD_JOBS='1', MTG_RSS_CAP_GB='12', THREADS='0', MTG_PGO_REQUIRE='1')
+    env.update(MTG_BIN=str(PGO / 'mtg'), MTG_BUILD_JOBS='1', MTG_RSS_CAP_GB='14', THREADS='0', MTG_PGO_REQUIRE='1')
     if PHASE == 'overnight':
         env.update(MTG_FLAG_NONCONV='1', MTG_FD_ORACLE='1')
         command = ['bash', 'test/regression.sh', '--overnight', '--deck=coinflip,coinflip2hg']
@@ -102,7 +103,7 @@ with (PRIMARY / 'build/scratch/claude_box.lock').open('a') as lock:
             r.update(last_observed=now(), committed_bytes=used, host_available_bytes=m['MemAvailable'],
                      host_disk_free_bytes=shutil.disk_usage(PRIMARY).free)
             r['peak_committed_bytes'] = max(r['peak_committed_bytes'], used)
-            if used > 12 * GIB or m['MemAvailable'] < 4 * GIB or m['SwapFree'] < 10 * GIB or shutil.disk_usage(PRIMARY).free < 4 * GIB:
+            if used > 14 * GIB or m['MemAvailable'] < 4 * GIB or m['SwapFree'] < 10 * GIB or shutil.disk_usage(PRIMARY).free < 4 * GIB:
                 r.update(stage='GUARD_STOP_PRESERVE', guard_fired=now()); save()
                 guard.signal_owned_session(child.pid, start, signal.SIGKILL); child.wait()
                 raise RuntimeError('Own-session resource guard; preserve before review')

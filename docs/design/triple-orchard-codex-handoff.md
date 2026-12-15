@@ -1,5 +1,50 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R6 LIVE / FINAL COIN RESOURCE REVIEW — 2026-12-15 13:21 UTC
+
+Root remains soleowner, explicit USER overnight resume authorizes ongoing work.
+R6 baseline driver4270/start278712, child4322/start278926, completionfunctions10
+LIVE. At13:20:39 own9015099392bytes/peak9461694464 (<12GiB), hostavailable
+10956394496, HOSTfree~230GiB; normalfixed1000/d5/b20/seed2215001 unchanged.
+No profile yet; do not restart because slow. Source/scripts remain frozen.
+Root independent ownership/input audit PASS13:18:56 (15pins, exact6b/692/f734,
+prior1102reference verdict, cleanruntimeinputs, currenttimeridentities).
+BUILD scratch/claude-triple-fold/rb/postcompact-owner-audit-20261215.json;
+tracked helper postcompact-readiness-owner-check-20261215-codex.py.
+Earlier two audits failed CLOSED on backupheartbeat missingstarttime/rearm;
+actualcurrentbackup6095/start321363/session47957/agentfunctions9 LIVE, exact
+starttime nowrecorded inheartbeat. OriginalSTATUS13:34:45/TWO15:09:45 retained.
+Root timer3867/start267968/session33810/functions5 remainsLIVE, separate29m/2h.
+
+Fresh analyze-deck Stage5 coin_final_gate_review READONLY verdict COMPLETE;
+scopedgoalcomplete/timer2 retired, no engines or shared writes. BUILD artifacts
+scratch/coin-final-gate-review-20261215/{checklist.md,review.json}; finalsummary
+copiedHOST logs/Coin_Flip_generation/postcompact-final-gate-review-20261215.json.
+Actual old whole-session production peak13677154304 bytes >12GiB but<14GiB;
+oldstop wasDISK4281614336 withhostRAM7227228160. Restore prepared canonical
+wrapper to14GiB owncap/18GiBinitialavailable/host4/swap10/disk4, fullactual32,
+NO compiler or engine companion. Resource metadata and env/cap checks aligned;
+no source/scripts/recipe/PGO change. Helper remains NOTLAUNCHED whileR6 ownsBIG.
+
+Current-matrix Coin expectations: smoke4jobs/1070physicalgames, regression9/1177,
+overnight13/9237. Tie24jobs/24000physicalgames/12000paired games. Wrapper rc0/1
+or terminalstage is NOTPASS. Strictly verify every jobindex/footer/expectedgi,
+detectors/scenarios/freshnativeunitlog, zero abandonedgap/duplicate/missingblock.
+All13 overnightGT currentlyNEW. Audit allslowers at ORIGINALwinningdepth with
+unlimitedbudget, not justd8, plus play-depth netquality. Canonicaltie hasnoresume;
+no ad-hoc resume/sourcechange introduced. GTaccept only after BOTH frozenhelpers
+finish so test/GTpins don't invalidate a live measurement.
+
+Additional current6b shared smoke/regression evidence remains owed before broad
+runtimeadoption: old82 suiteGT/nativeunits/referencegate does NOT discharge it.
+Prefer canonical full `bash test/regression.sh --both` ONE pooled run (covering
+Coin regression too), then scopedCoinovernight and pairedtie, each under BIG+
+resourceguards and with strictterminalreview. Prepare/stage BUILD logs before
+first output. Don't blindly duplicate separateCoinregression if fullboth covers
+its exact9jobs1177games. Accept only reviewedchangedgames; no GTmasking. Viewer
+HTTP proof stillowed after actualprofile+safePRIMARYlanding. No new exhaustive
+mulligan/valueleaf generation. Existingreadinesssummary5b5eea1f7 committed.
+
 ## POST-COMPACTION RETURN / R6 PREPARED — 2026-12-15 13:11 UTC
 
 13:14 UPDATE: R6 LIVE driver4270/start278712, child4322/start278926,
