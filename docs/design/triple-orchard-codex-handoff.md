@@ -2,6 +2,15 @@
 
 ## OWNER STATUS / READ-ONLY OBSERVER RENEWED — 2026-12-15 18:04 UTC
 
+18:13 standby update: actual heartbeat STATUSfire18:12:31.611728 (not the
+previous estimated18:12:01), serviced18:12:49; exactroot3867/267968,
+standby6095/321363, Donate25883/852875 ->25942/853310 all live/nonzombie,
+freshreceipt18:12:49. Wrapper briefly sampledD; no failure inferred. Whole4.733GB/
+peak4.745GB/no guard. BUILD standby-postcompact-20261215-status-1812.json.
+Backup nextSTATUS18:37:31.611122/TWO19:10:01.614198; observer15 LIVE. Rootnext
+STATUS18:28:37/TWO19:09:37. Read-only monitor43088 currentengine12300s,
+506856journal records; no phase/source/recipe change. 434486561 pushverified0.
+
 Root STATUS actual17:59:37.878608; strict owner audit PASS18:00:05.792885,
 normal0, BUILD postcompact-owner-check-1800.stdout.json. All15R6pins/current6b/
 692/f734/PRIMARY82/b1/1608/referencegate exact; onlyBIGDonate25883/start852875
