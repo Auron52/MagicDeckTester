@@ -1,0 +1,21 @@
+box_lane: 10:51 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-bloom/build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/promotebloom-identity/d8/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/promotebloom-identity/d8/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__EldraziDisplacerFlicker_1519700_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] trial__EldraziDisplacerFlicker_1519700_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] old__EldraziDisplacerFlicker_1519243_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] trial__EldraziDisplacerFlicker_1519243_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] old__EldraziDisplacerFlicker_1519309_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] trial__EldraziDisplacerFlicker_1519309_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__EldraziDisplacerFlicker_1519700_d8b0 gi=0 seed=1519700 lever=2 binds=0 reads=780637 game_ns=44814616119 ggi=1519700 wt=5 fp=1764109083189711630 gate=185577/3598/181979/0/27942/543758640 rgate=0/2102/815/0/0/2973/0/151745/0 tgate=0/67854994/64808627/0/0/214408913/0/104416793/92269313 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=185577/151745/55158/17233 pc=1349/1349/1119/0/230/3679168744/0/0 repair=4787/3438/2970478688 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=1461/67/27144519/649
+[goldfish] SLOW-GAME 49089ms  job=trial__EldraziDisplacerFlicker_1519700_d8b0 gi=1519700 wt=5 units=235822  repro: --seed 1519700 --game-index 1519700 --games 1
+[fd-diverge] seed=1519243 job=old__EldraziDisplacerFlicker_1519243_d8b0 gi=0 realized_win=6 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1
+[mana-play] job=trial__EldraziDisplacerFlicker_1519243_d8b0 gi=0 seed=1519243 lever=2 binds=0 reads=117221 game_ns=2784665933 ggi=1519243 wt=5 fp=298034410912102011 gate=82636/39/82531/66/9723/114188382 rgate=0/2244/21/0/0/718/0/69930/0 tgate=0/47306507/1556109/0/0/33433311/0/13471660/18420795 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=82636/69930/6161/2164 pc=0/0/0/0/0/0/0/0 repair=69/69/26238630 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=trial__EldraziDisplacerFlicker_1519309_d8b0 gi=0 seed=1519309 lever=2 binds=0 reads=11107 game_ns=414890850 ggi=1519309 wt=3 fp=5995019141294238172 gate=9188/3/9168/17/2245/61784261 rgate=0/1962/3/0/0/359/0/4619/0 tgate=0/39947546/154645/0/0/17733958/0/764150/3183962 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=9188/4619/412/443 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=1086/0/3460711/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/28M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=16 win_stores=3 nowin_stores=4066 widened=254 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=4703 stores=5307 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=512 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=5313 clears=0
+[solve-memo] hits=0 misses=0 clears=0

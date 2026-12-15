@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "variant_commit": "e3dda2fa6",
+  "source_tree": "df3e80b5394b42bbcee244283460064360e0ae4a",
+  "engine_binary_sha256": "4424e8e141a0900fe8a6bcc9f5ba10c5da8ca86e0120867650ce2a9a6882a281",
+  "test_binary_sha256": "7c991e689baa934935113fc30e9d9dc1beea1f0c845b4215954c0f33207317ee",
+  "focused_bp": {
+    "cases_passed": 10,
+    "assertions_passed": 246
+  },
+  "focused_fit": {
+    "cases_passed": 1,
+    "assertions_passed": 12
+  },
+  "full_suite": {
+    "cases_passed": 4867,
+    "assertions_passed": 3858795
+  },
+  "command_exits_observed": {
+    "build": 0,
+    "bp": 0,
+    "fit": 0,
+    "full": 0
+  }
+}

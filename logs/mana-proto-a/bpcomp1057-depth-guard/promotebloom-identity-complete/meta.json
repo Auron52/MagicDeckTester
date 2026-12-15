@@ -1,0 +1,107 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T10:51:01.903257+00:00",
+  "variant_source_tree": "df3e80b5394b42bbcee244283460064360e0ae4a",
+  "variant_binary_sha256": "4424e8e141a0900fe8a6bcc9f5ba10c5da8ca86e0120867650ce2a9a6882a281",
+  "candidate_binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "slots": 1,
+  "rss_cap_gb": 4,
+  "runs": {
+    "play": {
+      "engine_exit": 0,
+      "jobs": 7,
+      "games": 7,
+      "exact_candidate_rows": true,
+      "exact_fd_lines": true,
+      "results": {
+        "old__EldraziDisplacerFlicker_1519700_play": {
+          "wt": 5,
+          "digest": "c21916b90e097170",
+          "units": 66593
+        },
+        "trial__EldraziDisplacerFlicker_1519700_play": {
+          "wt": 5,
+          "digest": "c21916b90e097170",
+          "units": 68613
+        },
+        "old__EldraziDisplacerFlicker_1519243_play": {
+          "wt": 6,
+          "digest": "dc54bb44b7a3d609",
+          "units": 37133
+        },
+        "trial__EldraziDisplacerFlicker_1519243_play": {
+          "wt": 5,
+          "digest": "e285f35fb4bd84f3",
+          "units": 37130
+        },
+        "old__EldraziDisplacerFlicker_1519309_play": {
+          "wt": 4,
+          "digest": "dfe092da787e2c7e",
+          "units": 37067
+        },
+        "trial__EldraziDisplacerFlicker_1519309_play": {
+          "wt": 3,
+          "digest": "f57b5380bbb1413e",
+          "units": 714
+        },
+        "on__Gods_1519162_b20": {
+          "wt": 7,
+          "digest": "acc05fecc262009e",
+          "units": 54410
+        }
+      },
+      "fd_lines": [
+        "[fd-diverge] seed=1519243 job=old__EldraziDisplacerFlicker_1519243_play gi=0 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1"
+      ],
+      "completed_utc": "2026-12-15T10:51:52.737478+00:00"
+    },
+    "d8": {
+      "engine_exit": 0,
+      "jobs": 6,
+      "games": 6,
+      "exact_candidate_rows": true,
+      "exact_fd_lines": true,
+      "results": {
+        "old__EldraziDisplacerFlicker_1519700_d8b0": {
+          "wt": 5,
+          "digest": "c21916b90e097170",
+          "units": 63706
+        },
+        "trial__EldraziDisplacerFlicker_1519700_d8b0": {
+          "wt": 5,
+          "digest": "c21916b90e097170",
+          "units": 235822
+        },
+        "old__EldraziDisplacerFlicker_1519243_d8b0": {
+          "wt": 6,
+          "digest": "90089aea6df52ba2",
+          "units": 17089
+        },
+        "trial__EldraziDisplacerFlicker_1519243_d8b0": {
+          "wt": 5,
+          "digest": "e285f35fb4bd84f3",
+          "units": 17312
+        },
+        "old__EldraziDisplacerFlicker_1519309_d8b0": {
+          "wt": 4,
+          "digest": "10d58e805e724cdf",
+          "units": 25896
+        },
+        "trial__EldraziDisplacerFlicker_1519309_d8b0": {
+          "wt": 3,
+          "digest": "f57b5380bbb1413e",
+          "units": 714
+        }
+      },
+      "fd_lines": [
+        "[fd-diverge] seed=1519243 job=old__EldraziDisplacerFlicker_1519243_d8b0 gi=0 realized_win=6 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1"
+      ],
+      "completed_utc": "2026-12-15T10:53:03.971217+00:00"
+    }
+  },
+  "completed_utc": "2026-12-15T10:53:03.971715+00:00"
+}

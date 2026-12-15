@@ -1865,10 +1865,27 @@ CPU saving or a recovery verdict.
   archive reports no game or forecast-divergence difference. This is a
   focused incremental CPU measurement, not an all-deck cost estimate or
   another held-out quality population. It has not run; the variant full
-  batch and Bloom build are still active. A read-only interim comparison
+  batch is still active. A read-only interim comparison
   of 73,340 completed variant games found zero win-turn, digest or unit
   differences; the final identity verifier still governs. Before launch,
   the CPU summary parser was checked against all 13,800 published fourth-
   population job summaries, including Cyclone's trailing diagnostics;
   the [archive verifier](../../logs/mana-proto-a/bpcomp1057-depth-guard/check-promotehash-cpu-match.py)
   will independently check all four passes and raw rows.
+- **Compact-filter build, unit screen and focused identity (2026-12-15 ~11:00 UTC):**
+  Experimental Bloom branch `e3dda2fa6`, source tree `df3e80b5`, completed
+  its two-slot Release `mtg`/`mtg-test` build with exit 0. Binary SHA-256s
+  are `4424e8e1` and `7c991e68`, respectively. The [unit-screen archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-unit-screen/report.md)
+  retains the build and test streams: the breakpoint file passes 10/10 cases
+  and 246/246 assertions, the corrected FIT replay passes 1/1 case and
+  12/12 assertions, and the full suite passes 4,867/4,867 cases and
+  3,858,795/3,858,795 assertions, all with exit 0. An [independently verified EDF
+  archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-identity-complete/report.md)
+  checks all seven play and six depth-8/unlimited jobs against the exact
+  fixed candidate: every win turn, digest, unit and forecast-divergence
+  line matches. Both replay batches exit 0, and all 35 archived file hashes
+  recheck. An isolated Bloom Alchemist 1523401 depth-8/unlimited replay
+  started at 10:56:59 UTC with a 10 GiB RSS cap, pinned binary and exact
+  fixed-candidate manifest; engine PID 998628 was verified live. This is a
+  diagnostic variant run. The two exact candidate Alchemist replays remain
+  open. No adoption/default change.
