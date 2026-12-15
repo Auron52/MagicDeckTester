@@ -2639,3 +2639,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The K batch is still live at PID 4113180 with no final report or default-K
   decision. At this checkpoint it used about 14 cores and 17 GB RSS; available
   memory was 18 GB, so no second big process was launched.
+
+## 134. Codex continuation (2026-12-15 01:58 UTC)
+
+* **Telepathy/privacy plus S1 has a pushed integration WIP.**
+  `wip/duel-s1-tp-integration` at `14df5519f` in the clean persistent worktree
+  `.claude/worktrees/duel-s1-tp-integration` is a single-parent squash of
+  `wip/duel-s1-boc-snapshot` onto `wip/duel-stack-privacy` (no merge commit).
+  `GenericWindow` keeps the S1 `PrioritySite` hook and marks Telepathy reveals
+  before the nonlegacy point returns. The real turn installs `t_priority`
+  unconditionally and retains the response context and X engine copy for any
+  named legacy window, agreement probe or Telepathy reveal. The split
+  Telepathy wrapper now forwards `PriorityFn` and uses `t_priority` for install
+  and cleanup. A full source/unit search found no `WindowFn`, `WindowSite` or
+  `t_window` identifiers; `git diff --check` passed and the integration branch
+  is clean/pushed. This resolves the static conflicts from section 129 but is
+  **not a compile or parity verdict**.
+* A source-pinned Release `mtg`/`mtg-test` build, focused S1/NC/wire units and
+  full-unit watcher is live as PID **1214734**, under
+  `build/scratch/duel/s1tp_integration/`. Its script syntax passed; it is
+  waiting in the small-lane build queue. Parent S1, stack-privacy and Telepathy
+  gates still need dynamic verdicts, followed by combined identity and route
+  parity checks before this integration can land. A reference safety scan for
+  the new 131st worktree is running.
