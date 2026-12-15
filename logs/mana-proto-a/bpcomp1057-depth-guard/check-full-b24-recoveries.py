@@ -16,6 +16,12 @@ POPULATIONS = {
     'full-shipped-1533000': ('full-shipped-1533000-complete', 'full-shipped-1533000-recover', 1533000),
     'full-shipped-1534000': ('full-shipped-1534000-complete', 'full-shipped-1534000-recover', 1534000),
 }
+POOLS = {
+    ('full-shipped-1533000', 'AccomplishedAlchemist'):
+        ('AccomplishedAlchemist-pool6', {1533153, 1533463, 1533526, 1533538, 1533689, 1533838}),
+    ('full-shipped-1533000', 'EldraziDisplacerFlicker'):
+        ('EldraziDisplacerFlicker-pool2', {1533865, 1533883}),
+}
 
 
 def sha256(path):
@@ -53,8 +59,7 @@ def main():
     later = [(deck, row) for deck, result in sorted(population['decks'].items())
              for row in result['changes'] if row['kind'] in ('later', 'lost')]
     recovered = []
-    pool_result = None
-    pool_receipt = None
+    pool_cache = {}
     for deck, change in later:
         seed = change['gi']
         target = recover / f'{deck}-{seed}'
@@ -62,20 +67,21 @@ def main():
             receipt = verified_receipt(target)
             result = json.loads((target / 'result.json').read_text())
         else:
-            assert args.population == 'full-shipped-1533000' and deck == 'AccomplishedAlchemist'
-            pool = recover / 'AccomplishedAlchemist-pool6'
-            if pool_result is None:
+            name, seeds = POOLS[(args.population, deck)]
+            assert seed in seeds
+            if name not in pool_cache:
+                pool = recover / name
                 pool_receipt = verified_receipt(pool)
                 pool_result = json.loads((pool / 'result.json').read_text())
                 assert pool_result['status'] == 'COMPLETE'
                 assert pool_result['population'] == args.population and pool_result['engine_exit'] == 0
+                assert pool_result['deck'] == deck
                 assert pool_result['full_manifest_sha256'] == sha256(pop / 'manifest.json')
-                expected = {str(row['gi']) for d, row in later
-                            if d == 'AccomplishedAlchemist' and row['gi'] != 1533165}
-                assert set(pool_result['games']) == expected
-            assert str(seed) in pool_result['games']
+                assert set(pool_result['games']) == {str(value) for value in seeds}
+                assert seeds <= {row['gi'] for d, row in later if d == deck}
+                pool_cache[name] = (pool_result, pool_receipt)
+            pool_result, receipt = pool_cache[name]
             result = pool_result['games'][str(seed)]
-            receipt = pool_receipt
         assert result['target'] == f'{deck}:{seed}'
         assert result['engine_exit'] == 0 and result['recovered'] is True
         assert result['fd_lines'] == []

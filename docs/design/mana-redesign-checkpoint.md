@@ -2055,3 +2055,16 @@ CPU saving or a recovery verdict.
   and won by the original play turn. This closes recovery for these two
   complete decks only. The other 67 decks and final all-deck checker remain
   pending, and the per-deck quality gate still fails.
+- **Fifth-block EDF complete deck and replay (2026-12-15 ~13:39 UTC):**
+  The live paired-row scanner has verified all 1,000 shipped-settings
+  Eldrazi Displacer Flicker seeds. A is net one turn earlier in this deck:
+  three earlier games, one later game (1533883, turn 4 to turn 5) and one
+  lost game (1533865, original turn 8). The other 997 pairs tie. A pinned
+  two-game exact-candidate depth-8/unlimited batch is running in one lane
+  slot with an 8 GiB RSS cap. Its manifest, full-population play rows,
+  candidate binary and source tree passed preflight; it has no replay
+  verdict yet. The pool archive verifier and final all-deck checker are
+  prepared to reconcile both results once terminal. At this checkpoint,
+  50 complete decks and 50,800 paired seeds have verified win and unit rows.
+  The fifth population and matched CPU replay remain active. Alchemist and
+  Jumbo are each net +1, so the adoption recommendation remains hold.
