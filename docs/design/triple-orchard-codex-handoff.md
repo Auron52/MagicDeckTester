@@ -2,6 +2,40 @@
 
 ## CURRENT CHECKPOINT — 2026-12-15 09:21 UTC
 
+09:39 source boundary: Coin successor765961a60/guard66e367d81 PUSHED,
+sourcee9c42b3882477bd3afcfa90235f7724f636b6e6b/testc0/scripts1608. Root solewriter.
+Linear standalone-cast rescue afteroverflow nowauthored/independentlyreviewed:
+reserve alloriginalcastmembers, reject impossible/independent-onlyoverflow,
+remainingcomboestimate+firstgroupbound, actualremovedmembers throughordinary
+gatedlegality/projection/downstreamaxes/dedup afterodometer. Allfittingframes/
+autonomous/Solve/targetedproviderunchanged. Names/noncastomissionwarning/pinack
+retained; nolegacyrepromptpromise. R2UNRUNsource; normalR1f15andfailedcoverage
+remainimmutablehistoricalprovenance. OfficialR2native611238/start77808487,
+child611268/start77808645, exec80624/completion2059verifiedlive09:35; own6GiB/
+host8GiB/onecompiler. R2Windows49509156338 exact765961a60 queuedbehindR1CI;
+watch611748/start77817187+611884/start77817964, exec62765/completion2063live.
+R1Windows49503610254 remainsdistinctsourcef15. Nextnewr2fullmenu/actualcasts/
+tinycap/pin/order/refs/autonomousidentity; no productionautoretryuntilfinalfreeze.
+
+Orchard originalb50Windows49498801787 SUCCESS09:30:31 exact3e10:Release/full
+ctest1/1(127.98s),viewerlinebuild+refsafetyPASS. NewCOUNTERS-ONLYR2head381842e3c
+sourcef36cebff8f78a8f0074a6a963f817ec204e8e532/test35/scripts6d49, adds8foreign_other
+bits/union/unattributed=>59, guards/behaviorunchanged. Rootreviewed39-lineC++diff/
+helper and admittednativeR2:610511/610539/start77798629,42132/agent153normal0
+09:37:48, all6pins/3imagesroot-rehashed09:39, peak4459712512. mtgSHA
+bfdcb1c48d27bc45de4aefbbf9429a95a64bb020991fc832abb6355a4afd4515.
+RootadmittedR2unitsTHENfreshcontrolsconditionalonagentnormalunit/pin/resource
+review; same1slot/own4GiB/host8, waiterperphase, nooldbaselinererun. Agentowns
+source/tests/handoff, rootbackup. R2Windows49508915255 exact381842e3c pending,
+610802/610811/start77803297/16175/agent156watchlive. No activation/qualityclaim.
+
+RootactualSTATUS09:29:27 observedvia750, audit09:32PASS/protected/HTTP200/timers.
+Standby actualshared09:29:00 via129 visible09:29:10, new131live09:29:21,
+independentaudit09:29:28PASS. Nextshared09:53:57/separate11:07. Ownerhelper
+auditsactiveR2HEADpins; terminalcandidatebuilds use theirrecordedcommits so
+reviewedsuccessorsdoNOTrelabelhistoricalevidence. CMCcomplete/old24k+R10stopped/
+goalACTIVE. HOSTfree6.7GB,newlargeoutputsBUILD; no closed-hostwakeupguarantee.
+
 09:26 boundary: Coinf15/c0 native52/52NORMAL0 finished09:20:43, frozenimage
 e7746ddae8d2e1e089fc31cfbf53f2f43a35ce741a80cf82583265f38875d77e.
 ExactDEFAULT65536 candidateprefix driver606708/606730(start77725238),24422/
