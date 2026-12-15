@@ -4620,6 +4620,16 @@ public:
         // kicker_cost), and NO saved reference plays it (verified by grep over references/), so
         // there is no recorded line in the repo whose meaning this can move.
         std::vector<std::string> kickeds;
+        // "buyback=<card name>": PAY THE BUYBACK on this cast (CR 702.27 -- Sprout Swarm, Capsize, Whispers of
+        // the Muse; Spell Burst's buyback when it rides a cast as the counter rider). The kicked= shape for the
+        // kicked= reason: the bought-back and plain casts are the same hand card under one name, so the set is
+        // compared ALWAYS -- declaring nothing means "do not pay buyback". (USER 2026-12-15: "We should have
+        // the buyback option on the card like for kicker and such": the viewer's badge writes the token, so
+        // no "pay buyback?" dialog follows a line that already said.) Mana buyback only (Action::tutor_target
+        // "buyback:mana" / "buyback:counter"); Walk the Aeons' sacrifice-three-Islands buyback keeps its own
+        // sub-decision. Human-line matching only -- no search or AI path reads a LineSpec, and no saved
+        // reference plays a mana-buyback card (verified 2026-12-15: none under references/).
+        std::vector<std::string> buybacks;
         // "animate=<land name>" / "taptoken=<land name>": the two greedy mana sinks, now real
         // human-play activations (Mutavault's "{1}: becomes a 2/2", Sliver Hive's "{5},{T}: create a
         // Sliver"). One entry per activation; EMPTY keeps the legacy card-name-in-casts matching, so

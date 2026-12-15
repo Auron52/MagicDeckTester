@@ -565,19 +565,12 @@ static std::vector<std::size_t> DisplayActionOrder(const GameState& s, const Tur
 static std::vector<std::string> ConvokeLabelsFor(const GameState& s, const TurnSolver::Plan& plan)
 {
     std::vector<std::string> labels(plan.actions.size());
-    // Sprout's body is selected by the viewer when the spell is actually cast. A probe's
-    // deterministic tap is only its default; naming it here would imply the choice is fixed.
-    for (std::size_t i = 0; i < plan.actions.size(); ++i)
-    {
-        const Action& a = plan.actions[i];
-        if (a.kind == Action::Kind::CastFromHand && a.card_name == InternedName("Sprout Swarm")
-            && (a.convoke_green > 0 || a.convoke_other > 0))
-        { labels[i] = "choose exact creature at cast"; }
-    }
+    // A noncreature cast-time convoke spell (Sprout Swarm) is labelled like a creature spell's arm: the
+    // human no longer picks the bodies at the cast (USER 2026-12-15), so the probe's realised taps ARE the
+    // taps the line makes.
     auto is_arm = [](const Action& a) -> bool
     {
         if (a.kind != Action::Kind::CastFromHand || (a.convoke_green <= 0 && a.convoke_other <= 0)) { return false; }
-        if (a.card_name == InternedName("Sprout Swarm")) { return false; }
         return ConvokeTapsAtCast(a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name));
     };
     bool any = false;
@@ -3052,6 +3045,36 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             os << " },\n";
         }
     }
+    // BUYBACK BADGE (CR 702.27; USER 2026-12-15: "We should have the buyback option on the card like for
+    // kicker and such"): card name -> the buyback's EXTRA mana value on this board (reductions applied), one
+    // key per card some plan of the FULL enumeration casts bought back (or bought back as a counter rider:
+    // Spell Burst), so the viewer can put the badge on the hand card whatever the capped `plans` subset
+    // lists. Display-only: nothing reads it back, play is untouched; absent when no plan buys anything back.
+    {
+        std::vector<std::pair<std::string, int>> bb;
+        for (const TurnSolver::Plan& p : plans)
+        {
+            for (const Action& a : p.actions)
+            {
+                const bool mana = a.tutor_target.str() == "buyback:mana";
+                const bool counter = a.tutor_target.str() == "buyback:counter" && !a.remand_by.empty();
+                if (!mana && !counter) { continue; }
+                const std::string nm = mana ? a.card_name.str() : a.remand_by.str();
+                if (std::any_of(bb.begin(), bb.end(), [&](const auto& e) { return e.first == nm; })) { continue; }
+                const CardDefinition* bd = CardDatabase::Instance().Lookup(nm);
+                if (bd == nullptr || !bd->params.buyback_cost.has_value()) { continue; }
+                const int extra = BuybackSpellCost(*bd, s).ManaValue() - EffectiveSpellCost(*bd, s).ManaValue();
+                bb.emplace_back(nm, std::max(0, extra));
+            }
+        }
+        if (!bb.empty())
+        {
+            os << "  \"buyback_cost_mv\": {";
+            for (size_t k = 0; k < bb.size(); ++k)
+            { os << (k ? ", " : " "); JsonStr(os, bb[k].first); os << ": " << bb[k].second; }
+            os << " },\n";
+        }
+    }
     os << "  \"plans\": [\n";
     auto emit_plan = [&](size_t i, bool last)
     {
@@ -5126,7 +5149,6 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     DecisionJson d(os, decision_index);
     d.Type("dig").Source(source).Turn(s).Board(s).HeuristicDefault(heuristic_default);
     WriteSearchDefaultJson(d, os, sdi);
-    const bool convoke_body = source.find("Sprout Swarm (convoke ") == 0;
     // The ROLE of a bare-name site (DigRoleScope, core/GameLogger.h): what the frame asks when the source alone
     // cannot say. Absent for every tagged source, so those frames are byte-identical to before.
     const std::string role = g_play_dig_role != nullptr ? std::string(g_play_dig_role) : std::string();
@@ -5135,7 +5157,6 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     {
         os << "{ \"index\": " << i << ", \"legal\": " << (is_legal[i] ? "true" : "false")
            << ", \"name\": "; JsonStr(os, examined[i].m_name.str());
-        if (convoke_body) { os << ", \"number\": " << examined[i].m_number; }
         // The trigger-order prompt's per-entry label (host + amount; dmgrx::t_viewer_dig_labels), absent elsewhere.
         if (dmgrx::t_viewer_dig_labels != nullptr && i < dmgrx::t_viewer_dig_labels->size())
         { os << ", \"label\": "; JsonStr(os, (*dmgrx::t_viewer_dig_labels)[i]); }
@@ -5146,12 +5167,7 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     // ONTO THE BATTLEFIELD (Skyhunter's attach follows as its own attach_host decision). Say
     // the right one -- the 5d sweep flagged the fixed into-hand wording as contradicting
     // Skyhunter's oracle text.
-    if (convoke_body)
-    {
-        d.Note("reply an examined index to tap that exact creature for Sprout Swarm's convoke payment. "
-               "The selected cast variant fixes the number of taps; -1 takes the AI's first legal body.");
-    }
-    else if (source.find("Surgical Extraction (target card in a graveyard)") == 0)
+    if (source.find("Surgical Extraction (target card in a graveyard)") == 0)
     {
         d.Note("reply an examined index to target that card in a graveyard. The target is mandatory; "
                "-1 takes the AI's pick. Afterward, choose which same-name cards to exile from each zone.");
@@ -6726,6 +6742,8 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         // adventure=, and unlike every optional verb, an absent key MEANS "unkicked" and is
         // enforced, because by card name the two modes are the same cast.
         else if (key == "kicked")    { ls.kickeds.push_back(val); }
+        // Buyback (CR 702.27): PAY the buyback on this cast. See LineSpec::buybacks -- the kicked= shape.
+        else if (key == "buyback")   { ls.buybacks.push_back(val); }
         else if (key == "suspend")   { ls.suspends.push_back(val); }      // from-hand Suspend (Lotus Bloom)
         else if (key == "animate")   { ls.animates.push_back(val); }      // Mutavault "{1}: 2/2"
         else if (key == "taptoken")  { ls.tap_tokens.push_back(val); }    // Sliver Hive "{5},{T}: token"
@@ -12259,6 +12277,11 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         j.value("human_cast_orders", std::vector<std::vector<std::string>>{});
     std::size_t human_next = 0;
     std::vector<std::string> human_summaries;
+    // "expect_human_accept": true -- every committed human line must verdict ACCEPT (no variant dialog). The
+    // harness otherwise takes variants[0] of a `choose` verdict silently, which hides the very dialog a
+    // viewer fixture may exist to rule out (the Sprout Swarm buyback / convoke dialogs, USER 2026-12-15).
+    const bool expect_human_accept = j.value("expect_human_accept", false);
+    std::vector<std::string> human_not_accepted;
     std::vector<PlayEvent>   human_events;
     // The casts a committed human line DROPPED (apply_one's g_play_dropped_cast_sink -- the viewer's
     // `dropped_casts`), for the optional `"expect_dropped": [...]` assertion (exact, in order).
@@ -12294,6 +12317,14 @@ static int RunScenario(const std::filesystem::path& scenario_path)
                 const TurnSolver::LineSpec hspec = ParseLineSpec(line);
                 TurnSolver::LineCheck chk = TurnSolver::CheckLine(fs, is_pre, hspec, &plans);
                 ValidateHumanSequence(fs, is_pre, hspec, plans, chk);
+                if (expect_human_accept && chk.verdict != TurnSolver::LineCheck::Verdict::Accept)
+                {
+                    human_not_accepted.push_back(line);
+                    std::cout << "scenario: human line \"" << line << "\" did not ACCEPT (" << chk.variants.size()
+                              << " variants)\n";
+                    for (const TurnSolver::LineVariant& v : chk.variants)
+                    { std::cout << "scenario:   variant " << v.plan_index << " " << v.label << "\n"; }
+                }
                 int idx = chk.plan_index;
                 if (idx < 0 && !chk.variants.empty())
                 {
@@ -12389,6 +12420,21 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         if (j.contains("human_dig_picks")) { g_play_dig_chooser = nullptr; }
         if (j.contains("human_free_cast_picks")) { g_play_free_cast_chooser = nullptr; }
         for (const std::string& d : human_dropped) { std::cout << "scenario: dropped cast " << d << "\n"; }
+        if (expect_human_accept)
+        {
+            if (!human_not_accepted.empty())
+            {
+                std::cout << "scenario: FAIL " << human_not_accepted.size() << " human line(s) did not ACCEPT\n";
+                return 1;
+            }
+            if (human_next < human_lines.size())
+            {
+                std::cout << "scenario: FAIL only " << human_next << " of " << human_lines.size()
+                          << " human lines were reached\n";
+                return 1;
+            }
+            std::cout << "scenario: PASS (every human line accepted)\n";
+        }
         if (j.contains("expect_dropped"))
         {
             const std::vector<std::string> want = j.at("expect_dropped").get<std::vector<std::string>>();

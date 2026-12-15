@@ -1586,6 +1586,51 @@ function testMorphHandBadges(win) {
   return fails;
 }
 
+// BUYBACK badge, DOM-only (Sprout Swarm). USER 2026-12-15: "We should have the buyback option on the card like
+// for kicker and such" and "We probably should have a way to loop it as well". The badge renders only when the
+// engine publishes `buyback_cost_mv` for the card; it queues the bought-back cast (`buyback=` beside the cast,
+// so the engine never asks "pay buyback?"), a further click buys it back AGAIN as its own deferred line, the
+// card's own click then queues the final plain recast, and ⟲ Repeat ×N is offered for a single bought-back
+// cast. The engine half (every such line ACCEPTS, no convoke dialog or tap prompt over a looped run) is
+// test/viewer_buyback_loop_check.py and test/scenarios/buyback_sprout_*.json.
+function testBuybackBadge(win) {
+  const S = win.__getS(), fails = [];
+  const chk = (c, m) => { if (!c) fails.push(m); };
+  const SP = 'Sprout Swarm';
+  const mk = (withBb) => ({ type: 'main_phase', decision_index: 9, turn: 5, phase: 'pre_main', on_the_play: true,
+    me: { life: 20, library_size: 40, land_drops_left: 0, battlefield: [], graveyard: [],
+          hand: [{ num: 57, name: SP, cost: '{1}{G}', mv: 2, kind: 'nonpermanent' }] },
+    opponent: { life: 20, battlefield: [] },
+    ...(withBb ? { buyback_cost_mv: { [SP]: 1 } } : {}),
+    plans: [{ index: 0, summary: `cast: ${SP}`, casts: [SP], actions: [{ card: SP }] }] });
+  const q = sel => win.document.querySelector(sel);
+  const click = el => el && el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  const reset = (d) => { S.decision = d; S.prev = null; S.plan = []; S.over = false; S.busy = false; S.handOrder = [];
+                         S.leMode = false; S.vialMode = null; win.renderBoard(); };
+  reset(mk(false));
+  chk(!q(`#handrow .landface[data-buyback="${SP}"]`), 'no buyback badge when the engine offers no bought-back cast');
+  reset(mk(true));
+  const badge = () => q(`#handrow .landface[data-buyback="${SP}"]`);
+  chk(!!badge(), 'the buyback badge renders when buyback_cost_mv names the card');
+  chk(badge() && /buyback \(\+1\)/.test(badge().textContent), `badge reads its extra cost: "${badge() && badge().textContent}"`);
+  click(badge());
+  chk(S.plan.length === 1 && S.plan[0].buyback === true, `the badge queues a bought-back cast: ${JSON.stringify(S.plan)}`);
+  chk(win.LineBuild.encodeLine(S.plan) === `cast=${SP};buyback=${SP}`, `encodes "${win.LineBuild.encodeLine(S.plan)}"`);
+  chk(((q('#planbar') || win.document.body).textContent).includes('buyback'), 'the queued chip says "buyback"');
+  chk(!!q('#repeatp'), '⟲ Repeat ×N is offered for a single queued bought-back cast');
+  click(badge());
+  chk(S.plan.length === 2 && S.plan[1].buyback && S.plan[1].defer,
+      `a second badge click buys it back again as its own line: ${JSON.stringify(S.plan)}`);
+  win.queueCard(SP, 'nonpermanent');
+  chk(S.plan.length === 3 && !S.plan[2].buyback && S.plan[2].defer,
+      `the card's own click then queues the final plain recast: ${JSON.stringify(S.plan)}`);
+  const segs = win.LineBuild.encodeSegments(S.plan);
+  chk(JSON.stringify(segs) === JSON.stringify([`cast=${SP};buyback=${SP}`, `cast=${SP};buyback=${SP}`, `cast=${SP}`]),
+      `three lines: ${JSON.stringify(segs)}`);
+  reset(mk(true));
+  return fails;
+}
+
 // MULTIKICKER / SQUAD kick-count dialog, DOM-only (Joraga Warcaller). USER 2026-11-27: the badge's
 // click-to-cycle "works, but I would consider it non-intuitive ... It's probably better just to pop up a
 // dialog". The badge opens #decpanel with one button per K = 0..max; max is the engine's FULL-enumeration
@@ -2701,6 +2746,9 @@ async function testMorph() {
     const mkFails = testMultikickDialog(win);
     if (mkFails.length) { anyFail = true; console.log(`✗ multikick dialog: ${mkFails.length} fail`); mkFails.forEach(m => console.log('  - ' + m)); }
     else { console.log('✓ multikick dialog (badge → "how many times to kick?" K = 0..multikick_max; Cancel is a no-op; ×K on the badge)'); }
+    const bbFails = testBuybackBadge(win);
+    if (bbFails.length) { anyFail = true; console.log(`✗ buyback badge: ${bbFails.length} fail`); bbFails.forEach(m => console.log('  - ' + m)); }
+    else { console.log('✓ buyback badge (queues buyback= beside the cast; again = its own line; plain recast after; Repeat offered)'); }
     const mhFails = testMorphHandBadges(win);
     if (mhFails.length) { anyFail = true; console.log(`✗ morph hand badges: ${mhFails.length} fail`); mhFails.forEach(m => console.log('  - ' + m)); }
     else { console.log('✓ morph hand badges (face down / down+up toggle the cast mode; "flip it" queues the hand-source flip)'); }

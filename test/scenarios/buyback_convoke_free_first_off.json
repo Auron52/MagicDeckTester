@@ -52,11 +52,18 @@
   "depth": 0,
   "budget_ms": 20,
   "max_turns": 4,
-  "validate_line": "cast=Sprout Swarm",
-  "expect_verdict": "choose",
-  "comment": "Twin of buyback_convoke_free_first_on with the flag explicitly off (=0; the flag is DEFAULT ON since the USER 2026-12-14): Sprout Swarm offers every convoke count 0..2 for the plain and the bought-back cast.",
-  "expect_variants": 6,
+  "comment": "Twin of buyback_convoke_free_first_on with the flag explicitly off (=0; the flag is DEFAULT ON since the USER 2026-12-14): Sprout Swarm offers every convoke count 0..2 for the plain and the bought-back cast. Read off the MENU (expect_menu): the plain and the bought-back single casts each at convoke 0, 1 and 2 (six rows) plus two two-Sprout rows. (It used to count `cast=Sprout Swarm`'s CheckLine variants, but since the USER's 2026-12-15 viewer rulings that line names the PLAIN cast only (buyback= declares the bought-back one) and asks no convoke-count question, so the variant count no longer sees the arms.)",
   "env": {
     "MTG_BUYBACK_CONVOKE_FREE_FIRST": "0"
-  }
+  },
+  "expect_menu": [
+    {
+      "summary_contains": "Sprout Swarm",
+      "count": 8
+    },
+    {
+      "summary_contains": "buyback:mana",
+      "count": 3
+    }
+  ]
 }

@@ -80543,6 +80543,7 @@ struct HumanStepToken
     std::string verb, name;
     int  src = 0, target = 0, count = 0;   // 0 = not stated
     bool kicked = false, adventure = false;
+    bool buyback = false;        // `+buyback`: the bought-back cast (Action::tutor_target "buyback:mana")
     std::int8_t face_down = 0;   // `+facedown` (1) / `+facedownup` (2): the morph face-down cast
     std::int8_t kick_count = 0;  // `+kickedx<K>`: a multikicker / squad cast kicked K times (Elves)
 };
@@ -80576,6 +80577,7 @@ static HumanStepToken ParseHumanStepToken(const std::string& tok)
             }
         }
         if (strip("+adventure")) { t.adventure = true; more = true; }
+        if (strip("+buyback"))   { t.buyback = true;   more = true; }
         if (strip("+facedownup")) { t.face_down = 2; more = true; }
         if (strip("+facedown"))  { t.face_down = 1; more = true; }
     }
@@ -80733,6 +80735,11 @@ static bool HumanStepMatches(const HumanStepToken& st, const Action& a, const Ga
     if (a.kind == Action::Kind::CastFromHand
         && (a.kicked != st.kicked || a.adventure != st.adventure || a.face_down != st.face_down
             || a.kick_count != st.kick_count))
+    { return false; }
+    // BUYBACK: a bought-back and a plain cast of one card are different steps -- but only for a card that HAS a
+    // mana buyback, so a token without `+buyback` keeps matching every other cast exactly as before.
+    if (a.kind == Action::Kind::CastFromHand && (a.tutor_target.str() == "buyback:mana") != st.buyback
+        && a.def != nullptr && a.def->params.buyback_cost.has_value())
     { return false; }
     auto same = [&](int stated, int have) { return have == stated || (twins && HumanTwinPermanents(state, stated, have)); };
     if (st.src > 0 && !same(st.src, a.sac_source_id)) { return false; }
@@ -154820,6 +154827,10 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
     // declaration cannot mean "legacy, match by name". Empty means "do not kick".
     std::vector<std::string> sortedKickeds = spec.kickeds;
     std::sort(sortedKickeds.begin(), sortedKickeds.end());
+    // BUYBACK (CR 702.27) -- compared UNCONDITIONALLY for the kicker reason (LineSpec::buybacks). Empty means
+    // "do not pay buyback".
+    std::vector<std::string> sortedBuybacks = spec.buybacks;
+    std::sort(sortedBuybacks.begin(), sortedBuybacks.end());
     // MORPH face-down cast (CR 702.37a) -- compared UNCONDITIONALLY for the kicked= reason: the hard cast,
     // the face-down cast and the face-down-then-up cast are all a CastFromHand of the same hand card. Empty
     // means "cast it face up". Inert without a morph card (LineSpec::face_downs).
@@ -154912,7 +154923,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
     struct Cand { int idx; std::vector<std::string> order; std::string sig, label;
                   std::vector<std::string> cards; std::vector<SubChoice> subs; int sacs;
                   int trick_rank;      // solo-target-trick representative preference (lower = better)
-                  bool drops_declared; };   // this ORDERING silently drops a cast the human declared
+                  bool drops_declared;      // this ORDERING silently drops a cast the human declared
+                  int convoke_rank; };      // free-bodies-first convoke preference (lower = better; 0 = none)
     std::vector<Cand> cands;
     for (size_t i = 0; i < plans.size(); ++i)
     {
@@ -154949,6 +154961,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         std::vector<std::string> auraSwapNames;   // Arcanum Wings' swap: ALWAYS its own verb
         std::vector<std::string> adventureNames;
         std::vector<std::string> kickedNames;
+        std::vector<std::string> boughtNames;   // mana buyback paid: the card (or the counter rider) bought back
         std::vector<std::string> faceDownNames, faceDownUpNames;   // CastFromHand face_down 1 / 2
         // Spellskite redirect (Action::trick_redirect): the LineSpec has no `redirect` key yet, so a hand
         // line can never DECLARE one -- a redirected plan must not match an undeclared line (the
@@ -155067,6 +155080,10 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             }
             // NO `continue` either: a face-down cast IS a hand cast of the card (same name in the multiset);
             // facedown= / facedownup= only pick the MODE.
+            // BUYBACK, the kicked= shape (NO `continue`): `buyback=` only picks the MODE of a cast already in the
+            // multiset. A counter rider's buyback (Spell Burst) names the rider.
+            if (a.tutor_target.str() == "buyback:mana") { boughtNames.push_back(a.card_name.str()); }
+            if (a.tutor_target.str() == "buyback:counter" && !a.remand_by.empty()) { boughtNames.push_back(a.remand_by.str()); }
             if (a.kind == Action::Kind::CastFromHand && a.face_down == 1) { faceDownNames.push_back(a.card_name.str()); }
             if (a.kind == Action::Kind::CastFromHand && a.face_down == 2) { faceDownUpNames.push_back(a.card_name.str()); }
             if (a.trick_redirect != 0) { plan_has_redirect = true; }
@@ -155352,6 +155369,11 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             std::sort(v2.begin(), v2.end());
             if (v2 != sortedKickeds) { continue; }      // unconditional -- see sortedKickeds
         }
+        {
+            std::vector<std::string> v2 = boughtNames;
+            std::sort(v2.begin(), v2.end());
+            if (v2 != sortedBuybacks) { continue; }     // unconditional -- see sortedBuybacks
+        }
         {   // unconditional -- see sortedFaceDowns
             std::vector<std::string> v2 = faceDownNames;
             std::sort(v2.begin(), v2.end());
@@ -155466,6 +155488,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         // board-click target dialog that follows -- aims at the copy magnet (viewer issue #3: the
         // second Ancestral Anger defaulted to Ignoble Hierarch instead of Zada).
         int trickRank = 0;
+        int convokeRank = 0;   // free-bodies-first convoke preference (the convoke block below; lower wins)
         for (const Action& a : p.actions)
         {
             // Natural Order's "As an additional cost to cast this spell, sacrifice a green creature":
@@ -155534,14 +155557,12 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             }
             if (a.tutor_target.str().compare(0, 10, "fireblast:") == 0)
             { addSub(a.card_name + " (sacrifice two Mountains)", a.card_name + " cost", "sacrifice two Mountains", "sacrifice two Mountains", "cost"); }
-            if (a.tutor_target.str().compare(0, 8, "buyback:") == 0)
-            {
-                const bool mana = a.tutor_target.str() == "buyback:mana";
-                const bool counter = a.tutor_target.str() == "buyback:counter";
-                const std::string name = counter ? a.remand_by.str() : a.card_name.str();
-                const std::string label = (mana || counter) ? "pay buyback" : "sacrifice three Islands";
-                addSub(name + " (buyback)", name + " cost", label, label, "cost");
-            }
+            // Walk the Aeons' buyback (sacrifice three Islands) is still a queue-time sub. A MANA buyback is not:
+            // the line's `buyback=` token states it (LineSpec::buybacks), so a sub here only re-asked what the
+            // line already said -- the "pay buyback" / "this line doesn't do that" dialog (USER 2026-12-15).
+            if (a.tutor_target.str().compare(0, 8, "buyback:") == 0 && a.tutor_target.str() != "buyback:mana"
+                && a.tutor_target.str() != "buyback:counter")
+            { addSub(a.card_name.str() + " (buyback)", a.card_name.str() + " cost", "sacrifice three Islands", "sacrifice three Islands", "cost"); }
             FixedBurnPin burn_pin;
             if (!a.tutor_target.empty() && !resolution_tutor
                 && !(tooth_def && tooth_def->params.tooth_and_nail)
@@ -156036,13 +156057,25 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                            a.card_name + " strive", "+" + std::to_string(a.soulfire_own_targets),
                            a.card_name, "strive");
                 }
+                // A noncreature CAST-TIME convoke spell (Sprout Swarm): NO count sub. The human is not asked how
+                // many creatures to convoke with (USER 2026-12-15: "we don't really need it especially in
+                // goldfishing when the creatures are summoning sick, you just pay the convoke cost"): the arms
+                // share a signature and the representative is the FREE-BODIES-FIRST arm (convokeRank below) --
+                // every free body the bill can use (a creature that cannot attack this turn: summoning sick,
+                // power 0, or any once combat is over), no would-be attacker while the line pays without one,
+                // the rest paid with mana. The enumeration still offers every arm; only the queue-time
+                // question is gone.
                 if (adef && adef->params.convoke && !adef->card.IsCreature()
-                    && !adef->params.tutor_mv_max_is_x)
+                    && !adef->params.tutor_mv_max_is_x && a.kind == Action::Kind::CastFromHand)
                 {
-                    const std::string count = std::to_string(a.convoke_green) + " green, "
-                                            + std::to_string(a.convoke_other) + " other";
-                    addSub(a.card_name + " convoke " + count, a.card_name + " convoke",
-                           count, a.card_name, "convoke");
+                    const bool after_combat = state.phase == Phase::PostCombatMain || state.phase == Phase::Ending;
+                    const ConvokeClasses cc = ClassifyConvokeBodiesEx(state, state.active_player_index,
+                        ConvokeRulesFor(*adef, state.phase == Phase::PostCombatMain));
+                    const int fg = static_cast<int>(cc.free_green.size() + (after_combat ? cc.atk_green.size() : 0));
+                    const int fo = static_cast<int>(cc.free_other.size() + (after_combat ? cc.atk_other.size() : 0));
+                    const int g = a.convoke_green, o = a.convoke_other;
+                    convokeRank += 1000 * (std::max(0, g - fg) + std::max(0, o - fo))
+                                 - (std::min(g, fg) + std::min(o, fo));
                 }
                 // Crackle with Power extra-target COUNT: the declared number of targets BEYOND the
                 // opponent face (each is {1} off via Hinata and takes 5X). Emit for every count >= 0
@@ -156367,7 +156400,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             { dropsDeclared = true; break; }
         }
         cands.push_back({ static_cast<int>(i), orderNames, sig, label, artCards, subs, planSacs,
-                          trickRank, dropsDeclared });
+                          trickRank, dropsDeclared, convokeRank });
     }
 
     // DROPPING A DECLARED CAST DISQUALIFIES AN ORDERING -- and this must run BEFORE the order
@@ -156474,6 +156507,9 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                      [&](const Cand* a, const Cand* b) {
                          bool pa = isPayable(a->idx), pb = isPayable(b->idx);
                          if (pa != pb) { return pa; }        // payable before unpayable
+                         // the free-bodies-first convoke arm (0 for every plan without a noncreature
+                         // cast-time convoke cast, so no other line's representative moves)
+                         if (a->convoke_rank != b->convoke_rank) { return a->convoke_rank < b->convoke_rank; }
                          if (a->sacs != b->sacs) { return a->sacs < b->sacs; }  // save one-shot sources
                          return a->trick_rank < b->trick_rank;  // then aim tricks at the copy magnet
                      });

@@ -1,0 +1,50 @@
+{
+  "deck": "decks/Buyback/Buyback.cod",
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "comment": "USER 2026-12-15: \"We should have the buyback option on the card like for kicker and such.\" The viewer's buyback badge writes `buyback=<name>` beside the cast (LineSpec::buybacks, compared unconditionally), so the line ACCEPTS with no \"pay buyback\" / \"this line doesn't do that\" dialog, and the bought-back Sprout returns to hand -- the second line casts the same card again, plain, also with no dialog.",
+  "turn": 6,
+  "resume_at": "main1",
+  "on_the_play": true,
+  "opponent_life": 20,
+  "legacy_passive_opponent_lands": true,
+  "battlefield": [
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Forest"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Island"
+    }
+  ],
+  "lands_played_this_turn": 1,
+  "hand": [
+    "Sprout Swarm"
+  ],
+  "library_filler": "Island",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 6,
+  "human_lines": [
+    "cast=Sprout Swarm;buyback=Sprout Swarm",
+    "cast=Sprout Swarm"
+  ],
+  "expect_human_accept": true,
+  "expect_dropped": []
+}

@@ -50,8 +50,12 @@ notices a bought-back physical card even when its ID was in hand at cast start,
 so a returned Sprout can be recast in the same turn.
 
 Viewer choices: Capsize targets every targetable permanent on either side;
-Sprout offers ordinary/buyback and convoke count variants, then asks for each
-physical creature tapped, including available mana dorks; Anvil asks which
+Sprout (and every mana-buyback card) shows a `⟲ buyback` badge on the hand
+card that declares the bought-back cast on the line (`buyback=<name>`), the
+card's own click casting it plain, so no buyback dialog follows; convoke is
+paid automatically, free bodies first, with no count dialog and no
+per-creature prompt (USER 2026-12-15; this replaced the convoke-count variant
+dialog and the per-body picker that once included live mana dorks); Anvil asks which
 nonland card to imprint or allows decline and displays the linked exiled card;
 Spell Burst exposes the self-counter rider and optional buyback where the
 main-phase stack model can reach it. Crystal has no activated choice. The

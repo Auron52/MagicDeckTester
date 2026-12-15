@@ -727,6 +727,8 @@
          + (v === 'blink' && p.blinkCount > 0 ? '*' + p.blinkCount : '')
          + (p.kicked ? (p.kickCount > 0 ? '+kickedx' + p.kickCount : '+kicked') : '')
          + (p.adventure ? '+adventure' : '')
+         // BUYBACK (CR 702.27): the bought-back cast of a hand card, the kicker shape (`+buyback`).
+         + (p.buyback ? '+buyback' : '')
          // MORPH: the face-down cast (1) / face-down then turned up at once (2) -- the engine's
          // HumanStepMatches compares Action::face_down exactly, so a hard cast says nothing.
          + (p.faceDown === 2 ? '+facedownup' : p.faceDown === 1 ? '+facedown' : '');
@@ -811,6 +813,11 @@
     // MORPH (CR 702.37a) -- the kicked= shape again: a face-down cast IS a cast of that hand card
     // (the cast loop already wrote `cast=<name>`), so this only names the MODE. Compared
     // unconditionally by the engine; omitting it means the HARD (face-up) cast.
+    // BUYBACK (CR 702.27 -- Sprout Swarm, Capsize, Whispers of the Muse, Spell Burst): the kicker shape
+    // once more. Paying buyback IS a cast of that hand card at a dearer cost, so `cast=<name>` is already
+    // written and this token only names the MODE. Compared unconditionally by the engine (LineSpec::
+    // buybacks): omitting it means "do not pay buyback", so a plain click never raises a buyback dialog.
+    for (const p of plan) if (p.buyback) parts.push('buyback=' + p.name);
     for (const p of plan) if (p.faceDown === 1) parts.push('facedown=' + p.name);
     for (const p of plan) if (p.faceDown === 2) parts.push('facedownup=' + p.name);
     // Board activations that are neither a hand cast nor a pass need their own verb -- a line made
@@ -876,6 +883,26 @@
     if (un.length) { plan[un[un.length - 1]].kicked = true; return { plan, action: 'kicked' }; }
     idxs.forEach(i => { delete plan[i].kicked; });
     return { plan, action: 'unkicked' };
+  }
+
+  // BUYBACK (CR 702.27): the plan edit behind index.html's "⟲ buyback" badge. toggleKicker's first two
+  // branches, for its reason (paying buyback is the SAME spell at a dearer cost, so the badge sets the
+  // MODE of a queued cast rather than adding a second way to play the card):
+  //   * nothing of this name queued -> append a bought-back cast
+  //   * an UNBOUGHT queued cast     -> buy back the LAST one IN PLACE
+  // and one that is buyback's own: when every queued cast of the name is already bought back, the card
+  // is coming BACK TO HAND, so the next click buys it back AGAIN -- a new bought-back cast DEFERRED to
+  // its own segment (it can only be cast once the previous copy has resolved and returned). That is the
+  // repeat gesture (USER 2026-12-15: "We probably should have a way to loop it as well"); `⟲ Repeat ×N`
+  // on the queued cast does the same N times. A queued cast is taken back with its chip's ✕.
+  // Returns { plan, action }, action being 'bought' | 'again' | 'queued' for the GUI's hint.
+  function toggleBuyback(plan, name, kind) {
+    const idxs = queuedCastIdxs(plan, name);
+    if (!idxs.length) { plan.push({ name, kind, buyback: true }); return { plan, action: 'queued' }; }
+    const un = idxs.filter(i => !plan[i].buyback);
+    if (un.length) { plan[un[un.length - 1]].buyback = true; return { plan, action: 'bought' }; }
+    plan.push({ name, kind, buyback: true, defer: true });
+    return { plan, action: 'again' };
   }
 
   // MULTIKICKER / SQUAD DIALOG (Joraga Warcaller, Galadhrim Brigade): the plan edit behind index.html's
@@ -990,6 +1017,12 @@
       }
       if (plannedCount(plan, name) - plan.filter(p => p.fromTop && p.name === name).length
           < castableCount(decision, name)) plan.push({ name, kind });
+      // BUYBACK: every copy is queued, but a BOUGHT-BACK cast returns its card to hand, so the card can
+      // be cast again once that cast has resolved -- in a later segment (deferred). Queued casts that
+      // were NOT bought back stay spent. Nothing changes for a plan without a bought-back cast.
+      else if (plan.some(p => p.buyback && p.name === name && isSpecCast(p))
+               && plan.filter(p => p.name === name && isSpecCast(p) && !p.buyback && !p.fromTop).length
+                  < castableCount(decision, name)) plan.push({ name, kind, defer: true });
     }
     return plan;
   }
@@ -1290,7 +1323,7 @@
   return { planLand, planLands, landDropsLeft, queuedLandGrants, handCounts, stagedCounts, castableCount, plannedCount,
            toggleSuspend,
            leCount, leMax, encodeLine, encodeSegments, dropFirstSegment, queueCard, isSacOut, lineVerb,
-           toggleKicker, setKickCount, queuedCastIdxs, toggleFaceDown,
+           toggleKicker, setKickCount, queuedCastIdxs, toggleFaceDown, toggleBuyback,
            offersLandAfter, topLandOffered, landPosition, karooPositionsOffered,
            sequenceToken, sequenceTokens, sequenceSteps, sequencePinned, validationLine, shrinkingIndices,
            stampPlanNums, isPreTap, preTapToken,

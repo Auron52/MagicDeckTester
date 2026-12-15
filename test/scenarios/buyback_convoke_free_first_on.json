@@ -52,8 +52,15 @@
   "depth": 0,
   "budget_ms": 20,
   "max_turns": 4,
-  "validate_line": "cast=Sprout Swarm",
-  "expect_verdict": "choose",
-  "comment": "Perf part 5 candidate 1 (MTG_BUYBACK_CONVOKE_FREE_FIRST, DEFAULT ON per the USER 2026-12-14: \"your rule in 1 is fine\"): two summoning-sick Saprolings are free convoke bodies, so every Sprout Swarm cast taps both (the plain and the bought-back cast: one arm each).",
-  "expect_variants": 2
+  "comment": "Perf part 5 candidate 1 (MTG_BUYBACK_CONVOKE_FREE_FIRST, DEFAULT ON per the USER 2026-12-14: \"your rule in 1 is fine\"): two summoning-sick Saprolings are free convoke bodies, so every Sprout Swarm cast taps both (the plain and the bought-back cast: one arm each). Read off the MENU (expect_menu): the plain and the bought-back cast each appear once, each tapping both Saprolings. (It used to count `cast=Sprout Swarm`'s CheckLine variants, but since the USER's 2026-12-15 viewer rulings that line names the PLAIN cast only (buyback= declares the bought-back one) and asks no convoke-count question, so the variant count no longer sees the arms.)",
+  "expect_menu": [
+    {
+      "summary_contains": "Sprout Swarm",
+      "count": 2
+    },
+    {
+      "summary_contains": "(convoke: 1/1 Saproling Token #1000, 1/1 Saproling Token #1001)",
+      "count": 2
+    }
+  ]
 }

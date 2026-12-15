@@ -5782,7 +5782,6 @@ struct ConvokeRules
     // keep the Gorger attacking" was never the lowest-power arm. Creature-spell rules only; Chord's
     // legacy order (EffectivePower) is untouched, so Melira Pod is byte-identical.
     bool  true_power         = false;
-    bool  include_live_dorks = false; // Sprout human play may choose its exact legal tap bodies
 };
 // Does a convoke body have a LIVE non-mana {T} ability (one the convoke tap would forfeit)? The {T}
 // rows of the activation tables (PermAbilityTaps), read off the definition, and the body able to tap
@@ -5852,7 +5851,7 @@ inline ConvokeClasses ClassifyConvokeBodiesEx(const GameState& s, int controller
         if (p.controller_index != controller || !p.card.IsCreature() || p.tapped) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         const bool live_dork = d && d->tmpl == CardTemplate::ManaDork && CanTapNow(p, s.battlefield, nullptr);
-        if (live_dork && !r.include_live_dorks) { continue; }
+        if (live_dork) { continue; }
         const int  pw   = r.true_power ? std::max(0, CombatPowerOf(p, s)) : p.EffectivePower();
         const bool atk  = !r.all_free && CanAttackFull(p, s.battlefield, controller) && pw > 0;
         const bool tapc = r.tap_ability_costly && ConvokeBodyTapAbilityLive(s, p, d);
@@ -5901,9 +5900,19 @@ inline int* ConvokePipField(ManaCost& c, Color pip)
 inline ConvokeRules ConvokeRulesFor(const CardDefinition& d, bool post_combat_or_cleanup)
 {
     ConvokeRules r;
-    if (d.card.m_name == InternedName("Sprout Swarm") && HumanPlayActive())
-    { r.include_live_dorks = true; }
-    if (!d.card.IsCreature()) { return r; }
+    if (!d.card.IsCreature())
+    {
+        // HUMAN PLAY, a noncreature CAST-TIME convoke spell (Sprout Swarm; ConvokeTapsAtCast): convoke is
+        // paid AUTOMATICALLY, free bodies first (USER 2026-12-15: "especially in goldfishing when the
+        // creatures are summoning sick, you just pay the convoke cost" / "I probably shouldn't be asked to
+        // choose creatures to tap from a dialog"). A body whose live non-mana {T} ability the tap would
+        // forfeit is not free (it ranks with the would-attack bodies), so the automatic pick never spends one
+        // while a free body is left. A live mana dork is never a convoke body (ClassifyConvokeBodiesEx: its
+        // mana tap dominates the convoke tap), so the human pays with it as MANA. Chord of Calling
+        // (tutor_mv_max_is_x) and autonomous play keep the legacy rules.
+        if (HumanPlayActive() && d.params.convoke && !d.params.tutor_mv_max_is_x) { r.tap_ability_costly = true; }
+        return r;
+    }
     r.pip                = ConvokePipColor(d);
     r.all_free           = post_combat_or_cleanup;
     r.tap_ability_costly = true;
@@ -28947,8 +28956,7 @@ inline void ApplyConvokeReduction(ManaCost& c, int green_taps, int other_taps, C
 // null) receives the m_numbers tapped, so a caller whose payment then fails can untap them (the
 // madness resolver).
 inline void ApplyConvokeTapsEx(GameState& state, int controller, int green, int other, const ConvokeRules& r,
-                               std::vector<int>* tapped_out = nullptr, const char* interactive_spell = nullptr,
-                               bool emit_event = true)
+                               std::vector<int>* tapped_out = nullptr, bool emit_event = true)
 {
     if (green <= 0 && other <= 0) { return; }
     const ConvokeClasses cc = ClassifyConvokeBodiesEx(state, controller, r);
@@ -28970,46 +28978,8 @@ inline void ApplyConvokeTapsEx(GameState& state, int controller, int green, int 
     };
     int g = green, o = other;
     const std::size_t first = tapped_out != nullptr ? tapped_out->size() : 0;
-    if (interactive_spell != nullptr && g_play_dig_chooser != nullptr)
-    {
-        auto choose_ids = [&](const std::vector<int>& free_ids, const std::vector<int>& attack_ids,
-                              int& want, const char* class_name)
-        {
-            int ordinal = 0;
-            while (want > 0)
-            {
-                std::vector<Card> offered;
-                for (int id : free_ids)
-                for (const Permanent& p : state.battlefield)
-                { if (p.controller_index == controller && p.card.m_number == id && !p.tapped)
-                  { offered.push_back(p.card); break; } }
-                for (int id : attack_ids)
-                for (const Permanent& p : state.battlefield)
-                { if (p.controller_index == controller && p.card.m_number == id && !p.tapped)
-                  { offered.push_back(p.card); break; } }
-                if (offered.empty()) { break; }
-                std::vector<int> legal;
-                for (int i = 0; i < static_cast<int>(offered.size()); ++i) { legal.push_back(i); }
-                const std::string source = std::string(interactive_spell) + " (convoke "
-                    + class_name + " #" + std::to_string(++ordinal) + ")";
-                const int pick = (*g_play_dig_chooser)(state, controller, source, offered, legal, 0);
-                const int id = offered[static_cast<std::size_t>(pick >= 0 && pick < static_cast<int>(offered.size())
-                    ? pick : 0)].m_number;
-                for (Permanent& p : state.battlefield)
-                {
-                    if (p.controller_index == controller && p.card.m_number == id && !p.tapped)
-                    { p.tapped = true; --want; if (tapped_out != nullptr) { tapped_out->push_back(id); } break; }
-                }
-            }
-        };
-        choose_ids(cc.free_green, cc.atk_green, g, "green");
-        choose_ids(cc.free_other, cc.atk_other, o, "generic");
-    }
-    else
-    {
-        tap_ids(cc.free_green, g); tap_ids(cc.atk_green, g);
-        tap_ids(cc.free_other, o); tap_ids(cc.atk_other, o);
-    }
+    tap_ids(cc.free_green, g); tap_ids(cc.atk_green, g);
+    tap_ids(cc.free_other, o); tap_ids(cc.atk_other, o);
     if (emit_event && g_play_event_sink && !g_tap_speculating && (green - g + other - o) > 0)
     {
         // Creature-spell rules (a madness Markov Baron -- Vampires sweep item D): name the bodies. Chord's
@@ -29042,10 +29012,13 @@ inline void ApplyConvokeTaps(GameState& state, int controller, int green, int ot
 // Creature-spell convoke (Markov Baron) and Sprout Swarm tap AT THE CAST instead (ConvokeCastTaps
 // below): this pre-pass is a no-op for them, so every pre-pass site (executor, rollout, the
 // recorded-continuation replays, the provider order probes) leaves the bodies untapped for the cast.
+// A NONCREATURE convoke spell taps at the cast too unless it is the Chord-style tutor (its X / fetch arms
+// own the legacy pre-pass): in the current pool that is exactly Sprout Swarm, now by its parameters rather
+// than its name.
 inline bool ConvokeTapsAtCast(const CardDefinition* d)
 {
     return d != nullptr && d->params.convoke
-        && (d->card.IsCreature() || d->card.m_name == InternedName("Sprout Swarm"));
+        && (d->card.IsCreature() || !d->params.tutor_mv_max_is_x);
 }
 inline void ApplyConvokeTapsForCard(GameState& state, int controller, const CardDefinition* d,
                                     int green, int other)
@@ -29112,18 +29085,9 @@ struct ConvokeCastTaps
                 }
             }
         };
-        if (d.card.m_name == InternedName("Sprout Swarm") && g_play_dig_chooser != nullptr)
-        {
-            const std::size_t before = nums.size();
-            ApplyConvokeTapsEx(s, controller, want_pip, 0, r, &nums,
-                               "Sprout Swarm", /*emit_event=*/false);
-            pip = static_cast<int>(nums.size() - before);
-            const std::size_t after_pip = nums.size();
-            ApplyConvokeTapsEx(s, controller, 0, want_other, r, &nums,
-                               "Sprout Swarm", /*emit_event=*/false);
-            other = static_cast<int>(nums.size() - after_pip);
-        }
-        else
+        // Free bodies first in each colour class, in human play as everywhere (USER 2026-12-15: the human is
+        // never asked which creature to tap -- the bodies are interchangeable for the bill, so the pick is no
+        // decision; see ConvokeRulesFor).
         {
             int wp = want_pip, wo = want_other;
             take(cc.free_green, wp, pip); take(cc.atk_green, wp, pip);

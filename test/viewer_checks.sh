@@ -307,6 +307,26 @@ if [ "$MODE" != line ]; then
   fi
 fi
 
+# 1e2) BUYBACK LOOP (python + node + binary). Two scenario runs, a few seconds. The USER's Sprout Swarm loop
+#      (2026-12-15: "it pops up a lot of dialogs"): the client's buyback badge + LOOP expansion
+#      (tools/play/linebuild.js) is driven through the engine one line per frame, and every line must ACCEPT
+#      (no "pay buyback" / convoke-count variant dialog) with zero per-creature tap prompts, each iteration
+#      convoking the Saproling the one before it made. Human-play-only, so no tier or reference sees it.
+if [ "$MODE" != line ]; then
+  if command -v python3 >/dev/null 2>&1 && command -v node >/dev/null 2>&1 && [ -f "$HERE/viewer_buyback_loop_check.py" ]; then
+    if [ ! -f "$BIN" ]; then
+      echo "FAIL: buyback loop check needs the binary but '$BIN' is missing."
+      rc=1
+    else
+      echo "--- buyback loop (a looped bought-back Sprout Swarm raises no dialog) ---"
+      if MTG_BIN="$BIN" python3 "$HERE/viewer_buyback_loop_check.py"; then :; else
+        echo "FAIL: a looped bought-back cast raised a dialog, or the loop stopped early."
+        rc=1
+      fi
+    fi
+  fi
+fi
+
 # 1f) LINE MACROS (python + binary). ~15 short claude-play invocations, a few seconds.
 #     The "repeat xN" macro and the fused "Investigate & crack" are deliberately pure QUEUE edits --
 #     they expand into ordinary segments and commit through the existing chain -- so the frontend

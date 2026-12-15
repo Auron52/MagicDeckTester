@@ -1368,6 +1368,18 @@ function kickerSources() {
   return out;
 }
 function kickedCountFor(name) { return S.plan.filter(p => p.kicked && p.name === name).length; }
+// BUYBACK (CR 702.27 -- Sprout Swarm, Capsize, Whispers of the Muse, Spell Burst): the kicker badge's
+// twin (USER 2026-12-15: "We should have the buyback option on the card like for kicker and such").
+// The engine publishes `buyback_cost_mv` -- card name -> the buyback's EXTRA mana value on this board
+// (Memory Crystal's reduction applied), one key per hand card some enumerated plan casts bought back.
+// Membership, not truthiness: a buyback Crystals have made free is a legal entry with value 0.
+// The badge queues the cast WITH buyback (`buyback=<name>`); the card's own click queues it WITHOUT,
+// and the engine reads an absent token as "do not pay buyback", so neither raises a buyback dialog.
+function buybackSources() {
+  const d = S.decision;
+  return (d && d.buyback_cost_mv) || {};
+}
+function boughtCountFor(name) { return S.plan.filter(p => p.buyback && p.name === name).length; }
 // MULTIKICKER / SQUAD (Joraga Warcaller, Galadhrim Brigade): the largest kick count K payable for this card
 // this decision; 0 = a single kicker (or none). The engine's `multikick_max` is read off the FULL
 // enumeration -- the `plans` array is a capped/collapsed subset with gaps (seed 1 T4 listed Warcaller-alone
@@ -2198,7 +2210,9 @@ const REPEAT_COUNTS = [2,3,4,5,8,10,15,20];
 // the second iteration's board no longer has -- see the doc's "deliberately not done").
 function repeatableBlock() {
   const p = S.plan;
-  if (!p || p.length < 2) return false;
+  // A single BOUGHT-BACK cast is a block too: the card returns to hand, so ×N casts it N times (each as
+  // its own line). Any other single entry is just the card clicked again.
+  if (!p || (p.length < 2 && !(p.length === 1 && p[0].buyback))) return false;
   return !p.some(e => e.kind==='land' || e.kind==='le' || LB.isPreTap(e));
 }
 function repeatPickerHtml(){
@@ -3080,6 +3094,8 @@ function renderPlanbar() {
     // them they just paid four extra mana for -- nor spot that the badge toggled the wrong one.
     const tag = (p.kind==='vial'?' ⚡':p.kind==='retrace'?' ↩':act)
               + (p.kicked?(p.name==='Silvergill Adept'?' ⊕ pay {3}':' ⊕ kicked'):'')
+              // BUYBACK: the bought-back and plain casts share a name, the kicker reason exactly.
+              + (p.buyback?' ⟲ buyback':'')
               // MORPH: the face-down modes share the hard cast's name, the kicker reason exactly.
               + (p.faceDown===1?' ▽ face down {3}':p.faceDown===2?' ▽↑ face down, turned up at once':'')
               + (p.targetName?` → ${esc(p.targetName)}`:'');
@@ -3192,6 +3208,10 @@ function renderHand() {
     const kickMv  = kickerSources();
     const canKick = Object.prototype.hasOwnProperty.call(kickMv, c.name);
     const kickN   = canKick ? kickedCountFor(c.name) : 0;
+    // Buyback on offer -- badge to PAY it (buybackSources; membership, the kicker reason).
+    const bbMv    = buybackSources();
+    const canBuy  = Object.prototype.hasOwnProperty.call(bbMv, c.name);
+    const buyN    = canBuy ? boughtCountFor(c.name) : 0;
     // Morph modes on offer (faceDownSources): the face-down cast, the down-and-up-at-once cast, and the
     // hand-source "flip later" (offered only once a face-down cast of this card is queued -- it flips THAT one).
     const fdSrc  = faceDownSources()[c.name] || {};
@@ -3234,6 +3254,10 @@ function renderHand() {
       // ⊕ is the glyph because kicker is an ADDITIONAL cost (CR 601.2b) -- it adds, it does not
       // replace -- and because ⚡/🗺/⌛ are taken by channel, adventure and suspend on this same thumb.
       (canKick?`<span class="landface" data-kick="${esc(c.name)}" title="${kickerMaxK(c.name)>0?`MULTIKICKER — click to choose how many times to kick ${esc(c.name)} (0 to ${kickerMaxK(c.name)}, +${kickMv[c.name]||0} mana each)`:c.name==='Silvergill Adept'?'PAY INSTEAD — pay {3} rather than reveal a Merfolk card':`KICKER — pay ${esc(c.name)}'s additional cost${kickMv[c.name]?` (+${kickMv[c.name]} mana)`:''} for the bigger effect`}. This toggles the paid cast${kickN?', click again to take it back':''}">⊕ ${c.name==='Silvergill Adept'?'pay {3}':kickerMaxK(c.name)>0?multikickBadgeLabel(c.name):`kicked${kickMv[c.name]?` (+${kickMv[c.name]})`:''}${kickN>1?` ×${kickN}`:''}`}</span>`:'')+
+      // BUYBACK: the kicker badge's twin -- it sets the MODE of a queued cast (LB.toggleBuyback). Once
+      // every queued cast of the card is bought back, a further click buys it back AGAIN (the card returns
+      // to hand, so it is a new cast in its own line). ⟲ because the card comes back.
+      (canBuy?`<span class="landface" data-buyback="${esc(c.name)}" title="BUYBACK — pay ${esc(c.name)}'s buyback${bbMv[c.name]?` (+${bbMv[c.name]} mana)`:' (free on this board)'} so it returns to your hand as it resolves. Clicking the card itself casts it WITHOUT buyback.${buyN?' Click again to buy it back once more (it is cast again after the previous copy returns); ✕ on a queued chip takes one back. ⟲ Repeat ×N repeats a queued bought-back cast.':''}">⟲ buyback${bbMv[c.name]?` (+${bbMv[c.name]})`:''}${buyN>1?` ×${buyN}`:''}</span>`:'')+
       // MORPH: the kicker badge's twins (same toggle contract -- they set the MODE of a queued cast).
       // ▽ = face down; the hard cast stays the thumb's own click.
       (fdSrc.fd1?`<span class="landface" data-facedown="${esc(c.name)}" title="MORPH — cast ${esc(c.name)} FACE DOWN for {3} as a nameless 2/2 (turn it face up later for its morph cost: click it on the battlefield during your main phase, or at the opponent's end step). This toggles the queued cast${fd1N?', click again to cast it face up instead':''}">▽ face down {3}${fd1N>1?` ×${fd1N}`:''}</span>`:'')+
@@ -3372,6 +3396,23 @@ function renderHand() {
       flashHint(r.action === 'kicked'   ? `Paying ${nm}'s kicker${paid} — the queued cast is now KICKED.`
               : r.action === 'unkicked' ? `Took the kicker back off ${nm} — casting it unkicked.`
               :                           `Casting ${nm} with its kicker paid${paid}.`);
+      renderBoard(); };
+    b.ondblclick = e => { e.stopPropagation(); e.preventDefault(); };
+  });
+  // Buyback badge: LB.toggleBuyback (the kicker contract, plus "buy it back again" once every queued cast
+  // of the card is bought back -- see linebuild.js).
+  row.querySelectorAll('.landface[data-buyback]').forEach(b => {
+    b.onclick = e => { e.stopPropagation(); e.preventDefault();
+      const nm = b.dataset.buyback;
+      const kd = (b.closest('.thumb') || {}).dataset ? b.closest('.thumb').dataset.kind : 'nonpermanent';
+      const mv = buybackSources()[nm];
+      const paid = mv ? ` (+${mv} mana)` : '';
+      const r = LB.toggleBuyback(S.plan, nm, kd);
+      S.plan = r.plan;
+      LB.stampPlanNums(S.decision, S.plan);
+      flashHint(r.action === 'bought' ? `Paying ${nm}'s buyback${paid} — the queued cast returns to your hand.`
+              : r.action === 'again'  ? `${nm} returns to hand, so it is cast again with buyback${paid} as its own line after the previous copy resolves.`
+              :                         `Casting ${nm} with buyback${paid} — it returns to your hand as it resolves.`);
       renderBoard(); };
     b.ondblclick = e => { e.stopPropagation(); e.preventDefault(); };
   });
@@ -5103,17 +5144,6 @@ function digPanelHtml(d){
     });
     return h+'</div><div class="pbtns"><button data-coin-batch="win">Keep wins for remaining flips</button>'+
       '<button class="ghost" data-coin-batch="loss">Keep losses for remaining flips</button></div>';
-  }
-  if ((d.source||'').startsWith('Sprout Swarm (convoke ')) {
-    let h='<h3>Sprout Swarm — choose a creature to tap</h3>'+
-      '<div class="sub">Choose the exact creature to tap for this convoke payment. A green creature can pay {G} or {1}; another creature pays {1}.</div><div class="tutgrid">';
-    (d.examined||[]).forEach(c=>{
-      const ai=c.index===d.heuristic_default;
-      h+=`<span class="cardmini tdig${ai?' def':''}" data-opt="${c.index}" data-name="${esc(c.name)}" title="Tap ${esc(c.name)} #${c.number}">`+
-        `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/><em>${esc(c.name)} #${c.number}</em>`+
-        (ai?'<span class="deftag">AI pick</span>':'')+'</span>';
-    });
-    return h+'</div>';
   }
   if ((d.source||'').includes('(kinship reveal)')) {
     const c=(d.examined||[])[0]||{};

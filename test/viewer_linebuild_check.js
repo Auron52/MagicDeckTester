@@ -616,6 +616,62 @@ function checkKickerToken() {
   return fails;
 }
 
+// BUYBACK (CR 702.27 -- Sprout Swarm, Capsize, Whispers of the Muse, Spell Burst). USER 2026-12-15: "We
+// should have the buyback option on the card like for kicker and such", and "We probably should have a way
+// to loop it as well." The kicker contract (a `buyback=` token beside the cast; absent = do not pay it, so a
+// plain click raises no "pay buyback?" dialog) plus buyback's own: a bought-back card RETURNS TO HAND, so
+// once every queued cast is bought back the badge (or the card's own click) queues it AGAIN as a DEFERRED
+// new segment, and the loop / repeat macros carry the mode on every iteration.
+function checkBuyback() {
+  const fails = [];
+  const S_ = { name: 'Sprout Swarm', kind: 'nonpermanent' };
+  const enc = (plan) => LB.encodeLine(plan);
+  if (enc([{ ...S_ }]) !== 'cast=Sprout Swarm')
+    fails.push(`a PLAIN cast encoded "${enc([{ ...S_ }])}", expected "cast=Sprout Swarm"`);
+  if (enc([{ ...S_, buyback: true }]) !== 'cast=Sprout Swarm;buyback=Sprout Swarm')
+    fails.push(`a BOUGHT-BACK cast encoded "${enc([{ ...S_, buyback: true }])}"`);
+  if (LB.sequenceToken({ ...S_, buyback: true }) !== 'cast=Sprout Swarm+buyback')
+    fails.push(`the bought-back step token is "${LB.sequenceToken({ ...S_, buyback: true })}"`);
+  // The badge from EMPTY queues a bought-back cast; over a plain queued cast it buys THAT one back in place.
+  let r = LB.toggleBuyback([], S_.name, S_.kind);
+  if (r.action !== 'queued' || r.plan.length !== 1 || !r.plan[0].buyback)
+    fails.push(`badge from empty gave ${r.action} ${JSON.stringify(r.plan)}`);
+  r = LB.toggleBuyback([{ ...S_ }], S_.name, S_.kind);
+  if (r.action !== 'bought' || r.plan.length !== 1 || !r.plan[0].buyback)
+    fails.push(`badge over a plain cast gave ${r.action} ${JSON.stringify(r.plan)}`);
+  // Every queued cast bought back -> buy it back AGAIN, as its own (deferred) line.
+  r = LB.toggleBuyback(r.plan, S_.name, S_.kind);
+  if (r.action !== 'again' || r.plan.length !== 2 || !r.plan[1].buyback || !r.plan[1].defer)
+    fails.push(`badge over an all-bought plan gave ${r.action} ${JSON.stringify(r.plan)}`);
+  const segs = LB.encodeSegments(r.plan);
+  if (JSON.stringify(segs) !== JSON.stringify(['cast=Sprout Swarm;buyback=Sprout Swarm', 'cast=Sprout Swarm;buyback=Sprout Swarm']))
+    fails.push(`two bought-back casts of one card encoded ${JSON.stringify(segs)}, expected two lines`);
+  // The card's own click after a bought-back cast (one copy in hand): the copy comes back, so it is a
+  // plain recast in a NEW segment; once a plain cast is queued the copy is spent and nothing more queues.
+  const dec = { me: { hand: [{ name: 'Sprout Swarm', kind: 'nonpermanent', num: 57 }] } };
+  let plan = LB.queueCard(dec, [{ ...S_, buyback: true }], S_.name, S_.kind);
+  if (plan.length !== 2 || plan[1].buyback || !plan[1].defer)
+    fails.push(`a click after a bought-back cast queued ${JSON.stringify(plan)}, expected a deferred plain recast`);
+  plan = LB.queueCard(dec, plan, S_.name, S_.kind);
+  if (plan.length !== 2) fails.push(`a click after the final plain cast still queued: ${JSON.stringify(plan)}`);
+  if (JSON.stringify(LB.encodeSegments(plan)) !== JSON.stringify(['cast=Sprout Swarm;buyback=Sprout Swarm', 'cast=Sprout Swarm']))
+    fails.push(`bought then plain encoded ${JSON.stringify(LB.encodeSegments(plan))}`);
+  // Without a bought-back cast the cap is untouched: one copy, one cast.
+  plan = LB.queueCard(dec, [{ ...S_ }], S_.name, S_.kind);
+  if (plan.length !== 1) fails.push(`a second click on one plain-cast copy queued ${JSON.stringify(plan)}`);
+  // LOOP: the committed bought-back line looped N times keeps the mode on every iteration.
+  const N = 4;
+  const looped = LB.loopBlock([[{ ...S_, buyback: true, num: 57 }]], N);
+  const lsegs = LB.encodeSegments(looped);
+  if (lsegs.length !== N || lsegs.some(l => l !== 'cast=Sprout Swarm;buyback=Sprout Swarm'))
+    fails.push(`loop ×${N} of a bought-back cast encoded ${JSON.stringify(lsegs)}`);
+  // REPEAT: a single queued bought-back cast ×N commits as N lines.
+  const rep = LB.repeatBlock([{ ...S_, buyback: true }], 0, 1, 3);
+  if (JSON.stringify(LB.encodeSegments(rep)) !== JSON.stringify(Array(3).fill('cast=Sprout Swarm;buyback=Sprout Swarm')))
+    fails.push(`repeat ×3 of a bought-back cast encoded ${JSON.stringify(LB.encodeSegments(rep))}`);
+  return fails;
+}
+
 // MULTIKICKER / SQUAD DIALOG (Joraga Warcaller, Galadhrim Brigade). USER 2026-11-27: the badge's
 // click-to-cycle "works, but I would consider it non-intuitive ... It's probably better just to pop up a
 // dialog". The dialog's plan edit is LB.setKickCount: set ONE queued cast's count to exactly K (0 =
@@ -1688,6 +1744,10 @@ function main() {
   kickFails.forEach(m => console.log(`  FAIL  kicker: ${m}`));
   console.log(`Viewer kicker: ${kickFails.length ? 'WRONG' : 'cast=+kicked= per kicked copy; the badge toggles in place and never over-queues'} ` +
               `(${kickFails.length} FAIL)`);
+  const bbFails = checkBuyback();
+  bbFails.forEach(m => console.log(`  FAIL  buyback: ${m}`));
+  console.log(`Viewer buyback: ${bbFails.length ? 'WRONG' : 'cast=+buyback= per bought copy; the badge buys back in place, then again as its own line; loop/repeat keep the mode'} ` +
+              `(${bbFails.length} FAIL)`);
   const setKickFails = checkSetKickCount();
   setKickFails.forEach(m => console.log(`  FAIL  multikick dialog: ${m}`));
   console.log(`Viewer multikick dialog: ${setKickFails.length ? 'WRONG' : 'setKickCount sets one queued cast to exactly K (0 = unkicked), queues when none is, never duplicates'} ` +
@@ -1714,7 +1774,7 @@ function main() {
               `(${fetchSuspendFails.length} FAIL)`);
   return (fail + dimFails.length + repFails.length + digFails.length + landFails.length + sacFails.length + borosFails.length + exproFails.length + verbFails.length
           + mixFails.length + hostFails.length + stackFails.length + macroFails.length
-          + tapFails.length + topFails.length + topSpellFails.length + posFails.length + kickFails.length + setKickFails.length + morphFails.length
+          + tapFails.length + topFails.length + topSpellFails.length + posFails.length + kickFails.length + bbFails.length + setKickFails.length + morphFails.length
           + suspendFails.length + fetchSuspendFails.length + teamPumpFails.length + landAfterFails.length + karooFails.length + seqFails.length + shrinkFails.length + segFails.length) ? 1 : 0;
 }
 

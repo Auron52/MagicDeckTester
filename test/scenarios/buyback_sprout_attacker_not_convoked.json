@@ -41,14 +41,10 @@
   "human_lines": [
     "cast=Sprout Swarm"
   ],
-  "human_variants": [
-    "convoke 1 green"
-  ],
-  "human_dig_picks": [
-    "Birds of Paradise"
-  ],
   "expect_dropped": [],
-  "expect_history_contains": [
-    "Birds of Paradise"
+  "comment": "USER 2026-12-15: convoke is paid automatically in human play, free bodies first, and never with a creature that could still attack. Here the only bodies are a live Birds of Paradise (a mana dork: its mana tap dominates convoke, so it is mana, never a convoke body) and an untapped non-sick Saproling (it can attack). So `cast=Sprout Swarm` ACCEPTS with no convoke-count dialog and pays {1}{G} from the lands; nothing is convoked. (Replaces buyback_sprout_choose_body, which pinned the deleted per-creature tap dialog.)",
+  "expect_human_accept": true,
+  "expect_history_lacks": [
+    "Convoke"
   ]
 }
