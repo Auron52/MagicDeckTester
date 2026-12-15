@@ -104427,6 +104427,12 @@ enum Counter
     same_frame_oracle_values,
     same_frame_hint_map,
     same_frame_profile,
+    // Actual per-consumer result after hint isolation; prior frame counters
+    // describe installed caller state and can overlap a different decline.
+    route_hint_context_ready,
+    route_hint_context_declined,
+    same_hint_context_ready,
+    same_hint_context_declined,
     count
 };
 inline std::atomic<long long> counters[count]{};
@@ -104490,7 +104496,11 @@ struct Printer
             "same_frame_probe_values",
             "same_frame_oracle_values",
             "same_frame_hint_map",
-            "same_frame_profile"
+            "same_frame_profile",
+            "route_hint_context_ready",
+            "route_hint_context_declined",
+            "same_hint_context_ready",
+            "same_hint_context_declined"
         };
         static_assert(sizeof(names) / sizeof(names[0]) == count);
         for (int i = 0; i < count; ++i)
@@ -104834,6 +104844,9 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
     orchfoldpath::Hit(orchfoldpath::same_calls);
     if (!OrchardTapSameStateOn()) { orchfoldpath::Hit(orchfoldpath::same_gate_declined); return; }
     const auto context = orchardproof::HintIsolatedContext(state);
+    // Record the isolated result itself. Re-checking ForeignContext after the
+    // wrapper restores ownership sees the caller's hint map again.
+    orchfoldpath::Hit(context ? orchfoldpath::same_hint_context_ready : orchfoldpath::same_hint_context_declined);
     if (!context)
     {
         orchfoldpath::Hit(orchfoldpath::same_context_declined);
@@ -104925,6 +104938,7 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
         || !heurarm::Flag(heurarm::ORCHARD_ROUTE_DEDUP, env))
     { orchfoldpath::Hit(orchfoldpath::route_gate_declined); return; }
     const auto context = orchardproof::HintIsolatedContext(state);
+    orchfoldpath::Hit(context ? orchfoldpath::route_hint_context_ready : orchfoldpath::route_hint_context_declined);
     if (!context)
     {
         orchfoldpath::Hit(orchfoldpath::route_context_declined);
@@ -140065,7 +140079,8 @@ static bool SearchFramesInstalled()
     return g_devseq_lc_handoff != nullptr || g_devseq_cd_defer != nullptr || g_p18_dvs != nullptr
         || g_probe_plan_vals != nullptr || g_oo_vals != nullptr || g_idh_map != nullptr || p18::t_prof != nullptr;
 }
-// Local fold-decline details: overlapping frame counts belong only to this consumer.
+// Installed caller-frame details, after the isolated wrapper restored ownership.
+// Overlapping counts do not identify the isolated trial's remaining blocker.
 static void CountSearchFrames(bool route)
 {
     if (!orchfoldpath::On()) { return; }

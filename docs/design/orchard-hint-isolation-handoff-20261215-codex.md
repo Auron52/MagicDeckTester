@@ -30,7 +30,7 @@ small-lane admission, one compiler, own cap sufficient for TS, host8GiB,
 SwapFree10GiB and host disk4GiB. Coordinate with parent if memory is insufficient.
 Official `./build.sh` only; compiler output/binaries on BUILD volume. No PGO.
 
-## Candidate authored — 08:36 UTC
+## Candidate authored — 08:31 UTC
 
 TurnSolver now has separate HintIsolatedContext/HintIsolatedApply wrappers,
 defined after IdHintScope. HintTrialScope detaches only g_idh_map, leaving caller
@@ -55,6 +55,19 @@ serial resource coordination. Prepared next official command is one-compiler
 admitted guarded small lane. No CMake/test matrix changes. R4's unchanged
 consumer counters report installed restored caller frames on a decline, so
 future hint-map counts are not an exclusive cause after this repair.
+
+Candidate commit11f312ea66bf320b128dfd74b7e75be3387c0836 froze
+srca560ac27dcd81ce98cb7c325afb5c0f9868b1dbd,
+test35e3cffe8f8f8f3647428c3ed2f5a19a6fac635b, scripts6d4939 unchanged.
+Parent requested direct isolated-result attribution before compiling. Four
+additional counters under existing census flags now record each consumer's
+actual optional context result: route_hint_context_ready/declined and
+same_hint_context_ready/declined. Calls partition into gate-declined + these
+ready/declined counts. Declined includes strict foreign or observed-context
+refusal; it does not assert which. The first47 names remain unchanged, total51;
+the immutable old47-counter control helper must not be reused for this source.
+Live restored caller-frame census cannot measure remaining blockers or admitted
+fraction. No inference that hint isolation alone fixes performance.
 
 Next: freeze/commit candidate, obtain measured resource admission, compile and
 run focused Orchard tests under a separate completion waiter. Preserve every
