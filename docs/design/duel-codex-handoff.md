@@ -4594,3 +4594,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   remained live. The corrected final integration/Telepathy route gates and
   offline seed-21 viewer parity remain pending. No source was landed on
   `feature/control-mode`.
+* The required post-watcher-worktree reference scan passed **152**
+  checkouts/worktrees at
+  `build/scratch/duel/reference_safe_20261215_2325.log`.
