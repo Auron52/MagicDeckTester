@@ -184,8 +184,12 @@ does not establish an all-deck CPU saving or change the adoption candidate.
 Its [unit screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-unit-screen/report.md)
 passes all 10 breakpoint-sequence cases (246 assertions), but the full suite
 has one FIT shallow-rollout case with three failing assertions. The same case
-fails alone; a freshly rebuilt fixed-candidate control is pending to attribute
-it. The variant is not validated by a green full suite.
+fails alone. A freshly rebuilt [fixed-candidate control](../../logs/mana-proto-a/bpcomp1057-depth-guard/fixed-fit-control/report.md)
+fails with normalized stdout identical to the variant's: turn 6 with two
+committed phases, where the older test expected one. The hash index did not
+introduce this failure. The source's `held_verified` predicate treats that
+line as searched through turn 6, but its phases have not been independently
+executed here; neither source has a green full suite from this evidence.
 Two [short variant perf snapshots](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-perf-samples/report.md)
 at about 8 and 20 minutes into its isolated AA replay show no dominant
 promotion scan. They were taken at different search stages from the fixed

@@ -1,0 +1,10 @@
+{
+  "scope": "fresh fixed-candidate Release mtg-test build and isolated FIT case; compares variant signature",
+  "files": {
+    "build.log.gz": "e7a5e5890e6f7f8eb3a4392ce80284ec8db9c2661d3c62c713099d4748e27351",
+    "exit_code": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "fitunit.err": "a7aab7cde85a94306f25327890b23d166356ff91b3a8f86e148f81a20b91ed2b",
+    "fitunit.out": "80a88b28af095c6aa9944448a874f5425e8e17deda5c1c17192950cd8cadeec7",
+    "report.md": "1b1ffda654f9daacc3b6e2861055c74b57292a95751b538744fc846bf9b53497"
+  }
+}

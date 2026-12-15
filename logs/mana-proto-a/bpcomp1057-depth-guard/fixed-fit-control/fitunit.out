@@ -1,0 +1,19 @@
+[doctest] doctest version is "2.4.11"
+[doctest] run with "--help" for options
+===============================================================================
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd/test/unit/test_manasolve_resource.cpp:3982:
+TEST CASE:  FIT: a shallow rollout cannot inherit the native EDF1199992 probe horizon
+
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd/test/unit/test_manasolve_resource.cpp:4038: ERROR: CHECK( line.win_turn > state.turn_number + committed - 1 ) is NOT correct!
+  values: CHECK( 6 >  6 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd/test/unit/test_manasolve_resource.cpp:4043: ERROR: CHECK( line.phases.size() == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-fd/test/unit/test_manasolve_resource.cpp:4044: ERROR: CHECK( committed == 1 ) is NOT correct!
+  values: CHECK( 2 == 1 )
+
+===============================================================================
+[doctest] test cases: 1 | 0 passed | 1 failed | 4866 skipped
+[doctest] assertions: 9 | 6 passed | 3 failed |
+[doctest] Status: FAILURE!

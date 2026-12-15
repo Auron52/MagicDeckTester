@@ -1755,3 +1755,15 @@ CPU saving or a recovery verdict.
   if those count updates hold; collisions still reach
   the original comparison. This does not resolve the open full-unit FIT
   control or establish full-game identity.
+- **Fresh fixed-candidate FIT unit control (2026-12-15 ~07:27 UTC):**
+  The fixed candidate source tree `949c0e3d` rebuilt all 405 Release
+  `mtg-test` steps successfully (binary SHA-256 `4e62c3d0…32db9965`). Its
+  isolated FIT shallow-rollout case exited 1 with the same three assertion
+  failures and values as the promotion-index variant. Normalizing only the
+  worktree path makes their complete stdout identical. The pinned
+  [build/test archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/fixed-fit-control/report.md)
+  attributes this failure to the fixed candidate baseline, not the hash
+  index. The source treats T6 with two committed phases from turn 5 as a
+  verified horizon, suggesting a stale test expectation; the returned
+  phases still need an execution check before revising that test. Neither
+  full unit suite is green from this control alone.

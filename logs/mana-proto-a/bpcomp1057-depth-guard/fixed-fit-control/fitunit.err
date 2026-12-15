@@ -1,0 +1,8 @@
+box_lane: 07:26 running on 1 slot(s), MTG_RSS_CAP_GB=2: build/Release/mtg-test --test-case=FIT: a shallow rollout cannot inherit the native EDF1199992 probe horizon
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=400 widened=5 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=211 stores=579 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=31 cur_hits=1 prev_hits=0
+[rollout-game-cache] lookups=85 hits=3 win_hits=3 stores=5 full_refusals=0
+[enum-memo] hits=0 misses=587 clears=0
+[solve-memo] hits=170 misses=6194 clears=0
+[leaf-eval] published=464 ties=420 flips=7 life-equal-ties=142
