@@ -1904,3 +1904,15 @@ CPU saving or a recovery verdict.
   Its driver PID 1004623 and engine PID 1004699 were verified live, with an
   exact-PID waiter. This source variant remains comparison-only; the two
   exact-candidate Alchemist replays and the Bloom diagnostic remain open.
+- **Bloom full-identity manifest preflight (2026-12-15 ~11:26 UTC):**
+  A dry run using the isolated Bloom branch `e3dda2fa6`, source tree
+  `df3e80b5` and pinned binary SHA-256 `4424e8e1` prepared the same shipped
+  69-deck × 1,000-paired-seed fourth-population manifest. Its 13,800 jobs and
+  138,000 games are byte-for-byte identical to the fixed candidate's published
+  manifest (SHA-256 `837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9`).
+  All 381 hashed source/deck inputs, shared flags and budget overrides match.
+  The [preflight receipt](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-full-preflight/report.md)
+  retains its metadata and hashes; scratch status is `PREPARED` and no engine
+  launched. A broad Bloom identity run
+  remains conditional on finishing the matched hash-index CPU replay and on
+  whether the Bloom Alchemist diagnostic supports continuing this variant.

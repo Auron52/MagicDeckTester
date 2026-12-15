@@ -1,0 +1,9 @@
+{
+  "generated_manifest_sha256": "837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9",
+  "published_manifest_sha256": "837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9",
+  "published_fixed_meta_sha256": "c186b0100ad3cd18cc49f32efac251687f8164e2ae7c17fd86b99c53fab1681f",
+  "files_sha256": {
+    "meta.json": "fe7b7ec3360aac65ef81c1effb22dc9c1715f668a81380f08d16a46014a7eb25",
+    "report.md": "2f1d08c1f1c2f041b159e636cfdcb1c09ea359a950b9c274732c09468f3ab739"
+  }
+}
