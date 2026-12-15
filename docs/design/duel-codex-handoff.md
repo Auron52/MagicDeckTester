@@ -3552,3 +3552,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   one declaration-time batch across watcher and attacker helper categories,
   including frozen event predicates and Utvara timing. No partial attack-point
   fix has been landed or launched; the old prototype remains stopped.
+
+## 173. Codex continuation (2026-12-15 09:35 UTC)
+
+* **The remaining isolated S1 WIPs also have exact-commit Windows passes.**
+  GitHub Actions Release build, full unit, viewer line-build, and reference
+  checks passed for Ardenn `daad409c1` (run **49341926708**), Xenagos
+  `720a14790` (**49345840973**), damage `49c3a28cc` (**49316403858**),
+  cast-trigger point `86b82d53b` (**49318881873**), and attack-damage
+  prototype `091e36c5d` (**49349763260**). These are isolated branch CI
+  results, not combined-tree, duel identity, or split-parity verdicts. In
+  particular the attack-damage prototype remains **unsafe despite green CI**:
+  its suite lacks the cross-helper declaration-snapshot cases in section 3.3
+  of `duel-stack-priority.md`, and section 84's trigger-loss proof still
+  applies. Do not restart or land that prototype from its CI status.
