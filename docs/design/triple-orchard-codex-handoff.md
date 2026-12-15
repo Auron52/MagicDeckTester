@@ -1,5 +1,44 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Coin current-source forward preparation; CMC validation continues — 2026-12-15 06:26 UTC
+
+CMC landing actual77132/completion1632 live, driver516043/Release516143; forward
+owner audit06:22:16 PASS allpins/protected3/timerheartbeats/viewer200. Newstage
+cmc-leaf-shared-landing-owner-check-20261215-codex.py and strict archive-based
+cmc-leaf-shared-landing-review-20261215-codex.py prepared/pycompiled. Progress1633
+retired ONLYafter replacement1637running; fewer metadata fields, same45sec cadence.
+Root750/backup105/actualcompletion1632 unchanged. Globalrefs71179 completednormal0:
+all211checkoutsSAFE, output saved HOST landing/all-worktree-reference-safety.txt.
+
+New narrow persistent worktree .claude/worktrees/coin-forward-readiness-codex,
+branch wip/coin-forward-readiness-codex,16918a3e7, source82/testb1d427ac/scriptsbadc2d63d159f1a3156265e511459289fb08db91.
+Sparse includes ALL references, source/scripts/tests/docs, onlyCoin deck to save
+hostvolume. No reference removed. Copied native a615/3150 checker fixes byte-exact;
+8unitchecks PASS0. Initial setup command had relative-workdir path error and ran
+0tests/exit5; corrected setup and actual8tests completednormal0. Not an engine gate.
+Tracked focused ledger docs/design/coin-forward-generation-20261215-codex.md.
+Prepared (UNLAUNCHED) broad coin-current-source-pgo-guard-20261215-codex.py:
+after CMCshared-landed receipt, official build.sh pgo Coin/CMC/Donate, compiler1/
+trainingfull32, frozen source82+all3deckfiles/protected3, guard14GiB/host4GiB.
+Prepared (UNLAUNCHED) coin-runtime-invariants-r6-20261215-codex.py uses that PGO
+receipt+immutable snapshot and narrow correctedchecker; 8unique scalar games,
+source82/testb1/scriptsbadc, actualbatchcredits+3prefixrechecks, 1small-laneslot,
+3GiB own/8GiBhostreserve. OriginalR5 retained. No Coinruntime/PGO/overnight/5c2
+completion claim. Mandatory overnight may include both mismatchdetectors to cover
+suite seeds without duplicate standalone360game recipe. Broad goal stillACTIVE.
+
+## CMC final lease validation live — 2026-12-15 06:18 UTC
+
+Actualexecsession77132; completion1632 and45secprogress1633 both verifiedrunning.
+Driver516043 (receipt owner-registration has /proc starttime), Release child516143/
+start76622172. Started06:17:24,24buildsteps due shared Buyback source; compiler1,
+smokeauto32. Queue hold wraps whole driver; BIGlock held. HOST OUT
+logs/CMC_Burn_valueleaf/r3-shared-landing-20261215. Primaryrefs80800 normal0;
+alltrees71179 stillscanning. Root soleowner; backup standby105 current. No closedhostwake.
+Next drain1632 terminal; verify archive/1175physicalwins+digests against previous
+reviewed shipping smoke, scenarios787 and globalGT consistency, then landbatch.
+New source82 validation does not rewrite historical source25 generation provenance.
+
 ## CMC queue lease and shared-source rebase — 2026-12-15 06:16 UTC
 
 Queue IDcodex-cmc-leaf-20261215 acquired06:13:35. Shared advanced b2e->c7445953c:
