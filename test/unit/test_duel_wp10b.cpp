@@ -397,7 +397,7 @@ TEST_CASE("Duel M1: a Wave can exile Emrakul or Kalonian Hydra before attack tri
     b.act.battlefield[static_cast<std::size_t>(Idx(b.act, 51))].counters.Add(Counter::Type::PlusOnePlusOne, 4);
     Put(b.act, "Goblin Guide", 52);
     ProjectOwn(b);
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::BeginCombat;
     const std::vector<duelresp::Option> m = Menu(b, site);
     INFO(Labels(m));
