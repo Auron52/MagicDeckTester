@@ -1,5 +1,61 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC K17 landed; fresh current-source PGO running — 2026-12-15 04:09 UTC
+
+Root goal remains ACTIVE; /root sole owner, continuity_backup read-only. The
+user's Mountain+three shocks and Ziatora+Savai merges are in the adopted K17
+table; actual rules unchanged. Native14,325-game adoption remains fully audited.
+
+Actual landing validation finished04:03:49.940497: Release0, fullsmoke1 only
+the four expected CMC table changes, normal303-job/93,285-game footer,787
+scenarios PASS,299 unrelated cases exact currentGT. Strict reviewer normal0
+04:04:15 proved all1,175CMC physical win-turns/digests byte-exact nativeON.
+Receipt/archive/binary/manifests/FNV/counts checked. Actual1366/16953 and progress
+1409 drained. Canonical scoped promoter actual75316 normal0,04:04:34->04:05:04:
+25CMC-only GT+physicalwins promoted;1762consistent/0stale/0missing, all unrelated
+values/wins/bindingnotes preserved. Preserved c9 regression/overnight not rerun;
+current25e8 only smoke remeasured, limits explicit in report/GT notes. Official
+accept also updated tracked job_cost.tsv; generated timing table saved HOST and
+original scheduling-only file restored byte-exact (job-cost-scope-reviewed.json)
+to keep the landing scoped. No GT values hand-edited. Source/script unchanged.
+
+PRIMARY commitb2e001f1354933cb7190f0ee1df15e1324f39848 LANDED04:06:46 through
+queue idcodex-cmc-artifacts-20261215; queue empty/lease released. Remote same
+commit verified04:07:16, HOST .../r5-shared-landing-20261215/shared-landed.json.
+PRIMARY source25e8bfb96a4b328d3ea800ba13ae843796f99181,
+test6ef2c6bc2b24970408f5dc4257b1eb4a42f6be61,
+scripts1608a9fd89e4c72312e2522eff78d6dd21c4495d; clean tracked inputs.
+All protected3 untrackedfiles exact, viewer110960 sameHTTP200/refclean.
+PRIMARY docs/design/cmc-burn-mulligan-adoption-20261215-codex.md now includes
+current-source limits; tracked cmc-burn-shared-parity-20261215-codex.json holds
+physical review. Shared base c4b WindowsCI49443598871 success; new artifact/
+script-only landing CI trigger check pending, never block next stage on CI.
+
+Actual post-land PGO started04:07:40.407706 via
+python3 /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/docs/design/cmc-current-source-pgo-guard-20261215-codex.py --launch
+Driver396549/start75843272, childSID396632/start75843694,
+actualexec10733/completion1423 ARMED/verified notifying READY+CHILD_READY.
+Official ./build.sh pgo 'decks/CMC Burn' 'decks/Donate'; compiler/LTO1 measured
+memory exception, training full current nproc32, BIG/ALONE14GiB/host4/swap10/
+disk4. HOST logs/CMC_Burn_mullgen/r5-current-source-pgo-20261215. No guard at
+04:09; current3.9GB/host16.4GB, building normally. New read-only owner helper
+cmc-current-source-owner-check-20261215-codex.py actual04:09:10 PASS with exact
+new6ef test tree/protectedfiles/viewer/heartbeat checks; current progress helper
+cmc-current-source-progress-20261215-codex.py,45sec observer1427 ARMED and
+verified notifying. Do not use older e1873 landing owner helper after promotion.
+
+Root separate04:00:27 audited04:01:02; sharedownership04:03:58 auditedroot
+04:04:24+ACTIVEgoal/backup04:05:03. Nextroot04:10:28/shared04:28:57;
+separate root06:00/shared05:07. Root observer750 and backup58 continue live.
+No verified closed-host/session wake guarantee; active turn retained.
+
+NEXT: wait1423 actual normal0, verify current source/stamp/training outputs and
+record evidence -> canonical `bash scripts/valueleaf.sh run 'decks/CMC Burn'`
+alone, same frozen source, with ownership audit/timers/actual completion waiter.
+Metadata fix already landed/tested6selftests. Do not hand-roll leaf phases or
+repeat old CMC/Donate correctness/adoption batches. No value leaf generated yet.
+Broad Coin/Triple/Orchard obligations below remain open, no goal completion.
+
 ## Current shared-source landing validation running — 2026-12-15 03:40 UTC
 
 04:01 continuity: actual separate root TWO_HOUR_CHECK04:00:27.860221 audited
