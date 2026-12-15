@@ -1,5 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC phase0 second memory stop reviewed; R3 prepared — 2026-12-15 05:01 UTC
+
+R2 actual1476/45613 terminal1, guard04:59:11.183253 at15,052,488,704bytes,
+hostavailable5,034,463,232/disk7,384,489,984 safe. Driver422262/SID422315
+retired. Canonical fullsmoke ran16workers and still exceeded14GiB; rss warning
+named concurrent Landfall/CreatureGiving/Niv/Snow games, not CMC leaf rows.
+No00_freeze or later markers, no rows/model; frozeninputs exact. Failure review
+normal0 at05:00:22.674295, originalR2 wrapper/receipt unchanged, queue kept;
+HOST R2/failure-reviewed-before-resume.json and copied partialsmoke/queue archives
+faaf30f2a6b8e10560eae3bb7d2bb18bdae62b22acf608d78e03567f50437ddc /
+253e18a736d31d07ba873c8cf827cdfcbc20f7331526e7dd744be32923ff8ee2.
+BUILD R2 originals retained; test/logs/smoke now points to fresh
+build/scratch/cmc-leaf-r3-fingerprint-20261215/smoke. Final HOST copy still owed
+after normal fingerprint. No GT/source/test/script changes or generation loss.
+
+Prepared/pycompiled reviewed R3 wrapper (NOT launched yet):
+python3 /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/docs/design/cmc-valueleaf-guard-r3-20261215-codex.py --launch
+Same canonical command/inputs/PGO/14GiB guard. Existing THREADS=max(1,nproc//8),
+currently4, ONLY for preliminary regression fingerprint after measured32+16worker
+failures; actual CMC leaf batches remain auto32. Captures exact session members
+and foreign-process census on any guard. New immutable HOST R3 OUT, samequeue;
+register actual IDs and arm completion/progress, then ownerhelper positional
+r3-current-source-20261215 +get_goal. Root sole owner; backup read-only.
+Shared04:53:58.790095 auditedroot04:54:20 and goal ACTIVE; next shared05:18:57/
+root05:08:28, separate shared05:07/root06:00. Oldprogress1481 retiring on failure.
+
 ## CMC leaf phase0 memory stop reviewed; forward resume prepared — 2026-12-15 04:53 UTC
 
 04:54 actual R2 LAUNCHED: driver422262/start76118425, childSID422315/start76118721,
