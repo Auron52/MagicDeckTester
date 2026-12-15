@@ -313,6 +313,38 @@ TEST_CASE("duel NC: public scalar export drops private plan pins like the in-pro
     CHECK(a.scripted_echo == 3);   // export never mutates the real state
 }
 
+TEST_CASE("duel NC: the responder model clears non-scalar private plan choices")
+{
+    GameState a = StateNc({ "Forest", "Island" }, 0);
+    GameState b = a;
+    a.scripted_mihail_pay_choice.Pin(2);
+    a.scripted_mihail_pay_choice.bits[0] = 1;
+    b.scripted_mihail_pay_choice.Pin(1);
+    b.scripted_mihail_pay_choice.bits[0] = 0;
+    a.scripted_boundary_dredge = { 101, 102 };
+    b.scripted_boundary_dredge = { 103 };
+    a.scripted_prophets_sac = { 1, 2 };
+    b.scripted_prophets_sac = { -2 };
+    a.scripted_combat_reflect = { 201, 202 };
+    b.scripted_combat_reflect = { 203 };
+    const GameState ma = duel::NcModelOfPlayer(a, 0, 991);
+    const GameState mb = duel::NcModelOfPlayer(b, 0, 991);
+    CHECK_FALSE(ma.scripted_mihail_pay_choice.IsPinned());
+    CHECK(ma.scripted_mihail_pay_choice.bits.empty());
+    CHECK(ma.scripted_mihail_pay_choice.SpareWord() == 0);
+    CHECK(ma.scripted_boundary_dredge.empty());
+    CHECK(ma.scripted_prophets_sac.empty());
+    CHECK(ma.scripted_combat_reflect.empty());
+    CHECK_FALSE(mb.scripted_mihail_pay_choice.IsPinned());
+    CHECK(mb.scripted_boundary_dredge.empty());
+    CHECK(mb.scripted_prophets_sac.empty());
+    CHECK(mb.scripted_combat_reflect.empty());
+    CHECK(a.scripted_mihail_pay_choice.IsPinned());
+    CHECK(a.scripted_boundary_dredge.size() == 2);
+    CHECK(a.scripted_prophets_sac.size() == 2);
+    CHECK(a.scripted_combat_reflect.size() == 2);
+}
+
 TEST_CASE("duel NC: split hand stamps respect a viewer's Telepathy and remap only hidden cards")
 {
     GameState real = StateNc({ "Forest", "Island", "Elvish Mystic", "Lightning Bolt", "Mountain" }, 0);

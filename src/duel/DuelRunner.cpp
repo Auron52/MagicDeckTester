@@ -2889,6 +2889,12 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_combat_dig = kFresh.scripted_combat_dig;
     s.scripted_upkeep_gy_reanimate = kFresh.scripted_upkeep_gy_reanimate;
     s.scripted_attack_choose_mode = kFresh.scripted_attack_choose_mode;
+    // These containers are also private plan choices. The split scalar patch skips them,
+    // so retaining them in the in-process NC model makes the two responder models differ.
+    s.scripted_mihail_pay_choice.Clear();
+    s.scripted_boundary_dredge.clear();
+    s.scripted_prophets_sac.clear();
+    s.scripted_combat_reflect.clear();
 }
 
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
