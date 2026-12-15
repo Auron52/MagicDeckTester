@@ -98,7 +98,7 @@ r = dict(owner='/root', backup='/root/continuity_backup', pid=os.getpid(),
          reference_files_pinned=len(refs), peak_committed_bytes=0,
          expected_replayed_references=len(expected_refs),
          generation_ready=False, full_reference_gate_pass=False,
-         resource_policy='One BIG full-nproc reference queue, whole session14GiB, host4GiB, SwapFree10GiB, disk4GiB')
+         resource_policy='One BIG full-nproc reference queue, whole session12GiB, host4GiB, SwapFree10GiB, disk4GiB')
 def save():
     temporary = O / 'receipt.json.tmp'
     temporary.write_text(json.dumps(r, indent=2) + '\n')
@@ -116,14 +116,14 @@ save()
 with (P / 'build/scratch/claude_box.lock').open('a') as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
     m = mem()
-    assert m['MemAvailable'] >= 18 * GIB and m['SwapFree'] >= 10 * GIB
+    assert m['MemAvailable'] >= 16 * GIB and m['SwapFree'] >= 10 * GIB
     assert shutil.disk_usage(P).free >= 6 * GIB
     frozen(full=True)
     workers = int(subprocess.check_output(['nproc'], text=True))
     env = {key: value for key, value in os.environ.items()
            if not key.startswith(('MTG_', 'PGO_', 'KM_', 'MULLGEN_', 'VPC_', 'VIEWER_'))
            and key not in ('LD_PRELOAD', 'MALLOC_CONF', 'THREADS')}
-    env.update(MTG_BIN=str(B), MTG_RSS_CAP_GB='14', PYTHONUNBUFFERED='1')
+    env.update(MTG_BIN=str(B), MTG_RSS_CAP_GB='12', PYTHONUNBUFFERED='1')
     command = [sys.executable, 'test/viewer_protocol_check.py', '--strict', '--threads', str(workers)]
     r.update(actual_nproc=workers, command=command)
     with (O / 'stdout.log').open('w') as stdout, (O / 'stderr.log').open('w') as stderr:
@@ -144,7 +144,7 @@ with (P / 'build/scratch/claude_box.lock').open('a') as lock:
             r.update(last_observed=now(), committed_bytes=used,
                      host_available_bytes=m['MemAvailable'], host_disk_free_bytes=shutil.disk_usage(P).free)
             r['peak_committed_bytes'] = max(used, r['peak_committed_bytes'])
-            if (used > 14 * GIB or m['MemAvailable'] < 4 * GIB
+            if (used > 12 * GIB or m['MemAvailable'] < 4 * GIB
                     or m['SwapFree'] < 10 * GIB or shutil.disk_usage(P).free < 4 * GIB):
                 r.update(guard_fired=now())
                 save()
