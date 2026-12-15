@@ -124,3 +124,12 @@ Context handoff trigger is ~250K, normally finish250–350K, NEVER>400K. Keep go
 ACTIVE through takeover/verification; a running process/status/end of turn is not
 completion. No durable closed-host wake guarantee exists; root must stay active
 or arrange verified continuation. Run reference safety scan before ending.
+
+## Handoff trigger / closing safety checkpoint
+Concrete goal usage reached252042 at10:56:25; ~250K trigger now applies.
+Source remains clean/frozen; handoff36905ec68 pushed. Root has been asked to
+explicitly acknowledge live SL2 ownership and verify its own exact-PID waiter
+before the original owner retires timer10/ends. Until that acknowledgment the
+original owner retains active completion69 and its turn. Fresh PRIMARY+candidate
+2tree reference scan completed NORMAL0 at10:58, supplementing earlier all215
+PASS; no pending scan. No unit result or objective completion has been claimed.
