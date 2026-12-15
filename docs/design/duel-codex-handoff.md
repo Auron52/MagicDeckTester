@@ -4016,3 +4016,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Kalonian Hydra or Emrakul on the integrated binary. Shell syntax and
   verifier Python compilation passed. No batch has run yet: both Windows
   builds are still in progress, and the local binaries are queued.
+* An offline seed-21 **in-process/split viewer parity** watcher on the same
+  integration binary is queued at `m1_m2/viewer_s21_after_build.sh`, PID
+  **1709173**. It pins the source, decks, cards, driver and comparator, waits
+  for the local Release build, and drives both routes with heuristic-default
+  human choices. It does not start or restart the primary viewer server.
