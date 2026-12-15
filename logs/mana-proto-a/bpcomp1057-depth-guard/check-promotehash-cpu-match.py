@@ -115,7 +115,8 @@ def main():
         published = json.load(stream)
 
     totals = {}
-    deck_cpu = {deck: {'fixed': 0, 'variant': 0} for deck in DECKS}
+    deck_cpu = {deck: {arm: {'fixed': 0, 'variant': 0}
+                       for arm in ('old', 'trial')} for deck in DECKS}
     first_hashes = {}
     fd_baseline = None
     for label in ORDER:
@@ -156,12 +157,18 @@ def main():
                     expected['wt'], expected['digest'], expected['units'])
             cpu_total += row['cpu_ms']
             arm_cpu[arm] += row['cpu_ms']
-            deck_cpu[deck][group] += row['cpu_ms']
+            deck_cpu[deck][arm][group] += row['cpu_ms']
         assert run['total_cpu_ms'] == cpu_total == sum(run['cpu_ms'].values())
         assert run['cpu_ms'] == arm_cpu
         totals[label] = cpu_total
     ratio = math.sqrt(totals['variant1'] * totals['variant2'] /
                       (totals['fixed1'] * totals['fixed2']))
+    arm_totals = {group: {arm: sum(run['cpu_ms'][arm] for label, run in meta['runs'].items()
+                                   if label.startswith(group))
+                          for arm in ('old', 'trial')}
+                  for group in ('fixed', 'variant')}
+    extra_a_cpu = {group: values['trial'] - values['old']
+                   for group, values in arm_totals.items()}
     result = meta['result']
     assert result['pass_cpu_ms'] == totals
     assert math.isclose(result['variant_fixed_abba_ratio'], ratio, rel_tol=1e-12)
@@ -173,6 +180,8 @@ def main():
               'fixed_repeat_ratio': result['fixed_repeat_ratio'],
               'variant_repeat_ratio': result['variant_repeat_ratio'],
               'per_deck_cpu_ms_two_passes': deck_cpu,
+              'arm_cpu_ms_two_passes': arm_totals,
+              'extra_a_cpu_ms_two_passes': extra_a_cpu,
               'forecast_divergence_lines_per_pass': len(fd_baseline)}
 
     stage = DEST.with_name(DEST.name + '-staging')
@@ -199,10 +208,17 @@ def main():
               f'Fixed repeat ratio: {result["fixed_repeat_ratio"]:.6f}; '
               f'variant repeat ratio: {result["variant_repeat_ratio"]:.6f}.',
               f'Forecast-divergence lines per pass: {len(fd_baseline)}.', '',
-              '| Deck | Fixed CPU ms (two passes) | Variant CPU ms (two passes) | Variant/fixed |',
+              'Two-pass A/original CPU totals: fixed '
+              f'{arm_totals["fixed"]["trial"]:,}/{arm_totals["fixed"]["old"]:,} ms; '
+              'variant '
+              f'{arm_totals["variant"]["trial"]:,}/{arm_totals["variant"]["old"]:,} ms.',
+              'A extra CPU over original: fixed '
+              f'{extra_a_cpu["fixed"]:,} ms; variant {extra_a_cpu["variant"]:,} ms.',
+              'These arm totals are descriptive because the serial passes can drift.', '',
+              '| Deck | Fixed A CPU ms (two passes) | Variant A CPU ms (two passes) | Variant/fixed A |',
               '|---|---:|---:|---:|']
     for deck in sorted(DECKS):
-        fixed, variant = deck_cpu[deck]['fixed'], deck_cpu[deck]['variant']
+        fixed, variant = deck_cpu[deck]['trial']['fixed'], deck_cpu[deck]['trial']['variant']
         lines.append(f'| {deck} | {fixed:,} | {variant:,} | {variant/fixed:.6f} |')
     lines += ['', 'This is a focused incremental CPU sample, not an all-deck',
               'CPU estimate or a new held-out quality population. The two',
