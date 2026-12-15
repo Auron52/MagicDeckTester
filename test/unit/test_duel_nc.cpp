@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -383,6 +384,51 @@ TEST_CASE("duel NC: the modeled player's face-down identities are hidden")
     CHECK(m.stack[1].source.m_name.str() == "Blistering Firecat (Face-down)");
     CHECK(m.stack[1].face_up_on_resolve);
     CHECK(s.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+}
+
+TEST_CASE("duel NC: a face-down Morph identity cannot change the blind hidden hand")
+{
+    GameState a = StateNc({ "Den Protector" }, 0);
+    a.players[0].library = Library{};
+    Permanent face;
+    face.card = CardNc("Blistering Firecat (Face-down)", 77);
+    face.owner_index = face.controller_index = 0;
+    a.battlefield = { face };
+
+    GameState b = a;
+    b.players[0].hand[0] = CardNc("Blistering Firecat", 100);
+    b.battlefield[0].card = CardNc("Den Protector (Face-down)", 77);
+    const GameState ma = duel::NcModelOfPlayer(a, 0, 991);
+    const GameState mb = duel::NcModelOfPlayer(b, 0, 991);
+    REQUIRE(ma.players[0].hand.size() == 1);
+    REQUIRE(mb.players[0].hand.size() == 1);
+    CHECK(ma.players[0].hand[0].m_name.str() == mb.players[0].hand[0].m_name.str());
+    CHECK(ma.battlefield[0].card.m_name.str() == "Face-down creature");
+    CHECK(mb.battlefield[0].card.m_name.str() == "Face-down creature");
+    CHECK(a.players[0].hand[0].m_name.str() == "Den Protector");
+    CHECK(b.players[0].hand[0].m_name.str() == "Blistering Firecat");
+    std::set<std::string> possible;
+    for (std::uint64_t seed = 1; seed <= 16; ++seed)
+    { possible.insert(duel::NcModelOfPlayer(a, 0, seed).players[0].hand[0].m_name.str()); }
+    const std::set<std::string> expected{ "Blistering Firecat", "Den Protector" };
+    CHECK(possible == expected);
+
+    // A library reader sees the same unknown card distribution, too.
+    GameState ca = a, cb = b;
+    ca.players[0].library.push_back(ca.players[0].hand[0]);
+    cb.players[0].library.push_back(cb.players[0].hand[0]);
+    ca.players[0].hand.clear();
+    cb.players[0].hand.clear();
+    struct CanonGuard
+    {
+        bool old = duel::t_nc_canon;
+        CanonGuard() { duel::t_nc_canon = true; }
+        ~CanonGuard() { duel::t_nc_canon = old; }
+    } canon_guard;
+    const std::vector<Card> la = duel::HiddenLibrary(ca, 991), lb = duel::HiddenLibrary(cb, 991);
+    REQUIRE(la.size() == 1);
+    REQUIRE(lb.size() == 1);
+    CHECK(la[0].m_name.str() == lb[0].m_name.str());
 }
 
 TEST_CASE("duel NC: the responder model clears non-scalar private plan choices")
