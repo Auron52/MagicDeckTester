@@ -3877,3 +3877,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   its build log is still empty, so no Linux build, unit, identity, route or
   offline viewer verdict exists yet. The separate main-2-stamp child also
   awaits its own exact-source Windows and local gates.
+
+## 187. Codex continuation (2026-12-15 11:40 UTC)
+
+* The isolated S1/Telepathy linkfix run **49514253442** also passed its
+  Release build but failed only the known human/provider fixture premises:
+  **4716/4718** cases and **3,734,647/3,734,655** assertions passed; the
+  failed log is at `build/scratch/duel/s1tp_linkfix/ci_failed.log`. Its
+  read-only merge with `eac531492` exited 0 and added **no `src` or `test`
+  file delta** to the combined candidate. The local S1/Telepathy build was
+  still at the lane FIFO (PIDs 1612797/1612900, zero-byte build log), so it
+  was stopped before admission and marked `STOPPED`. The combined candidate
+  has the same source/test work plus the fixture repair and passed Windows CI;
+  its local gates remain the next validation step.
