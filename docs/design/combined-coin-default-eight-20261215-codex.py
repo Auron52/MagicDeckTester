@@ -2,7 +2,7 @@
 from pathlib import Path
 import atexit,datetime,hashlib,importlib.util,json,os,shutil,signal,subprocess,sys,time
 ROOT=Path('/workspaces/MagicDeckTester/.claude/worktrees/triple-viewer-readiness-codex');CHECKER_ROOT=Path('/workspaces/MagicDeckTester/.claude/worktrees/coin-forward-readiness-codex');PRIMARY=Path('/workspaces/MagicDeckTester');OUT=PRIMARY/'logs/Coin_Flip_generation/combined-default-eight-20261215'
-PGO=PRIMARY/'logs/Triple_Triad_viewer/current-source-pgo-20261215';ENGINE=PGO/'mtg'
+PGO=PRIMARY/'logs/Triple_Triad_viewer/current-source-pgo-r2-20261215';ENGINE=PGO/'mtg'
 WORKER=Path(__file__).with_name('combined-coin-default-eight-worker-20261215-codex.py')
 HELPER=Path('/workspaces/MagicDeckTester/build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py')
 SOURCE='6b63bd916d387fd7efb42ac3a848d19021efab8b';TEST='72527a521a6ff5bdbd0f5dddda29887d95047acf';GIB=1024**3

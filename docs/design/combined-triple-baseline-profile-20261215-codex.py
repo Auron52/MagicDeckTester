@@ -9,7 +9,7 @@ import shutil, signal, subprocess, sys, time
 
 P = Path('/workspaces/MagicDeckTester')
 R = P / '.claude/worktrees/triple-viewer-readiness-codex'
-PGO = P / 'logs/Triple_Triad_viewer/current-source-pgo-20261215'
+PGO = P / 'logs/Triple_Triad_viewer/current-source-pgo-r2-20261215'
 OUT = P / 'logs/Triple_Triad_viewer/baseline-profile-20261215'
 PHYSICAL = P / 'build/offmount/logs/Triple_Triad_viewer' / OUT.name
 PROFILE = R / 'decks/Triple Triad/Triple Triad.profile.json'
