@@ -1895,7 +1895,7 @@ here, it doesn't make sense."* A 6-core-pinned `mullgen.sh run` was started here
 instruction during its setting screen (phase F): nothing was written, so there is no journal or partial artifact to
 carry over. Start fresh on the full-thread machine:
 
-* **Frozen commit (provisional, until the references are in):** `c7445953c` on `phase-1-2-deck-analyzer` (or any later commit whose `HEAD:src` and
+* **Frozen commit:** `5055a3563` or later (2026-12-15 update: the USER's 10 references are in and all replay -- see "USER reference games" below -- so the precondition above is MET; `c7445953c` was superseded by the viewer/engine fixes made during play, `aaf229673` and `ce12e9461`). Original note: `c7445953c` on `phase-1-2-deck-analyzer` (or any later commit whose `HEAD:src` and
   `decks/Buyback/` are unchanged; Rule 0 of `.claude/skills/mulligan-profile.md`). Buyback is in the suite
   (`suite_gate.py --require decks/Buyback` passes), official cost gate PASS 2.16x Hinata.
 * **Command (nothing else on the box):** `bash scripts/mullgen.sh run decks/Buyback fast` -- builds PGO, screens the
