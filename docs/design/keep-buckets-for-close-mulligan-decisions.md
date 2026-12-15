@@ -33,14 +33,41 @@ which cards matter, which is noise-free. Breaking near-ties by a sensible prior 
 remove some of the label-noise mis-ranks. It is a *tie-break inside the noise band*, never an override of a clear
 measured preference.
 
+## Caveat: the benefit depends on how good each deck's buckets are (USER, 2026-12-15)
+
+USER: *"we may have decks where our discard heuristic is not good enough for our needs at the moment. A deck that
+plays brainstorm and has a heuristic using the discard heuristic will likely experience a notable benefit, while
+others with less well defined heuristics may get little to no benefit. (or even might end up slightly worse if it is
+bad enough) Typically the heuristics I give you are good enough for the normal needs, but they might not be perfect
+here. For example, within big buckets (like Slivers etc.) the calls on which creature to keep are somewhat trickier
+and I'm not sure they have been defined to the ideal level. That said, it may still do better than no extra hint."*
+
+What this means for the work:
+
+* **Expect a per-deck result, not one verdict.** Decks whose buckets were written for a put-back/discard decision the
+  deck makes all the time (Brainstorm decks: Donate, Buyback) are the likely winners. Decks with coarse buckets
+  (one big creature bucket, e.g. Slivers) may gain nothing, or lose slightly. Adoption is per deck.
+* **Only a bucket difference may break a tie.** When the near-tie candidates differ only *within* one bucket, the
+  buckets say nothing; fall back to the table's own argmin there, and do not invent an order inside a bucket
+  (buckets are "never an order", USER 2026-11-22). Report how many near-ties the buckets actually separated; a deck
+  where that share is small cannot move much, either way.
+* **Check the buckets' calls before the A/B (cheap, per deck).** On the near-tie cases the buckets do separate,
+  relabel the candidates at a higher R and count how often the bucket pick agrees with the higher-R winner. Well
+  above 50% means the buckets are a useful hint for that deck; near or below 50% means they are not good enough
+  there yet. That is a finding to bring to the USER (which bucket calls disagree, with examples), who may refine the
+  buckets — never something an agent edits on its own.
+  USER: *"(and there is always the option to refine them if we choose to do so)"*. So a weak agreement rate is a
+  prompt to offer a refinement (e.g. splitting a big bucket), not a reason to drop the idea for that deck.
+
 ## Test plan (when picked up)
 
 * **Decks:** those with a bucket ranking AND a keep table (Donate first; Buyback once its table exists). List them by
-  grepping the providers for a keep-bucket ranking.
+  grepping the providers for a keep-bucket ranking. Include at least one deck with coarse buckets (a big creature
+  bucket, e.g. Slivers, if it has a bucket ranking) so the result shows the weak-bucket case, not only the best case.
 * **Arms:** the shipped table vs the same table with bucket tie-break among near-tie bottoms (one flag, DEFAULT OFF),
   bottoming first; keep-vs-mull second, as its own arm.
 * **Measurement:** the mulligan skill's own validation shape (paired seeds, both arms in the shipping condition,
   `KM_MODE`-style isolation of the bottoming half; the confounded bottoming A/B, mode 3, for anything that compares against
   lookahead). Held-out seeds, >= 12 seeds x 500 games per the skill's minimum. Report avg win turn, games changed, and the
-  size of the noise band used.
+  size of the noise band used, all per deck, plus the bucket-agreement rate from the caveat section.
 * **Adoption:** USER's call with the data in. Bar: "at all worse on average" fails it (USER 2026-08-28).
