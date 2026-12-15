@@ -3158,3 +3158,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   broad-probe watcher PID **927920** is still live, waiting for this PGO
   build. No PGO or K32 result exists yet. The Telepathy landing builds,
   Morph Windows CI, and remaining unit gates continue independently.
+
+## 154. Codex continuation (2026-12-15 05:09 UTC)
+
+* The pinned K-probe PGO build passed its **117/117** instrumented compile
+  and entered stage 2/3 training: one pooled regression batch of **320 jobs,
+  8,562 games**. `build/pgo-work/mtg --batch
+  build/pgo-work/train.manifest.json --threads 8` is live as PID **1370860**
+  under `pgo_build.sh` PID **657272** and the `BOX.lock` ownership. There is
+  no training, optimized-build, PGO-stamp, or K32 probe verdict yet. The
+  Telepathy landing Release builds, Morph Windows CI, and other queued gates
+  remain live without terminal results.
