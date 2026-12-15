@@ -411,6 +411,10 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Modern Auras (2026-12-12): ModernAurasProvider, routed on Silhana Ledgewalker plus Keen Sense or
         // Dryad Arbor, ahead of the Niv signature that Keen Sense's damage-draw would otherwise set.
         {"Modern Auras", "ModernAuras"},
+        // Shades (2026-12-15): ShadesProvider, routed FIRST on extort / x_drain_each_opponent /
+        // tutor_count_from_graveyard / destroy_opp_creatures_planeswalkers / a Swamp land_tap_bonus (without it the
+        // list would ride HydrasProvider); its folder became "profiled" when the Stage 4 profile landed (2975dfff9).
+        {"Shades", "Shades"},
     };
 
     namespace fs = std::filesystem;
