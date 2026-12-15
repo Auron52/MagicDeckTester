@@ -244,3 +244,18 @@ Parent /root backup informed exact ownership; timer111 and goal ACTIVE. Source
 b50/test35e3/scripts6d49 and allfrozen images unchanged. Results require normal
 terminal and independent raw51counter/wins/units review; no quality/wall/adoption
 claim follows from controls alone.
+
+## Controls NORMAL0 and scope continuation — 09:23:24 UTC
+
+Completion122 drained0. ONchild607241/start77735008, OFFchild606861 and driver606789
+all exited. Independent raw audit55pins+3images,2footers,51ON/0OFF counters, exact
+partition,8physical stdout avg/FNVcase-digest/units and all .wins/.units vs both
+candidatearms+4frozen baseline outputs PASS. Actual-wrapper ready0/68601 per
+consumer; context_foreign137202 with searchframes0, apply21474/BP21474/rollout91646
+(overlapping), other28922. No real list admitted and no optimization/quality gain
+claimed. See orchard-hint-isolation-validation-verdict-20261215-codex.md for
+full concise evidence/limits. Root explicitly extended scope to read-only exact
+ownership/depth/foreign_other investigation and concrete next cause/design before
+another source freeze/build. CI49498801787 still pending sourceb50 proof; keep
+its result distinct from any later source. Timer111/goal ACTIVE; root backup
+confirmed09:23. No new source/build/engine launched after completed controls.
