@@ -3937,3 +3937,23 @@ batching of flips: all individual decisions are still checked. Helpers pycompile
 PASS; existing eight checker unit cases PASS. Real transport parity and eight-game
 engine completion are still UNRUN pending final source82 PGO terminal review.
 New helper coin-runtime-worker-20261215-codex.py is pinned by the outer driver.
+
+### Ownership fire and host-storage preservation — 07:39 UTC
+
+Root STATUS actual07:33:27.618861, audited07:33:49 and07:38:49 PASS. Timers
+4019788/4095203 and viewer110960/8081 remain live, goalACTIVE. Broad2e5ad1561
+and Orchard private82dd23ac0 are PUSHED; root soleowner. Final game engine
+PGO link completed, analyzer official build now compiles ExhaustiveKeep; no
+full PGO terminal receipt yet,1671 remains active. No secondary local engine.
+
+Host free space fell below6GiB admission. Preserved inactive September3 archive
+logs/cg_leaf_ab on persistent BUILD volume at
+build/scratch/preserved-host-logs-20261215/cg_leaf_ab, keeping original path as
+a symlink. All45files/3345133682bytes hashed before copy, after copy, through
+restored original path and after retirement; exact inventory receipt at parent
+receipt.json. Confirmed untracked archive, no open handles, no references or
+generation journals. Archived profile COPIES included; active decks untouched.
+Initial conservative preflight rejected an archived keepmodel copy before ANY
+mutation; corrected scope distinguishes archived profile copies from journals.
+Recovered host free9350938624bytes at07:37:55. No evidence deleted. Superseded
+read-only whole-log du scans retired by exact PID; no engine/run canceled.
