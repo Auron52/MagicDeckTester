@@ -1,0 +1,23 @@
+{
+  "target": "EldraziDisplacerFlicker:1526635",
+  "play": {
+    "old": {
+      "wt": 3,
+      "digest": "e2e51122642650e5",
+      "units": 15699
+    },
+    "trial": {
+      "wt": 4,
+      "digest": "c1c98f2fe7ad8545",
+      "units": 37173
+    }
+  },
+  "d8_replay": {
+    "wt": 3,
+    "digest": "da4d27728cbefc64",
+    "units": 14153
+  },
+  "recovered": true,
+  "engine_exit": 0,
+  "fd_lines": []
+}

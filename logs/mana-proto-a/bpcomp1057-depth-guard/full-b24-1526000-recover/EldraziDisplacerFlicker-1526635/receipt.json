@@ -1,0 +1,10 @@
+{
+  "batch.err": "356afe2536f360861ff03f06b16329fdf10b6783306ad0db736d63fcb303dc17",
+  "batch.out": "8b0a793e57b0dcace53f34632a0691e1ea144b2a76d5f0cfb3560d36ea57ac11",
+  "manifest.json": "a52d1d1513c5fe1e242f9f59b4be6ba90fb95bc6f484cc01026f9807016a764c",
+  "meta.json": "32505fc0f446f53a67860b680877ecbe616a05afe7eb80feb19781b192d80ee1",
+  "result.json": "8caf9737876dc11bdf69f1c84167994dec3d6ad74f26c58823f946b46fcb46c9",
+  "traces/trial__EldraziDisplacerFlicker_1526635_d8b0_gi1526635.json": "b2ff04d6bbb7bd117d884482dc92daf237155c4704387a303fd8b37d1dfcd5c4",
+  "wins/trial__EldraziDisplacerFlicker_1526635_d8b0.units": "060f8cf360943b3df74aca1c2d34836632d04c6822b0d908df0a3df77cd8992b",
+  "wins/trial__EldraziDisplacerFlicker_1526635_d8b0.wins": "023f869c95f4deb2b3a3809e1ede01046c0d5b711c12d7eafdb42c552e2d15b9"
+}
