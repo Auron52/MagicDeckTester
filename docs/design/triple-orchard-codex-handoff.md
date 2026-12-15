@@ -1,6 +1,49 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC fingerprint and rows complete; canonical leaf continues — 2026-12-15 05:28 UTC
+
+R3 canonical00_freeze completed05:25:54, play fingerprint1cc3b6d1b396... .
+Strict read-only reviewer actual1580 normal0 at05:27:08.700024:303normaljobs/
+93,285physicalturns+digests byte-exact current-source Release archive AND every
+GT fingerprint;787scenariosPASS, result303/0/0. All completed evidence copied
+HOST R3/fingerprint-evidence; fingerprint-reviewed.json records review. Archive
+SHA0f0873c775b04fa985bc5cb180d0c075c5d96aa00e168159e3e6bae3779affac.
+Thus final fingerprint HOST-copy obligation is fulfilled; BUILD scratch pointer
+test/logs/smoke remains intentionally in place, originalR1/R2 evidence retained.
+No GT accepted or extra engine batch run. PGO a297d7.../source25e8 still frozen.
+
+Canonical phaseA actual05:25:55->05:27:05:10jobs/2,500games normal footer,
+actual engine workers32(auto), K3 labels, zero >=7,200s slow games;10,685unique
+rows.222/10,907positions(2.0%) intentionally omitted for completeness-demoted
+unknown labels, zero budget-ceiling drops; no fabricated losses. Training119
+rounds currently logs held-out RMSE0.5960 on2,672rows/train8,013, featurizer2.
+Do not call the model adopted: canonical B/C/D/E and shipping review remain.
+
+Same live driver439215/start76163263, childSID439269/start76163569,
+exec36226/completion1487 VERIFIED/live; progress1501 continues45sec. Current
+HOST OUT logs/CMC_Burn_valueleaf/r3-current-source-20261215, persistentqueue
+logs/vlq_cmc_burn. Root full owner audit05:27:11.382630 PASS+get_goal ACTIVE;
+frozeninputs/protected3/viewer200/refclean. Peak9,887,219,712bytes/no R3guard.
+Read-only owner/progress helpers positionalargument r3-current-source-20261215.
+Nextroot05:37:28/shared05:43:57, separate root06:00/shared07:07. Backup read-only,
+no takeover/parallel big work. Next: follow canonical stages through actual1487
+terminal, inspect DECISIONS/all evaluation evidence, then required shipping gates;
+broad Coin/Triple/Orchard and Donate remain open. No goal completion.
+
 ## CMC phase0 second memory stop reviewed; R3 prepared — 2026-12-15 05:01 UTC
+
+05:23 ownership: actual shared05:18:58.882302 initially failed owner helper's
+strict<60s backup-heartbeat check at05:20:04/05:20:22. This was a real observation
+gap, not a run failure; do not infer coverage across it. Backup verified observer58
+still running and fresh heartbeat at05:21:32, all exactPID/starttimes live; root
+full owner audit05:22:36.987613 then PASS with ACTIVEgoal, frozeninputs/protected3/
+references/viewer200. No threshold relaxed or engine interrupted. Nextshared
+05:43:57/root05:37:28; separate shared07:07/root06:00. Progress1496 drained on
+ownership timer; replacement1501 ARMED/verified45sec reports. R3 completion1487
+unchanged. Fullsmoke142/303jobs and7,765/93,285physical games complete at05:22;
+heavy jobs scheduled first, so do not extrapolate from this game fraction.
+Peak9,887,219,712bytes/no guard; no leaf rows/model yet. Strictreviewer7779dd9f1
+is pushed/prepared, still unexecuted pending canonical00_freeze.
 
 05:09 continuity: actual separate shared TWOHOUR05:07:03.820711 auditedroot
 05:07:32/backup05:07:35; rootSTATUS05:08:27.752118 auditedroot with get_goal
