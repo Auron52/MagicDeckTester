@@ -2071,7 +2071,14 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
     // As PlayForecast's NC copy: a fetch / tutor shuffle inside the model does not land on the real post-shuffle order.
     nclib::RekeySalts(m, nclib::Mix(seed, 0x4E434D53ull));
     ClearPrivatePins(m);
-    for (StackEntry& e : m.stack) { wire::ClearPrivateStackRiders(e); }
+    for (Permanent& pmt : m.battlefield)
+    { if (pmt.owner_index == p) { wire::HideFaceDownCardIdentity(pmt.card); } }
+    for (StackEntry& e : m.stack)
+    {
+        if (e.controller_index != p) { continue; }
+        wire::ClearPrivateStackRiders(e);
+        wire::HideFaceDownCardIdentity(e.source);
+    }
     return m;
 }
 
@@ -2096,9 +2103,33 @@ bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
     if ((rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
     RespCtx& r = *rp;
     using duelresp::Option;
+    // The responder must enumerate from the same information set it scores.
+    // In particular, a face-down spell's real synthesized name and a pending
+    // resolution pin cannot decide whether a counter option is offered.
+    HumanSide* const human_x = HumanActive(&r);
+    const bool y_blind = (r.y_cfg != nullptr && r.y_cfg->nc) || human_x != nullptr;
+    GameState xd;
+    duelhook::WindowSite public_site = site;
+    StackEntry public_spell;
+    const GameState* menu_active = &s;
+    const duelhook::WindowSite* menu_site = &site;
+    if (y_blind)
+    {
+        xd = NcModelOf(s, s.active_player_index,
+                       FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows)) ^ 0x4E43584Dull);
+        menu_active = &xd;
+        if (site.spell != nullptr)
+        {
+            public_spell = *site.spell;
+            wire::ClearPrivateStackRiders(public_spell);
+            wire::HideFaceDownCardIdentity(public_spell.source);
+            public_site.spell = &public_spell;
+        }
+        menu_site = &public_site;
+    }
     std::vector<Option> menu;
     GameState own;
-    BuildWindowMenu(r, s, site, own, menu);
+    BuildWindowMenu(r, *menu_active, *menu_site, own, menu);
     duelcensus::OnWindow(static_cast<int>(site.window), !menu.empty());   // WP-S0 census (logging only; null when off)
     if (menu.empty()) { return false; }
     if (!r.wave_all.empty()) { SyncWaveProjections(s, r); }   // WP10b: exact Wave counters for the closures below
@@ -2165,16 +2196,8 @@ bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
     // canonical-order sample, X's plan pins cleared -- with the answers X could give from that sampled hand. Y never
     // reads X's real hand: the real answers are searched afterwards, as X's own decision, for the option Y fixed.
     // A HUMAN active side is always modelled so (its hand is never read), and its real answer is ASKED (USER Q5).
-    HumanSide* const human_x = HumanActive(&r);
-    const bool y_blind = (r.y_cfg != nullptr && r.y_cfg->nc) || human_x != nullptr;
-    GameState xd;
     std::vector<std::vector<Option>> model_answers;
-    if (y_blind)
-    {
-        xd = NcModelOf(s, s.active_player_index,
-                       FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows)) ^ 0x4E43584Dull);
-        build_answers(xd, model_answers);
-    }
+    if (y_blind) { build_answers(xd, model_answers); }
     const std::vector<std::vector<Option>>* cur = &answers;   // the answer list apply_pair reads
     auto dest_of = [](Option::Counter c) { return c == Option::Counter::Graveyard ? 0 : (c == Option::Counter::Hand ? 1 : 2); };
     // WP10e: the spell's permanent targets by card number (Option::remap_spell_targets re-finds them after an option that

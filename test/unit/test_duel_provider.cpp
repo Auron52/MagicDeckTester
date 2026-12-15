@@ -157,13 +157,21 @@ TEST_CASE("Duel provider: the opponent profile of each gauntlet deck, from its d
 TEST_CASE("Duel provider: duel classes whose hooks are inert preserve the duel outcome and state")
 {
     EnsureCardsLoadedDp();
-    // WP16: Giants' duel class now reads its opponent (Pyroclasm is live vs Stompy's small elves), so B is Mill, whose
-    // class is still empty; Stompy's WP16 hook (Vaultborn vs exile_removal) is inert vs Mill (no exile removal).
-    const Decklist da = Load("decks/Stompy Surprise/Stompy Surprise.cod");
-    // Merfolk has no active duel hook at this integration point.
-    const Decklist db = Load("decks/Merfolk/Merfolk.cod");
+    // Use a playable deck with no cards that invoke a duel-specific provider hook. The old Stompy/Merfolk fixture
+    // stopped having that property when WP18 gave Merfolk's kicked Tide Shaper a wider target set; WP18's own unit
+    // checks that intentional difference directly.
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    const CardDefinition* bogle = CardDatabase::Instance().Lookup("Slippery Bogle");
+    REQUIRE(forest != nullptr);
+    REQUIRE(bogle != nullptr);
+    Decklist da;
+    for (int i = 0; i < 24; ++i) { da.mainboard.push_back(forest->card); }
+    for (int i = 0; i < 36; ++i) { da.mainboard.push_back(bogle->card); }
+    const Decklist db = da;
     const DecisionProvider& ga = DetectDecisionProvider(da);
     const DecisionProvider& gb = DetectDecisionProvider(db);
+    REQUIRE(std::string(ga.Name()) == "Generic");
+    REQUIRE(std::string(gb.Name()) == "Generic");
     const DecisionProvider& pa = duelprov::SelectDuelProvider(ga, db, gb);
     const DecisionProvider& pb = duelprov::SelectDuelProvider(gb, da, ga);
     REQUIRE(pa.IsDuelProvider());

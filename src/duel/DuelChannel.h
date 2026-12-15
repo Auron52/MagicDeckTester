@@ -686,6 +686,10 @@ void Determinise(GameState& s, int player, std::uint64_t seed);
 // sample, the K hands as disjoint as the pool allows) and an independently shuffled library of the rest. Under t_nc_known
 // the publicly known hand cards and a revealed top stay where they are in every sample.
 void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample);
+// A face-down Morph card is another unknown card in the open deck. Before a blind hidden-zone sample, assign its
+// unknown identity among the unrevealed Morph cards, leaving the face itself generic. `face_reals` supplies the
+// face's true deck card only to construct the multiset; the sampled state never keeps that assignment.
+void SampleFaceDownHiddenCards(GameState& s, int player, std::uint64_t seed, const std::vector<Card>& face_reals);
 // Per thread: set by the duel's InstallThreadSettings from SideConfig::nc on every thread a duel side runs on (its own
 // thread, its mulligan helper, its scratch scorers). False elsewhere (goldfish, control, unit tests by default).
 inline thread_local bool t_nc_canon = false;
