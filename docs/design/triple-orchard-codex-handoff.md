@@ -2,6 +2,23 @@
 
 ## COIN BOTH REVIEWED / OVERNIGHT RUNNING — 2026-12-15 22:14 UTC
 
+22:22 STATUS update: root actualfire22:20:38.032148; strict full postfire audit
+PASS observed22:21:06.626093, normal0, BUILD rb/postcompact-owner-check-2221.stdout.json.
+All15 baseline pins and both Coin phase pins/current trees/reference gate exact.
+Only BIG coin_overnight; whole/peak9.621GB, host10.36GB/swap25.76GB/HOST244.85GB/
+BUILD688.15GB, no guard. Root129/completion934 independently LIVE22:21. Next root
+STATUS22:49:38/TWO23:09:38; backup STATUS22:25:31.581/TWO23:10:31.600.
+c8db597bd pushed normal0. Root sole owner; observer41227 remains live.
+
+Independent actual BOTH review PASS by standby: all36 archived files rehashed
+against sources, all2247 Gi/win-turn/digest records independently equal GT,
+actual tier images equal officialPGO, unit counts/reference telemetry/health
+interpretation verified. Real HOST sibling both-independent-review.json under
+logs/Coin_Flip_generation/combined-reviews-20261215; SHA
+f120995853e6815b0002f9411cfccf2bb403af87bb7d75d8e356ae7c5a2b81d3,
+root independently verified/read22:18. Scope is BOTH -> overnight only, no GT
+or generator approval; immutable root archive untouched.
+
 Overnight launched with exact command below. Driver120805/start3529152,
 child120886/start3529624, main exec98852. Exact-PID completion waiter
 122988/start3533053/session75298/functions934 independently LIVE22:13:46;
