@@ -105224,7 +105224,11 @@ public:
             // THE COMPOSITE TIER (MTG_BP_DEV_SEQ_ALL; see Slot::all_tier): every wave of the shipped scope's compound
             // slots retires first, and only then do the composite ones join -- a later wave again, so a finite budget
             // spends on exactly what it spent on before the composite slots existed and only then on them.
-            if (m_deferred.empty() && !m_deferred_all.empty()) { m_deferred.swap(m_deferred_all); }
+            if (m_deferred.empty() && !m_deferred_all.empty())
+            {
+                m_deferred.swap(m_deferred_all);
+                m_pending_full_hashes.clear();   // no composite slot is waiting outside the active wave
+            }
             if (m_deferred.empty()) { return false; }
             // Every slot of the previous deviation wave has retired. Keeping those Slots
             // made a long compound walk retain every old Plan prefix and scan them on each
@@ -105675,6 +105679,9 @@ private:
     bool                     m_devseq_all = false;    // MTG_BP_DEV_SEQ_ALL: every counted occurrence too
     std::vector<Slot>        m_deferred;
     std::vector<Slot>        m_deferred_all;     // MTG_BP_DEV_SEQ_ALL: the composite tier (see Slot::all_tier)
+    // A hash is only a negative filter for PromoteComposite. A collision still reaches the exact Slot comparison;
+    // the count keeps another pending key with the same hash from disappearing when one is promoted.
+    std::unordered_map<std::uint64_t, std::size_t> m_pending_full_hashes;
     std::set<std::vector<int>> m_seq_opened;
     int                      m_last_choice = -1;
 
@@ -105710,13 +105717,26 @@ private:
     //     own apply reports the next dropped occurrence, so a chain of them is walked one link at a time.
     // A compound slot (template `tmpl`, `pre`, `at`; a full-list one) opened in the composite tier and still waiting
     // there, now reached in the shipped scope: move it to the shipped tier (see DevSeqOpen).
+    static std::uint64_t PendingFullHash(std::size_t tmpl, int at, const std::vector<int>& pre)
+    {
+        std::uint64_t h = 1469598103934665603ULL;
+        const auto mix = [&](std::uint64_t x) { h ^= x; h *= 1099511628211ULL; };
+        mix(static_cast<std::uint64_t>(tmpl));
+        mix(static_cast<std::uint32_t>(at));
+        mix(pre.size());
+        for (int v : pre) { mix(static_cast<std::uint32_t>(v)); }
+        return h;
+    }
     void PromoteComposite(std::size_t tmpl, int at, const std::vector<int>& pre)
     {
+        const auto pending = m_pending_full_hashes.find(PendingFullHash(tmpl, at, pre));
+        if (pending == m_pending_full_hashes.end()) { return; }
         for (std::size_t i = 0; i < m_deferred_all.size(); ++i)
         {
             Slot& d = m_deferred_all[i];
             if (d.base == tmpl && d.at == at && d.kcap < 0 && d.pre == pre)
             {
+                if (--pending->second == 0) { m_pending_full_hashes.erase(pending); }
                 d.all_tier = false;
                 m_deferred.push_back(std::move(d));
                 m_deferred_all.erase(m_deferred_all.begin() + static_cast<std::ptrdiff_t>(i));
@@ -105750,6 +105770,7 @@ private:
                 Slot cs{ tmpl, kCompoundBase, at, 0, 0, -1, false, m_empty };
                 cs.pre = dev;
                 cs.all_tier = parent_all;
+                if (parent_all) { ++m_pending_full_hashes[PendingFullHash(tmpl, at, dev)]; }
                 (parent_all ? m_deferred_all : m_deferred).push_back(std::move(cs));
             }
         }
@@ -105804,6 +105825,7 @@ private:
                 return;
             }
             Slot cs{ tmpl, kCompoundBase, a2, 0, 0, -1, false, m_empty };
+            if (composite) { ++m_pending_full_hashes[PendingFullHash(tmpl, a2, p2)]; }
             cs.pre = std::move(p2);
             cs.all_tier = composite;
             (composite ? m_deferred_all : m_deferred).push_back(std::move(cs));
