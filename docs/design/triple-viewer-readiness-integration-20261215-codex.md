@@ -253,3 +253,36 @@ host4GiB, explicit rootPGO companion permitted). If transition is not clean, let
 both R1 phases finish; correctness takes priority. No source mutation through
 build or long analysis launch. Root owns finalPGO/ref/Coin8 and baseline1000d5
 recipe, with cost/discard extras tracked separately if not run.
+
+## Actual Release success and clean transition — 2026-12-15 10:50:03 UTC
+Official default Release completed35/35 with its normal footer, then the second
+explicit unit command began418steps under `set -e`, proving default return0.
+All frozen trees/input pins rehashed; images are fresh and immutable under
+BUILD `scratch/triple-viewer-readiness-20261215/native-r1/release-reviewed/`:
+
+- mtg SHA256 `8e1146c1dc279508258fd169acea9dbcf712d0bb0bddcf0b4741cfb91b38a5ca`
+- analyzer SHA256 `24a1f4b513d161100016926cbd13df548fe491da6450fe75409d89a3977710e8`
+- Release+second-start log `912f21f5f07afe924ccdd8456e182cdd9688c75e160f0c6d319510ddbb43225c`
+
+Executed committed transition helper af016c214, preserving proof/pins/intent
+before verified pidfd SIGTERM ONLY owned driver640117. Expected wrapper143,
+completion51 drained; exactSID640300 empty and BIG lock release verified.
+R1 receipt intentionally reads FAILED_PRESERVED_NO_AUTO_RETRY; its explicit
+`intentional-release-phase-transition.json` records why. This is first-phase
+Release SUCCESS and an intentional wrapper interruption, NOT full-unit success
+or a C++ build failure. Whole-session peak4680196096bytes. Root informed with
+all hashes/paths before starting any replacement run.
+
+New admitted small-lane chain is RUNNING from helper a2fa5a960:
+`python3 docs/design/triple-viewer-unit-validation-20261215-codex.py --launch`.
+Driver645430/start78259751; childSID645460/start78259930; exec30375,
+verified completion69; BUILD `scratch/triple-viewer-readiness-20261215/unit-validation-r1`.
+SL2/per-slot4GiB, wholeSID8GiB cap, host4GiB/swapfree10GiB/hostdisk4GiB floors,
+no ALONE restriction: root's explicitly coordinated finalPGO BIG may run beside it.
+Official incremental explicit mtg-test build started10:50:23, then fresh immutable
+full/focused units and native priority protocol run serially in the same guarded
+SL2 chain. No full/unit/protocol result yet. Root owns pure DOM/linebuild with
+existing jsdom provenance (broad/test/node_modules), plus current Windows CI
+49519860494/source6b63; no duplicate watcher, npm install or package mutation.
+Root alone owns actual PRIMARY deployment, finalPGO/reference/default8/baseline
+profile chain; none launched by integrator. Source/test/scripts/decks stay frozen.
