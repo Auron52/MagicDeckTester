@@ -2,6 +2,18 @@
 
 ## OWNER / OBSERVER CHECKPOINT — 2026-12-15 21:02 UTC
 
+21:53 STATUS update: actual root fire21:51:38.037289; strict postfire audit
+PASS observed21:52:03.413227, normal0, BUILD rb/postcompact-owner-check-2152.stdout.json.
+All15 pins/current trees/reference gate exact; Donate sole BIG, whole/peak4.943GB,
+host15.36GB/swap25.77GB/HOST245.45GB/BUILD688.74GB, no guard. Timer129 and
+completion213 independently LIVE21:52. Standby actual STATUSfire21:35:01.591283
+was followed by full audit21:35:44.648765, exact identities/fresh receipt/no
+takeover; BUILD rb/standby-postcompact-20261215-status-2135.json. Next root
+STATUS22:20:38/TWO23:09:38; standby STATUS22:00:01.591/TWO23:10:31.600.
+42c2c7cc1 pushed normal0. Observer7552 still live through~22:00:46, native25200s/
+journal1089890. Root sole owner; no source/recipe/phase change. On scout normal
+terminal: strict physical/projection/slow-cell review + HOST archive, then Coin BOTH.
+
 21:24 STATUS update: actual root fire21:22:38.011117; strict postfire audit
 PASS observed21:22:54.141656, normal0, BUILD rb/postcompact-owner-check-2123.stdout.json.
 All15 pins/current trees/reference gate exact; Donate sole BIG, whole4.907GB/
