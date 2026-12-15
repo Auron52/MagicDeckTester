@@ -5,6 +5,12 @@ integrated candidate is `wip/triple-viewer-readiness-codex` at `09127fbdd`, sour
 `6b63bd916d387fd7efb42ac3a848d19021efab8b`. PRIMARY is still the older landed82
 source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 
+At23:50 UTC, R2 remains the sole large run. The postfire ownership audit
+returned zero and the live engine's executable hash matches the official PGO
+image; actual concurrency is16 workers. The whole-session guard remains14GiB
+of RSS+swap with host4GiB/swap10GiB floors. No paired quality verdict or GT
+acceptance has occurred.
+
 | Deck | Verified evidence | Work remaining for the requested next stage |
 | --- | --- | --- |
 | Coin Flip | Current6b BOTH strict physical/quality review passes all13jobs/2247games with no changed games/flags;911 scoped units,787 scenarios and1102 references pass; baseline, ten human references, full native tests and UI checks retained | Production overnight/source comparison PASS for9237 identical records. Paired tie-break hit its32-worker memory guard; full16-worker R2 recovery is RUNNING. Paired quality/recovery and GT verdict remain. Then wait for user-initiated mulligan generation. |

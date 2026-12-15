@@ -1,5 +1,40 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R2 ownership check — 2026-12-15 23:50 UTC
+
+Root remains the sole active owner. Actual STATUS fire was
+23:47:38.156921. Full ownership/input audit session24379 returned zero:
+BUILD `rb/postcompact-owner-check-2348.stdout.json`, started
+23:48:31.330164 and independently read23:49:38.289572. All source/input pins,
+PRIMARY protection, reference gate and timer identities pass; the only live BIG
+owner is `coin_tiebreak_memory_r2`. Driver150786/start4018694 and
+child150867/start4019164 remain unchanged. Mainexec17373 is not double-polled;
+exact-PID completion1039 remains armed. Push d621a1ff0 returned zero.
+
+Actual running engine150885/start4019216 in SID150867 was independently read
+at23:49:38.289208. `/proc/150885/exe` SHA matches official PGO
+ae7688ef18f3c1d31bde32c19192a4c4151531194a76c3f2952e58e9de839b5e;
+actual batch command uses the new R2 manifest and `--threads 16`. Evidence:
+BUILD `rb/coin-tiebreak-memory-r2-live-image-20261215.json`.
+
+Standby STATUS actual23:41:31.625615, postfire audit23:42:05.814147:
+BUILD `rb/standby-postcompact-20261215-status-2342.json`. Exact root/backup/R2/
+waiter identities live; old owner absent and reviewed stop hash unchanged.
+Next standby STATUS Dec16 00:06:31.624964, TWO01:10:31.618868.
+
+Notifier1041 ended normally at23:47:51 with905/24000 physical game records.
+New active-turn notifier1059 reports actual records and RSS+swap in GiB every
+50 seconds until the next root STATUS deadline Dec16 00:16:40, terminal state
+or guard. At23:48:56:965/24000 records, whole7.65GiB/peak7.73GiB, no guard.
+Root129 and backup15 remain active; next root STATUS00:16:38,
+TWO01:09:38. These active-conversation timers do not guarantee a wakeup after
+the conversation closes. The user was told the unchanged guard is14GiB for
+the entire session's summed RSS+swap, with host4GiB/swap10GiB floors.
+
+Next action remains full R2 physical/production sign/recovery review, then GT
+verdict and Triple diagnostic/baseline/viewer. No companion engine/build and no
+partial reuse, GT acceptance or generation occurred.
+
 ## COIN TIEBREAK MEMORY STOP REVIEWED / R2 RUNNING — 2026-12-15 23:35 UTC
 
 R2 launched23:34:44.164913: driver150786/start4018694,
