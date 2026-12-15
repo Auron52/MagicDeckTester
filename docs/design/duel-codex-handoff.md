@@ -4468,3 +4468,34 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   tip was conflict-free; the prospective merged `src` and `test` trees
   exactly equal the final public-array child's trees. This is merge-shape
   evidence only; it does not replace the pending runtime gates.
+
+## 213. Codex continuation (2026-12-15 23:01 UTC)
+
+* Correction to the earlier forecast attribution hypothesis: the **normal
+  in-process `RunDuel` already calls `ScratchForecast`**, not `MakeForecast`
+  on Y's real state. At `DuelRunner.cpp:4470` it exported Y with
+  `ExportJsonOf(Y)` (default `reveal_hand=false`), whereas `LocalPeer`'s
+  `peer_fb` and the split route request
+  `ExportJsonOf(Y, ViewRevealsHand(xv))`. On X's first turn, X's Telepathy
+  can be absent from Y's stale projected board, so the direct export samples
+  a hand X is entitled to see. The existing
+  `test_duel_proc.cpp` requester-board Telepathy unit demonstrates this
+  state shape. This call-site difference is a concrete candidate cause for
+  `TPW__merfolk__e001_g02`; the route rerun must still prove it.
+* The five-arm `tp_fcdiag_merfolk` attribution job PID **2012606** was
+  stopped **before FIFO lane admission** and marked `STOPPED` as superseded.
+  It yielded no parity verdict and should not be resumed as if completed.
+* A one-line behavior candidate plus explanation is pushed on
+  `wip/duel-telepathy-inproc-reveal` at exact
+  **`4a04badefe84c9a255dd55a1845d263463514a28`** (`src` tree
+  `f42ab920e831a994d1ae541a9057638c5eb5c797`, unchanged `test` tree
+  `981ce1c4dcafbe2efb797ac6bf98cdbb05ce24c2`). It passes
+  `ViewRevealsHand(xv)` to the direct forecast export, mirroring the public
+  peer and split routes; unrevealed hands still export hidden. `git diff
+  --check` passed. Exact-commit Windows CI run **49669066895** has a
+  60-second watcher; source-pinned Linux gate PID **2022554** waits for it,
+  then builds, runs full units and all 12 Telepathy route jobs. The new
+  strict verifier requires exact direct/peer_fb/split `.wins`, duel fields
+  and forecast lines, with zero split gaps. It was verified RED on the
+  old `m2_stamps/tp` result, naming exactly the known Merfolk case.
+  No landing or default flip follows until the new gates pass.
