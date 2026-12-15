@@ -180,6 +180,10 @@ Two [short variant perf snapshots](../../logs/mana-proto-a/bpcomp1057-depth-guar
 at about 8 and 20 minutes into its isolated AA replay show no dominant
 promotion scan. They were taken at different search stages from the fixed
 candidate's hotspot captures, so they do not prove an incremental CPU saving.
+The [isolated AA replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-aa1523401/cap6/receipt.json)
+subsequently exited 137 at its own 6 GiB RSS cap after about 41 minutes of
+engine time, with no win row and no forecast divergence. Its depth-8 recovery
+verdict is inconclusive; the two exact fixed-candidate replays remain live.
 
 The older Alchemist depth-8 verdict remains open. Until it is resolved and
 the per-deck quality deficits are addressed,

@@ -1703,3 +1703,10 @@ at about 8 and 20 minutes into that AA replay show no dominant promotion
 scan (388 and 390 samples, zero lost). They sample different search stages
 from the fixed-candidate hotspot captures and do not establish a causal
 CPU saving or a recovery verdict.
+- **Isolated promotion-index AA 1523401 cap-6 terminal (2026-12-15 06:13 UTC):**
+  The variant engine exited 137 at its own 6 GiB RSS cap after 2,482 seconds
+  in the exact depth-8/unlimited A-only job. It wrote no win/unit row and no
+  forecast divergence. The pinned [receipt](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-aa1523401/cap6/receipt.json)
+  and raw stderr are published. This is **inconclusive**, neither a recovery
+  nor a proof of nonrecovery; the fixed-candidate 24 GiB and 8 GiB-cache 12 GiB
+  jobs continue independently. The fixed-candidate FIT test build is ongoing.
