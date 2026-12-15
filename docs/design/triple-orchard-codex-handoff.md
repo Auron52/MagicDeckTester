@@ -2,6 +2,22 @@
 
 ## COIN OVERNIGHT REVIEWED / TIEBREAK RUNNING — 2026-12-15 22:43 UTC
 
+23:11 TWO checkpoint: actual root fire23:09:38.122303; strict audit22450 normal0,
+BUILD rb/postcompact-owner-check-2310.stdout.json observed23:09:58.057743,
+independently read23:10:52.028664. All pins/trees/referencegate/PRIMARY exact,
+onlyBIGcoin_tiebreak; peak14.040928256GB, host6.0155GB, no guard. Actual engine
+141611 in childSID141593 used3178%CPU at23:07:01 (all32 workers busy). At23:10:41,
+1800/24000 records, whole13.99GB/peak14.02GB. Memory is still below14GiB=
+15.032GB guard but rising; do not cancel this healthy run. Any own guard stop
+requires preservation/physical resource review before a versioned recovery.
+Root129/completion982 independently LIVE23:10; original observer87083 active.
+Notifier1009 ended normally for TWO deadline, new notifier1016 reports every50s
+through nextSTATUS23:18:40/terminal/guard. Redundant read-only observer146421/
+start3870333 was immediately retired (session62841 rc143); it never launched an
+engine or next phase. Root sole owner, backup notified.2852ad2f8 pushed0.
+Next rootSTATUS23:18:38/TWO2026-12-16 01:09:38; backupSTATUS23:16:01.579/
+TWO23:10:31.600 (await actual backup fire audit).
+
 Independent standby worse-replay manifest review PASS: exact BatchRunner chunk
 seed/opponent schedule, both explicit arms, d5/b0/max8/ignore-profile/no-abandon
 match Stage5c2. Preparation only; actual --prepare/execution/recovery review
