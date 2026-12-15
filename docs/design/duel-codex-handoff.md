@@ -4323,3 +4323,32 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   viewer seed-21, M1 focus and NC-off checks queued behind it. No source has
   been landed. The broad K probe had 278/400 arm markers; its deck-ordered
   partial sample cannot decide the K4/K8 default.
+
+## 208. Codex continuation (2026-12-15 21:23 UTC)
+
+* The corrected final public-array child `89129df24` **passed its local Linux
+  Release build** (`public_arrays_fix/build.DONE=rc=0`). The resulting binary
+  reports exact commit `89129df2435386425f7b9383dc90d10bbdc1db7d`, source
+  tree `f6bb85db33215e78b9055e69886340694f0e944c`, clean source, and
+  Release mode. Its focused/full units, identity, routes, seed-21 viewer,
+  M1 focus and NC-off checks are still queued. A read-only merge-tree after
+  docs commit `fe94704ee` exited 0; the prospective merge's `src` and `test`
+  trees still exactly match that child. No integration source was landed.
+* The combined S1 fixture hookfix `eac531492` passed its local Release build
+  and **4,730/4,730** full unit cases (`s1_fixture_hookfix/ALL.DONE=rc=0`).
+  Its 12-job Telepathy route batch passed the strict verifier with four
+  `peer_fb`/split pairs and zero split gaps. The report also records an
+  in-process difference for `TPW__merfolk__e001_g02`; therefore this is
+  component coverage, not three-route parity. Its separate identity, wire
+  and offline viewer checks remain queued.
+* The K probe's read-only `arm()` verifier reached **278/400** valid markers
+  and **69/100** complete four-arm states, with zero marker or sample-key
+  errors. Of the 49 contested completed states, first choices differ from
+  K32 in 28 at K4, 23 at K8 and 17 at K16; both K4 and K8 match in 38,
+  only K4 in 3, only K8 in 8, and neither in 20. This deck-ordered partial
+  sample does not settle default K. The long Merfolk Turns K16 arm completed
+  after about 37 minutes, advancing to 279 markers; its K32 arm is live.
+* The post-§207 reference-safety scan passed 145 worktrees at
+  `build/scratch/duel/reference_safe_20261215_2043.log`. The primary
+  checkout still has only the user's pre-existing benchmark and scratch
+  changes outside the handoff.
