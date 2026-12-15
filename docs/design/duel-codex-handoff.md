@@ -3426,3 +3426,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   defender prompts; none asks `duel_block`. This confirms that the original
   four-seed assertion cannot cover blocking for these exact runs. The isolated
   starting-board block candidate still awaits Windows and local gates.
+
+## 166. Codex continuation (2026-12-15 08:15 UTC)
+
+* A read-only comparison of the existing seed-21 in-process and split viewer
+  traces (`build/scratch/duel/viewer_c15/e2e_c15b`) narrows the first public
+  difference at decision/frame **10**, the human's turn-2 pre-main view after
+  the Cyclone opponent's turn 2. Decisions 0–9 match. At frame 10, the in-process
+  opponent has Cascade Bluffs, Street Wraith and Brainstorm in its graveyard,
+  16 life, and library size 49; the split opponent has Mountain, only Brainstorm
+  newly in its graveyard, 18 life, and library size 50.
+  Its turn-1 public log through Ponder is identical. The split stderr has a
+  second turn-1 NC-K probe after Ponder, absent in the in-process stderr. This
+  is evidence of a differing turn-1 search or private state, not yet proof of
+  the cause; the queued `viewer_c17` private-state diagnostic must establish
+  whether the opening or the turn-1 hidden zones first differ.
+* The broad K probe is still running on its pinned PGO binary. Its read-only
+  strict verifier has passed **16/100** complete four-arm states, across
+  Antilife, Boars, Burn, and Creature Giving; the runner is further ahead but
+  has no complete report. The provider and human fixture Windows runs
+  **49485976019** and **49487877178** remain in Release build. The source-pinned
+  Telepathy, fixture, pre-Morph Linux repro, and viewer diagnostic local gates
+  remain live or queued. The latest reference-safety scan passed across **139**
+  worktrees: `build/scratch/duel/reference_safe_20261215_diag_0806.log`.
