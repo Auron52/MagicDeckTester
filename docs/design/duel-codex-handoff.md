@@ -3844,3 +3844,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   its running gates were not edited. If this child passes, it still needs the
   combined identity, route, and viewer parity gates on its own binary before
   any source landing.
+
+## 185. Codex continuation (2026-12-15 11:35 UTC)
+
+* The isolated public-pins linkfix run **49512336976** completed with a
+  successful Release build and **two failing inherited unit fixtures**:
+  `test_duel_human.cpp:154` (`saw_block`) and
+  `test_duel_provider.cpp:188-201` (Stompy/Merfolk provider identity).
+  Its suite reported **4700/4702** cases and **3,734,349/3,734,357**
+  assertions passing. The failed log is saved at
+  `build/scratch/duel/public_pins_linkfix/ci_failed.log`; no other failed
+  test case appears. This is the same fixture premise failure previously
+  repaired on the Windows-green combined fixture branch. The isolated run
+  cannot approve landing. Its local gate did not wait on CI; it was still at
+  the small-lane FIFO with a zero-byte build log, so it was stopped before
+  admission (PIDs 1603475/1603505) and marked `STOPPED` to free that queue.
+  The final combined candidate contains the fixture repair and still needs
+  its own Windows and Linux verdicts.
+* The broad K runner remains live. A strict read-only marker audit reached
+  **28/100** complete four-arm states and **114/400** arm markers, with no
+  marker, candidate-count or sample-key error in completed states. The
+  default-K comparison remains unfinished.
