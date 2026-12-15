@@ -4640,3 +4640,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The broad K probe reached 353/400 markers and the EE/Wurm parent batch
   reached 54/60 `.wins`; both workers remain live. Utvara, corrected
   Telepathy and the Hydra child Windows runs are still in progress.
+
+## 220. Codex continuation (2026-12-15 23:59 UTC)
+
+* The Hydra child checkout was initially created under `/tmp`, contrary to
+  the repository's persistent-worktree rule. Before its local gate admitted
+  any build, that gate was stopped and restarted against the same exact
+  commit in `.claude/worktrees/duel-s1-attack-hydra` (new gate PID
+  **2070422**). The persistent checkout's HEAD, `src` tree and `test` tree
+  match the hashes in §219. The old checkout was removed with
+  `safe_worktree_remove.sh` after both a 154-worktree reference scan and the
+  script's own pre-removal scan passed. The exact-commit CI watcher PID
+  **2062653** remains live. No source changed during the migration.
+* The broad K probe reached 355/400 markers; the EE/Wurm parent batch
+  reached 58/60 `.wins`. Both workers are live. Utvara and corrected
+  Telepathy Windows builds remain in progress, so their integration gates
+  have not advanced to a landing decision.
