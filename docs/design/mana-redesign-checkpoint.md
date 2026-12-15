@@ -1698,3 +1698,8 @@ fails in isolation. A fixed-candidate unit target is rebuilding to establish
 whether this failure predates the promotion index. The isolated variant AA
 1523401 d8/unlimited engine began at 05:34 UTC under a 6 GiB cap; its verdict
 is pending. No main-branch source or shared default changed.
+Two [20-second variant perf snapshots](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-perf-samples/report.md)
+at about 8 and 20 minutes into that AA replay show no dominant promotion
+scan (388 and 390 samples, zero lost). They sample different search stages
+from the fixed-candidate hotspot captures and do not establish a causal
+CPU saving or a recovery verdict.

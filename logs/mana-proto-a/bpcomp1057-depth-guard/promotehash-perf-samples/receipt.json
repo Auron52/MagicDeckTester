@@ -1,0 +1,8 @@
+{
+  "scope": "isolated variant AA 1523401 two 20-second perf snapshots; no terminal result or causal speedup claim",
+  "files": {
+    "perf-20m.data.gz": "2b3c7992eed1aa666c8d1b1d764c26316b990ecc717627a73997c168f24b79a1",
+    "perf-8m.data.gz": "f3635cca62908454b368adf7d1b7d238c874726841f73acef10bc5abaa349a34",
+    "report.md": "67dae9c565e0467bbd1c070d1b4739c95974f8ab23087ff886e18f848ad501a1"
+  }
+}
