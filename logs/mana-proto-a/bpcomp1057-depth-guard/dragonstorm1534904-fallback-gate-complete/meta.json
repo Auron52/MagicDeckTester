@@ -1,0 +1,30 @@
+{
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "published_all_games_sha256": "737c5ea1c3dae98e393f0a5981d1da0090dfab90a22a4897e6b120d6f9ce7326",
+  "seed": 1534904,
+  "trace_flags": [
+    "MTG_FD_TRACE",
+    "MTG_TRACE_SOLVE",
+    "MTG_TRACE_SOLVE_TURN=2",
+    "MTG_TRACE_SOLVE_BOARD"
+  ],
+  "census_flags": [
+    "MTG_TURN_CENSUS",
+    "MTG_TURN_CENSUS_JOB"
+  ],
+  "shared_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "trace_engine_exits": {
+    "old": 0,
+    "trial": 0
+  },
+  "census_engine_exits": {
+    "old": 0,
+    "trial": 0
+  }
+}

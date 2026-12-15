@@ -2507,3 +2507,19 @@ CPU saving or a recovery verdict.
   plans, and every printed tail is 9. The turn-2 action choice differs,
   so this print surface does not expose the value/tie decision. Its
   cause remains open; no ordering or profile change is justified.
+- **Dragonstorm 1534904 fallback depth gate diagnosed
+  (2026-12-15 ~19:35 UTC):** A [verified trace/census/grid archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-fallback-gate-complete/report.md)
+  pins the exact candidate binary and reproduces the published original
+  T7/A loss win turns, digests and units in every control. Both arms'
+  turn-2 full search finds no line and costs 1,832 units, then invokes
+  fresh-budget `SolveWithLookahead`. Original completes rollout depth 4,
+  finds the T7 Unclaimed Territory line and commits it; A's start gate
+  stops after depth 3 and chooses Mountain → Rite of Flame → Ruby
+  Medallion from a no-win tie. Single-worker per-decision census shows
+  18,000-unit root budgets and fallback costs of 24,594 original vs
+  6,843 A units; the original depth-4 pass uses its permitted overrun.
+  A 12-game budget grid shows b20 reproduces T7/loss, b24 makes both T7,
+  and b32/40/80 remains T7/T7. The earlier Dragonstorm seeds 1525305
+  and 1525413 still fail at b24, while b32+ loses the original T4 line
+  at 1525305 in both arms. Next: isolate the extra A cost in fallback
+  passes; no profile/default change or adoption.

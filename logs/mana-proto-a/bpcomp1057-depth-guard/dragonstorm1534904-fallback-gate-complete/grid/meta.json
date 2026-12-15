@@ -1,0 +1,22 @@
+{
+  "source_manifest_sha256": "9c83479562bf03cd4bf11a37d2515fcf4afd623739814bef4418b4837047c100",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "budgets_ms": [
+    18,
+    20,
+    24,
+    32,
+    40,
+    80
+  ],
+  "jobs": 12,
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_MANA_SOLVER_PLAY_STATS": "1"
+  },
+  "engine_exit": 0
+}

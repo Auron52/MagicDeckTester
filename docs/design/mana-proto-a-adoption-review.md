@@ -128,8 +128,17 @@ alone T5. This explains the selected turn-1 action but does not yet
 identify the deeper finite-budget cost or branch that makes A miss T4.
 For Dragonstorm 1534904, [separate turn-2 search print traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-fsw-t2-complete/report.md)
 are identical across arms (156 rows), including both the Territory and
-Medallion plans and no winning tail. This print surface leaves the
-value/tie decision that chooses between those plans unresolved.
+Medallion plans and no winning tail. A [follow-up fallback diagnosis](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-fallback-gate-complete/report.md)
+finds the decision point: the original completes turn-2 lookahead
+rollout depth 4 and finds the T7 Territory line, while A's start gate
+stops after depth 3 and selects Mountain → Rite of Flame → Ruby
+Medallion from the no-win tie. Separate uncontended census controls
+reproduce the published rows and put the full-search root at 1,832
+units in both arms; the fallback roots use 24,594 original and 6,843 A
+units. At a comparison-only 24 ms budget both arms win T7 on this seed,
+but the earlier two Dragonstorm deficits remain at 24 ms. At 32–80 ms
+the original T4 line at 1525305 is lost in both arms, so a simple
+deck-wide budget increase has no adoption case.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
