@@ -1,5 +1,40 @@
 # Coin manual-menu memory investigation — 2026-12-15
 
+## Current checkpoint — 2026-12-15 10:05 UTC
+
+Root same ACTIVE goal, timer750 (actual STATUS09:58:27/TWO10:00:27), same-type
+backup continuity_backup observer133 acknowledged. Sourcee9/testc0/scripts1608
+frozen, all actual checks below root-reviewed. PRIMARY still source82/port8081.
+
+Focused R3 NORMAL0 09:58:04, exec14696/completion2093 drained0,26pins exact:
+native344cases;25baseline standalone alternatives including17Gamble targets;
+physical state and repeated default-prefix bytes exact; actual Stitch cast,
+physical idx-based Tavern→Efreet order, pinning, explicit tiny-cap diagnostic;
+10strict reference replays438steps with zero drift/gaps. Peak444014592bytes.
+R2 evidence remains immutable; its row-order assertion was a checker error.
+
+Autonomous sample NORMAL0 10:02:07, exec80391/completion2105 drained0, full32
+workers/9jobs/175games per arm. Source82PGO vs e9Release per-game turns/digests/
+units byte exact across Coin d0/d3/d5/2HG, CMC d3/d5 and Donate d3. Root verified
+14pins and all18 footer averages/FNV/unit sums. Peak1828413440bytes. This is a
+short sample, not universal equivalence/full regression or a wall comparison.
+
+Current official PGO ACTUALLY running from helperb07d06478: driver625290 /
+start77981646, child625379/start77982170, exec25355/completion2116 live.
+Command python3 docs/design/coin-menu-current-source-pgo-20261215-codex.py --launch.
+Output logs/Coin_Flip_generation/menu-current-source-pgo-20261215 BUILD-backed.
+Strict one-BIG ALONE guard: do not start companion engines or compilers. Own14GiB/
+host4GiB/disk4 guard, initial18GiB/Swap10/disk6. Two compile workers justified
+by measured prior one-worker5.074GB peak, not a proven bound; full nproc32 training
+Coin/CMC/Donate. Source/test/scripts/deck/build inputs pinned throughout.
+
+R1 Windows49503610254 SUCCESS10:00:06 exact92c/sourcef15/testc0, full unit/viewer
+checks success; remains rejected f15 coverage candidate. Current R2CI49509156338
+exact765961a60 started10:00:09, Release build10:01:14, watcher2063 active.
+No current R2 Windows verdict yet. Full default-eight/broader reference checks,
+production tie-break recovery, deliberate13NEWGT adoption, final settings/K/scout
+and artifact generation remain owed. No readiness/adoption claim.
+
 ## Current checkpoint — 2026-12-15 09:58 UTC
 
 Root owns the same ACTIVE recovery goal with timer750 and same-type backup
