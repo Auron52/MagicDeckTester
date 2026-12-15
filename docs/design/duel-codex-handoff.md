@@ -2970,3 +2970,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   face-down cast coverage **1292008**. All remain queued without a dynamic
   result. The new GitHub build run **49457006136** is pending and has a
   background watcher; the earlier run for `19b20ebff` is superseded.
+* The reference safety scan passed across **134** checkouts/worktrees after
+  the known-face worktree was added: every untracked or modified reference
+  is on origin or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_morph_known.log`).
