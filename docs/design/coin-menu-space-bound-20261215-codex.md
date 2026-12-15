@@ -1,0 +1,73 @@
+# Coin manual-menu memory investigation — 2026-12-15
+
+Owner Codex `/root`; same ACTIVE broader recovery goal. Root status timer
+4019788/start67159635, observer750, <=30min status and separate two-hour checks.
+Same-type read-only standby /root/continuity_backup owns daemon4095203 and
+observer122. No verified wakeup after session/host closure; root stays active.
+
+Objective: preserve a reproducible manual-menu memory failure, identify the
+allocation path, and make a safe reviewable repair without hiding card choices
+or changing search behavior. This new persistent checkout is source82 unchanged
+from primary3e8e42649, on wip/coin-menu-bound-codex. No engine/source changes or
+builds here. Primary/narrow Coin and old diagnostic checkout pins remain frozen.
+
+## Evidence and current stage
+
+Seed8003/gi2, max8/reveal6, choices1,0,0,0,0,0,0,18,0,0. Before response10,
+Gambitx3 targets opponent creature. Returned bounded response confirms T3 with
+Mountain, SulfurFalls, two Taverns and13 Treasures; hand9 spells after draw.
+Original65536-position menu R7 independently exceeds own3GiB at3226583040bytes
+with17234100224bytes host available. Full default8-game scalar gate remains FALSE.
+This is not a regression to Gambit128.
+
+Exact current PGO b1dd92c0ff65aec518c5fc89b4334b5552ecbba5dfdaa7fcd7203e90cbe2b16d.
+Source82fe9c4cabdb79991b4363ecc66f38fd036751fb. Raw immutable logs:
+- PRIMARY logs/Coin_Flip_generation/r7-runtime-invariants-20261215
+- menu-8003-memory-probe-20261215: valve178753 payable positions ->59772
+  kept, still2.70GB at intentional diagnostic stop. Direct gdb attach denied;
+  its rc0 is NOT a stack-capture success.
+- menu-8003-memory-probe-parent-gdb-20261215: gdb as own engine parent,
+  captured stack at1GiB total and exited intentionally08:20:30. Actual stack:
+  FlipCoin -> ApplyPlanDirectBody -> ApplyPlanDirect -> EnumeratePlansCoreOnBoard
+  -> main menu. Static source confirms cast-order expansion applies up to120
+  orderings after valve counts action sets; original estimate does not price it.
+- menu-8003-bounded-replay-20261215: established reference-replay8192 bound,
+  exact same prefix returns decision70 in~10s, peak424402944bytes. Odometer
+  kept3553 but expanded plans_total83762; emitted subset200 is not full count.
+  Ledger keeps every distinct card family, dropping extra Gamble and Gambit
+  copy groups. This is bounded-mode evidence, NOT a full-default-menu pass.
+
+No cap was raised. R8 all8 bounded walk observer failed on a Windows-host
+progress-replace race at7002/prefix633; one normal7001/25decision game retained.
+R9 added observational progress-read handling, then failed on ENODATA; no
+engine-failure inference. Both attempts remain immutable. R10 all8 fresh now
+uses NEW persistent BUILD-volume output from creation, with HOST symlink at
+logs/Coin_Flip_generation/r10-bounded-runtime-invariants-20261215. Driver588230/
+start77463410, worker588260/start77463762, exec44009/completion1944. Own2GiB/
+host4GiB/SwapFree10GiB, guard checks every.25s. Six normal games0flags at08:44;
+seed8003/gi2 passes original badprefix10 and is at18. Peak505155584bytes.
+Prepared streaming reviewer requires8 normal terminals+24 independent byte-
+exact stateless-prefix checks. No full-default viewer pass.
+Original defaults/failures remain immutable. No generation readiness claim.
+
+## Next action
+
+Review all8 bounded walks and24 independent stateless prefix comparisons. This
+can verify rules/invariants under the same bounded mode used by reference
+replays, while the default65536 viewer performance issue stays explicitly open.
+Independent unchanged-source24k production tie-break is live, PRIMARY
+logs/Coin_Flip_generation/r6-tiebreak-20261215, driver575904/exec14498/1885.
+Do not edit primary/narrow source/profile during that pinned run.
+
+Potential engine repair must account for cast-order amplification in the
+existing viewer menu-size estimate or represent expanded plans more cheaply.
+A raw larger RSS cap is not a repair. Preserve explicit truncation/pinned-line
+semantics and all affordable distinct actions, replay all10 user references,
+prove actual badprefix bounded and production behavior unchanged before landing.
+No implementation has been adopted or promised yet.
+
+Other owners: /root/orchard_r4_counter_verdict owns ONLY new
+orchard-hint-isolation-codex source/tests/handoff; root is its explicit backup.
+Do not edit that candidate or original Orchard diagnostic source. CMC artifacts
+are complete/shared3e8e42649; no regeneration. Protected primary build.lock,
+run4.pid, TripleTriad.cod and all reference files remain untouched.
