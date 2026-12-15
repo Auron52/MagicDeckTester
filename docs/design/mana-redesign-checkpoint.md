@@ -1107,6 +1107,22 @@ the fixed binary (i135) before the variant report. Both arms' 1506053 recover at
   focused matched estimate, not a quiet-machine all-deck CPU verdict.
   The Jumbo 20/24-ms CPU runner has the same preflight and isolation
   policy and remains unlaunched until this sample finishes.
+- **Matched composite CPU sample complete (2026-12-15):** four serial
+  800-game q1 passes exited 0 in frozen/candidate/candidate/frozen order.
+  The checker verified all 80 job rows per pass and every win turn,
+  digest and unit count against the archived frozen i137 and guard-on
+  candidate q1 data, plus exact within-arm repeat identity. In-game
+  thread CPU ms were 1,233,126 / 1,245,515 / 1,234,857 / 1,235,537.
+  Candidate/frozen geometric ABBA ratio **1.004734**. Frozen repeat
+  ratio is 1.001955 and candidate repeat ratio 0.991443; the observed
+  +0.47% difference is smaller than the candidate's 0.86% repeat drift.
+  Frozen/candidate deterministic units are 25,610,120 / 27,727,367
+  (ratio 1.082672), with zero win-turn and six digest changes. The
+  Alchemist d8 tail was still live on physical core 0 while passes ran
+  on core 1. This is a focused estimate with recorded background load,
+  not a clean-machine all-deck causal CPU verdict. Exact streams,
+  per-game rows, verifier result and SHA receipt are in
+  `bpcomp1057-depth-guard/cpu-match-complete/`.
 - **Matched instruction screen complete (2026-12-14 ~18:30 UTC):**
   `bpcomp1057-depth-guard/run-instr-match.py` pins the frozen and candidate
   Release binaries/source trees and the q1 manifest, selects one ten-game
