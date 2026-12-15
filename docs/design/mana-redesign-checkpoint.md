@@ -2649,5 +2649,10 @@ CPU saving or a recovery verdict.
   default A 170 earlier / 38 later / 0 tied / 2 lost versus gated
   A 150 / 31 / 28 / 1. Tied seeds were not replayed, so this is not a
   69-deck quality claim; loss of known useful lines already rejects
-  the broad gate rule. The fixed candidate, profiles, shared defaults,
+  the broad gate rule. Every lost-gain game has positive A payment
+  admissions, while all four changed Dragonstorm seeds have zero;
+  these are game-level counts and do not establish a safe local gating
+  condition. The next diagnostic should preserve A-paid selections
+  while excluding the zero-admit Dragonstorm work. The fixed candidate,
+  profiles, shared defaults,
   references, ground truth and **HOLD** verdict remain unchanged.

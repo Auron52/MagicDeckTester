@@ -35,6 +35,14 @@ games change digest without changing win turn. The eight-seed preliminary
 screen, also archived here, retained its selected gains, illustrating why
 the complete changed-row screen was needed.
 
+The archived per-game `gate=asks/pay/...` counters show positive A pay
+admissions in every one of the 20 lost-gain games. All four changed
+Dragonstorm seeds have zero A pay admissions, in both arms. Five of the
+eight repaired deficits also have zero; the other three have positive
+admissions. This is a game-level association, not a sound selection-level
+condition for enabling the exact gate. A narrower rule must still show
+that it preserves A-paid selections and the Apex continuation line.
+
 The two 210-game arms used 366.505 and 349.128 seconds of summed in-game
 thread CPU, respectively. This selected-seed, serial comparison is not an
 all-deck cost estimate and was not repeated for load isolation. Games that
