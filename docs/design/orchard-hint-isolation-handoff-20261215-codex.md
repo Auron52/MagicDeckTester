@@ -74,7 +74,7 @@ run focused Orchard tests under a separate completion waiter. Preserve every
 failed attempt, repair any defect, then freeze a new source if needed. Parent
 reviews candidate/evidence before any adoption or wider quality/cost work.
 
-## Parent review and dereference audit — 08:38 UTC
+## Parent review and dereference audit — 08:34 UTC
 
 Parent reviewed ac12c4861 (srcb50ce33/test35e3cffe) and authorized pushing only
 the new private candidate branch to existing Windows CI. Local build remains
@@ -101,3 +101,17 @@ null IdHintFind path was found. PlainPlan/metadata guards contain no hint read.
 Uncompiled static review is not runtime proof. Unsupported apply/BP/rollout
 guards may still decline every real frame. Only fresh51-counter physical
 controls can establish actual readiness; no performance/admitted-fraction claim.
+
+## Actual private push and Windows CI — 08:36 UTC
+
+Private branch only pushed3e10d9783fb7573c5352a4931c8e24ce8dd04f0c;
+sourceb50ce33/test35e3cffe unchanged. Actual Windows run49498801787 was created
+08:35:08 and verified in_progress with that exact head. WatcherPID587904 /
+start77455735, unified exec28767 runs `gh run watch 49498801787 --interval 60
+--exit-status`; completioncell61 verified running. Log is BUILD
+scratch/codex-orchard-hint-isolation/windows-ci-49498801787/watch.log; HOST
+logs/Orchard_hint_isolation/windows-ci-49498801787/watcher.json records ownership.
+No CI pass claim. Recurring25-minute cell26 remains active, parent backup
+notified and active. No local engine/build; await actual compiler headroom and
+parent admission while continuing source/test review. On red CI pivot to its
+precise compiler/test failure, preserve that immutable run, fix and rerun.
