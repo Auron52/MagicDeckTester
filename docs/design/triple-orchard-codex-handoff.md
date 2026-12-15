@@ -1,5 +1,45 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC current-source PGO complete; canonical leaf next — 2026-12-15 04:45 UTC
+
+04:46 actual leaf LAUNCHED, not merely prepared: driver405207/start76072019,
+childSID405262/start76072309, actualexec44284/completion1461 verified running.
+HOST receipt logs/CMC_Burn_valueleaf/r1-current-source-20261215/receipt.json;
+owner-registration.json records exact identities. Underlying canonical command
+is bash scripts/valueleaf.sh run 'decks/CMC Burn', full currentnproc32,
+BIG/ALONE14GiB/hostreserve4/swap10/disk4, compile1 memory exception only.
+Owner check04:45:57 PASS, protected3/frozeninputs/references/viewerHTTP200;
+progress1463 ARMED/verified45sec notifications. Canonical engine line confirms
+build/PGO; Release target build completed04:46:01, play-fingerprint phase now
+underway. No leaf model/adoption/completion yet. Monitor1461 to real terminal,
+audit timer fires via cmc-valueleaf-owner-check-20261215-codex.py +get_goal,
+then inspect DECISIONS/full queue reports and perform required shipping gates.
+
+Actual PGO wrapper completed04:44:41.881820, child return0; completion1423
+finished, driver396549/SID396632 retired. Strict terminal review normal0 at
+04:45:19.923393 verifies source/test/scripts and every frozen input hash,
+normal96-game training footer, argument bytes, both PGO stamps, copied training
+records and BUILD-resident immutable binary snapshots. HOST evidence
+logs/CMC_Burn_mullgen/r5-current-source-pgo-20261215/terminal-reviewed.json;
+receipt SHA5a0269d3331091d26e47df028813c4aa2a12f3968e9f31c270f92f7783263a3e.
+mtg SHAa297d7dade8e0acfc310fcec3e4cfc7a4d15a138882b5378c23edbff3d8f7485;
+analyze SHAbc898e131a9a14b30d1d9c3f81976888e09296681d7dc9ceab3ee3817f1548f9.
+Peak5,074,219,008 bytes/no guard. Goal ACTIVE and owner audit04:45:17 PASS.
+RootSTATUS04:39:27.790430 audited04:40:14; nextroot05:08:28/shared04:53:57,
+separate root06:00/shared05:07. Progress1456 observed terminal and is retiring.
+
+Launch next, alone, without hand phases or settings overrides:
+python3 /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex/docs/design/cmc-valueleaf-guard-20261215-codex.py --launch
+Underlying command: bash scripts/valueleaf.sh run 'decks/CMC Burn'. Prepared
+read-only cmc-valueleaf-{owner-check,progress}-20261215-codex.py committed
+1010ca55c; register actual driver starttime/completioncell/execsession in new
+HOST logs/CMC_Burn_valueleaf/r1-current-source-20261215/owner-registration.json
+immediately after launch, then verify both helpers and completion/progress waiters.
+Canonical queue logs/vlq_cmc_burn; no model generated or adopted yet. Review
+actual final pipeline evidence/DECISIONS and shipping gates after terminal.
+Broad Coin/Triple/Orchard and Donate work still remains; sole owner/root with
+read-only continuity_backup, no closed-host/session wake guarantee.
+
 ## CMC K17 landed; fresh current-source PGO running — 2026-12-15 04:09 UTC
 
 04:34 continuity update: root remains sole owner; same broad goal ACTIVE,
