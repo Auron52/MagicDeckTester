@@ -1945,3 +1945,8 @@ CPU saving or a recovery verdict.
   The run will analyze and then require exact depth-8/unlimited recovery for
   every A-later game. It is a new held-out quality block, not an adoption or
   shared-profile/default/ground-truth/ledger/reference change.
+  A [read-only paired-row census](../../logs/mana-proto-a/bpcomp1057-depth-guard/scan-full-shipped-1533000.py)
+  checks exact ten-seed win/unit sets as jobs finish so later games can be
+  replayed early. At 11:52 UTC it verified 4,420 paired games; Boars, Bruna,
+  FiveColour and Goblins had all 1,000 pairs and tied, with no turn changes
+  in the completed rows. This is interim, not the full-population verdict.
