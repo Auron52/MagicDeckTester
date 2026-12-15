@@ -109,7 +109,8 @@ def main():
     assert set(per_game_cpu) == set(mirror)
     assert all(set(per_game_cpu[deck]) == set(mirror[deck]) for deck in mirror)
 
-    differences = defaultdict(lambda: {'earlier_vs_A': [], 'later_vs_A': [],
+    differences = defaultdict(lambda: {'earlier_vs_original': [], 'later_vs_original': [],
+                                       'earlier_vs_A': [], 'later_vs_A': [],
                                        'digest_changed': [], 'units_changed': [],
                                        'fp_changed': []})
     decks = {}
@@ -124,6 +125,10 @@ def main():
             net_old += score(o['wt'])
             net_base += score(b['wt'])
             net_mirror += score(v['wt'])
+            if score(v['wt']) < score(o['wt']):
+                differences[deck]['earlier_vs_original'].append(int(seed))
+            if score(v['wt']) > score(o['wt']):
+                differences[deck]['later_vs_original'].append(int(seed))
             if score(v['wt']) < score(b['wt']):
                 differences[deck]['earlier_vs_A'].append(int(seed))
             if score(v['wt']) > score(b['wt']):
@@ -137,6 +142,8 @@ def main():
         decks[deck] = {'published_A_net_turns': net_base - net_old,
                        'mirror_net_turns': net_mirror - net_old,
                        'mirror_vs_A_net_turns': net_mirror - net_base,
+                       'earlier_vs_original': len(differences[deck]['earlier_vs_original']),
+                       'later_vs_original': len(differences[deck]['later_vs_original']),
                        'earlier_vs_A': len(differences[deck]['earlier_vs_A']),
                        'later_vs_A': len(differences[deck]['later_vs_A']),
                        'digest_changed': len(differences[deck]['digest_changed']),
@@ -165,6 +172,8 @@ def main():
               'changed_win_turn_seeds': {d: {'earlier': r['earlier_vs_A'], 'later': r['later_vs_A']}
                                          for d, r in differences.items()
                                          if r['earlier_vs_A'] or r['later_vs_A']},
+              'later_vs_original_seeds': {d: r['later_vs_original'] for d, r in differences.items()
+                                          if r['later_vs_original']},
               'decks_changed_digest': {d: len(r['digest_changed']) for d, r in differences.items()
                                        if r['digest_changed']},
               'decks_changed_units': {d: len(r['units_changed']) for d, r in differences.items()

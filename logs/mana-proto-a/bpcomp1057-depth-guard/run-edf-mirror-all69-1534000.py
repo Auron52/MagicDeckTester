@@ -16,10 +16,10 @@ BASE = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard'
 PUBLISHED = BASE / 'full-shipped-1534000-complete'
 S8 = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8')
 OUT = S8 / 'edf-mirror-all69-1534000'
-BINARY = PROBE / 'build/Release/mtg'
+BINARY = PROBE / 'build/PGO/mtg'
 COMMIT = '0b8259f810d651790dadc1ec8c05a5baab4839bc'
 TREE = '11553d2f4f1c09c445d5637aed82efc909ada9bf'
-BINARY_SHA = '1e61656971d510ee1ded17c417d87e86aeae57243bcb4ff1a8290b13e91619d3'
+BINARY_SHA = '7f1ab7512b29cc1cf476c67db852a68eac43126b04a52a961b1b3932c6903c92'
 MANIFEST_SHA = '801a97342e74300e8e1b65a87356e497d870686af7f11d564ec0abccabc74048'
 BIG_LOCK = Path('/workspaces/MagicDeckTester/build/scratch/claude_box.lock')
 SHARED = {'MTG_BP_DEV_SEQ_ALL': '1', 'MTG_DVS_DEFER_DEPTH_GUARD': '1',
@@ -49,6 +49,8 @@ def main():
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=PROBE, text=True).strip() == COMMIT
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=PROBE, text=True).strip() == TREE
     assert not subprocess.check_output(['git', 'status', '--porcelain', '--', 'src'], cwd=PROBE).strip()
+    assert (PROBE / 'build/PGO/SRC_TREE').read_text().strip() == TREE
+    assert (PROBE / 'build/PGO/TRAINED_ON').read_text().strip() == 'suite'
     assert sha256(BINARY) == BINARY_SHA
     assert sha256(PUBLISHED / 'manifest.json') == MANIFEST_SHA
     published_meta = json.loads((PUBLISHED / 'meta.json').read_text())
@@ -79,6 +81,8 @@ def main():
     (OUT / 'manifest.json').write_text(json.dumps({'same_seed_inflight': 0, 'jobs': jobs}, indent=2) + '\n')
     meta = {'status': 'RUNNING', 'started_utc': now(), 'source_commit': COMMIT,
             'source_tree': TREE, 'binary_sha256': BINARY_SHA,
+            'pgo_src_tree': (PROBE / 'build/PGO/SRC_TREE').read_text().strip(),
+            'pgo_trained_on': (PROBE / 'build/PGO/TRAINED_ON').read_text().strip(),
             'published_manifest_sha256': MANIFEST_SHA,
             'published_all_games_sha256': sha256(PUBLISHED / 'all-games.json.gz'),
             'runner_sha256': sha256(Path(__file__)),
