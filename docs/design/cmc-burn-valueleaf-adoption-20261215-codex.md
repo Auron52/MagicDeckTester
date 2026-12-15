@@ -4,7 +4,7 @@ The canonical pipeline selected a leafless play configuration: depth 6, budget
 20 ms, single path, relaxed alpha. The generated learned evaluator is preserved
 as `CMC Burn.value.DISABLED.json`; the active `CMC Burn.value.json` contains
 play settings and provenance. This is a measured cost/quality trade, not a win-turn
-improvement. Local validation is complete; shared landing is pending.
+improvement. Local validation and the final landing checks are complete.
 
 ## Frozen inputs and generation
 
@@ -80,6 +80,14 @@ promoted 25 physical logs, changed 18 CMC fingerprints, and left every unrelated
 GT key and physical log unchanged. The global check reports 1,762 consistent,
 zero stale and zero missing logs. Generated timing data was preserved separately;
 the tracked timing table was restored byte for byte.
+
+After rebasing over the shared Buyback update, the final Release build on source
+`82fe9c4cabdb79991b4363ecc66f38fd036751fb` passed scoped smoke: four normal jobs,
+1,175 physical games, all turns and digests byte-identical to the reviewed PGO
+shipping run and promoted GT. All 787 scenarios passed. The global GT check now
+reports 1,772 consistent records, zero stale and zero missing, including the new
+Buyback entries. Final landing evidence is preserved under
+`logs/CMC_Burn_valueleaf/r3-shared-landing-20261215`.
 
 Machine-readable results are in `cmc-burn-valueleaf-adoption-20261215-codex.json`.
 Full evidence and immutable failures are under
