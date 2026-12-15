@@ -167,3 +167,10 @@ With all three both references replay
 `repaired` to their recorded outcome (s1 won T6; s2 no win by T8), and every main-phase frame of both
 (42 and 48) matches the recording exactly in board (name, number, tapped), hand and life totals. Unit
 cases: `test/viewer_protocol_check_unit.py` sections 7-8.
+
+Full sweep on the rebuilt Release binary of HEAD src (unchanged from aaf229673), `viewer_protocol_check.py
+--strict --threads 6`: **458 ok, 647 repaired, 1 beaten, 0 play-drift, 0 shuffle-dead, 0 board-diverged,
+0 enum-gap, 0 mull-drift, 0 contract-fail (1106 refs), rc 0**. The other convoke decks' references
+(Melira_Pod, Vampires: 20) read byte-identical verdicts under the old and new checker. The validate-line
+check (`node test/viewer_validate_check.js Buyback`) reads 106 accept, 7 choose, 0 REGRESSION over the
+four Buyback references.
