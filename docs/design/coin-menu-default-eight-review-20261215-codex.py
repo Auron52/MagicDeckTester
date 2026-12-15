@@ -29,6 +29,7 @@ for g in games:
     assert n > 0 and g['result'] is not None
     states[g['seed'], g['gi']] = dict(game=g, decisions=0, terminals=0, samples={}, checked=[],
                                     sample_indices=sorted({0, n // 2, n - 1}))
+    assert len(states[g['seed'], g['gi']]['sample_indices']) == 3
 last_game = -1
 records = 0
 with gzip.open(O / 'protocol.jsonl.gz', 'rt') as stream:
@@ -68,10 +69,12 @@ for key in expected:
     reviewed.append(dict(seed=key[0], gi=key[1], decisions=s['decisions'],
                          independent_raw_prefix_checks=len(s['checked']),
                          advisories=s['game']['advisories'], result=s['game']['result']))
+checks = sum(len(s['checked']) for s in states.values())
+assert checks == 24
 result = dict(reviewed=datetime.datetime.now(datetime.timezone.utc).isoformat(),
               engine_trees=r['engine_trees'], checker_source=r['checker_source'],
               checker_test=r['checker_test'], checker_scripts=r['checker_scripts'],
-              complete_physical_games=8, independent_raw_prefix_checks=24,
+              complete_physical_games=8, independent_raw_prefix_checks=checks,
               decisions=sum(s['decisions'] for s in states.values()), protocol_records=records,
               default_65536_viewer_gate_pass=True, generation_ready=False,
               search_quality_or_artifact_admission_claim=False, games=reviewed,
