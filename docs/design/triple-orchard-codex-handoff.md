@@ -2,6 +2,16 @@
 
 ## COIN OVERNIGHT REVIEWED / TIEBREAK RUNNING — 2026-12-15 22:43 UTC
 
+Read-only worse-pair manifest preparer added:
+docs/design/coin-tiebreak-worse-replay-manifest-20261215-codex.py.
+Default dry; --prepare requires the completed pinned12k-pair physical audit and
+prints both-arm originald5/unlimited/no-abandon one-game chunks, with seed+gi
+and game_index=gi preserving shuffle and opponent schedule (BatchRunner.h82–91,
+cpp2584–2601). Syntax/dry/diff checks PASS, actual preparation/execution UNRUN.
+It does not decide aggregate quality or claim replay recovery. Guarded execution
+and complete physical recovery review remain owed after actual paired verdict.
+d6ba1754b pushed normal0.
+
 Tiebreak launched22:42:41.700928: driver141491/start3706434,
 child141593/start3706886, mainexec81148. Exact-PID completion waiter
 141692/start3708634/session7558/functions982 independently LIVE22:43:22.
