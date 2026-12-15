@@ -2398,3 +2398,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   saves and Natural Order/Vial puts depend on the S1 trigger descriptor and
   priority sites. The unsafe S1 attack-damage prototype remains stopped.
   The required reference safety scan passed across **126** checkouts/worktrees.
+
+## 125. Codex continuation (2026-12-15 00:21 UTC)
+
+* **The Wurm defence has an exact-parent play A/B queued.** A detached,
+  source-pinned worktree `.claude/worktrees/duel-ee-wurm-parent` contains
+  `486b16a26`, the direct parent of the Wurm source commit. Its cards JSON
+  is byte-identical to the candidate's. `ee_wurm/ab/manifest.json` (SHA-256
+  `40ea3e781386eae7d72563b25a790d78b7040c48e55adcd2f540962cd6db4656`)
+  selects all 60 K4 Creature Giving seeds from the existing 3,597-job K
+  manifest. The two arms use the same named jobs and cards; they differ only
+  by parent versus candidate source. Watcher `ee_wurm/ab/after_units.sh` is
+  live as PID **1147179**, waiting for the candidate's full-unit marker.
+  It then builds the parent Release binary, runs both 60-job arms in the box
+  lane with a trace for every game, and invokes `verify_ab.py`. The verifier
+  requires exact job/seed/`.wins`/duel-digest coverage, binds each `.wins`
+  turn and digest to its `[duel]` row, and requires both traces for every
+  changed winner, round, parity or side digest. A complete synthetic fixture
+  and a changed pair with both traces passed; a corrupted combined digest,
+  missing changed-game trace and corrupted seed were rejected. `bash -n`
+  and Python syntax checks passed. There is no dynamic A/B verdict yet.
+* The K batch remains live (PID 4113180): at 00:20 UTC K8 has 1,198/1,199,
+  K4 has 1,195/1,199, K1 has 1,122/1,199 `.wins`. The final report and
+  broad convergence jobs are still waiting; no default-K decision follows
+  from these partial counts.
+* The required reference safety scan passed across **127** checkouts/worktrees
+  after the exact-parent worktree was created.
