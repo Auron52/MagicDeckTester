@@ -4,6 +4,7 @@ Profiles, raw generation data, journals and references are never candidates.
 Emergency space recovery permits HOST disk below the engine's 4GiB floor;
 stop before 64MiB remains and never unlink an unverified original.
 """
+import atexit
 import datetime
 import gzip
 import hashlib
@@ -49,12 +50,20 @@ def save():
     tmp = OUT.with_suffix('.json.tmp')
     tmp.write_text(json.dumps(receipt, indent=2) + '\n')
     tmp.replace(OUT)
+done = False
+def preserve_failed():
+    if not done:
+        receipt.update(stage='FAILED_PRESERVED_NO_AUTO_RETRY',failed=now())
+        save()
+atexit.register(preserve_failed)
 save()
 for item in inputs:
     path = Path(item['path'])
     archive = Path(str(path) + '.preserved-20261215.gz')
     temporary = Path(str(archive) + '.tmp')
     assert not temporary.exists()
+    receipt.update(current_path=str(path),current_temporary=str(temporary),last_observed=now())
+    save()
     original_hash = hashlib.sha256()
     with path.open('rb') as source, temporary.open('xb') as raw:
         with gzip.GzipFile(fileobj=raw, mode='wb', compresslevel=1, mtime=0) as compressed:
@@ -84,6 +93,7 @@ for item in inputs:
     print(json.dumps({'preserved':path.name,'bytes':item['size'],'gzip_bytes':record['gzip_bytes'],
                       'host_disk_free_bytes':receipt['host_disk_free_bytes']}), flush=True)
 receipt.update(stage='COMPLETE_LOSSLESS_PRIMARY_BINARY_CACHE_PRESERVATION',finished=now())
+done = True
 save()
 print(json.dumps({'COMPLETE':True,'files':len(receipt['files']),
                   'raw_bytes':sum(x['size'] for x in receipt['files']),
