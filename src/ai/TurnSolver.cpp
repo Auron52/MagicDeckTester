@@ -64260,11 +64260,20 @@ static int ActivationFamilyKey(const Action& a)
 //    sac_source_ids with >= 2 variants; single-variant sources (Dragonstorm's mono-colour Lotus
 //    Bloom) stay independent bits -> byte-identical for every existing deck.
 static constexpr int kIndependentAction = std::numeric_limits<int>::min();
+struct PlanGroupContext
+{
+    std::vector<int> multi_sac;
+    bool multiple_top_casts = false;
+};
 static int PlanGroupKey(const GameState& state, const Action& a,
-                        const std::vector<int>& multi_sac)
+                        const PlanGroupContext& context)
 {
     static const bool s_off = EnvOn("MTG_NO_ACTIVATION_FAMILY_GROUPS");
-    if (a.kind == Action::Kind::CastFromHand && a.cast_from_top) { return -9000000; }
+    // One top action needs no family axis: that would consume a hand-group slot
+    // and reorder unrelated hand plans. Multiple paid/free variants of the same
+    // physical top are alternatives, so retain their mutually-exclusive family.
+    if (context.multiple_top_casts && a.kind == Action::Kind::CastFromHand && a.cast_from_top)
+    { return -9000000; }
     if (a.kind == Action::Kind::CastFromHand && a.exile_cast_source_number > 0)
     { return -10000000 - a.exile_cast_source_number; }
     if (!s_off && a.free_cast)
@@ -64307,7 +64316,7 @@ static int PlanGroupKey(const GameState& state, const Action& a,
         { if (const int key = host_key(c)) { return key; } }
     }
     if (!s_off && a.kind == Action::Kind::SacForMana
-        && std::binary_search(multi_sac.begin(), multi_sac.end(), a.sac_source_id))
+        && std::binary_search(context.multi_sac.begin(), context.multi_sac.end(), a.sac_source_id))
     { return -1000 - a.sac_source_id; }
     int fam = ActivationFamilyKey(a);
     return fam != 0 ? fam : kIndependentAction;
@@ -64328,16 +64337,24 @@ static int PlanGroupKey(const GameState& state, const Action& a,
 // count=2 would sum their ritual_float and sac three bodies through a "pick one" axis. Gated on the
 // lever, so the goblins ordering the colour-only rule protects is untouched while it is off.
 struct MultiSacSeen { int id; const std::string* color; int count; bool pooled; };
-static void CollectMultiVariantSacSources(const std::vector<Action>& cands, std::vector<int>& out)
+static void CollectPlanGroupContext(const std::vector<Action>& cands, PlanGroupContext& context)
 {
     // Isolation gate for the diagnosis in Round 7b: =0 keeps the pooled COUNT variants as
     // independent bits, so a smoke run can separate "the pool emits the wrong SET" from "the counts
     // must not be mutually exclusive".
     static const bool s_pool_group = EnvOn("MTG_SAC_OUTLET_POOL_GROUP", true);
+    std::vector<int>& out = context.multi_sac;
     out.clear();
+    context.multiple_top_casts = false;
+    bool seen_top = false;
     std::vector<MultiSacSeen> seen;   // (id, first colour, first count, pooled); tiny -> linear scan
     for (const Action& a : cands)
     {
+        if (a.kind == Action::Kind::CastFromHand && a.cast_from_top)
+        {
+            context.multiple_top_casts |= seen_top;
+            seen_top = true;
+        }
         if (a.kind != Action::Kind::SacForMana) { continue; }
         const auto it = std::find_if(seen.begin(), seen.end(),
                                      [&](const MultiSacSeen& s) { return s.id == a.sac_source_id; });
@@ -74402,8 +74419,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // gate (burn/TH/Knights/Anti-Lifegain hold no ritual, rock or reducer at all, so the scan always
     // answered "no"). Set BEFORE the independent-action continue so a Lotus SacForMana still counts.
     bool gate_relevant = false;
-    static thread_local std::vector<int> multi_sac;   // >=2-variant SacForMana sources (PlanGroupKey)
-    CollectMultiVariantSacSources(cands, multi_sac);
+    static thread_local PlanGroupContext group_context;
+    CollectPlanGroupContext(cands, group_context);
     for (int j = 0; j < m; ++j)
     {
         if (!gate_relevant
@@ -74415,7 +74432,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         { gate_relevant = true; }
         // The group key: hand slot / free-cast bank slot / mutually-exclusive activation or
         // multi-variant-sac family (PlanGroupKey), else -> independent bit.
-        const int gkey = PlanGroupKey(state, cands[j], multi_sac);
+        const int gkey = PlanGroupKey(state, cands[j], group_context);
         if (gkey == kIndependentAction) { independent.push_back(j); continue; }
 
         int gi = -1;
@@ -98695,8 +98712,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // gate (burn/TH/Knights/Anti-Lifegain hold no ritual, rock or reducer at all, so the scan always
     // answered "no"). Set BEFORE the independent-action continue so a Lotus SacForMana still counts.
     bool gate_relevant = false;
-    static thread_local std::vector<int> multi_sac;   // >=2-variant SacForMana sources (PlanGroupKey)
-    CollectMultiVariantSacSources(cands, multi_sac);
+    static thread_local PlanGroupContext group_context;
+    CollectPlanGroupContext(cands, group_context);
     for (int j = 0; j < m; ++j)
     {
         if (!gate_relevant
@@ -98722,7 +98739,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         // The group key: hand slot / free-cast bank slot / mutually-exclusive activation or
         // multi-variant-sac family (PlanGroupKey), else -> independent bit.
         // Kept in lockstep with Solve's partition pass above -- change one, change both.
-        const int gkey = PlanGroupKey(state, cands[j], multi_sac);
+        const int gkey = PlanGroupKey(state, cands[j], group_context);
         if (gkey == kIndependentAction) { independent.push_back(j); continue; }
 
         int gi = -1;
