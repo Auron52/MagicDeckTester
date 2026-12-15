@@ -2,6 +2,14 @@
 
 ## CMC phase0 second memory stop reviewed; R3 prepared — 2026-12-15 05:01 UTC
 
+05:01 actual R3 RUNNING: driver439215/start76163263, childSID439269/start76163569,
+actualexec36226/completion1487 ARMED/verified; R3 owner-registration.json saved.
+Owner audit05:01:09 PASS, goal ACTIVE, fullfrozenpins/protected3/refclean/viewer200.
+Progress1489 ARMED/verified45sec output, old1481 drained. Canonical Release target
+build completed05:01:13, fullsmoke now4workers (leaf batches stillauto32), same
+PGO/source/test/scripts. Watch1487 to true terminal; review/copy normal fingerprint
+when00_freeze appears, then continue all canonical stages and shipping gates.
+
 R2 actual1476/45613 terminal1, guard04:59:11.183253 at15,052,488,704bytes,
 hostavailable5,034,463,232/disk7,384,489,984 safe. Driver422262/SID422315
 retired. Canonical fullsmoke ran16workers and still exceeded14GiB; rss warning
