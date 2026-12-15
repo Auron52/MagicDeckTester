@@ -109420,6 +109420,9 @@ static bool ExtortIncidentalLifeCost(const CardDefinition* d)
         || q.damage_per_nonbasic_land > 0 || q.etb_damage_each_player_per_nonbasic_land > 0
         || q.each_player_life_becomes >= 0 || q.x_damage_each_creature_and_player;
 }
+// The EXTORT WAVE's unit-test seam (AppendSubdecisionAxes, "THE EXTORT WAVE"): -1 = the MTG_EXTORT_WAVE flag decides;
+// 0 / 1 force it off / on on this thread. Set only by SubdecisionAxesUnderBudgetForTest; never by the engine.
+namespace extortwave { inline thread_local int t_force = -1; }
 static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, bool idle_pass = false,
                                   PbLazyLayout* pb_lazy = nullptr)
@@ -115407,15 +115410,55 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 return pool + floating + hand_pot - cost;
             };
             std::size_t n_afford_drop = 0, n_spare = 0, n_wave_skip = 0;
-            // THE EXTORT WAVE (MTG_EXTORT_WAVE, DEFAULT OFF, a lever under measurement; Shades 2026-12-15): the package
-            // wave's twin (MTG_GY_PKG_WAVE above). Once the decision budget is spent, an enumeration admits a pinned
-            // variant only when it pays fewer than W triggers in total (MTG_EXTORT_WAVE_W, default 2, never below 2: the
-            // base -- decline all -- and the one-payment variants); the rest wait for a budget that is not spent. Inert at
-            // an unlimited budget and before exhaustion; read once per list (cache-consistent, as the package wave).
-            static const bool s_ext_wave_on = EnvOn("MTG_EXTORT_WAVE", false);
+            // THE EXTORT WAVE (MTG_EXTORT_WAVE, DEFAULT ON; =0 off; Shades 2026-12-15): the package wave's twin (MTG_GY_PKG_WAVE above), a
+            // budget-staged admission at emission, PROGRESSIVE and RANK-MAJOR. A paying variant's RANK is the number of
+            // triggers it pays (its count vector's sum). Wave r = every plan's rank-r variants, r = 1, 2, ...; each
+            // admitted variant is billed as it is admitted, one unit per MTG_EXTORT_WAVE_PRICE_PER (default 1, about one
+            // candidate apply -- the package wave's price), only where the provider prices plan lists
+            // (DecisionProvider::PlanListPricePer > 0: Shades); rank >= W (MTG_EXTORT_WAVE_W, default 2, never below 2:
+            // the base -- decline all -- and the one-payment variants) is admitted only while the decision budget is
+            // UNSPENT, so a list that would outgrow the budget turns Exhausted() while it is built and the ranks it does
+            // reach are spread over every plan, not the first ones in list order. (Seed 23261360 gi 145, d5 b20: two T5
+            // decisions each ran to the 25x overrun ceiling, extort variants 580K game-wide vs the package's 63K.) The
+            // admitted variants are then emitted in the eager loop's order (plan, then odometer), so a list the budget
+            // does not bind is the old list exactly; the units are on top of the list's own price (a re-pricing). Inert at
+            // an unlimited budget (DecisionBudget() is nullptr); a larger budget reaches every rank. Cache-consistent as the
+            // package wave (the m1 memo is cleared per decision epoch; Exhausted() never reverts within one). Never
+            // collapses a fan to one option: the base and every one-payment variant always stay. The axis runs only with
+            // an extort card in play or in a plan (Crypt Ghast: Shades alone).
+            // ADOPTED on a paired d5 b20 A/B (56 card-score games, gi 0-47 + 62 84 97 129 145 161 186 188, one pooled batch
+            // per arm, logs/shades/fix4/wide): every game's play digest identical, win-turn sum 318 = 318, mean thread CPU
+            // 43.9 -> 37.3 s/game (gi 0-47: 26.3 -> 23.2), peak RSS 1.42 -> 1.32 GB; seed 23261360 gi 145 single-thread
+            // 60.0 -> 44.7 s, extort variants built 580,575 -> 203,291.
+            static const bool s_ext_wave_on = EnvOn("MTG_EXTORT_WAVE", true);
             static const long long s_ext_wave_w = std::max(2, EnvInt("MTG_EXTORT_WAVE_W", 2));
-            const SearchBudget* const ext_b = TurnSolver::DecisionBudget();
-            const bool ext_wave = s_ext_wave_on && ext_b != nullptr && ext_b->Exhausted();
+            static const long long s_ext_price_per = std::max(1, EnvInt("MTG_EXTORT_WAVE_PRICE_PER", 1));
+            const bool ext_wave_flag = extortwave::t_force >= 0 ? extortwave::t_force != 0 : s_ext_wave_on;
+            SearchBudget* const ext_b = TurnSolver::DecisionBudget();
+            const bool ext_on = ext_wave_flag && ext_b != nullptr;
+            const long long ext_per = (ext_on && ResolveProvider(state).PlanListPricePer() > 0) ? s_ext_price_per : 0;
+            const long long ext_used0 = ext_b != nullptr ? ext_b->Used() : 0;
+            long long ext_seen = 0;
+            auto ext_bill = [&](long long n)
+            {
+                if (ext_per <= 0 || n <= 0) { return; }
+                const long long units = (ext_seen + n) / ext_per - ext_seen / ext_per;
+                ext_seen += n;
+                if (units > 0) { ConsumeAtN(ext_b, unitsite::kPlanPrice, units); }
+            };
+            // One SITE per plan that gets extort variants, in list order: the pass that admits ranks runs over sites
+            // before any variant is built, and the emission pass walks them again in order.
+            enum class ExtKind : std::uint8_t { Fan, Spare, Binary };
+            struct ExtSite
+            {
+                std::size_t pi, bound, seg_sum, max_rank, reach;
+                long long afford;
+                std::uint32_t seg_off, seg_n, ways_off;
+                ExtKind kind;
+            };
+            std::vector<ExtSite> ext_sites;
+            std::vector<std::size_t> ext_segs;   // every Fan site's segment sizes, flat
+            std::vector<long long> ext_ways;     // per Fan site (billing only): ways[r] = variants paying exactly r
             // THE SPARE FOLD (DecisionProvider::ExtortSpareFold; ShadesProvider MTG_SHADES_EXTORT_SPARE). A plan the
             // provider's dominance covers gets ONE pay-when-spare variant instead of the latest-m fan: unpinned with
             // MihailPayChoices::PaySpare, so ResolveExtortTrigger pays each trigger whose {W/B} leaves the rest of the
@@ -115474,9 +115517,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (bound == 0) { continue; }
                 if (!s_latest_fold)
                 {
-                    MihailPayChoices choice;
-                    choice.Pin(bound);
-                    while (choice.Next()) { TurnSolver::Plan v = p; v.mihail_pay_choice = choice; extra.push_back(std::move(v)); }
+                    // The verification hatch's full binary fan: not waved (emitted whole in the emission pass).
+                    ext_sites.push_back(ExtSite{ pi, bound, 0, 0, 0, 0, 0, 0, 0, ExtKind::Binary });
                     continue;
                 }
                 const bool no_risk = !state.own_death_live || life > self_loss;
@@ -115515,6 +115557,75 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (afford <= 0) { n_afford_drop += 1; continue; }
                 if (spare_fold && no_risk && spare_ok(p))
                 {
+                    // ONE variant, admitted with rank 1 (it never pays a trigger the line needs the mana for).
+                    ext_sites.push_back(ExtSite{ pi, bound, 0, 1, 1, afford, 0, 0, 0, ExtKind::Spare });
+                    continue;
+                }
+                // The highest count any variant pays: a variant paying more than `afford` is dropped (the bound above).
+                const std::size_t max_rank = afford < static_cast<long long>(seg_sum)
+                                           ? static_cast<std::size_t>(afford) : seg_sum;
+                ExtSite st{ pi, bound, seg_sum, max_rank, max_rank, afford,
+                            static_cast<std::uint32_t>(ext_segs.size()), static_cast<std::uint32_t>(seg.size()),
+                            static_cast<std::uint32_t>(ext_ways.size()), ExtKind::Fan };
+                ext_segs.insert(ext_segs.end(), seg.begin(), seg.end());
+                if (ext_per > 0)
+                {
+                    // ways[r]: count vectors with sum r, cnt[j] <= seg[j] (the product of (1 + x + ... + x^seg[j])).
+                    std::vector<long long> w(max_rank + 1, 0);
+                    w[0] = 1;
+                    for (std::size_t g : seg)
+                    {
+                        std::vector<long long> nw(max_rank + 1, 0);
+                        for (std::size_t r = 0; r <= max_rank; ++r)
+                        {
+                            if (w[r] == 0) { continue; }
+                            for (std::size_t c = 0; c <= g && r + c <= max_rank; ++c) { nw[r + c] += w[r]; }
+                        }
+                        w.swap(nw);
+                    }
+                    ext_ways.insert(ext_ways.end(), w.begin(), w.end());
+                }
+                ext_sites.push_back(st);
+            }
+            // RANK-MAJOR ADMISSION (only with the wave on and a finite decision budget): wave r admits rank r at every site
+            // in list order, billed per variant; rank >= W only while the budget is unspent. The first refusal ends the
+            // admission (Exhausted() never reverts within a decision), so the admitted set is a prefix of the rank order.
+            if (ext_on)
+            {
+                std::size_t max_r = 0;
+                for (ExtSite& st : ext_sites)
+                {
+                    if (st.kind == ExtKind::Binary) { continue; }
+                    max_r = std::max(max_r, st.max_rank);
+                    st.reach = 0;
+                }
+                bool cut = false;
+                for (std::size_t r = 1; r <= max_r && !cut; ++r)
+                {
+                    for (ExtSite& st : ext_sites)
+                    {
+                        if (st.kind == ExtKind::Binary || st.max_rank < r) { continue; }
+                        if (static_cast<long long>(r) >= s_ext_wave_w && ext_b->Exhausted()) { cut = true; break; }
+                        st.reach = r;
+                        ext_bill(st.kind == ExtKind::Spare ? 1 : ext_per > 0 ? ext_ways[st.ways_off + r] : 0);
+                    }
+                }
+            }
+            // EMISSION, in the eager loop's order (plan, then odometer): a site whose ranks were all admitted emits exactly
+            // what the eager loop did.
+            for (const ExtSite& st : ext_sites)
+            {
+                const TurnSolver::Plan& p = all[st.pi];
+                if (st.kind == ExtKind::Binary)
+                {
+                    MihailPayChoices choice;
+                    choice.Pin(st.bound);
+                    while (choice.Next()) { TurnSolver::Plan v = p; v.mihail_pay_choice = choice; extra.push_back(std::move(v)); }
+                    continue;
+                }
+                if (st.kind == ExtKind::Spare)
+                {
+                    if (st.reach < 1) { ++n_wave_skip; continue; }   // unreachable: rank 1 < W is always admitted
                     TurnSolver::Plan v = p;
                     ManaCost reserve;
                     for (const Action& a : p.actions) { AddManaCost(reserve, a.cost); }
@@ -115524,6 +115635,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     ++n_spare;
                     continue;
                 }
+                seg.assign(ext_segs.begin() + st.seg_off, ext_segs.begin() + st.seg_off + st.seg_n);
                 cnt.assign(seg.size(), 0);
                 for (;;)
                 {
@@ -115531,17 +115643,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     while (k < cnt.size() && cnt[k] == seg[k]) { cnt[k] = 0; ++k; }
                     if (k == cnt.size()) { break; }
                     ++cnt[k];
-                    if (afford < static_cast<long long>(seg_sum) || ext_wave)
+                    if (st.max_rank < st.seg_sum || st.reach < st.max_rank)
                     {
                         long long paid = 0;
                         for (std::size_t c : cnt) { paid += static_cast<long long>(c); }
-                        if (paid > afford) { ++n_afford_drop; continue; }
-                        if (ext_wave && paid >= s_ext_wave_w) { ++n_wave_skip; continue; }
+                        if (paid > st.afford) { ++n_afford_drop; continue; }
+                        if (paid > static_cast<long long>(st.reach)) { ++n_wave_skip; continue; }
                     }
                     MihailPayChoices choice;
-                    choice.Pin(bound);
+                    choice.Pin(st.bound);
                     // The segments tile the LAST seg_sum slots (all of them, except under the x-drain absorption).
-                    std::size_t off = bound - seg_sum;
+                    std::size_t off = st.bound - st.seg_sum;
                     for (std::size_t j = 0; j < seg.size(); ++j)
                     {
                         for (std::size_t b = off + seg[j] - cnt[j]; b < off + seg[j]; ++b) { choice.bits[b] = 1; }
@@ -115554,8 +115666,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             if (axis_census.on && extra.size() + n_afford_drop + n_wave_skip >= 1000)
             {
-                std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu afford_dropped=%zu spare=%zu wave_skipped=%zu\n",
-                             all.size(), extra.size(), n_afford_drop, n_spare, n_wave_skip);
+                std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu afford_dropped=%zu spare=%zu wave_skipped=%zu "
+                             "budget=%s used0=%lld used=%lld limit=%lld per=%lld\n",
+                             all.size(), extra.size(), n_afford_drop, n_spare, n_wave_skip,
+                             ext_b == nullptr ? "none" : (ext_b->Used() >= ext_b->Limit() ? "spent" : "open"), ext_used0,   // no Exhausted(): a read moves cache storability
+                             ext_b == nullptr ? 0LL : static_cast<long long>(ext_b->Used()),
+                             ext_b == nullptr ? 0LL : static_cast<long long>(ext_b->Limit()), ext_per);
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }
@@ -119416,6 +119532,20 @@ std::vector<TurnSolver::Plan> TurnSolver::SubdecisionAxesForTest(const GameState
                                                                  std::vector<Plan> plans)
 {
     AppendSubdecisionAxes(state, is_pre_combat, plans);
+    return plans;
+}
+
+// Unit-test seam (declared extern in test_shades_cards.cpp): the sub-decision axes run under a decision root whose budget
+// is `budget` (nullptr or unlimited = no finite decision budget), with the extort wave forced on (wave=1) or off (0).
+std::vector<TurnSolver::Plan> SubdecisionAxesUnderBudgetForTest(const GameState& state, bool is_pre_combat,
+                                                                std::vector<TurnSolver::Plan> plans,
+                                                                SearchBudget* budget, int wave)
+{
+    DecisionBudgetScope root(true, budget, state);
+    const int saved = extortwave::t_force;
+    extortwave::t_force = wave;
+    AppendSubdecisionAxes(state, is_pre_combat, plans);
+    extortwave::t_force = saved;
     return plans;
 }
 

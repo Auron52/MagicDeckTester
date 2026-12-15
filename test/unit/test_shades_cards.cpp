@@ -635,3 +635,124 @@ TEST_CASE("Extort spare fold (Shades provider): one pay-when-spare variant; a tu
     CHECK(pinned_plain == 0);
     CHECK(pinned_tutor >= 1);
 }
+
+// The extort wave's seam (TurnSolver.cpp, SubdecisionAxesUnderBudgetForTest): the sub-decision axes under a decision root
+// whose budget is `budget`, with MTG_EXTORT_WAVE forced on (wave=1) or off (0).
+extern std::vector<TurnSolver::Plan> SubdecisionAxesUnderBudgetForTest(const GameState& state, bool is_pre_combat,
+                                                                       std::vector<TurnSolver::Plan> plans,
+                                                                       SearchBudget* budget, int wave);
+
+TEST_CASE("Extort wave: rank-major, billed per variant, rank >= 2 only while the budget is unspent; inert when unbound")
+{
+    // Two Ghasts: each cast fires two triggers, so a Tutor + Thoughtseize + Ritual line has six slots in one segment
+    // (no reachable own death) and variants paying 1..6. Diabolic Tutor is a mid-line hand entry, so the Shades spare
+    // fold leaves those plans their full latest-m fan; the tutor-free plans get one spare variant each.
+    const ShadesProvider prov;
+    GameState s = ShBase(6);
+    s.m_provider = &prov;
+    ShPut(s, "Crypt Ghast", 200);
+    ShPut(s, "Crypt Ghast", 201);
+    s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 401));
+    s.players[0].hand.push_back(ShCard("Diabolic Tutor", 402));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp", "Swamp"});
+    std::vector<TurnSolver::Plan> base;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!p.mihail_pay_choice.IsPinned() && !p.mihail_pay_choice.PaySpare()) { base.push_back(p); }
+    }
+    REQUIRE(!base.empty());
+    auto paid = [](const TurnSolver::Plan& p)
+    {
+        std::size_t n = 0;
+        for (std::size_t b = 0; b < p.mihail_pay_choice.bits.size(); ++b) { n += p.mihail_pay_choice.bits[b] ? 1 : 0; }
+        return n;
+    };
+    // The pinned-variant histogram by rank (paid count), and the extort-axis output as a comparable sequence.
+    auto hist = [&](const std::vector<TurnSolver::Plan>& v)
+    {
+        std::vector<std::size_t> h(16, 0);
+        for (const TurnSolver::Plan& p : v) { if (p.mihail_pay_choice.IsPinned()) { ++h[std::min<std::size_t>(paid(p), 15)]; } }
+        return h;
+    };
+    auto pins = [&](const std::vector<TurnSolver::Plan>& v)
+    {
+        std::vector<std::string> out;
+        for (const TurnSolver::Plan& p : v)
+        {
+            std::string k = std::to_string(p.actions.size()) + (p.mihail_pay_choice.PaySpare() ? "s" : "") + ":";
+            for (std::size_t b = 0; b < p.mihail_pay_choice.bits.size(); ++b) { k += p.mihail_pay_choice.bits[b] ? '1' : '0'; }
+            out.push_back(std::move(k));
+        }
+        return out;
+    };
+    const std::vector<TurnSolver::Plan> off = SubdecisionAxesUnderBudgetForTest(s, true, base, nullptr, 0);
+    const std::vector<std::size_t> h_off = hist(off);
+    REQUIRE(h_off[1] >= 1);
+    REQUIRE(h_off[2] >= 1);
+    REQUIRE(h_off[3] >= 1);   // the six-slot tutor fan reaches rank 3+
+    std::size_t n_spare = 0;
+    for (const TurnSolver::Plan& p : off) { if (p.mihail_pay_choice.PaySpare() && !p.mihail_pay_choice.IsPinned()) { ++n_spare; } }
+    std::size_t n_pinned = 0;
+    for (std::size_t r = 0; r < h_off.size(); ++r) { n_pinned += h_off[r]; }
+
+    SUBCASE("unlimited budget: inert (the wave reads no budget, bills nothing)")
+    {
+        const std::vector<TurnSolver::Plan> on = SubdecisionAxesUnderBudgetForTest(s, true, base, nullptr, 1);
+        CHECK(pins(on) == pins(off));
+    }
+    SUBCASE("a budget the list does not bind: the same list, billed one unit per admitted variant")
+    {
+        SearchBudget big(1000000000LL);
+        TurnSolver::ClearPerGameCaches();
+        const std::vector<TurnSolver::Plan> on = SubdecisionAxesUnderBudgetForTest(s, true, base, &big, 1);
+        CHECK(pins(on) == pins(off));
+        CHECK(big.Used() >= static_cast<long long>(n_pinned + n_spare));
+        SearchBudget big0(1000000000LL);
+        TurnSolver::ClearPerGameCaches();
+        const std::vector<TurnSolver::Plan> wave_off = SubdecisionAxesUnderBudgetForTest(s, true, base, &big0, 0);
+        SearchBudget big1(1000000000LL);
+        TurnSolver::ClearPerGameCaches();
+        (void)SubdecisionAxesUnderBudgetForTest(s, true, base, &big1, 1);
+        CHECK(pins(wave_off) == pins(off));
+        // At least one unit per surviving variant (variants the axes build and a later filter drops are billed too).
+        CHECK(big.Used() - big0.Used() >= static_cast<long long>(n_pinned + n_spare));
+        CHECK(big1.Used() == big.Used());   // deterministic
+    }
+    SUBCASE("a spent budget: the base and every one-payment variant stay; rank >= 2 waits")
+    {
+        SearchBudget spent(10);
+        spent.Consume(10);
+        const std::vector<TurnSolver::Plan> on = SubdecisionAxesUnderBudgetForTest(s, true, base, &spent, 1);
+        const std::vector<std::size_t> h = hist(on);
+        CHECK(h[1] == h_off[1]);
+        for (std::size_t r = 2; r < h.size(); ++r) { CHECK(h[r] == 0); }
+        std::size_t spare = 0;
+        for (const TurnSolver::Plan& p : on) { if (p.mihail_pay_choice.PaySpare() && !p.mihail_pay_choice.IsPinned()) { ++spare; } }
+        CHECK(spare == n_spare);
+        CHECK(on.size() == off.size() - (n_pinned - h_off[1]));   // only rank >= 2 variants are missing
+    }
+    SUBCASE("a budget that runs out mid-list: the admitted ranks are a rank-major prefix, monotone in the budget")
+    {
+        // Sweep the limit: every result is a rank-major prefix of the unbound histogram (ranks below R whole, rank R
+        // partial, nothing above), a larger budget never admits less, and some limit cuts inside a wave >= 2.
+        std::vector<std::size_t> prev(16, 0);
+        bool partial = false, full = false;
+        for (long long L = 1; L <= 400 && !full; ++L)
+        {
+            SearchBudget b(L);
+            TurnSolver::ClearPerGameCaches();
+            const std::vector<std::size_t> h = hist(SubdecisionAxesUnderBudgetForTest(s, true, base, &b, 1));
+            CHECK(h[1] == h_off[1]);
+            std::size_t R = 1;   // the first rank not fully admitted
+            while (R < h.size() && h[R] == h_off[R]) { ++R; }
+            for (std::size_t r = R + 1; r < h.size(); ++r) { CHECK(h[r] == 0); }
+            for (std::size_t r = 0; r < h.size(); ++r) { CHECK(h[r] >= prev[r]); }
+            if (R >= 2 && R < h.size() && h != h_off) { partial = true; }
+            full = h == h_off;
+            prev = h;
+        }
+        CHECK(partial);
+        CHECK(full);   // a large enough budget reaches every rank
+    }
+}

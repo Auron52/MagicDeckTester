@@ -225,7 +225,7 @@ so a list the budget does not bind is the old list exactly; inert at an unlimite
 nullptr); a larger budget reaches every rank. Cache-consistent: the m1 memo is cleared per decision epoch and
 Exhausted() never reverts inside one. Param-gated on `tutor_count_from_graveyard` (Increasing Ambition only); the
 billing needs a provider plan-list price (Shades), so no other deck can move (no smoke owed for this commit).
-`MTG_EXTORT_WAVE` (DEFAULT OFF, not adopted): the extort twin (pins paying >= W triggers wait once the budget is spent);
+`MTG_EXTORT_WAVE` (DEFAULT OFF at the time; made progressive and adopted in part 4 below): the extort twin (pins paying >= W triggers wait once the budget is spent);
 gi 188 1.24 GB -> 857 MB and gi 145 72 -> 61 s in a probe on the pre-rank-major build; not A/B'd on the wide sample.
 
 Single-thread repros, d5 b20, `MTG_RSS_CAP_GB=3` (wall / peak RSS / turn), wave off -> on:
@@ -249,6 +249,63 @@ Unit tests after ee78dac79: Shades TU 15/15 (599); black_drain/bloodsun/clerics_
 
 No game is slower, so there is nothing to recover at d8 b0. The tail is still heavy (gi 145 133 s, 84 122 s, 46 119 s
 CPU); gi 145 is unmoved by the wave (70 s single-thread), so its cost is not the package fan -- OPEN.
+
+## Stage 5f, part 4: the extort wave, progressive (fixer 4, 2026-12-15)
+
+Target: the d5 b20 cost tail after the package wave. Seed 23261360 gi 145 (70 s single-thread): two T5 decisions
+each ran to the 25x overrun ceiling (~460K units vs 18K); `MTG_AXIS_CENSUS` game totals put the EXTORT fan at 580,575
+built variants vs the package's 63,496.
+
+**`MTG_EXTORT_WAVE` made progressive and rank-major, DEFAULT ON** (TurnSolver.cpp, AppendSubdecisionAxes "THE EXTORT
+WAVE"). The extort axis now runs in two passes. Pass 1 records one SITE per plan that gets variants (fan / spare /
+the `MTG_EXTORT_LATEST_FOLD=0` binary hatch, in list order) and builds nothing. Admission (wave on and a finite
+decision budget only): wave r = every site's rank-r variants (rank = triggers paid), billed as admitted at one unit
+per `MTG_EXTORT_WAVE_PRICE_PER` variants (default 1, the package wave's price; only where the provider prices plan
+lists, i.e. Shades); rank >= W (`MTG_EXTORT_WAVE_W`, default 2) admitted only while the budget is unspent, and the
+first refusal ends admission, so the admitted set is a rank-major prefix. Pass 2 emits in the eager loop's order
+(plan, then odometer), so a list the budget does not bind is the old list exactly. Inert at an unlimited budget
+(DecisionBudget() is nullptr: no reads, no bill). The base (decline all) and every one-payment variant always stay;
+the spare variant is rank 1. The binary hatch is not waved. The census line reports budget state without calling
+Exhausted() (a budget read changes cache storability). The old exhaustion-at-list-start form is the special case
+"spent before the first site".
+
+**Who can move.** The axis runs only with an extort card on the battlefield or cast in a plan (Crypt Ghast is the
+only `extort` card in cards.json; only decks/Shades holds it), and the bill also needs `PlanListPricePer() > 0`
+(ShadesProvider; Blood Sun's price is default OFF and Blood Sun has no extort). With the wave inert, the two-pass
+restructure emits the same list in the same order. No other deck can move.
+
+gi 145 single-thread probe (`logs/shades/fix4/probe145`, two processes concurrently, cap 3 GB): off 59.95 s / 274 MB /
+T7; on 44.65 s / 189 MB / T7. Extort variants built 580,575 -> 203,291 (240,013 waited).
+
+**Paired A/B, d5 b20, the same 56-game wide manifest** (card-score seeds 23261215+gi, game index gi, gi 0-47 + 62 84
+97 129 145 161 186 188; `build/scratch/shades/wide4/wide56.json`; one pooled `mtg --batch` per arm, sequential, one
+binary; `MTG_RSS_CAP_GB=8`; **12 workers** = `nproc`, chosen because part 3 measured a 1.28 GB process peak at 6
+workers, far under the 10 GB box; outputs `logs/shades/fix4/wide/{off,on}.out`, compare
+`logs/shades/fix4/wide_cmp.py`). Per-game thread CPU (12 workers on 2 HT P + 8 E cores, so inflated vs one thread and
+vs part 3's 6-worker numbers; this run's arms also both carry the committed baseline profile, 2975dfff9):
+
+| sample | off mean / median / max | on mean / median / max | win turns |
+|---|---|---|---|
+| gi 0-47 (unbiased) | 26.3 s / 6.2 s / 179.1 s | **23.2 s** / 6.7 s / 161.5 s | sum 268 = 268 |
+| all 56 | 43.9 s / 9.7 s / 179.1 s | **37.3 s** / 10.0 s / 161.5 s | sum 318 = 318 |
+| process peak RSS | 1.42 GB | 1.32 GB | |
+| batch wall | 267 s | 229 s | |
+
+**Every game's play digest is identical (56/56)**, so no game is slower or faster in turns and there is nothing to
+recover at d8 b0. The wave removes work only. Tail: gi 84 179 -> 128 s, 145 174 -> 140 s, 161 165 -> 135 s, 97 128 ->
+86 s, 23 165 -> 121 s, 46 179 -> 162 s. The median rises 0.3-0.5 s from small games whose units are unchanged (gi 12:
+7,024 units both arms, 0.6 -> 1.1 s), which is core placement noise at 12 workers, not work.
+
+Unit test: `Extort wave: rank-major, billed per variant, ...` (test_shades_cards.cpp, through the new seam
+`SubdecisionAxesUnderBudgetForTest`, declared extern in the test, which opens a decision root and forces the wave on or off).
+It covers: unlimited budget, identical list; an unbound finite budget, identical list and at least one unit per
+surviving variant, deterministic; a spent budget, only rank 1 and spare variants; and a limit sweep where every
+result is a rank-major prefix, monotone in the budget, one limit cuts inside a wave >= 2, and a large one reaches every rank.
+(The axis builds more variants than survive the later filters, here 35 + 3 spare vs 16 + 3, and bills what it builds.)
+
+Unit tests after the default flip (`logs/shades/fix4/unit.log`): Shades TU 16/16 (1,373 assertions); filters
+Liliana / Visionary / Well / Revelation / flashback / Donate / Thoughtseize / extort / Ambition / tutor 230/230
+(23,897); black_drain / bloodsun / clerics_well / elves / wellwisher / x_hydras files 281/281 (21,510).
 
 ## Provisional deferrals (need USER sign-off)
 
