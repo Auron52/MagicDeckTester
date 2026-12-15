@@ -4352,3 +4352,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `build/scratch/duel/reference_safe_20261215_2043.log`. The primary
   checkout still has only the user's pre-existing benchmark and scratch
   changes outside the handoff.
+
+## 209. Codex continuation (2026-12-15 22:08 UTC)
+
+* The isolated S1 priority-hook rename at `a772b5c32` passed its 20-job
+  in-process/split parity batch and strict verifier:
+  `s1priority/parity/{batch,verify,ALL}.DONE=rc=0`. All **10/10** paired K4
+  games have exact `.wins`, duel fields and forecasts, and all **10/10**
+  split routes have zero channel gaps. Its earlier Linux Release build,
+  **4,696/4,696** full units and **23/23** exact goldfish/control identity
+  checks also passed. The separate 63-duel identity gate is deliberately
+  queued behind the broad K probe and is still required before landing.
+* The broad K probe's strict read-only `arm()` audit reached **305/400**
+  valid markers and **76/100** complete four-arm states from 16 decks, with
+  zero marker, candidate-count or sample-key errors. Fifty-four completed
+  states are contested; first choices differ from K32 in 31 at K4, 25 at
+  K8 and 19 at K16. K4 and K8 both match K32 in 42 states, only K4 in 3,
+  only K8 in 9, and neither in 22. This remains a deck-ordered partial
+  sample; no default-K decision follows.
+* Both corrected integration branches retain green Windows CI and local
+  Linux Release builds. Their focused/full units and the final child's
+  identity, route, seed-21 viewer, M1 focus and NC-off checks remain queued.
+  No integration source or split-viewer default was landed.
