@@ -110,3 +110,30 @@ decisions plus18 exact independent rechecks remain valid. R7 only remaining
 free, following Gambitx3/two Taverns. Full8 FALSE; no automatic retry.
 Independent production24k tie-break now actually running on unchanged source82,
 root driver575904,exec14498/completion1885. No settings/scout/generation yet.
+
+## 2026-12-15 08:46 UTC — bounded scalar checks and independent production run
+
+Default65536 manual menu failure reproduced independently; valve counts59772
+actionsets then expands cast orders on twoTavern/13Treasure Gambitx3 board.
+Parent-gdb stack identifies ApplyPlanDirect inside menu enumeration. Exact
+prefix returns under established reference-replay8192 bound in~10s/424MB,
+retaining every distinct cardfamily while omitting extra-copy combined plans.
+Full-default viewer gate remains OPEN; no source change/cap increase.
+
+R8/R9 output-observer host-filesystem failures are preserved, not engine
+failures. R10 all8 FRESH bounded scalar games now writes NEW output to persistent
+BUILD volume from creation, HOST symlink logs/Coin_Flip_generation/
+r10-bounded-runtime-invariants-20261215. Driver588230/start77463410, worker
+588260/start77463762, exec44009/completion1944; own2GiB/host4GiB small lane.
+Six complete0flags at08:46, current8003/prefix42 has passed original badprefix10;
+peak505155584bytes. Strict streaming reviewer prepared for8 normal terminals
+and24 independent byte-exact rawprefix checks. No results inherited.
+
+Independent canonical24k production tie-break unchanged source82 remains sole
+BIG, driver575904/exec14498/completion1885, full32. All slowergames still require
+unlimited-budget original-winning-depth recovery. No-sign requires extension.
+Overnight passed; initial13NEW GTrows not accepted while production pins live.
+CurrentPGO localimport/settings/K/scout/mulligan/valueleaf still pending.
+Root same ACTIVEgoal, timer750+separate2h/standby122 verified, no closed-host
+wakeup guarantee. Orchard isolatedcandidate sourceb50/test35e3 in separate
+agent-ownedcheckout/CI49498801787, no localcompile admission/qualityclaim.
