@@ -3959,3 +3959,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `test_duel_wp10e.cpp`). M1 is ready for an integration-tree gate after the
   current Telepathy/viewer source path settles; its isolated gates do not
   prove that merged tree yet, so no primary source was changed.
+
+## 192. Codex continuation (2026-12-15 11:55 UTC)
+
+* The required legacy **NC-off A/B** was rebuilt as one source-pinned
+  three-arm chain at `build/scratch/duel/nc0_triple/after_units.sh`, watcher
+  PID **1689105**. It waits for both combined and main-2-child Linux full
+  units, then runs the old 12-job `nc0.json` on the proven current-primary
+  Release binary (source tree `3f5d54df`), the Windows-green combined
+  candidate (`49c6a138`) and the main-2 child (`3b8ce079`). The existing
+  strict verifier runs twice, baseline→combined to measure the public-pins
+  effect and combined→main-2 to measure this child; it requires complete
+  jobs, seeds, digests, split-gap checks and reports paired CPU and outcome
+  changes for review. Manifest, cards and verifier SHA-256 pins, shell syntax,
+  verifier Python compilation and baseline binary provenance passed. No arm
+  has run yet, and a passing script verdict will still require review of any
+  reported NC-off differences before source landing.
