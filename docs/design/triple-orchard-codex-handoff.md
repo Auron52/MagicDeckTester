@@ -2,6 +2,21 @@
 
 ## Current shared-source landing validation running — 2026-12-15 03:40 UTC
 
+03:53 update: actual Release build returned0 at03:51:50.421503. Full smoke
+childSID373215/start75748688 now runs303 manifest jobs/93,285 physical games
+at32workers under the same driver368258/1366 completion/16953exec. No guard
+fired. Current tracked GT independently consistent1762/0stale/0missing.
+Read-only terminal reviewer `cmc-shared-landing-parity-review-20261215-codex.py`
+and canonical scoped promoter `cmc-shared-landing-promote-20261215-codex.py`
+prepared/pycompiled, NOT run. Promoter requires terminal exact1175CMC parity,
+no unrelated full-smoke differences, preserves overwritten ignored inputs and
+BUILD executable images, then canonical CMC-only acceptance and full GT check.
+PGO wrapper `cmc-current-source-pgo-guard-20261215-codex.py` prepared/pycompiled,
+NOT launched; refuses before explicit shared-landed.json proof. Official
+./build.sh pgo CMC/Donate with compiler/LTO1 for measured memory, trainingfull
+nproc, BIG/ALONE14GiB/host4/swap10/disk4. Actual launch pins must be audited and
+waiter armed after landing; canonical leaf remains the following dependent stage.
+
 Native CMC adopted a0a166169; leaf metadata BOTH commits carried as6e78d21c7+
 8f0f5a60c, pushed; six actual staging selftests PASS. Native remainsc9 source,
 test495dea9a5a3ec753dc39983c7e3ffe920bd78c25/scriptsc16d6d71f731b1621d999ec47747821c9dcf47b0.
