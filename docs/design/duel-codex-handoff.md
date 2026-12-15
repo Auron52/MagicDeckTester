@@ -3289,16 +3289,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   local gate required for landing.
 * To diagnose the two inherited Windows unit failures while the exact Linux
   repro waits in the lane, a new clean, pushed diagnostic branch/worktree
-  `wip/duel-windows-fixture-diag` at `ae89c550b0b0613a09bba53fb39804835e9f68a5`
+  `wip/duel-windows-fixture-diag` at `f0456a34cca957d3ac1abe839d88220f7d02b54e`
   (`.claude/worktrees/duel-windows-fixture-diag`) adds only test logging. Its
   `src` tree is exactly the Morph child’s
   `cdf3e61f8c35051a73770d0433b52226a48129b5`. The human fixture prints
   each seed's prompts and result; the provider fixture prints each route's
-  per-half-turn real-state digests and final digests. This should
-  identify the first divergence without changing the tests' decisions or
+  per-half-turn real-state digests, compact own-hand/battlefield/graveyard
+  snapshots, and final digests. This should identify the first divergence
+  without changing the tests' decisions or
   assertions. The diagnostic deliberately leaves `DuelConfig::log` off:
   enabling it would force lazy forecast logging and could change search
-  state. `git diff --check` passed; Windows CI run **49480250324** is
-  pending. The superseded logging run **49479989352** was canceled before
-  any test verdict. The original Morph child CI run **49472482594** remains in
+  state. `git diff --check` passed; Windows CI run **49481273226** is
+  pending. The superseded runs **49479989352** and **49480250324** were
+  canceled before any test verdict. The fixture's Tide Shaper duel hook is a
+  candidate to inspect: the deck has four copies, so its old "no active duel
+  hook" comment is not proof. The original Morph
+  child CI run **49472482594** remains in
   progress. No Windows diagnosis is inferred yet.
