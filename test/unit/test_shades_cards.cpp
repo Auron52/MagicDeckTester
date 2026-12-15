@@ -95,7 +95,8 @@ void ShLibrary(GameState& s, const std::vector<const char*>& names, int first = 
 {
     for (const char* n : names) { s.players[0].library.push_back(ShCard(n, first++)); }
 }
-int ShCount(const std::vector<Card>& zone, const char* name)
+template <class Zone>
+int ShCount(const Zone& zone, const char* name)
 {
     int n = 0;
     for (const Card& c : zone) { if (c.m_name.str() == name) { ++n; } }

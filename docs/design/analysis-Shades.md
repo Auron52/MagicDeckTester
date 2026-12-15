@@ -118,6 +118,19 @@ revwave precedent (`PlanMaxWave` / `HandHoldsPackageTutor`), (b) a lazy extort f
 (c) an extort affordability bound (m <= the plan's mana upper bound minus its cost; sound). A lossy Ambition
 package restriction would be a USER-owned prune (default OFF).
 
+Unit tests (mtg-test built in this worktree, 2026-12-15): `test_shades_cards.cpp` 12/13 cases pass (534/535
+assertions); related suites (black_drain*, bloodsun_revelation, clerics_well, elves_provider, wellwisher_elves,
+x_hydras: 139/139; Liliana / Visionary / Well / Revelation / Myriad / Evolving Wilds / Calming Verse / Gray Merchant /
+flashback / CastFromGraveyard name filters: 96/97, the one failure being the Shades case below) pass.
+OPEN DEFECT (Shades provider, self-discard fold): "Shades provider: self-target discard only to bin a flashback
+card" fails at `self_amb`. With 3 Swamps + Thoughtseize + Exsanguinate + Increasing Ambition in hand,
+CollectActions DOES emit Thoughtseize/pt0/tutor=Increasing Ambition, and `MTG_SHADES_DISCARD_PRUNE=0` gives a plan
+with it, but with the fold ON no such plan reaches `ShadesProvider::PlanListAdmit` (instrumented: the admit only
+ever sees tutor=Exsanguinate self plans). So the line is lost UPSTREAM of the admit while the fold is on -- most
+likely a plan-level dedupe/representative choice that merges the self-target variants and keeps the
+Exsanguinate-target one, which the admit then drops. Until fixed, the fold can remove the only legitimate
+self-Thoughtseize line (bin Ambition for flashback); `MTG_SHADES_DISCARD_PRUNE=0` restores it.
+
 ## Provisional deferrals (need USER sign-off)
 
 (none yet)
