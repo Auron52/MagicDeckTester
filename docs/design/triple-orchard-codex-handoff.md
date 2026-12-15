@@ -1,6 +1,29 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## CURRENT CHECKPOINT — 2026-12-15 09:05 UTC
+## CURRENT CHECKPOINT — 2026-12-15 09:21 UTC
+
+Latest boundary: old24k/R10 remain stopped/preserved, sole BIG lane empty.
+Coin candidate sourcef15/testc0 official native build601678/601740 (21974/1998)
+at36/52, no guard; Windows49503610254 watcher87602/2004 live. New prepared
+default65536 prefix/helper committed/pushed684824b72 in coin-menu-bound-codex;
+requires normal build/image pins, physical-state equality and retained affordable
+distinct card families, own2GiB/host8GiB, no full-game verdict. Unlaunched.
+Orchard sourceb50/test35 normal native52/52 finished09:16:58, independent pins/
+images exact, peak4459585536; agent docs57b033b20 pushed. Focused units normal0
+09:19:22,35cases/2263assertions/0fail; root reviewing before fresh51counter
+controls. Agent timer111live next09:42, CI61live, rootbackup.
+
+Second inactive-log preservation COMPLETE09:16:16 normal0 (actualexec4803
+drained0, driver604587 retired): four Sep3/4 logs/esc_diag/ship_cap_r{08,10,15,20},
+16apparatus-copyfiles3340528583bytes, before/copy/original/through-symlink SHA
+inventories exact. No reference/journal moved. Persistent receipts/inventories
+build/scratch/preserved-host-logs-20261215-cg-diag/NAME; original paths intact.
+HOSTfree~7.3GB fluctuating, continue resource guards; newlargeoutputsBUILD.
+No oldengine automatic restart. Root actualownershipaudit09:19:35PASS including
+allpins/protected3/PRIMARYviewerHTTP200 and both timerheartbeats. GoalACTIVE.
+Reference214checkoutsPASS09:00:57 unchanged. Rootobserver750/standby129live.
+
+The detailed checkpoint below preserves the prior stage and exact provenance.
 
 This supersedes historical entries below. Root same ACTIVE recovery goal,
 read-only same-type standby continuity_backup acknowledged/live. Root stays
