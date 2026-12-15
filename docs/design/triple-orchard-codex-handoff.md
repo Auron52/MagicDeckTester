@@ -1,6 +1,41 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+## DONATE SETTINGS LIVE — 2026-12-15 14:15 UTC
+
+Broad prepared checkpoint2803a8da8 PUSHED; nativeDonate finalac3b4f8b5 PUSHED,
+scriptse81/source82/testb1 allverified. Read-only standby independently reviewed
+three storage pathsites and predecessor/log reviewchain PASS. Final frozen
+phasehelper SHA572617425f7b985ad11bcc3ebd0ff167a500106d86a98a948e23eb24af56300b.
+Never edit that helper during or between these phases: inheritedpinchain would
+correctly refuse a changed wrapper; use a separately reviewed forward attempt
+if any actual new requirement appears.
+
+Settings launched14:14:28: driver19227/start656789, child19286/start657215,
+session91769/completionfunctions161 verifiedrunning. Output
+logs/Donate_mullgen/fallback-20261215/settings/receipt.json (BUILD-backed).
+Command python3 scripts/mullgen_finalize.py decks/Donate/Donate.cod --write;
+canonical48hands/R24/floor0.99, actual32cores, frozen82officialPGO, no valueleaf,
+no newmanualbucket policy. Firstsamples~2GB; own14/host4/swap10/disk4 guards,
+initial18GiBavailable and ALONE confirmed. The inherited PGO's actual original
+scripts1608 provenance remains unchanged; later e81driveronlyroutesA/Blogs.
+
+Root solewriter; standby acknowledged exactPID/start, receipt/helperhash and
+bothstatusdaemonidentities14:14:56. NextbackupSTATUS14:25:31/TWO15:09:45;
+rootSTATUS14:36:37/TWO15:09:37. Existing timerobserverfunctions129 remainslive.
+Root ownerchecker now explicitly audits latest Donatephase/tree/inputpins and
+resources in addition to reviewedR6terminal/no-profile state. No viewer restart,
+PRIMARY/source/ref/GT edit or generation-ready claim.
+
+Next on actualsettings completion: drain waiter, verify full normal0/empty
+childsession/source/pins, inspect chosen depth/budget/fidelity and actualK,
+confirm onlythree generation-contract keys changed, write root terminal-reviewed
+verdict binding receipt+phase.logSHA with proceed_to=scout. Report actualK.
+Then explicitly launch separate recommend scout with same helper, arm waiter,
+inspect projectedfastcost/slowcells/digests and rootreview before canonicalfast.
+No further permission question is required by the authorized fallback. Preserve
+native journals and deckartifacts onHOST; keep runlogs/testlogs onBUILD.
+
 ## R6 OWN-MEMORY STOP REVIEWED / DONATE FALLBACK — 2026-12-15 14:10 UTC
 
 R6 independently hit its own guard14:08:24: committed13074804736bytes exceeds

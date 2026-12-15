@@ -44,6 +44,24 @@ review=json.loads((P/'logs/Triple_Triad_viewer/combined-all-references-r2-202612
 assert review['full_reference_gate_pass'] and review['source']==trees['src'] and review['checker_test']==trees['test']
 assert review['all_gating_failure_counts']==review['shuffle_and_mull_drift']==0
 assert review['references']==1102
+donate=None
+for phase in ('settings','scout','generate'):
+    phase_path=P/'logs/Donate_mullgen/fallback-20261215'/phase/'receipt.json'
+    if phase_path.exists(): donate=json.loads(phase_path.read_text())
+if donate:
+    D=P/'.claude/worktrees/donate-mulligan-20261215-codex'
+    assert {k:git(D,'rev-parse','HEAD:'+k) for k in donate['trees']}==donate['trees']
+    assert not git(D,'status','--porcelain','--','src','test','scripts','references')
+    for path,digest in donate['pins'].items(): assert sha(Path(path))==digest,path
+    if donate['stage'].startswith('RUNNING_'):
+        identity(donate['pid'],donate['driver_starttime'])
+        identity(donate['child_pid'],donate['child_starttime'])
+        assert (now-datetime.datetime.fromisoformat(donate['last_observed'])).total_seconds()<15
+        assert donate['committed_bytes']<=14*1024**3 and donate['host_available_bytes']>=4*1024**3
+        assert donate['host_swap_free_bytes']>=10*1024**3
+        assert min(donate['host_disk_free_bytes'],donate['build_disk_free_bytes'])>=4*1024**3
+    else:
+        assert donate.get('returncode')==0 and not donate.get('guard_fired'),donate['stage']
 audit={'observed':now.isoformat(),'owner':'/root','backup':'/root/postcompact_continuity_backup',
        'user_resume':'Compaction complete; continue autonomously overnight',
        'goal_control':'Existing root objective retained; API blocked label predates explicit user resume; no tool resume transition available',
@@ -51,6 +69,7 @@ audit={'observed':now.isoformat(),'owner':'/root','backup':'/root/postcompact_co
        'baseline_pid':d['pid'],'child_pid':d.get('child_pid'),
        'baseline_peak_bytes':d['peak_committed_bytes'],'timer_heartbeats':heartbeats,
        'prior_full_reference_gate':review,'viewer_stage':'STOPPED_PENDING_BASELINE_AND_PRIMARY_LANDING',
-       'closed_host_wakeup_verified':False}
+       'closed_host_wakeup_verified':False,
+       'donate_fallback':{k:v for k,v in donate.items() if k!='pins'} if donate else None}
 (B/'postcompact-owner-audit-20261215.json').write_text(json.dumps(audit,indent=2)+'\n')
 print(json.dumps(audit))
