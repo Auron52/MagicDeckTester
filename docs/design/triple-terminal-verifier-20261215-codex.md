@@ -12,8 +12,9 @@ Only this verifier report belongs to this agent. Main handoff/integration docs,
 BROAD checkout, all running processes, references, decks, build.lock and run4.pid
 belong to root/other agents. Never modify or launch their work.
 
-Current stage: checker/guard review complete; unit R2 running under root;
-supplemental exact8 human-only runner PREPARED, never launched by this verifier.
+Current stage: independent normal R2 and exact8 human-only terminal reviews PASS.
+Root launched and owns every runtime process; this verifier launched no engine,
+build, server or CI. Final report/push and root-owned reference close check next.
 Root PGO R2 driver `654505` start `78384994`, owned SID `654640` start
 `78385541`, exact-PID completion waiter root cell2255/session93519 READY.
 Root serializes unit R2 after PGO for disk peak. Do not launch duplicates.
@@ -221,5 +222,35 @@ native protocol is scenario/menu evidence. Root reports final1102reference gate
 normal checker1, no guard: Burn s9gi8 Fireblast enum-gap and EDF s5gi4 drift4to8.
 Root-appointed same-type `combined_reference_verdict` owns independent old/new
 reproduction/tracing. Do not change source or claim deployment readiness here.
-Root also owns actual PRIMARY viewer choice evidence. Goal remains active until
-the supplemental terminal review/remaining assigned verification is resolved.
+Root also owns actual PRIMARY viewer choice evidence.
+
+## Independent human-only terminal verdict — PASS
+
+Root-owned driver674881/start78565185, SID674968/start78565716, normal completion
+2026-12-15T11:41:25.621619+00:00. Independently rehashed41/41pins, current frozen
+trees/clean source, normal-R2snapshot digest, stage receipt/log, exact8scope,
+8/8case footer and398/398assertions with0failures. All eight sections contain
+successful assertions and their human-specific branch marker. Child explicitly
+verified `MTG_HUMAN_PLAY=1 MTG_UNPRUNED=1`; no guard; exact session empty.
+Whole-session peak132771840bytes. Per-case successful assertion output counts,
+in actual output order:24,25,26,84,58,20,100,61(sum398).
+
+- Receipt SHA256 `95a99461277a423ca47955340e9defbb6be830ca51c953226eb68f9186cf2fbd`
+- Log SHA256 `958850931e25b517ba9d46cb5e0c0e7c1c737c18d67f8cdcf0edf628205d5fec`
+- Unit snapshot SHA256 remains `67b4b63109a6a0f415b7ae41f81ad0123f422755721c009db9c2f7727d2280a8`
+- Executed helper SHA256 `36a73afb4c3b660b5dd0173e2843cc952f63709eb33dc21c8dfacaec7a486a03`
+
+The default-mode coverage gap is now closed for all eight identified human
+branches. Five-group native protocol remains scenario/menu evidence. Actual
+PRIMARY deployment/HTTP choices and any changed-source validation belong to root.
+Root's newer independent-reference agent report says the two focused current
+replays at65536 match old BurnT3/EDFT4; root classifies the8192whole-gate failures
+as a cap/rescue defect and owns targeted pin/activated-singleton design before
+deployment. This verifier did not reproduce that reference result and does not
+sign off deployment from it. Source stays frozen until root coordination.
+
+30minute timer3 fired and was checked at this terminal review: root active,
+both assigned runs complete, no orphaned verifier process. Read-only observer
+was already retired. Root was asked for its shared fresh reference close-check
+receipt, respecting its explicit no-duplicate-scans instruction. Retire timer
+and mark this narrow verification goal complete only after final doc/push/check.
