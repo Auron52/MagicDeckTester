@@ -1718,3 +1718,74 @@ searched ply on the outermost rollout's first turn.
 
 The one slower leaf-0 game, s2002 gi17 (T6 -> T7 at b20), **recovers at b100** (`rec/`): leaf 0 wins T6 at b100 and
 b200 (base T6 at b20, b100, b200).
+
+### Held-out A/B of leaf 0 (`ho/`: fresh seeds 50000+g never used before; d5 b20 200 games and d3 b10 100 games per arm; Hinata d5 b30 on the same 200 seeds; ONE batch, 800 jobs, six workers)
+
+| Cell | Arm | Avg turn | CPU/game | x Hinata (4.38 s) | Units/game | Net game-turns vs base | Better / worse | CPU ratio |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| d5 b20 | base | 6.930 | 14.7 s | 3.37x | 249,237 | -- | -- | -- |
+| d5 b20 | **leaf 0** | **6.605** | **11.2 s** | **2.57x** | 196,162 | **-65 (mean -0.325, se 0.051)** | **52 / 6** | **0.76** |
+| d3 b10 | base | 7.080 | 8.2 s | -- | 127,374 | -- | -- | -- |
+| d3 b10 | **leaf 0** | **6.660** | **5.4 s** | -- | 93,222 | **-42 (mean -0.420, se 0.078)** | **31 / 2** | **0.66** |
+
+Better and cheaper at both depths, on the suite seeds and on fresh ones. The unbudgeted backstop rows drafted for the
+suite (s30081 x2, budget 0) under leaf 0: d5 byte-identical to the shipped setting (digest `96f9ef81bcf5242d`, 39,683
+units; the lazy leaf owns an unlimited search), d3 finishes in 22,110 units (avg 5.0) against 345,717 (avg 5.5).
+
+**Slower games** (`rec/`: single jobs, the held-out seed and game index, both arms; 50000+g): every one TIES the base at
+b100 and at b200, so each is budget order, not a lost line.
+
+| Game | Cell | b20/b10 base / leaf 0 | b100 base / leaf 0 | b200 base / leaf 0 |
+|---|---|---|---|---|
+| g29 | d5 / d3 | 6 / 7 (both) | 7 / 7 | 6 / 6 |
+| g32 | d5 | 7 / 8 | 6 / 6 | 6 / 6 |
+| g32 | d3 | 7 / 8 | 8 / 8 | 8 / 8 |
+| g82 | d5 | 5 / 6 | 6 / 6 | 6 / 6 |
+| g103 | d5 | 7 / 8 | 8 / 8 | 7 / 7 |
+| g163 | d5 | 7 / 8 | 8 / 8 | 8 / 8 |
+| g193 | d5 | 6 / 7 | 7 / 7 | 7 / 7 |
+| s2002 g17 (suite seeds) | d5 | 6 / 7 | 6 / 6 | 6 / 6 |
+
+### The OFFICIAL cost gate with leaf 0 (`gate/`; host copies `logs/buyback/perf7-gate-leaf0*.{log,diff}`)
+
+`git apply logs/buyback/suite-rows.patch`, `"search_leaf_depth": 0` written into `decks/Buyback/Buyback.profile.json`
+(temporarily), then `THREADS=6 MTG_PGO=0 python3 scripts/suite_gate.py --cost decks/Buyback` under the box lock,
+binary = HEAD's Release build. Afterwards `test/suite_cost.json`, `test/regression_cases.sh` and the profile were
+restored with `git checkout --` (the tree shows only this ledger modified). The tier passed (every Hinata key PASS).
+
+| Cell | Games | ms/game (gated) | Units/game | Avg turn | Shipped setting, same rows (2026-12-15 gate, 24 workers) |
+|---|---:|---:|---:|---:|---|
+| Hinata d5 b30 (s2002 + s3003) | 300 | 5,563 | 71,142 | 5.42 / 5.67 | identical digests |
+| **Buyback d5 b20** (s2002 + s3003) | 120 | **9,941** | 212,177 | **6.533 / 6.483** | 277,989 units, 6.833 / 6.850 |
+| Buyback d3 b10 | 15 | 4,075 | 77,953 | 6.600 | 120,634 units, 7.067 |
+
+**VERDICT: PASS, 1.79x Hinata** (limit 3x), with the deck playing 0.3 turns faster on the gate's own rows.
+
+Without the leaf change the deck stays over: the six-worker mirror of the same rows (`g0/`) reads 3.06x, and the
+24-worker official gate read 3.23x.
+
+### What else was tried, and what was not found
+
+* **No byte-identical per-node change worth making.** The Buyback-specific self time over Hinata is ~3.5% in total
+  (combat projection board-width scans) and `CollectActions` has no hot line; none of it can reach the ~8% the gate
+  needed.
+* **No sound fold.** Real-play decisions cost about what Hinata's whole game does (86k units). Pre-keep-table bottom
+  trials hold 69% of the units, and changes that only cheapen those do not count (USER 2026-12-05). The over-budget
+  units come from the ladder admitting pass 2 on a near-free pass 1 and letting it finish. That is engine-wide ladder
+  policy and was not touched.
+* **The Sprout-loop re-solve hypothesis is refuted**: breakpoint re-solves are 3% of units, and T6+ only 9%.
+
+### Proposal for the USER (NOT shipped: the profile is unchanged in this commit)
+
+**Ship `"search_leaf_depth": 0` in `decks/Buyback/Buyback.profile.json`** (the Melira Pod / Landfall setting). The
+beyond-horizon leaf becomes the greedy playout instead of a 1-ply lookahead per simulated turn. On held-out seeds it
+is better at both play depths (d5 -0.325 turns, 52 better / 6 worse; d3 -0.420, 31 / 2). Every slower game ties the
+shipped setting at b100 and b200. It costs 0.66-0.76x the CPU, and the official gate passes at 1.79x. It meets the
+USER's 2026-10-29 adoption bar (better overall, no slower game that is a lost line, cheaper), but it is a lossy setting
+this agent chose, so the call is the USER's. To apply it: add the key to the profile, then accept the deck's suite rows
+(`logs/buyback/suite-rows.patch`) with the leaf in place. The drafted unbudgeted backstop rows still finish (d5
+byte-identical; d3 cheaper).
+
+**Finding for the USER (a cache changed units):** `MTG_BIG_SOLVE_MEMO` (the solve-memo capacity 16k -> 262k) moved
+s2002 gi9's units by 39 (same digest). By the 2026-10-30 rule, cache size may change speed only, never units.
+Not root-caused here.
