@@ -3078,3 +3078,38 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checkouts/worktrees: every untracked or modified reference is on origin
   or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_castleg_wait.log`).
+
+## 151. Codex continuation (2026-12-15 04:35 UTC)
+
+* The K batch still has **3,596/3,597 manifest-matching `.wins` files**:
+  K1 1,199, K4 1,199, K8 1,198. A broad `find '*.wins'` returns 3,597
+  because it includes one file outside the manifest set. The missing
+  `K8__landfall__e076_g03` remains active under PID **4113180**, and
+  `nckK/ab/DONE` is absent. The final strict reporter, PGO builder, and
+  K32 probe still wait on terminal status. Do not call a K winner yet.
+* The older `wip/duel-morph-known` Windows run **49456174908** on
+  `19b20ebff` failed at the Release link step: `test_duel_nc.obj` has three
+  unresolved references to `duel::PublicScalarsOf`,
+  `duel::PublicHandStampsOf`, and `duel::ApplyPublicHandStamps`. The functions
+  were defined inside the anonymous namespace in `DuelSplit.inc`, while the
+  NC test declares external `duel` functions. The later Morph-known commit
+  `49652cd3d` changed only projection metadata, so the same link issue is
+  expected there; its Windows run **49457006136** is still in progress.
+* A separate clean, pushed fix branch/worktree is
+  `wip/duel-morph-known-winlink` at **`0c85df935abc1ad1401e2fe800b7c7e48d2d4d27`**,
+  source tree **`d93a7c085b403e21a9bd23e66de4a77776f30027`**.
+  It renames the three local implementations to `*Internal`, updates their
+  in-file uses, and adds external `duel` wrappers after the anonymous
+  namespace. This leaves the pinned Morph-known worktree and its running
+  gates unchanged. `git diff --check` and `bash -n` passed; new Windows CI
+  run **49463998237** is in progress. The source-pinned local build, four
+  focused units, and full-unit gate is queued at
+  `build/scratch/duel/morph_known_winlink/gate.sh`, watcher PID **1338436**;
+  its build log is still empty. No link or unit verdict exists yet.
+* The two Telepathy landing builds are running and had reached the first
+  handful of 521 Release steps. Their gates and downstream parity checks
+  remain pending.
+* The current reference safety scan passed across **135**
+  checkouts/worktrees after the new branch was pushed:
+  `build/scratch/duel/reference_safe_20261215_winlink.log` reports every
+  untracked or modified reference on origin or the autosave branch.
