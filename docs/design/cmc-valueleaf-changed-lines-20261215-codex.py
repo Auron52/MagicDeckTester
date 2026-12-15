@@ -5,6 +5,11 @@ from pathlib import Path
 ROOT = Path('/workspaces/MagicDeckTester')
 OUT = ROOT / 'logs/CMC_Burn_valueleaf/r3-shipping-tiers-20261215'
 WORK = ROOT / 'build/scratch/cmc-valueleaf-changed-lines-20261215'
+overnight = '--overnight' in sys.argv
+if overnight:
+    OUT = ROOT / 'logs/CMC_Burn_valueleaf/r3-shipping-overnight-20261215'
+    WORK = ROOT / 'build/scratch/cmc-valueleaf-overnight-changed-lines-20261215'
+expected_pairs = 192 if overnight else 22
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 read = lambda p: json.loads(p.read_text())
 
@@ -13,7 +18,8 @@ def wins(path):
 
 if sys.argv[1] == 'prepare':
     receipt = read(OUT / 'receipt.json')
-    assert receipt['stage'] == 'SCOPED_TIERS_TERMINATED_REQUIRES_PHYSICAL_AND_QUALITY_REVIEW'
+    expected_stage = 'SCOPED_OVERNIGHT_TERMINATED_REQUIRES_PHYSICAL_AND_QUALITY_REVIEW' if overnight else 'SCOPED_TIERS_TERMINATED_REQUIRES_PHYSICAL_AND_QUALITY_REVIEW'
+    assert receipt['stage'] == expected_stage
     assert not receipt.get('guard_fired')
     assert all(sha(Path(p)) == h for p, h in receipt['pins'].items())
     assert not WORK.exists(); WORK.mkdir(parents=True)
@@ -21,7 +27,7 @@ if sys.argv[1] == 'prepare':
     for path in (ROOT / 'decks/CMC Burn').iterdir():
         if path.is_file() and path.name != 'CMC Burn.value.json': (old / path.name).symlink_to(path)
     jobs, index = [], []
-    for mode in ('smoke', 'regression'):
+    for mode in (('overnight',) if overnight else ('smoke', 'regression')):
         manifest = read(ROOT / 'test/logs' / mode / 'manifest.json')
         for job in manifest['jobs']:
             key = job['name']
@@ -39,7 +45,7 @@ if sys.argv[1] == 'prepare':
                                 seed=job['seed'] + gi - job.get('game_index', 0), game_index=gi, games=1)
                     jobs.append(item); row['jobs'][arm] = name
                 index.append(row)
-    assert len(index) == 22 and len(jobs) == 44
+    assert len(index) == expected_pairs and len(jobs) == 2 * expected_pairs
     (WORK / 'manifest.json').write_text(json.dumps({'jobs': jobs}, indent=2) + '\n')
     record = {'source': receipt['trees']['src'], 'binary_sha256': sha(ROOT / 'build/PGO/mtg'),
               'manifest': str(WORK / 'manifest.json'), 'manifest_sha256': sha(WORK / 'manifest.json'),
@@ -56,9 +62,9 @@ elif sys.argv[1] in ('review', 'review-traces'):
     assert sha(ROOT / 'decks/CMC Burn/CMC Burn.value.json') == record['live_value_sha256']
     log = WORK / ('traced-batch.log' if traced else 'batch.log')
     text = log.read_text()
-    assert '=== BATCH done (44 jobs, 44 games) ===' in text
+    assert f'=== BATCH done ({2 * expected_pairs} jobs, {2 * expected_pairs} games) ===' in text
     rows = re.findall(r'^([^ :]+): played=(\d+) avg=([0-9.]+) digest=([0-9a-f]+) ', text, re.M)
-    assert len(rows) == 44 and all(int(r[1]) == 1 for r in rows)
+    assert len(rows) == 2 * expected_pairs and all(int(r[1]) == 1 for r in rows)
     for row in record['index']:
         for arm in ('old', 'new'):
             path = WORK / ('traced-wins' if traced else 'wins') / (row['jobs'][arm] + '.wins')
@@ -66,7 +72,7 @@ elif sys.argv[1] in ('review', 'review-traces'):
             assert got == {row['gi']: tuple(row[arm])}, (path, got, row[arm])
     details = []
     if traced:
-        assert len(list((WORK / 'traces').glob('*.json'))) == 44
+        assert len(list((WORK / 'traces').glob('*.json'))) == 2 * expected_pairs
         for row in record['index']:
             a, b = [read(WORK / 'traces' / (row['jobs'][arm] + f"_gi{row['gi']}.json")) for arm in ('old', 'new')]
             assert a['openingHand'] == b['openingHand'], row['key']
@@ -77,13 +83,13 @@ elif sys.argv[1] in ('review', 'review-traces'):
                             'same_opening_and_mulligan': True,
                             'first_difference': None if first is None else {'turn': first[0]['turn'], 'phase': first[0]['phase'],
                                                                          'old_actions': first[0]['actions'], 'new_actions': first[1]['actions']}})
-    report = {'paired_games_exact_shipping_and_committed_gt': 22, 'normal_jobs': 44,
+    report = {'paired_games_exact_shipping_and_committed_gt': expected_pairs, 'normal_jobs': 2 * expected_pairs,
               'proper_baseline_verified': True, 'index_sha256': sha(OUT / 'changed-lines-index.json'),
               'batch_log_sha256': sha(log), 'paired_wins_root': str(WORK / ('traced-wins' if traced else 'wins')),
               'traces_recorded': traced, 'details': details,
               'quality_verdict_required': True, 'gt_accepted': False}
     target = OUT / ('changed-traces-reviewed.json' if traced else 'changed-lines-reviewed.json'); assert not target.exists()
     target.write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps(report, indent=2))
+    print(json.dumps({k: v for k, v in report.items() if k != 'details'}, indent=2))
 else:
     raise SystemExit('choose prepare or review')

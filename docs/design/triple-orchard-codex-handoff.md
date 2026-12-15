@@ -1,5 +1,44 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC all-tier review complete; local artifacts committed — 2026-12-15 06:08 UTC
+
+PRIMARY local8f4ecea62 commits active leafless d6/b20 settings + provenance,
+byte-exact learned model DISABLED, full adoption report/JSON. Not shared yet.
+Overnight1588 terminalwrapper0/underlyingexpected1, completed06:02:00,16normaljobs/
+11,700games, peak2.03GB/no guard. Canonical overnight classifier actual55737 normal0,
+all18slowers recover (2need16x). Proper paired384job traces actual77363 normal0:
+all192old/new turn+digest exactGT/shipping, allsameopening+mulligan. All18slower
+fullactionsequences reviewed, primarily earlyland/fetch/cycling timing changes.
+No structuralmissinglines; allrecover. Withsmoke/regression:21slower/6faster,
+net+15/14,325games; d0 0/10,000;d3 +10/1,725;soloplay +4/2,100;2HG +1/500.
+
+Strict shipping reviewer initially failed on wrong per-mode footer assumption;
+originalscript/failure recorded HOST shipping-review-attempt1*. Canonical --both
+retains shared9/2,625footer; correctedreview verifies everypermodejob separately,
+no tier rerun. Actual62793 normal0 reviewed06:05:37.758077. HOST shipping-reviewed.json
+and verified shipping-evidence.tar.gz SHA8630509e17529f5093a394e2f8c7d4694f576ef5d652c9595fa9a09ccbf129cd,
+changed-traces.tar.gz SHA51d3dadce255ec81b27b29486a16c0b34dc048b3c8b806a601f8154b6b4ceb52.
+All25casephysical logs/214properchangedpairs/21recoveries/344unit/3,360,439assertions/
+787scenarios/1,102refs pass integrity. Cost-first adoption retained with qualitycost
+explicitly disclosed to user; no quality-improvement claim. No furtherengine runs
+needed except mandatory leaseReleasebuild/scopedSmoke; never rerun completedtiers.
+
+Prepared/pycompiled, NOT executed yet: python3 docs/design/cmc-valueleaf-promote-20261215-codex.py
+(from broad worktree). Requires cleancommittedartifacts and strictreview, preserves
+oldGT/wins/snapshots, canonical scoped accept-with-regressions for all3tiers,
+asserts only18CMCfingerprints change/all25physical logs exact/othersuntouched,
+savesgeneratedtimings and restores byte-exact oldjob_cost, then globalconsistency.
+After accept oldfrozen test6ef receipt audits retire deliberately; do not treat
+expectedGTchange as run corruption. Commit GT+report as one finalCMCbatch, join
+emptyqueue, fetch/rebase shared and runrefsafety/Release/scopedSmoke/GTconsistency
+underlease; land onlymatching physicalparity and smoke0. No sharedlanding yet.
+
+Rootstatus actual06:06:27.710681 audited06:07:21.767342PASS beforeGTmutation,
+goal1605 ACTIVE. RootTWO06:00:27 audited06:00:57; nextstatus06:35:28,
+shared06:08:57, separate root08:00/shared07:07. No activeengine now; olddriverIDs
+retired expected. Root soleowner/backup102read-only/root750 retained; no closedhostwake.
+Broader Coin/Triple/Orchard/Donate stillopen; goal notcomplete.
+
 ## CMC shipping tiers reviewed; overnight follow-up prepared — 2026-12-15 06:00 UTC
 
 
