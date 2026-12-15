@@ -1924,12 +1924,31 @@ reference's exact opening hand) as of `ce12e9461`:
 | claude_s3_gi2 | to 6 | T5 | T5 | ok |
 | claude_s4_gi3 | to 5 | T6 | T6 | ok |
 | claude_s5_gi4 | to 6 | no win by T8 | T6 | repaired (stale plan indices) |
+| claude_s6_gi5 | to 5 | T6 | T6 | ok |
+| claude_s7_gi6 | kept 7 | T5 | T5 | ok |
+| claude_s8_gi7 | to 5 | T6 | T6 | ok |
+| claude_s9_gi8 | to 6 | T5 | T5 | ok |
+| claude_s10_gi9 | kept 7 | no win by T8 | T8 | ok |
+| **avg (no win = 9)** | | **6.600** | **6.100** | 0/10 short |
 
-The search is never slower than the USER. Where it is faster (s2, s5) it is likely clairvoyant: USER on s5, *"another
+The search is never slower than the USER and matches every USER win exactly. Where it is faster (s2, s5, s10 -- the
+three games in which the USER did not find Sprout Swarm in time; USER: *"I seem to keep failing to draw Sprout Swarm in
+these games"*, *"(despite drawing a whole lot with Whispers of the Muse + buyback)"*, and later *"I'm not saying there
+is a bug, just that I seem to have been unlucky"*) it is likely clairvoyant: USER on s5, *"another
 rough game for the non-clairvoyant where I couldn't find Sprout Swarm until it was too late to help"* and *"this is the
 kind of game where the search probably does better by manipulating shuffles"* -- the shuffles are deterministic, so a
 search that sees the library can time fetch cracks and Brainstorm put-backs to land the draws it wants. Not a defect to
 chase; the references are the non-clairvoyant benchmark.
+
+**What the goldfish average leaves out (USER, 2026-12-15).** *"I am starting to see how this deck has a high average.
+The biggest headache is that you need to wait for the saprolings and, naturally, in goldfishing we are missing some of
+the powerful control aspects of the deck, like recurring Capsize for 4 or 2 mana."* and *"recurred Capsize is very
+strong in process when you can pay less than 6 mana. Against an opponent that needs more lands you can lock them out and
+against any moderately expensive threats you can just keep returning them. Though naturally, this doesn't work against a
+board with a lot of tiny threats."* The passive goldfish opponent gives Capsize nothing worth bouncing (hence the USER's
+"Capsize never cast" prune), and the Saprolings from a Sprout loop are summoning sick, so even an unbounded loop attacks a
+turn later. Buyback's goldfish win turn therefore understates the deck: its Capsize lock and tempo value is outside the
+model, not measured as zero.
 
 s1 and s2 were recorded before `aaf229673` (buyback badge, auto-convoke, per-creature convoke prompt deleted) and
 stopped replaying on it; the replay checker now maps their old-era cast orders and convoke frames (cause and fix in
