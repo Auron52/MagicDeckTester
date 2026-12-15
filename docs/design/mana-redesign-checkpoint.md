@@ -1853,3 +1853,18 @@ CPU saving or a recovery verdict.
   the separate hash-index full run found no win-turn, digest or unit
   differences from the fixed candidate; final fingerprints and all
   forecast-divergence records await that run's completion.
+- **Hash-index incremental CPU replay prepared (2026-12-15 ~10:15 UTC):**
+  A [pinned ABBA runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-promotehash-cpu-match.py)
+  is ready for fixed/variant/variant/fixed serial passes on the exact
+  shipped-settings fourth-population manifest. It selects eight ten-game
+  chunks per arm for each of the five largest pooled A extra-CPU decks:
+  EldraziDisplacerFlicker, Gods, UnpredictableCyclone,
+  AccomplishedAlchemist and Snow (800 games per pass). It verifies every
+  win-turn, digest and unit row against the published fixed candidate,
+  and refuses to start until the variant's full 138,000-game identity
+  archive reports no game or forecast-divergence difference. This is a
+  focused incremental CPU measurement, not an all-deck cost estimate or
+  another held-out quality population. It has not run; the variant full
+  batch and Bloom build are still active. A read-only interim comparison
+  of 73,340 completed variant games found zero win-turn, digest or unit
+  differences; the final identity verifier still governs.
