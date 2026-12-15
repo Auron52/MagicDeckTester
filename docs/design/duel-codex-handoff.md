@@ -3865,3 +3865,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   **28/100** complete four-arm states and **114/400** arm markers, with no
   marker, candidate-count or sample-key error in completed states. The
   default-K comparison remains unfinished.
+
+## 186. Codex continuation (2026-12-15 11:38 UTC)
+
+* **The fixed combined S1/Morph/fixture/precheck candidate passed exact-commit
+  Windows CI.** Run **49518173138** completed successfully on
+  `eac531492478f16ce46fde213bca6d73596e9bfa`: Release build, unit tests,
+  viewer line-build and viewer reference-safety checks all passed. Its pinned
+  watcher wrote `s1_fixture_hookfix/ci_watch.DONE=rc=0`. The local gate PID
+  **1627628** then entered the small-lane FIFO through waiter PID **1675722**;
+  its build log is still empty, so no Linux build, unit, identity, route or
+  offline viewer verdict exists yet. The separate main-2-stamp child also
+  awaits its own exact-source Windows and local gates.
