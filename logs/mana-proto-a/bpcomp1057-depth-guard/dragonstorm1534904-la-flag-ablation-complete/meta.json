@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-15",
+  "source_commit": "f53f6daa99f2168a7123ee795a4ec7ad5976ad19",
+  "source_tree": "8d6ecd66fdab600c431e273a29e7f5f04ec3d3e2",
+  "binary_sha256": "59e248bb6f30415fc0569312605cf9b73a9a4c7db553ba8648a4642cb14ba8e4",
+  "source_seed": 1534904,
+  "workers_per_control": 1,
+  "rss_cap_gb_per_control": 4,
+  "runner": "../run-dragonstorm1534904-la-flag-ablation.py"
+}

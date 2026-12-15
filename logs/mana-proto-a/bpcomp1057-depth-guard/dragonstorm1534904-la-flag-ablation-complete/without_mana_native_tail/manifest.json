@@ -1,0 +1,28 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "without_mana_native_tail__Dragonstorm_1534904",
+      "deck": "decks/Dragonstorm/Dragonstorm.cod",
+      "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+      "games": 1,
+      "seed": 1534904,
+      "game_index": 1534904,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

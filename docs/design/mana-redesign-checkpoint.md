@@ -2541,3 +2541,16 @@ CPU saving or a recovery verdict.
   work's source is still open; the fixed candidate, shipped profile,
   shared defaults, references, ground truth and **HOLD** verdict are
   unchanged.
+- **Dragonstorm 1534904 augmentation flag ablation complete
+  (2026-12-15 ~20:00 UTC):** Ten exact, single-worker controls on the
+  isolated print-only binary reproduce published original and A rows,
+  with engine exits 0 and no FD. The
+  [verified raw archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-la-flag-ablation-complete/report.md)
+  shows core augmentation off restores the original T7/digest, 46,753
+  total units and depth-2/3 costs of 1,621/4,336; core augmentation on
+  incurs 1,642/4,801 and skips depth 4. Turning each of the six
+  companion flags off individually leaves the latter costs and loss
+  unchanged. Native tail off changes 540 later units only. The extra
+  work now localizes to core augmentation on this seed; its candidate
+  and nested-rollout source remains open. No candidate, profile,
+  default, reference, ground truth or adoption change.

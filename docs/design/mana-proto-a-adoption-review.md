@@ -153,6 +153,13 @@ estimate. A comparison-only 24 ms control raises the gate to 16,232.70,
 enters depth 4, and reproduces the T7 Territory line. These controls
 identify the threshold crossing; they do not establish that A's extra
 work can safely be removed or support a deck-wide budget increase.
+A [ten-control flag ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1534904-la-flag-ablation-complete/report.md)
+pins this seed's extra depth-2/3 work to core
+`MTG_MANA_SOLVER_AUGMENT`: turning it off exactly restores the original
+pass costs, digest and T7 result, while toggling each of the six
+companion flags leaves the gate crossing and loss unchanged. This
+identifies the responsible feature for this seed, not which work inside
+it can safely be saved.
 
 The fifth shipped-settings 69-deck block completed on unused seeds
 1533000–1533999. Jumbo Cactuar and Accomplished Alchemist are each
