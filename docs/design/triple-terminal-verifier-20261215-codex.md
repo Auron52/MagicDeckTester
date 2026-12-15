@@ -75,4 +75,24 @@ not consume live HTTP choices, run the full external decision loop, or establish
 PRIMARY deployment. Full/focused unit evidence and root's actual viewer check
 must remain separate claims. Native protocol uses reviewed current Release
 snapshot `8e1146c1dc279508258fd169acea9dbcf712d0bb0bddcf0b4741cfb91b38a5ca`.
-No defect found in this scoped pre-terminal review; no terminal PASS yet.
+No terminal PASS yet.
+
+## Coverage finding requiring a supplemental human-mode run
+
+R2 sanitizes all inherited MTG flags and enables only build/RSS settings.
+Eight focused test cases explicitly return without assertions when
+`!HumanPlayActive()`; that function caches `MTG_HUMAN_PLAY` on its first call.
+Thus a normal full/focused PASS will not establish these paths. Root notified;
+retain the normal run (three other Triad cases intentionally require autonomous
+mode), then use the same fresh snapshot in a new process with
+`MTG_HUMAN_PLAY=1 MTG_UNPRUNED=1` for the human-only subset:
+
+- `test_triad_permissions.cpp`: four `native human priority:*` cases at2374,
+  2414,2434,2681, including the actual viewer cost-trigger host.
+- `test_free_cast_sources.cpp`: Aura protection/Greaves case at925 and Human
+  live-sacrifice priority override at1004.
+- `test_manual_tap_sources.cpp`: full physical human untapper menu at1606 and
+  no implicit tap of an untapped target at1654.
+
+This requires no engine/source/build change and must not interrupt current R2.
+Root owns its supplemental command/guard/receipt and actual PRIMARY checks.
