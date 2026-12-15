@@ -1916,3 +1916,17 @@ CPU saving or a recovery verdict.
   launched. A broad Bloom identity run
   remains conditional on finishing the matched hash-index CPU replay and on
   whether the Bloom Alchemist diagnostic supports continuing this variant.
+- **Failing-seed paired play-trace probe queued (2026-12-15 ~11:34 UTC):**
+  Six single-game jobs for Dragonstorm 1525305/1525413 and Goblins 1526322
+  were copied from their exact published held-out manifests, with both arms
+  at shipped play settings. The pinned fixed-candidate binary and shared
+  composite/guard flags are unchanged. A one-slot, 4 GiB-cap trace replay is
+  queued behind four occupied small-job slots; its lane PID 1007569 is live
+  but no trace engine or game row has started. The
+  [archive checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/archive-failing-play-traces.py)
+  passes its manifest/source/binary preflight and will require all six win
+  turns, digests and units to match the published rows before reporting the
+  first differing action. Separately, archived per-game telemetry shows
+  original/A thread CPU of 12.595/10.735 s for Dragonstorm 1525305,
+  7.771/24.680 s for Dragonstorm 1525413 and 2.119/2.236 s for Goblins
+  1526322. These whole-game totals do not localize the finite-budget loss.
