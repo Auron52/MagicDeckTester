@@ -4518,3 +4518,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   remain queued. The post-branch mandatory reference scan passed **149**
   checkouts/worktrees at
   `build/scratch/duel/reference_safe_20261215_2302.log`.
+
+## 215. Codex continuation (2026-12-15 23:09 UTC)
+
+* The attack declaration batch has a fourth pushed WIP child,
+  `wip/duel-s1-attack-choose-snapshot` at exact
+  **`3d87efec0ca9d130a2717c26dc1aa21812f59796`** (`src` tree
+  `dced2c384de50ffe66025f54f91e3cd5e3b8e546`, `test` tree
+  `78b2c01e63683a7b1b96a1bc1f9607b1498317f0`). The duel-hook path
+  captures Elder Gargaroth's source and chosen mode immediately after
+  attacker declaration; its helper later resolves that record even if the
+  attacker leaves, without rereading a changed pin or calling the human
+  chooser twice. With no hook, the existing helper path remains. The new
+  focused test removes the source and changes the later pin, then requires
+  the original life-gain mode. `git diff --check` passed. Windows CI run
+  **49670548349** is watched at a 60-second interval; source-pinned Linux
+  gate PID **2030353** waits for CI and the hone parent before build, four
+  focused cases and full units. This is still only one of §3.3's attack
+  categories; no trigger priority point has been enabled.
+* The broad K probe reached 342/400 arm markers with its runner still live.
+  The corrected final integration and Telepathy direct-export gates are
+  queued. No source was landed on `feature/control-mode`.
