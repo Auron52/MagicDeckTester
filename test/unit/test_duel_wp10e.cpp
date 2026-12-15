@@ -338,6 +338,20 @@ TEST_CASE("Duel WP10e: Wave saves a small enchantment creature from Massacre Wur
     CHECK(save->counter == duelresp::Option::Counter::None);
     REQUIRE(combined != nullptr);
     CHECK(combined->after_resolve);   // the combined sweep still exiles the entrant after its trigger
+    {
+        GameState swept = b.act, swept_own = b.own;
+        REQUIRE(combined->resolve);
+        REQUIRE(combined->pay);
+        combined->resolve(swept);
+        combined->pay(swept_own);
+        CHECK(At(swept, kP + 4) == nullptr);
+        Put(swept, "Massacre Wurm", 61, 0);
+        RefreshTypeStatics(swept);
+        FireOwnEtbTriggers(swept, 0, Idx(swept, 61));
+        combined->after_resolve(swept);
+        CHECK(At(swept, 61) == nullptr);
+        CHECK(InExile(swept, 61));
+    }
     GameState a = b.act, own = b.own;
     REQUIRE(save->resolve);
     REQUIRE(save->pay);
