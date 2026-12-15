@@ -1,0 +1,12 @@
+box_lane: 13:09 running on 1 slot(s), MTG_RSS_CAP_GB=6: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1533000-recover-JumboCactuar-1533316-cap6/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1533000-recover-JumboCactuar-1533316-cap6/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057dg-full-shipped-1533000-recover-JumboCactuar-1533316-cap6/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__JumboCactuar_1533316_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=JumboCactuar
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__JumboCactuar_1533316_d8b0 gi=0 seed=1533316 lever=2 binds=0 reads=18452 game_ns=105144917 ggi=1533316 wt=4 fp=12822283711035633531 gate=16045/0/16045/0/4858/19607662 rgate=0/739/0/0/0/28/0/10420/0 tgate=0/12428043/0/0/0/1212410/0/1684758/4282451 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=16045/10420/127/288 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=2 nowin_stores=19 widened=6 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=10 stores=27 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=11 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=28 clears=0
+[solve-memo] hits=0 misses=0 clears=0

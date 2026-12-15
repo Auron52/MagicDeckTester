@@ -1,0 +1,10 @@
+{
+  "batch.err": "41ab1b3a38229e3f278c4eb8951a0980f79c0fc1d7a1d194ed9b784a8abd0ba0",
+  "batch.out": "19a8b4dfc2643013dc664a4743122affc7a712bf396f54e4d9946133ba8ed2c3",
+  "manifest.json": "3c11829fe591ee5da2ebaf66486b956d9c625871d3dab2e923a056d7421ef5a0",
+  "meta.json": "3f881298203591d94a936fe43079da2f6f1dba4bfe9e4a8e6bcfbdcb14ab3c9e",
+  "result.json": "b58234e34a3f3c06afd9d0daff4004f400ab66340e1dd373eb46a4000520b7fc",
+  "traces/trial__JumboCactuar_1533316_d8b0_gi1533316.json": "54f55f4f5a5e7262ac4932fd6dad6c978114694202bab56f7b8db83079604391",
+  "wins/trial__JumboCactuar_1533316_d8b0.units": "cda0692b9c1c7daa8a8d325227fa8be2af3659a7321104ea35a6ca601a09abb2",
+  "wins/trial__JumboCactuar_1533316_d8b0.wins": "e772193f03e692a5b95e20448f1fd355a773b7e4880c3a6bf2b0d47ec06a92e1"
+}

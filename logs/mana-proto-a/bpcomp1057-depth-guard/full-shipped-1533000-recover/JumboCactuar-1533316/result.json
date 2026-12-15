@@ -1,0 +1,23 @@
+{
+  "target": "JumboCactuar:1533316",
+  "play": {
+    "old": {
+      "wt": 4,
+      "digest": "e86970e6e7cc2183",
+      "units": 5610
+    },
+    "trial": {
+      "wt": 5,
+      "digest": "b894adeecfddb782",
+      "units": 19520
+    }
+  },
+  "d8_replay": {
+    "wt": 4,
+    "digest": "e86970e6e7cc2183",
+    "units": 563
+  },
+  "recovered": true,
+  "engine_exit": 0,
+  "fd_lines": []
+}

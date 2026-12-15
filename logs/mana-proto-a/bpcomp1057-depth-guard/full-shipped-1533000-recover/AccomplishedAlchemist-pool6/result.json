@@ -1,0 +1,148 @@
+{
+  "status": "COMPLETE",
+  "population": "full-shipped-1533000",
+  "deck": "AccomplishedAlchemist",
+  "full_manifest_sha256": "65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103",
+  "runner_sha256": "b75a3c340b0ef7cd1a2ce84a938a69b589144c5ba75d1b45a159b3f43f417dad",
+  "engine_exit": 0,
+  "games": {
+    "1533153": {
+      "target": "AccomplishedAlchemist:1533153",
+      "play": {
+        "old": {
+          "wt": 4,
+          "digest": "500f6df1c6cfbda4",
+          "units": 11115
+        },
+        "trial": {
+          "wt": 5,
+          "digest": "62bd9b83a8a051fe",
+          "units": 18000
+        }
+      },
+      "d8_replay": {
+        "wt": 4,
+        "digest": "500f6df1c6cfbda4",
+        "units": 23964
+      },
+      "recovered": true,
+      "engine_exit": 0,
+      "fd_lines": []
+    },
+    "1533463": {
+      "target": "AccomplishedAlchemist:1533463",
+      "play": {
+        "old": {
+          "wt": 5,
+          "digest": "5b3d8b40a9c36e02",
+          "units": 18000
+        },
+        "trial": {
+          "wt": 7,
+          "digest": "1e94127e6100d0ed",
+          "units": 144929
+        }
+      },
+      "d8_replay": {
+        "wt": 5,
+        "digest": "5b3d8b40a9c36e02",
+        "units": 179613
+      },
+      "recovered": true,
+      "engine_exit": 0,
+      "fd_lines": []
+    },
+    "1533526": {
+      "target": "AccomplishedAlchemist:1533526",
+      "play": {
+        "old": {
+          "wt": 5,
+          "digest": "dc9f11db0abc9442",
+          "units": 16736
+        },
+        "trial": {
+          "wt": 6,
+          "digest": "4a63f4ff5055226d",
+          "units": 157865
+        }
+      },
+      "d8_replay": {
+        "wt": 5,
+        "digest": "dc9f11db0abc9442",
+        "units": 110566
+      },
+      "recovered": true,
+      "engine_exit": 0,
+      "fd_lines": []
+    },
+    "1533538": {
+      "target": "AccomplishedAlchemist:1533538",
+      "play": {
+        "old": {
+          "wt": 5,
+          "digest": "3dc1e8d163533170",
+          "units": 58428
+        },
+        "trial": {
+          "wt": 6,
+          "digest": "904c25a357ed3d0f",
+          "units": 58638
+        }
+      },
+      "d8_replay": {
+        "wt": 5,
+        "digest": "3dc1e8d163533170",
+        "units": 240617
+      },
+      "recovered": true,
+      "engine_exit": 0,
+      "fd_lines": []
+    },
+    "1533689": {
+      "target": "AccomplishedAlchemist:1533689",
+      "play": {
+        "old": {
+          "wt": 4,
+          "digest": "fe59ef2313491ff7",
+          "units": 17855
+        },
+        "trial": {
+          "wt": 5,
+          "digest": "fca384d06d30b68e",
+          "units": 18000
+        }
+      },
+      "d8_replay": {
+        "wt": 4,
+        "digest": "fe59ef2313491ff7",
+        "units": 46100
+      },
+      "recovered": true,
+      "engine_exit": 0,
+      "fd_lines": []
+    },
+    "1533838": {
+      "target": "AccomplishedAlchemist:1533838",
+      "play": {
+        "old": {
+          "wt": 5,
+          "digest": "3a94f951ebdd52fc",
+          "units": 57391
+        },
+        "trial": {
+          "wt": 6,
+          "digest": "9d693d61482e4ac1",
+          "units": 121505
+        }
+      },
+      "d8_replay": {
+        "wt": 5,
+        "digest": "55f7ea7bd7f12d16",
+        "units": 118813
+      },
+      "recovered": true,
+      "engine_exit": 0,
+      "fd_lines": []
+    }
+  }
+}

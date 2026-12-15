@@ -1,0 +1,23 @@
+box_lane: 10:56 running on 1 slot(s), MTG_RSS_CAP_GB=10: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-bloom/build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/promotebloom-aa1523401-cap10/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/promotebloom-aa1523401-cap10/wins --game-trace-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/promotebloom-aa1523401-cap10/traces
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__AccomplishedAlchemist_1523401_d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=10.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.17h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=1.6G fsl=0M/0M(of 6434M) plan=40M/1561M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.33h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=0.5G fsl=0M/0M(of 6434M) plan=16M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.50h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=1.9G fsl=0M/0M(of 6434M) plan=169M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.67h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=3.6G fsl=0M/0M(of 6434M) plan=304M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 0.83h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=5.1G fsl=0M/0M(of 6434M) plan=140M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 1.00h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=5.4G fsl=0M/0M(of 6434M) plan=276M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 1.17h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=5.7G fsl=0M/0M(of 6434M) plan=252M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 1.33h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=6.1G fsl=0M/0M(of 6434M) plan=111M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 1.50h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=6.4G fsl=0M/0M(of 6434M) plan=304M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 1.67h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=6.9G fsl=0M/0M(of 6434M) plan=44M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[rss-cap] mtg: rss=7.52G is past 3/4 of the cap 10.00G (fsl=0M/0M(of 6434M) plan=345M/2941M(of 3200M))
+[rss-cap]   in flight: trial__AccomplishedAlchemist_1523401_d8b0 gi=1523401 6548s
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 1.83h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=7.6G fsl=0M/0M(of 6434M) plan=91M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 2.00h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=8.2G fsl=0M/0M(of 6434M) plan=232M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 2.17h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=9.0G fsl=0M/0M(of 6434M) plan=103M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[batch] heartbeat: 1/1 workers busy (100%)  slowest 2.33h trial__AccomplishedAlchemist_1523401_d8b0  [RUNNING] gi=1523401  rss=9.8G fsl=0M/0M(of 6434M) plan=380M/2941M(of 3200M)  -> logs/batch/heartbeat.txt
+[rss-cap] mtg: rss=10.29G EXCEEDS the cap 10.00G (MTG_RSS_CAP_GB) -- aborting this process so the box survives; results already streamed are on disk. pools: fsl=0M/0M(of 6434M) plan=237M/2941M(of 3200M)
+[rss-cap]   in flight: trial__AccomplishedAlchemist_1523401_d8b0 gi=1523401 8599s

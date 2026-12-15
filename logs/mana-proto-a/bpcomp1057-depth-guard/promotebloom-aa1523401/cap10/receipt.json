@@ -1,0 +1,9 @@
+{
+  "scope": "isolated compact-filter variant A-only AA 1523401 d8/unlimited, 10 GiB cap",
+  "files": {
+    "batch.err": "7d31a669b405fa8e892b76741eb75a82006d50cb183e2628de21748c0e757f1d",
+    "batch.out": "a7bd4c4d04dd0fe833fa242b3da67e6f1b3e5a433e4bbda8029e717a2258b2f2",
+    "manifest.json": "8f8284e8d2ac8cc383c8e12d05fefaff1bb7b2ba9b2ac6613c94a11a7c7db69f",
+    "meta.json": "fd05d3bc78675d729a14d7a3a6117a694671ea192f1eaa21b76fd10d029ea6b3"
+  }
+}

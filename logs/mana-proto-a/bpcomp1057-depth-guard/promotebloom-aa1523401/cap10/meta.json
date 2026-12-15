@@ -1,0 +1,26 @@
+{
+  "status": "FAILED",
+  "started_utc": "2026-12-15T10:56:59.701208+00:00",
+  "seed": 1523401,
+  "variant_commit": "e3dda2fa6",
+  "variant_source_tree": "df3e80b5394b42bbcee244283460064360e0ae4a",
+  "binary_sha256": "4424e8e141a0900fe8a6bcc9f5ba10c5da8ca86e0120867650ce2a9a6882a281",
+  "source_manifest_sha256": "8f8284e8d2ac8cc383c8e12d05fefaff1bb7b2ba9b2ac6613c94a11a7c7db69f",
+  "source_candidate_binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "play_old_wt": 4,
+  "play_A_wt": 5,
+  "rss_cap_gb": 10,
+  "workers": 1,
+  "available_gb_at_launch": 21.86056900024414,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "scope": "exploratory isolated variant A-only depth-8/unlimited recovery; original candidate remains in flight",
+  "engine_exit": 137,
+  "result": null,
+  "recovered": null,
+  "cli_banners": 1,
+  "fd_lines": [],
+  "completed_utc": "2026-12-15T13:08:59.194085+00:00"
+}

@@ -1,0 +1,144 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T12:49:46.463206+00:00",
+  "deck": "AccomplishedAlchemist",
+  "population": "full-shipped-1533000",
+  "seeds": [
+    1533153,
+    1533463,
+    1533526,
+    1533538,
+    1533689,
+    1533838
+  ],
+  "excluded_seed": 1533165,
+  "play": {
+    "1533153": {
+      "old": {
+        "wt": 4,
+        "digest": "500f6df1c6cfbda4",
+        "units": 11115
+      },
+      "trial": {
+        "wt": 5,
+        "digest": "62bd9b83a8a051fe",
+        "units": 18000
+      }
+    },
+    "1533463": {
+      "old": {
+        "wt": 5,
+        "digest": "5b3d8b40a9c36e02",
+        "units": 18000
+      },
+      "trial": {
+        "wt": 7,
+        "digest": "1e94127e6100d0ed",
+        "units": 144929
+      }
+    },
+    "1533526": {
+      "old": {
+        "wt": 5,
+        "digest": "dc9f11db0abc9442",
+        "units": 16736
+      },
+      "trial": {
+        "wt": 6,
+        "digest": "4a63f4ff5055226d",
+        "units": 157865
+      }
+    },
+    "1533538": {
+      "old": {
+        "wt": 5,
+        "digest": "3dc1e8d163533170",
+        "units": 58428
+      },
+      "trial": {
+        "wt": 6,
+        "digest": "904c25a357ed3d0f",
+        "units": 58638
+      }
+    },
+    "1533689": {
+      "old": {
+        "wt": 4,
+        "digest": "fe59ef2313491ff7",
+        "units": 17855
+      },
+      "trial": {
+        "wt": 5,
+        "digest": "fca384d06d30b68e",
+        "units": 18000
+      }
+    },
+    "1533838": {
+      "old": {
+        "wt": 5,
+        "digest": "3a94f951ebdd52fc",
+        "units": 57391
+      },
+      "trial": {
+        "wt": 6,
+        "digest": "9d693d61482e4ac1",
+        "units": 121505
+      }
+    }
+  },
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "runner_sha256": "b75a3c340b0ef7cd1a2ce84a938a69b589144c5ba75d1b45a159b3f43f417dad",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "full_manifest_sha256": "65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103",
+  "rss_cap_gb": 8,
+  "workers": 1,
+  "preflight_mem_available_gb": 13.559341430664062,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "scope": "comparison-only exact candidate depth-8/unlimited later-game recoveries",
+  "engine_own_exit": 0,
+  "results": {
+    "1533153": {
+      "wt": 4,
+      "digest": "500f6df1c6cfbda4",
+      "units": 23964
+    },
+    "1533463": {
+      "wt": 5,
+      "digest": "5b3d8b40a9c36e02",
+      "units": 179613
+    },
+    "1533526": {
+      "wt": 5,
+      "digest": "dc9f11db0abc9442",
+      "units": 110566
+    },
+    "1533538": {
+      "wt": 5,
+      "digest": "3dc1e8d163533170",
+      "units": 240617
+    },
+    "1533689": {
+      "wt": 4,
+      "digest": "fe59ef2313491ff7",
+      "units": 46100
+    },
+    "1533838": {
+      "wt": 5,
+      "digest": "55f7ea7bd7f12d16",
+      "units": 118813
+    }
+  },
+  "recovered": {
+    "1533153": true,
+    "1533463": true,
+    "1533526": true,
+    "1533538": true,
+    "1533689": true,
+    "1533838": true
+  },
+  "cli_banners": 6,
+  "completed_utc": "2026-12-15T13:12:56.628192+00:00"
+}

@@ -89,6 +89,21 @@ turn-2 second main, while the original passes there and wins with a turn-3
 Matron/Muxus line. The trace pinpoints where the realized plays diverge,
 but it does not identify which search or payment decision caused each choice.
 
+A fifth shipped-settings 69-deck block is still running on unused seeds
+1533000–1533999. Two decks with all 1,000 paired rows complete are already
+worse: Jumbo Cactuar **+1** and Accomplished Alchemist **+1** summed turn.
+Jumbo's sole later game, seed 1533316, has an
+[exact candidate depth-8/unlimited replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/JumboCactuar-1533316/result.json)
+that exits 0 and recovers turn 4 with no forecast divergence. Alchemist has
+seven later games; its seed 1533165 likewise
+[recovers turn 5](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/AccomplishedAlchemist-1533165/result.json)
+in an exact replay with exit 0 and no divergence. Its other six later games
+also [recover by the original turn](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/AccomplishedAlchemist-pool6/report.md)
+in one pinned depth-8 batch with engine exit 0 and no divergence. All eight
+later games currently exposed in completed fifth-block pairs have recovered;
+the remaining deck rows could expose more. These are interim fifth-block
+findings, not the completed 69-deck result or a closed population recovery gate.
+
 ## Unlimited recovery gate
 
 All six A-later games in fresh 1524000 have [exact candidate depth-8,
@@ -254,6 +269,13 @@ as do all 26 forecast-divergence records. Its variant/fixed per-game thread
 CPU ratio is 0.97937 under different concurrent loads, so it does not
 isolate a source-only saving. A pinned serial four-pass CPU comparison is
 running to measure that cost with matched jobs and repeated passes.
+
+An isolated [Bloom-filter variant AA replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-aa1523401/cap10/receipt.json)
+of older seed 1523401 reached its own 10 GiB RSS cap and exited 137 after
+about 2 hours 12 minutes of wall time, with no win row or forecast
+divergence. It is inconclusive. The Bloom source variant remains
+comparison-only; its complete unit suite and focused EDF identity pass,
+but this cap exit supplies no AA recovery verdict or end-to-end CPU saving.
 
 The older Alchemist depth-8 verdict remains open. Until it is resolved and
 the per-deck quality deficits are addressed,

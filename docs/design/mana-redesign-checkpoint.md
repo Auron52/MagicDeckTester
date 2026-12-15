@@ -2005,3 +2005,31 @@ CPU saving or a recovery verdict.
   fifth-population play rows. None has a depth-8 verdict yet. Jumbo and
   Alchemist are two complete worse decks in the still-running fifth block;
   the adoption hold remains in force.
+- **Bloom cap exit and first fifth-block recoveries (2026-12-15 ~13:10 UTC):**
+  The isolated Bloom AA 1523401 depth-8/unlimited replay exited 137 at its
+  own 10 GiB RSS cap after about 2 hours 12 minutes of wall time, with no win row
+  and no forecast divergence. Its [cap10 archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotebloom-aa1523401/cap10/receipt.json)
+  rechecks all four file hashes. This diagnostic remains inconclusive;
+  the two exact-candidate AA replays continue separately. Bloom's lane
+  slot passed to the queued fifth-block recoveries. The
+  [Jumbo 1533316](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/JumboCactuar-1533316/result.json)
+  exact-candidate depth-8/unlimited replay exited 0, recovered the
+  original turn 4 and emitted no forecast divergence. The
+  [Alchemist 1533165](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/AccomplishedAlchemist-1533165/result.json)
+  replay likewise exited 0, recovered turn 5 and emitted no divergence.
+  Both archives reconcile exact play rows against the live fifth manifest
+  and retain SHA-256 receipts; all hashes were rechecked. The other six
+  Alchemist later games are queued in one pooled depth-8 batch. These two
+  recoveries do not erase the +1 per-deck deficits.
+- **Pooled Alchemist recoveries complete (2026-12-15 ~13:14 UTC):**
+  The six-game exact candidate depth-8/unlimited batch exited 0 with all
+  six A win rows and traces, six CLI banners and no forecast divergence.
+  Its [archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1533000-recover/AccomplishedAlchemist-pool6/report.md)
+  reconciles each seed's original/A play win turn, digest and units against
+  the complete fifth-block Alchemist deck. The six depth-8 turns are 4, 5,
+  5, 5, 4 and 5 for seeds 1533153, 1533463, 1533526, 1533538, 1533689 and
+  1533838, respectively; each meets the original play turn. All 24 archived
+  file hashes recheck. With the separate 1533165 turn-5 recovery, all seven
+  currently known Alchemist later games recover. The full fifth block is
+  still running, so the all-deck recovery checker has not run. Alchemist's
+  +1 summed-turn deck deficit still fails the adoption bar.
