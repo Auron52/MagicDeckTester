@@ -4001,3 +4001,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   sample-key errors. This partial sample does not settle default K. The
   latest required reference-safety scan passed **141 worktrees** at
   `build/scratch/duel/reference_safe_20261215_1209.log`.
+
+## 194. Codex continuation (2026-12-15 12:23 UTC)
+
+* The integration tree now has three more source-pinned watchers at
+  `build/scratch/duel/m1_m2/`: **23-job goldfish/control identity** after
+  full units (PID **1707752**), **48 Telepathy/wire/Morph/known route jobs**
+  after its build (PID **1707899**), and a **10-job paired Cyclone/Hydras M1
+  focus** on the main-2 child versus integration binaries (PID **1708357**).
+  Each checks exact commit and `src` tree, clean `src`/`test`, manifest/cards
+  hashes and binary provenance before entering the small lane. The focus
+  verifier requires all ten matched `.wins` and `[duel]` rows, before/after
+  traces for moved games, and a live beginning-of-combat Wave exile of
+  Kalonian Hydra or Emrakul on the integrated binary. Shell syntax and
+  verifier Python compilation passed. No batch has run yet: both Windows
+  builds are still in progress, and the local binaries are queued.
