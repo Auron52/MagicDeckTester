@@ -3993,13 +3993,32 @@ BUILD-volume layout remains pending final provider/source decision.
 Observed host available18.277GB and Coin BIG own1.29GB before admission.
 One-slot/cap6 private diagnostic Release build now ACTUALLY RUNNING beside
 Coin verification: driver554011/start77156696, child554083/start77157003,
-exec54156/completion1826 READY. Command: bash scripts/box_lane.sh --slots1
---cap-gb6 -- python3 orchard-recover-claude/docs/design/
-orchard-diagnostic-build-guard-20261215-codex.py --launch (use actual spaced
-arguments and worktree prefix as in prepared command). R4 sourcebd4f32512,
+exec54156/completion1826 READY. Exact command:
+`bash scripts/box_lane.sh --slots 1 --cap-gb 6 -- python3 .claude/worktrees/orchard-recover-claude/docs/design/orchard-diagnostic-build-guard-20261215-codex.py --launch`. R4 sourcebd4f32512,
 testaa3bbe/scripts6d4939 fixed; own6GiB/host8GiB reserve, optional lane yields
 on guard. Output logs/Orchard_fold_path/r4-native-release-build-20261215;
 owner-registration.json captures actual PID/starttime/waiter and root timers.
 Root owneraudit07:46:49 PASS includes all3live lanes. No native compilation
 PASS, controls or quality claim yet. WindowsCI49481462695 stillinprogress.
 Scalar first3 completed25/804/32decisions and0flags;7004 pendingprefix286.
+
+### Optional guard stop reviewed; Coin gates continue — 07:52 UTC
+
+Optional Orchard native build hostreserve guard fired07:49:52.118194: available
+8586608640bytes just below8GiB, ownpeak3532746752 below6GiB cap. Completion1826
+drainednormaltoolrc1, originalattempt FAILED_PRESERVED_NO_AUTO_RETRY preserved.
+This is resource triage, no native compilation/quality result; no retry launched.
+Next try needs a new immutable output and observed spare memory (prefer Coin
+longtail/after scalar), not a reduced reserve or duplicate competing BIG.
+WindowsCI49481462695 now Release build PASSED and units IN_PROGRESS07:51;
+completion1696live. No Windows/full gate PASS until actual normal terminal.
+
+Coin344scopedunitcases/3360439assertions PASS, overnight pooled13/9237 live.
+Tier banner says Release because harness_bin_kind only recognizes path spelling
+*build/PGO/*; actual tierimage SHA byteexact verifiedb1dd92c0ff65... source82PGO.
+Prepared unlaunched overnight reviewer now explicitly checks actual tierimage
+against pinned immutablePGO SHA and records compilerprovenance. PycompilePASS,
+no tier/source/flags altered. Root currentlanesfresh, standalone scalar7004
+three independent rechecks inprogress (prefix548 from07:47:26), first3games
+passed; full8 stillowed. Standby actualshared07:48:59 returned115, replacement117
+READY07:50:10/repolled; rootsoleowner, goalACTIVE.

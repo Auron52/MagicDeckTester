@@ -13,6 +13,11 @@ for name, value in r['trees'].items():
     assert subprocess.check_output(['git', 'rev-parse', 'HEAD:' + name], cwd=ROOT, text=True).strip() == value
 assert all(sha(Path(p)) == h for p, h in r['pins'].items())
 assert sha(OUT / 'tier-evidence.tar.gz') == r['tier_archive_sha256']
+# harness_bin_kind infers from the path spelling; our PGO snapshot lives outside
+# build/PGO. Verify the actual image instead of trusting the Release display label.
+tier_binary = ROOT / 'test/logs/overnight/mtg.run'
+pgo_binary = ROOT / 'logs/Coin_Flip_generation/r6-current-source-pgo-20261215/mtg'
+assert sha(tier_binary) == sha(pgo_binary) == r['pins'][str(pgo_binary)]
 spec = importlib.util.spec_from_file_location('coin_gt_check', ROOT / 'test/check_gt_logs.py')
 gt = importlib.util.module_from_spec(spec); spec.loader.exec_module(gt)
 rows_re = re.compile(r'^([^ :]+): played=(\d+) avg=([0-9.]+) digest=([0-9a-f]+) .*? units=(\d+)', re.M)
@@ -83,6 +88,7 @@ assert '[stage] unit mtg-regression-test' in report
 for name in ('build.log', 'run.log'):
     target = OUT / ('unit-' + name); assert not target.exists(); shutil.copyfile(unit / name, target)
 result = {'reviewed': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'source': r['trees']['src'],
+          'actual_tier_binary_sha256': sha(tier_binary), 'verified_current_pgo_image': True,
           'physical_games': 9237, 'normal_jobs': 13, 'cases': cases, 'changed_games': changes,
           'new_baseline_rows': new_cases,
           'detector_flags': flags, 'searched_slower': [x for x in changes if x['delta'] > 0 and '_d0_' not in x['key']],
