@@ -2995,3 +2995,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checkouts/worktrees: every untracked or modified reference is on origin
   or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_known_gate_review.log`).
+
+## 147. Codex continuation (2026-12-15 03:57 UTC)
+
+* **The broad K-convergence probe's state selection now passes its strict
+  preflight.** The completed K4 arm has **1,199/1,199** `.wins` and `[duel]`
+  rows. Running the pinned `duel_k_probe_plan.py` without `--allow-partial`
+  selected **100 distinct K4 games across all 20 decks**, five per deck
+  and 20 for each local target turn 1–5. The absolute-path preflight plan
+  is `build/scratch/duel/kprobe/plan2.preflight.absolute.json` (SHA-256
+  `efd4e9ae697e93684a5138813ff3b1d2bb0b1e6a32f6901326467a8eac14bf72`);
+  it uses the same scratch path as the queued final watcher. A dry run of
+  `duel_k_probe_many.py` accepted the plan and enumerated exactly **400**
+  K4/K8/K16/K32 probe arms (`kprobe/broad.preflight.log`). The report,
+  PGO, and broad watcher shell scripts pass syntax, and the reporter/probe
+  Python files compile. This removes a possible post-K8 selection failure;
+  no PGO build or convergence arm has run. K8 Landfall e076_g03 remains
+  the sole live K A/B job, so the strict final report and the user's K
+  decision still await its completion.
