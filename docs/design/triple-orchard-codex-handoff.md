@@ -1,5 +1,57 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 terminal reviewed; expanded OFF baseline ready — 2026-12-15 before launch
+
+Actual whole1151/session64104 normal0 finished02:39:15.172302,
+stageCANONICAL_GENERATE_RETURNED_ZERO_REQUIRES_EVIDENCE_REVIEW;265185/
+SID265243 retired normally, peak10,619,695,104bytes/no guard. KEEP and
+mode3 BOTTOM hard gates pass as below. Original canonical regression1425:
+all five case means improve, all five GT fingerprints differ; searched51
+slower/108faster/186same-score play changes, d0 185/360/246. Scenarios780/0,
+strictrefs1102/0errors, suboptimal2/2 beaten. No GT accepted. New table in
+private native checkout remains subject to expanded adoption audit.
+
+Actual terminal preservation/audit normal0: HOST native
+logs/CMC_Burn_mullgen/r5-canonical-terminal-20261215/ contains all A/B
+manifests/reports/earlystops/physical wins and original regression evidence.
+`terminal-audit.json` SHA62eab842a3e9bfe892de3659ff238c883f67d88aa513d54bfc4e85cdbc0991e8;
+receiptSHA5f39db5894b74bd36aaaeea08e5d6d0a746f20954b547a633710ca2a162cefe1.
+Every reviewed AB physical index/digest/count/mean matches; both unchanged
+planned16×1000 and canonical strong-evidence4-pair stops verified. Original
+five-case complete wins/differences preserved. Binary symlink points to
+build/scratch/cmc-r5-canonical-terminal-20261215/mtg.run, officialSHAbdcd.
+Audit source tracked as cmc-generation-terminal-audit-r5-20261215-codex.py.
+
+Actual generation-reviewed.json created only after these checks, under HOST
+r5-adoption-preparation-20261214; SHA7c1d3494cad9f37ac5f4955970fd3cdec82d78d4a8e159d32959930342bd651d.
+Hard gates/artifact pass and original regression preservation true; expanded
+adoption explicitly pending. Tracked copy cmc-generation-reviewed-r5-20261215-codex.json.
+Original R5 runner copytree would put executable snapshot bytes on HOST;
+preserved original, prepared `run_tiers_volume_safe.py` in same preparation
+directory, SHAfb1ed93c85ce030d077f08ec9760e28021e4655b5248c774b33ce6110df0f4b0.
+It copies binaries to build/scratch/cmc-adoption-r5-evidence-20261215 and
+links from HOST final evidence, preserving all prior gates. AST/both no-launch
+checks pass. Exact source/forward metadata tracked in cmc-adoption-r5-volume-safe-*.
+
+Native b25c57d3753e57850b9ceaa97f529c2148b3c2b8 clean/pushed adds only five
+production coverage rows (525 added physical games) plus handoff. Currenttest
+439026659fda895bc4192a0fd46211f83f8864b9, src c9/scriptscc85/PGO unchanged;
+original build-test0d3 remains provenance, no rebuild/retrain required.
+Shell syntax/diff review pass. Next exact command:
+`python3 logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214/run_tiers_volume_safe.py baseline-off --test-tree 439026659fda895bc4192a0fd46211f83f8864b9 --launch`
+from native. Full three-tier25-case OFF first; verify all13,800 original games
+exact in turn/digest +525 new, then deliberate coverage-only acceptance before
+fresh test pin/tableON. All attribution/GT/adoption/leaf stages remain.
+
+Actual root02:43:27.881613 audited02:43:53.237768 +ACTIVE goal, timers/
+viewer/refclean/terminal-process absence pass. Owner helper now accepts expected
+terminal absence and reviewed currenttest439; first forward02:42:06 record
+had null receipt fields from local variable shadowing, fixed/superseded by
+02:42:18/02:43:53 audits (invalid record is not generation evidence).
+Root sole owner/backup standby; root750/shared58 remain, next shared02:48:57/
+root03:12:28, separate03:07/04:00:28. No verified closed-host wakeup.
+Record actual new PIDs/completion after launch; preserve all prior immutable attempts.
+
 ## R5 both hard A/B gates pass; canonical regression active — 2026-12-15 02:36 UTC
 
 Actual confounded BOTTOM early stop02:35:02,4×1000/arm, mode3,

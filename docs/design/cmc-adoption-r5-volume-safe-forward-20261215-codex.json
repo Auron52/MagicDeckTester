@@ -1,0 +1,7 @@
+{
+  "classification": "PREPARED_NOT_LAUNCHED",
+  "original_runner_sha256": "b167fa0d6d78b5404f182ed9658a85b4e8f544a06136f9cc3862c0062f3d1c29",
+  "forward_runner": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-adoption-preparation-20261214/run_tiers_volume_safe.py",
+  "forward_runner_sha256": "fb1ed93c85ce030d077f08ec9760e28021e4655b5248c774b33ce6110df0f4b0",
+  "change": "Preserve final evidence on HOST; copy executed binary snapshots only to build volume and link from HOST evidence. All prior generation/coverage/resource gates unchanged."
+}

@@ -1,0 +1,15 @@
+{
+  "reviewed_at": "2026-12-15T02:45:18.924087+00:00",
+  "hard_ab_and_artifact_review_passed": true,
+  "original_regression_evidence_preserved": true,
+  "generation_receipt_sha256": "5f39db5894b74bd36aaaeea08e5d6d0a746f20954b547a633710ca2a162cefe1",
+  "policy_sha256": "c213d2494ba45aed8dfeea3dc05eb56fa27bf9b1d931920458628f5745c3d58d",
+  "terminal_evidence_bank": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-canonical-terminal-20261215",
+  "terminal_audit_sha256": "62eab842a3e9bfe892de3659ff238c883f67d88aa513d54bfc4e85cdbc0991e8",
+  "sampling_audit_sha256": "3fe0c041e0bedfe2663233e391271ca2e1a546146e4d926a45a9cbb91e2fe9bc",
+  "keep_delta": -0.20775,
+  "confounded_bottom_delta": -0.18175,
+  "original_regression_classification": "All five expected GT fingerprints changed; all case means improved. Full per-game changes preserved. No GT accepted; enlarged OFF-to-ON adoption audit remains required.",
+  "expanded_adoption_required": true,
+  "adoption_complete": false
+}
