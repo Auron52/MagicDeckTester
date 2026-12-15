@@ -1,5 +1,58 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current timer transport and prepared verification — 2026-12-15 06:35 UTC
+
+Sharedactual06:33:59 returned105 at06:34:12; replacement108 READY06:34:23,
+subsequent06:34:38heartbeat+active re-poll verified. Sameheartbeatpath/daemon;
+backup newCoinPGO owner auditPASS06:34:41 exactnewpins/root/viewer/protected3.
+Root soleowner, goalACTIVE. Nextshared06:58:57, separate07:07; rootSTATUS06:35:28
+imminent/rootseparate08:00. PGO1671/1672 running, no engine result yet.
+Prepared read-only coin-current-source-pgo-review-20261215-codex.py verifies
+normal3trainingjobs/144aggregategames (no per-game dumprequested), actualstamps,
+allfrozeninputs and immutableimages; it makes NO Coincorrectness/admission claim.
+R6runtime receipt nowatomic+driverstart+diskreserve beforelaunch; originalR5
+preserved. Canonicalverificationhelper supports separateovernight and24ktiebreak
+attempts; beforeanyadoption reviewallphysicaloutputs and everyflag/slowgame.
+
+## CMC artifacts shared; Coin source82 PGO live — 2026-12-15 06:33 UTC
+
+CMC sharedLAND3e8e42649af1838f43d865298a0c829165ad3552 actual06:31:28,
+remoteexactverified06:32. Queuecodex-cmc-leaf-20261215 releasedempty. Actual1632
+fullydrainednormal0; progress1637terminal. FinalRelease source82 build normal0
+06:29:35, scopedSmoke4jobs/1175games normal0 06:30:23,787scenariosPASS,0changed
+turns/digests versus promotedGT. Strict archive-based review06:30:51 actualnormal0
+proves everyphysicalwin/digest exact source25PGO shipping AND promotedGT. Global
+1772consistent/0STALE/0missing includesnewBuyback. Peak4,356,378,624/no guard.
+HOST r3-shared-landing-20261215/shared-landed.json records release proofsha/remote
+and protected3exact. Report updatedbeforelandwithnew82Releaseevidence. No newCIrun
+(ghcommitlookup[]; artifacts/GT/docs excludedfromplatformfilters). CMC KEEP+leaf
+pipeline complete; learnedmodelDISABLED, liveleaflessd6/b20. Broadergoal ACTIVE.
+
+NEXTSTAGE ACTUALLYLAUNCHED officialPGO Coin/CMC/Donate, source82/testb1/scripts1608:
+python3 docs/design/coin-current-source-pgo-guard-20261215-codex.py --launch
+(fromPRIMARY; helperpath is under broadworktree). Driver536613/start capturedin
+HOST logs/Coin_Flip_generation/r6-current-source-pgo-20261215/owner-registration.json;
+child536695/start76711371. Actualexec87823/completion1671/progress1672 BOTHverified
+running. compiler/LTO1 measuredmemoryexception, actualtrainingauto32, 14GiBsession/
+host4GiB/SwapFree10GiB/BIGlock/foreignengineguard. Started06:32:17, first37instrumented
+build steps. Newstage coin-current-source-pgo-owner-check-20261215-codex.py
+PASS06:33:03 alltrees/pins/protected3/viewerHTTP200/timerheartbeats. Goal1674 ACTIVE.
+Root750/backup105 unchanged; nextshared06:33:57/rootSTATUS06:35:28/separate07:07/08:00.
+OldCMC livebuild pinhelpers now intentionallyretire becausePGO25willbeoverwritten;
+all historical immutableimage snapshots/archives retained. No completion claim.
+
+Prepared UNLAUNCHED coin-current-source-verification-20261215-codex.py:
+phaseovernight canonicalCoinENTRY+both mismatchdetectors; phase tiebreak canonical
+12x1000x2arm production24k. Eachseparateimmutableattempt/sourcePGOreceipt/protected3/
+BIGlock/full32/resources/frozeninputs; normal terminalstillrequirescompletephysical+
+flagreview. It permits guardedone-slot runtime work in the normal small lane,
+not a secondBIG. NewR6runtimehelper receiptwrites atomic, driverstarttimepublished,
+4GiBdiskreserve; stillsource82/testb1/scriptsbadc; notlaunched. NarrowCoin16918a3e7
+privatePUSHED, checker8unitsPASS, allreferencesincludedin sparsecheckout. Next:
+actualPGOterminalreview/normal144traininggames/stamps/binarypreservation, then
+Coinovernight+fullcorrected8+24kproductioncomparison and investigateallflags/slowers.
+Do not regenerate CMC or endlesslyrepeatprepassedCoin viewer/referencechecks.
+
 ## Coin current-source forward preparation; CMC validation continues — 2026-12-15 06:26 UTC
 
 CMC landing actual77132/completion1632 live, driver516043/Release516143; forward
