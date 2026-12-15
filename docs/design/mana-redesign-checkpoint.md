@@ -2081,3 +2081,19 @@ CPU saving or a recovery verdict.
   The guard was started at 13:51 UTC as PID 1043394 (session 80462); its
   status stream is `S8/launch-sixth-after-fifth.log`. It is waiting on the
   fifth chain, not running a second big engine yet.
+- **Promotion-index serial CPU investigation (2026-12-15 ~14:04 UTC):**
+  The first one-core matched pass finished all 800 games and used 5,701,387
+  ms of in-game thread CPU under the isolated hash-index variant versus
+  2,873,946 ms for the fixed candidate. On the first eight Gods jobs, the
+  second variant pass used 987,755 ms versus 995,244 ms in its first pass;
+  fixed pass one used 391,188 ms. This is a repeat of the large serial
+  slowdown on a narrow slice, not yet a completed ABBA estimate. The same
+  80 jobs in the earlier 24-worker full runs used 5,100,888 ms variant
+  versus 5,299,077 ms fixed, under different concurrent load and cache
+  sizing. The discrepancy needs an explicit run-configuration conclusion.
+  An isolated follow-up branch `wip/mana-proto-a-promotehash-fastempty-20261215`
+  at `d4eccfea1` (source tree `36a31877593f0a812c37a1d69d38903a914b9dba`)
+  adds only an early empty-index return before hashing a candidate promotion
+  key. It is unbuilt and unmeasured. The running fixed and original variant
+  binaries and their source trees are unchanged; do not treat this follow-up
+  as a candidate or ship it without unit, identity and CPU checks.
