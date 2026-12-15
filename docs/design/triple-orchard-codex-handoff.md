@@ -1,5 +1,35 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 candidate written; canonical KEEP A/B active — 2026-12-15 02:16 UTC
+
+Actual generation complete→artifact check→FIRST VERSION validation02:10:54.
+Sampler8884s/4,693,139 raw rollouts,0.4% worker idle; fast adaptive stopping
+finished before the6.3h rough scout guide. Canonical artifact check passesK17/
+155,884 entries/151,664 sub cell-sides/min2/target2. Independent actual audit
+02:12:35.661805 confirms exact identity, unique valid compositions, finite
+sums, all counts2..30, complete bottom targets. Size7 min3/mean5.93794;
+sizes6→1 means18.30563/19.33289/20.53911/23.32382/28.93333/30. No R1
+sub cells. `mullgen_progress.py` exits1 because completed sampler removed its
+journal normally; audit reads final raw. Snapshot6 originals with before/copy/
+after SHA matches on HOST native logs/CMC_Burn_mullgen/r5-generation-written-20261215/.
+Tracked actual `cmc-generation-sampling-audit-r5-20261215-codex.json` SHA
+3fe0c041e0bedfe2663233e391271ca2e1a546146e4d926a45a9cbb91e2fe9bc;
+profileSHAa46dd9d5157d43832b3b755c850ea3ca19f69fb3767d8509a00471d77630d869,
+rawSHAe9ff51c11b361304616ee4e5c8a29e63256450d4aa491b8b0b0c00579267f424.
+
+Canonical KEEP A/B r1 active16 seeds×1000/arm/d5b20, pooled32 workers;
+one job/zero complete seed pairs at02:15, no verdict. Confounded BOTTOM,
+canonical regression, all expanded adoption gates remain. Actual whole1151/
+driver265185/SID265243 unchanged. Progress reader now reports actual latest
+validation phase/completed jobs/pairs; AST/live read pass, native scripts fixed.
+Read-only1216 returned on candidate,1232 on actual root02:14:27.916680;
+audit02:15:09.360393 + ACTIVE goal pass exact identities/heartbeats/PRIMARY
+HTTP200/refclean/c9/0d3/cc85 frozen. Memory3,222,343,680/peak3,268,108,288/
+host16,729,890,816/disk9,939,353,600/no guard. Root sole owner/backup standby;
+next root02:43:28/shared02:23:57, separate04:00:28/03:07. Rearm observer;
+wait actual whole terminal then inspect all evidence before R5 HOST adoption.
+No native input changes/other engine/compiler/GT adoption/closed-host wake claim.
+
 ## Actual paired ownership and root two-hour check — 2026-12-15 02:02 UTC
 
 Shared actual01:58:58.034271 audited01:59:24.572224; root separate

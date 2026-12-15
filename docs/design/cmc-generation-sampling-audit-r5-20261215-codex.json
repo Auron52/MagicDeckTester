@@ -1,0 +1,246 @@
+{
+  "observed_at": "2026-12-15T02:12:35.661805+00:00",
+  "classification": "CANDIDATE_WRITTEN_CANONICAL_VALIDATION_RUNNING",
+  "artifact_sampling_check": "PASS",
+  "hard_ab_review": "PENDING",
+  "canonical_regression_review": "PENDING",
+  "adoption": "PENDING",
+  "expected_identity": {
+    "K": 17,
+    "R": 30,
+    "bucket_fp": 15417814813411322331,
+    "deck_fp": 9584678432504635516,
+    "depth": 1,
+    "budget_ms": 3,
+    "max_turns": 8,
+    "max_mull": 6,
+    "seed_base": 1000000,
+    "equiv_seed": 20260701,
+    "play_digest": "1ccde37a901d8f0c",
+    "sub_target": 2
+  },
+  "meta": {
+    "K": 17,
+    "R": 30,
+    "bucket_fp": 15417814813411322331,
+    "budget_ms": 3,
+    "card_defs": {
+      "Ancient Tomb": 14291590952070213188,
+      "Autochthon Wurm": 17680754379405535685,
+      "Blast of Genius": 8714618786902313104,
+      "Blood Crypt": 4239877507266630317,
+      "Boseiju, Who Endures": 12486310434685894562,
+      "Calibrated Blast": 9517993155904916336,
+      "Draco": 13737421375156892078,
+      "Earthquake Dragon": 5762651111804121834,
+      "Emrakul, the Aeons Torn": 6571991443236274642,
+      "Island": 2790437912652263104,
+      "Kaboom!": 3675958306253021361,
+      "Krosan Verge": 1214948156807405093,
+      "Mountain": 18433289869455366775,
+      "Myriad Landscape": 11819772334249215380,
+      "Raugrin Triome": 3681253313005840916,
+      "Sacred Foundry": 1462366461542233097,
+      "Savai Triome": 4456407480852219998,
+      "Scalding Tarn": 10282341198700531987,
+      "Shadow of Mortality": 17951161708834466005,
+      "Stomping Ground": 13736714459188236997,
+      "Swamp": 10844388974224579650,
+      "Throes of Chaos": 6302624601250350144,
+      "Zagoth Triome": 3963557178918357066,
+      "Ziatora's Proving Ground": 12980543330975418458
+    },
+    "commit": "b92d78c14",
+    "deck_fp": 9584678432504635516,
+    "depth": 1,
+    "engine_fp": "e50a3a32b3207bcff240c6b2d5587bcc329d78e84e6f83d8ce5b44c8fd576202",
+    "equiv_seed": 20260701,
+    "flip_eps": 0.1,
+    "max_mull": 6,
+    "max_turns": 8,
+    "opp_heads": 1,
+    "play_digest": "1ccde37a901d8f0c",
+    "probes": 400,
+    "r_batch": 8,
+    "se_prior": 8.0,
+    "seed_base": 1000000,
+    "start_life": 20,
+    "sub_target": 2,
+    "threshold": 0.01
+  },
+  "profile_entries": 155884,
+  "sub_cell_sides": 151664,
+  "total_rollouts": 4693139,
+  "by_size": [
+    {
+      "H": 7,
+      "compositions": 155884,
+      "cell_sides": 311768,
+      "min_R": 3,
+      "max_R": 30,
+      "mean_R": 5.937937825562598,
+      "total_rollouts": 1851259,
+      "R_histogram": {
+        "3": 184342,
+        "4": 45046,
+        "5": 10875,
+        "6": 11825,
+        "7": 6273,
+        "8": 6610,
+        "9": 4422,
+        "10": 5259,
+        "11": 2564,
+        "12": 2708,
+        "13": 2621,
+        "14": 1042,
+        "15": 2655,
+        "16": 1516,
+        "17": 1431,
+        "18": 1240,
+        "19": 1296,
+        "20": 1173,
+        "21": 543,
+        "22": 894,
+        "23": 795,
+        "24": 696,
+        "25": 617,
+        "26": 589,
+        "27": 636,
+        "28": 501,
+        "29": 597,
+        "30": 13002
+      }
+    },
+    {
+      "H": 6,
+      "compositions": 54046,
+      "cell_sides": 108092,
+      "min_R": 2,
+      "max_R": 30,
+      "mean_R": 18.305628538652257,
+      "total_rollouts": 1978692,
+      "R_histogram": {
+        "2": 27430,
+        "10": 19291,
+        "18": 7782,
+        "26": 4206,
+        "30": 49383
+      }
+    },
+    {
+      "H": 5,
+      "compositions": 16438,
+      "cell_sides": 32876,
+      "min_R": 2,
+      "max_R": 30,
+      "mean_R": 19.332887212556273,
+      "total_rollouts": 635588,
+      "R_histogram": {
+        "2": 7906,
+        "10": 4759,
+        "18": 2253,
+        "26": 1777,
+        "30": 16181
+      }
+    },
+    {
+      "H": 4,
+      "compositions": 4270,
+      "cell_sides": 8540,
+      "min_R": 2,
+      "max_R": 30,
+      "mean_R": 20.53911007025761,
+      "total_rollouts": 175404,
+      "R_histogram": {
+        "2": 1882,
+        "10": 996,
+        "18": 524,
+        "26": 473,
+        "30": 4665
+      }
+    },
+    {
+      "H": 3,
+      "compositions": 911,
+      "cell_sides": 1822,
+      "min_R": 2,
+      "max_R": 30,
+      "mean_R": 23.323819978046103,
+      "total_rollouts": 42496,
+      "R_histogram": {
+        "2": 259,
+        "10": 151,
+        "18": 130,
+        "26": 83,
+        "30": 1199
+      }
+    },
+    {
+      "H": 2,
+      "compositions": 150,
+      "cell_sides": 300,
+      "min_R": 2,
+      "max_R": 30,
+      "mean_R": 28.933333333333334,
+      "total_rollouts": 8680,
+      "R_histogram": {
+        "2": 4,
+        "10": 4,
+        "18": 6,
+        "26": 14,
+        "30": 272
+      }
+    },
+    {
+      "H": 1,
+      "compositions": 17,
+      "cell_sides": 34,
+      "min_R": 30,
+      "max_R": 30,
+      "mean_R": 30.0,
+      "total_rollouts": 1020,
+      "R_histogram": {
+        "30": 34
+      }
+    }
+  ],
+  "inventory": [
+    {
+      "source": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.keepmodel.exhaustive.profile.json",
+      "snapshot": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-generation-written-20261215/CMC Burn.keepmodel.exhaustive.profile.json",
+      "bytes": 93844114,
+      "sha256": "a46dd9d5157d43832b3b755c850ea3ca19f69fb3767d8509a00471d77630d869"
+    },
+    {
+      "source": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.keepmodel.exhaustive.raw.json",
+      "snapshot": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-generation-written-20261215/CMC Burn.keepmodel.exhaustive.raw.json",
+      "bytes": 22981784,
+      "sha256": "e9ff51c11b361304616ee4e5c8a29e63256450d4aa491b8b0b0c00579267f424"
+    },
+    {
+      "source": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.buckets.json",
+      "snapshot": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-generation-written-20261215/CMC Burn.buckets.json",
+      "bytes": 1395,
+      "sha256": "c213d2494ba45aed8dfeea3dc05eb56fa27bf9b1d931920458628f5745c3d58d"
+    },
+    {
+      "source": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/decks/CMC Burn/CMC Burn.profile.json",
+      "snapshot": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-generation-written-20261215/CMC Burn.profile.json",
+      "bytes": 2024,
+      "sha256": "ce6680691132fc5cbae6a6575700576f069dc3d592e6ee5f26dba27036f6cdb6"
+    },
+    {
+      "source": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/gen.log",
+      "snapshot": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-generation-written-20261215/gen.log",
+      "bytes": 265252,
+      "sha256": "d72050fad09c2d5ab685d32e37c8fd77d3349b882b7b9407932cbcfea0ef37c8"
+    },
+    {
+      "source": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/gen-r5-resume-identity-20261214.json",
+      "snapshot": "/workspaces/MagicDeckTester/.claude/worktrees/coin-viewer-controls-codex/logs/CMC_Burn_mullgen/r5-generation-written-20261215/gen-r5-resume-identity-20261214.json",
+      "bytes": 2545,
+      "sha256": "2cfddf704b7ad4aefc7fdd68a2fb27b6c29a4cdb4d885ed5372b543ad4c318f0"
+    }
+  ],
+  "src_tree": "c9aec00fb0c0af967049a904d9ab6256edc08f6b"
+}

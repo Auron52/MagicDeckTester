@@ -29,5 +29,26 @@ if pipeline_path.is_file():
  with pipeline_path.open('rb') as f:
   f.seek(max(0,pipeline_path.stat().st_size-8192));tail=f.read().decode(errors='replace').splitlines()
  pipeline_tail=next((x[:240] for x in reversed(tail) if x.strip()),'')
-print(json.dumps({'observed':r.get('last_observed'),'stage':r.get('stage'),'guard':r.get('guard_fired'),'memoryGB':round(r.get('committed_bytes',0)/1e9,2),'ramGB':round(r.get('host_available_bytes',0)/1e9,2),'diskGB':round(r.get('host_disk_free_bytes',0)/1e9,2),'progress':progress,'monitor':monitor,'rootfire':root.get('last_fire'),'backupfire':backup.get('last_fire'),'candidate_profile_exists':candidate.is_file(),'pipeline_tail':pipeline_tail}))
+validation=None
+ab_logs=list(l.parent.glob('ab_*_r[0-9]*.log'))
+regression=l.parent/'regression.log'
+if regression.is_file(): ab_logs.append(regression)
+if ab_logs:
+ active=max(ab_logs,key=lambda x:x.stat().st_mtime)
+ match=re.fullmatch(r'ab_(keep|bottom_confounded|versus)_r(\d+)\.log',active.name)
+ validation={'phase':active.stem,'log':str(active)}
+ if match:
+  mode={'bottom_confounded':'bottom'}.get(match[1],match[1])
+  directory=l.parent.parent/f'keepmodel_exh_{mode}_CMC_Burn_r{match[2]}'
+  batch=directory/'batch.log'
+  complete=[]
+  if batch.is_file():
+   with batch.open('rb') as f:
+    f.seek(max(0,batch.stat().st_size-65536));batch_lines=f.read().decode(errors='replace').splitlines()
+   complete=[re.match(r's(\d+)@(\S+): played=(\d+)\b',x) for x in batch_lines]
+   complete=[x.groups() for x in complete if x]
+  seeds={}
+  for seed,tag,games in complete: seeds.setdefault(seed,set()).add(tag)
+  validation.update(completed_jobs=len(complete),completed_seed_pairs=sum(len(tags)==2 for tags in seeds.values()))
+print(json.dumps({'observed':r.get('last_observed'),'stage':r.get('stage'),'guard':r.get('guard_fired'),'memoryGB':round(r.get('committed_bytes',0)/1e9,2),'ramGB':round(r.get('host_available_bytes',0)/1e9,2),'diskGB':round(r.get('host_disk_free_bytes',0)/1e9,2),'progress':progress,'monitor':monitor,'rootfire':root.get('last_fire'),'backupfire':backup.get('last_fire'),'candidate_profile_exists':candidate.is_file(),'pipeline_tail':pipeline_tail,'validation':validation}))
 
