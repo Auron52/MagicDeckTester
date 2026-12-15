@@ -115,8 +115,10 @@ def main():
     (DEST / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     lines = ['# Fresh failing-deck depth-8 recovery gate', '',
              'The complete 5,000-paired-seed Dragonstorm/Goblins archive contains',
-             f'{len(later)} A-later games. Every one has a verified exact-candidate',
-             'depth-8/unlimited replay at or before the original play win turn.',
+             f'{len(later)} A-later games. ' +
+             ('Every one has a verified exact-candidate depth-8/unlimited replay '
+              'at or before the original play win turn.' if later else
+              'No depth-8 recovery replay is required for this block.'),
              f'Population SHA receipt verified {population_files} archived files.', '',
              '| Deck | Seed | Original play | A play | A d8/b0 | Receipt |',
              '|---|---:|---:|---:|---:|---|']

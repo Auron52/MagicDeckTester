@@ -7,6 +7,25 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-15 03:38 UTC — failing-deck remeasure complete
+
+The pinned Dragonstorm/Goblins fresh 1527000–1531999 run exited 0. The
+independent archive verifier checked all 2,000 jobs, 20,000 win/unit rows,
+2,000 play banners, exact shipped profiles, flags, source/binary identity,
+CPU and forecast divergence lines. Both decks have **0 earlier / 0 later**
+and net **0** summed turns in 5,000 paired seeds each; no depth-8 replay is
+needed for this block. The all-later checker independently reconciled all
+10,000 paired seeds and verified the nine-file population SHA receipt.
+Archives: `logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-complete/`
+and `.../failing-decks-fresh-1527000-recover/all-deck-summary/`.
+Within-run A/original CPU is 1.17783 Dragonstorm, 1.18400 Goblins.
+Across the earlier three 1,000-seed blocks plus these 5,000 seeds, both
+decks have 8,000 paired seeds: Dragonstorm +2 and Goblins +1 summed turns.
+Those decks' shipped budgets are constant across all four blocks, so the
+strict per-deck net-≤0 gate still fails. The older Alchemist 1523401
+24 GiB d8/b0 retry remains live. Reference safety scan exited 0 across
+148 checkouts/worktrees during this run. No shared defaults changed.
+
 ## Codex continuation 2026-12-15 03:06 UTC — fresh failing-deck remeasure
 
 While the exact Alchemist 1523401 d8/b0 24 GiB retry runs, a focused

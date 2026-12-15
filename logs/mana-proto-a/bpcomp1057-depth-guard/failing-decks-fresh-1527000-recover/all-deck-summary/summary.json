@@ -1,0 +1,12 @@
+{
+  "status": "COMPLETE",
+  "scope": "all A-later games in fresh failing-deck population",
+  "population_receipt_files": 9,
+  "later_games": 0,
+  "recovered_games": 0,
+  "by_deck": {
+    "Dragonstorm": 0,
+    "Goblins": 0
+  },
+  "verified": []
+}

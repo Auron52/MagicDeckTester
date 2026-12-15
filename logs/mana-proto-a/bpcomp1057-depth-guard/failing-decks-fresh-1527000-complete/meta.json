@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-15T03:03:57.594175+00:00",
+  "scope": "candidate fresh paired Dragonstorm and Goblins at shipped play settings",
+  "source_manifest_sha256": "b742d457d3f4a15612c88f9b52f59a70575cc122da395830bbed8552f10e88d1",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "decks": [
+    "Dragonstorm",
+    "Goblins"
+  ],
+  "seed_base": 1527000,
+  "games_per_arm_per_deck": 5000,
+  "jobs": 2000,
+  "games": 20000,
+  "workers": 2,
+  "rss_cap_gb": 8,
+  "available_gb_at_start": 41.62986755371094,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "engine_own_exit": 0,
+  "completed_utc": "2026-12-15T03:36:39.203574+00:00"
+}

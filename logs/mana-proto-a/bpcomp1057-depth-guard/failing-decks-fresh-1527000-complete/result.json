@@ -1,0 +1,45 @@
+{
+  "status": "COMPLETE",
+  "scope": "candidate fresh 5000 paired seeds per failing deck",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_manifest_sha256": "b742d457d3f4a15612c88f9b52f59a70575cc122da395830bbed8552f10e88d1",
+  "manifest_sha256": "445e19e6232045a28cd2361bd482a28abac76aea53f73b5034b8ce3b11feeb5a",
+  "seed_base": 1527000,
+  "games_per_arm_per_deck": 5000,
+  "jobs": 2000,
+  "games": 20000,
+  "cli_banners": 2000,
+  "decks": {
+    "Dragonstorm": {
+      "mean_old": 4.3734,
+      "mean_trial": 4.3734,
+      "paired_turn_delta_sum": 0,
+      "earlier": 0,
+      "later": 0,
+      "cpu_ms": {
+        "old": 466660,
+        "trial": 549646
+      },
+      "A_over_old_cpu_ratio": 1.1778296832811896,
+      "paired_turn_changes": []
+    },
+    "Goblins": {
+      "mean_old": 3.743,
+      "mean_trial": 3.743,
+      "paired_turn_delta_sum": 0,
+      "earlier": 0,
+      "later": 0,
+      "cpu_ms": {
+        "old": 1298275,
+        "trial": 1537161
+      },
+      "A_over_old_cpu_ratio": 1.1840026188596406,
+      "paired_turn_changes": []
+    }
+  },
+  "fd_lines": 0,
+  "fd_games": 0,
+  "fd_classes": {},
+  "fd_unparsed_lines": 0
+}

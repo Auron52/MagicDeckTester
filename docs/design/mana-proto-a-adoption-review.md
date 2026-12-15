@@ -25,6 +25,16 @@ in the first block with comparison-only 24 ms in the later two; Jumbo is
 tied in all three. The two failing decks use their shipped budgets in
 every block.
 
+A separate [fresh 5,000-seed paired remeasure](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-complete/report.md)
+of Dragonstorm and Goblins uses the same candidate and each deck's shipped
+play settings. Both decks are net **0** in that block, with no A-earlier or
+A-later game among its 10,000 paired seeds. The [all-later checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-decks-fresh-1527000-recover/all-deck-summary/report.md)
+verifies the complete block and finds no new depth-8 replay to run. Across
+all four non-overlapping blocks, each of these two decks has 8,000 paired
+seeds: **Dragonstorm remains +2 and Goblins +1** in summed turns. Their
+budgets are unchanged across the blocks. The new block shows that the
+deficits are rare; it does not meet the literal net-≤0 per-deck gate.
+
 The 1524000 candidate's clean deck count does not erase the separate
 [5,000-seed matched Jumbo result](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-i137five-complete/report.md):
 at its shipped 20 ms profile, Jumbo is +2 under A with no offsetting earlier
@@ -84,6 +94,10 @@ Pooled over their 414,000 games, original and A thread CPU are 298,002.3 s
 and 318,528.1 s: **A/original 1.06888**, or 20,525.7 s extra. EDF,
 UnpredictableCyclone, Gods and Alchemist account for 36.7% of that
 difference. The CPU pool has the same mixed Jumbo budget noted above.
+The focused 5,000-seed failing-deck remeasure has within-run A/original
+thread CPU ratios of **1.17783** for Dragonstorm and **1.18400** for
+Goblins. These are deck-specific candidate costs at shipped settings,
+not an all-deck or composite-increment estimate.
 On a focused 200-game serial ABBA screen, the candidate used
 [4.98% fewer user-space instructions](../../logs/mana-proto-a/bpcomp1057-depth-guard/instr-match-complete/report.md)
 than frozen i137 while deterministic search units rose 3.13%; it is not an
