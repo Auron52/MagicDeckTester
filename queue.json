@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "primary/viewer-landed-20261214",
-   "head_since": "2026-12-15T06:13:32Z",
-   "heartbeat": "2026-12-15T06:30:46Z",
-   "host": "550a08fdc1f3",
-   "id": "codex-cmc-leaf-20261215",
-   "joined": "2026-12-15T06:13:32Z",
-   "note": "CMC K17 leaf pipeline complete; leafless play settings and reviewed all-tier GT"
-  }
- ]
+ "entries": []
 }
