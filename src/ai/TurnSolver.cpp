@@ -104374,9 +104374,136 @@ inline std::string TailSig(const TurnSolver::Plan& p)
 }
 static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const GameState& state);
 
+// Diagnostic path counts only: reuse the existing census flags, change no guard or candidate.
+// Foreign-family details overlap; only the list/matching stage exits are disjoint.
+namespace orchfoldpath
+{
+enum Counter
+{
+    completed_lists,
+    active_lazy_declined,
+    nonplain_list_declined,
+    eligible_lists,
+    route_calls,
+    route_gate_declined,
+    route_context_declined,
+    route_foreign_context,
+    route_observed_context,
+    route_no_ordinary,
+    route_collected_plans,
+    route_hand_mismatch,
+    route_hash_miss,
+    route_full_plan_mismatch,
+    route_full_plan_match,
+    same_calls,
+    same_gate_declined,
+    same_context_declined,
+    same_foreign_context,
+    same_observed_context,
+    same_no_tap_or_bare,
+    same_hand_mismatch,
+    same_hash_miss,
+    same_full_plan_mismatch,
+    same_full_plan_match,
+    context_foreign,
+    foreign_apply,
+    foreign_bp_enum,
+    foreign_rollout,
+    foreign_search_frames,
+    foreign_other,
+    context_observed_declined,
+    context_ready,
+    route_frame_lc_handoff,
+    route_frame_cd_defer,
+    route_frame_two_pass_walk,
+    route_frame_probe_values,
+    route_frame_oracle_values,
+    route_frame_hint_map,
+    route_frame_profile,
+    same_frame_lc_handoff,
+    same_frame_cd_defer,
+    same_frame_two_pass_walk,
+    same_frame_probe_values,
+    same_frame_oracle_values,
+    same_frame_hint_map,
+    same_frame_profile,
+    count
+};
+inline std::atomic<long long> counters[count]{};
+static bool On()
+{
+    static const bool on = EnvOn("MTG_ORCHARD_ROUTE_DEDUP_VERIFY")
+        || EnvOn("MTG_ORCHARD_TAP_SAME_STATE_CENSUS"); // diagnostic, DEFAULT OFF
+    return on;
+}
+static void Hit(Counter c)
+{ if (On()) { counters[c].fetch_add(1, std::memory_order_relaxed); } }
+struct Printer
+{
+    ~Printer()
+    {
+        if (!On()) { return; }
+        static const char* names[] = {
+            "completed_lists",
+            "active_lazy_declined",
+            "nonplain_list_declined",
+            "eligible_lists",
+            "route_calls",
+            "route_gate_declined",
+            "route_context_declined",
+            "route_foreign_context",
+            "route_observed_context",
+            "route_no_ordinary",
+            "route_collected_plans",
+            "route_hand_mismatch",
+            "route_hash_miss",
+            "route_full_plan_mismatch",
+            "route_full_plan_match",
+            "same_calls",
+            "same_gate_declined",
+            "same_context_declined",
+            "same_foreign_context",
+            "same_observed_context",
+            "same_no_tap_or_bare",
+            "same_hand_mismatch",
+            "same_hash_miss",
+            "same_full_plan_mismatch",
+            "same_full_plan_match",
+            "context_foreign",
+            "foreign_apply",
+            "foreign_bp_enum",
+            "foreign_rollout",
+            "foreign_search_frames",
+            "foreign_other",
+            "context_observed_declined",
+            "context_ready",
+            "route_frame_lc_handoff",
+            "route_frame_cd_defer",
+            "route_frame_two_pass_walk",
+            "route_frame_probe_values",
+            "route_frame_oracle_values",
+            "route_frame_hint_map",
+            "route_frame_profile",
+            "same_frame_lc_handoff",
+            "same_frame_cd_defer",
+            "same_frame_two_pass_walk",
+            "same_frame_probe_values",
+            "same_frame_oracle_values",
+            "same_frame_hint_map",
+            "same_frame_profile"
+        };
+        static_assert(sizeof(names) / sizeof(names[0]) == count);
+        for (int i = 0; i < count; ++i)
+        { std::fprintf(stderr, "[orchard-fold-path] %s=%lld\n", names[i], counters[i].load(std::memory_order_relaxed)); }
+    }
+};
+inline Printer printer;
+}
+
 namespace orchardproof
 {
 static bool SearchFramesInstalled();
+static void CountSearchFrames(bool route);
 // Terminal board equality is useful only when neither line has an earlier continuation menu.
 // Do not borrow a caller's live apply, observer, request, or payment frame for these trials.
 static bool ForeignContext()
@@ -104424,8 +104551,24 @@ static bool ForeignContext()
 }
 static std::optional<std::vector<std::int64_t>> Context(const GameState& state)
 {
-    if (ForeignContext()) { return std::nullopt; }
-    return ObservedResolutionContext(state);
+    if (ForeignContext())
+    {
+        if (orchfoldpath::On())
+        {
+            orchfoldpath::Hit(orchfoldpath::context_foreign);
+            if (g_apd_depth != 0) { orchfoldpath::Hit(orchfoldpath::foreign_apply); }
+            if (g_bp_enum_depth != 0) { orchfoldpath::Hit(orchfoldpath::foreign_bp_enum); }
+            if (g_rollout_nest != 0) { orchfoldpath::Hit(orchfoldpath::foreign_rollout); }
+            const bool search = SearchFramesInstalled();
+            if (search) { orchfoldpath::Hit(orchfoldpath::foreign_search_frames); }
+            if (g_apd_depth == 0 && g_bp_enum_depth == 0 && g_rollout_nest == 0 && !search)
+            { orchfoldpath::Hit(orchfoldpath::foreign_other); }
+        }
+        return std::nullopt;
+    }
+    auto context = ObservedResolutionContext(state);
+    orchfoldpath::Hit(context ? orchfoldpath::context_ready : orchfoldpath::context_observed_declined);
+    return context;
 }
 
 // These are apply OUTPUTS, not computational work. Restore each individual trial, including
@@ -104678,9 +104821,20 @@ static std::uint64_t OrchardSameStateKey(const std::vector<Action>& acts)
 }
 static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_combat, std::vector<TurnSolver::Plan>& plans)
 {
-    if (!OrchardTapSameStateOn()) { return; }
+    orchfoldpath::Hit(orchfoldpath::same_calls);
+    if (!OrchardTapSameStateOn()) { orchfoldpath::Hit(orchfoldpath::same_gate_declined); return; }
     const auto context = orchardproof::Context(state);
-    if (!context) { return; }
+    if (!context)
+    {
+        orchfoldpath::Hit(orchfoldpath::same_context_declined);
+        if (orchfoldpath::On())
+        {
+            const bool foreign = orchardproof::ForeignContext();
+            orchfoldpath::Hit(foreign ? orchfoldpath::same_foreign_context : orchfoldpath::same_observed_context);
+            if (foreign) { orchardproof::CountSearchFrames(false); }
+        }
+        return;
+    }
     RevealLogPause quiet;
     std::unordered_map<std::uint64_t, std::vector<std::size_t>> bare;
     bool any_tap = false;
@@ -104690,7 +104844,7 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
         if (std::any_of(acts.begin(), acts.end(), TurnSolver::IsOrchardPreCastTap)) { any_tap = true; continue; }
         bare[OrchardSameStateKey(acts)].push_back(i);
     }
-    if (!any_tap || bare.empty()) { return; }
+    if (!any_tap || bare.empty()) { orchfoldpath::Hit(orchfoldpath::same_no_tap_or_bare); return; }
     auto norm = [](TurnSolver::Plan n)
     {
         n.actions.erase(std::remove_if(n.actions.begin(), n.actions.end(), TurnSolver::IsOrchardPreCastTap), n.actions.end());
@@ -104707,13 +104861,15 @@ static void DropOrchardTapSameStatePlans(const GameState& state, bool is_pre_com
         const auto& acts = plans[i].actions;
         if (!std::any_of(acts.begin(), acts.end(), TurnSolver::IsOrchardPreCastTap)) { continue; }
         if (plans[i].orchard_collection_prefix
-            && plans[i].orchard_collection_prefix->hand_numbers != root_hand) { continue; }
+            && plans[i].orchard_collection_prefix->hand_numbers != root_hand)
+        { orchfoldpath::Hit(orchfoldpath::same_hand_mismatch); continue; }
         auto it = bare.find(OrchardSameStateKey(acts));
-        if (it == bare.end()) { continue; }
+        if (it == bare.end()) { orchfoldpath::Hit(orchfoldpath::same_hash_miss); continue; }
         const TurnSolver::Plan n = norm(plans[i]);
         for (std::size_t j : it->second)
         {
-            if (!(norm(plans[j]) == n)) { continue; }
+            if (!(norm(plans[j]) == n)) { orchfoldpath::Hit(orchfoldpath::same_full_plan_mismatch); continue; }
+            orchfoldpath::Hit(orchfoldpath::same_full_plan_match);
             orchsamestate::compared.fetch_add(1, std::memory_order_relaxed);
             auto bj = bare_board.find(j);
             if (bj == bare_board.end())
@@ -104753,11 +104909,23 @@ inline Printer printer;
 }
 static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::vector<TurnSolver::Plan>& plans)
 {
+    orchfoldpath::Hit(orchfoldpath::route_calls);
     static const bool env = EnvOn("MTG_ORCHARD_ROUTE_DEDUP", true); // DEFAULT ON: exact duplicate lines only
     if (HumanPlayActive() || manaoracle::t_hook != nullptr || g_deferred_orchard_spirits != nullptr
-        || !heurarm::Flag(heurarm::ORCHARD_ROUTE_DEDUP, env)) { return; }
+        || !heurarm::Flag(heurarm::ORCHARD_ROUTE_DEDUP, env))
+    { orchfoldpath::Hit(orchfoldpath::route_gate_declined); return; }
     const auto context = orchardproof::Context(state);
-    if (!context) { return; }
+    if (!context)
+    {
+        orchfoldpath::Hit(orchfoldpath::route_context_declined);
+        if (orchfoldpath::On())
+        {
+            const bool foreign = orchardproof::ForeignContext();
+            orchfoldpath::Hit(foreign ? orchfoldpath::route_foreign_context : orchfoldpath::route_observed_context);
+            if (foreign) { orchardproof::CountSearchFrames(true); }
+        }
+        return;
+    }
     RevealLogPause quiet; // the identity probes are planning, never real reveals/decisions
     const auto key = [](const TurnSolver::Plan& p)
     {
@@ -104794,7 +104962,7 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
         TurnSolver::Plan n = norm(p);
         ordinary[key(n)].emplace_back(i, std::move(n));
     }
-    if (ordinary.empty()) { return; }
+    if (ordinary.empty()) { orchfoldpath::Hit(orchfoldpath::route_no_ordinary); return; }
     static const bool verify = EnvOn("MTG_ORCHARD_ROUTE_DEDUP_VERIFY"); // diagnostic, DEFAULT OFF
     const auto hand = TurnSolver::HandCardNumbers(state);
     std::unordered_map<std::size_t, std::optional<GameState>> ordinary_boards;
@@ -104802,13 +104970,17 @@ static void DropOrchardRouteDuplicates(const GameState& state, bool pre, std::ve
     for (std::size_t i = 0; i < plans.size(); ++i)
     {
         const auto& p = plans[i];
-        if (!p.orchard_collection_prefix || p.orchard_collection_prefix->hand_numbers != hand) { continue; }
+        if (!p.orchard_collection_prefix) { continue; }
+        orchfoldpath::Hit(orchfoldpath::route_collected_plans);
+        if (p.orchard_collection_prefix->hand_numbers != hand)
+        { orchfoldpath::Hit(orchfoldpath::route_hand_mismatch); continue; }
         const TurnSolver::Plan n = norm(p);
         const auto it = ordinary.find(key(n));
-        if (it == ordinary.end()) { continue; }
+        if (it == ordinary.end()) { orchfoldpath::Hit(orchfoldpath::route_hash_miss); continue; }
         for (const auto& [j, other] : it->second)
         {
-            if (!(n == other)) { continue; }
+            if (!(n == other)) { orchfoldpath::Hit(orchfoldpath::route_full_plan_mismatch); continue; }
+            orchfoldpath::Hit(orchfoldpath::route_full_plan_match);
             orchroute::compared.fetch_add(1, std::memory_order_relaxed);
             // No breakpoint may occur along either line. Otherwise the owned prefix's earlier tap
             // can change a continuation menu even when the final applied boards happen to agree.
@@ -104876,7 +105048,14 @@ std::array<int, 3> OrchardCompletedListEligibilityForTest(int family)
 static void DropCompletedOrchardIdentityPlans(const GameState& state, bool pre,
                                              std::vector<TurnSolver::Plan>& plans, const PbLazyLayout* lazy)
 {
-    if (!OrchardCompletedListEligible(plans, lazy)) { return; }
+    orchfoldpath::Hit(orchfoldpath::completed_lists);
+    if (!OrchardCompletedListEligible(plans, lazy))
+    {
+        orchfoldpath::Hit(lazy != nullptr && lazy->active ? orchfoldpath::active_lazy_declined
+                                                        : orchfoldpath::nonplain_list_declined);
+        return;
+    }
+    orchfoldpath::Hit(orchfoldpath::eligible_lists);
     DropOrchardRouteDuplicates(state, pre, plans);
     DropOrchardTapSameStatePlans(state, pre, plans);
 }
@@ -139840,6 +140019,19 @@ static bool SearchFramesInstalled()
     return g_devseq_lc_handoff != nullptr || g_devseq_cd_defer != nullptr || g_p18_dvs != nullptr
         || g_probe_plan_vals != nullptr || g_oo_vals != nullptr || g_idh_map != nullptr || p18::t_prof != nullptr;
 }
+// Local fold-decline details: overlapping frame counts belong only to this consumer.
+static void CountSearchFrames(bool route)
+{
+    if (!orchfoldpath::On()) { return; }
+    if (g_devseq_lc_handoff != nullptr) { orchfoldpath::Hit(route ? orchfoldpath::route_frame_lc_handoff : orchfoldpath::same_frame_lc_handoff); }
+    if (g_devseq_cd_defer != nullptr) { orchfoldpath::Hit(route ? orchfoldpath::route_frame_cd_defer : orchfoldpath::same_frame_cd_defer); }
+    if (g_p18_dvs != nullptr) { orchfoldpath::Hit(route ? orchfoldpath::route_frame_two_pass_walk : orchfoldpath::same_frame_two_pass_walk); }
+    if (g_probe_plan_vals != nullptr) { orchfoldpath::Hit(route ? orchfoldpath::route_frame_probe_values : orchfoldpath::same_frame_probe_values); }
+    if (g_oo_vals != nullptr) { orchfoldpath::Hit(route ? orchfoldpath::route_frame_oracle_values : orchfoldpath::same_frame_oracle_values); }
+    if (g_idh_map != nullptr) { orchfoldpath::Hit(route ? orchfoldpath::route_frame_hint_map : orchfoldpath::same_frame_hint_map); }
+    if (p18::t_prof != nullptr) { orchfoldpath::Hit(route ? orchfoldpath::route_frame_profile : orchfoldpath::same_frame_profile); }
+}
+
 }
 
 std::array<long long, 3> OrchardIdentitySearchFrameForTest(const GameState& state,
