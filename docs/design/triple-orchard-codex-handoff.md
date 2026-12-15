@@ -1,6 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## OWNER / OBSERVER CHECKPOINT — 2026-12-15 19:04 UTC
+## OWNER / OBSERVER CHECKPOINT — 2026-12-15 20:03 UTC
+
+Read-only observer56881 ended normally20:02:19. Renewed same exact command
+below: PID81658/start2744600/session9754,72x50s until~21:01:32. First snapshot
+20:02:22: scout18900s/770516 journal records, journal38.32MB, whole4.821GB/
+peak4.822GB/no guard. Engine25883/25942 remains unchanged and alone; no source,
+recipe, phase or artifact change. Next root STATUS20:24:37/TWO21:09:37; standby
+STATUS20:18:31.618/TWO21:10:01.615. Root remains sole active owner. Completion213
+last independently LIVE19:56, root timer129 LIVE19:56; no closed-host wake guarantee.
+
+19:57 STATUS update: root actual fire19:55:37.962902, strict audit PASS observed
+19:56:29.467120, normal0; BUILD rb/postcompact-owner-check-1956.stdout.json.
+All pins/trees/reference gate exact; Donate is sole BIG, whole/peak4.821GB,
+host15.48GB/swap25.77GB/HOST245.73GB/BUILD688.74GB, no guard. Root timer129 and
+completion213 independently LIVE19:56. Backup verified actual fire first
+19:53:31.618611, full postfire audit19:54:12.734332, exact identities/fresh
+receipt/no takeover; BUILD rb/standby-postcompact-20261215-status-1954.json.
+Next root STATUS20:24:37/TWO21:09:37; backup STATUS20:18:31.618/TWO21:10:01.615.
+1be140a95 push verified normal0. Monitor56881 remains live through~20:02:19,
+last18300s/748937 journal records. Root sole owner; no phase/source change.
 
 19:30 STATUS update: root actual fire19:26:37.935271, strict audit PASS observed
 19:27:26.932494, normal0; BUILD rb/postcompact-owner-check-1927.stdout.json.
