@@ -68,6 +68,9 @@ def positive(v):      return isinstance(v, (int, float)) and v > 0
 def real_target(v):   return isinstance(v, str) and v not in ("none", "player", "")
 
 MANIFEST = {
+    # Triple Triad grants physical native-exile plays; its upkeep priority window
+    # offers repeated responses before the mandatory top-card exile resolves.
+    "upkeep_triad_exile_free_play": ("upkeep_priority", truthy),
     # Coin Flip: physical-card flip tapes; modal stack sizes/stops and victims are
     # main-phase variants, attack/Thumb picks use the shared dig chooser.
     "coin_flip_double": ("dig", truthy),
@@ -1292,6 +1295,11 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    # Triple Triad cluster -- mandatory statics, display and target filters only.
+    # Provisional classification; collect the Stage-6 user sign-off without blocking.
+    "controller_life_cant_change": "Platinum Emperion's mandatory static life lock; life changes/payments obey the rule, with no accept/decline choice",
+    "library_top_look": "One with the Multiverse privately displays the current own library top; casting and playing that card remain explicit source variants",
+    "untap_target_land_subtype": "Arbor Elf's Forest eligibility filter; which legal land to untap remains the untap_target_land main_phase target variant",
     "reduces_buyback_generic": "Memory Crystal's mandatory static reduction of an optional buyback cost; whether to pay buyback rides the buyback_cost main_phase variant",
     "anvil_spell_discount": "Semblance Anvil's mandatory static reduction after imprint; which card to imprint rides anvil_imprint_nonland free_cast",
     "cost_less_controlled_dragon_mv": "Earthquake Dragon's automatic cast cost reduction from controlled Dragons; casting remains the main-phase choice",
@@ -2437,6 +2445,8 @@ INERT_PARAMS = {
 # MAPPED (they pass the guard); the per-deck obligation is that every legal variant/activation
 # is OFFERED (unpruned) in the plan list -- verified in the sweep, not by a distinct type.
 MAINPHASE_PARAMS = {
+    "cast_spells_from_library_top": "One with the Multiverse's paid top cast is a physical main_phase source variant (casttop=), distinct from a hand copy",
+    "free_hand_or_top_cast_once_own_turn": "One with the Multiverse's optional free cast selects a physical granting permanent and hand/top source in the main_phase variants; native priority uses the same source identity",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Fury (2026-10-18): "Evoke--Exile a red card from your hand" -- WHICH red card is exiled is one
     # main_phase CastFromHand evoke variant per distinct legal red hand name (Action::pitch_name, #EX in
