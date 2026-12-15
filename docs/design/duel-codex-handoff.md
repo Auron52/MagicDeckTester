@@ -3113,3 +3113,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checkouts/worktrees after the new branch was pushed:
   `build/scratch/duel/reference_safe_20261215_winlink.log` reports every
   untracked or modified reference on origin or the autosave branch.
+
+## 152. Codex continuation (2026-12-15 04:50 UTC)
+
+* **Morph/Telepathy integration shape is now checked read-only.** At primary
+  `8f9dba60b`, `git merge-tree --write-tree feature/control-mode
+  wip/duel-morph-known-winlink` exited 0 with tree
+  `d82cc97f1074d2ada99a411d72cde11d96cd6b4c`. Its `src` tree is exactly
+  the fix branch's `d93a7c085b403e21a9bd23e66de4a77776f30027`, so a
+  future landing from primary has no source-level textual conflict at this
+  checkpoint. The fix branch descends from
+  `wip/duel-tpviewer-wire-integration` at `66aa9d151`; their read-only merge
+  exits 0 and retains the same source tree.
+* A direct read-only merge of `wip/duel-telepathy-primary-landing` with the
+  Morph fix branch exits 1, with conflicts in `duel-nc.md`,
+  `duel_agree_report.py`, `DuelChannel.h`, `DuelProc.cpp`, and
+  `DuelSplit.inc`. These branches both carry the Telepathy patch. If the
+  Telepathy-only candidate lands first, transplant and validate the later
+  viewer/wire/Morph delta against that landing; do not treat the clean merge
+  from the old primary as proof that the later combined tree is validated.
+  The Morph Windows CI and local gate, Telepathy landing builds, and last K8
+  Landfall game remain live without terminal verdicts.
