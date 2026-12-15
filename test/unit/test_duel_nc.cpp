@@ -325,6 +325,25 @@ TEST_CASE("duel NC: public scalar export drops private plan pins like the in-pro
     CHECK(a.scripted_echo == 3);   // export never mutates the real state
 }
 
+TEST_CASE("duel NC: public damage counters cross the scalar wire without a private combat hand")
+{
+    GameState a = StateNc({ "Forest", "Island" }, 0);
+    a.player_dealt_damage_this_turn = { GameState::kDealtDamage,
+                                        static_cast<std::uint8_t>(GameState::kDealtDamage | GameState::kDealtNoncombatDamage) };
+    a.noncombat_damage_received_this_turn = { 4, 7 };
+    a.combat_hand = { 101, 102 };
+    const duel::wire::json exported = duel::PublicScalarsOf(a);
+    const duel::wire::json& gs = exported.at("gs");
+    CHECK(gs.at("player_dealt_damage_this_turn") == duel::wire::json::array({ 1, 3 }));
+    CHECK(gs.at("noncombat_damage_received_this_turn") == duel::wire::json::array({ 4, 7 }));
+    CHECK_FALSE(gs.contains("combat_hand"));
+    CHECK_FALSE(gs.contains("m1_hand"));
+
+    GameState b = a;
+    b.combat_hand = { 103, 104 };
+    CHECK(duel::PublicScalarsOf(a) == duel::PublicScalarsOf(b));
+}
+
 TEST_CASE("duel NC: private stack riders and the transient dies-tuck pin stay out of the responder model")
 {
     GameState a = StateNc({ "Forest", "Island" }, 0);
