@@ -2158,3 +2158,17 @@ CPU saving or a recovery verdict.
   full unit executable and verify a same-row CPU screen before assessing
   this source variant. The sixth heldout run remains higher priority if it
   exposes a later/lost recovery target.
+- **Sixth-block Alchemist recoveries (2026-12-15 ~15:06 UTC):**
+  The live sixth scanner exposed two A-later Accomplished Alchemist games,
+  seeds 1534061 and 1534487, each original turn 4 versus A turn 5 at shipped
+  play settings. Both complete paired ten-seed chunks, pinned candidate
+  binary/source and manifest passed the one-game recovery preflight. The
+  isolated fast-empty unit build was cleanly interrupted at 13/405 steps to
+  release core 3; its partial objects remain for later resume. Both exact
+  candidate depth-8/unlimited one-game replays then exited 0 and won turn
+  4 with no forecast divergence. Their [1534061](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/AccomplishedAlchemist-1534061/result.json)
+  and [1534487](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-shipped-1534000-recover/AccomplishedAlchemist-1534487/result.json)
+  archives each have eight rechecked SHA-256 receipt files and exact play
+  win/digest/unit rows. Alchemist had 99/100 paired chunks at this check;
+  wait for the last chunk before closing its deck census. The whole sixth
+  population and final all-deck recovery gate remain open.
