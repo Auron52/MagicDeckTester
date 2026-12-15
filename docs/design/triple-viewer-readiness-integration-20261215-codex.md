@@ -53,3 +53,167 @@ native completion catch before the current RolloutTurnDepth declaration.
 Coin memory-bound menu implementation and latest PRIMARY UI additions applied
 cleanly. `git diff --cached --check` passed. These are static merge observations,
 not native verification. Next: post-core correctness and scoped static checks.
+
+## Integration checkpoint B — source complete, awaiting root admission
+
+Post-core commits (all clean three-way application):
+
+| Commit | Scope / provenance |
+| --- | --- |
+| `2546e7584` | general real-decision budget ownership, `724a37eaf` |
+| `9e5554e33` | native exact-prefix fold, final nested receipt guards, trait and doctest fixture fixes (`07d012c7c`, `6a57ef4ff`, `f1c11a09a`, `407285235`, `c929ca0f7`) |
+| `b91f74431` | historical exact lazy run-order experiment+permutation verifier, `1dee2d589`; default OFF remains OFF, no required capability hidden by it |
+| `14d056e65` | Triple viewer mandatory static/permission classification, `dfeda13eb` |
+| `1bd30507a` | incomplete combat crossing billing, `02e39e1bc` |
+| `2a94aa9e9` | cheap exact distinct mana comparison, `1a56668a0` |
+| `1c1d97c99` | final multiple-top-family grouping (`519e17078`+`b77410c842` atomically), paid-top support retained |
+
+Frozen candidate source `6b63bd916d387fd7efb42ac3a848d19021efab8b`,
+test `72527a521a6ff5bdbd0f5dddda29887d95047acf`,
+scripts `f7346342062bc4fc5d530ab0f7f9f4934c4eda46`.
+No Orchard recovery/zero-admission optimization source imported. Current Coin,
+CMC, Donate, Buyback, shared and safety source is inherited from exact base.
+No changes to any references, GT, ref_bench, server or refsafe source.
+
+Static checks completed: whole diff whitespace; Python AST for audit/protocol;
+JSON parse of both card data files; standalone linebuild/test JS and actual
+inline viewer JS syntax. No native/engine/build/test-runtime evidence claimed.
+
+### Coin preservation audit against exact base
+
+Whole function text SHA256 prefixes (base == candidate):
+
+| Site | SHA256 prefix |
+| --- | --- |
+| ViewerGroupEstimate | `c40d0246b668d8f8` |
+| CapGroupsBySituationalRank (entire cast-order bound/singleton rescue/reserve/error/ledger) | `cb66e93be3bb1f0d` |
+| HorizonM1NoReachHere | `dd5b01a241b75090` |
+| JsonBattlefield (including luck counters) | `250d994f973db6f4` |
+| coinFlipBatchChoice | `668ef013d0bc56e3` |
+| commitCoinFlipBatch | `7943347b6a2d9d5e` |
+| beginCoinFlipBatch | `75086b6148b930e2` |
+| coinFlipBatchAuto | `04cf78c41f1e3f43` |
+| commitDig | `597f491595e4ead1` |
+| renderChooseDialog (whole Tavern victim-board/count chooser) | `14db5970393af6fe` |
+| advanceTo | `c967c9dd1dee4f81` |
+| showError | `069bdd445eb33bfc` |
+| rollbackStep | `d8f1917afb798d36` |
+
+All84 nonblank added source lines from current singleton-rescue commit
+`765961a60` remain, including the emit path through `eval_and_push_gated`.
+All55 from `997fc209d` (Thumb batching/luck), all49 from `9d5a3c0ed`
+(Fiery milestones,512-count Efreet, Tavern controls), all38 from `87f5fd3d1`
+(HorizonM1) remain. Cast-order pricing `686467804` remains; its two signatures
+already superseded by `765961a60` are superseded here identically.
+Fiery milestone human options remain exact; provider receives physical
+`source_card` after uniform hand/top/exile source integration.
+Shared Frenetic/Fiery damage/death handling intentionally gains real Emperion
+life-lock/owner handling; this requires current native validation rather than
+assuming Coin outcomes from the previous source.
+
+### Protected deck bytes and final PRIMARY landing
+
+Proposed commits TRACK `decks/Triple Triad/Triple Triad.cod` (31 LF lines).
+PRIMARY remains untracked and untouched (31 CRLF lines). Exact SHA256:
+
+- PRIMARY: `b395ecaa7fc1b40ec3168136025d20a9baedb1ac31085b021a0d091b013619a7`
+- proposed LF: `1700a34d9be653ed9c5d2a7732c29154998aa9686e80602c638b5464cabec9a9`
+
+Byte comparison after CRLF→LF is exactly equal; every name/count/order is equal.
+Do not delete/move/reset the protected PRIMARY file to land. Root must choose a
+landing that preserves those original bytes and does not overwrite user input.
+No `.profile.json` exists in the selected historical checkpoint or this candidate.
+Stage4 baseline profile is allowed and required for viewer deck selection; no
+exhaustive keep/bottom/value model or artifact generation is authorized.
+
+## Prepared validation sequence — UNRUN, root owns admission
+
+Root still owns Coin e9 PGO625290/625379 / completion2116 and all protected
+PRIMARY files. Keep strict ALONE until explicit terminal review/admission.
+After admission root proposed official Release development build with at most2
+compiler workers, separate measured resource guard (>=8GiB whole build cap,
+host4GiB available floor; integrated TurnSolver is larger than e9). A prior
+4.37GiB build peak is an estimate, never proof of a new upper bound. Reserve
+BIG/build serialization according to root scheduling; no arbitrary timeouts.
+
+From this checkout, exact source frozen first:
+
+```bash
+git rev-parse HEAD HEAD:src HEAD:test HEAD:scripts
+MTG_BUILD_JOBS=2 MTG_BUILD_STAGED=1 ./build.sh release
+MTG_BUILD_JOBS=2 MTG_BUILD_STAGED=1 ./build.sh release -- --target mtg-test
+./build/Release/mtg-test --no-colors
+./build/Release/mtg-test --no-colors --source-file='*test_triad_permissions.cpp,*test_free_cast_sources.cpp,*test_triad_land.cpp,*test_life_changes.cpp,*test_ordered_tutor.cpp,*test_searing_legacy_deaths.cpp,*test_coin_flip*.cpp,*test_coin_route.cpp'
+python3 test/upkeep_priority_protocol_check.py --bin build/Release/mtg
+node test/viewer_linebuild_check.js
+node test/viewer_upkeep_priority_check.js
+```
+
+Full unit run is freshly built evidence; focused run names affected ownership,
+life-lock, free-cast, priority, ordered tutor and Coin paths. Protocol must prove
+physical untapper source×target pairs, current spell resolution destination,
+cleanup repeat, physical attack trigger/head choice. DOM must prove exact option
+indices, source identities, target/shock/stack labels, and no stale-index choice.
+Native full menu walk must additionally exercise Triad upkeep tutor before exile,
+pass/resolution, OWM paid/free hand/top, exiled spell and land, independent two-head
+permissions, untapper targets and payer color/auras, creature attack/trigger order,
+Emperion payment/life behavior, then clean terminal or explicit max-turn loss.
+Retain raw protocol and repeated prefix byte checks; no feature valve relaxation.
+Root plans current combined PGO full-reference and Coin default-eight gates;
+do NOT start redundant generic/ref batch here.
+
+### Stage4 baseline profile command (allowed; UNRUN)
+
+Official fixed recipe from the authoritative skill (pin seed for provenance):
+
+```bash
+python3 scripts/provider_audit.py --check
+python3 scripts/analyze_deck.py 'decks/Triple Triad/Triple Triad.cod' --no-rebuild --offline --analyzer-seed 2215001
+```
+
+This writes the baseline profile needed by the viewer, with card scores/static
+keep defaults. It is NOT the separate exhaustive mulligan workflow. The wrapper
+also runs cost-reframe and discard diagnostics; these are real simulation work,
+so root must budget/admit the whole chain and keep completion/status waiters.
+`--no-cost-diagnostic` exists if root deliberately schedules that diagnostic in its
+own pooled gate, but does not suppress the wrapper's discard-analysis stage.
+Direct `build/Release/mtg-analyze 'decks/Triple Triad/Triple Triad.cod'
+--cards-json src/cards/data/cards.json --seed 2215001` executes the same profile
+core without wrapper side diagnostics; if used, record those diagnostics UNRUN.
+Never use `--gen-mulligan`, exhaustive/keep-model modes, mullgen or valueleaf.
+Freeze/hash the resulting baseline profile and inspect it contains no generated
+keep/bottom table or unrequested value artifact before staging it.
+
+### Actual running viewer milestone and remaining full-admission gates
+
+Root alone lands current validated source/profile, preserves untracked input
+bytes/references, verifies current binary pin, and restarts PRIMARY viewer only
+when needed. A short-development validated Release may serve this milestone.
+HTTP200/deck listing alone is insufficient: Triple must appear enabled with its
+profile and an actual running PRIMARY request sequence must commit legal actions,
+reach native priority and source choices, continue across turns without error,
+and support saving references through the PRIMARY autosave/safety path. Do not
+save synthetic agent references into the user's reference set. An actual viewer
+playthrough can reuse the current client-driven test with `--deck='Triple Triad'
+--seed=1 --main=ai --turns=8 --verbose`, but that general harness also has other
+engine-spawning fixtures and in-process routes; it is not proof that the HTTP
+PRIMARY process was exercised. Root must separately drive `/api/step` and
+`/api/validate` on the running PRIMARY with literal user-style choices.
+
+Viewer-readiness is separate from cost/suite/mulligan-generation admission:
+previous b774 full5195/focused89 and504 paired games are historical provenance,
+not current combined evidence. Historical Triple cost was above3×Hinata and
+its own current cost/tractability gate remains owed. Measure a single pooled
+Triple/Hinata batch with equal build type and live shipping settings, no
+provisional suite cases; compute largest searched ms/game per depth/budget.
+Full admission still owes current finalPGO Coin default-eight/all-reference gate,
+any current general-fix changed-game audit/recovery, Stage5 convergence and
+cost≤3×Hinata, and all-three-tier admission/GT through root's reviewed path.
+Unrelated Orchard optimization/CreatureGiving/Hinata research does not block the
+validated viewer milestone. No claim of adoption/readiness/deployment here.
+
+## Next action / live ownership
+Root review and explicit native admission. Owner remains active with concrete
+goal and verified25min yielded timer cell10; root is backup. No local engine,
+compiler, analyzer or test-runtime process exists. No closed-host continuation
+claim. Every other worktree/PRIMARY file remains outside this integrator's scope.
