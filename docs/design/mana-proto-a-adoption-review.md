@@ -146,6 +146,14 @@ caching or lazy summary construction could reduce repeated work while keeping
 the candidate set; neither optimization is measured in this review. These
 remain CPU design work, not grounds to relax the recovery or per-deck gates.
 
+The still-running older Alchemist 1523401 depth-8 tail has a separate,
+concrete CPU hotspot. Two 20-second [perf captures](../../logs/mana-proto-a/bpcomp1057-depth-guard/aa1523401-promote-hotspot/report.md)
+on the exact candidate process, one with the default cache and one with the
+smaller cache, put more than 93% of sampled cycles in composite-slot promotion
+and its vector comparison. This is a narrow tail snapshot, not an all-deck
+cost estimate. The current candidate binary remains fixed while an isolated
+source variant tests an exact negative filter for that scan.
+
 The older Alchemist depth-8 verdict remains open. Until it is resolved and
 the per-deck quality deficits are addressed,
 the current candidate has no adoption case under the user's stated bar.
