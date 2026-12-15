@@ -354,12 +354,22 @@ function buildArgs(p, logDir, validateLine, exhaustiveKeep) {
 }
 
 // Run the binary once for the given choices (optionally with the mulligan-table sidecar); classify.
-function runStepRaw(p, logDir, exhaustiveKeep) {
+function runStepRaw(p, logDir, exhaustiveKeep, saveReplay) {
   const args = buildArgs(p, logDir, null, exhaustiveKeep);
   // sessionBin, not BIN: every spawn belonging to a live game must use the image that game STARTED
   // on (see "SESSION-PINNED ENGINE BINARY" below) -- a rebuild mid-session must not change a
   // half-played game's replay semantics.
-  const r = spawnSync(sessionBin(p), args, { cwd: ROOT, encoding: 'utf8', timeout: STEP_TIMEOUT_MS, maxBuffer: 32 * 1024 * 1024 });
+  //
+  // A SAVE is a deterministic stateless replay of a FINISHED game, so it runs with NO timeout and a
+  // large output buffer (USER 2026-12-15, Buyback seed 1: "I was unable to save the reference"). The
+  // live game was played through the interactive child, one frame per click; the save re-simulates
+  // every frame of the game in one process, and a long combo turn (22 bought-back Sprout Swarms)
+  // took that past the 120 s step timeout, so the save failed and the game existed only in the
+  // browser. A cut-off replay is never a result (repo rule: no timeouts on runs); the step timeout
+  // stays for interactive steps, where it guards a hung child while the human waits on one frame.
+  const r = spawnSync(sessionBin(p), args, saveReplay
+    ? { cwd: ROOT, encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 }
+    : { cwd: ROOT, encoding: 'utf8', timeout: STEP_TIMEOUT_MS, maxBuffer: 32 * 1024 * 1024 });
   if (r.error) return { kind: 'error', error: String(r.error), args };
   const out = (r.stdout || '') + '\n' + (r.stderr || '');
 
@@ -1390,7 +1400,7 @@ function saveTrace(p, destDir) {
   const name = `claude_s${seed}_gi${gi}.json`;
   const stage = path.join(STAGING_DIR, `${process.pid}-${Date.now()}`);
   fs.mkdirSync(stage, { recursive: true });
-  const r = runStep(p, stage);
+  const r = runStepRaw(p, stage, false, true);   // save replay: no timeout (see runStepRaw)
   const staged = path.join(stage, name);
   // No trace: the game did not end on this choice stream (the engine emitted the next decision
   // instead). Unchanged behaviour -- savedAs null, and the caller reports whatever `r` says.
