@@ -24,7 +24,7 @@ def physical(body):
     assert len(d) == len(lines), 'Duplicate physical game indices'
     return d
 
-cases, changes, flags = [], [], []
+cases, changes, flags, new_cases = [], [], [], []
 with tarfile.open(OUT / 'tier-evidence.tar.gz') as archive:
     def read(name):
         f = archive.extractfile('overnight/' + name); assert f is not None, name
@@ -39,8 +39,15 @@ with tarfile.open(OUT / 'tier-evidence.tar.gz') as archive:
     assert len(rows) == len(jobs) and set(by_name) == {j['name'] for j in jobs}
     for job in jobs:
         name = job['name']; new_body = read('wins/' + name + '.wins')
-        new = physical(new_body); old = physical((ROOT / 'test/gt_logs' / (name + '.wins')).read_text())
-        assert set(new) == set(old) == set(range(job.get('game_index', 0), job.get('game_index', 0) + job['games']))
+        new = physical(new_body)
+        assert set(new) == set(range(job.get('game_index', 0), job.get('game_index', 0) + job['games']))
+        assert all(t == -1 or 1 <= t <= job.get('max_turns', 8) for t, _ in new.values())
+        old_path = ROOT / 'test/gt_logs' / (name + '.wins')
+        old = physical(old_path.read_text()) if old_path.exists() else None
+        if old is None:
+            new_cases.append(name)
+        else:
+            assert set(old) == set(new)
         row = by_name[name]
         assert int(row[1]) == job['games']
         score = sum(t if t > 0 else job.get('max_turns', 8) + 1 for t, _ in new.values()) / job['games']
@@ -48,11 +55,14 @@ with tarfile.open(OUT / 'tier-evidence.tar.gz') as archive:
         assert f'{gt.fold([int(new[gi][1], 16) for gi in sorted(new)]):016x}' == row[3]
         moved = []
         for gi in sorted(new):
-            if old[gi] != new[gi]:
+            if old is not None and old[gi] != new[gi]:
                 delta = (new[gi][0] if new[gi][0] > 0 else 9) - (old[gi][0] if old[gi][0] > 0 else 9)
                 moved.append({'key': name, 'gi': gi, 'old': old[gi], 'new': new[gi], 'delta': delta})
         changes.extend(moved)
         cases.append({'key': name, 'games': job['games'], 'average': score, 'units': int(row[4]),
+                      'baseline': 'existing committed GT' if old is not None else 'NEW first overnight row; no prior GT',
+                      'wins': sum(t > 0 for t, _ in new.values()),
+                      'win_turn_histogram': {str(t): sum(v[0] == t for v in new.values()) for t in sorted({v[0] for v in new.values()})},
                       'net_turns': sum(x['delta'] for x in moved), 'changed': len(moved),
                       'slower': sum(x['delta'] > 0 for x in moved), 'faster': sum(x['delta'] < 0 for x in moved)})
     for file in ('batch.log', 'batch.err'):
@@ -74,11 +84,12 @@ for name in ('build.log', 'run.log'):
     target = OUT / ('unit-' + name); assert not target.exists(); shutil.copyfile(unit / name, target)
 result = {'reviewed': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'source': r['trees']['src'],
           'physical_games': 9237, 'normal_jobs': 13, 'cases': cases, 'changed_games': changes,
+          'new_baseline_rows': new_cases,
           'detector_flags': flags, 'searched_slower': [x for x in changes if x['delta'] > 0 and '_d0_' not in x['key']],
           'scenarios': 787, 'scoped_unit_cases': int(unit_summary[1]), 'canonical_returncode': r['returncode'],
           'gt_accepted': False, 'generation_ready': False,
           'entry_correctness_pass': not changes and not flags and r['returncode'] == 0,
-          'review_requirement': 'Every changed game and every detector flag needs interpretation before a pass; generation also requires scalar runtime and production tie-break gates.'}
+          'review_requirement': 'NEW overnight rows need deliberate initial-baseline review/GT promotion; every existing-GT change and detector flag needs interpretation. Generation also requires scalar runtime and production tie-break gates.'}
 target = OUT / 'physical-reviewed.json'; assert not target.exists()
 target.write_text(json.dumps(result, indent=2) + '\n')
 print(json.dumps({k: v for k, v in result.items() if k not in ('cases', 'changed_games', 'detector_flags', 'searched_slower')}, indent=2))

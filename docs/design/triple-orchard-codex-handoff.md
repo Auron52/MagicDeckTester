@@ -3891,3 +3891,22 @@ r6 scalar guard now persists long-step memory/ownership heartbeat as well as
 per-prefix output so later30minaudits can distinguish a long step from a dead
 driver. Existing active PGO/verification guard helpers unchanged; no inputs or
 processes altered. Broadotheragentfiles/PRIMARYprotected3/references untouched.
+
+### Coin initial-overnight correction and sparse setup, 07:23 UTC
+
+Read-only check confirms all13 Coin overnight GT fingerprints/per-game logs are
+absent. Prepared coin-overnight-review now records these as NEW first-baseline
+rows, with complete physical counts/folds/histograms and every detector line;
+it must not claim GT equality. UNLAUNCHED, pycompile/diffcheckPASS. No GT change.
+Native narrow Coin ledger records another prerequisite: current sparse tree has
+onlyCoin deck and no build/. Before canonical generation/post-gen regression,
+restore all registereddecks (global scenarios/refs need them) and import the
+ACTUALLY source-matched verified PGO snapshot into its BUILD-volume build/PGO
+layout. Merely setting MTG_BIN/MTG_ANALYZE_BIN will not prevent pgo_ensure from
+rebuilding a missing local PGO. Do neither prematurely: final5c2 may change the
+provider policy/source. Check hostdiskreserve with ~0.84GB trackeddeck expansion.
+Primary/source/test/protected3 unchanged. New narrownarrow b4ec3d07e and Orchard
+8098ad57e docs-only batches now PUSHED; Orchard read-only nested hint-state
+restoration analysis local82dd23ac0 awaits next batch, no implementation.
+PGOgi1 completed normally at1891242ms/4291678units/WIN5; one training game
+remains (gi27), no fulltraining/PGO result yet, receipt07:23:05 fresh/own0.99GiB.
