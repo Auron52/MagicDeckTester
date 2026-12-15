@@ -35,6 +35,14 @@ is prepared in a separate frozen82 checkout; settings/K, scout and canonical
 fast generation run serially with the box alone and their adoption checks. Coin
 artifact generation remains a later stage; a value leaf follows mulligan adoption.
 
+After the healthy Donate scout completes and its physical evidence is reviewed
+and preserved, prioritize Coin-only production overnight and paired tie-break
+verification before full Donate generation. These Coin-only runs have no Triple
+baseline prerequisite; the older wait-for-R6 instruction was resource ordering,
+and R6 is now terminal and reviewed. The full shared adoption wrapper still
+requires Triple's baseline. No companion engine or cancellation of the healthy
+scout is authorized by this scheduling correction.
+
 The play server runs ONLY from PRIMARY `/workspaces/MagicDeckTester`, never a
 linked worktree. The planned port remains8081 because VSCode could not forward
 8080. Start with persistent backup storage and automatic benchmarks held while

@@ -33,6 +33,7 @@ trees = {k: git('rev-parse', 'HEAD:' + k) for k in ('src', 'scripts', 'test')}
 assert trees['scripts'] == 'f7346342062bc4fc5d530ab0f7f9f4934c4eda46'
 assert not git('status', '--porcelain', '--', 'src', 'test', 'scripts')
 paths = [Path(__file__), HELPER, PGO / 'mtg', PGO / 'receipt.json',
+         ROOT / 'build.sh', ROOT / 'CMakeLists.txt',
          ROOT / 'test/regression_gt.txt', ROOT / 'test/regression_cases.sh',
          PRIMARY / 'build.lock', PRIMARY / 'run4.pid', PRIMARY / 'decks/Triple Triad/Triple Triad.cod']
 paths.extend(p for p in (ROOT / 'decks/Coin Flip').iterdir() if p.is_file())

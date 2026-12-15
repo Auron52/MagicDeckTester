@@ -1,5 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## PRIORITY CORRECTION: COIN BEFORE FULL DONATE GENERATION — 2026-12-15 15:50 UTC
+
+Root+standby independently checked the prepared Coin-only canonical wrapper:
+there is NO Triple-baseline prerequisite for overnight/tiebreak. The earlier
+Stage5 checklist required R6 terminate+review for alone/resource ordering, not a
+successful Triple profile; that termination/review is complete. Current6b/
+f734/692runtime clean, PGO SRC_TREE and reviewedimage exact,1102refs/default8
+review PASS, canonical output destinations absent. Backup read-only evidence:
+BUILD scratch/coin-final-priority-audit-20261215/review.json. Routine apparatus
+pinning added to the NOT-LIVE Coin wrapper for candidate build.sh/CMakeLists.txt
+(the scoped overnight unit build); no recipe/sample/seed or source changed.
+
+The current healthy Donate scout25883/25942 continues ALONE; do NOT cancel it
+or start a companion. On its normal terminal, drain213, perform strict physical
+scout/projection/input/slowcell review and HOST archive, preserving the reusable
+native probe and cache. Then prioritize Coin-only canonical overnight, physical
+review/changed-game checks, pairedtiebreak and its verdict BEFORE launching full
+Donate generation. Do not manufacture a Triple dependency or call Coin ready
+from these prerequisites. No auto nextstage or generator launch. The existing
+Donatehelper572617/nativeHEAD3186 remain frozen. A deferred Donate generation
+review/approval must reflect this priority, not blindly follow older ledger text.
+
+Full shared --both/adoption gate still owed separately; its wrapper DOES require
+Triplebaseline. Tripletractability/realbaseline/safePRIMARYlanding/HTTP gates
+also remain owed. The prepared one-worker memory diagnosis and lifetime patch
+remain unlaunched/unapplied. This corrects the older default next-action ordering
+below; it does not claim any remaining Coin production gate has passed.
+
 ## OBSERVER REPLACED / ENGINE HEALTHY — 2026-12-15 15:44 UTC
 
 Read-only journal-count monitor session23593 ended OSError61 ENODATA while
