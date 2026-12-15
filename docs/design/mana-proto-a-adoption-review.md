@@ -92,6 +92,15 @@ recovery verdict yet; the five controls do not resolve seed 1523401.
 
 ## Cost and remaining checks
 
+The candidate source delta in `src/ai/TurnSolver.cpp`, from frozen i137
+(`c2d7d3ff5`) to composite candidate (`65b01c460`), adds no
+`GreedyPermit` or `TurnSolver::Solve` call in the search path. The default-on
+`MTG_BP_DEV_SEQ_ALL` change opens and stages more searched continuation
+combinations; `MTG_DVS_DEFER_DEPTH_GUARD=1` compares the two searched passes
+at finite budget. The added ordering lever defaults off. This is a source-delta
+audit for the candidate, not a proof that every pre-existing search path meets
+the no-greedy requirement.
+
 The three complete candidate populations use 6.65%, 7.08% and 6.92% more
 per-game thread CPU under A than the original arm, respectively. That is the A payment-solver cost
 within one candidate binary, not the incremental cost of the composite change.
