@@ -2136,3 +2136,13 @@ CPU saving or a recovery verdict.
   receipts; its two-file receipt rechecked. Across the five new full blocks,
   all 33 A-later/lost games recover. The older AA 1523401 tail and sixth
   population remain open; the quality gate still fails.
+- **Isolated fast-empty build started (2026-12-15 ~14:20 UTC):**
+  With the fifth EDF replay complete, one small-job lane slot opened.
+  The pushed follow-up source branch `wip/mana-proto-a-promotehash-fastempty-20261215`
+  is building Release `mtg` through `./build.sh` in that one slot on core 3,
+  4 GiB cap. Shell PID 1050713, box-lane PID 1050745, output
+  `S8/promotehash-fastempty-build.log`, exec session 14643. The source edit
+  preceded the build by more than 200 seconds. This clean build may take
+  time; it is comparison-only and will be interrupted if a sixth-block
+  depth-8 recovery needs that last lane slot. The running fixed/variant
+  ABBA binaries and exact old-AA replays are untouched.
