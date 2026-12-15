@@ -74,6 +74,8 @@ for path, active, checkout in (
      'RUNNING_STANDARD_BASELINE_PROFILE', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Triple_Triad_viewer/baseline-profile-r4-20261215/receipt.json',
      'RUNNING_STANDARD_BASELINE_PROFILE', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
+    ('logs/Triple_Triad_viewer/baseline-profile-r5-20261215/receipt.json',
+     'RUNNING_STANDARD_BASELINE_PROFILE', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Triple_Triad_viewer/combined-all-references-r1-20261215/receipt.json',
      'RUNNING_FULL_REFERENCE_PROTOCOL', ROOT / '.claude/worktrees/triple-viewer-readiness-codex'),
     ('logs/Triple_Triad_viewer/combined-all-references-r2-20261215/receipt.json',
