@@ -260,7 +260,7 @@ another source freeze/build. CI49498801787 still pending sourceb50 proof; keep
 its result distinct from any later source. Timer111/goal ACTIVE; root backup
 confirmed09:23. No new source/build/engine launched after completed controls.
 
-## R2 actual-other attribution authored, NOT COMPILED — 09:34 UTC
+## R2 actual-other attribution authored, NOT COMPILED — 09:32 UTC
 
 Root authorized only eight additive actual-foreign_other counters (total59), no
 observer lifetime/guard repair yet. Patch and distinct prepared r2build/validation
@@ -272,4 +272,4 @@ verified owner/depth cause/design and precise overlap limitations are recorded i
 orchard-foreign-other-attribution-r2-20261215-codex.md. Await root review of diff,
 pins and separate stage admission before next build. No new source pushed yet;
 CI49498801787 still b50 proof, waiter61 live. Goal/timer111 ACTIVE, root backup
-confirmed09:30. No new engine/build after completed51countercontrols.
+confirmed by its latest explicit R2 authorization. No new engine/build after completed51countercontrols.
