@@ -2704,3 +2704,21 @@ CPU saving or a recovery verdict.
   six-block EDF evidence but is not yet a 69-deck-integrated candidate.
   Three net-worse decks, older AA tail and heavy/capped coverage remain
   open. The fixed candidate and **HOLD** verdict are unchanged.
+
+- **EDF mirror full-deck integration screen launched
+  (2026-12-15 ~22:29 UTC):** A pinned 69-deck, trial-arm-only replay of
+  the published shipped-settings 1534000–1534999 manifest is running
+  with `MTG_EDF_EMPTY_M2_MIRROR=1` on each job. It uses isolated source
+  `0b8259f81` / tree `11553d2f4`, Release binary SHA
+  `1e61656971d510ee1ded17c417d87e86aeae57243bcb4ff1a8290b13e91619d3`,
+  6,900 jobs / 69,000 games, all 32 available workers, 30 GiB engine
+  RSS cap and the one-big-run lock. Engine PID 1190011; output
+  `S8/edf-mirror-all69-1534000/`. The [runner](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-edf-mirror-all69-1534000.py)
+  pins the exact published manifest hash and copies every trial job
+  with only the mirror flag added. The [checker](../../logs/mana-proto-a/bpcomp1057-depth-guard/check-edf-mirror-all69-1534000.py)
+  is prepared to reconcile all per-game turns, digests, units,
+  fingerprints, CPU and forecast divergences against the published
+  paired population. This is a same-seed source screen, not a new
+  held-out quality population; no verdict is inferred before engine
+  exit and independent checking. The fixed candidate and **HOLD**
+  verdict remain unchanged.
