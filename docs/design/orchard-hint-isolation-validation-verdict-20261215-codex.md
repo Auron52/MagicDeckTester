@@ -75,5 +75,8 @@ Release build, fullctestunit1/1 (127.98sec), viewerlinebuild and reference-safet
 steps all PASS. Full logs/metadata are preserved under persistentBUILDscratch/
 codex-orchard-hint-isolation/windows-ci-49498801787; HOSTterminal.json records
 SHApins. This completes compiled/full-unit proof for the b50hint-isolation
-candidate. The59counter successor f36 is separate and still under validation;
+candidate. The59counter successor f36 has its separate completed native/focused/
+exact-control proof in orchard-foreign-other-attribution-r2-20261215-codex.md and
+actual WindowsCI49508915255 SUCCESS11:06:58 (fullunit1/1 PASS236.41sec, viewerline
+and reference-safety PASS). Both successors still ready0/68601 per consumer;
 no quality/adoption/performance claim follows from either source's compile pass.

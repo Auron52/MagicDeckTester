@@ -1,10 +1,41 @@
 # Orchard hint isolation candidate — 2026-12-15
 
+## Final checkpoint — 11:09 UTC
+
+Candidate implementation, native build/focused tests, exact controls, Windows CI,
+raw audits and requested read-only feasibility review are complete. No Orchard
+activation was achieved: each consumer remains ready0/68601. No speed, held-out
+quality, adoption, shared landing, or new observer implementation is claimed.
+
+Frozen candidate sourcef36cebff8f78a8f0074a6a963f817ec204e8e532,
+test35e3cffe8f8f8f3647428c3ed2f5a19a6fac635b, scripts6d493934546fa23fb797f7ca455aa5498e07c348.
+Native R2 NORMAL0,35cases/2263assertions PASS,8fresh physical controls exact vs
+both b50 and bd4,79pins+3images independently verified. Actual Windows49508915255
+SUCCESS11:06:58 exacthead381842e3c9177147529f1e390ba41c7abba2931f: Release PASS,
+fullctestunit1/1 PASS236.41sec, viewerline and reference-safety PASS. Logs/metadata
+are SHA-pinned in logs/Orchard_hint_isolation/windows-ci-49508915255/terminal.json.
+Windows reference-suite F Python/bash fixture section was skipped on that OS;
+separate local all214 reference scanner completed NORMAL0/no warnings10:03:00.
+
+CI completion156 drained; original watcher610802/start77803293 and child610811/
+start77803297 both exited. No local build/engine is running. After the verified
+final documentation push, close the achieved Codex goal and explicitly retire
+ownership205 and two-hour228; report those administrative closures to parent.
+No repository implementation or validation work remains authorized in this scope.
+
+Next parent decision is the bounded source-closure audit in
+orchard-dvs-private-observer-feasibility-20261215-codex.md: prove safety of ALL
+invoked PlainPlan/ApplyPlanDirect paths, including runtime rejection before
+observer writes; then choose a small owned transport, a separately reviewed
+complete observer-result capsule, or stop this activation route if proof/cost is
+not bounded. No further counter compiler or continuation-only parking experiment.
+The old Hinata2300 +12games/+13turns adoption block remains in force.
+
 Owner Codex `/root/orchard_r4_counter_verdict`, sole writer in this checkout.
 Parent `/root` is the acknowledged same-type backup, has repository/tool access,
-and owns broad/Coin files and the live Coin 24k BIG run. No recursive backup.
-Concrete scoped Codex goal ACTIVE; verified recurring 25-minute timer cell 26.
-No verified wakeup after host/session closure; owner retains the active turn.
+and owns broader Triple/Coin work. No recursive backup. Historical stage entries
+below retain their then-current process/timer state; the final checkpoint above
+is authoritative. No verified wakeup after host/session closure was promised.
 
 Objective: implement narrowly hint-only per-trial/per-consumer proof isolation
 and meaningful populated/nested/sibling/state/work-charge tests; deliver a
@@ -433,3 +464,19 @@ every120minutes; each fire requires actual CI/watcher/ownership/stage review.
 This is separate from completion156 and25minute ownership205 (next11:23:22).
 Retire228 explicitly at normal terminal/review completion with205. No engine,
 compiler, source or helper change. Parent /root remains active backup.
+
+Actual CI49508915255 Release build PASSED11:02:37 on exact381/sourcef36;
+full unit step started11:02:37 and is still running. Viewer checks pending.
+This is a build-stage pass, not yet whole CI success. Completion156, ownership205
+and separate2hour228 remain active through actual terminal/log verification.
+
+Actual whole CI SUCCESS11:06:58 reviewed11:07..11:09. Unit1/1 PASS236.41sec,
+100%passed footer; viewerline PASS11:06:39, referencebackupPASS11:06:55.
+Full logSHA984854a5989e8c70d077b0a3c41af8d9902fb47a65202bbbe3e8f2a2b75e9283;
+raw terminal metadataSHAff6a94666b6155c63e44ecedf6f327b06a11db6a7f2ceebd43499873e7fa9b40.
+Both on BUILDscratch/codex-orchard-hint-isolation/windows-ci-49508915255; HOST
+summary includes exactsource/test/head and platform skip. Expected fake-remote
+negative fixture errors culminate in reference backup check:PASS; no production
+reference mutation. Completion156 drained0; both original watcher PIDs exited.
+Goal remains active only through final documentation push/tool closure; parent
+backup informed actual full result. All source/test/helpers remain frozen.

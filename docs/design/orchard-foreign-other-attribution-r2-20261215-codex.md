@@ -123,13 +123,18 @@ forecast for a new physical run or a speed claim.
 Root explicitly rejected another low-yield compiler for continuation-only parking.
 No activation change, no quality/adoption claim, and original Hinata2300 +12games/
 +13turns adoption block persists. Sourcef36 WindowsCI49508915255 exacthead381842e3c
-is still pending under completion156. Earlier b50 CI49498801787 PASS remains a
-separate proof. Full immutable receipts/raw files are under primary
+completedSUCCESS11:06:58: Release, fullunit1/1 (236.41sec), viewerline and
+reference-safety PASS. Full log and terminal metadata are preserved on BUILD,
+with SHApins in HOST windows-ci-49508915255/terminal.json. Completion156 drained;
+both watcher processes exited. Windows Python/bash reference fixture section F
+was skipped; separate local all214 reference scanner passed10:03:00. Earlier b50
+CI49498801787 PASS remains a separate proof. Immutable receipts/raw files are under primary
 logs/Orchard_hint_isolation/{build,units,controls}-r2-20261215 and BUILDscratch/
 codex-orchard-hint-isolation. R1helpers/images/logs remain byte-exact.
 
-Next authorized work is READ-ONLY feasibility of per-trial private incoming DVS
-payload copies plus complete observer-input/output comparison alongside private
-continuation ownership. No implementation/build/engine authorization follows from
-this result. Preserve all strict unsupported guards, no global ThreadState swap,
-no work/budget refund, no lifetime move that drops real continuation observations.
+Requested READ-ONLY private-DVS/complete-output feasibility review is complete in
+orchard-dvs-private-observer-feasibility-20261215-codex.md. It supplies explicit
+read/write/destructor boundaries, copy-cost formula, unknown escapes and a
+bounded highest-yield next source decision. No implementation/build/engine
+authorization follows. Preserve all strict unsupported guards, no global
+ThreadState swap, work/budget refund, or lifetime move that drops real observations.
