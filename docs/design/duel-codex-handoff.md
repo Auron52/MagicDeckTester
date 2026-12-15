@@ -2794,3 +2794,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   before treating it as coverage. All scripts and verifier Python passed
   syntax checks, source/input hashes are pinned, and none of these jobs has
   run. A fresh 132-worktree reference safety scan is in progress.
+
+## 140. Codex continuation (2026-12-15 02:57 UTC)
+
+* **The Morph public export had a second identity leak.** Although its
+  permanent and stack cards were masked, `ExportOf` subtracted a face-down
+  card's real name from the transmitted `unseen` multiset. A peer with the
+  open mainboard could infer the hidden identity from the counts. The split
+  importer builds its hidden pool from the deck and public card numbers; it
+  does not consume that `unseen` field. The Morph/privacy WIP now leaves
+  face-down cards in the transmitted unseen multiset. Its wire unit compares
+  the multiset with either of two possible Morph identities and checks both a
+  battlefield and a stack case. This is source-level review, not a compiled
+  verdict.
+* The old Morph gate and all three dependent watchers were stopped while the
+  Release build was still queued with a zero-byte log; their lane waiter was
+  stopped and verified gone before the source edit. The clean WIP is pushed
+  at **`58f8aefe0`** (source tree **`53bfa017ca1`**). Repinned scripts pass
+  shell syntax. The live Release/focused/full-unit watcher is PID **1255425**;
+  route parity **1255803**, targeted Morph routes **1255805**, and identity
+  versus the stack-privacy parent **1255807** wait on it. They have no dynamic
+  result yet. The 132-worktree reference safety scan from section 139 is
+  still running.
