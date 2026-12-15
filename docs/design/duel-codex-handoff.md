@@ -2858,3 +2858,32 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   responder choices, and CPU cost. Publicly tracked identity from a card
   revealed in hand and later cast face down also needs an explicit test and
   treatment; this WIP does not claim that case is solved.
+
+## 142. Codex continuation (2026-12-15 03:17 UTC)
+
+* **The sampling candidate now has queued route and identity gates.** Its
+  12 Telepathy plus 24 wire route watcher is PID **1266353**; the six-job
+  Morph in-process/peer-fallback/split route watcher is PID **1266355**; and
+  the 23-job goldfish/control identity watcher against the unchanged
+  Morph/privacy baseline is PID **1266357**. Scripts pass shell syntax,
+  verifier Python compiles, and source and manifest/card hashes are pinned.
+  A separate watcher PID **1269483** will inspect the actual JSON traces
+  after both baseline and candidate Morph route batches: a split/peer-fallback
+  pair must include a face-down Morph cast (`CAST_SPELL` for Firecat, Den
+  Protector or Hystrodon paid with `{3}`). This prevents a parity pass on
+  seeds that never exercised the feature. All gates remain queued without a
+  build, unit, route, identity or coverage verdict.
+* The live K batch advanced to **3,595/3,597** `.wins` and matching `[duel]`
+  rows. The strict partial reporter (`nckK/ab/rep2.partial.0315.txt`) checked
+  every completed digest. On **1,197** matched K8/K4 pairs, EE's difference
+  is **+0.75 percentage points**, 95% interval **−1.45 to +2.96**, at
+  **1.98×** CPU. K4/K1 has 1,198 matched pairs, **+0.75 points** (interval
+  **−1.68 to +3.18**) at **3.85×** CPU; K8/K1 has 1,198 matched pairs,
+  **+1.42 points** (interval **−1.22 to +4.06**) at **7.62×** CPU. The
+  remaining jobs are K8 Landfall e076_g03 and K4 Hydras e014_g08n. PID
+  **4113180** is live; final report and broad K32 convergence watchers are
+  still live. These partial numbers are not a K verdict.
+* The reference safety scan passed across **133** checkouts/worktrees after
+  the sampling worktree was added: every untracked or modified reference is
+  on origin or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_morph_sampling.log`).
