@@ -2672,3 +2672,30 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checks exact Release provenance, then requires byte-identical `.wins`
   against S1 BOC. The scripts and Python verifier passed syntax checks; no
   route or identity job has run.
+
+## 135. Codex continuation (2026-12-15 02:12 UTC)
+
+* **The stack privacy audit found more private choices in overloaded cast
+  fields.** `AIEngine::CastSpellFromHand` stamps `chosen_x` for non-X creature
+  enter/own-ETB decisions, including a *zero* decline for Felidar Guardian
+  and Kitesail Larcenist; `FireOwnEtbTriggers` consumes these only when the
+  creature enters. The previous `ClearPrivateStackRiders` named Galvanic
+  Alchemist but left the same leak on other creatures. In
+  `wip/duel-stack-privacy` now pushed at **`4a1dd6ea0`**, public descriptors
+  and the in-process NC model clear `chosen_x` on every pending non-X creature
+  spell, preserving announced X on creatures such as Voracious Hydra. They
+  also clear that spell's `enchant_target` enter choice, preserving a bestow
+  Aura's announced target. The focused wire unit now checks Felidar's zero
+  pin, a Hydra X and a bestow target in addition to the prior cases.
+  The S1/Telepathy integration child cherry-picked the exact fix and is
+  pushed at **`e11153cb2`**. `git diff --check` passed on both branches;
+  **neither new source tree has compiled or run tests yet**.
+* Both previous source-pinned build gates and their four dependent watchers
+  were stopped before editing; their build logs were empty and their lane
+  children were waiting for admission. All processes exited. The repinned
+  stack-privacy watchers are build/unit **1224522**, route **1224786** and
+  identity **1224811**. The repinned integration watchers are build/unit
+  **1224579**, route **1224836** and identity **1224860**. All six are live;
+  syntax checks passed and both build logs remain empty. Parent gates and the
+  K big batch remain live. A new 131-worktree reference safety scan is
+  running after these source updates.
