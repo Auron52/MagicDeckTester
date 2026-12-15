@@ -5777,6 +5777,9 @@ public:
     //       end of the last main phase applies her +1 (EndOfTurnLoyaltyFold). Every pass stays offered.
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     bool OffersSwampsPumpShrink(const GameState& s, const Permanent& walker, bool is_pre_combat) const override;
+    //   (F) MTG_SHADES_LILIANA_M3_FOLD (DEFAULT ON, a sound fold, any turn): the -3 only as +X/+X on an own creature that
+    //       can attack this turn, before combat (or at an opposing creature); every other -3 is dominated by the +1.
+    bool OffersPumpShrinkTarget(const GameState& s, const Permanent& victim, bool shrink) const override;
     int EndOfTurnLoyaltyFold(const GameState& s, const Permanent& walker) const override;
     bool EndOfTurnLoyaltyFoldLive() const override;
 };

@@ -887,9 +887,27 @@ TEST_CASE("Shades Liliana: entry-turn -3 only where it could be lethal; the idle
     // Entry turn, after combat: pruned.
     scan(board(true, false), false, m3, any, idle);
     CHECK_FALSE(m3); CHECK(any); CHECK(idle);
-    // A later turn: every ability stays.
-    scan(board(false, true), false, m3, any, idle);
-    CHECK(m3); CHECK(idle);
+    // A later turn, after combat: the -3 fold (MTG_SHADES_LILIANA_M3_FOLD) -- no -3 can add damage; the +1 stays.
+    scan(board(false, false), false, m3, any, idle);
+    CHECK_FALSE(m3); CHECK(any); CHECK(idle);
+    // A later turn, before combat: only +X/+X on the creature that can attack (never -X/-X on our own, never a pump
+    // on a creature that entered this turn).
+    {
+        GameState s = board(false, false);
+        ShPutBear(s, 302, 0);
+        s.battlefield.back().entered_this_turn = true;
+        std::set<std::pair<int, int>> m3s;   // (target, mode)
+        bool saw_idle = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (p.actions.empty()) { saw_idle = true; }
+            for (const Action& a : p.actions)
+            { if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability == minus3) { m3s.insert({a.enchant_target, a.chosen_x}); } }
+        }
+        CHECK(saw_idle);
+        CHECK(m3s.size() == 1);
+        CHECK(m3s.count({301, 1}) == 1);
+    }
 }
 
 TEST_CASE("Shades Liliana: the end-of-turn fold turns an idle Liliana into her +1; activated or Generic: no change")

@@ -28831,8 +28831,33 @@ static bool ShadesIsLilianaDarkRealms(const CardDefinition* d, int* plus_one = n
 // haste, so one cast this turn cannot). Where the bound fails, no -3 line deals one more point than the same line with
 // the +1 instead, so the -3 cannot be the lethal one. The +1, the -6 and not activating are untouched (the fold (N)
 // below handles the idle). Restricts only.
+// (F) THE -3 FOLD (MTG_SHADES_LILIANA_M3_FOLD, DEFAULT ON; =0 every target x mode; a SOUND dominance fold, any turn). The
+// -3's only effect is "+X/+X or -X/-X until end of turn" on one creature. Vs the goldfish opponent (no creature of its own
+// unless one is on the battlefield, which keeps every target) nothing in this list reads a creature's toughness, death or
+// power except combat damage: so a -X/-X on OUR creature, a +X/+X on our creature that cannot attack this turn, and any
+// -3 with no combat step ahead change nothing but the walker's loyalty (-3, possibly to 0) and our creature (smaller or
+// dead). Each is dominated by the +1 at the same moment (always legal: it searches, finds or fails, shuffles), which costs
+// nothing, raises loyalty and adds a Swamp to hand. The +1 stays offered, so restricting these away loses no outcome.
+// OffersSwampsPumpShrink drops the whole ability when no target is live; OffersPumpShrinkTarget drops the dead targets.
+static bool ShadesLilianaM3FoldOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_LILIANA_M3_FOLD", true);   // DEFAULT ON; =0 every target x mode
+    return on;
+}
+static bool ShadesOppHasCreature(const GameState& s, int me)
+{
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index != me && (q.card.IsCreature() || q.is_animated)) { return true; } }
+    return false;
+}
+bool ShadesProvider::OffersPumpShrinkTarget(const GameState& s, const Permanent& victim, bool shrink) const
+{
+    if (!ShadesLilianaM3FoldOn() || victim.controller_index != s.active_player_index) { return true; }
+    return !shrink && CanAttackFull(victim, s.battlefield, s.active_player_index);
+}
 bool ShadesProvider::OffersSwampsPumpShrink(const GameState& s, const Permanent& walker, bool is_pre_combat) const
 {
+    if (ShadesLilianaM3FoldOn() && !is_pre_combat && !ShadesOppHasCreature(s, walker.controller_index)) { return false; }
     static const bool on = EnvOn("MTG_SHADES_LILIANA_PLUS1", true);   // DEFAULT ON; =0 the -3 on her entry turn too
     if (!on || !walker.entered_this_turn) { return true; }
     if (!is_pre_combat) { return false; }
