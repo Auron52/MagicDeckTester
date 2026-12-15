@@ -10,7 +10,7 @@ source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 | Coin Flip | Baseline profile, ten human references, prior suite admission; current6b default65536 eight complete games, all saved-reference replay, full native tests and UI checks pass | Complete current6b canonical smoke/regression, production overnight, paired tie-break, changed-game review and GT acceptance. Then wait for user-initiated mulligan generation. |
 | Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 stopped at its 12 GiB memory guard; resolve tractability before a new baseline attempt, then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
 | CMC Burn | Approved K17 exhaustive policy adopted; learned leaf R3 remains disabled; leafless validation complete | No additional generation while Coin/Triple are being unstuck. |
-| Donate | Prior frozen coverage, references, Codex-play, suite and cost evidence retained; fresh frozen82 checkout and matching official PGO prepared | User-authorized overnight fallback if main work is exhausted or genuinely stuck; settings/K, scout and generation must run alone. |
+| Donate | Frozen82 settings/K20 and complete R=1 scout reviewed; all1,125,216 sides pass, reusable probe preserved on HOST | FAST rough projection138.8h is far beyond an overnight window. Full generation deferred while Coin/Triple readiness remains priority; no generation/adoption started. |
 
 Triple's viewer milestone is distinct from full artifact-generation admission.
 Its current-source cost/tractability comparison, full Stage5 convergence and
@@ -48,9 +48,11 @@ The prepared Coin canonical helper supports `both`, `overnight`, and `tiebreak`;
 dependency. Its exact matrix is smoke4jobs/1070games plus regression9/1177,
 13jobs/2247 pooled. Physical review uses `smoke` and `regression` separately,
 including the shared footer/routes, per-tier wins/results, two2HG rows, whole
-reference/suboptimal stages and fresh911-case scoped unit run. All gates remain
-UNRUN: syntax/defaultdry, synthetic parser fixtures and independent wrapper
-review establish preparation only. No GT is accepted by these helpers.
+reference/suboptimal stages and fresh911-case scoped unit run. BOTH is RUNNING
+as of21:59 UTC: driver99797/start3435874, child100119/start3444178, exec87889.
+Overnight and tiebreak remain UNRUN. Syntax/defaultdry, synthetic parser fixtures
+and independent wrapper review established preparation only; no GT is accepted
+by these helpers. See the handoff for live completion watcher and timer identities.
 
 The preserved source82 overnight run contains all9237 outcomes for the same13
 jobs. The read-only `coin-overnight-source-comparison-20261215-codex.py

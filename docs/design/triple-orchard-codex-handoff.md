@@ -1,5 +1,46 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## DONATE SCOUT REVIEWED / COIN BOTH RUNNING — 2026-12-15 21:59 UTC
+
+Coin BOTH launched from BROAD with the exact command below. Driver99797/
+start3435874, child100119/start3444178, exec87889; READY/CHILD_READY observed,
+receipt RUNNING_CANONICAL_VERIFICATION fresh21:59:04.779552, actualnproc32,
+official PGO6b/692/f734, one BIG/no companion. BUILD-backed output PRIMARY
+logs/Coin_Flip_generation/combined-both-20261215. Exact-PID completion waiter
+100094/start3443207/session81553, functions902 independently LIVE21:58; monitors
+99797/start3435874 and wakes this active turn, then root must drain87889 and
+run strict smoke and regression physical readers. Root129/status and TWO timers
+remain active. No GT acceptance, generation-readiness verdict or new generator.
+
+Root remains sole owner. Donate scout driver25883/start852875 ->25942/start853310
+finished normally21:55:20.902752, rc0, no guard; functions213 and observer7552
+drained normally. Strict physical reviewer normal0, audited21:56:03.414178:
+all1125216 sides/H7..1 complete, unique/reachable, each count[1,1], sums/squares,
+meta/deck/cache/profile/input pins and empty owned SID verified. BUILD
+rb/donate-scout-physical-terminal-20261215.json. Whole peak6492049408 bytes.
+
+Real HOST archive logs/Donate_mullgen/fallback-reviews-20261215/scout contains
+terminal receipt/log/profile/cache/deck/slow log/auditor and physical report.
+terminal-reviewed.json SHA4b379e8ddbb3474122aa66ab7d580cfd389cfc33aa669e57494b4704f821ce7c.
+Native HOST probe56824325 bytes SHA9313a97a4ae893c20df70a652abb022a43a149536c2c89c846637d5242987deb
+is preserved in the frozen Donate checkout, along with journal backups. No profile
+was generated/adopted. Discovery classes remain the same K20. Current scout's
+top12 slow rollouts were all discovery, slowest56.509s; shared slow log also carries
+prior settings discovery. No floor rollout streamed at the30s threshold. Two
+script-marker flag warnings (MTG_PGO_REQUIRE/MTG_ANALYZE_BIN) were interpreted;
+the actual command used the explicitly pinned official PGO analyzer.
+
+Feasibility: native FAST rough guide138.8h / COMPLETE upper guide277.6h versus8h
+overnight. Full Donate generation is not approved now; root verdict proceed_to=
+coin_verification. Preserve the reusable R=1 probe; no seed/sample/recipe cuts.
+Next root launch: python3 docs/design/combined-coin-canonical-verification-20261215-codex.py both --launch
+from BROAD; exact identities/session/completion waiter will be recorded immediately.
+Then physical/flag review -> Coin overnight+old82 comparison -> tiebreak -> changed
+games/quality/GT before Triple diagnostic/baseline/viewer or any full Donate.
+Root129 still active, next STATUS22:20:38/TWO23:09:38; backup next actual STATUS
+around22:00:01.591/TWO23:10:31.600, notified of transition. No durable closed-host
+wake guarantee; keep active turn. Protected PRIMARY files and all source frozen.
+
 ## OWNER / OBSERVER CHECKPOINT — 2026-12-15 21:02 UTC
 
 21:53 STATUS update: actual root fire21:51:38.037289; strict postfire audit
