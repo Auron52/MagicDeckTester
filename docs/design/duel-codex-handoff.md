@@ -4293,3 +4293,33 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   comparison, both match K32 in 31 states, only K4 in 1, only K8 in 6, and
   neither in 19. The deck-ordered partial sample cannot decide default K;
   the runner remains live. Disk has about 22 GiB free.
+
+## 207. Codex continuation (2026-12-15 20:40 UTC)
+
+* The fresh, source-pinned **K4-aligned Telepathy agreement batch passed**:
+  36/36 jobs, matched `.wins`/`[duel]` results, complete traces and parsed
+  `[agree]` coverage (`agree_k4/ag/strict.DONE=rc=0`). On informative
+  draw-step probes, the opponent model matched the real whole-turn sequence
+  in **169/213 (79.3%)** Telepathy cases versus **15/230 (6.5%)** without
+  Telepathy. The cold oracle matched **212/213 (99.5%)** and **229/230
+  (99.6%)**, respectively. Within Telepathy probes with a fully known hand
+  and no privately known top card, the model matched **161/174 (92.5%)**.
+  This is strong evidence of the intended information benefit; it is not
+  exact model/real equivalence.
+* The strict report classifies Telepathy model disagreements as 29 hand,
+  2 private-top, 8 in-turn draw, 1 response, and **4 `info:other`**. The
+  latter remain review candidates. One is Cyclone's random library reveal:
+  the model cast Emrakul where the real/oracle turn cast Curator. One is an
+  opening Scalding Tarn versus Steam Vents choice; two are Creature Giving
+  Sylvan Scrying turn choices. Their hands were revealed, but the modeled
+  library remains sampled, so the current trace does not establish whether
+  those three are defects. The aligned cold oracle's near-exact result
+  supersedes the earlier mismatched-K oracle residual; do not treat the old
+  29 `engine:other` cases as current engine evidence.
+* Both corrected integration branches passed their exact-commit Windows
+  CI runs. The corrected M1+m2 parent Linux Release build passed; its focused
+  and full units remain queued. The final public-array child Linux build was
+  at 227/521 objects at this checkpoint, with identity, route, offline
+  viewer seed-21, M1 focus and NC-off checks queued behind it. No source has
+  been landed. The broad K probe had 278/400 arm markers; its deck-ordered
+  partial sample cannot decide the K4/K8 default.
