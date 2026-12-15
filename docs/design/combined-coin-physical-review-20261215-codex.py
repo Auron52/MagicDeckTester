@@ -8,7 +8,7 @@ import re
 import subprocess
 
 ap = argparse.ArgumentParser(description=__doc__)
-ap.add_argument('phase', choices=('overnight', 'tiebreak'))
+ap.add_argument('phase', choices=('smoke', 'regression', 'overnight', 'tiebreak'))
 ap.add_argument('--review', action='store_true')
 args = ap.parse_args()
 if not args.review:
@@ -17,14 +17,16 @@ if not args.review:
 
 P = Path('/workspaces/MagicDeckTester')
 R = P/'.claude/worktrees/triple-viewer-readiness-codex'
-O = P/f'logs/Coin_Flip_generation/combined-{args.phase}-20261215'
+canonical_phase='both' if args.phase in ('smoke', 'regression') else args.phase
+is_tier=args.phase!='tiebreak'
+O = P/f'logs/Coin_Flip_generation/combined-{canonical_phase}-20261215'
 sha = lambda p: hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
 read = lambda p: json.loads(p.read_text())
 git = lambda *a: subprocess.check_output(['git', *a], cwd=R, text=True).strip()
 r = read(O/'receipt.json')
-assert r['phase']==args.phase
+assert r['phase']==canonical_phase
 assert r['stage']=='CANONICAL_VERIFICATION_TERMINATED_REQUIRES_COMPLETE_PHYSICAL_AND_FLAG_REVIEW'
-assert r['returncode'] in ((0, 1) if args.phase=='overnight' else (0,))
+assert r['returncode'] in ((0, 1) if is_tier else (0,))
 assert not r.get('guard_fired') and not r['gt_accepted'] and not r['generation_ready']
 for k in ('pid', 'child_pid'):
     assert not Path('/proc/'+str(r[k])).exists(), k
@@ -56,6 +58,7 @@ rows_re=re.compile(r'^(.+?): played=(\d+) avg=([0-9.]+) digest=([0-9a-f]{16}) .*
 play_re=re.compile(r'^\[play\] (.+?) depth=(\d+) budget=(\d+)ms source=(\S+) provider=(.+)$', re.M)
 win_re=re.compile(r'\[win\] job=(.+?) gi=(\d+) wt=(-?\d+)(?=\s|\[|$)')
 consumed={O/'receipt.json', O/'run.log', image, Path(__file__)}
+reference_evidence=None
 
 def physical(body):
     result={}
@@ -77,25 +80,80 @@ def fold(values):
     return f'{h:016x}'
 
 score=lambda wt: wt if wt>0 else 9
-if args.phase=='overnight':
-    assert r['environment']['MTG_FLAG_NONCONV']==r['environment']['MTG_FD_ORACLE']=='1'
-    D=Path(r['tier_logs'])
-    assert D.resolve()==(O/'tier-logs').resolve()
-    assert sha(D/'mtg.run')==sha(image)
-    assert not list((D/'wins').glob('*.partial')), 'Incomplete/output-unhealthy partials remain'
-    consumed.update((D/'manifest.json',D/'mtg.run',O/'regression_result_overnight.txt',O/'overnight.env'))
-    jobs=read(D/'manifest.json')['jobs']
-    block=(R/'test/regression_cases.sh').read_text().split('OVERNIGHT_CASES=(', 1)[1].split('\n)', 1)[0]
-    expected={}
+def expected_tier(mode):
+    block=(R/'test/regression_cases.sh').read_text().split(mode.upper()+'_CASES=(', 1)[1].split('\n)', 1)[0]
+    result={}
     for spec in re.findall(r'^\s*"(coinflip(?:2hg)?\s+[^"\n]+)"', block, re.M):
         deck, depth, seed, games, budget=spec.split()
-        key=f'{deck}_overnight_d{depth}_s{seed}'
-        assert key not in expected
-        expected[key]=(int(depth), int(seed), int(games), int(budget))
-    assert len(expected)==13 and sum(x[2] for x in expected.values())==9237
+        key=f'{deck}_{mode}_d{depth}_s{seed}'
+        assert key not in result
+        result[key]=(int(depth), int(seed), int(games), int(budget))
+    count,total={'smoke':(4,1070),'regression':(9,1177),'overnight':(13,9237)}[mode]
+    assert len(result)==count and sum(x[2] for x in result.values())==total
+    return result
+
+if is_tier:
+    assert r['environment']['MTG_FLAG_NONCONV']==r['environment']['MTG_FD_ORACLE']=='1'
+    D=Path(r['tier_logs'][args.phase] if canonical_phase=='both' else r['tier_logs'])
+    assert D.resolve()==(O/'tier-logs'/args.phase if canonical_phase=='both' else O/'tier-logs').resolve()
+    assert sha(D/'mtg.run')==sha(image)
+    metadata=(D/'mtg.run.meta').read_text().splitlines()
+    assert metadata.count('git_state=clean')==1
+    assert sum(line.startswith('git_hash=') for line in metadata)==1
+    assert sum(line.startswith('replay_env=') for line in metadata)==1
+    assert not list((D/'wins').glob('*.partial')), 'Incomplete/output-unhealthy partials remain'
+    consumed.update((D/'manifest.json',D/'mtg.run',D/'mtg.run.meta',O/f'regression_result_{args.phase}.txt',O/f'{args.phase}.env'))
+    jobs=read(D/'manifest.json')['jobs']
+    expected=expected_tier(args.phase)
+    pooled_expected=({**expected_tier('smoke'),**expected_tier('regression')}
+                     if canonical_phase=='both' else expected)
     bodies={name:(D/name).read_text() for name in ('batch.log', 'batch.err')}
     log=bodies['batch.log']
-    assert log.count('=== BATCH done (13 jobs, 9237 games) ===')==1
+    footer=f'=== BATCH done ({len(pooled_expected)} jobs, {sum(x[2] for x in pooled_expected.values())} games) ==='
+    assert log.count(footer)==1
+    if canonical_phase=='both':
+        C=Path(r['tier_logs']['combined'])
+        assert C.resolve()==(O/'tier-logs/combined').resolve()
+        pooled_jobs=read(C/'manifest.json')['jobs']
+        assert len(pooled_jobs)==13 and len({j['name'] for j in pooled_jobs})==13
+        assert {j['name'] for j in pooled_jobs}==set(pooled_expected)
+        assert [j for j in pooled_jobs if j['name'] in expected]==jobs
+        pooled_log=(C/'batch.log').read_text()
+        assert pooled_log.count(footer)==1
+        pooled_rows=rows_re.findall(pooled_log)
+        assert len(pooled_rows)==13 and {x[0] for x in pooled_rows}==set(pooled_expected)
+        assert {x[0]:x for x in pooled_rows if x[0] in expected}=={x[0]:x for x in rows_re.findall(log)}
+        assert (C/'batch.err').read_bytes()==(D/'batch.err').read_bytes()
+        assert not list((C/'wins').glob('*')), 'Completed pooled wins must have moved to their tiers'
+        consumed.update((C/'manifest.json',C/'batch.log',C/'batch.err'))
+        if args.phase=='regression':
+            side=C/'side'
+            for name in ('vpc','subopt'):
+                assert (side/f'{name}.rc').read_text().strip()=='0',name
+                consumed.add(side/f'{name}.rc')
+                bodies[str(side/f'{name}.out')]=(side/f'{name}.out').read_text()
+            vpc=bodies[str(side/'vpc.out')]
+            tallies=re.findall(r'Viewer protocol: (\d+) ok, (\d+) repaired, (\d+) beaten, '
+                               r'(\d+) play-drift, (\d+) shuffle-dead, (\d+) board-diverged, '
+                               r'(\d+) enum-gap, (\d+) mull-drift, (\d+) contract-fail\s+\((\d+) refs\)',vpc)
+            assert len(tallies)==1
+            tally=list(map(int,tallies[0]))
+            # Retain this task's stronger zero-drift bar, including the two classes
+            # the ordinary harness accepts (shuffle-dead and mull-drift).
+            assert sum(tally[:9])==tally[9]==1102 and not any(tally[3:9]),tally
+            replay=re.findall(r'Interactive replay: (\d+) stateless fallbacks in (\d+) steps',vpc)
+            assert len(replay)==1 and int(replay[0][0])==0 and int(replay[0][1])>0,replay
+            retries=re.findall(r'included (\d+) isolated viewer-bound retry attempt\(s\); '
+                               r'(\d+) lacked complete step telemetry',vpc)
+            assert len(retries)==vpc.count('isolated viewer-bound retry attempt(s)')
+            assert all(int(missing)==0 for _,missing in retries), 'Incomplete retry telemetry'
+            assert not re.search(r'\b(?:INCOMPLETE|CONTRACT-FAIL|BOARD-DIVERGED|ENUM-GAP)\b',vpc)
+            subopt=bodies[str(side/'subopt.out')]
+            beaten=re.findall(r'REQUIRE-BEAT: all (\d+) game\(s\) strictly beaten by the search',subopt)
+            assert len(beaten)==1 and int(beaten[0])>0
+            reference_evidence=dict(tally=tally,stateless_fallbacks=0,steps=int(replay[0][1]),
+                                    isolated_retries=sum(int(count) for count,_ in retries),incomplete_retry_telemetry=0,
+                                    suboptimal_strictly_beaten=int(beaten[0]),zero_shuffle_and_mull_drift_required=True)
 else:
     jobs=read(O/'batch.json')['jobs']
     consumed.add(O/'batch.json')
@@ -112,7 +170,11 @@ assert {j['name'] for j in jobs}==set(expected)
 rows=rows_re.findall(log)
 assert len(rows)==len(expected) and {x[0] for x in rows}==set(expected)
 rowmap={x[0]:x for x in rows}
-play=play_re.findall('\n'.join(bodies.values()))
+play=play_re.findall((bodies['batch.log']+'\n'+bodies['batch.err']) if is_tier
+                    else '\n'.join(bodies.values()))
+if is_tier:
+    assert len(play)==len(pooled_expected) and {x[0] for x in play}==set(pooled_expected)
+    play=[x for x in play if x[0] in expected]
 assert len(play)==len(expected) and {x[0] for x in play}==set(expected)
 playmap={x[0]:x for x in play}
 all_wins={}
@@ -138,7 +200,10 @@ for job in jobs:
     assert type(job['seed']) is int and job['seed']==seed
     assert type(job['games']) is int and job['games']==games
     semantic={'name','deck','profile','games','seed','weight'}
-    if args.phase=='overnight':
+    if is_tier:
+        if name.startswith('coinflip2hg_'):
+            semantic.update(('starting_life','opponent_heads'))
+            assert job['starting_life']==30 and job['opponent_heads']==2
         semantic.add('budget_ms')
         assert job['budget_ms']==budget
         if depth!=5:
@@ -161,7 +226,7 @@ for job in jobs:
     row=rowmap[name]
     avg=sum(score(v[0]) for v in current.values())/games
     assert int(row[1])==games and abs(float(row[2])-avg)<=5e-5
-    if args.phase=='overnight':
+    if is_tier:
         assert fold(int(current[gi][1],16) for gi in range(games))==row[3]
         oldpath=R/'test/gt_logs'/f'{name}.wins'
         old=physical(oldpath.read_text()) if oldpath.exists() else None
@@ -191,9 +256,20 @@ result=dict(reviewed=datetime.datetime.now(datetime.timezone.utc).isoformat(),ph
             physical_games=sum(j['games'] for j in jobs),jobs=len(jobs),cases=cases,
             changed_games=changes,new_baseline_rows=new_rows,detector_flags=flags,
             output_health_findings=health,per_game_units_verified=False,
+            reference_evidence=reference_evidence,
             physical_complete=True,gt_accepted=False,generation_ready=False)
-if args.phase=='overnight':
-    report=(O/'regression_result_overnight.txt').read_text()
+if is_tier:
+    env_lines=(O/f'{args.phase}.env').read_text().splitlines()
+    env={}
+    for line in env_lines:
+        m=re.fullmatch(r'([^=]+)=([0-9.]+)/([0-9a-f]{16})',line)
+        assert m and m[1] not in env,line
+        env[m[1]]=(float(m[2]),m[3])
+    assert set(env)==set(expected)
+    for case in cases:
+        assert abs(env[case['key']][0]-case['average'])<=5e-5
+        assert env[case['key']][1]==rowmap[case['key']][3]
+    report=(O/f'regression_result_{args.phase}.txt').read_text()
     scenario=re.findall(r'Scenarios: (\d+) passed, (\d+) failed, (\d+) error\s+\((\d+) total\)', report)
     n=len(list((R/'test/scenarios').glob('*.json')))
     assert scenario==[(str(n),'0','0',str(n))] and n==787

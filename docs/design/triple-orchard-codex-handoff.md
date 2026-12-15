@@ -1,5 +1,62 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## COIN-ONLY ALL-TIER PREPARATION / STATUS PASS — 2026-12-15 17:31 UTC
+
+Root STATUS actual17:30:37.869013, strict expanded owner audit PASS
+17:30:46.382588 normal0; BUILD postcompact-owner-check-1731.stdout.json. Exact
+15R6pins/current6b/692/f734/PRIMARY82/b1/1608/referencegate; only liveBIGDonate
+25883/start852875 ->25942/start853310, whole4.681GB/peak4.688GB/no guard.
+Root nextSTATUS17:59:37/TWO19:09:37. Backup serviced scheduledSTATUS17:22:01 at
+17:22:37 (stdoutfire not separately captured), exactroot+standby+scout/freshreceipt;
+nextSTATUS17:47:01/TWO19:10:01. Completion213/timer129 independently LIVE17:29.
+Monitor52138/start1677095/session87809 remains active until~18:03:38; BUILDlogs/
+receipt plus HOSTjournalstat only. Current last engine9600s391566journal records.
+
+CORRECTED NEXT-STAGE ORDER: healthy Donate scout normalterminal -> strict scout
+physical/projection/slowcell review+HOSTarchive -> Coin-only canonical BOTH,
+OVERNIGHT, TIEBREAK, physical/changedgame/productionquality verdicts before full
+Donate generation or Triple diagnostic. Both is needed for Coin's own all-tier
+admission and has NO Triplebaseline dependency. The old fullshared --both wrapper
+still needs a realTriplebaseline; do not let that wrapper delay Coin-only gates.
+
+Prepared combined-coin-canonical-verification-20261215-codex.py now supports
+`both --launch`: canonical bash test/regression.sh --both --deck=coinflip,coinflip2hg.
+Exact current matrix smoke4jobs/1070games + regression9/1177 = pooled13/2247.
+Native harness also runs whole1102reference/suboptimal stages and shared787
+scenarios, fresh scoped911-case units. All three canonical log roots
+smoke/regression/combined begin BUILD-backed; source6b/test692/scriptsf734,
+PGOr2image and all tracked deck/reference/test/script inputs pinned. No synthetic
+Tripleprofile or matrix/seed/sample override. Same fullactualnproc/14GiB cap,
+initial18GiB/host4/swap10/disk4 floors on BOTH volumes, nonblockingBIG and foreign
+engine/compiler exclusion before launch AND continuously (ownedSIDexcluded).
+VPC_* and sampled/skipped/diagnostic ambient replay settings stripped.
+
+Physical reader adds separate smoke/regression modes bound to combined-both
+receipt, exact per-tier wins/env/snapshots/manifests plus pooled footer/routes,
+2HG metadata, movedwins, scenario and911-unit evidence. Regression requires
+normal whole-corpus/suboptimal side stages, complete retry telemetry andzero
+statelessfallbacks; deliberate strongerzero shuffle/mull drift bar is recorded.
+Environment averages/digests must match physical games/footer. Existing
+OVERNIGHT tier-log shape/tiebreak recipe preserved. No GTaccept or readiness
+approval from helper returncodes/physical_complete. Ownerchecker includes
+optional coin_both receipt and rejects overlapping live owners.
+
+Independent backup narrow review PASS after VPC/test/retry fixes; all7 defaultdry
+invocations, syntax/diffcheck PASS; actual canonical destinations/loglinks absent.
+Parser-only synthetic full-reader fixtures: four accepted modes and13 rejected
+corruptions (missing/duplicate/digest/env/2HG/footer/ref incomplete/fallback/
+suboptimal/tie malformed). BUILD rb/coin-physical-synthetic-20261215-r2/
+fixture-results.json. Fixtures mock provenance and use fake images: NEVER engine,
+PGO, game-quality or gate execution evidence. No actual Coinphase or reader
+--review against real evidence launched. No source/build/recipe/GT changed.
+
+Later fullshared work must first preserve/review Coin's immutable physical
+outputs/results, then deliberately remove ONLY inactive canonical both symlinks
+if needed to stage the shared run; preserve their targets/evidence. Readinessdoc
+records this future disposition. No underlying logs or references removed.
+Root stays sole active owner, same objective; no closed-host wake guarantee.
+
+
 ## READ-ONLY OBSERVER RENEWED / CENSUS LIMITS — 2026-12-15 17:07 UTC
 
 17:11 TWO update: actual root fire17:09:37.842195, strict audit PASS

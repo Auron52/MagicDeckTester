@@ -7,7 +7,7 @@ source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 
 | Deck | Verified evidence | Work remaining for the requested next stage |
 | --- | --- | --- |
-| Coin Flip | Baseline profile, ten human references, prior suite admission; current6b default65536 eight complete games, all saved-reference replay, full native tests and UI checks pass | Complete current6b canonical production overnight, paired tie-break, changed-game review and GT acceptance. Then wait for user-initiated mulligan generation. |
+| Coin Flip | Baseline profile, ten human references, prior suite admission; current6b default65536 eight complete games, all saved-reference replay, full native tests and UI checks pass | Complete current6b canonical smoke/regression, production overnight, paired tie-break, changed-game review and GT acceptance. Then wait for user-initiated mulligan generation. |
 | Triple Triad | Current6b integration;5198 native cases, eight human-only cases, protocol/DOM and WindowsCI pass; all1102 saved references pass | Standard baseline R6 stopped at its 12 GiB memory guard; resolve tractability before a new baseline attempt, then preserve PRIMARY deck bytes during integration and verify actual PRIMARY HTTP steps/validation. The next requested stage is waiting for user references in the viewer. |
 | CMC Burn | Approved K17 exhaustive policy adopted; learned leaf R3 remains disabled; leafless validation complete | No additional generation while Coin/Triple are being unstuck. |
 | Donate | Prior frozen coverage, references, Codex-play, suite and cost evidence retained; fresh frozen82 checkout and matching official PGO prepared | User-authorized overnight fallback if main work is exhausted or genuinely stuck; settings/K, scout and generation must run alone. |
@@ -36,12 +36,28 @@ fast generation run serially with the box alone and their adoption checks. Coin
 artifact generation remains a later stage; a value leaf follows mulligan adoption.
 
 After the healthy Donate scout completes and its physical evidence is reviewed
-and preserved, prioritize Coin-only production overnight and paired tie-break
+and preserved, prioritize Coin-only pooled smoke/regression, production overnight and paired tie-break
 verification before full Donate generation. These Coin-only runs have no Triple
 baseline prerequisite; the older wait-for-R6 instruction was resource ordering,
 and R6 is now terminal and reviewed. The full shared adoption wrapper still
 requires Triple's baseline. No companion engine or cancellation of the healthy
 scout is authorized by this scheduling correction.
+
+The prepared Coin canonical helper supports `both`, `overnight`, and `tiebreak`;
+`both` runs supported `--both --deck=coinflip,coinflip2hg` with no Triple baseline
+dependency. Its exact matrix is smoke4jobs/1070games plus regression9/1177,
+13jobs/2247 pooled. Physical review uses `smoke` and `regression` separately,
+including the shared footer/routes, per-tier wins/results, two2HG rows, whole
+reference/suboptimal stages and fresh911-case scoped unit run. All gates remain
+UNRUN: syntax/defaultdry, synthetic parser fixtures and independent wrapper
+review establish preparation only. No GT is accepted by these helpers.
+
+Coin `both` creates BUILD-backed canonical smoke/regression/combined symlinks.
+If the later full shared gate needs those canonical paths, first finish/review
+and preserve Coin's immutable receipt/logs/results, then deliberately remove
+only the inactive canonical symlinks. Keep their physical targets and evidence;
+the full shared wrapper intentionally refuses existing paths. No reference file
+or underlying log is removed by that future handoff.
 
 The play server runs ONLY from PRIMARY `/workspaces/MagicDeckTester`, never a
 linked worktree. The planned port remains8081 because VSCode could not forward

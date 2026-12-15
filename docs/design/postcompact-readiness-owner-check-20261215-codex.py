@@ -85,6 +85,7 @@ if donate:
             assert fields[0]=='Z' or int(fields[3])!=donate['child_pid'],proc
 prepared_phases={}
 for name,path in (
+    ('coin_both',P/'logs/Coin_Flip_generation/combined-both-20261215/receipt.json'),
     ('coin_overnight',P/'logs/Coin_Flip_generation/combined-overnight-20261215/receipt.json'),
     ('coin_tiebreak',P/'logs/Coin_Flip_generation/combined-tiebreak-20261215/receipt.json'),
     ('triple_native_isolation',P/'logs/Triple_Triad_viewer/native-memory-isolation-20261215/receipt.json')):
@@ -111,7 +112,7 @@ for name,path in (
                   else 'CANONICAL_VERIFICATION_TERMINATED_REQUIRES_COMPLETE_PHYSICAL_AND_FLAG_REVIEW')
         assert phase['stage']==expected,(name,phase['stage'])
         if name!='triple_native_isolation':
-            assert phase['returncode'] in ((0,1) if name=='coin_overnight' else (0,))
+            assert phase['returncode'] in ((0,1) if name in ('coin_both','coin_overnight') else (0,))
             assert not phase.get('guard_fired')
         for key in ('pid','child_pid'): assert not Path('/proc/'+str(phase[key])).exists(),(name,key)
         for proc in Path('/proc').iterdir():
