@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CLARIFIED USER TARGETS — 2026-12-15 10:21 UTC
+
+USER: "As-in, I want Coin Flip and Triple Triad fully at the \"waiting to generate mulligan profile\" stage, though waiting on the user for references would be the more appropriate stage for Triple Triad."
+USER: "(but I need it in the viewer for that stage)"
+
+Deliverable1: Coin Flip fully validated and waiting ONLY for actual mulligan
+profile generation. Its necessary validation/production benchmarks remain in
+scope; actual generation must remain unstarted.
+Deliverable2: Triple Triad AVAILABLE and PLAYABLE in the running PRIMARY viewer,
+with implemented legal card decisions and verified playthrough, ready for the
+user to save references. A private implementation is NOT this milestone.
+Do not require unrelated Orchard optimization research to converge first; work
+on Orchard only as needed to remove these two decks' actual blockers. No
+additional fallback mulligan generation. Preserve correctness/landing/reference
+safety gates and honest source provenance. If later Triple integration changes
+shared engine behavior/data, assess final Coin validation on that actual source;
+do not blindly carry source82 production evidence into a different engine.
+
+Root currently finishes e9 PGO/viewer fix verification and reads existing Triple
+integration/correctness/cost evidence to choose the safe viewer landing path.
+Current PGO2116 strictly ALONE; no companion engine/compiler starts.
+
 ## USER PRIORITY OVERRIDE — 2026-12-15 10:19 UTC
 
 USER: "We should focus on unsticking everything before doing additional mulligan profiles."
