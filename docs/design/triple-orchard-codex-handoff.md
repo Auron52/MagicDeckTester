@@ -1,5 +1,19 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 bottoming refinement converged — 2026-12-15 01:28 UTC
+
+Actual gen.log says `sub-refine converged after 10 waves (6312s)` then
+`floor speculation UNLATCHED ... refs fix now (6312s)`. Wave4x72,794 shrank
+through5,330/891/199/55/8/1 batches in waves5–10. Actual6301s monitor
+rollsub2,690,216/split353,186/2,538,552/roll7=420,619; no idle workers.
+Bottoming convergence is complete; fixing continuation refs and seven-card
+refinement, canonical A/B/regression/artifact validation and adoption remain.
+Candidate absent, memory2.60GB/host17.56GB/disk10.27GB/no guard. No ETA
+revision or final PASS. Read-only1199 returned normally on wave transition;
+actual canonical completion1151 and265185/SID265243 unchanged. Root sole
+owner/inputs frozen/backup standby; next shared01:33:57/root01:45:28.
+Rearm observer; inspect actual canonical terminal then R5 HOST adoption gates.
+
 ## Actual root ownership check — 2026-12-15 01:17 UTC
 
 Root actual01:16:28.052465 audited01:17:00.597922 + ACTIVE goal; exact five
