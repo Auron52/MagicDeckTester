@@ -2,6 +2,24 @@
 
 ## COIN OVERNIGHT REVIEWED / TIEBREAK RUNNING — 2026-12-15 22:43 UTC
 
+22:51 STATUS checkpoint: actual root fire22:49:38.060356; full ownership audit
+42620 returned0, report rb/postcompact-owner-check-2250.stdout.json observed
+22:49:40.886480, root independently read22:50:52.932180. Only BIG coin_tiebreak;
+all15 baseline pins + all Coin phase pins/current6b/692/f734/PRIMARY/referencegate
+exact. Whole/peak9.974820864GB, host10.04/swap25.76/HOST244.81/BUILD688.11GB,
+no guard. Root129/completion982 remain active; backup notified. Next root STATUS
+23:18:38/TWO23:09:38. afb3d524c pushed normal0.
+
+Potential eventual GT handling (NOT EXECUTED): use a separate adoption checkout
+at frozen09127fbddb, stage only reviewed immutable tier env/wins/log/snapshot
+copies there and invoke canonical --accept --deck=coinflip,coinflip2hg. Verify
+only expected Coin keys/per-game logs/cost rows/provenance change and GT folds
+are consistent, commit the evidence-linked result for later integration. This
+keeps ROOT's source/test/scripts/input pins unchanged for Triple diagnostics.
+Tie sign/recovery quality verdict must pass BEFORE promotion. Do not silently
+refresh old pins or accept under a mismatched source checkout. Canonical accept
+runs no engine; preserve original BUILD-backed and HOST review outputs.
+
 Read-only worse-pair manifest preparer added:
 docs/design/coin-tiebreak-worse-replay-manifest-20261215-codex.py.
 Default dry; --prepare requires the completed pinned12k-pair physical audit and
