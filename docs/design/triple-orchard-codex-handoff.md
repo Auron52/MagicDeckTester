@@ -2,6 +2,15 @@
 
 ## OWNER / OBSERVER CHECKPOINT — 2026-12-15 21:02 UTC
 
+21:24 STATUS update: actual root fire21:22:38.011117; strict postfire audit
+PASS observed21:22:54.141656, normal0, BUILD rb/postcompact-owner-check-2123.stdout.json.
+All15 pins/current trees/reference gate exact; Donate sole BIG, whole4.907GB/
+peak4.941GB, host15.37GB/swap25.77GB/HOST245.48GB/BUILD688.74GB, no guard.
+Timer129/completion213 independently LIVE21:23. Native23700s journal1006632;
+observer7552 still live through~22:00:46, journal growing/whole stable. Next root
+STATUS21:51:38/TWO23:09:38; standby STATUS21:34:31.601/TWO23:10:31.600.
+1f841a88b pushed normal0. Root remains sole owner; no source/recipe/phase change.
+
 21:11 TWO update: root actual fire21:09:38.010522, strict audit PASS observed
 21:10:43.292028, normal0; BUILD rb/postcompact-owner-check-2110-two-hour.stdout.json.
 All15 pins/current trees/reference gate exact; Donate sole BIG, whole4.900GB/
