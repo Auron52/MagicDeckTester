@@ -218,6 +218,34 @@ TEST_CASE("Duel S1: a Xenagos target removed at Ardenn priority still gets its s
     CHECK(xenagos_seen == 1); // targeted trigger exists, then fails to resolve
 }
 
+TEST_CASE("Duel S1: Xenagos uses power after Ardenn moves Equipment onto the captured target")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Ardenn, Intrepid Archaeologist", 10, /*sick=*/true);
+    Put(s, "Xenagos, God of Revels", 11);
+    Put(s, "Kor Duelist", 20);
+    const int hammer = Put(s, "Colossus Hammer", 1);
+    Attach(s, hammer, 10);
+    s.scripted_combat_landfall_target = 1;
+    PriorityHookGuard guard;
+    duelhook::t_priority = [](GameState&, duelhook::PrioritySite&) -> bool { return false; };
+    const auto ardenn = CaptureBeginCombatAttachTriggers(s, 0, true);
+    const auto xenagos = CaptureXenagosCombatTriggers(s, 0, true);
+    REQUIRE(ardenn.size() == 1);
+    REQUIRE(xenagos.size() == 1);
+    CHECK(ardenn[0].target_num == 20);
+    CHECK(xenagos[0].target_num == 20);
+    CHECK_FALSE(FireBeginCombatAttach(s, 0, true, &ardenn));
+    CHECK(AttachedTo(s, hammer) == 20);
+    CHECK_FALSE(FireXenagosCombat(s, 0, true, &xenagos));
+    const auto duelist = std::find_if(s.battlefield.begin(), s.battlefield.end(),
+        [](const Permanent& p) { return p.card.m_number == 20; });
+    REQUIRE(duelist != s.battlefield.end());
+    CHECK(duelist->temp_power_bonus == 11); // 1 base + 10 Hammer, not pre-Ardenn 1
+    CHECK(duelist->temp_tough_bonus == 11);
+}
+
 TEST_CASE("Duel S1: Ardenn's trigger survives its source leaving before resolution")
 {
     EnsureCardsLoaded();
