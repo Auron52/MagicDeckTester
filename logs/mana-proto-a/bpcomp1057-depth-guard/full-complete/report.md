@@ -64,14 +64,14 @@ divergence, and A wins no later than the original play turn:
 Thus **all six later A games in this complete candidate population recover
 at d8/b0**. Separately, [five of the six frozen-i137 fresh1059 Alchemist
 later games](../../fresh1059-complete/recover/f1059b-other-five/report.md)
-have since recovered at d8/b0. First seed 1523401 remains in a one-worker
-profiled depth-8 run after 16 GiB and 30 GiB attempts ended at memory
-caps without a win row. A cap exit is inconclusive.
+have since recovered at d8/b0. First seed 1523401 remains unresolved after
+frozen-i137 memory-cap exits without a win row. A cap exit is inconclusive.
 An exact [candidate play-settings replay](../old-aa1059-play/report.md)
 of those six older seeds preserves all six later A win-turn outcomes under
 the composite flags; some digests and units differ. Their candidate d8/b0
 recovery is a separate check. [Five have since recovered](../old-aa1059-d8/report.md)
-under the candidate; candidate seed 1523401 is still live. Those wins do
+under the candidate; candidate seed 1523401 exhausted its 12 GiB cap without
+a win row and is being retried at 24 GiB. Those wins do
 not resolve the six frozen-i137 checks.
 
 ## Older Jumbo Cactuar losses on this candidate
@@ -98,8 +98,11 @@ the strict per-deck net-≤0 bar on a larger matched sample.
 
 **Recommendation: hold adoption.** This candidate passes both strict gates
 in this fresh 69-deck block, but the larger matched Jumbo sample is net +2
-and fails the user's per-deck bar. The remaining frozen-i137 Alchemist
-1523401 d8/b0 check and the composite's causal CPU cost are also unresolved.
+and fails the user's per-deck bar. The Alchemist 1523401 d8/b0 check remains
+unresolved. A later focused matched CPU replay measured the composite increment
+with its +0.47% point estimate below repeat drift; see the
+[adoption review](../../../../docs/design/mana-proto-a-adoption-review.md)
+for scope and limits.
 Prototype A and the composite guard stay comparison-only pending a
 quality-preserving Jumbo repair, further validation and the user's
 adoption decision.

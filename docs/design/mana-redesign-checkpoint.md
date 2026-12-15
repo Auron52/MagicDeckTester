@@ -7,6 +7,23 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-15 02:50 UTC — older Alchemist retry
+
+The exact candidate A-only depth-8/unlimited Accomplished Alchemist seed
+1523401 attempt used one worker and exhausted its own 12 GiB RSS cap after
+10 hours. Engine exit 137, no win/unit row, no forecast divergence;
+the result is inconclusive, not a failed recovery. The pinned manifest,
+binary/source identity, CLI banner, metadata and streams passed
+`archive-old-aa-first.py --cap-gb 12`; SHA-256 receipt is under
+`logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-d8/1523401/`.
+Preflight for an exact 24 GiB retry passed with 42.91 GiB available; it is
+running as driver PID 836536, engine PID 836550 in
+`S8/bpcomp1057dg-oldaa-d8-1523401-cap24/`. A PID waiter is armed in the
+current Codex turn. Do not start a duplicate replay or call the recovery gate
+passed until this one finishes and yields a win row at or before T4. The
+adoption recommendation remains hold due to Dragonstorm +2 and Goblins +1
+per-deck deficits, independent of this unresolved seed.
+
 
 ## Claude session 2026-12-12 23:00 UTC — evidence plan (LIVE)
 

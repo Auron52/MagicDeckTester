@@ -1,0 +1,25 @@
+{
+  "status": "FAILED",
+  "started_utc": "2026-12-14T16:47:50.385562+00:00",
+  "seed": 1523401,
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/bpcomp1057/mtg-bpc1-dg",
+  "binary_sha256": "bdf6b271bdf17333ea92a0df014eb4314da2570d69553ea518bf66c01a2effe4",
+  "source_tree": "949c0e3d77b59231a04f6c6305b34a6a76b31b12",
+  "play_manifest_sha256": "624b91dc551d62725ce2abfbf4cbfc1c0e051188cf74fa0b1501a620c705c114",
+  "play_old_wt": 4,
+  "play_A_wt": 5,
+  "rss_cap_gb": 12,
+  "preflight_mem_available_gb": 22.21172332763672,
+  "workers": 1,
+  "shared_engine_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1"
+  },
+  "scope": "candidate A-only d8/unlimited recovery of older fresh1059 AA later seed",
+  "engine_own_exit": 137,
+  "result": null,
+  "recovered": null,
+  "cli_banners": 1,
+  "fd_lines": [],
+  "completed_utc": "2026-12-15T02:48:20.157742+00:00"
+}

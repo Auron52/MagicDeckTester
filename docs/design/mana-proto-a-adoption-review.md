@@ -69,9 +69,11 @@ receipts. Its 31 forecast-divergence lines cover 16 games: 15 in both arms,
 one original-only and none A-only.
 
 An older Accomplished Alchemist later game, seed 1523401, remains unresolved:
-frozen-i137 attempts hit memory caps without a win row, and the exact candidate
-depth-8/unlimited retry is still running. A cap exit is inconclusive, not a
-failed recovery. Five other older Alchemist later games have recovered.
+frozen-i137 attempts hit memory caps without a win row. The exact candidate
+depth-8/unlimited [12 GiB attempt](../../logs/mana-proto-a/bpcomp1057-depth-guard/old-aa1059-d8/1523401/receipt.json)
+also exited 137 without a win row after 10 hours. Its 24 GiB retry is running.
+A cap exit is inconclusive, not a failed recovery. Five other older Alchemist
+later games have recovered.
 
 ## Cost and remaining checks
 

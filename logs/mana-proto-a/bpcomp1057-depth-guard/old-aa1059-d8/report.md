@@ -18,9 +18,12 @@ one worker under a 12 GiB cap.
 | 1523885 | 4 / 5 | **4** | 133,412 |
 | 1523948 | 5 / 6 | **5** | 95,562 |
 
-Seed **1523401 is still running** on the candidate under a separate
-12 GiB cap. The frozen-i137 A-only profiled run of that same seed is
-also live, with no win/unit row. Neither run has a recovery verdict yet.
+Seed **1523401** exhausted its candidate 12 GiB cap after 10 hours with exit
+137 and no win/unit row. The exact manifest, metadata, streams and SHA-256
+receipt are [archived](1523401/receipt.json). This is **inconclusive**;
+an exact candidate retry under a 24 GiB cap is running. The frozen-i137
+A-only profiled run of that seed previously exhausted its 36 GiB cap without
+a win/unit row. Neither binary has a recovery verdict for this seed.
 The five candidate results do not stand in for frozen-i137 outcomes:
 the two binaries have different source trees. Separate frozen-i137
 replays of these five seeds also recovered; its first seed 1523401
