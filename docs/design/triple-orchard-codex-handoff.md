@@ -1,5 +1,72 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current shared-source landing validation running — 2026-12-15 03:40 UTC
+
+Native CMC adopted a0a166169; leaf metadata BOTH commits carried as6e78d21c7+
+8f0f5a60c, pushed; six actual staging selftests PASS. Native remainsc9 source,
+test495dea9a5a3ec753dc39983c7e3ffe920bd78c25/scriptsc16d6d71f731b1621d999ec47747821c9dcf47b0.
+No leaf started yet. Shared advanced09b->c4b14d26e (Buyback + viewer/Creatureless
+Burn work), source25e8bfb96a4b328d3ea800ba13ae843796f99181. Reviewed CMC-relevant
+convoke defaulttrue and Anvil/Scepter/Ascension/suspend guards; no intendedCMC
+change, actual parity stillrequired before current-source acceptance.
+
+PRIMARY fast-forwarded to c4b, then scoped CMC4files/report/5casecountchanges
+commit64f5f4312 +metadata1b2142fd4/40c9dbbd5; fresh six staging tests PASS,
+landing_scope full. All3 protected PRIMARY untrackedfiles SHA snapshot
+rb/cmc-primary-protected-before-landing-20261215.json unchanged; viewer110960
+HTTP200/refclean, no restart. Native oldpipeline evidence fullypreserved.
+Queue idcodex-cmc-artifacts-20261215 joined03:38:20 atHEAD. Actual queue-held
+validation command is push_queue.py --id ... hold -- python3 docs/design/
+cmc-shared-landing-guard-20261215-codex.py (absolute broad path); exec16953/
+completion1366 armed and verifiedrunning. Driver368258/start75674097,
+first Release childSID368358/start75674414, started03:39:27.315837.
+PRIMARY source25e8/teste1873d9b3302cbfa82584ae7580181e83354cf79/
+scripts1608a9fd89e4c72312e2522eff78d6dd21c4495d frozen; ./build.sh with
+one compiler for measured memory exception, then full303 smoke at32workers,
+Release/MTG_PGO=0 perlease rule; BIG/ALONE/14GiB session/host4/swap10/disk4.
+HOST logs/CMC_Burn_mullgen/r5-shared-landing-20261215. NoPGOtrain underlease.
+Fullsmoke may report expectedCMCtable GT differences; compare all physicalCMC
+wins/digests to nativeON, inspect any other mismatch. NoautoGTaccept.
+
+Global reference scanner actualexec38791/completion1367 running separately,
+logrb/cmc-landing-reference-safety-20261215.log; mustPASS beforelanding.
+Next build/fullsmoke terminal->strictcurrentCMCparity/otherdeckreview->deliberate
+CMC-only promotion of preserved results/GTconsistency->queue land+CIwatch->
+current-source officialPGO and canonical CMC valueleaf. Do not duplicateold
+generation/adoption/correctness sweeps. RootgoalACTIVE/soleowner/backupreadonly.
+Actual shared03:38:58 auditedroot03:39:45+ACTIVEgoal/backup03:39:20; nextroot
+03:41:28/shared04:03:57, separate04:00/05:07. Both observercells750/58 live.
+No verified closed-host continuation; active turn retained.
+
+## CMC mulligan adopted privately; leaf metadata next — 2026-12-15 03:31 UTC
+
+Forward actual1336/session97694 normal0 finished03:28:32.052917. Canonical
+solo+2HG both PASS, both arms reproduce all14,325 exact. ALL changed games
+attributed at03:29:12:6968mullcount+4212bottom+212order-only/sameplay+
+2933unchanged;0unexplained, no residue engine needed. All581 searched slower
+verdicts recorded (483mullcounts+98bottoms). All25 case means improve; held-out
+solo play-.133529t/1700games and2HG-.200000t/400games. HardKEEP-.207750 and
+confoundedBOTTOM-.181750 alreadyPASS, production source/play unchanged.
+Both finalarchives verified member-by-member against sourceSHA catalog:
+27,693solo+1,017twoHG files. ArchiveSHAs3d895afe.../def36bd4...; partial
+originalHOST and fullBUILD sources retained. No engine interrupted/repeated.
+
+Canonical scoped --accept promoted tableON,25CMC-only fingerprints and wins
+verified exact. GlobalGTconsistency1762/0stale/0missing. Deterministic gzip
+profile3,328,434bytes SHA8b64002e959236ca39a2bdd1d0ff45db22b57382e3c8cc238c179888512dfa04;
+raw2,204,555 SHA350b2993ed3fdac6956ba2505447fcee35767226b6eb404d8a6771928a9fcd0e;
+both decompress byte-exact to canonical generation. Native adoption commit
+ a0a166169 pushed, testtreee1c32855adb6bacdfc5dc7c3b7ae9826ab554fc7.
+Native docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and HOST
+.../r5-adoption-preparation/adoption-reviewed.json hold decision/evidence.
+Shared landing stillpending; no leaf generated yet. Next carry BOTH leaf
+metadata commitsfadbe782+8b7f311 (actualcherry-pick/focusedtest inprogress),
+then batch scoped landing/preparation and canonical valueleaf run. No old
+observer helper with test7bcb318 should be run after native testtree transition;
+forward current pins after actualcherry-pick. RootgoalACTIVE/soleowner,
+backupread-only; timers750/58 unchanged. Next shared03:38:57/root03:41:28,
+separate04:00/05:07. Active turn retained/no closed-host wake guarantee.
+
 ## Solo attribution PASS; archive transport forward — 2026-12-15 03:26 UTC
 
 Canonical solo arms both13,825 exact to OFFGT/ONrun,0unexplained:

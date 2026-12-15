@@ -1,0 +1,23 @@
+{
+  "reviewed_at": "2026-12-15T03:32:11.027763+00:00",
+  "decision": "ADOPTED_IN_NATIVE_WORKING_BRANCH",
+  "commit": "a0a166169",
+  "source": "c9aec00fb0c0af967049a904d9ab6256edc08f6b",
+  "all_cases_improved": 25,
+  "physical_games": 14325,
+  "all_changed_games_attributed": true,
+  "unexplained": 0,
+  "searched_slower": 581,
+  "gt_consistent": 1762,
+  "gt_stale": 0,
+  "gt_missing": 0,
+  "table_on_terminal_review_sha256": "3b8519c06c03e2ce2ffa2e79cb77eebe77394c262eb140140f14948d1904e9eb",
+  "all_game_review_sha256": "a4e0618f772dd7f4dc6a171d0357e4381b50b3f63b3c156c9836acbf8e453578",
+  "verified_archives_sha256": "c5cf2f2dd215f9fca3acfc325365396019e22059ba788b50b072f8b1351244d7",
+  "artifact_gzip_sha256": {
+    "CMC Burn.keepmodel.exhaustive.profile.json.gz": "8b64002e959236ca39a2bdd1d0ff45db22b57382e3c8cc238c179888512dfa04",
+    "CMC Burn.keepmodel.exhaustive.raw.json.gz": "350b2993ed3fdac6956ba2505447fcee35767226b6eb404d8a6771928a9fcd0e"
+  },
+  "shared_landing_complete": false,
+  "value_leaf_complete": false
+}
