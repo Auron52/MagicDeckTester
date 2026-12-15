@@ -1,5 +1,21 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R5 floor complete; seven-card refinement and actual shared check — 2026-12-15 01:35 UTC
+
+Actual `continuous: floor complete, refs fixed -> refine (6344s)`;6601s
+monitor phase=refine, frozen125,382/311,768 (40.2%), roll7=537,328,
+rollsub2,690,216, subwave10 conv/journal969692 current. Seven-card
+refinement/canonical validation/adoption remain; candidate absent. Read-only
+1202 replaced with1204 to recognize actual continuous transition ahead of
+five-minute monitor;1204/1205 returned normally on monitor/shared timer.
+Actual shared01:33:57.885208 audited01:34:42.160292 + ACTIVE goal, exact
+identities/fresh observers/PRIMARY HTTP200/refclean/frozen c9/0d3/cc85 pass.
+R5 same265185/SID265243 memory2,633,756,672/host17,573,707,776/
+disk10,247,901,184/no guard/backup present. Actual whole1151 unchanged.
+Root sole owner/backup standby; next root01:45:28/shared01:58:57, separate
+root02:00:28/shared03:07. Rearm observer. Continue terminal/evidence/R5 HOST
+adoption gates; no native input/other engine/compiler/ETA/GT/adoption changes.
+
 ## R5 bottoming refinement converged — 2026-12-15 01:28 UTC
 
 Actual gen.log says `sub-refine converged after 10 waves (6312s)` then
