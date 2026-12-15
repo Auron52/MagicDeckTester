@@ -3399,3 +3399,30 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The reference-safety scan passed across **139** worktrees after adding the
   forced-combat branch:
   `build/scratch/duel/reference_safe_20261215_human_fixture_0727.log`.
+
+## 165. Codex continuation (2026-12-15 08:00 UTC)
+
+* **The Windows fixture diagnostic is conclusive about the first played-state
+  difference, but not its search cause.** Run **49481273226** built Release and
+  finished red in the same two inherited unit cases; diagnostic log:
+  `build/scratch/duel/windows_fixture_diag_49481273226.log`. Goldfish and duel
+  provider routes have matching A and B state digests after every half-turn
+  through round 2. On round 3 A's turn, both cast Natural Order into Craterhoof,
+  but goldfish sacrifices Elvish Archdruid, keeps Llanowar Elves, plays another
+  Forest, and puts B to 7; the duel route sacrifices Llanowar Elves, keeps
+  Archdruid, does not play that Forest, and puts B to 11. B has not cast Tide
+  Shaper in the played state by then. B's Merfolk profile has `exile=0`, so
+  StompyDuel's `TutorOffersRefillBody` hook is false in this matchup. Merfolk's
+  live kicked-target hook could still influence a simulated forecast, and the
+  fixture's 5 virtual-ms work budget could affect search; the trace alone does not
+  distinguish those causes. Later the routes diverge to goldfish A win in
+  round 6 versus duel B win in round 5. Two repeated `duel-shared` runs exactly
+  match each other and the nonshared duel route. The old assertion of exact
+  goldfish-vs-duel identity for this Stompy/Merfolk game therefore has an
+  unsupported premise; the isolated Generic/Generic replacement is still
+  awaiting its Windows and local gates.
+* **The human block fixture's seed assumption is disproved on Windows.** Seeds
+  11, 12, 13, and 14 yield respectively fetch/sweep, sweep, wave/sweep, and no
+  defender prompts; none asks `duel_block`. This confirms that the original
+  four-seed assertion cannot cover blocking for these exact runs. The isolated
+  starting-board block candidate still awaits Windows and local gates.
