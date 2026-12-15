@@ -2699,3 +2699,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   syntax checks passed and both build logs remain empty. Parent gates and the
   K big batch remain live. A new 131-worktree reference safety scan is
   running after these source updates.
+
+## 136. Codex continuation (2026-12-15 02:17 UTC)
+
+* **A separate face-down identity leak remains in the public wire.** The morph
+  cast swaps to a synthesized `"<real name> (Face-down)"` card in
+  `AIEngine::CastSpellFromHand`. `wire::CardToJson` sends that name unchanged;
+  `PublicStackEntryToJson` therefore reveals the real name on the stack, and
+  `ExportToJson`/`ViewToJson` reveal it for a face-down permanent. The
+  `ExportOf` unseen-pool subtraction also looks up the synthesized name
+  against the real mainboard names, so it does not remove that card. This is a
+  static finding; no face-down route or wire test has been run. The public
+  stack codec also emits `face_up_on_resolve`, the searched immediate-turn-up
+  plan, which still needs a public/private classification. A safe fix must
+  send a generic public face while preserving an owner-private identity and
+  sampling an unknown face in the opponent model. The current privacy and
+  integration gates remain pinned and live; neither branch has been changed
+  for this finding.
+* The K batch remains live with K1 1,199, K8 1,198 and K4 1,195 of 1,199
+  `.wins`. The five missing jobs are one Landfall K8 and four K4 jobs (Hydras,
+  Landfall and Snow). The force-survival build reached 500/520 objects; the
+  M1 Aria focused test is still queued. No terminal verdict is inferred from
+  these counts.
+* The post-rider-update reference safety scan passed across **131**
+  checkouts/worktrees: every untracked or modified reference is on origin or
+  the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_enter_choice.log`).
