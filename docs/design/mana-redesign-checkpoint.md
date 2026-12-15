@@ -1696,13 +1696,14 @@ passes all 10 breakpoint-sequence cases (246 assertions), but the full suite
 has one FIT shallow-rollout case with three failing assertions. The same case
 fails in isolation. A fixed-candidate unit target is rebuilding to establish
 whether this failure predates the promotion index. The isolated variant AA
-1523401 d8/unlimited engine began at 05:34 UTC under a 6 GiB cap; its verdict
-is pending. No main-branch source or shared default changed.
+1523401 d8/unlimited engine began at 05:34 UTC under a 6 GiB cap; its terminal
+inconclusive result is recorded below. No main-branch source or shared default changed.
 Two [20-second variant perf snapshots](../../logs/mana-proto-a/bpcomp1057-depth-guard/promotehash-perf-samples/report.md)
 at about 8 and 20 minutes into that AA replay show no dominant promotion
 scan (388 and 390 samples, zero lost). They sample different search stages
 from the fixed-candidate hotspot captures and do not establish a causal
 CPU saving or a recovery verdict.
+
 - **Isolated promotion-index AA 1523401 cap-6 terminal (2026-12-15 06:13 UTC):**
   The variant engine exited 137 at its own 6 GiB RSS cap after 2,482 seconds
   in the exact depth-8/unlimited A-only job. It wrote no win/unit row and no
@@ -1717,3 +1718,22 @@ CPU saving or a recovery verdict.
   remained near 5.5 GiB RSS. Driver PID 909396 and engine PID 909441 were
   verified live, with an exact-PID waiter armed. This remains an exploratory
   variant; the original candidate's depth-8 gate is still pending.
+- **Fourth full candidate population launched (2026-12-15 06:29 UTC):**
+  With no full batch active and the three single-game depth-8 tails in the
+  small lane, a fresh 69-deck × 1,000 paired-seed population started on
+  seeds 1532000–1532999. It uses the exact pinned composite/guard candidate
+  binary `bdf6b271`, source tree `949c0e3d`, both shared flags on and
+  **shipped play profiles for every deck**, including Jumbo at 20 ms.
+  Manifest SHA-256 is
+  `837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9`:
+  its 13,800 job templates are the published 1524000 shipped-settings
+  manifest shifted by 8,000 seeds. `freshN.py` verified the binary, clean
+  candidate source/deck inputs and manifest hash, then started 28 workers
+  at an 18 GiB RSS cap in `S8/bpcomp1057dg-full-shipped-1532000/`.
+  Driver PID 916139 and engine PID 916201 were verified live; the outer
+  launch/analysis shell PID 916137 has an exact-PID waiter. The previous
+  full batch peaked at 10.1 GiB RSS; MemAvailable was about 29 GiB at this
+  launch. The three depth-8 jobs and one-unit build may contend for CPU;
+  this population measures paired quality and an internal A/original cost
+  ratio, not a precise incremental composite cost. No result or adoption
+  follows until all games and any later-game depth-8 replays are verified.

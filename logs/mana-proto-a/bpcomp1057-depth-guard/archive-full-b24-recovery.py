@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and archive one candidate b24-population A-later d8 replay."""
+"""Validate and archive one candidate full-population A-later d8 replay."""
 
 import argparse
 import hashlib
@@ -23,6 +23,9 @@ POPULATIONS = {
     'full-b24-1526000': ('bpcomp1057dg-full-b24-1526000', 1526000,
                           'b742d457d3f4a15612c88f9b52f59a70575cc122da395830bbed8552f10e88d1',
                           'full-b24-1526000-recover'),
+    'full-shipped-1532000': ('bpcomp1057dg-full-shipped-1532000', 1532000,
+                             '837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9',
+                             'full-shipped-1532000-recover'),
 }
 
 

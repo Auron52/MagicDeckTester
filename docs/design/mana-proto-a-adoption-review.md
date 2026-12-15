@@ -15,6 +15,10 @@ has changed.
 | [Fresh 1525000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1525000-complete/report.md) | Jumbo comparison-only 24 ms; others shipped | **4 / 64 / 1** | 37 / 10 / 0 / 0 | **Dragonstorm +2** summed turns |
 | [Fresh 1526000](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-b24-1526000-complete/report.md) | Same comparison-only settings | **3 / 65 / 1** | 15 / 5 / 0 / 0 | **Goblins +1** summed turn |
 
+The fourth full candidate population, seeds 1532000–1532999, began at
+06:29 UTC with **all shipped play profiles**. Its result and later-game
+depth-8 checks are pending; no row from it is included in this table.
+
 Each complete population is 69 decks × 1,000 paired fresh seeds per arm.
 Across these three non-overlapping blocks, six decks improve, 61 tie and
 two worsen on summed turns over 3,000 seeds per deck: Elves −47,

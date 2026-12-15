@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reconcile every later game in a completed b24 population with d8 receipts."""
+"""Reconcile every later game in a completed full population with d8 receipts."""
 
 import argparse
 import gzip
@@ -12,6 +12,7 @@ BASE = Path(__file__).resolve().parent
 POPULATIONS = {
     'full-b24-1525000': ('full-b24-1525000-complete', 'full-b24-recover', 1525000),
     'full-b24-1526000': ('full-b24-1526000-complete', 'full-b24-1526000-recover', 1526000),
+    'full-shipped-1532000': ('full-shipped-1532000-complete', 'full-shipped-1532000-recover', 1532000),
 }
 
 
