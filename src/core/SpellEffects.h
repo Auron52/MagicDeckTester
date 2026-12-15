@@ -34706,12 +34706,78 @@ inline void TapLargestOppCreature(GameState& state, int controller)
 // searched pin is a count: identical triggers in this deck have identical outcomes.
 // A human gets one pay/decline choice per affordable trigger. The new bodies enter
 // tapped and attacking, but were not declared attackers and never create triggers.
-inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector<int>& atk_idx)
+struct AttackMilitiaTrigger
+{
+    Card source;
+    Card attacker;
+    int controller = 0;
+};
+
+inline std::vector<AttackMilitiaTrigger> CaptureAttackMilitiaTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<Card> sources, attackers;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.attack_nontoken_pay_token_cost.has_value()) { sources.push_back(p.card); }
+    }
+    for (int i : declared_attacker_indices)
+    {
+        if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == controller && !p.is_token) { attackers.push_back(p.card); }
+    }
+    std::vector<AttackMilitiaTrigger> out;
+    for (const Card& source : sources)
+    { for (const Card& attacker : attackers) { out.push_back({source, attacker, controller}); } }
+    return out;
+}
+
+inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector<int>& atk_idx,
+                                   const std::vector<AttackMilitiaTrigger>* captured = nullptr)
 {
     const int pin = state.scripted_militia_pride_pay;
     state.scripted_militia_pride_pay = -1;
     const bool human = g_play_dig_chooser != nullptr && !g_tap_speculating;
     if (pin <= 0 && !human) { return; }
+    if (captured != nullptr)
+    {
+        int paid = 0;
+        for (const AttackMilitiaTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(trigger.source);
+            if (!d || !d->params.attack_nontoken_pay_token_cost) { continue; }
+            const ManaCost cost = *d->params.attack_nontoken_pay_token_cost;
+            bool pay = paid < pin;
+            if (human)
+            {
+                GameState probe = state;
+                if (!TapForCostDirect(probe, cost, /*for_creature=*/false)) { continue; }
+                const std::vector<Card> examined{trigger.attacker};
+                const std::vector<int> legal{0};
+                const std::string source = trigger.source.m_name.str() + " (attack pay) -- "
+                    + trigger.attacker.m_name.str() + " attacked; pay {W} for a tapped and attacking Kithkin Soldier";
+                pay = (*g_play_dig_chooser)(state, controller, source, examined, legal, pay ? 0 : -1) == 0;
+            }
+            if (!pay || !TapForCostDirect(state, cost, /*for_creature=*/false)) { continue; }
+            ++paid;
+            const int reps = 1 << DoublerShift(state, controller, /*for_tokens=*/true);
+            const TokenProto proto = BuildTokenProto(
+                d->params.attack_per_token_power, d->params.attack_per_token_toughness,
+                d->params.attack_per_token_subtypes, d->params.created_token_color, {});
+            for (int k = 0; k < reps; ++k)
+            {
+                const int i = static_cast<int>(state.battlefield.size());
+                CreateTokenFromProto(state, controller, proto);
+                state.battlefield[static_cast<std::size_t>(i)].tapped = true;
+                atk_idx.push_back(i);
+            }
+        }
+        return;
+    }
     std::vector<Card> sources;
     std::vector<Card> attackers;
     for (const Permanent& p : state.battlefield)

@@ -785,3 +785,37 @@ TEST_CASE("Duel S1: a choose-one trigger keeps its mode after its attacker leave
     CHECK(s.scripted_attack_choose_mode == -1);
     CHECK(s.battlefield.empty());   // The later pin could not change the captured life mode to a token.
 }
+
+TEST_CASE("Duel S1: a nonattacking Pride watcher leaves but its trigger can still be paid")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Plains", 10);
+    put(s, "Cenn's Heir", 20);
+    put(s, "Militia's Pride", 30);
+    std::vector<int> declared{Find(s, 20)};
+    const auto triggered = CaptureAttackMilitiaTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 30);
+    CHECK(triggered[0].attacker.m_number == 20);
+    Erase(s, 30);
+    s.scripted_militia_pride_pay = 1;
+    FireMilitiaPrideTokens(s, 0, declared, &triggered);
+    REQUIRE(declared.size() == 2);
+    REQUIRE(s.battlefield.size() == 3);
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[2].is_token);
+    CHECK(s.battlefield[2].tapped);
+    CHECK(s.scripted_militia_pride_pay == -1);
+}

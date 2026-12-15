@@ -1476,6 +1476,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackDamageTrigger> damage_triggers;
     std::vector<AttackModalTrigger> modal_triggers;
     std::vector<AttackChooseOneTrigger> choose_triggers;
+    std::vector<AttackMilitiaTrigger> militia_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1483,6 +1484,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         damage_triggers = CaptureAttackDamageTriggers(state, state.active_player_index, atk_idx);
         modal_triggers = CaptureAttackModalTriggers(state, state.active_player_index, atk_idx);
         choose_triggers = CaptureAttackChooseOneTriggers(state, state.active_player_index, atk_idx);
+        militia_triggers = CaptureAttackMilitiaTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1533,7 +1535,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Adeline block so its untapped, non-attacking token is never appended to atk_idx. Mirrors
     // TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
     FireAttackOneOrMoreTokens(state, state.active_player_index, atk_idx);
-    FireMilitiaPrideTokens(state, state.active_player_index, atk_idx);
+    FireMilitiaPrideTokens(state, state.active_player_index, atk_idx,
+                           duelhook::t_priority != nullptr ? &militia_triggers : nullptr);
     // Ilharg, the Raze-Boar's attack put (Boars I5a): after the declared count, before anything reads power, so a
     // put End-Raze's ETB pump lands before damage. Mirrors SimulateOneCombatAfterTitan (lockstep, ONE shared
     // helper). Param-gated inert (one scan of the declared attackers).
