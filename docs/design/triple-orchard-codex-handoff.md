@@ -2,6 +2,17 @@
 
 ## LIVE R6 / CACHE LEAD CORRECTED — 2026-12-15 13:32 UTC
 
+13:37 follow-up: checkpoint08695cd85 PUSHED. Prepared terminal-only strict
+review helper review-triple-baseline-r6-20261215-codex.py (dryrun, pycompile,
+diffcheck PASS; NOT yet --review). It requires normal completion, exact15pins,
+empty child session, all20 completion milestones through1000, matching real
+profile/snapshot/analysis, finite card marginals and static defaults, no learned
+keep/bottom/value artifacts. It never generates a profile or launches an engine.
+Backup STATUS actually fired13:35:01, serviced13:35:34–13:36; exactowner/child
+identities and heartbeat verified. Next backupSTATUS14:00:01, TWO15:09:45.
+Root remains sole writer. R6 gi15 finished1219.891s; gi44 finished204.384s.
+No terminal yet; peak unchanged10.319GB and currentRSS~8.19GB at13:37.
+
 Root remains sole owner of the SAME resumed objective. R6 driver4270/start278712
 and child4322/start278926 independently live, ~391% CPU/RSS9.09GB at13:31;
 host ~10GiB available, swap almost unused. Completion functions10 and root
