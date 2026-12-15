@@ -3987,3 +3987,19 @@ permits. Production24k tie-break remains UNLAUNCHED and mandatory beforegen.
 Narrow Coin sparse expansion completed: all1615trackeddeck/referencefiles now
 present, clean tree, hostfree8440258560bytes. Future actualPGO import into its
 BUILD-volume layout remains pending final provider/source decision.
+
+### Optional Orchard native build launched — 07:47 UTC
+
+Observed host available18.277GB and Coin BIG own1.29GB before admission.
+One-slot/cap6 private diagnostic Release build now ACTUALLY RUNNING beside
+Coin verification: driver554011/start77156696, child554083/start77157003,
+exec54156/completion1826 READY. Command: bash scripts/box_lane.sh --slots1
+--cap-gb6 -- python3 orchard-recover-claude/docs/design/
+orchard-diagnostic-build-guard-20261215-codex.py --launch (use actual spaced
+arguments and worktree prefix as in prepared command). R4 sourcebd4f32512,
+testaa3bbe/scripts6d4939 fixed; own6GiB/host8GiB reserve, optional lane yields
+on guard. Output logs/Orchard_fold_path/r4-native-release-build-20261215;
+owner-registration.json captures actual PID/starttime/waiter and root timers.
+Root owneraudit07:46:49 PASS includes all3live lanes. No native compilation
+PASS, controls or quality claim yet. WindowsCI49481462695 stillinprogress.
+Scalar first3 completed25/804/32decisions and0flags;7004 pendingprefix286.
