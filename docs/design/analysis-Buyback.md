@@ -1789,3 +1789,95 @@ byte-identical; d3 cheaper).
 **Finding for the USER (a cache changed units):** `MTG_BIG_SOLVE_MEMO` (the solve-memo capacity 16k -> 262k) moved
 s2002 gi9's units by 39 (same digest). By the 2026-10-30 rule, cache size may change speed only, never units.
 Not root-caused here.
+
+## Regression suite entry, part 2 (2026-12-15, Claude): leaf 0 adopted, official gate PASS at 2.16x Hinata, deck ADDED
+
+Scratch: `build/scratch/buyback/suite2/` (`bs/` the backstop re-check). Kept on the host drive: `logs/buyback/suite2/`
+(`gate.log`, `smoke.log`). Binary: Release, src = `a40770285` (no src change in this part), `MTG_PGO=0`, `THREADS=6`
+for every harness run, each under `build/scratch/claude_box.lock`.
+
+### `search_leaf_depth: 0` adopted (`7c5cde9c5`)
+
+`"search_leaf_depth": 0` is now in `decks/Buyback/Buyback.profile.json`, placed as Landfall and Melira Pod place it (a
+top-level key after `version`). The parent adopted it under the USER's standing adoption bar (USER 2026-10-29: *"For me
+adoption is all about results, particularly quality and performance. So if a prune is providing better quality overall,
+not cutting off lines that we cannot immediately recognize as clairvoyance and presumably helping performance then we
+can adopt it."*). The evidence is PERF part 7. On held-out seeds 50000+g, d5 b20 is **-0.325 turns/game (52 better /
+6 worse)** and d3 b10 is **-0.420 (31 / 2)**, at **0.66-0.76x the CPU**. Every slower game ties the base at b100 and
+b200, so each one is a budget-order effect and no line is lost. It is the playout policy beyond the horizon, so the
+search window is unchanged.
+
+### Rows added (`test/regression_cases.sh`, from `logs/buyback/suite-rows.patch`)
+
+All three tiers at once, using the pre-artifact ENTRY shape described in "Rows drafted" above. Smoke has `0 1001 1000`,
+`3 1001 10 b10`, `5 1001 40 b20`, and the smoke-only 2HG canary `buyback2hg 5 1001 20 b20`. Regression has
+`0 2002 1000`, `3 2002 15 b10`, `5 2002 60 b20`, `5 3003 60 b20`, and the backstop `30081 x2` at d3 and d5. Overnight
+ENTRY has `0` x4 seeds x2000, `3 4004 25 b10`, `5 4004..7007 300 b20`, and the backstop rows `30241` gi0 and `30361`
+gi0 at d3 and d5.
+
+**Backstop re-check under leaf 0** (`bs/`: the six budget-0 rows as the harness emits them, `abandon_units 2000000`,
+`MTG_SLOW_GAME_MS=5000`, two lane slots). Every game finished, the largest at 77,564 units, against a ceiling of
+2,000,000.
+
+| Row | Units now | Units at screen (shipped leaf) | Avg turn |
+|---|---:|---:|---:|
+| d3 s30081 x2 | 22,110 | 314k + 32k | 5.0 |
+| d5 s30081 x2 | 39,683 | 25k + 15k (byte-identical digest `96f9ef81bcf5242d`) | 5.0 |
+| d3 s30241 gi0 | 30,744 | 58k | 4.0 |
+| d5 s30241 gi0 | 27,140 | 27k | 4.0 |
+| d3 s30361 gi0 | 29,128 | 197k | 5.0 |
+| d5 s30361 gi0 | 77,564 | 78k | 5.0 |
+
+At d5 an unlimited search is owned by the lazy leaf, so `search_leaf_depth` does not reach it. The row comments now
+record these numbers.
+
+### The official cost gate (`THREADS=6 MTG_PGO=0 python3 scripts/suite_gate.py --cost decks/Buyback`)
+
+This is one pooled run, `regression.sh --deck=buyback,hinata,hinata2hg`, with batch makespan 784 s and 6/6 workers busy
+at the heartbeat. The scenario sanity and reference stages shared the six tokens. The tier passed: 7 Hinata keys PASS,
+6 Buyback keys NEW, 787/787 scenarios, and references with 0 play-drift and 0 enum-gap, with require-beat 2/2 beaten.
+`test/suite_cost.json` keeps the gate's update: a new `buyback` entry at 10,439.375 ms/game, and Hinata refreshed to
+4,842.743.
+
+| Cell | Games | ms/game (gated) | Units/game | Avg turn |
+|---|---:|---:|---:|---:|
+| Hinata d5 b30 (s2002 + s3003) | 300 | 4,843 | 71,142 | 5.42 / 5.67 |
+| Hinata d3 b10 | 75 | 3,192 | 49,647 | 5.64 |
+| hinata2hg d5 b30 | 75 | 4,277 | 63,356 | 5.37 |
+| **Buyback d5 b20** (s2002 + s3003) | 120 | **10,439** | 212,094 | 6.533 / 6.483 |
+| Buyback d3 b10 | 15 | 4,217 | 77,953 | 6.600 |
+
+**VERDICT: PASS, 2.16x Hinata** (limit 3x). Units, digests and averages match part 7's gate run exactly. The ratio
+moved from part 7's 1.79x to 2.16x through wall time alone. Hinata's cell read 4,843 ms/game here, against 5,563 there,
+and Buyback's read 10,439, against 9,941. Both are thread-wall under shared jobserver tokens, and both runs played
+identical games.
+
+### Ground truth accepted (filtered: `--accept --deck=buyback`, `--smoke --accept --deck=buyback,buyback2hg`)
+
+The regression GT was promoted from the gate's own run, which is a full regression-tier run of the Buyback rows. It was
+inspected before acceptance and not re-run, since the skill runs each tier once. Smoke was a separate
+`regression.sh --smoke --deck=buyback,buyback2hg` run: 4 NEW, 787/787 scenarios. The worst smoke game was 76 s, a T4
+win, and no budgeted row abandoned a game.
+
+| Key | Fingerprint |
+|---|---|
+| buyback_smoke_d0_s1001 | 8.5670/cf229d820d0bb3ed |
+| buyback_smoke_d3_s1001 | 6.9000/4979d041c68b78d7 |
+| buyback_smoke_d5_s1001 | 6.4000/cbb7ae2191651485 |
+| buyback2hg_smoke_d5_s1001 | 7.0500/f7f76de90b0eb136 |
+| buyback_regression_d0_s2002 | 8.6370/af1815344415efce |
+| buyback_regression_d3_s2002 | 6.6000/fa6f9fabeada05c3 |
+| buyback_regression_d5_s2002 | 6.5333/accd66ac52ff6458 |
+| buyback_regression_d5_s3003 | 6.4833/5557390797e51c59 |
+| buyback_regression_d3_s30081 | 5.0000/e1d807dec7a7b2c1 |
+| buyback_regression_d5_s30081 | 5.0000/96f9ef81bcf5242d |
+
+The GT diff around each accept shows exactly the new keys plus the header line. `test/check_gt_logs.py` reports 1,772
+consistent, 0 stale and 0 missing. `suite_gate.py --require decks/Buyback` passes. The overnight ENTRY and backstop
+rows have no GT yet. They appear as NEW (which does not fail a tier), and the next periodic overnight run accepts them.
+The overnight tier was not run for this change. The full scenario suite also ran standalone on this tree
+(`test/scenarios.sh`, `THREADS=6`): **787 passed, 0 failed, 0 error**, the same as both tier runs.
+
+**What remains, in pipeline order:** the mulligan profile (`mullgen.sh run`, now unblocked by the suite gate), then the
+value leaf. The overnight rows resize to the FULL set just before the keep table is adopted. Smoke and regression GT
+will move when either artifact lands.
