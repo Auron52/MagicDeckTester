@@ -3462,3 +3462,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and one-game forecast-import field diagnostic watcher PID 1005439 are now
   live in the small-lane queue. Neither has a route or field verdict yet;
   the unit pass alone is not a parity claim.
+
+## 168. Codex continuation (2026-12-15 08:42 UTC)
+
+* **The isolated S1 source steps have existing Windows unit passes.** GitHub
+  Actions runs **49305256662** on hook-migration commit `a772b5c32`,
+  **49307808495** on upkeep commit `6915bfd94`, and **49325308410** on
+  cast-trigger-legality commit `c60379152` each finished successful Release
+  build, unit, viewer line-build, and reference-safety steps. This is useful
+  independent platform evidence for those exact WIPs. Their source-pinned
+  local gates, the S1 identity/parity work, and the 300-duel final identity
+  gate remain outstanding; these Windows passes do not land the S1 package.
+* The later S1/Telepathy integration Windows run **49444500908** at
+  `e11153cb2` failed during link, before units: `test_duel_nc.obj` has the
+  three unresolved `duel::PublicScalarsOf`, `PublicHandStampsOf`, and
+  `ApplyPublicHandStamps` symbols described in section 151 for the older
+  Morph/Telepathy integration. Its failure is the already diagnosed export
+  linkage gap, not a new S1 unit failure. The later isolated Morph Windows
+  branch carries that link fix and cleared its Morph-specific unit case, but
+  the S1 integration branch has not yet been rebased onto it.
