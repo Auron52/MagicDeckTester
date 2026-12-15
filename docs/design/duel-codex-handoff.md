@@ -3481,3 +3481,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   linkage gap, not a new S1 unit failure. The later isolated Morph Windows
   branch carries that link fix and cleared its Morph-specific unit case, but
   the S1 integration branch has not yet been rebased onto it.
+
+## 169. Codex continuation (2026-12-15 08:51 UTC)
+
+* **The isolated provider fixture repair passed its Windows unit case.** CI
+  run **49485976019** on clean pinned commit `3332c637f` completed its Release
+  build and then reported **4711/4712** unit cases and
+  **3,734,748/3,734,749** assertions passing. The sole failing case is the
+  unchanged human `saw_block` assertion at `test_duel_human.cpp:154`; no
+  `test_duel_provider.cpp` failure remains. The failed-log artifact is
+  `build/scratch/duel/provider_fixture_inert/windows_49485976019.log`.
+  This validates the Generic/Generic provider identity fixture on Windows
+  while preserving the known human fixture blocker. The combined human-block
+  child CI **49487877178** is still in Release build, and both source-pinned
+  local fixture gates remain queued. No production source or primary branch
+  landing follows from this isolated red CI run.
