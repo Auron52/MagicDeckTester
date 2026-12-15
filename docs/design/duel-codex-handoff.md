@@ -4597,3 +4597,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The required post-watcher-worktree reference scan passed **152**
   checkouts/worktrees at
   `build/scratch/duel/reference_safe_20261215_2325.log`.
+
+## 218. Codex continuation (2026-12-15 23:34 UTC)
+
+* The separate Utvara declaration-time correction `wip/duel-utvara-declare`
+  remains pinned at **`007e18db7243ccb1771350590224091f4030a312`**.
+  Its completed strict verifier is green (`utvara/verify.DONE=rc=0`):
+  Release build, focused and full units, 23/23 goldfish/control identity,
+  and five traced Dragons duels all passed. Three of those five changed
+  duel outcomes or digest fields as expected from moving the token creation
+  before the `AfterAttackers` window; the other two stayed exact. `git diff
+  --check` and `git merge-tree --write-tree HEAD 007e18db7` were clean.
+  Exact-commit Windows workflow run **49674654170** was started with
+  `workflow_dispatch` and is watched at a 60-second interval. The correction
+  is not landed until that run passes.
+* The corrected Telepathy three-route child Windows run **49669066895**
+  remains in its Release build step, so its source-pinned strict local gate
+  has not advanced. The broad K probe reached 350/400 `PROBED` markers
+  and its current K32 game was live; the EE/Wurm parent batch reached 49/60
+  `.wins` and was also live. Neither result is ready for a default or
+  landing decision.
