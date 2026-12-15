@@ -22,6 +22,9 @@ driver656225/start78403363, SID656264/start78403557, root completion2262/
 session12496 READY. Root permits the two guarded processes concurrently after
 measured disk headroom. This verifier's read-only receipt observer session19293
 only reports R2 state changes; no runtime/build/server/CI launched.
+Observer retired after root confirmed its normal terminal waiter: exact own
+PID656653/start78406106 via pidfd, shell session19293 drained143 as expected.
+Only the verifier30min status timer remains; root owns job completion notifications.
 
 Verifier status timer: active functions.exec cell3, recurring 30-minute status
 notification; printed armed/live. Root provides same-type backup. These only
@@ -188,3 +191,31 @@ Preparation validation: py_compile PASS with pyc on BUILD; checked doctest
 console/parser implementation; synthetic log parser accepts expected formatting
 and rejects zero-case, missing human-branch marker and wrong-scope examples.
 `git diff --check` PASS. These are helper checks, not engine test results.
+
+## Independent normal unit R2 terminal verdict — PASS
+
+Normal completion2026-12-15T11:39:16.553454+00:00. Independently checked exact
+tree hashes and clean src/test/scripts,31/31pinned files, all4stage rc0 JSON
+equal their embedded receipt entries and exact log SHA256, fresh snapshot digest,
+no guard, exact owned SID656264 empty. Driver `WORK_COMPLETE` at11:39:10.844672.
+
+| Stage | Actual result | Log SHA256 |
+|---|---|---|
+| Official current unit target | `./build.sh release -- --target mtg-test`,255/255linked,rc0 | `50778b35a22258af590f1b726bbddf8dd2c16abfc0beabfee1082f10e0680886` |
+| Full units |5198/5198cases;3879888/3879888assertions;0failed/0skipped;rc0|`28b629a1368cd3eb77bef52280e9ecbeedfc47712dda1bd44d602b13972b28e8`|
+| Focused units |332/332cases;19597/19597assertions;0failed/4866unselected;rc0|`731bc629cda2db58cdf5a78f740addc5051ed86f023f4383218f0b6075c355cc`|
+| Native protocol |All5printed groups PASS;rc0|`0b2d071d73c4c55181b233fd5b697d9538cc7403862d2c73e0d22fb7be781281`|
+
+Unit snapshot SHA256
+`67b4b63109a6a0f415b7ae41f81ad0123f422755721c009db9c2f7727d2280a8`.
+Receipt SHA256
+`6fd792e7474253b6d2f4894ed64d7813ec0666c919b6b15ab1da87db54432370`.
+Whole owned-session peak2789216256bytes. These are fresh current-source results.
+
+Limits remain: eight human-specific branches require the prepared supplement;
+native protocol is scenario/menu evidence. Root reports final1102reference gate
+normal checker1, no guard: Burn s9gi8 Fireblast enum-gap and EDF s5gi4 drift4to8.
+Root-appointed same-type `combined_reference_verdict` owns independent old/new
+reproduction/tracing. Do not change source or claim deployment readiness here.
+Root also owns actual PRIMARY viewer choice evidence. Goal remains active until
+the supplemental terminal review/remaining assigned verification is resolved.
