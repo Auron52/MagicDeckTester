@@ -3105,6 +3105,7 @@ TEST_CASE("native cleanup priority: a draw response repeats hand-size cleanup be
 extern std::vector<GameState> NativePriorityBoundaryOutcomesForTest(const GameState&,bool,
     int*,int*,std::vector<UpkeepResponseScriptRef>*,int* = nullptr);
 extern bool LazyRunOrderingMatchesIndicesForTest(int,bool);
+extern std::pair<int,bool> NativeCombatContinuationScoreForTest(const GameState&,SearchBudget*);
 
 TEST_CASE("lazy plan run ordering preserves every index and stable tie")
 {
@@ -3197,6 +3198,38 @@ TEST_CASE("native boundary priority: exact offers fold commuting prefixes withou
     // A response tutor must retain both creature destinations, beside the
     // no-tutor route. No set comparison is allowed to collapse physical targets.
     CHECK(exiled.contains(11)); CHECK(exiled.contains(12)); CHECK(exiled.contains(13));
+}
+
+TEST_CASE("native combat continuation: incomplete boundary prefixes bill finite budgets and preserve unlimited search")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    const auto initial = CommutingNativeBoundary();
+    TurnSolver::ClearPerGameCaches();
+    const auto unbudgeted = NativeCombatContinuationScoreForTest(initial,nullptr);
+    CHECK(unbudgeted.first == initial.turn_number + 1); CHECK_FALSE(unbudgeted.second);
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget unlimited(0);
+    CHECK(NativeCombatContinuationScoreForTest(initial,&unlimited) == unbudgeted);
+    CHECK(unlimited.Used() == 0);
+
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget tiny(1);
+    const auto binds = budgetbind::t_binds;
+    const auto cut = NativeCombatContinuationScoreForTest(initial,&tiny);
+    CHECK(cut.second); CHECK(tiny.Used() == 1); CHECK(budgetbind::t_binds > binds);
+    CHECK(cut.first == initial.turn_number + 1);
+    // The mandatory shallow comparison suspends the soft limit, while its
+    // inherited hard ceiling must still unwind these otherwise unbilled nodes.
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget hard(1); hard.SetOverrunLimit(2);
+    {
+        SearchBudget::ShallowPassCompletionScope shallow(&hard,true);
+        const auto hard_cut = NativeCombatContinuationScoreForTest(initial,&hard);
+        CHECK(hard_cut.second); CHECK(hard.Used() == 2); CHECK(hard.Overrun());
+    }
+    CHECK_FALSE(hard.SoftLimitSuspended()); CHECK(hard.OverrunLimit() == 2);
+    CHECK(initial.phase == Phase::PostCombatMain); CHECK(initial.stack.empty());
+    CHECK_FALSE(initial.scripted_upkeep_responses);
 }
 
 TEST_CASE("native boundary priority: an inherited legacy probe disables the identity fold")
