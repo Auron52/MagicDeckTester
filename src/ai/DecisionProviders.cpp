@@ -31496,6 +31496,97 @@ static bool BuybackHandHasLand(const Player& pl)
     return false;
 }
 
+static void BuybackAddCost(ManaCost& into, const ManaCost& c)
+{
+    into.generic += c.generic; into.white += c.white; into.blue += c.blue; into.black += c.black;
+    into.red += c.red; into.green += c.green; into.colorless += c.colorless;
+}
+
+// 3a. THE IDLE-MANA EXCEPTION to rule 3 (same flag, part of the default-ON rule). USER ruling 2026-12-15: the agent
+// described when a land-less Exploration pays off -- "The mana has no other use this turn. Then Exploration costs
+// nothing, and the deck draws plenty of lands over the following turns." The USER: "2 should be enabled I think."
+// So with no land in hand Exploration is still OFFERED when its cost would otherwise go unused this turn. The test
+// (conservative: when in doubt the mana is NOT idle and the prune stands):
+//   * Reserve one cast of every OTHER hand spell (not Exploration, not a land) that this provider offers now
+//     (OffersCastNow: Capsize / Spell Burst / the Anvil and Sprawl rules apply) and that the board can pay ON ITS OWN
+//     now (AvailableManaPool, colour-exact): the bought-back cast when OffersPaidBuyback and it pays, else the plain
+//     cast unless DropsPlainBuybackCast (the last Sprout). Convoke (Sprout Swarm) is credited with the untapped
+//     non-dork bodies that are free to tap (summoning-sick, power 0, or any body after combat), and each reserved
+//     cast's own token becomes a body for the next.
+//   * A reserved bought-back cast is a SINK: it can be cast again. Keep reserving recasts (Sprout's next one convoked
+//     by the token the last made) while the pool still pays the whole reservation; an 8th recast means the loop is
+//     close to free, and the mana is not idle.
+//   * A castable cost reducer (Memory Crystal, Semblance Anvil) beside a sink: its discount would make the sink's
+//     recasts cheaper, which this count does not model, so the mana is not idle.
+//   * Idle iff the pool pays the whole reservation PLUS Exploration's own cost.
+// A provider restriction only: it decides whether the cast is offered; the search still branches on it, and the idle
+// pass stays.
+static bool BuybackExplorationManaIdle(const BuybackProvider& prov, const GameState& s, int controller,
+                                       const CardDefinition& exploration)
+{
+    if (controller != s.active_player_index) { return false; }   // AvailableManaPool is the active player's
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    const ManaPool pool = AvailableManaPool(s);
+    const bool after_combat = s.phase == Phase::PostCombatMain || s.phase == Phase::Ending;
+    const ConvokeClasses cc = ClassifyConvokeBodies(s, controller);
+    int bodies_g = static_cast<int>(cc.free_green.size() + (after_combat ? cc.atk_green.size() : 0));
+    int bodies_o = static_cast<int>(cc.free_other.size() + (after_combat ? cc.atk_other.size() : 0));
+    auto convoked = [&](const CardDefinition& d, ManaCost c)
+    {
+        if (d.params.convoke) { ApplyConvokeReduction(c, bodies_g, bodies_o, ConvokePipColor(d)); }
+        return c;
+    };
+    auto reserve = [&](ManaCost& reserved, const CardDefinition& d, const ManaCost& full, const ManaCost& paid)
+    {
+        BuybackAddCost(reserved, paid);
+        int used = full.ManaValue() - paid.ManaValue();   // convoke bodies tapped, green ones first
+        const int ug = std::min(used, bodies_g);
+        bodies_g -= ug; used -= ug; bodies_o -= std::min(used, bodies_o);
+        if (d.params.cast_creates_tokens > 0)              // the cast's own tokens convoke the next cast
+        { (d.params.cast_created_token_color == "G" ? bodies_g : bodies_o) += d.params.cast_creates_tokens; }
+    };
+    ManaCost reserved{};
+    std::vector<const CardDefinition*> sinks;
+    bool reducer = false;
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand() || d->card.m_name == BB_NAME("Exploration")) { continue; }
+        if (!prov.OffersCastNow(s, controller, *d)) { continue; }
+        if (d->params.buyback_cost.has_value() && prov.OffersPaidBuyback(s, *d))
+        {
+            const ManaCost full = BuybackSpellCost(*d, s);
+            const ManaCost paid = convoked(*d, full);
+            if (pool.CanPay(paid)) { reserve(reserved, *d, full, paid); sinks.push_back(d); continue; }
+        }
+        if (prov.DropsPlainBuybackCast(s, *d)) { continue; }
+        const ManaCost full = EffectiveSpellCost(*d, s);
+        const ManaCost paid = convoked(*d, full);
+        if (!pool.CanPay(paid)) { continue; }
+        reserve(reserved, *d, full, paid);
+        reducer = reducer || d->params.reduces_buyback_generic > 0 || d->params.anvil_spell_discount > 0;
+    }
+    if (!sinks.empty() && reducer) { return false; }
+    for (int recast = 0; !sinks.empty(); )
+    {
+        bool any = false;
+        for (const CardDefinition* d : sinks)
+        {
+            const ManaCost full = BuybackSpellCost(*d, s);
+            const ManaCost paid = convoked(*d, full);
+            ManaCost with = reserved;
+            BuybackAddCost(with, paid);
+            if (!pool.CanPay(with)) { continue; }
+            reserve(reserved, *d, full, paid);
+            any = true;
+            if (++recast >= 8) { return false; }
+        }
+        if (!any) { break; }
+    }
+    BuybackAddCost(reserved, EffectiveSpellCost(exploration, s));
+    return pool.CanPay(reserved);
+}
+
 // 4. KAROO RETURN BY A FIXED RULE (MTG_BUYBACK_KAROO_RULE, DEFAULT ON since the USER's 2026-12-14 ruling). Simic Growth
 // Chamber returns the FRONT of the bounce order (BounceLandCandidates, the d0 / beyond-horizon pick): never another
 // Chamber, never the land under a Utopia Sprawl; a land already spent this turn (or an untapped one that floats its
@@ -31526,8 +31617,10 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
         if (def.card.m_name == BB_NAME("Semblance Anvil") && BuybackAnvilInstantOnlyOn()
             && !BuybackHandHasImprintableInstant(cpl)) { return false; }
         // 3. No Exploration with no land in hand (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT ON since the USER's
-        // 2026-12-15 ruling: "1. That seems fine if you want to do it."; =0 restores the cast).
-        if (def.card.m_name == BB_NAME("Exploration") && BuybackExplorationNeedsLandOn() && !BuybackHandHasLand(cpl))
+        // 2026-12-15 ruling: "1. That seems fine if you want to do it."; =0 restores the cast) -- EXCEPT when its mana
+        // would otherwise go unused this turn (3a above; USER 2026-12-15: "2 should be enabled I think.").
+        if (def.card.m_name == BB_NAME("Exploration") && BuybackExplorationNeedsLandOn() && !BuybackHandHasLand(cpl)
+            && !BuybackExplorationManaIdle(*this, s, controller, def))
         { return false; }
     }
     static const bool prune = EnvOn("MTG_BUYBACK_CAPSIZE_PRUNE", true); // DEFAULT ON; =0 restores full autonomous casts

@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 11ad4fba4  date 2026-12-15
+# Regression ground truth -- commit 4bdec95ba  date 2026-12-15
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -41,10 +41,10 @@ donate_smoke_d0_s1001=8.0710/47316bc8958f4c65
 donate_smoke_d3_s1001=5.2000/230049776ea90da8
 donate_smoke_d5_s1001=5.4000/e3f12e8e4bb9a47c
 donate2hg_smoke_d5_s1001=7.0500/a8522ba0412837d5
-buyback_smoke_d0_s1001=8.5680/f93689e6f5f2b240
-buyback_smoke_d3_s1001=6.9000/454ff24423d2e4da
-buyback_smoke_d5_s1001=6.4000/1cd84edc52fc0c74
-buyback2hg_smoke_d5_s1001=7.0500/0e0df9185b12c33b
+buyback_smoke_d0_s1001=8.5670/28154db0f0f031aa
+buyback_smoke_d3_s1001=6.9000/ab54dac2c0d57e9f
+buyback_smoke_d5_s1001=6.4000/a379eb1951fca5bd
+buyback2hg_smoke_d5_s1001=7.0500/f7f76de90b0eb136
 coinflip_smoke_d0_s1001=5.8270/12b522b04625ec6e
 coinflip_smoke_d3_s1001=4.0000/8d7cca698a71a893
 coinflip_smoke_d5_s1001=4.0750/fd7781be34f34389
@@ -369,10 +369,10 @@ donate_regression_d0_s2002=8.0680/6131a9e0a09419a7
 donate_regression_d3_s2002=5.5333/5bde334cb901481d
 donate_regression_d5_s2002=5.3333/ddc1fdbd2b8bc12e
 donate_regression_d5_s3003=5.3167/6b45bb03b2ffad20
-buyback_regression_d0_s2002=8.6360/bb1aae82dc825278
-buyback_regression_d3_s2002=6.6000/5144f1397a55183a
-buyback_regression_d5_s2002=6.5333/f6b382f7e38caeec
-buyback_regression_d5_s3003=6.4833/a2f02cfb1ee48549
+buyback_regression_d0_s2002=8.6360/54b6a0a258d1f8a4
+buyback_regression_d3_s2002=6.6000/6cfee2c198753353
+buyback_regression_d5_s2002=6.5333/33bc5e733ba60e5e
+buyback_regression_d5_s3003=6.4833/fd37a6e17bda584d
 coinflip_regression_d0_s2002=5.7980/3c3d5cd319055442
 coinflip_regression_d3_s2002=4.0667/2d0b360b0ce2e68b
 coinflip_regression_d5_s2002=4.0667/da96a56be0cfed7f

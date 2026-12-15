@@ -11,6 +11,9 @@
     },
     {
       "name": "Forest"
+    },
+    {
+      "name": "Forest"
     }
   ],
   "lands_played_this_turn": 1,
@@ -25,5 +28,5 @@
   "max_turns": 3,
   "validate_line": "cast=Exploration",
   "expect_verdict": "legal_not_enumerated",
-  "comment": "Perf part 5 candidate 3 (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT ON since USER 2026-12-15: \"1. That seems fine if you want to do it.\"): with no land in hand Exploration is not cast."
+  "comment": "Perf part 5 candidate 3 (MTG_BUYBACK_EXPLORATION_NEEDS_LAND, DEFAULT ON since USER 2026-12-15: \"1. That seems fine if you want to do it.\"): with no land in hand Exploration is not cast while its mana has another use. Three Forests pay Memory Crystal ({3}), so after reserving it no {G} is left and Exploration is not offered. (Since the idle-mana amendment, USER 2026-12-15 \"2 should be enabled I think.\", the old two-Forest board offers it: see buyback_exploration_idle_mana.)"
 }

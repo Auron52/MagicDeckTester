@@ -1992,3 +1992,67 @@ overnight rows are left for the periodic overnight run. Reference replay: the fu
 play-drift / 0 shuffle-dead over 1,112 references. The 10 USER Buyback references are checked individually below.
 All 10 replay: s3, s4, s6, s7, s8, s9 and s10 `ok`; s1, s2 and s5 `repaired` (as before). None is play-drift or
 shuffle-dead.
+
+## `MTG_BUYBACK_EXPLORATION_NEEDS_LAND`: the idle-mana amendment (2026-12-15, Claude)
+
+The parent explained when an Exploration with no land in hand pays off: *"The mana has no other use this turn. Then
+Exploration costs nothing, and the deck draws plenty of lands over the following turns."* USER ruling (2026-12-15):
+*"2 should be enabled I think."* So the prune stays (same flag, still default ON, `=0` restores every cast), and with
+no land in hand Exploration is still OFFERED when its {G} would otherwise go unused this turn.
+`BuybackExplorationManaIdle` (`src/ai/DecisionProviders.cpp`, rule "3a") is the exact test. When in doubt the mana is
+NOT idle, so the prune stands:
+
+1. **Reserve one cast of every other hand spell** (not Exploration, not a land) that `BuybackProvider::OffersCastNow`
+   offers now, so the Capsize, Spell Burst, Anvil-needs-an-instant and Birds-over-Sprawl prunes apply, and that the
+   board can pay **on its own** now (`AvailableManaPool`, colour-exact `ManaPool::CanPay`). That is the bought-back
+   cast when `OffersPaidBuyback` allows it and it pays. Otherwise it is the plain cast, unless `DropsPlainBuybackCast`
+   (the last Sprout Swarm).
+2. **Convoke** (Sprout Swarm) is credited with the untapped non-dork bodies that are free to tap (`ClassifyConvokeBodies`:
+   summoning-sick or power 0, or any body after combat; a live Birds is mana, already in the pool). Each reserved
+   cast's own token is a body for the next.
+3. **A reserved bought-back cast is a sink.** Recasts (Sprout's convoked by the token the previous one made) are
+   reserved while the pool still pays the whole reservation. An 8th recast means the loop is close to free: not idle.
+4. **A castable cost reducer (Memory Crystal, Semblance Anvil) beside a sink:** its discount would make the recasts
+   cheaper, which this count does not model, so the mana is not idle.
+5. **Idle iff the pool pays the whole reservation plus Exploration's own cost.**
+
+It is still a provider restriction: it only decides whether the cast is offered. The search branches on what is
+offered, and the idle pass stays.
+
+* **Evidence games** (d0, seed 1001+g, `--game-index g`):
+  * gi340: T2 Forest + Utopia Sprawl, then Exploration again (Capsize and Spell Burst are never offered, and the last
+    Sprout's bought-back cast does not fit). Won on T8 as before the prune. The shipped prune left it unwon.
+  * gi870: unchanged (unwon). Whispers, Brainstorm, Memory Crystal and Semblance Anvil all fit the T2 pool on their
+    own, so their reservation exceeds it.
+  * gi166: the prune still fires on T4. Before Crystal #2, Crystal is a castable reducer beside a Sprout sink; after it,
+    the {1}{G} Sprout recasts take the whole pool. T8 win, as shipped.
+* **Fixtures:** `buyback_exploration_needs_land_on` now has three Forests, so Memory Crystal takes the mana and
+  Exploration is not offered. `buyback_exploration_idle_mana` (new, the gi340 shape) is accepted; it fails on the
+  shipped binary. `buyback_exploration_sprout_sink` (new, the gi166 shape: two Crystals, four Forests, Sprout) is not
+  enumerated; with the flag `=0` it is. Scenarios: 791 / 791 pass.
+* **Ground truth** (filtered accepts, `--both --deck=buyback,buyback2hg`, THREADS=6, MTG_PGO=0). Per-game audit vs the
+  shipped GT:
+  * Searched: 0 slower / 0 faster in both tiers. Smoke has 3 play-changes at the same score: gi7 at d3, d5 and 2HG
+    d5, now an idle T8 Exploration in an unwon game. Regression has 7. For example, regression d3/d5 gi0 casts
+    Exploration on T5 instead of T6, still unwon; d5 gi18 is a mulligan divergence and still wins T7.
+  * d0: smoke 0 slower / 1 faster (gi340 unwon -> T8); regression 0 slower / 0 faster.
+  * There are no slower games to diff.
+
+| Key | Shipped (prune) | Amended | avg delta |
+|---|---|---|---|
+| buyback_smoke_d0_s1001 | 8.5680/f93689e6f5f2b240 | 8.5670/28154db0f0f031aa | -0.0010 |
+| buyback_smoke_d3_s1001 | 6.9000/454ff24423d2e4da | 6.9000/ab54dac2c0d57e9f | 0 |
+| buyback_smoke_d5_s1001 | 6.4000/1cd84edc52fc0c74 | 6.4000/a379eb1951fca5bd | 0 |
+| buyback2hg_smoke_d5_s1001 | 7.0500/0e0df9185b12c33b | 7.0500/f7f76de90b0eb136 | 0 |
+| buyback_regression_d0_s2002 | 8.6360/bb1aae82dc825278 | 8.6360/54b6a0a258d1f8a4 | 0 |
+| buyback_regression_d3_s2002 | 6.6000/5144f1397a55183a | 6.6000/6cfee2c198753353 | 0 |
+| buyback_regression_d5_s2002 | 6.5333/f6b382f7e38caeec | 6.5333/33bc5e733ba60e5e | 0 |
+| buyback_regression_d5_s3003 | 6.4833/a2f02cfb1ee48549 | 6.4833/fd37a6e17bda584d | 0 |
+
+The backstop rows (`d3_s30081`, `d5_s30081`) are unchanged. The overnight rows are left for the periodic overnight run.
+`test/check_gt_logs.py` reports 1,772 consistent and 0 stale. Against the pre-prune GT the amendment keeps the
+regression d0 gain (8.6370 -> 8.6360) and returns smoke d0 to 8.5670.
+
+* **References:** the regression run's full replay (VPC) gave 0 play-drift and 0 shuffle-dead over 1,112 references.
+  The 10 USER Buyback references replay one by one: s3, s4, s6, s7, s8, s9 and s10 are `ok`; s1, s2 and s5 are
+  `repaired`, as before.
