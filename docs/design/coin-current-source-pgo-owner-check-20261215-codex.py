@@ -50,6 +50,8 @@ for path, active, checkout in (
      'RUNNING_SCALAR_PROTOCOL', ROOT / '.claude/worktrees/coin-forward-readiness-codex'),
     ('logs/Orchard_fold_path/r4-native-release-build-20261215/receipt.json',
      'RUNNING_SHORT_DIAGNOSTIC_RELEASE_BUILD', ROOT / '.claude/worktrees/orchard-recover-claude'),
+    ('logs/Orchard_fold_path/r4-native-release-build-r2-20261215/receipt.json',
+     'RUNNING_SHORT_DIAGNOSTIC_RELEASE_BUILD', ROOT / '.claude/worktrees/orchard-recover-claude'),
     ('logs/Orchard_fold_path/r4-native-controls-20261215/receipt.json',
      'RUNNING_SHORT_DIAGNOSTIC_CONTROLS', ROOT / '.claude/worktrees/orchard-recover-claude'),
 ):
