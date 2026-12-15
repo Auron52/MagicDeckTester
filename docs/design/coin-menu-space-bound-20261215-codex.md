@@ -2,6 +2,27 @@
 
 ## Current checkpoint — 2026-12-15 09:20 UTC
 
+09:25 update: native52/52 NORMAL0 finished09:20:43, imagee7746ddae8d2e1e089fc31cfbf53f2f43a35ce741a80cf82583265f38875d77e,
+all6pins/3images independently rehashed. Exact default65536 prefix actually ran
+09:21:16–18, driver606708/child606730/start77725238, exec24422/completion2030
+drained1. Engine returned70, same complete physicalstate as old8192control,
+peak254287872bytes, enum1277ms,42199plans. BUT coverage assertion FAILED:
+unique affordable Stitch in Time was dropped by the tighter weighted cap.
+This is a rejected coverage result, not success/adoption. Immutable original
+receipt says DIAGNOSTIC_INTERRUPTED_PRESERVED due the assertion; separate
+independent-failure-review.json records state equality, coverage false, rawpins.
+NewOUT logs/Coin_Flip_generation/menu-8003-candidate-default-r1-20261215 is
+BUILD-backed fromcreation. No source changes since this f15/c0 evidence.
+
+Root resumed independent Stage5 reviewer coin_menu_bound_review, narrowgoal/
+25min timer16live/rootbackup. Concrete follow-up design under review: retain
+the weighted cap for combinations but reserve linear space to pass every
+dropped original hand-cast member singly through the same legality/pricing/
+projection/dedup pipeline. No target/mode alternative silently replaced; no
+cap increase; human auto_sel is provablyempty. All-sourcefit path must remain
+unchanged and singleton reservation only activates after original overflow.
+No implementation/build launched for this follow-up yet.
+
 Root remains active owner with the same recovery goal, root observer750 and
 standby continuity_backup observer129 verified live. No closed-host wakeup.
 Sourcef15/testc0 candidate frozen; native guarded build601678/601740 is at36/52,
