@@ -1,5 +1,39 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## CMC queue lease and shared-source rebase — 2026-12-15 06:16 UTC
+
+Queue IDcodex-cmc-leaf-20261215 acquired06:13:35. Shared advanced b2e->c7445953c:
+Buyback convoke classification reuse + profile leaf0/suite/GT/docs. Rebase resolved
+ONLY GT header conflict by preserving shared header; both Buyback and CMC rows intact.
+PRIMARY now d88237127105c437e103c9519ea2af80f45e8631;
+source82fe9c4cabdb79991b4363ecc66f38fd036751fb,
+testb1d427ac9b5a50d8934e7f5fdfe1d1e3920c482c/scripts1608 unchanged.
+landing_scope says deck cmcburn,cmcburn2hg. Previously completed generation/alltiers
+remain source25 evidence; final lease smoke explicitly tests source82 physicalparity.
+Prepared new (unlaunched as of entry) cmc-leaf-shared-landing-guard-20261215-codex.py,
+SHAea15877ef0590934c36deed109ea52fced086e3108674818f30aadd600dd4ffe;
+newGTsha c80b742847eec55b3e247e9b8409c7c4b225442368976af3f7b087a28b0dc889.
+Run under queue hold, BIGlock/14GiBguard, Release/compiler1 (measured memory exception),
+scoped smoke full32 + globalGTcheck. Strict pre/post pins/protected3. No GTaccept.
+Globalrefs71179 stillscanning211trees; primaryrefs80800 checking. Keepturnactive.
+
+## CMC scoped canonical promotion complete; landing next — 2026-12-15 06:14 UTC
+
+Canonical promotion actualexec46285/completion1609 finished normal0 at06:09:42.
+HOST r3-shipping-tiers-20261215/canonical-promotion.json: 25physical logs promoted,
+exactly18CMC fingerprints changed, all unrelated GT keys/logs byte-exact.
+GT SHA26c455f02ac80ea5c22b70f2f52a8700463aa30a86b9495db654c4f2fc48decd;
+global1762consistent/0STALE/0missing. Old GT archive and generated timing table
+preserved; tracked job_cost restored byte-exact. PRIMARY ee5c48df4 commits GT and
+report addendum, on localartifact8f4ecea62. New test tree a6bf92dd9c4a9c10d584cc987abd0d20bd32f251;
+source25e8/scripts1608 unchanged. Old frozen test6ef owner audit helpers intentionally
+retired, not evidence of corruption. Protected3 untouched. Backup105 acknowledged.
+Queue join IDcodex-cmc-leaf-20261215 underway; actualtoolsession81729.
+All-worktree refsafety actualsession71179 scanning. Next: obtain lease, fetch/rebase,
+landing_scope, Release-only build + scoped CMC smoke under hold, exact1175physical
+turn/digest parity to archived shipping smoke + globalGT check, then atomic land.
+No repeated fulltiers/PGO/A-B underlease. No sharedlanding yet. Broader goal ACTIVE.
+
 ## CMC all-tier review complete; local artifacts committed — 2026-12-15 06:08 UTC
 
 PRIMARY local8f4ecea62 commits active leafless d6/b20 settings + provenance,
