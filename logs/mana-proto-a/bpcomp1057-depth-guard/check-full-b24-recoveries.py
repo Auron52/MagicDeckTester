@@ -13,6 +13,7 @@ POPULATIONS = {
     'full-b24-1525000': ('full-b24-1525000-complete', 'full-b24-recover', 1525000),
     'full-b24-1526000': ('full-b24-1526000-complete', 'full-b24-1526000-recover', 1526000),
     'full-shipped-1532000': ('full-shipped-1532000-complete', 'full-shipped-1532000-recover', 1532000),
+    'full-shipped-1533000': ('full-shipped-1533000-complete', 'full-shipped-1533000-recover', 1533000),
 }
 
 

@@ -26,6 +26,9 @@ POPULATIONS = {
     'full-shipped-1532000': ('bpcomp1057dg-full-shipped-1532000', 1532000,
                              '837f21a25f3dbe08fabc9c3e1550d381a03c2a3d696ad3e0aaa5a101565b8fa9',
                              'full-shipped-1532000-recover'),
+    'full-shipped-1533000': ('bpcomp1057dg-full-shipped-1533000', 1533000,
+                             '65162ad4b234715505e707282b0de6a0f6de2d5e6f75afcc2c027e4a6ac58103',
+                             'full-shipped-1533000-recover'),
 }
 
 
