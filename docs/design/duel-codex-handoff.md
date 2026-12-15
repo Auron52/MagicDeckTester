@@ -3035,3 +3035,9 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   duel identity gate; no base/candidate D300 batch has run. The S1 priority
   Release build and cast-trigger legality Release build remain active in the
   two small-lane slots.
+* A second preflight checked all **300/300** selected K4 `[duel]` rows against
+  `verify300.py`'s required fields, game index, and A/B seeds; all passed.
+  The current reference safety scan also passed across **134**
+  checkouts/worktrees: every untracked or modified reference is on origin
+  or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_s1preflight.log`).
