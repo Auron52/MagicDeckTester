@@ -2624,4 +2624,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   passed; it has not run the jobs.
 * K remains live at K8 1,198, K4 1,195, K1 1,198 of 1,199 `.wins`; the M1
   Aria menu test build had reached 500/520 objects. Neither has a final
-  verdict. The reference safety scan for the new 130th worktree is running.
+  verdict. The reference safety scan passed across **130** checkouts/worktrees:
+  every untracked or modified reference is on origin or the autosave branch
+  (`build/scratch/duel/reference_safe_20261215_stackprivacy.log`).
