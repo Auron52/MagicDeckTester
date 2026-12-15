@@ -2974,3 +2974,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the known-face worktree was added: every untracked or modified reference
   is on origin or the autosave branch
   (`build/scratch/duel/reference_safe_20261215_morph_known.log`).
+
+## 146. Codex continuation (2026-12-15 03:46 UTC)
+
+* **Known-face route coverage is queued on the pinned child.** A six-job
+  in-process/peer-fallback/split manifest copies the two Morph-vs-Merfolk
+  seeds and adds `b_start_perms: ["Telepathy"]`. Merfolk's Telepathy exposes
+  the Morph player's opening hand before a face-down cast. The input is
+  `build/scratch/duel/morph_known/known_routes.json` (SHA-256
+  `4aa702da1ad4eb020386c5074eadab96b8b49e5e8917d35883ccd4f09b3d0b90`);
+  card data remain pinned at `32973138d1b73adbf30791a7cd31668659d21f411bc9125c6f4189797c5e6ea5`.
+  Watcher **1297471** waits for the child units, checks source and binary
+  provenance, then requires exact peer-fallback/split parity, zero split
+  gaps, and an actual traced `{3}` Morph cast under Telepathy. The manifest
+  and verifier Python parsed, and the shell script passed syntax. This
+  fixture may still miss a face-down cast after Telepathy changes play; a
+  missing cast is a coverage failure requiring new seeds, not a parity pass.
+  No job has run yet.
