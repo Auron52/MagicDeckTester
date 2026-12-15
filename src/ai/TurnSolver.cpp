@@ -131598,7 +131598,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     // opening a searched second main, so an explicit main-1 blink can leave a
     // lethal loop for the executor's empty pass without hiding it from search.
     static const bool s_edf_empty_m2_mirror = EnvOn("MTG_EDF_EMPTY_M2_MIRROR");
-    const bool empty_m2_goff = s_edf_empty_m2_mirror
+    const bool empty_m2_goff = heurarm::Flag(heurarm::EDF_EMPTY_M2_MIRROR, s_edf_empty_m2_mirror)
         && ResolveProvider(state).HasExtraLethalModel()
         && EdfAutoGoOffAfterCasts(s, s.active_player_index);
     if (empty_m2_goff && s.ActivePlayer().life > 0 && OpponentHasLost(s))

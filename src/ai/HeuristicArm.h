@@ -149,6 +149,7 @@ enum Slot : int
     EDF_SINK_KMAX,            // MTG_EDF_SINK_KMAX        sink K axis {1..3} -> {kmax}: apply-loop realises what's payable
     EDF_BLINK_KMAX,           // MTG_EDF_BLINK_KMAX       blink K axis {1..3} -> {kmax}: same shape, same apply-loop degrade
     EDF_M2,                   // MTG_EDF_M2               flicker-combo decks (blink outlet + ETB-untap payload) get the searched second main
+    EDF_EMPTY_M2_MIRROR,      // MTG_EDF_EMPTY_M2_MIRROR  single-main search mirrors the executor's empty post-combat go-off (experiment)
     EDF_AUTOGOFF,             // MTG_EDF_AUTOGOFF         same-main go-off: plan apply runs the assembled loop (USER: no extra mains to search)
     EDF_LIB_ROUTE,            // MTG_EDF_LIB_ROUTE        library-route finisher pricing (default OFF: mana-only sizing measured -0.14/-0.20)
     EDF_VAL_RAMP,             // MTG_EDF_VAL_RAMP        plan-value: a land Aura is priced by the MANA it adds (default OFF, rejected: loses s6)
@@ -1353,6 +1354,7 @@ inline const char* Name(int slot)
         "MTG_EDF_SINK_KMAX",
         "MTG_EDF_BLINK_KMAX",
         "MTG_EDF_M2",
+        "MTG_EDF_EMPTY_M2_MIRROR",
         "MTG_EDF_AUTOGOFF",
         "MTG_EDF_LIB_ROUTE",
         "MTG_EDF_VAL_RAMP",
