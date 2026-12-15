@@ -2,6 +2,19 @@
 
 ## OWNER / OBSERVER CHECKPOINT — 2026-12-15 21:02 UTC
 
+21:11 TWO update: root actual fire21:09:38.010522, strict audit PASS observed
+21:10:43.292028, normal0; BUILD rb/postcompact-owner-check-2110-two-hour.stdout.json.
+All15 pins/current trees/reference gate exact; Donate sole BIG, whole4.900GB/
+peak4.941GB, host15.37GB/swap25.77GB/HOST245.69GB/BUILD688.74GB, no guard.
+Native22800s: all796480 H7 cells, sub165661/328736 (50.3%,46.5/s), idle0%;
+no new slow warning. Root129/completion213 independently LIVE21:10. Standby
+STATUS actual21:09:31.601539 -> full postfire audit21:10:20.720762; TWO actual
+21:10:31.600698 -> full postfire audit21:10:56.139196. Exact identities/fresh
+receipts; BUILD rb/standby-postcompact-20261215-status-2109.json and
+standby-postcompact-20261215-two-hour-2110.json. Next root STATUS21:22:37/
+TWO23:09:38; standby STATUS21:34:31.601/TWO23:10:31.600.119213b68 push verified
+normal0. Monitor7552 live through~22:00:46; root sole owner, no phase/source change.
+
 Read-only observer9754 ended normally21:01:32. Renewed same exact command
 below: PID90780/start3100012/session7552,72x50s until~22:00:46. First snapshot
 21:01:36: scout22200s/931341 journal records, journal46.91MB, whole4.899GB/
