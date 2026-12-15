@@ -211,3 +211,21 @@ At09:17:26 replaced prior status timer26 at this stage boundary with fresh
 Goal remains ACTIVE, CI completion61 remains live, root backup confirmed active
 09:15. The active-turn timer does not guarantee host wake after conversation
 closure; parent explicitly retains backup ownership coverage.
+
+## Focused native units NORMAL0 — 09:19:22 UTC
+
+Root reviewed native build+validation helper and admitted exact units command
+above, no controls. Actual admission09:19:15 MemAvailable19,635,056,640;
+SwapFree24,530,583,552; HOSTfree6,966,951,936bytes. Frozen executable ran
+--test-case=*Orchard*:35/35cases and2263/2263assertions PASS,0failed,323skipped.
+Includes populated hint maps, nested owning destructor, sibling/A-B-A, accepted,
+static/runtime rejection, lethal/Spirit lethal, unsupported guard and positive
+actual-charge tests. Child605733/start77713401, driver605674, exec25818;
+completion115 armed immediately and drained normal0. Driver own starttime was
+not measured before this short process exited; child identity is recorded in
+receipt. Both processes verified exited. All11receipt pins+3image hashes rechecked
+PASS; recordedpeak51,941,376bytes, no guard. Receipt primarylogs/Orchard_hint_isolation/
+units-r1-20261215/receipt.json and raw focused/out.txt+err.txt preserved. Stderr
+includes subtype-registry Creature warning, no unit failure. Parent informed,
+controls still UNLAUNCHED pending normal-unit review/resource coordination.
+CI49498801787 remains pending. Goal/timer111 ACTIVE; parent /root active backup.
