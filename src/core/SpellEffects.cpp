@@ -1705,10 +1705,11 @@ bool FireBeginCombatAttach(GameState& state, int controller, bool live,
             if (duelhook::TurnOver()) { return priority_changed; }
         }
         if (!CanStillResolveArdennAttach(state, controller, chosen_target_num, src_card.m_color_mask)) { continue; }
-        if (this_priority_changed)
+        if (this_priority_changed || captured != nullptr)
         {
             // The source's ability survives its departure. BeginCombatAttach ignores source_num,
-            // and a fresh one-host list lets its controller choose pieces from the changed board.
+            // and a fresh one-host list chooses pieces at resolution. A prior Ardenn trigger may
+            // have moved pieces even when this trigger's own priority response changed nothing.
             int host_index = -1;
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             { if (state.battlefield[i].card.m_number == chosen_target_num) { host_index = i; break; } }

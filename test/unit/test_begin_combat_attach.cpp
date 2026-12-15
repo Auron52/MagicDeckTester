@@ -246,6 +246,25 @@ TEST_CASE("Duel S1: Xenagos uses power after Ardenn moves Equipment onto the cap
     CHECK(duelist->temp_tough_bonus == 11);
 }
 
+TEST_CASE("Duel S1: Ardenn chooses attachment pieces on the resolution board")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Ardenn, Intrepid Archaeologist", 10, /*sick=*/true);
+    Put(s, "Kor Duelist", 20);
+    const int hammer = Put(s, "Colossus Hammer", 1);
+    Attach(s, hammer, 10);
+    PriorityHookGuard guard;
+    duelhook::t_priority = [](GameState&, duelhook::PrioritySite&) -> bool { return false; };
+    const auto captured = CaptureBeginCombatAttachTriggers(s, 0, true);
+    REQUIRE(captured.size() == 1);
+    REQUIRE(captured[0].target_num == 20);
+    const int bonesplitter = Put(s, "Bonesplitter", 2); // arrived after target choice
+    CHECK_FALSE(FireBeginCombatAttach(s, 0, true, &captured));
+    CHECK(AttachedTo(s, hammer) == 20);
+    CHECK(AttachedTo(s, bonesplitter) == 20);
+}
+
 TEST_CASE("Duel S1: Ardenn's trigger survives its source leaving before resolution")
 {
     EnsureCardsLoaded();
