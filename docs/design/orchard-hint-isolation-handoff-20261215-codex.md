@@ -18,10 +18,12 @@ Windows reference-suite F Python/bash fixture section was skipped on that OS;
 separate local all214 reference scanner completed NORMAL0/no warnings10:03:00.
 
 CI completion156 drained; original watcher610802/start77803293 and child610811/
-start77803297 both exited. No local build/engine is running. After the verified
-final documentation push, close the achieved Codex goal and explicitly retire
-ownership205 and two-hour228; report those administrative closures to parent.
-No repository implementation or validation work remains authorized in this scope.
+start77803297 both exited. No local build/engine is running. Final evidence push
+baf0f642c verified clean and equal to origin. Codex goal COMPLETE11:10:17;
+ownership205 and two-hour228 then explicitly terminated with both tool results
+confirming Script terminated. No repository implementation, validation, process,
+timer or goal work remains pending in this scope. Parent /root retains broader
+work and all future activation/landing decisions.
 
 Next parent decision is the bounded source-closure audit in
 orchard-dvs-private-observer-feasibility-20261215-codex.md: prove safety of ALL
