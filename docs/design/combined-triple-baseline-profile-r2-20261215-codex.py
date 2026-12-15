@@ -64,6 +64,7 @@ r = {'owner': '/root', 'backup': '/root/continuity_backup', 'pid': os.getpid(),
                 'max_turns':8,'hand_score_gate':'NO_GATE','keep':'static_default'},
      'cost_and_discard_diagnostics':'UNRUN_SEPARATE_GATES',
      'exhaustive_mulligan_or_valueleaf_generation':False,
+     'disk_admission':'5GiB initial with fixed4GiB runtimefloor; profile-only output has24 cardscore vectors and short stderr, no compiler/pergame log data; legacy6GiB compiler buffer unnecessary here',
      'resource_policy':'Whole12GiB cap plus host4GiB floor; initial16GiB=cap+reserve. This is a tighter cap than prepared14GiB, permits bounded SL2 compiler companion; Execution affinity16 after measured32-worker cap stop; same recipe.'}
 def save():
     tmp=OUT/'receipt.json.tmp'; tmp.write_text(json.dumps(r,indent=2)+'\n'); tmp.replace(OUT/'receipt.json')
@@ -79,7 +80,7 @@ save();print(json.dumps({'READY':True,'pid':os.getpid()}),flush=True)
 with (P/'build/scratch/claude_box.lock').open('a') as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
     m=mem()
-    assert m['MemAvailable']>=16*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
+    assert m['MemAvailable']>=16*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=5*GIB
     machine_workers=int(subprocess.check_output(['nproc'],text=True));assert machine_workers==len(os.sched_getaffinity(0))
     cpus=sorted(os.sched_getaffinity(0))[:16];assert len(cpus)==16 and machine_workers==32
     workers=len(cpus)
