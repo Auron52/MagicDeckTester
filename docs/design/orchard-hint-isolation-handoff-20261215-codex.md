@@ -426,3 +426,10 @@ live. CI49508915255 exact381/sourcef36 remains Release building (began09:34:42),
 tests pending, no reported failure or terminal result. Completion156 live; next
 status11:23:22. No new source/helper/compiler/engine/experiment. Only pending work
 is actual CI result/log verification and final scoped ledger/goal closure.
+
+Separate recurring2hour CI process-status timer cell228 armed/verified11:00:51,
+before the first2hour boundary of the09:34:17 watcher. First due11:34:17, then
+every120minutes; each fire requires actual CI/watcher/ownership/stage review.
+This is separate from completion156 and25minute ownership205 (next11:23:22).
+Retire228 explicitly at normal terminal/review completion with205. No engine,
+compiler, source or helper change. Parent /root remains active backup.
