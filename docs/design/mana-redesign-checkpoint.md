@@ -1840,3 +1840,16 @@ CPU saving or a recovery verdict.
   unit and forecast-divergence identity against the complete fixed-candidate
   block. It does not add an independent held-out quality sample or establish
   a causal CPU saving. No adoption/default change follows.
+- **Compact pending-slot filter experiment (2026-12-15 ~09:25 UTC):**
+  An isolated `wip/mana-proto-a-promotebloom-20261215` branch at
+  `e3dda2fa6` (engine source tree `df3e80b5`) replaces the hash-count map
+  with an adaptive OR-only Bloom negative filter. Every pending full-list
+  composite slot is marked before insertion; filter growth rebuilds marks
+  from the exact pending list, and promotion still uses the original exact
+  slot comparison. Rank-0-only slots remain outside this index. This is a
+  source invariant to test, not a recovery or adoption result. The branch
+  is pushed; its two-slot Release build and a pinned EDF identity replay
+  are pending. A live read-only comparison of 28,310 completed games in
+  the separate hash-index full run found no win-turn, digest or unit
+  differences from the fixed candidate; final fingerprints and all
+  forecast-divergence records await that run's completion.
