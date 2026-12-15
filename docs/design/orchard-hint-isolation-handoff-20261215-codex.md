@@ -312,3 +312,23 @@ unitSHA11ede79844c47010dbec1f00b2b1be43b2a46a6ef609c223d379f555be889e16.
 Root informed and normalbuild review/R2focused-unit admission requested. No R2
 unit/engine/control launched. CI49508915255 exact381 still pending, completion156
 live; timer111/goal ACTIVE, parent /root backup acknowledged.
+
+## R2 units NORMAL0; controls RUNNING — 09:40 UTC
+
+Root independently reviewed r2normalbuild/pins/images and admitted focusedunits,
+then controls contingent on independent normal35cases/2263assertions, hashes and
+freshresources; no additional permission round needed. Units admission09:39:25
+MemAvailable18,209,767,424 / Swap24,471,334,912 / HOSTfree6,551,683,072bytes.
+Units completed09:39:31 normal0,35/35cases,2263/2263assertions,0failed,323skipped;
+all11pins+3images rehashed, both recordedprocesses exited. Driver612556/start
+77834079, child612629/start77834470, exec19655, completion166 drained0.
+
+Fresh controls admission09:39:46 Mem17,806,462,976 / Swap24,471,334,912 /
+HOSTfree6,551,212,032bytes. Controls started09:39:54, driver612890/start77836640,
+OFFchild612949/start77837167, exec30564, completion169 armed/verified live. Exact
+prepared r2command, one slot/own4GiB/host8GiB,4freshOFF+4freshON, no oldbaseline
+reruns; expected59counter names/union bounds/partitions and physical output
+crosschecks against b50+bd4. Parent informed exact processes; no actual59cause
+claimed before normalterminal/raw audit. R1source/image/helpers/logs unchanged;
+sourcef36/test35e3/scripts6d49 frozen. CI49508915255/waiter156 and timer111/goal
+remain ACTIVE, parent /root backup explicitly active.
