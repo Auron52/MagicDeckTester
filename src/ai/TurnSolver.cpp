@@ -115153,6 +115153,43 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); }
             std::map<std::string, std::vector<std::string>> enc_cache;   // card -> encoded options 1..
             std::vector<TurnSolver::Plan> extra;
+            // THE PACKAGE WAVE (MTG_GY_PKG_WAVE, DEFAULT ON; Shades 2026-12-15): budget-staged admission, the
+            // MTG_NESTED_EXH_PUTBACK shape moved to emission so the skipped variants are never BUILT (a d5 b20 card-score
+            // game, seed 23261403 gi 188, built 27,784 -> 661,488 plans here in a mulligan-bottom playout and died at the
+            // 3 GB cap). Once the decision budget is spent, an enumeration admits package options only below rank W
+            // (MTG_GY_PKG_WAVE_W, default 2, never below 2: the base plan -- the provider's top multiset, option 0 -- and
+            // option 1); rank >= W waits for a budget that is not spent. Inert at an unlimited budget (DecisionBudget()
+            // is nullptr) and before exhaustion; a larger budget exhausts later and so reaches every rank. Read ONCE per
+            // list, so a list is either whole or waved. Cache-consistent: the m1 memo is cleared every decision epoch
+            // and Exhausted() never reverts within one, so a waved list is only ever served while the budget is still
+            // spent. Never collapses the fan to one option. Param-gated (tutor_count_from_graveyard: Increasing Ambition).
+            static const bool s_pkg_wave_on = EnvOn("MTG_GY_PKG_WAVE", true);
+            static const int  s_pkg_wave_w  = std::max(2, EnvInt("MTG_GY_PKG_WAVE_W", 2));
+            // PROGRESSIVE, RANK-MAJOR: wave k is option rank k across EVERY base plan (rank 0 first), each variant billed as
+            // it is admitted at one unit per MTG_GY_PKG_PRICE_PER variants (default 1: a variant costs the budget about
+            // one candidate apply, la_cand, so a list never outgrows what the budget can apply), only where the provider
+            // prices plan lists (DecisionProvider::PlanListPricePer > 0; elsewhere only a budget already spent waves the
+            // list). So a list that would outgrow the budget turns Exhausted() WHILE it is built (seed 23261403 gi 188:
+            // the 633,704-variant list started with the budget open), and the ranks it reaches are spread over all base
+            // plans instead of the first ones in list order. The admitted variants are then emitted in the eager loop's
+            // order (base plan, then rank), so a list the budget does not bind is the old list exactly. These units are on
+            // top of the list's own price: a re-pricing, inert at an unlimited budget.
+            SearchBudget* const pkg_b = TurnSolver::DecisionBudget();
+            const bool pkg_on = s_pkg_wave_on && pkg_b != nullptr;
+            static const long long s_pkg_price_per = std::max(1, EnvInt("MTG_GY_PKG_PRICE_PER", 1));
+            const long long pkg_per = (pkg_on && ResolveProvider(state).PlanListPricePer() > 0) ? s_pkg_price_per : 0;
+            long long pkg_seen = 0;
+            const long long pkg_used0 = pkg_b != nullptr ? pkg_b->Used() : 0;
+            auto pkg_bill = [&]()
+            {
+                if (pkg_per <= 0) { return; }
+                if (++pkg_seen % pkg_per == 0) { ConsumeAtN(pkg_b, unitsite::kPlanPrice, 1); }
+            };
+            const std::size_t pkg_low = static_cast<std::size_t>(s_pkg_wave_w - 1);   // ranks admitted when spent
+            std::size_t pkg_skipped = 0;
+            struct PkgSite { std::size_t pi, ai; const std::vector<std::string>* encs; };
+            std::vector<PkgSite> sites;
+            std::size_t max_k = 0;
             for (std::size_t pi = 0, n = all.size(); pi < n; ++pi)
             {
                 const TurnSolver::Plan& p = all[pi];
@@ -115172,17 +115209,41 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         for (std::size_t k = 1; k < opts.size(); ++k) { encs.push_back(revpkg::EncodePackage(0, opts[k])); }
                         it = enc_cache.emplace(act.card_name.str(), std::move(encs)).first;
                     }
-                    for (const std::string& enc : it->second)
-                    {
-                        TurnSolver::Plan v = p;
-                        v.actions[ai].tutor_target = enc;
-                        extra.push_back(std::move(v));
-                    }
+                    if (!it->second.empty())
+                    { sites.push_back(PkgSite{ pi, ai, &it->second }); max_k = std::max(max_k, it->second.size()); }
                     break;   // vary ONE graveyard tutor per variant
                 }
             }
-            if (axis_census.on && extra.size() >= 1000)
-            { std::fprintf(stderr, "[axis-census] ambition-pair in=%zu extra=%zu\n", all.size(), extra.size()); }
+            std::vector<std::uint32_t> reach(sites.size(), 0);   // ranks admitted per site
+            for (std::size_t k = 0; k < max_k; ++k)
+            {
+                bool cut = false;
+                for (std::size_t si = 0; si < sites.size(); ++si)
+                {
+                    if (k >= sites[si].encs->size()) { continue; }
+                    if (pkg_on && k >= pkg_low && pkg_b->Exhausted()) { cut = true; break; }
+                    reach[si] = static_cast<std::uint32_t>(k + 1);
+                    pkg_bill();
+                }
+                if (cut) { break; }
+            }
+            for (std::size_t si = 0; si < sites.size(); ++si)
+            {
+                const PkgSite& st = sites[si];
+                pkg_skipped += st.encs->size() - reach[si];
+                for (std::size_t k = 0; k < reach[si]; ++k)
+                {
+                    TurnSolver::Plan v = all[st.pi];
+                    v.actions[st.ai].tutor_target = (*st.encs)[k];
+                    extra.push_back(std::move(v));
+                }
+            }
+            if (axis_census.on && (extra.size() >= 1000 || pkg_skipped >= 1000))
+            { std::fprintf(stderr, "[axis-census] ambition-pair in=%zu extra=%zu skipped=%zu budget=%s used0=%lld used=%lld limit=%lld per=%lld\n",
+                           all.size(), extra.size(), pkg_skipped,
+                           pkg_b == nullptr ? "none" : (pkg_b->Exhausted() ? "spent" : "open"), pkg_used0,
+                           pkg_b == nullptr ? 0LL : static_cast<long long>(pkg_b->Used()),
+                           pkg_b == nullptr ? 0LL : static_cast<long long>(pkg_b->Limit()), pkg_per); }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }
     }
@@ -115345,7 +115406,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 return pool + floating + hand_pot - cost;
             };
-            std::size_t n_afford_drop = 0, n_spare = 0;
+            std::size_t n_afford_drop = 0, n_spare = 0, n_wave_skip = 0;
+            // THE EXTORT WAVE (MTG_EXTORT_WAVE, DEFAULT OFF, a lever under measurement; Shades 2026-12-15): the package
+            // wave's twin (MTG_GY_PKG_WAVE above). Once the decision budget is spent, an enumeration admits a pinned
+            // variant only when it pays fewer than W triggers in total (MTG_EXTORT_WAVE_W, default 2, never below 2: the
+            // base -- decline all -- and the one-payment variants); the rest wait for a budget that is not spent. Inert at
+            // an unlimited budget and before exhaustion; read once per list (cache-consistent, as the package wave).
+            static const bool s_ext_wave_on = EnvOn("MTG_EXTORT_WAVE", false);
+            static const long long s_ext_wave_w = std::max(2, EnvInt("MTG_EXTORT_WAVE_W", 2));
+            const SearchBudget* const ext_b = TurnSolver::DecisionBudget();
+            const bool ext_wave = s_ext_wave_on && ext_b != nullptr && ext_b->Exhausted();
             // THE SPARE FOLD (DecisionProvider::ExtortSpareFold; ShadesProvider MTG_SHADES_EXTORT_SPARE). A plan the
             // provider's dominance covers gets ONE pay-when-spare variant instead of the latest-m fan: unpinned with
             // MihailPayChoices::PaySpare, so ResolveExtortTrigger pays each trigger whose {W/B} leaves the rest of the
@@ -115461,11 +115531,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     while (k < cnt.size() && cnt[k] == seg[k]) { cnt[k] = 0; ++k; }
                     if (k == cnt.size()) { break; }
                     ++cnt[k];
-                    if (afford < static_cast<long long>(seg_sum))
+                    if (afford < static_cast<long long>(seg_sum) || ext_wave)
                     {
                         long long paid = 0;
                         for (std::size_t c : cnt) { paid += static_cast<long long>(c); }
                         if (paid > afford) { ++n_afford_drop; continue; }
+                        if (ext_wave && paid >= s_ext_wave_w) { ++n_wave_skip; continue; }
                     }
                     MihailPayChoices choice;
                     choice.Pin(bound);
@@ -115481,10 +115552,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     extra.push_back(std::move(v));
                 }
             }
-            if (axis_census.on && extra.size() + n_afford_drop >= 1000)
+            if (axis_census.on && extra.size() + n_afford_drop + n_wave_skip >= 1000)
             {
-                std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu afford_dropped=%zu spare=%zu\n", all.size(),
-                             extra.size(), n_afford_drop, n_spare);
+                std::fprintf(stderr, "[axis-census] extort in=%zu extra=%zu afford_dropped=%zu spare=%zu wave_skipped=%zu\n",
+                             all.size(), extra.size(), n_afford_drop, n_spare, n_wave_skip);
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
         }
