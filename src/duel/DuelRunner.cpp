@@ -2109,10 +2109,10 @@ bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
     HumanSide* const human_x = HumanActive(&r);
     const bool y_blind = (r.y_cfg != nullptr && r.y_cfg->nc) || human_x != nullptr;
     GameState xd;
-    duelhook::WindowSite public_site = site;
+    duelhook::PrioritySite public_site = site;
     StackEntry public_spell;
     const GameState* menu_active = &s;
-    const duelhook::WindowSite* menu_site = &site;
+    const duelhook::PrioritySite* menu_site = &site;
     if (y_blind)
     {
         xd = NcModelOf(s, s.active_player_index,
