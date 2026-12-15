@@ -408,3 +408,14 @@ excludes the precombat deferred-tail SimulateCombat branch via existing
 PlainPlan/MayDeferToPostCombat guard, but does not overclaim closure of virtual
 provider/effect callbacks. Root acknowledged priority; CI49508915255 still active
 at10:20, no implementation, compiler, engine or new counter experiment launched.
+
+Recurring timer205 ACTUALLY FIRED10:33:22 and was serviced10:33:42. Owner/goal
+ACTIVE; parent /root and continuity_backup actually running. Watcher610802/
+start77803293 and child610811/start77803297 both reverified exact live processes.
+CI49508915255 head381/sourcef36 still Release compiling, tests pending; no failure
+or terminal result. Completion156 verified yielded. Next timer due10:58:22.
+The timer's stored control object is visible in its own yielded cell but a
+separate exec load returned undefined; do not rely on cross-cell store access
+to retire it. Use explicit functions.wait(cell205,terminate=true) after actual
+completion. The actual timed notification proves its current in-cell operation;
+it still makes no promise to wake a closed conversation. Parent remains backup.
