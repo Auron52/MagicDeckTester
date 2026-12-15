@@ -2484,3 +2484,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   stay unedited while these pinned watchers run. This branch is not ready
   to land until the gate and identity pass. The required reference safety
   scan passed across **128** checkouts/worktrees after creating this WIP.
+
+## 129. Codex continuation (2026-12-15 00:58 UTC)
+
+* **Telepathy/public-pins and S1 BOC need an explicit hook integration.** A
+  read-only `git merge-tree --write-tree wip/duel-public-pins
+  wip/duel-s1-boc-snapshot` exited 1 with two content conflicts in
+  `src/duel/DuelRunner.cpp` (tentative tree
+  `062513c90745f37be7fb222957bf5c825761d03b`). The first is the
+  `GenericWindow` signature: keep S1's `duelhook::PrioritySite&` and its
+  `site.kind == Window` guard, plus the Telepathy hand mark and `AgreeProbe`
+  forward declaration/body below that guard. The second is hook installation:
+  install `duelhook::t_priority = &GenericWindow` on every real duel turn for
+  S1 descriptors, but set `t_resp = &Y.resp` when **any** of a named legacy
+  window, an agreement probe, or a Telepathy-revealed hand needs the context.
+  Preserve the Telepathy branch's `x_ai` copy whenever that context is
+  installed: `AgreeProbe` reads `r.x_ai` even with an empty window mask.
+  Preserve the corresponding S1 `t_priority` cleanup. This is a source-level integration
+  plan, not a passing combined build. Each branch still has its own
+  source-pinned gates; resolve the conflict on an integration branch after
+  their dynamic verdicts, then run combined units and route checks.
+* The K batch remains live at 00:58 UTC with K8 1,198/1,199, K4
+  1,195/1,199, and K1 1,176/1,199 `.wins`; the final comparison is still
+  incomplete. The M1 Aria `mtg` build passed but its `mtg-test` build is
+  still running (Ninja PID 1082552). No queued Telepathy, split viewer,
+  Wurm or S1 gate has a terminal verdict yet.
