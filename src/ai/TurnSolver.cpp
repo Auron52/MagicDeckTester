@@ -48527,8 +48527,15 @@ static void FilterAutomaticOrchardCandidates(const GameState& s, std::vector<Act
                 motivating.def = CardDatabase::Instance().LookupCached(s.ActivePlayer().hand[i]);
                 break;
             }
+            // A fixed mana ritual does not change the prepared target board.
+            // Keep Irencrag Feat and its mana-only peers: the selected Soulfire
+            // can depend on their mana. Unknown draws and creature sacrifices
+            // still require their independent stream and recollection.
+            const bool fixed_ritual = d != nullptr && d->params.ritual_floating_mana > 0
+                && !d->params.sac_additional_creature
+                && (d->card.IsInstant() || d->card.IsSorcery());
             return CastOpensUnseen(s, a) || (d != nullptr && d->params.cast_draw > 0)
-                || CastOrderLess(s, a, motivating);
+                || (CastOrderLess(s, a, motivating) && !fixed_ritual);
         }
         return a.kind != Action::Kind::BankManaTap && a.kind != Action::Kind::SacForMana;
     }), cands.end());
