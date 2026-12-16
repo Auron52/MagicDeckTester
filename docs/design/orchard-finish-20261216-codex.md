@@ -1,5 +1,11 @@
 # Finish Orchard recovery on current source
 
+Current stage 2026-12-16 04:31 UTC: BUILD11 RUNNING, source 78cb7b14d7f67e3da76427986ac36b3e743d47d3, HEAD200fc6e18. Root soleowner. Official command `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2 --cap-gb 5 -- bash build.sh release -- --target mtg mtg-regression-test`, main85556/shell221328; snapshot/scenarios main44112/python221447; exact completion observer1624 owns both. Log BUILD current-recovery-20261216/build11.log. Source/test frozen through verification.
+
+Already armed dependent CG checks main19502/observer1639: BUILD run_build11_measurements.py waits for candidate11-scenarios.json all7PASS, then cg-known-r11 (fivecases/2slots), cg-fast-r11 (existing1000d0/1slot), cg-existing-hard-r11 (originalgi12d3/d5 +gi5d5 unlimited/1slot). No timeouts/abandon limits. Native11 must wait for fresh full build completion before run. Next inspect those results; prepared run_final_pgo.py NOT LAUNCHED, final-existing-heldout.json NOT LAUNCHED. Existing isolated VONLY1000normal0 confirms CG gap +3rules/+26policy vsr10, receipt cg-fast-vonly-receipt.json; no broad old rerun needed.
+
+PGO planned only after candidate review, official named48games per H/S/CG, two compiler/LTO workers and three training workers (historical H/S3worker14GiB measured memory exception versus nproc32),16GiB engine guard under shared claude_box.lock. Final prepared10job2975heldout reuses old inputs/results and skips already-valid Hinata2000d0. No GT/adoption/branchclosure yet. All otherworktree sources/PRIMARY viewer and references protected. Root3867/backup6095 verifiedlive; standby0423auditPASS.
+
 Owner /root; backup /root/postcompact_continuity_backup, shared verified root30m/two-hour timer3867/start267968 observer129 and backup6095/start321363 observer15. Existing root goal resumed by user, obsolete API blocked label cannot be changed to active with available tool. No closed-conversation wake guarantee; owner stays active.
 
 Objective: finish actual Hinata/Stuffy/Creature Giving correctness and measured play/branch regressions. User explicitly rejected unrelated eight-hour Coin comparison; that run is retired, no replacement. PRIMARY Coin viewer179591/start4953273 stays on8081, source frozen6b; never run viewer here.
