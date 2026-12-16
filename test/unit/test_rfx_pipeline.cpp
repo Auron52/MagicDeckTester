@@ -5371,3 +5371,44 @@ TEST_CASE("Orchard flat plans bind surplus blue once in real play and rollout")
         CHECK(result->floating_mana.blue == 2); CHECK(result->floating_mana.wild == 0);
     }
 }
+
+
+TEST_CASE("Orchard prefix allocation includes the selected land before reserving breakpoint blue")
+{
+    EnsureCardsRfx();
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PreCombatMain;
+    PutRfx(s, "Hinata, Dawn-Crowned", 22900);
+    PutRfx(s, "Cascade Bluffs", 22901);
+    for (int i = 0; i < 3; ++i) { PutRfx(s, "Forbidden Orchard", 22910 + i); }
+    for (int i = 0; i < 9; ++i) { TokenRfx(s, 22930 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(s, "Soulfire Eruption", 22950);
+    HandRfx(s, "Reality Spasm", 22951);
+    HandRfx(s, "Mountain", 22952);
+    bool found = false;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!plan.orchard_collection_prefix || plan.land_to_play != "Mountain") { continue; }
+        if (std::count_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand; }) != 1) { continue; }
+        const auto soul = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Soulfire Eruption"; });
+        if (soul == plan.actions.end()) { continue; }
+        int blue = 0;
+        for (const Action& a : plan.orchard_collection_prefix->taps)
+        { blue += a.chosen_float_color == "U"; }
+        CHECK(blue == 2);
+        GameState paid = s;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan.actions));
+        PutRfx(paid, "Mountain", 22952);
+        REQUIRE(TapForCostDirect(paid, soul->cost, false));
+        CHECK(paid.floating_mana.blue == 2);
+        found = true;
+        break;
+    }
+    CHECK(found);
+}

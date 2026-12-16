@@ -71753,7 +71753,11 @@ static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
 {
     std::vector<Action> allocation = owned->taps;
     allocation.insert(allocation.end(), tail.actions.begin(), tail.actions.end());
-    TurnSolver::AssignOrchardFloatColors(entry, allocation);
+    // The selected land belongs to this bill even though the Spirit-producing
+    // taps happen before its drop. Use the same land projection as normal plan
+    // payment; deferred lands remain deferred by WithPlanLandDrop.
+    const GameState payment_board = WithPlanLandDrop(entry, tail, nullptr);
+    TurnSolver::AssignOrchardFloatColors(payment_board, allocation);
     auto bound = std::make_shared<TurnSolver::OrchardCollectionPrefix>(*owned);
     bound->taps.assign(allocation.begin(), allocation.begin() + owned->taps.size());
     owned = std::move(bound);
