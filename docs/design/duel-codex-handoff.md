@@ -5158,3 +5158,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   existing `BOX.lock`. The prepared combined landing and set4 replay
   scripts still pin the failed integration gate and must be updated only
   after the corrected gates and smoke attribution settle.
+
+## 242. Codex continuation (2026-12-16 03:40 UTC)
+
+* The corrected integration child passed its mandatory reference scan:
+  `utvara_tp_ci_fix_refs.DONE=rc=0` scanned **166** checkouts/worktrees;
+  every untracked or modified reference is protected on origin or autosave.
+  Its exact CI and all fresh Linux/route/viewer/smoke watchers remain live;
+  no validation verdict is claimed yet.
+* A read-only `git merge-tree --write-tree` of current primary and corrected
+  child **84ba6862d** completed without conflict. The prospective merged
+  tree `e2cc32b14027a370714939d15164be2e63ada447` has the exact CI
+  candidate's `src` (`a4d396ce72a28a1f0b6eaa08ffa944defe6ba238`)
+  and `test` (`c64b3113f1322854cde3322f0120ec5d85149458`) trees;
+  `git diff --check` passed. Primary was not changed by this check.
+* Corrected landing scripts are prepared at
+  `build/scratch/duel/combined_landing_ci_fix/`, and a corrected set4
+  launcher at `replays/set4/run_after_landing_ci_fix.sh`; all passed
+  `bash -n`. They pin the new test tree and gate directory, remain
+  **unlaunched**, and still require the strict identity/smoke marker.
+  If that marker is red because of the integrated M1 menu changes, trace
+  every changed game and establish the closer M1+M2 control before revising
+  any landing criterion.
