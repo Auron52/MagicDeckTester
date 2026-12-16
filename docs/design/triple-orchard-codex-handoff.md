@@ -1,5 +1,22 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Original-allocator native15 census running — 2026-12-16 15:45 UTC
+
+Prepared census ACTUALLY launched15:44:59: driver510038, analyzer510064/
+start9840726, completionfunctions13/unified98489 VERIFIED LIVE. Command from
+BROAD `python3 -u docs/design/triple-075-native-gi15-default-census-20261216-codex.py`;
+output R/triple-075-native-gi15-default-census. Same source075 immutable analyzer,
+original allocator, originalnative15 through shiftedCLI2215016,1worker12GiB,
+existing print-only census4/axes trace1. Nonadoptable single-case diagnostic;
+no full1000retry/profile adoption or source change.
+
+Usable sibling Codex standby `continuity_backup/replacement_standby` ACKed
+repository/tools/ACTIVE goal and recurring29min functions4 VERIFIED; nested
+tool-less standby is unusable. New owner6/7 timers live; predecessor retired
+only own10/11. Exact scanner8 observed502882 terminal15:45; predecessor72 retains
+actual output/rc pending transfer. Next review census physicalterminal/pins/
+processabsence and count attribution, then address demonstrated list expansion.
+
 ## Fourth successor owns task — 2026-12-16 15:45 UTC
 
 Explicit handback at01f6e8ca8 accepted by
