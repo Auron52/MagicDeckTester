@@ -1,0 +1,16 @@
+box_lane: 16:45 running on 1 slot(s), MTG_RSS_CAP_GB=6: perf record -e cpu-clock:u -F 99 -g --call-graph dwarf,4096 -o build/scratch/gods-cpu-profile-1541804.perf.data -- build/PGO/mtg --batch build/scratch/gods-cpu-profile-1541804.json --threads 1 --game-log-dir build/scratch/gods-cpu-profile-1541804-logs
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__Gods_cpu_profile_1541804 depth=6 budget=20ms source=value_play provider=Gods
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__Gods_cpu_profile_1541804 gi=0 seed=1541804 lever=2 binds=54 reads=111465 game_ns=5235985732 ggi=1541804 wt=5 fp=891801561736867262 gate=16/0/16/0/0/52735 rgate=0/0/0/0/0/0/0/16/0 tgate=0/0/0/0/0/0/0/52735/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=16/16/352751/1371 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/14M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=2 win_stores=0 nowin_stores=186 widened=30 full_refusals=0
+[game-line-cache] win_hits=6 nowin_hits=206 stores=238 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=59 cur_hits=54 prev_hits=4
+[rollout-game-cache] lookups=198 hits=2 win_hits=0 stores=399 full_refusals=0
+[enum-memo] hits=0 misses=292 clears=0
+[solve-memo] hits=207 misses=822 clears=0
+[leaf-eval] published=255 ties=218 flips=5 life-equal-ties=206
+[ perf record: Woken up 10 times to write data ]
+[ perf record: Captured and wrote 2.356 MB build/scratch/gods-cpu-profile-1541804.perf.data (566 samples) ]

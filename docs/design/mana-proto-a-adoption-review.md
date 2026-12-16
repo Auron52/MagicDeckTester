@@ -182,6 +182,21 @@ for 1,905,135 ms (33.1%) of the whole-block CPU premium. That makes them
 good cost-triage targets, not evidence that A's lines can be disabled for
 those decks: the sample does not prove the absence of useful lines.
 
+A [per-game CPU-route audit](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-cpu-routes/report.md)
+of all 69,000 A lines puts 1,590.4 seconds in the measured A gate against
+the 5,759.4-second total premium. Even if that gate time vanished with all
+other costs fixed, A would still carry a 6.05% CPU premium. The four
+zero-win-change cost decks above account for 1,905.1 seconds of premium
+but only 341.0 seconds in the gate; they record 124.07 million prefilter
+rebuilds. The next CPU candidate must therefore address repeated prefilter
+or walk setup, with a same-cohort timing and line-preservation check. Gate
+tuning alone cannot make the cost case.
+A [current PGO Gods profile](../../logs/mana-proto-a/bpcomp1057-depth-guard/gods-cpu-profile-1541804/report.md)
+on one exact paired seed puts 9.72% of A's sampled CPU under
+`AugmentWalkExtra`; A uses 5.236 versus original's 4.502 CPU seconds for
+identical win turn, digest and 90,503 units. This is a concrete optimization
+target, not a measured block-wide saving.
+
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
 changes only 1533316 T5→T4 among 6,000 A games and moves Jumbo's published
