@@ -14,6 +14,16 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-16 ~20:40 UTC (coordinator): GEN RUNNING. PGO build done; gen started 17:05 UTC.
+  - Floor at 12,600 s: roll7=36,293 of 214,156; 2-5/s; idle 0%.
+  - The generator's RSS RATCHETS ~0.3-0.5 GB/h (7.03 GB at 18:40 -> 8.14 GB at 20:20; trace in
+    `logs/shades/rss-trace.log`). It is expected to hit the 9.09 GB cap at ~22:30-23:00 UTC.
+  - Stopgap: `logs/shades/mullgen_supervise.sh` (log `mullgen_supervise.log`, DONE marker
+    `mullgen_supervise.DONE`).
+    - It re-runs the identical command only on a NEW rss-cap abort. The journal resumes; logs are
+      archived as `*-rsscap-<ts>.log`; at most 12 restarts.
+    - Any other exit stops it.
+  - A code-reading agent is diagnosing the ratchet (no builds or games while the gen runs).
 - 2026-12-16 ~15:00 UTC (coordinator): MULLGEN RELAUNCHED from scratch on 43b0a1ab9.
   - The perf fixes (Stage 5f part 7) moved the d1/b1 play digest 93e3... -> db89..., so the old journal was moved to
     `logs/shades/journal-backup/digest-93e317229b3f6393/`.
