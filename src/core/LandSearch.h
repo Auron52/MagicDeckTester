@@ -1459,7 +1459,33 @@ struct CombatLandfallTargetScope
 // packed GameState::scripted_attack_land_search (one ordinal per attacking Titan, in attacker
 // order). A fetched Gruul Turf's bounce ERASES a battlefield entry, so `atk_idx` is rebuilt by card
 // number afterwards (the FireAttackSacFling contract). Param-gated: inert for every other deck.
-inline void FireAttackLandSearch(GameState& state, int controller, std::vector<int>& atk_idx)
+struct AttackLandSearchTrigger
+{
+    Card source;
+    int controller = 0;
+    LandSearchSpec spec;
+    std::string name;
+};
+
+inline std::vector<AttackLandSearchTrigger> CaptureAttackLandSearchTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackLandSearchTrigger> out;
+    if (!state.deck_has_land_search) { return out; }
+    for (int i : declared_attacker_indices)
+    {
+        if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
+        if (a.def_absent || a.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && d->params.land_search_on_enter_or_attack && d->params.land_search_count > 0)
+        { out.push_back({a.card, controller, LandSearchSpecOf(d->params), d->card.m_name.str()}); }
+    }
+    return out;
+}
+
+inline void FireAttackLandSearch(GameState& state, int controller, std::vector<int>& atk_idx,
+                                 const std::vector<AttackLandSearchTrigger>* captured)
 {
     if (!state.deck_has_land_search) { return; }   // deck stamp: no land-search source can exist
     ++combatpin::t_reads;   // reads scripted_attack_land_search (GameState.h, COMBAT-PIN READ WITNESS)
@@ -1476,9 +1502,28 @@ inline void FireAttackLandSearch(GameState& state, int controller, std::vector<i
         if (d != nullptr && d->params.land_search_on_enter_or_attack && d->params.land_search_count > 0)
         { any = true; }
     }
+    if (captured != nullptr) { any = !captured->empty(); }
     if (!any) { return; }
     const CombatLandfallTargetScope _clt(state);   // the combat landfalls' target rank (above)
     int attack_ordinal = 0;   // the packed stream's ordinal (the put-bounce probe's key)
+    if (captured != nullptr)
+    {
+        // Every search was triggered at declaration. A response can remove its Titan before this
+        // helper runs, but the trigger still searches using that source's recorded characteristics.
+        for (const AttackLandSearchTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            const int pin = ConsumePackedLandSearchPin(state.scripted_attack_land_search);
+            PutBounceProbe* const probe = (g_put_bounce_probe != nullptr && g_put_bounce_probe->target == &state)
+                                        ? g_put_bounce_probe : nullptr;
+            if (probe != nullptr) { probe->ordinal = attack_ordinal; }
+            PerformLandSearch(state, controller, trigger.spec, trigger.name, pin, " (attack)");
+            if (probe != nullptr) { probe->ordinal = -1; }
+            ++attack_ordinal;
+        }
+        atk_idx = RefindByNumberInOrder(state, nums);
+        return;
+    }
     // Re-found only after a search: PerformLandSearch is the one call below that touches the
     // battlefield, so between searches `now` cannot change (re-finding per attacker made a wide swing
     // cubic -- see RefindByNumberInOrder).

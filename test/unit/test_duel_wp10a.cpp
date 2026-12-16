@@ -1123,3 +1123,44 @@ TEST_CASE("Duel S1: attack draws survive Hellkite and delayed Saga attackers lea
     CHECK(s.players[0].library.size() == 1);
     CHECK_FALSE(s.player_lost_on_draw);
 }
+
+TEST_CASE("Duel S1: Primeval Titan's attack search survives its source leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_land_search = true;
+    const CardDefinition* titan = CardDatabase::Instance().Lookup("Primeval Titan");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    const CardDefinition* mountain = CardDatabase::Instance().Lookup("Mountain");
+    REQUIRE(titan != nullptr);
+    REQUIRE(forest != nullptr);
+    REQUIRE(mountain != nullptr);
+    Permanent p;
+    p.card = titan->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    s.players[0].library = Library{};
+    Card land = forest->card;
+    land.m_number = 100;
+    s.players[0].library.push_back(land);
+    land = mountain->card;
+    land.m_number = 101;
+    s.players[0].library.push_back(land);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackLandSearchTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].controller == 0);
+    Erase(s, 10);
+    GameState live_scan = s;
+    std::vector<int> no_attackers;
+    FireAttackLandSearch(live_scan, 0, no_attackers);
+    CHECK(live_scan.players[0].library.size() == 2);
+    FireAttackLandSearch(s, 0, no_attackers, &triggered);
+    CHECK(s.players[0].library.empty());
+    CHECK(Find(s, 100) >= 0);
+    CHECK(Find(s, 101) >= 0);
+    CHECK(no_attackers.empty());
+}

@@ -4765,7 +4765,9 @@ inline const std::vector<std::vector<std::string>>& LandSearchPicksMemo(const Ga
                                                                          int controller, const LandSearchSpec& spec);
 inline void ApplyLandSearchActivation(GameState& state, int controller, int src_idx,
                                       const CardDefinition& def);           // LandSearch.h
-inline void FireAttackLandSearch(GameState& state, int controller, std::vector<int>& atk_idx);
+struct AttackLandSearchTrigger;
+inline void FireAttackLandSearch(GameState& state, int controller, std::vector<int>& atk_idx,
+                                 const std::vector<AttackLandSearchTrigger>* captured = nullptr);
 // Trench Gorger's ETB (etb_exile_library_lands_set_base_pt): search, exile any number of lands, shuffle, set base P/T.
 inline void PerformExileLibraryLands(GameState& state, int controller, int self_number, int self_controller,
                                      const CardDefinition& def, int pin);   // LandSearch.h

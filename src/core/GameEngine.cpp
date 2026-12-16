@@ -1486,6 +1486,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackUntapSnowTrigger> untap_snow_triggers;
     std::vector<AttackBattleCryTrigger> battle_cry_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
+    std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1503,6 +1504,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         untap_snow_triggers = CaptureAttackUntapSnowTriggers(state, state.active_player_index, atk_idx);
         battle_cry_triggers = CaptureAttackBattleCryTriggers(state, state.active_player_index, atk_idx);
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
+        land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1539,7 +1541,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Plan::attack_land_search_choice pin. Repairs atk_idx (a fetched Karoo's bounce erases a slot).
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
     m_ai.DecideAttackLand(state, atk_idx, additional);
-    FireAttackLandSearch(state, state.active_player_index, atk_idx);
+    FireAttackLandSearch(state, state.active_player_index, atk_idx,
+                         duelhook::t_priority != nullptr ? &land_search_triggers : nullptr);
     // ...then the IN-COMBAT Khalni Heart Expedition crack: an Expedition the trigger's landfalls
     // filled can be activated before damage (it has no timing restriction), so its two lands' landfall
     // reaches the attacking Plants too. Searched (Plan::combat_crack_choice); the human is asked.
