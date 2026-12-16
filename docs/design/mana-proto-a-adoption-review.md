@@ -23,7 +23,10 @@ full A-arm replay. Hydras 1541284 is the sole changed win turn/digest,
 improving T7→T6; no known gain is lost and no A-only forecast divergence
 appears. This is a same-seed quality closure, but its 454 changed unit
 rows still require a new paired held-out block and same-source CPU check.
-Published Goblins +1 and coverage usefulness remain open. **HOLD** adoption.
+The [same-binary PGO control](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-hydras1541284-pgo-complete/report.md)
+reproduces the T6 Hydras repair. A [published Goblins control](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-goblins1526322-complete/report.md)
+still gives original T3 versus A T4 with exact published digests and units.
+Published Goblins +1, CPU cost and coverage usefulness remain open. **HOLD** adoption.
 
 ## Churn and convergence
 
@@ -65,7 +68,7 @@ not yet shown comparable convergence.
 ### Convergence check and time horizon (updated 2026-12-16)
 
 The list is moving, but **the current closure rate does not yet justify a
-two-to-three-week decision forecast**. The EDF 1534977 recovery miss is now
+two-to-three-week positive decision forecast**. The EDF 1534977 recovery miss is now
 closed in a comparison-only source: a [verified 69-deck same-seed screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-all69-1534000-complete/report.md)
 changes only that EDF win turn (T4→T3) among 69,000 A games, with no new
 forecast divergence or non-EDF game-row change. A [six-block matching
@@ -83,11 +86,14 @@ but there is still no demonstrated CPU reduction below the candidate's
 6.90% pooled premium.
 
 Use these dated checks to decide whether the design is converging. They
-are decision gates, not forecasts from measured throughput. The current
-baseline is **two net-worse deck mechanisms** (fresh Hydras and published
-Goblins), **+8.36% A CPU** on the fresh block, and selected coverage counts
-that have not fallen. EDF recovery, Jumbo and Dragonstorm are verified
-source-level closures, but none of the two current deck deficits has closed.
+are decision gates, not forecasts from measured throughput. The last fully
+paired baseline has **two net-worse deck mechanisms** (fresh Hydras and
+published Goblins), **+8.36% A CPU** on the fresh block, and selected
+coverage counts that have not fallen. EDF recovery, Jumbo and Dragonstorm
+are verified source-level closures. The corrected reserve closes the known
+Hydras block in a full A-arm replay and PGO witness, while the published
+Goblins deficit remains exact. A new paired held-out block is running to
+test whether Hydras stays closed on new seeds and to measure CPU.
 
 | Checkpoint | Evidence of progress required | Reconsider the design if |
 |---|---|---|

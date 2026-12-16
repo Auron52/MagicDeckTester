@@ -1,6 +1,6 @@
 # Mana prototype A: narrower integration option
 
-**Status 2026-12-16: prepare this option now; keep adoption on HOLD.** The
+**Status 2026-12-16: start the narrower integration review now; keep adoption on HOLD.** The
 working go/rethink decision is around December 29, with January 6 the
 outside limit. December 19 is an early readout and December 22 is the first
 decisive quality and cost gate. The user wants evidence that remaining work
@@ -55,8 +55,15 @@ with Hydras 1541284 the only changed win turn/digest and no A-only
 forecast divergence. This is a source-level quality closure on known
 seeds. Its 454 changed search-unit rows make a fresh paired block and
 same-source CPU measurement necessary before the design earns a positive
-decision. A new net-worse deck or lost gain on that block would still
-trigger the narrower prototype.
+decision. The [new paired 1542000 block](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-fresh1542000-complete/report.md)
+is **6 better / 62 tied / 1 worse**: Hydras stays neutral, but Storage
+Lands moves two T6 wins to T7 and becomes net +2. A uses **10.44%** more
+thread CPU for **0.07%** more search units. Nine A-later exact recoveries
+are being checked separately. The new loss meets this review's trigger;
+a [same-binary reserve-off control](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-storage-ablation-complete/report.md)
+restores both Storage Lands T6 wins with exact original digests and units.
+The reserve itself caused the new loss, so another shared scheduling
+exception should not be treated as the default next step.
 
 ## Proposed narrower boundary
 
@@ -86,8 +93,8 @@ than raw coverage count alone.
 
 | Check | Continue current integration only if | Start narrower prototype if |
 |---|---|---|
-| By December 19 | The positive-remaining reserve has repaired Hydras on the 69-deck published seeds; check that the fresh paired block preserves it and identify a measured CPU path | Fresh seeds move a loss again, or no line-preserving CPU path appears |
-| By December 22 | Fresh paired quality, exact recovery, useful coverage classification, and a measured CPU reduction path all support a bounded residual list | Quality and CPU remain flat or another shared search edit reopens lines |
+| By December 19 | Complete the nine exact recoveries; inventory A-only earlier lines and selected useful coverage that the narrower boundary must preserve; name the first priced-candidate comparison | The fresh block has already moved the loss to Storage Lands, so start the narrower design review now |
+| By December 22 | Compare a bounded narrower prototype against the known gains and losses, or demonstrate a different gain-preserving quality and CPU repair on the current boundary | Quality and CPU remain flat or another shared search edit reopens lines: continue with the narrower prototype |
 | Around December 29 | Per-deck bar and CPU case support a go/rethink decision | The current boundary still needs open-ended exception repair |
 
 No default, profile, ground truth, clean-deck ledger or shared branch

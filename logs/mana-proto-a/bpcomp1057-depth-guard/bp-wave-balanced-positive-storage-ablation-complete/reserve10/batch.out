@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trial__StorageLands_alpha_bloom_c27_seed1542271_reserve10: played=1 avg=7.0000 digest=17621d011febe9d1 ms=940 units=91246 cpu=913
+trial__StorageLands_alpha_bloom_c47_seed1542473_reserve10: played=1 avg=7.0000 digest=3ee2d20924c983a7 ms=272 units=26245 cpu=264 free_avg=0.0000 extra_avg=1.0000
+=== BATCH done (2 jobs, 2 games) ===
