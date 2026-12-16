@@ -6707,3 +6707,9 @@ Coin24k soleBIG575904/575987/1885 stillactive, peak~12GB, actualproduction
 settings/default32; no terminalresult. Generator/settings/scout stillunlaunched.
 Reference-safety scan agentreview housekeeping transferred to root, PID578385/
 start77367126, actualexec46428/completion1916 active; no duplicate scanner.
+
+## Actual Orchard resumption — 2026-12-16 02:53 UTC
+
+Root remains owner; standby postcompact_continuity_backup read-only. Task now lives on pushed wip/orchard-finish-20261216-codex, checkout .claude/worktrees/orchard-finish-20261216-codex, tracked ledger docs/design/orchard-finish-20261216-codex.md. First real joint-prepay trigger repair: build1 optimized Release normal0,912native cases/3403153assertions PASS, valid before/after Chain Reaction scenario baseline opponent13→patched12. Invalid foreign Suture Priest damage claim withdrawn and replaced. Nine known games still show old slowdowns; no quality closure.
+
+Build2 current committed c724973a7 (code00afa5d4b) now running official build.sh Release engine+regression target, two workers for compile memory, main31920/build.sh191257/completion1307. Selected historical Act cost pre-tap, Stuffy reader fold/order and Chain greedy credit, Soulfire target-count dedup and exact untap-color completeness only. New selected Soulfire all-red preparation trial remains DEFAULT OFF, focused fixture first. Next normal compile→native/scenarios→same nine games and four trial games; no unrelated tie-break or broad measurement. PRIMARY viewer179591 stays8081/source6b, tenCoinrefs preserved. Root timer3867 actualSTATUS02:41:37; full protected-owner audit0245 normal0.
