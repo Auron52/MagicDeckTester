@@ -50528,7 +50528,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 const ManaCost dbase = spell_cost(def, state);   // {2}{U}; ManaValue ignores X
                 ManaPool dpool = turn_pool();
-                dpool.AddPool(state.floating_mana);                 // the Rolling Earthquake shape
+                // AvailableManaPool already includes this reserve when float tracking is on.
+                // Counting a collected Orchard's mana twice inflates the provider's max-only X,
+                // hiding the payable Braingeyser variant after a real pre-cast tap.
+                if (!FloatLeftoverManaEnabled()) { dpool.AddPool(state.floating_mana); }
                 int dpips = def.card.m_mana_cost.x_pips; if (dpips < 1) { dpips = 1; }
                 const int dx   = (mana_waived ? 0 : XSpellUnabsorbedReduction(def, state));   // CR 601.2f excess (0: no reducer)
                 const int dmax = mana_waived ? 0 : (dpool.Total() - dbase.ManaValue() + dx) / dpips;
