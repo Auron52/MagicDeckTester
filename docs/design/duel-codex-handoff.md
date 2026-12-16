@@ -5330,3 +5330,34 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   direct-export Release build passed, with its units and route checks
   queued. The corrected combined build remains queued in the small-job
   lane; no set4 replay has run.
+
+## 249. Codex continuation (2026-12-16 06:45 UTC)
+
+* The standalone Utvara landing's exact push-triggered Windows CI
+  **49722941961 passed** at `b694469d58930c83191aae41328aa1f6948c2e6b`.
+  The isolated K8-default candidate's Linux Release build and full units
+  passed (`k8_default/ALL.DONE=rc=0`): **4,697/4,697 test cases** and
+  **3,733,862/3,733,862 assertions**. Its eight-job default-versus-explicit
+  K8 runtime check is queued in the small-job lane, and exact Windows CI
+  **49731372427** is still running. The default is not landed.
+* For the win-rate comparison requested by the user, the prepared 105-deal
+  pilot changes only side A from K8 to K16; side B remains K8, and it uses
+  set4's exact binary and deal list. The report will give paired win-rate
+  change with a confidence interval and side-A/total CPU ratios. K8 remains
+  the working review/default choice on cost grounds; a K32 full-game arm is
+  conditional on the K16 pilot showing a credible reason to spend more CPU.
+  Neither the K8 set4 set nor the K16 pilot has run yet.
+* A new isolated S1 child for Ilharg's attack-put trigger is pushed at
+  `wip/duel-s1-attack-put-snapshot`, exact
+  **`8708df5f5abbb695ebd362e1e47183166501de38`** (`src` tree
+  `a38d1cfb181dfcc4d70cdfe8610ea8b0d93f2ed8`, `test` tree
+  `c29b042649147eeb2ff76b1b35507d34fa99db2f`). It captures the
+  declared attacker's source and return-at-end-step instruction before
+  other attack helpers run, then resolves the hand choice and ETB after
+  priority even if Ilharg left. A focused test removes the source between
+  capture and resolution and checks the pinned creature enters tapped and
+  attacking. Its source-pinned Linux build/full units, exact Windows CI
+  **49736823481**, and mandatory worktree reference scan are live with no
+  verdict yet. The 23-game goldfish/control identity and 21-game duel audit
+  scripts are prepared to run after the Flinger parent gates. No S1 priority
+  opening or shared-branch landing is claimed.
