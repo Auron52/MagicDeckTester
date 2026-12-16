@@ -1,5 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current40 human references reviewed — 2026-12-16 19:29 UTC
+
+Root remains sole ACTIVE owner; original objective unfinished. Current21d
+immutable PGO actually reproduced all40 Coin/Hinata/Stuffy/Creature-Giving
+references rc0,2ok/38repaired,0drift/contract failures,0stateless fallbacks in
+1224steps. Seven repairs use the existing legacy Orchard-tap compatibility
+path. No reference was changed. Driver595486/start11159893 and child595490/
+start11159967 both ABSENT; root independently verified every frozen input/ref
+pin and clean source/test. Exact receipt and review:
+R/current-40-refs-21d55dd8cf77/{receipt,terminal-reviewed}.json.
+This actual launch supersedes the earlier prepared/deferred note. It used one
+2GiB small lane/core1 distinct from native core0, peak415,109,120bytes. Observer265
+registered both actual identities19:24:55 and observed their terminal states.
+
+Native15 still ACTUALLY running594189/594261, no completed memory proof.
+Last19:27 peak5,184,778,240bytes. Next actual terminal independent review, then
+native48 exact same frozen-source helper, then unchanged standard1000 profile
+under a measured worker cap. PRIMARY overlay remains unapplied, DonateK18 idle.
+
+
+Prepared (NOT launched) `docs/design/triple-lazy-standard-baseline-20261216-codex.py`
+for the actual unchanged1000/d5/b20/max8/CLI2215001/staticDefault/NO_GATE
+analyzer. It requires BOTH current native15/48 completed independent reviews,
+pins their receipts and officialPGO, records actualnproc at launch and uses one
+measured-memory worker with the same12GiB whole-session guard. It preserves
+every failed attempt and accepts no partial profile. Syntax check passed.
+This removes preparation delay after native48; it is not a completed artifact.
+
 ## Runtime pair reviewed; native15 active — 2026-12-16 19:22 UTC
 
 Root sole ACTIVE owner. The bounded pair ACTUALLY completed both armsrc0, all
