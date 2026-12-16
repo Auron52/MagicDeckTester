@@ -5444,3 +5444,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   uses the current identity watcher PID from `identity_smoke/watcher.pid`
   and writes separate v2 verdict/report files. Do not treat the old watcher
   stopping as a combined-gameplay verdict.
+
+## 254. Codex continuation (2026-12-16 07:42 UTC)
+
+* K8-default exact Windows CI **49731372427 passed** at pinned head
+  `c8962d884b7e34d08ca0f87efe227914d30bbd5b`; its Windows build,
+  units, viewer line-build and reference-safety checks all succeeded.
+  The Linux Release/full-unit gate was already green. The eight-job
+  unset-K-versus-explicit-K8 runtime check remains queued in the small-job
+  lane, so the default is still not landed.
+* The 10-game public-arrays focus candidate batch finished `rc=0`, freeing
+  two lane slots. The closer M1+M2 baseline was admitted and is running
+  (`utvara_tp_integration/m1_baseline/`, 3/21 `.wins` at this checkpoint).
+  The corrected Telepathy/Utvara build still waits in the lane behind live
+  work, with its restored route/viewer/identity watchers waiting on it.
