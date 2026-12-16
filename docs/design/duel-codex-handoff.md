@@ -5088,8 +5088,11 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The M1+M2-to-combined source diff consists of Utvara declaration timing,
   the direct Telepathy reveal export, and split public damage arrays. Thus
   this control can distinguish an M1 menu change from those later changes;
-  it does not automatically approve any moved game. No 21-game result is
-  claimed yet.
+  it does not automatically approve any moved game. A source-pinned watcher
+  (`utvara_tp_integration/audit_m1_after_batches.sh`, PID **2220548**)
+  waits for both 21-game arms and writes an all-change report, including
+  complete job and `[duel]` row coverage. Both script syntax and reporter
+  compilation passed. No 21-game result is claimed yet.
 * The S1 priority-census base arm reached 61/63 jobs; candidate and strict
   verification remain pending under the existing `BOX.lock`. Combined
   Windows CI **49701082448** remains in its Release build. The S1
