@@ -1,5 +1,55 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Ordinary game/reference results and integration preparation — 2026-12-16 11:32 UTC
+
+Orchard standard batch completed807 configurations, actual makespan2472s
+(41m12s). Canonical side checks PASS:1102 references,444ok/657repaired/1beaten,
+ZERO play-drift/shuffle-dead/board-diverged/enum-gap/mull-drift/contract-fail;
+both suboptimal games strictly beaten. Smoke report279PASS/28changedFAIL/0new;
+final regression explanations still running under original driver345904 and
+observer2482. Do NOT call this adoption or overall PASS. Source40db/test73cd
+remain frozen. Automatic explanation cap20/90s is harness behavior, not a new
+root comparison. Baseline binary was unavailable to its inline explanations.
+
+Raw paired physical delta inventory saved P/final-regression-ordinary-idle-repair/
+raw-per-game-deltas.json with input hashes, full changed IDs and original jobs.
+22 searched slower entries (21 unique depth8 setups after merging Hinata
+smoke gi22's d3/d5 aliases) need normal rules/recovery review, no new cohort.
+Searched net turn changes: Coin solo+1/2HG+1; Hinata solo d3-9/d5-14,2HG-3;
+CG solo d3-39/d5-342,2HG-20; ExtraTurns d5-1. Depth0 kept separate. No missing
+GT keys. Seven scheduled-count notes are explicit budget0/2M-abandon rows:
+new/old emitted indices identical except CG d3 gains6/d5 gains5; no old index
+missing. Do not misreport those historical abandon rows as full emitted samples.
+
+Native build e2f699/c323 still healthy: compiler progressed through TurnSolver,
+DecisionProviders, GameEngine, SpellEffects, EffectHandler, AIEngine and
+ManaPayment. No native units/PASS yet. Preparing integration WITHOUT applying:
+docs/design/triple-native-bank-integration-20261216-codex.patch is exact8-file
+diff from pre-native source4030 (5e788^ through9af1), SHA256
+701d2cc54f7d7eac9e02cdad2b1795b84a422aa2a5494a12f2c4881c6d6bbb18.
+git apply --check against DELIVERY40db/73cd PASSED; patch remains UNAPPLIED.
+Do NOT copy BROAD's whole source tree: its older base differs from6b in other
+Coin/AI/data work. DELIVERY already contains the9-line scratch-lifetime cleanup.
+After fresh native tests and actual ordinary terminal review, apply only this
+tested native diff to DELIVERY, rebuild/test combined source, then one official
+PGO for combined downstream checks/profile work. Avoid an extra intermediate
+PGO of40db or a duplicate1000-game basic profile on old BROAD source. PRIMARY
+viewer/source/references remain unchanged. Immutable old6b PGO is at
+PRIMARY/logs/Triple_Triad_viewer/current-source-pgo-r2-20261215/mtg (ae7688...),
+NOT PRIMARY/build/PGO, whose current stamp is Donate82fe. Verify exact hashes,
+settings and GT reproduction before using any old-side trace.
+
+Owned all-worktree reference scan started11:28:38 driver387251,
+child387252/start8302575, exact observer2596/unified11022 LIVE; no collected
+PASS yet. Output P/reference-safety-20261216-1129.{json,log}. Passive Windows
+CI49783098586 (older8c/c089 WIP) pending; observer2598/unified27178 LIVE,
+windows-executor-domain-{watch.log,result.json}; nevercancel CI. Earlier
+49780069082 still running, observer2522 remains responsible. Current native
+source9af not yet pushed while validation is incomplete. Root11:23 timer fire
+actually serviced11:24:20 with both frozen trees/owners/guards/viewer/refs checked
+in BUILD rb/postcompact-owner-check-1123-20261216.stdout.json. Backup remains
+sole standby; retired validation reviewer must not be reactivated.
+
 ## Reviewed integration build admitted — 2026-12-16 11:20 UTC
 
 Current coherent root source commit9af1d25a4e21ed486851cf01d55ec99aed5acafa.

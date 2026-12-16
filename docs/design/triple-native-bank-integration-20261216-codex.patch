@@ -1,0 +1,923 @@
+diff --git a/src/ai/AIEngine.cpp b/src/ai/AIEngine.cpp
+index 4686303cf..f926a2f35 100644
+--- a/src/ai/AIEngine.cpp
++++ b/src/ai/AIEngine.cpp
+@@ -3555,7 +3555,7 @@ bool AIEngine::DecideUpkeepResponses(GameState& state)
+     // A real node commits only its CURRENT choice. A reveal may expose a
+     // different future from the blind forecast; the next uncovered node then
+     // searches that actual state rather than executing a forecast-only action.
+-    const auto menu = CollectUpkeepResponses(state);
++    const auto menu = CollectUpkeepResponses(state, selected->control);
+     const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
+     {
+         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
+@@ -3563,6 +3563,7 @@ bool AIEngine::DecideUpkeepResponses(GameState& state)
+     });
+     if (found == menu.end()) { return false; }
+     UpkeepResponseScript current{{*found}};
++    current.control = selected->control;
+     current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
+     state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
+     state.upkeep_response_cursor = 0;
+@@ -3581,7 +3582,7 @@ bool AIEngine::DecideCleanupResponses(GameState& state)
+     const auto selected = TurnSolver::ChooseRealCleanupResponses(view, m_lookahead_depth, m_max_turns,
+                                                                 &budget, m_search_post_combat);
+     if (!selected || selected->choices.empty()) { return false; }
+-    const auto menu = CollectUpkeepResponses(state);
++    const auto menu = CollectUpkeepResponses(state, selected->control);
+     const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
+     {
+         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
+@@ -3591,6 +3592,7 @@ bool AIEngine::DecideCleanupResponses(GameState& state)
+     // Replace the whole forecast crossing after a fresh actual choice. Keeping
+     // an old cursor/suffix here would replay cleanup choices at the next upkeep.
+     UpkeepResponseScript current{{*found}};
++    current.control = selected->control;
+     current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
+     state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
+     state.upkeep_response_cursor = 0;
+@@ -3610,7 +3612,7 @@ bool AIEngine::DecideDeclaredAttackResponse(GameState& state, CombatContinuation
+     const auto selected = TurnSolver::ChooseDeclaredAttackResponses(view,position,{},m_lookahead_depth,
+         m_max_turns,&budget,m_search_post_combat);
+     if (!selected || selected->choices.empty()) { return false; }
+-    const auto menu = CollectUpkeepResponses(state);
++    const auto menu = CollectUpkeepResponses(state, selected->control);
+     const auto found = std::find_if(menu.begin(),menu.end(),[&](const auto& candidate)
+     {
+         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
+@@ -11127,7 +11129,7 @@ catch (const MainPreparationRestart& restart)
+         // Rebind the owned current payload after the old plan scopes unwind.
+         // Its ordinal belongs to that forecast menu; all semantic fields must
+         // still match a freshly offered actual choice.
+-        const auto menu = CollectUpkeepResponses(state);
++        const auto menu = CollectUpkeepResponses(state, restart.script->control);
+         const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
+         {
+             auto comparable = restart.script->choices.front();
+@@ -11136,7 +11138,8 @@ catch (const MainPreparationRestart& restart)
+         });
+         if (found == menu.end())
+         { throw std::logic_error("unavailable current main preparation choice"); }
+-        const UpkeepResponseScript one{{*found}};
++        UpkeepResponseScript one{{*found}};
++        one.control = restart.script->control;
+         GameEngine game(*this); game.SetLogger(m_logger);
+         if (ApplyUpkeepResponsePrefix(state, game, one) == UpkeepResponseResult::Invalid)
+         { throw std::logic_error("invalid current main preparation choice"); }
+diff --git a/src/ai/ManaPayment.cpp b/src/ai/ManaPayment.cpp
+index d03666944..633f23221 100644
+--- a/src/ai/ManaPayment.cpp
++++ b/src/ai/ManaPayment.cpp
+@@ -20207,6 +20207,160 @@ bool OracleOptionConsumesEarlyCrackPin(const GameState& state, const std::vector
+ std::string ApplyHumanPreTap(GameState& state, const TurnSolver::PreTap& t)  { return ApplyPreTapImpl(state, t, true); }
+ std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t) { return ApplyPreTapImpl(state, t, false); }
+ 
++namespace {
++struct NativePreparationBank
++{
++    TurnSolver::PreTap tap;
++    unsigned base_mask = 0;
++    ManaPool literal_output;
++};
++
++static bool DescribeNativePreparationBank(const GameState& state, int number,
++                                           NativePreparationBank& bank)
++{
++    if (!state.triad_rules_observable || !PrepayWildTrueOn() || !PrepayWildLiteralOn()) { return false; }
++    const Permanent* land = nullptr;
++    for (const Permanent& p : state.battlefield)
++    { if (p.card.m_number == number) { land = &p; break; } }
++    if (!land || land->controller_index != state.active_player_index || land->tapped
++        || land->def_absent || land->pay_sac_eaten || !land->card.IsLand()
++        || land->card.IsCreature() || land->is_animated || land->card.HasSupertype(Supertype::Snow)
++        || land->HasKeyword(Keyword::Indestructible) || land->HasKeyword(Keyword::Shroud))
++    { return false; }
++    const auto* def = CardDatabase::Instance().LookupCached(land->card);
++    if (!def || def->tmpl != CardTemplate::BasicLand || IsForbiddenOrchard(def)) { return false; }
++    const auto& q = def->params;
++    if (q.tap_opponent_lifegain || q.tap_mana_damage_each_opponent || q.tap_is_life_payment
++        || EffectiveTapSelfDamage(state, *def) || ManaRetentionFor(state, state.active_player_index).Any())
++    { return false; }
++    // These readers require concrete colours before a payment, or make a tap
++    // observable independently of its output. They are outside the native list.
++    for (const Permanent& p : state.battlefield)
++    {
++        if (p.pay_sac_eaten) { continue; }
++        const auto* d = CardDatabase::Instance().LookupCached(p.card);
++        if (d && (d->params.land_tap_damage_each_player || d->params.pump_per_unspent_green_mana
++            || d->params.is_filter || d->params.ramp_filter || d->params.any_color_filter))
++        { return false; }
++    }
++    const auto offer = HumanPreTapOfferFor(state, *land);
++    const auto catalog = LandManaModeRecipesFor(state, *land);
++    if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice
++        || !offer.fed_faces.empty() || !catalog.Complete() || catalog.modes.empty())
++    { return false; }
++    const auto unrestricted = [](const LandManaOutput& o)
++    {
++        return !o.snow && !o.creature_only && o.required_subtype.empty() && !o.subtype_abilities
++            && !o.spell_min_mv && !o.spell_or_x && !o.chosen_type_only && !o.chosen_type_abilities
++            && !o.choose_one_color_units && !o.choose_color_mask;
++    };
++    const auto& first = catalog.modes.front();
++    if (first.outputs.empty()) { return false; }
++    unsigned faces = 0;
++    for (const auto& mode : catalog.modes)
++    {
++        if (mode.route != HumanPreTapOffer::Route::Plain || mode.fed || mode.generic_feed != ManaCost{}
++            || mode.hybrid_feed_mask || mode.pay_life || mode.self_damage || mode.energy || mode.remove_charge
++            || mode.remove_storage || mode.remove_depletion || mode.exile_graveyard_land || mode.sacrifices_host
++            || mode.outputs.size() != first.outputs.size() || mode.tap.color < 0 || mode.tap.color >= 5
++            || !mode.tap.combo.empty() || !mode.tap.aura_colors.empty())
++        { return false; }
++        const auto& base = mode.outputs.front();
++        ManaPool one; one.Add(static_cast<Color>(mode.tap.color));
++        if (!unrestricted(base) || base.producer_number != number || base.fixed != one) { return false; }
++        faces |= 1u << mode.tap.color;
++        for (std::size_t i = 1; i < mode.outputs.size(); ++i)
++        {
++            const auto& out = mode.outputs[i];
++            if (!unrestricted(out) || out.producer_number != first.outputs[i].producer_number
++                || out.fixed != first.outputs[i].fixed || out.fixed.wild || out.fixed.wild_c
++                || out.fixed.wild_phantom || out.fixed.wild_conv || out.fixed.snow_units)
++            { return false; }
++        }
++    }
++    unsigned offered = 0;
++    for (char c : offer.free_faces)
++    {
++        const char* at = std::strchr(kPreTapColorLetters, c);
++        if (!at || at - kPreTapColorLetters >= 5) { return false; }
++        offered |= 1u << (at - kPreTapColorLetters);
++    }
++    if (!faces || faces != offered) { return false; }
++    if (std::popcount(faces) > 1 && faces != 0x1fu)
++    {
++        WildTrueRec units;
++        PrepayWildTrueLoad(state, 0, units);
++        if (units.n >= WildTrueRec::kCap) { return false; }
++        units.lim = WildTrueRec::kCap; units.Push(faces); PwtCanon(units);
++        int slots = 0;
++        for (int i = 0; i < units.n; )
++        {
++            int run = 1;
++            while (i + run < units.n && units.m[i + run] == units.m[i]) { ++run; }
++            slots += (run + 7) / 8; i += run;
++        }
++        if (slots > GameState::PrepayWildTrue::kSlots) { return false; }
++    }
++    bank.tap = first.tap; bank.base_mask = faces;
++    for (const auto& out : first.outputs) { bank.literal_output.AddPool(out.fixed); }
++    return true;
++}
++}
++
++bool CanBankNativePreparationLand(const GameState& state, int source_number)
++{
++    NativePreparationBank bank;
++    return DescribeNativePreparationBank(state, source_number, bank);
++}
++
++bool BankNativePreparationLand(GameState& state, int source_number)
++{
++    NativePreparationBank bank;
++    if (!DescribeNativePreparationBank(state, source_number, bank)) { return false; }
++    WildTrueRec units;
++    PrepayWildTrueLoad(state, 0, units);
++    const bool flexible = std::popcount(bank.base_mask) > 1;
++    const bool restricted = flexible && bank.base_mask != 0x1fu;
++    if (restricted)
++    {
++        if (units.n >= WildTrueRec::kCap) { return false; }
++        units.lim = WildTrueRec::kCap;
++        units.Push(bank.base_mask);
++        PwtCanon(units);
++        int slots = 0;
++        for (int i = 0; i < units.n; )
++        {
++            int run = 1;
++            while (i + run < units.n && units.m[i + run] == units.m[i]) { ++run; }
++            slots += (run + 7) / 8; i += run;
++        }
++        if (slots > GameState::PrepayWildTrue::kSlots) { return false; }
++    }
++    GameState next = state;
++    const auto before = next.floating_mana;
++    if (!ApplyEnginePreTap(next, bank.tap).empty()) { return false; }
++    ManaPool expected = before; expected.AddPool(bank.literal_output);
++    if (next.floating_mana != expected) { return false; }
++    if (flexible)
++    {
++        next.floating_mana.Add(static_cast<Color>(bank.tap.color), -1);
++        ++next.floating_mana.wild;
++    }
++    if (restricted)
++    {
++        // New supply cannot fund an earlier generic payment retroactively.
++        for (int& held : units.held) { held = 0; }
++        if (next.prepay_wild_true.stamp != PrepayCStampNow(next)) { next.prepay_wild_true = {}; }
++        next.prepay_wild_true.stamp = PrepayCStampNow(next);
++        PrepayWildTrueStore(next, 0, units);
++        WildTrueRec roundtrip;
++        PrepayWildTrueLoad(next, 0, roundtrip);
++        if (roundtrip.n != units.n || !std::equal(units.m, units.m + units.n, roundtrip.m)) { return false; }
++    }
++    state = std::move(next);
++    return true;
++}
++
+ bool ApplyWorldfireBrainstormBlueBank(GameState& state)
+ {
+     for (const Permanent& p : state.battlefield)
+@@ -20387,6 +20541,12 @@ struct TeraDrainInstaller
+     static void Drain(GameState& state, int controller, int num)
+     {
+         if (controller != state.active_player_index) { return; }
++        if (!HumanPlayActive() && CanBankNativePreparationLand(state, num))
++        {
++            if (!BankNativePreparationLand(state, num))
++            { throw std::logic_error("native doomed-land bank did not commit its checked activation"); }
++            return;
++        }
+         for (const Permanent& p : state.battlefield)
+         {
+             if (p.card.m_number != num || p.controller_index != controller) { continue; }
+diff --git a/src/ai/ManaPayment.h b/src/ai/ManaPayment.h
+index 703628a06..dcfdb33d6 100644
+--- a/src/ai/ManaPayment.h
++++ b/src/ai/ManaPayment.h
+@@ -1652,6 +1652,12 @@ struct LandManaModeCatalog
+ LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
+                                            const Permanent& land);
+ 
++// Native preparation banks only a free land activation with one independent
++// base pip and fixed Aura output. Its base colour remains the payer's decision;
++// human pre-taps keep their concrete face. Refusal leaves the state untouched.
++bool CanBankNativePreparationLand(const GameState& state, int source_number);
++bool BankNativePreparationLand(GameState& state, int source_number);
++
+ 
+ // Intrinsic host modes for a physical targeted land untapper. This is an owned
+ // choice catalog for pre-cast priority preparation, never a mana-payment activation.
+diff --git a/src/ai/TurnSolver.cpp b/src/ai/TurnSolver.cpp
+index 7fc50631e..7a0936b3e 100644
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -93664,12 +93664,15 @@ static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std:
+             {
+                 for (;;)
+                 {
+-                    const auto menu = CollectUpkeepResponses(state);
++                    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
++                    const auto menu = CollectUpkeepResponses(state, control);
+                     const int rank = ResolveProvider(state).DefaultUpkeepResponse(state,menu);
+                     if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
+                     { throw std::logic_error("invalid forecast declaration policy"); }
+                     const MainPreparationContextScope neutral;
+-                    const auto result = ApplyUpkeepResponsePrefix(state,game,UpkeepResponseScript{{menu[static_cast<std::size_t>(rank)]}});
++                    UpkeepResponseScript one{{menu[static_cast<std::size_t>(rank)]}};
++                    one.control = control;
++                    const auto result = ApplyUpkeepResponsePrefix(state,game,one);
+                     if (result == UpkeepResponseResult::Invalid)
+                     { throw std::logic_error("stale forecast declaration policy"); }
+                     if (result == UpkeepResponseResult::Complete) { break; }
+@@ -124392,6 +124395,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+     }
+     const auto priority_key = [&](const GameState& board)
+     { MainPreparationContextScope context; return BuildBreakpointKey(board, pre); };
++    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
+     const auto root_key = priority_key(state);
+     // UNSPENT-TAP DOMINANCE (sound fold, default ON; MTG_PREP_UNSPENT_TAP_FOLD=0 disables). A Mana
+     // choice puts a source's mana in the pool and leaves the source tapped. Preparation spells and
+@@ -124438,7 +124442,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+     const auto materialise = [&](const std::shared_ptr<const ScriptLink>& tail)
+     {
+         UpkeepResponseScript out;
+-        out.root_h1 = root_key.h1; out.root_h2 = root_key.h2;
++        out.root_h1 = root_key.h1; out.root_h2 = root_key.h2; out.control = control;
+         out.choices.resize(tail ? tail->length : 0);
+         for (const ScriptLink* link = tail.get(); link; link = link->parent.get())
+         { out.choices[link->length - 1] = link->choice; }
+@@ -124581,11 +124585,20 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+         return PoolVec{f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild,
+                        c.white, c.blue, c.black, c.red, c.green, c.colorless, c.wild};
+     };
++    struct PoolNotes
++    {
++        std::array<int, 8> subsets;
++        GameState::PrepayWildTrue domains;
++        bool operator==(const PoolNotes&) const = default;
++    };
+     const auto pool_notes = [](const GameState& b)
+     {
+         const ManaPool& f = b.floating_mana; const ManaPool& c = b.floating_creature_mana;
+-        return std::array<int, 8>{f.wild_c, f.wild_phantom, f.wild_conv, f.snow_units,
+-                                  c.wild_c, c.wild_phantom, c.wild_conv, c.snow_units};
++        // Zeroing the pools below makes PrepayWildTrueKey clamp its domains
++        // away. Compare the complete owned annotations before any dominance:
++        // more {G}/{W} supply cannot replace a smaller bank that can make {U}.
++        return PoolNotes{{f.wild_c, f.wild_phantom, f.wild_conv, f.snow_units,
++                           c.wild_c, c.wild_phantom, c.wild_conv, c.snow_units}, b.prepay_wild_true};
+     };
+     const auto pool_free_key = [&](const GameState& b)
+     {
+@@ -124595,7 +124608,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+     struct Deferred
+     {
+         std::shared_ptr<const ScriptLink> tail; TranspositionTable::Key key, free_key;
+-        PoolVec pool; std::array<int, 8> notes;
++        PoolVec pool; PoolNotes notes;
+     };
+     std::vector<Deferred> deferred;
+     // One completed endpoint's tails: a terminal plan for a decided game, else the base enumeration of its board.
+@@ -124635,7 +124648,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+         Node node = std::move(pending.back()); pending.pop_back();
+         ++census.nodes;
+         const auto menu = [&]
+-        { MainPreparationContextScope context; return CollectUpkeepResponses(node.state); }();
++        { MainPreparationContextScope context; return CollectUpkeepResponses(node.state, control); }();
+         // Put the deterministic pass/decline/fail-find path first. A finite
+         // budget can cut the frontier, never fabricate a completed candidate.
+         std::vector<int> plain_sources;   // memo of plain_mana_source on this node's board
+@@ -124666,7 +124679,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+                 if (entry.board.lock() != node.run_start)
+                 {
+                     const auto start_menu = [&]
+-                    { MainPreparationContextScope context; return CollectUpkeepResponses(*node.run_start); }();
++                    { MainPreparationContextScope context; return CollectUpkeepResponses(*node.run_start, control); }();
+                     entry = {node.run_start, tutor_slice(start_menu)};
+                 }
+                 tutor_match = entry.slice == tutor_slice(menu) ? 1 : 0;
+@@ -124730,7 +124743,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+             // *it comes from the menu of node.state and child is an exact copy, so the prefix runner's
+             // re-collect-and-compare validation is the same menu; apply the step directly.
+             const auto result = [&]
+-            { MainPreparationContextScope context; return ApplyUpkeepResponseStep(child, game, *it, true); }();
++            { MainPreparationContextScope context; return ApplyUpkeepResponseStep(child, game, *it, true, control); }();
+             const std::size_t length = (node.tail ? node.tail->length : 0) + 1;
+             const int census_kind = static_cast<int>(it->kind);
+             ++census.children; ++census.by_kind[census_kind];
+@@ -124771,19 +124784,19 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+                     for (std::size_t j = 0; j != node.run_taps.size() && ok; ++j)
+                     {
+                         if (j == skip) { continue; }
+-                        ok = ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[j], false)
++                        ok = ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[j], false, control)
+                             == UpkeepResponseResult::NeedChoice;
+                     }
+                     // X must be on the menu of the alternative board itself (any rank): the step applying is
+                     // not proof that the window offers it there.
+                     if (ok)
+                     {
+-                        const auto alt_menu = CollectUpkeepResponses(alt);
++                        const auto alt_menu = CollectUpkeepResponses(alt, control);
+                         ok = std::any_of(alt_menu.begin(), alt_menu.end(), [&](const UpkeepResponseChoice& c)
+                         { UpkeepResponseChoice x = *it; x.menu_rank = c.menu_rank; return c == x; });
+                     }
+-                    if (!ok || ApplyUpkeepResponseStep(alt, alt_game, *it, false) != UpkeepResponseResult::NeedChoice
+-                        || ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[skip], false)
++                    if (!ok || ApplyUpkeepResponseStep(alt, alt_game, *it, false, control) != UpkeepResponseResult::NeedChoice
++                        || ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[skip], false, control)
+                             != UpkeepResponseResult::NeedChoice)
+                     { continue; }
+                     postponable = priority_key(alt) == target;
+@@ -124960,7 +124973,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
+                 AIEngine replay_ai(MulliganProfile::DefaultProfile(), 1);
+                 GameEngine replay_game(replay_ai);
+                 MainPreparationContextScope context;
+-                r = ApplyUpkeepResponseStep(child, replay_game, choice, true);
++                r = ApplyUpkeepResponseStep(child, replay_game, choice, true, control);
+                 if (r != UpkeepResponseResult::NeedChoice) { break; }
+             }
+             if (r != UpkeepResponseResult::Complete || !(priority_key(child) == deferred[i].key))
+@@ -125008,7 +125021,7 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
+     // Real execution only commits the current legal owned choice. Its next menu
+     // is searched again on the actual board, after any new private information.
+     const auto& selected = script.choices.front();
+-    const auto menu = CollectUpkeepResponses(state);
++    const auto menu = CollectUpkeepResponses(state, script.control);
+     if (selected.menu_rank < 0 || static_cast<std::size_t>(selected.menu_rank) >= menu.size()
+         || menu[static_cast<std::size_t>(selected.menu_rank)] != selected) { return false; }
+     if (current_choice_only && state.stack.empty() && selected.kind == UpkeepResponseChoice::Kind::Pass)
+@@ -125017,7 +125030,8 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
+     GameEngine game(response_ai);
+     if (current_choice_only)
+     {
+-        const UpkeepResponseScript one{{selected}};
++        UpkeepResponseScript one{{selected}};
++        one.control = script.control;
+         return ApplyUpkeepResponsePrefix(state, game, one) != UpkeepResponseResult::Invalid;
+     }
+     return ApplyUpkeepResponsePrefix(state, game, script) == UpkeepResponseResult::Complete;
+@@ -133677,6 +133691,7 @@ public:
+             upkeep_ = true;
+             const auto key = BuildBreakpointKey(pre, true);
+             upkeep_current_.root_h1 = key.h1; upkeep_current_.root_h2 = key.h2;
++            upkeep_current_.control = UpkeepResponseScript::Control::PaymentOwned;
+             return;
+         }
+         if (cl_only) { cl_ = CrossingLandUncoveredPending(pre); return; }
+@@ -133729,6 +133744,7 @@ public:
+             upkeep_ = true;
+             const auto key = BuildBreakpointKey(pre, true);
+             upkeep_current_.root_h1 = key.h1; upkeep_current_.root_h2 = key.h2;
++            upkeep_current_.control = UpkeepResponseScript::Control::PaymentOwned;
+         }
+         // The menu is learned at upkeep, after untap and all upkeep triggers. A tutor
+         // already pinned by main 1 is covered and must not be decided again in main 2.
+@@ -135249,6 +135265,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
+         struct Node { GameState state; UpkeepResponseScript script; };
+         UpkeepResponseScript initial;
+         initial.root_h1 = root_key.h1; initial.root_h2 = root_key.h2;
++        initial.control = UpkeepResponseScript::Control::PaymentOwned;
+         std::vector<Node> pending{{state,std::move(initial)}};
+         std::unordered_set<TranspositionTable::Key,TranspositionTable::KeyHash> visited,completed;
+         visited.insert(root_key);
+@@ -135259,7 +135276,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
+         {
+             auto node = std::move(pending.back()); pending.pop_back();
+             const auto menu = [&]
+-            { MainPreparationContextScope neutral; return CollectUpkeepResponses(node.state); }();
++            { MainPreparationContextScope neutral; return CollectUpkeepResponses(node.state, node.script.control); }();
+             for (auto it = menu.rbegin(); it != menu.rend() && !cut; ++it)
+             {
+                 GameState child = node.state;
+@@ -135268,7 +135285,8 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
+                 const auto result = [&]
+                 {
+                     MainPreparationContextScope neutral;
+-                    return ApplyUpkeepResponsePrefix(child,game,UpkeepResponseScript{{*it}});
++                    UpkeepResponseScript one{{*it}}; one.control = node.script.control;
++                    return ApplyUpkeepResponsePrefix(child,game,one);
+                 }();
+                 ConsumeAt(budget,unitsite::kDeadCross);
+                 cut = incomplete();
+@@ -135491,6 +135509,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& s
+         if (sub > 0 && budget && (budget->Exhausted() || budget->Overrun())) { break; }
+         CrossingPassCeiling ceiling(budget, sub);
+         UpkeepResponseScript initial; initial.root_h1 = key.h1; initial.root_h2 = key.h2;
++        initial.control = UpkeepResponseScript::Control::PaymentOwned;
+         std::vector<UpkeepResponseScript> pending{std::move(initial)};
+         UpkeepResponseScriptRef best;
+         int best_turn = max_turns + 2;
+@@ -162373,7 +162392,7 @@ std::vector<Action> TurnSolver::CollectPrioritySpellActions(const GameState& sta
+ }
+ 
+ bool UpkeepResponseScriptsEqual(const UpkeepResponseScript& a, const UpkeepResponseScript& b)
+-{ return a.root_h1 == b.root_h1 && a.root_h2 == b.root_h2 && a.choices == b.choices; }
++{ return a.root_h1 == b.root_h1 && a.root_h2 == b.root_h2 && a.control == b.control && a.choices == b.choices; }
+ 
+ std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript& script)
+ {
+@@ -162383,6 +162402,8 @@ std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript& script)
+     std::uint64_t key = 1469598103934665603ull;
+     auto fold = [&](std::uint64_t value) { key = (key ^ value) * 1099511628211ull; };
+     fold(script.root_h1); fold(script.root_h2); fold(script.choices.size());
++    if (script.control != UpkeepResponseScript::Control::Explicit)
++    { fold(0x5041594d454e54ull); fold(static_cast<std::uint64_t>(script.control)); }
+     for (const auto& choice : script.choices)
+     {
+         fold(static_cast<std::uint64_t>(choice.kind)); fold(choice.menu_rank);
+diff --git a/src/core/GameEngine.cpp b/src/core/GameEngine.cpp
+index 4e5957996..8220ab18f 100644
+--- a/src/core/GameEngine.cpp
++++ b/src/core/GameEngine.cpp
+@@ -1707,7 +1707,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
+         {
+             for (;;)
+             {
+-                const auto menu = CollectUpkeepResponses(state);
++                const auto control = g_play_upkeep_response_chooser || HumanPlayActive()
++                    ? UpkeepResponseScript::Control::Explicit : UpkeepResponseScript::Control::PaymentOwned;
++                const auto menu = CollectUpkeepResponses(state,control);
+                 if (menu.empty()) { throw std::logic_error("empty declaration priority menu"); }
+                 UpkeepResponseChoice selected;
+                 if (g_play_upkeep_response_chooser)
+@@ -1729,7 +1731,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
+                     if (gamework::Abandoned()) { return; }
+                     throw std::logic_error("no complete declaration priority response");
+                 }
+-                const UpkeepResponseScript one{{selected}};
++                UpkeepResponseScript one{{selected}};
++                one.control = control;
+                 const auto result = ApplyUpkeepResponsePrefix(state,*this,one);
+                 if (result == UpkeepResponseResult::Invalid)
+                 { throw std::logic_error("stale declaration priority response"); }
+diff --git a/src/core/SpellEffects.h b/src/core/SpellEffects.h
+index 0e0fd28aa..798fc4fae 100644
+--- a/src/core/SpellEffects.h
++++ b/src/core/SpellEffects.h
+@@ -17121,7 +17121,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
+                         if (!q.tapped && q.card.IsLand())
+                         {
+                             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+-                            if (qd && qd->tmpl == CardTemplate::BasicLand && qd->params.produces.size() == 1)
++                            if (qd && qd->tmpl == CardTemplate::BasicLand
++                                && (qd->params.produces.size() == 1
++                                    || (state.triad_rules_observable && !HumanPlayActive())))
+                             { doomed.push_back(q.card.m_number); }
+                         }
+                     }
+diff --git a/src/core/UpkeepPriority.h b/src/core/UpkeepPriority.h
+index 287f50055..3f0851a7a 100644
+--- a/src/core/UpkeepPriority.h
++++ b/src/core/UpkeepPriority.h
+@@ -32,8 +32,10 @@ struct UpkeepResponseChoice
+ };
+ struct UpkeepResponseScript
+ {
++    enum class Control { Explicit, PaymentOwned };
+     std::vector<UpkeepResponseChoice> choices;
+     std::uint64_t root_h1 = 0, root_h2 = 0;
++    Control control = Control::Explicit;
+ };
+ 
+ inline std::vector<UpkeepResponseChoice> RankedUpkeepResponses(std::vector<UpkeepResponseChoice> choices)
+@@ -42,7 +44,8 @@ inline std::vector<UpkeepResponseChoice> RankedUpkeepResponses(std::vector<Upkee
+     return choices;
+ }
+ 
+-inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState& state)
++inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState& state,
++    UpkeepResponseScript::Control control = UpkeepResponseScript::Control::Explicit)
+ {
+     if (!GameEngine::OwnedResponseWindow(state)) { return {}; }
+     using Choice = UpkeepResponseChoice;
+@@ -108,6 +111,11 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
+     for (const Permanent& source : state.battlefield)
+     {
+         if (source.controller_index != state.active_player_index || source.card.m_number <= 0) { continue; }
++        // Numerical supply belongs to the payer. Native free land taps bank
++        // automatically at the selected untap/destruction window, never as
++        // source/colour permutations. Unsupported effects keep their old menu.
++        if (control == UpkeepResponseScript::Control::PaymentOwned
++            && CanBankNativePreparationLand(state, source.card.m_number)) { continue; }
+         const auto offer = HumanPreTapOfferFor(state, source);
+         if (offer.route == HumanPreTapOffer::Route::None) { continue; }
+         std::vector<std::string> faces = offer.fed_faces;
+@@ -152,7 +160,8 @@ enum class UpkeepResponseResult { NeedChoice, Complete, Invalid };
+ // prefix runner below validates against a freshly collected menu; the main-preparation search
+ // applies a choice drawn from the menu of an identical board.
+ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine& game,
+-    const UpkeepResponseChoice& choice, bool last)
++    const UpkeepResponseChoice& choice, bool last,
++    UpkeepResponseScript::Control control = UpkeepResponseScript::Control::Explicit)
+ {
+     using Kind = UpkeepResponseChoice::Kind;
+     bool ok = false;
+@@ -170,6 +179,24 @@ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine
+         case Kind::Pass:
+             if (state.stack.empty())
+             { return last ? UpkeepResponseResult::Complete : UpkeepResponseResult::Invalid; }
++            if (control == UpkeepResponseScript::Control::PaymentOwned)
++            {
++                const auto& top = state.stack.back();
++                if (top.type == StackEntry::EntryType::Activated
++                    && top.activation_kind == StackEntry::ActivationKind::UntapLand)
++                {
++                    const auto* def = CardDatabase::Instance().LookupCached(top.source);
++                    const auto target = std::find_if(state.battlefield.begin(), state.battlefield.end(),
++                        [&](const Permanent& p) { return p.card.m_number == top.activation_target_number; });
++                    // Recheck at resolution; a changed subtype can make the
++                    // selected untap fizzle, in which case banking is not free.
++                    if (def && target != state.battlefield.end()
++                        && LiteralUntapLandTargetLegal(state, *target, top.controller_index, *def)
++                        && CanBankNativePreparationLand(state, top.activation_target_number)
++                        && !BankNativePreparationLand(state, top.activation_target_number))
++                    { return UpkeepResponseResult::Invalid; }
++                }
++            }
+             ok = game.PassUpkeepPriority(state); break;
+         case Kind::Spell: ok = game.AnnounceUpkeepSpell(state, choice.action); break;
+         case Kind::Activation: ok = game.ActivateUpkeepResponse(state, choice.action); break;
+@@ -199,7 +226,7 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
+     for (std::size_t i = cursor ? *cursor : 0; i < script.choices.size(); ++i)
+     {
+         const auto& choice = script.choices[i];
+-        const auto menu = CollectUpkeepResponses(state);
++        const auto menu = CollectUpkeepResponses(state, script.control);
+         if (choice.menu_rank < 0 || static_cast<std::size_t>(choice.menu_rank) >= menu.size()
+             || menu[static_cast<std::size_t>(choice.menu_rank)] != choice)
+         { return UpkeepResponseResult::Invalid; }
+@@ -209,10 +236,10 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
+         // requires the last choice.
+         const bool pass_closes = segment_complete && choice.kind == UpkeepResponseChoice::Kind::Pass
+             && state.stack.empty();
+-        const auto step = ApplyUpkeepResponseStep(state, game, choice, last || pass_closes);
++        const auto step = ApplyUpkeepResponseStep(state, game, choice, last || pass_closes, script.control);
+         if (step != UpkeepResponseResult::NeedChoice) { return step; }
+     }
+-    if (next) { *next = CollectUpkeepResponses(state); }
++    if (next) { *next = CollectUpkeepResponses(state, script.control); }
+     return UpkeepResponseResult::NeedChoice;
+ }
+ 
+@@ -264,6 +291,9 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
+                                bool preserve_crossing_suffix = false)
+ {
+     UpkeepResponseScript empty;
++    if (allow_provider_default) { empty.control = UpkeepResponseScript::Control::PaymentOwned; }
++    const auto control = state.scripted_upkeep_responses
++        ? state.scripted_upkeep_responses->control : empty.control;
+     std::vector<UpkeepResponseChoice> offer;
+     const auto result = ApplyUpkeepResponsePrefix(state, game,
+         state.scripted_upkeep_responses ? *state.scripted_upkeep_responses : empty,
+@@ -287,7 +317,8 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
+                 ? (*g_play_upkeep_response_chooser)(state, offer)
+                 : ResolveProvider(state).DefaultUpkeepResponse(state, offer);
+             if (rank < 0 || static_cast<std::size_t>(rank) >= offer.size()) { return false; }
+-            const UpkeepResponseScript one{{offer[static_cast<std::size_t>(rank)]}};
++            UpkeepResponseScript one{{offer[static_cast<std::size_t>(rank)]}};
++            one.control = control;
+             const auto step = ApplyUpkeepResponsePrefix(state,game,one,&offer);
+             if (step == UpkeepResponseResult::Invalid) { return false; }
+             if (step == UpkeepResponseResult::Complete) { break; }
+diff --git a/test/unit/test_triad_permissions.cpp b/test/unit/test_triad_permissions.cpp
+index 2c996cbba..bae9d1da6 100644
+--- a/test/unit/test_triad_permissions.cpp
++++ b/test/unit/test_triad_permissions.cpp
+@@ -3277,3 +3277,284 @@ TEST_CASE("native boundary priority: an outer line hold disables the identity fo
+     CheckSameBoundarySet(old,folded);
+     CHECK(old_crossings == new_crossings); CHECK(old_folds == 0); CHECK(new_folds == 0);
+ }
++
++TEST_CASE("native mana preparation: flexible base keeps fixed Sprawl and Overgrowth output")
++{
++    HumanPlaySuppress autonomous;
++    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
++    s.battlefield.push_back(UpkeepPermanent("Breeding Pool",1));
++    auto sprawl = UpkeepPermanent("Utopia Sprawl",2);
++    sprawl.aura_attached_to = 1; sprawl.chosen_color = static_cast<int>(Color::White);
++    s.battlefield.push_back(sprawl);
++    auto growth = UpkeepPermanent("Overgrowth",3); growth.aura_attached_to = 1;
++    s.battlefield.push_back(growth);
++    REQUIRE(CanBankNativePreparationLand(s,1));
++    REQUIRE(BankNativePreparationLand(s,1));
++    CHECK(s.battlefield[0].tapped);
++    CHECK(s.floating_mana.white == 1); CHECK(s.floating_mana.green == 2);
++    CHECK(s.floating_mana.wild == 1); CHECK(s.floating_mana.Total() == 4);
++    WildTrueRec units; REQUIRE(PrepayWildTrueLoad(s,0,units));
++    REQUIRE(units.n == 1);
++    CHECK(units.m[0] == ((1u << static_cast<unsigned>(Color::Blue)) | (1u << static_cast<unsigned>(Color::Green))));
++    const auto before = s;
++    ManaCost bad; bad.red = 1; bad.generic = 3;
++    CHECK_FALSE(PayCostFromFloat(s,bad));
++    CHECK(boardid::BoardsEqual(before,s));
++    ManaCost good; good.blue = 1; good.white = 1; good.green = 2;
++    CHECK(PayCostFromFloat(s,good)); CHECK(s.floating_mana.Total() == 0);
++}
++
++TEST_CASE("native mana preparation: generic reassignment cannot borrow a later activation")
++{
++    HumanPlaySuppress autonomous;
++    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
++    s.battlefield.push_back(UpkeepPermanent("Breeding Pool",1));
++    s.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
++    REQUIRE(BankNativePreparationLand(s,1));
++    ManaCost generic; generic.generic = 1;
++    REQUIRE(PayCostFromFloat(s,generic));
++    REQUIRE(BankNativePreparationLand(s,2));
++    const auto before = s;
++    ManaCost blue; blue.blue = 1;
++    CHECK_FALSE(PayCostFromFloat(s,blue));
++    CHECK(boardid::BoardsEqual(before,s));
++    ManaCost white; white.white = 1;
++    CHECK(PayCostFromFloat(s,white));
++}
++
++TEST_CASE("native mana preparation: automatic pass banks once while explicit pass and mana faces stay human")
++{
++    HumanPlaySuppress autonomous;
++    GameState initial; initial.triad_rules_observable = true; initial.phase = Phase::PreCombatMain;
++    initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
++    initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
++    auto growth = UpkeepPermanent("Wild Growth",3); growth.aura_attached_to = 2;
++    initial.battlefield.push_back(growth);
++    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
++    const auto acts = GameEngine::UpkeepActivationOptions(initial);
++    const auto untap = std::find_if(acts.begin(),acts.end(),[](const Action& a)
++    { return a.sac_source_id == 1 && a.sac_victim_id == 2; });
++    REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(initial,*untap));
++    const auto raw = CollectUpkeepResponses(initial);
++    const auto automatic = CollectUpkeepResponses(initial,UpkeepResponseScript::Control::PaymentOwned);
++    CHECK(std::count_if(raw.begin(),raw.end(),[](const auto& c)
++        { return c.kind == UpkeepResponseChoice::Kind::Mana && c.mana.num == 2; }) == 2);
++    CHECK(std::none_of(automatic.begin(),automatic.end(),[](const auto& c)
++        { return c.kind == UpkeepResponseChoice::Kind::Mana; }));
++    const auto pass = std::find_if(automatic.begin(),automatic.end(),[](const auto& c)
++        { return c.kind == UpkeepResponseChoice::Kind::Pass; });
++    REQUIRE(pass != automatic.end());
++    UpkeepResponseScript explicit_script{{*pass}}, owned = explicit_script;
++    owned.control = UpkeepResponseScript::Control::PaymentOwned;
++    CHECK_FALSE(UpkeepResponseScriptsEqual(explicit_script,owned));
++    CHECK(UpkeepResponseScriptKeyOf(explicit_script) != UpkeepResponseScriptKeyOf(owned));
++    auto human = initial, engine = initial, replay = initial;
++    REQUIRE(ApplyUpkeepResponsePrefix(human,game,explicit_script) == UpkeepResponseResult::NeedChoice);
++    CHECK(human.floating_mana.Total() == 0); CHECK_FALSE(human.battlefield[1].tapped);
++    REQUIRE(ApplyUpkeepResponsePrefix(engine,game,owned) == UpkeepResponseResult::NeedChoice);
++    CHECK(engine.floating_mana.Total() == 2); CHECK_FALSE(engine.battlefield[1].tapped);
++    REQUIRE(ApplyUpkeepResponsePrefix(replay,game,owned) == UpkeepResponseResult::NeedChoice);
++    CHECK(boardid::BoardsEqual(engine,replay));
++    REQUIRE(BankNativePreparationLand(engine,2));
++    ManaCost bill; bill.white = 2; bill.green = 2;
++    CHECK(PayCostFromFloat(engine,bill)); CHECK(engine.battlefield[0].tapped);
++    CHECK(GameEngine::UpkeepActivationOptions(engine).empty());
++}
++
++TEST_CASE("native mana preparation: the executor preserves payment ownership for a current choice and full replay")
++{
++    HumanPlaySuppress autonomous;
++    for (const bool pre : {true,false})
++    {
++        GameState initial; initial.triad_rules_observable = true; initial.turn_number = 2;
++        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
++        initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
++        initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
++        auto growth = UpkeepPermanent("Wild Growth",3); growth.aura_attached_to = 2;
++        initial.battlefield.push_back(growth);
++        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
++        const auto acts = GameEngine::UpkeepActivationOptions(initial);
++        const auto untap = std::find_if(acts.begin(),acts.end(),[](const Action& a)
++        { return a.sac_source_id == 1 && a.sac_victim_id == 2; });
++        REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(initial,*untap));
++        auto script = std::make_shared<UpkeepResponseScript>();
++        script->control = UpkeepResponseScript::Control::PaymentOwned;
++        const auto first = CollectUpkeepResponses(initial,script->control);
++        REQUIRE_FALSE(first.empty()); REQUIRE(first[0].kind == UpkeepResponseChoice::Kind::Pass);
++        script->choices.push_back(first[0]);
++        auto expected = initial;
++        REQUIRE(ApplyUpkeepResponsePrefix(expected,game,*script) == UpkeepResponseResult::NeedChoice);
++        REQUIRE(expected.floating_mana.Total() == 2);
++        const auto terminal = CollectUpkeepResponses(expected,script->control);
++        REQUIRE_FALSE(terminal.empty()); REQUIRE(terminal[0].kind == UpkeepResponseChoice::Kind::Pass);
++        script->choices.push_back(terminal[0]);
++        TurnSolver::Plan plan; plan.main_preparation = script;
++        auto current = initial, complete = initial;
++        REQUIRE(TurnSolver::ApplyMainPreparation(current,plan,pre,true));
++        REQUIRE(TurnSolver::ApplyMainPreparation(complete,plan,pre,false));
++        CHECK(boardid::BoardsEqual(expected,current));
++        CHECK(boardid::BoardsEqual(expected,complete));
++        CHECK(current.battlefield[0].tapped); CHECK_FALSE(current.battlefield[1].tapped);
++        for (const int depth : {0,1})
++        {
++            AIEngine real_ai(MulliganProfile::DefaultProfile(),depth,20);
++            auto actual = initial;
++            if (!pre) { real_ai.SetSearchPostCombat(true); actual.uses_second_main = true; }
++            MtgTestSeam::CommitPhasePlan(real_ai,plan,pre);
++            real_ai.TakeTurn(actual,pre,ResolvePreparationStack);
++            CHECK(actual.floating_mana == expected.floating_mana);
++            CHECK(actual.prepay_wild_true == expected.prepay_wild_true);
++            CHECK(actual.battlefield[0].tapped); CHECK_FALSE(actual.battlefield[1].tapped);
++            CHECK(actual.stack.empty());
++        }
++        auto human = initial;
++        auto explicit_script = std::make_shared<UpkeepResponseScript>(*script);
++        explicit_script->control = UpkeepResponseScript::Control::Explicit;
++        plan.main_preparation = explicit_script;
++        REQUIRE(TurnSolver::ApplyMainPreparation(human,plan,pre,true));
++        CHECK(human.floating_mana.Total() == 0); CHECK_FALSE(human.battlefield[1].tapped);
++    }
++}
++
++TEST_CASE("native mana preparation: an untap whose Forest target changed does not bank before fizzling")
++{
++    HumanPlaySuppress autonomous;
++    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
++    s.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
++    s.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
++    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
++    const auto acts = GameEngine::UpkeepActivationOptions(s);
++    const auto untap = std::find_if(acts.begin(),acts.end(),[](const Action& a)
++    { return a.sac_source_id == 1 && a.sac_victim_id == 2; });
++    REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(s,*untap));
++    s.battlefield[1] = UpkeepPermanent("Sacred Foundry",2);
++    const auto menu = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
++    const auto pass = std::find_if(menu.begin(),menu.end(),[](const auto& c)
++    { return c.kind == UpkeepResponseChoice::Kind::Pass; });
++    REQUIRE(pass != menu.end());
++    UpkeepResponseScript script{{*pass}}; script.control = UpkeepResponseScript::Control::PaymentOwned;
++    REQUIRE(ApplyUpkeepResponsePrefix(s,game,script) == UpkeepResponseResult::NeedChoice);
++    CHECK(s.floating_mana.Total() == 0); CHECK_FALSE(s.battlefield[1].tapped); CHECK(s.stack.empty());
++}
++
++TEST_CASE("native mana preparation: all sixteen native flexible activations pack and pay exactly")
++{
++    HumanPlaySuppress autonomous;
++    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
++    const char* lands[] = {"Temple Garden","Breeding Pool","Breeding Pool","Stomping Ground",
++        "Stomping Ground","Stomping Ground","Sacred Foundry","Jetmir's Garden"};
++    for (int i = 0; i < 8; ++i) { s.battlefield.push_back(UpkeepPermanent(lands[i],10+i)); }
++    for (int i = 0; i < 8; ++i)
++    { s.battlefield.push_back(UpkeepPermanent(i < 4 ? "Arbor Elf" : "Voyaging Satyr",30+i)); }
++    auto growth = UpkeepPermanent("Overgrowth",50); growth.aura_attached_to = 13;
++    s.battlefield.push_back(growth);
++    for (int i = 0; i < 8; ++i) { REQUIRE(BankNativePreparationLand(s,10+i)); }
++    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
++    for (int i = 0; i < 8; ++i)
++    {
++        const auto acts = GameEngine::UpkeepActivationOptions(s);
++        const auto untap = std::find_if(acts.begin(),acts.end(),[&](const Action& a)
++        { return a.sac_source_id == 30+i && a.sac_victim_id == 13; });
++        REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(s,*untap));
++        const auto menu = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
++        const auto pass = std::find_if(menu.begin(),menu.end(),[](const auto& c)
++        { return c.kind == UpkeepResponseChoice::Kind::Pass; });
++        REQUIRE(pass != menu.end());
++        UpkeepResponseScript script{{*pass}}; script.control = UpkeepResponseScript::Control::PaymentOwned;
++        REQUIRE(ApplyUpkeepResponsePrefix(s,game,script) == UpkeepResponseResult::NeedChoice);
++        REQUIRE(BankNativePreparationLand(s,13));
++    }
++    WildTrueRec units; REQUIRE(PrepayWildTrueLoad(s,0,units));
++    CHECK(units.n == 16); CHECK(s.floating_mana.Total() == 34);
++    const auto before = s;
++    ManaCost bad; bad.black = 1; bad.generic = 33;
++    CHECK_FALSE(PayCostFromFloat(s,bad)); CHECK(boardid::BoardsEqual(before,s));
++    ManaCost bill; bill.white = 1; bill.green = 33;
++    CHECK(PayCostFromFloat(s,bill)); CHECK(s.floating_mana.Total() == 0);
++    CHECK(GameEngine::UpkeepActivationOptions(s).empty());
++}
++
++TEST_CASE("native mana preparation: a larger green bank cannot prune a smaller blue-capable endpoint")
++{
++    HumanPlaySuppress autonomous; PrioritySearchScope searched;
++    for (const bool pre : {true,false})
++    {
++        GameState initial; initial.triad_rules_observable = true; initial.turn_number = 2;
++        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
++        initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
++        initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
++        initial.battlefield.push_back(UpkeepPermanent("Breeding Pool",3));
++        auto growth = UpkeepPermanent("Overgrowth",4); growth.aura_attached_to = 2;
++        initial.battlefield.push_back(growth);
++        const auto plans = TurnSolver::EnumerateMainPreparationForTest(initial,pre,nullptr);
++        bool blue_endpoint = false, green_endpoint = false;
++        for (const auto& plan : plans)
++        {
++            if (!plan.main_preparation) { continue; }
++            GameState replay = initial;
++            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
++            if (!replay.battlefield[0].tapped || replay.battlefield[1].tapped
++                || replay.battlefield[2].tapped || !replay.stack.empty()) { continue; }
++            WildTrueRec units; PrepayWildTrueLoad(replay,0,units);
++            if (units.n != 1) { continue; }
++            const unsigned gu = (1u << static_cast<unsigned>(Color::Green))
++                | (1u << static_cast<unsigned>(Color::Blue));
++            const unsigned gw = (1u << static_cast<unsigned>(Color::Green))
++                | (1u << static_cast<unsigned>(Color::White));
++            if (units.m[0] == gu && replay.floating_mana.Total() == 1)
++            { ManaCost blue; blue.blue = 1; CHECK(PayCostFromFloat(replay,blue)); blue_endpoint = true; }
++            if (units.m[0] == gw && replay.floating_mana.Total() == 3)
++            { ManaCost blue; blue.blue = 1; CHECK_FALSE(PayCostFromFloat(replay,blue)); green_endpoint = true; }
++        }
++        CHECK(blue_endpoint); CHECK(green_endpoint);
++    }
++}
++
++TEST_CASE("native mana preparation: doomed duals retain their old fixed Aura output and victim order")
++{
++    HumanPlaySuppress autonomous;
++    struct TwoVictims : GenericProvider
++    { int EtbDestroyK(const GameState&,int,const CardDefinition&) const override { return 2; } } provider;
++    const auto saved = heurarm::t_arm;
++    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
++    heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = 1;
++    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain; s.m_provider = &provider;
++    s.battlefield.push_back(UpkeepPermanent("Temple Garden",1));
++    s.battlefield.push_back(UpkeepPermanent("Sacred Foundry",2));
++    auto growth = UpkeepPermanent("Overgrowth",3); growth.aura_attached_to = 1;
++    s.battlefield.push_back(growth);
++    s.battlefield.push_back(UpkeepPermanent("Terastodon",4));
++    FireOwnEtbTriggers(s,0,3,std::string(),kEtbKxHeuristic);
++    REQUIRE(s.players[0].graveyard.size() >= 2);
++    CHECK(s.players[0].graveyard[0].m_number == 1);
++    CHECK(s.players[0].graveyard[1].m_number == 2);
++    CHECK(std::none_of(s.battlefield.begin(),s.battlefield.end(),[](const Permanent& p)
++    { return p.card.m_number == 1 || p.card.m_number == 2; }));
++    CHECK(s.floating_mana.Total() == 4); CHECK(s.floating_mana.green == 2);
++    ManaCost bill; bill.white = 1; bill.red = 1; bill.green = 2;
++    CHECK(PayCostFromFloat(s,bill)); CHECK(s.floating_mana.Total() == 0);
++}
++
++TEST_CASE("native mana preparation: unsafe or coupled tap recipes remain explicit and refuse atomically")
++{
++    HumanPlaySuppress autonomous;
++    for (const char* land : {"Forbidden Orchard","Ancient Tomb","Cascade Bluffs"})
++    {
++        CAPTURE(land);
++        GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
++        s.battlefield.push_back(UpkeepPermanent(land,1));
++        const auto before = s;
++        CHECK_FALSE(CanBankNativePreparationLand(s,1));
++        CHECK_FALSE(BankNativePreparationLand(s,1));
++        CHECK(boardid::BoardsEqual(before,s));
++    }
++    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
++    s.battlefield.push_back(UpkeepPermanent("Temple Garden",1));
++    auto aura = UpkeepPermanent("Fertile Ground",2); aura.aura_attached_to = 1;
++    s.battlefield.push_back(aura);
++    const auto before = s;
++    CHECK_FALSE(BankNativePreparationLand(s,1)); CHECK(boardid::BoardsEqual(before,s));
++    const auto menu = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
++    CHECK(std::any_of(menu.begin(),menu.end(),[](const auto& c)
++    { return c.kind == UpkeepResponseChoice::Kind::Mana && c.mana.num == 1; }));
++}
