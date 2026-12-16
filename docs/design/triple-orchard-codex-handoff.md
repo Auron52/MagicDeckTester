@@ -66,6 +66,39 @@ new land-fan materialization if demonstrated. Do not edit frozen source/test
 until this build ends. Source47 PGO actual548833/548895 and CI554372 preserved;
 own17/8/9/10 active. No source/profile/GT/PRIMARY adoption.
 
+
+Material18:08: test-only build ACTUALrc0; focused capacity witness ACTUALrc1 at
+18:04:41 proves lazy landstring capacity30 vs eager16 at position4/casts1.
+R/plan-owned-build-d34d7ec9e84b-lazy-capacity-witness1/capacity-witness.json/log
+preserve binary/source/test/actual568423 absence. This is a failing witness,
+not a full-suite result. MEMORY195370c97 +85473fcb5 now COMMITTED/PUSHED clean;
+SRCef4aa4f52d486b667522460cb23489a580f8aa9e, TEST16d6e1dfc851bb960a58202b1f7b8ade4af0aff1.
+Both stored-list materializers now copy-construct only land-search fans and share
+the existing CandSeq stamps; reusable scratch readers retain prior behavior.
+Test oracle now checks actual ApproxPlanBytes on BOTH materialization routes.
+Exact rationale/evidence in triple-lazy-landsearch-capacity-20261216-codex.md.
+Frozen repair development build ACTUALLY launched18:06:34 DETACHED569545/
+start10690240, --with-units --lane1 --lane-cap-gb6; own completion64 VERIFIED.
+R/plan-owned-build-ef4aa4f52d48-lazy-materialized-price1/launch.json exactargv.
+NO repaired test PASS or measured memory improvement yet. Next actualbuildrc0
+-> independent allpin/image/source review -> fresh native helper, then remaining
+lever/continuation/order/remap/idle and cache/work checks before native15/48.
+
+SOURCE47 PGO ACTUALrc0 at18:06:23! Independent18:07 review verifies allfrozen
+source/test/input/binary pins, SRC_TREE/TRAINED_ON, completed96traininggames and
+both548833/548895 ABSENT. R/plan-owned-build-47f5d05d7dcb-drawx-float-fix-sole-2/
+pgo/terminal-reviewed.json; engineSHA5667381e6ad536ef77bdb5a2836d13265aab18103463f461dfc66153907fe0f1,
+analyzerSHA266ce5c9e0272f31c9fd52e55f24dbda73f42bbff9648c8792fc0fc145b5a1b9.
+Own completion9 finished. Prepared316job helper now ae39f356c with currentowner/
+backup args; independent reviewer samecommit, py_compile PASS, not launched yet.
+Admission is waiting for current repair build to end: actual prior307smoke peak
+12,007,174,144bytes and current compiler peak4.75GB justify serial resource
+ordering. Do NOT lower16GiB admission or host4GiB floor merely to overlap them.
+After repaired native stage, launch existing316qualityqueue with own exactwaiter;
+then independent per-game review against40db +committedGT. No canonical harness/
+scenario/reference/GT claim from that queue. Own17/8/10+64 and freshbackup
+`continuity_backup/tenth_backup` remain verified, originalobjective ACTIVE.
+
 ## Tenth continuity transfer checkpoint — 2026-12-16 17:35 UTC
 
 Original Orchard/Coin convergence + Triple readiness objective ACTIVE/UNFINISHED.
