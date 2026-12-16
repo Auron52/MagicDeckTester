@@ -2,7 +2,7 @@
 
 ## Current Codex continuation — 2026-12-16
 
-Latest verified stage16:26UTC: source075/test969, native938, officialPGO,
+Latest verified stage16:42UTC: source075/test969, native938, officialPGO,
 307 smoke byte identities/792scenarios and all3WindowsCI successes retained.
 Same native15 completed940141ms at6,846,824,448bytes under original allocator;
 two such peaks exceed12GiB, justifying ONE worker for the standard1000/d5/b20/
@@ -17,14 +17,19 @@ process absence, recording returncode=null; no profile/completion inferred yet.
 Output PRIMARY/logs/Triple_Triad_viewer/
 baseline-native-bank-07517454902c-oneworker-after-native15-census.
 
-Actual PRIMARY /api/decks read16:25 returnedHTTP200: Triple is listed with
-hasProfile=false/tier=unplayable/refs0; Coin hasProfile=true/refs10. The baseline
-profile is still required for Triple readiness. No source/profile/UI/deck/GT
-mutation or synthetic reference save occurred. Prepared source-only075 overlay
-still excludes newerUI/deck/refs. After actual profile review and adoption limits,
-land it preserving protected bytes and verify actual PRIMARY HTTP choice steps.
-The coordinating handoff records exact passive observers60/63 and timers4/7,
-fresh tool-capable same-type backup and the running persisted reference scanner.
+Actual PRIMARY-only isolated8082 HTTP walk on075 completed turn5 WIN with
+59requests andzero droppedcasts. Actual counts include Congregation creature
+selection+toporder,3fetches/4landentries,3validated manualredtap/untap/castsegments,
+and12upkeeppriorityframes includingTriadresolution andannihilatorordering.
+Independent full-frame/pins review retained; no references published. Earlier
+blindindex0 driver chose an ALREADY known-drop proposal and is corrected; it is
+not evidence of a new engine bug. Detailed verdict in
+`triple-http-manual-verification-20261216-codex.md`. No upkeep spell response was
+available in this trace, so that specific coverage is not claimed. Owned8082
+server is now terminal; protected8081 remains unchanged on6b. Profile and source
+adoption still await actualbaselinecompletion and Coin's unresolved+1eachformat
+quality limit. Coordinatinghandoff records exact owner6/7/8observer/timers and
+verified tool-capable same-type next_standby backup. No closed-host wake promised.
 
 Historical15:41 evidence (superseded live jobs): all20 Orchard deep recoveries and22 original
 identities passed. The native baseline then actually crashed in spectacle
