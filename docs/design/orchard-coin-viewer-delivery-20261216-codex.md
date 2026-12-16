@@ -16,6 +16,12 @@ but its analyzer memory problem is still open and no baseline profile is install
 Actual validation reused, without a new large cohort:939 fresh native unit cases,
 316 existing smoke/Coin-regression jobs (95,532 games), focused recovery of the
 two remaining Coin searched slowdowns at d8/b0, and Windows CI49852334860 success.
+The final PRIMARY delivery also passed Windows CI49893281889 (exact head
+bc8dda6dec3251a53c1cd69c397bf43ca5fcfab4), independently reviewed at21:47:33UTC:
+Release build, unit tests, viewer line-build and reference-safety steps all passed.
+Later delivery commits change only this document and retain the same source/test
+trees. Evidence: `eleventh-backup-delivery-ci-bc8dda6de/terminal-reviewed.json`
+under the evidence root below.
 Coin's searched aggregate is neutral in both formats versus committed ground
 truth. Depth0 adds0.015turn/game, disclosed and investigated. Earlier canonical
 scenario/reference and Orchard deep-recovery evidence remains preserved.
