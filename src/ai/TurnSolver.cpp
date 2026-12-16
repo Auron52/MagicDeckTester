@@ -5827,38 +5827,36 @@ struct PbLazyLayout
     // fan `f`, entry `k`).
     bool Locate(std::size_t i, std::size_t& li, std::size_t& f, int& k) const
     {
-        std::size_t syn = 0;   // synthesised entries before block b
-        for (std::size_t b = 0, nb = blk_at.size(); b < nb; ++b)
+        // Tutor compaction can interleave thousands of blocks. Their full-list
+        // starts are monotone, so indexing must not walk every earlier block.
+        std::size_t lo = 0, hi = blk_at.size();
+        while (lo < hi)
         {
-            const std::size_t start = blk_at[b] + syn;
-            if (i < start) { li = i - syn; return false; }
-            const std::size_t fe = BlockFanEnd(b);
-            const std::size_t syn_end = fe == 0 ? 0 : fan_end[fe - 1];
-            if (i < start + (syn_end - syn))
-            {
-                const std::size_t j = syn + (i - start);
-                const std::size_t fi = static_cast<std::size_t>(
-                    std::upper_bound(fan_end.begin() + static_cast<std::ptrdiff_t>(blk_f0[b]),
-                                     fan_end.begin() + static_cast<std::ptrdiff_t>(fe), j) - fan_end.begin());
-                f = fi;
-                k = static_cast<int>(j - (fi == 0 ? 0 : fan_end[fi - 1]) + 1);
-                return true;
-            }
-            syn = syn_end;
+            const std::size_t mid = lo + (hi - lo) / 2;
+            const std::size_t f0 = blk_f0[mid];
+            const std::size_t syn = f0 == 0 ? 0 : fan_end[f0 - 1];
+            if (blk_at[mid] + syn <= i) { lo = mid + 1; }
+            else { hi = mid; }
         }
-        li = i - syn;
-        return false;
+        if (lo == 0) { li = i; return false; }
+        const std::size_t b = lo - 1, fe = BlockFanEnd(b);
+        const std::size_t syn_end = fe == 0 ? 0 : fan_end[fe - 1];
+        if (i >= blk_at[b] + syn_end) { li = i - syn_end; return false; }
+        const std::size_t j = i - blk_at[b];
+        f = static_cast<std::size_t>(
+            std::upper_bound(fan_end.begin() + static_cast<std::ptrdiff_t>(blk_f0[b]),
+                             fan_end.begin() + static_cast<std::ptrdiff_t>(fe), j) - fan_end.begin());
+        k = static_cast<int>(j - (f == 0 ? 0 : fan_end[f - 1]) + 1);
+        return true;
     }
     // L index li -> its full-list index (every block at or before it shifts it).
     std::size_t FullOf(std::size_t li) const
     {
-        std::size_t syn = 0;
-        for (std::size_t b = 0, nb = blk_at.size(); b < nb && blk_at[b] <= li; ++b)
-        {
-            const std::size_t fe = BlockFanEnd(b);
-            syn = fe == 0 ? 0 : fan_end[fe - 1];
-        }
-        return li + syn;
+        const auto end = std::upper_bound(blk_at.begin(), blk_at.end(), li);
+        if (end == blk_at.begin()) { return li; }
+        const std::size_t b = static_cast<std::size_t>(end - blk_at.begin() - 1);
+        const std::size_t fe = BlockFanEnd(b);
+        return li + (fe == 0 ? 0 : fan_end[fe - 1]);
     }
     // Full-list index i -> fills `out` with the synthesised entry and returns true, or returns false with
     // `li` = its index into L.
@@ -125588,7 +125586,7 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
 bool TurnSolver::LazyTutorRunStorageMatchesForTest(int variant)
 {
     std::vector<Plan> real;
-    for (int family = 0; family < 4; ++family)
+    for (int family = 0; family < (variant == 1 ? 1024 : 4); ++family)
     {
         Plan p;
         p.land_decided = true; p.land_to_play = "Snow-Covered Forest";
@@ -125622,6 +125620,42 @@ bool TurnSolver::LazyTutorRunStorageMatchesForTest(int variant)
     const std::size_t before = real.size();
     PbLazyCompactTutorRuns(real, lz);
     if (real.size() >= before || !(CandSeq(real, &lz).Materialised() == eager)) { return false; }
+    // Compare binary navigation with the old linear definition at every entry,
+    // including the 1,024 interleaved blocks and the existing row fan's boundary.
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        std::size_t li = 0, f = 0; int k = 0;
+        const bool synthetic = lz.Locate(i, li, f, k);
+        std::size_t syn = 0, old_li = 0, old_f = 0; int old_k = 0;
+        bool old_synthetic = false;
+        for (std::size_t b = 0; b < lz.NumBlocks(); ++b)
+        {
+            const std::size_t start = lz.blk_at[b] + syn;
+            if (i < start) { break; }
+            const std::size_t fe = lz.BlockFanEnd(b);
+            const std::size_t syn_end = fe == 0 ? 0 : lz.fan_end[fe - 1];
+            if (i < start + syn_end - syn)
+            {
+                const std::size_t j = syn + i - start;
+                old_f = static_cast<std::size_t>(std::upper_bound(
+                    lz.fan_end.begin() + static_cast<std::ptrdiff_t>(lz.blk_f0[b]),
+                    lz.fan_end.begin() + static_cast<std::ptrdiff_t>(fe), j) - lz.fan_end.begin());
+                old_k = static_cast<int>(j - (old_f == 0 ? 0 : lz.fan_end[old_f - 1]) + 1);
+                old_synthetic = true; break;
+            }
+            syn = syn_end;
+        }
+        old_li = i - syn;
+        if (synthetic != old_synthetic || (synthetic ? f != old_f || k != old_k : li != old_li))
+        { return false; }
+    }
+    for (std::size_t li = 0; li < real.size(); ++li)
+    {
+        std::size_t syn = 0;
+        for (std::size_t b = 0; b < lz.NumBlocks() && lz.blk_at[b] <= li; ++b)
+        { const std::size_t fe = lz.BlockFanEnd(b); syn = fe == 0 ? 0 : lz.fan_end[fe - 1]; }
+        if (lz.FullOf(li) != li + syn) { return false; }
+    }
     const auto matches = [&](const std::vector<Plan>& r, const PbLazyLayout& z,
                              const CandOrder* order, const std::vector<Plan>& expected)
     {

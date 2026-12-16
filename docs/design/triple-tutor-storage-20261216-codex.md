@@ -2,7 +2,7 @@
 
 Owner: `/root`; parent objective/continuity ledger:
 `../triple-triad-codex/docs/design/triple-orchard-codex-handoff.md` (sibling checkout).
-Stage: implementation complete, UNCOMPILED/UNVALIDATED. No profile or viewer adoption.
+Stage20:05UTC: first implementation2fa built and freshly passed944cases /3,402,773assertions (0skipped). Binary-indexing followup now awaits its own incremental build/unit verification. No profile or viewer adoption.
 
 Current source21d native48 exceeded its12GiB guard. A fresh-child mmap trace of
 that exact immutable analyzer captured257 allocation stacks. Largest allocation:
@@ -28,3 +28,13 @@ current-source native48 development diagnosis. Pay for official PGO and standard
 21d tree/images stay frozen. Only root owns this checkout's source/test/docs;
 standby remains read-only. Global root29min timer212, exact observer265 and
 acknowledged eleventh_backup continue on the same unfinished objective.
+
+First actual build/test evidence: R/plan-owned-build-2fa60ba90dda-tutor-runs1/
+{development-terminal-reviewed.json,native-terminal-reviewed.json}. Build driver601090
+and child601224 terminal; unit driver603918/child603923 terminal rc0.
+The followup replaces linear Locate/FullOf scans with binary indexing, necessary
+when compact tutor runs interleave thousands of blocks. The existing oracle now
+uses1,024families and compares every real/logical lookup with the old linear
+definition, retaining reconstruction/pricing/order/concat coverage. No candidate
+logic, ordering, plan accounting, or mana allocation changes. Next incremental
+guarded build, fresh944units, native48 under unchanged12GiB cap/original allocator.
