@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Corrected native build active — 2026-12-16 11:12 UTC
+
+Root correction424742e7142bebe94883f187d7a3aa436982376d committed.
+Frozen SRCc089152063fb060fff3ab85fb55321d5f856f8dd,
+TEST0c776175b64fa29cf96e3a4cc6dc141f8ddb8974,
+CMake9099d10e704d4ed88ff2be315ca1ce9b19b85f3e. Official combined development
+build started11:11:15, driver370431/child370600/start8198945; exact completion
+observerfunctions2553/unified99398 independently verified LIVE. Same wrapper,
+--source c089152063fb060fff3ab85fb55321d5f856f8dd --worktree BROAD
+--with-units --lane1 --lane-cap-gb6 --attempt executor-domain. Actual argv uses
+separate option/value tokens; one compiler/6GiB small lane beside canonical
+Orchard BIG. Original stopped receipt remains immutable and reviewed. No tests
+or profile retry yet. Output P/plan-owned-build-c089152063fb-executor-domain/
+engines-and-units.{json,log}, P=PRIMARY/build/scratch/claude-orchard/current-recovery-20261216.
+
+Next: inspect actual terminal, copy/hash immutable built images, run fresh
+native target under small lane; investigate actual failures before integration.
+Orchard normal tier still running unchanged; source agent finished bounded
+read-only existing Coin-output review in doc-only57d4514da. Four completed
+searched Coin slower games are identified there, but existing output lacks
+action traces; cause remains unknown, no new study was run. Continue standard
+per-game review/recovery when the ordinary tier finishes. PRIMARY untouched.
+
 ## Executor domain correction before further compilation — 2026-12-16 11:11 UTC
 
 Root static review found a concrete missing integration: ApplyMainPreparation
