@@ -74,21 +74,30 @@ fresh block recovers all six of its A-later games at exact depth 8/unlimited,
 but there is still no demonstrated CPU reduction below the candidate's
 6.90% pooled premium.
 
-Use these dated checks to decide whether the design is converging; they
-are targets, not forecasts from measured throughput:
+Use these dated checks to decide whether the design is converging. They
+are decision gates, not forecasts from measured throughput. The current
+baseline is **two net-worse deck mechanisms** (fresh Hydras and published
+Goblins), **+8.36% A CPU** on the fresh block, and selected coverage counts
+that have not fallen. EDF recovery, Jumbo and Dragonstorm are verified
+source-level closures, but none of the two current deck deficits has closed.
 
 | Checkpoint | Evidence of progress required | Reconsider the design if |
 |---|---|---|
+| 2026-12-19 | Early readout: either a gain-preserving Hydras/Goblins repair or a measured, line-preserving CPU reduction is visible; remaining work has a named mechanism and a focused test | Both quality and cost evidence are flat: prepare a narrower integration alternative before the December 22 gate |
 | 2026-12-22 | The EDF mirror, Jumbo and Dragonstorm closures remain verified; a source repair for the fresh Hydras budget displacement or published Goblins deficit preserves known A gains; a useful/no-gain/unknown call on the selected coverage families; a measured CPU reduction path | Hydras and Goblins remain flat, coverage usefulness is still unclassified, or each repair trades away useful lines: begin a design rethink now |
 | Around 2026-12-29 | Decision-ready evidence: no net-worse deck on pooled published seeds or a fresh 69-deck held-out block; every A-later game recovers at exact depth 8/unlimited; CPU cost and useful coverage are measured, with a credible path for any small residual | The adoption bar or cost case still needs open-ended patching: choose a narrower or replacement integration design |
 | By 2027-01-06 | Outside limit for the go/rethink decision, only if December 29 leaves a concrete, small residual list with a measured resolution path | The residual list is not small and bounded: stop extending prototype A in its current form |
 
 The working target is a go/rethink decision around 2026-12-29, roughly
-two weeks from this checkpoint. **2027-01-06 is an outside limit, not a
-planned month-long trial.** The user wants a credible signal sooner:
-December 22 is the first decision gate, and a miss there starts a design
-rethink immediately. Completing integration can follow a positive decision,
-but the decision itself requires evidence that the remaining work is bounded.
+two weeks from this checkpoint. **2027-01-06 is the hard outside limit,
+three weeks from this checkpoint; do not extend the prototype-A decision
+window past it.** The user wants a credible signal sooner: December 19
+is an early readout and December 22 is the first decisive gate. A miss on
+December 22 starts a narrower integration design review then, while the
+remaining tests continue. Completing integration can follow a positive
+decision, but the decision itself requires evidence that the remaining
+work is bounded. A positive decision is not adoption; adoption still
+requires the full per-deck and unlimited-recovery bar.
 
 The December 22 gate needs an actual quality closure, not another cache
 ablation. In Goblins 1526322, 7,290 of 7,443 same-key repeat continuation

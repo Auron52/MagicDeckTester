@@ -7,6 +7,19 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 18:19 UTC — decision window fixed
+
+The user clarified that the go/rethink decision should take **two to
+three weeks at most**, with a useful convergence signal earlier. The
+[adoption review](mana-proto-a-adoption-review.md) now calls for a
+December 19 early readout, December 22 quality-and-cost gate, decision
+around December 29, and January 6 hard outside limit. If the December
+22 curves stay flat, begin the narrower integration design review then;
+do not spend another month collecting similar diagnoses. The current
+baseline is fresh Hydras +1, published Goblins +1, fresh A CPU +8.36%,
+and selected coverage counts flat. No new source repair or CPU saving is
+claimed by this calendar update. Adoption remains **HOLD**.
+
 ## Codex continuation 2026-12-16 18:06 UTC — CPU walk-only path bounded
 
 The [matched current-PGO three-deck profile](../../logs/mana-proto-a/bpcomp1057-depth-guard/cpu-three-deck-profile-1541-sample/report.md)
@@ -3039,7 +3052,8 @@ CPU saving or a recovery verdict.
   visible closure of the issue list and a decision-ready redesign in
   under a month, with only a small evidence-based overrun; a flat fix
   rate would call for rethinking the design. The adoption review now
-  carries dated 2026-12-22, 2026-12-29 and 2027-01-12 checks. Count
+  carries dated 2026-12-22, 2026-12-29 and 2027-01-06 checks (the outside
+  date was tightened after the user's 2026-12-16 clarification). Count
   verified source repairs preserving known useful lines, full-deck
   quality, depth-8 recovery and measured CPU as progress; diagnosis
   alone is not closure. The isolated EDF empty-second-main mirror has
