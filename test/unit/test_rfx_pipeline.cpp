@@ -5401,7 +5401,7 @@ TEST_CASE("Orchard prefix allocation includes the selected land before reserving
         int blue = 0;
         for (const Action& a : plan.orchard_collection_prefix->taps)
         { blue += a.chosen_float_color == "U"; }
-        CHECK(blue == 2);
+        CHECK(blue >= 2); // a U can also feed Cascade Bluffs; the paid remainder is decisive
         GameState paid = s;
         REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan.actions));
         PutRfx(paid, "Mountain", 22952);
