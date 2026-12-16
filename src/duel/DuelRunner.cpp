@@ -2527,9 +2527,8 @@ bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
     if (res.y == 0) { return false; }
     // The choice, in X's real state; Y's side of it queued for Y's state.
     // In-process, this window runs on X's thread, which has no human event sink when Y is the human
-    // responder. The split runs the same real choice on Y's thread, where that sink is already live.
-    // Carry only the committed pair's events back to the human history; the searched copies above
-    // remain under RevealLogPause.
+    // responder. The split runs the same real choice on Y's thread. Capture the committed pair in
+    // both routes and carry its events back to the human history; searched copies stay paused.
     std::vector<PlayEvent> responder_events;
     HumanSide* const event_human = HumanResponder(&r);
     bool pair_countered;
@@ -2538,7 +2537,7 @@ bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
         {
             std::vector<PlayEvent>* saved = g_play_event_sink;
             EventSinkScope(HumanSide* human, std::vector<PlayEvent>& events)
-            { if (human != nullptr && saved == nullptr) { g_play_event_sink = &events; } }
+            { if (human != nullptr) { g_play_event_sink = &events; } }
             ~EventSinkScope() { g_play_event_sink = saved; }
         } event_sink(event_human, responder_events);
         pair_countered = apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg);
