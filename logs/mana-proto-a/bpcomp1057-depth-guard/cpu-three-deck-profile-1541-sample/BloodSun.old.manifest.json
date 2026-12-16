@@ -1,0 +1,165 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__BloodSun_cpu_profile_1541000",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541000,
+      "game_index": 1541000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541100",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541100,
+      "game_index": 1541100,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541200",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541200,
+      "game_index": 1541200,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541300",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541300,
+      "game_index": 1541300,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541400",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541400,
+      "game_index": 1541400,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541500",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541500,
+      "game_index": 1541500,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541600",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541600,
+      "game_index": 1541600,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541700",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541700,
+      "game_index": 1541700,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541800",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541800,
+      "game_index": 1541800,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__BloodSun_cpu_profile_1541900",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1541900,
+      "game_index": 1541900,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

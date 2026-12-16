@@ -1,0 +1,12 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__BloodSun_cpu_profile_1541000: played=1 avg=6.0000 digest=cd06eb355ebd2e8f ms=2633 units=200460 cpu=2626 free_avg=0.0000 extra_avg=4.0000
+old__BloodSun_cpu_profile_1541100: played=1 avg=4.0000 digest=33ec3c1314c4c0d2 ms=379 units=31728 cpu=379 free_avg=0.0000 extra_avg=4.0000
+old__BloodSun_cpu_profile_1541200: played=1 avg=6.0000 digest=89c58e73103444f2 ms=4298 units=260048 cpu=4292 free_avg=0.0000 extra_avg=3.0000
+old__BloodSun_cpu_profile_1541300: played=1 avg=5.0000 digest=ee1e2f2b1c82dee2 ms=3180 units=101642 cpu=3175 free_avg=0.0000 extra_avg=3.0000
+old__BloodSun_cpu_profile_1541400: played=1 avg=7.0000 digest=3eba366634f7f705 ms=5554 units=395474 cpu=5560 free_avg=0.0000 extra_avg=4.0000
+old__BloodSun_cpu_profile_1541500: played=1 avg=4.0000 digest=ab5577a03ad6c8ac ms=100 units=6002 cpu=101 free_avg=1.0000 extra_avg=1.0000
+old__BloodSun_cpu_profile_1541600: played=1 avg=4.0000 digest=9251dffaca96882c ms=3278 units=343865 cpu=3272 free_avg=1.0000 extra_avg=2.0000
+old__BloodSun_cpu_profile_1541700: played=1 avg=3.0000 digest=5e8c347977738b66 ms=326 units=16688 cpu=326 free_avg=0.0000 extra_avg=3.0000
+old__BloodSun_cpu_profile_1541800: played=1 avg=4.0000 digest=4bd8c55c88ab74d2 ms=578 units=41537 cpu=579 free_avg=0.0000 extra_avg=3.0000
+old__BloodSun_cpu_profile_1541900: played=1 avg=5.0000 digest=550c1c47c96e22ae ms=22891 units=427159 cpu=22859 free_avg=1.0000 extra_avg=1.0000
+=== BATCH done (10 jobs, 10 games) ===

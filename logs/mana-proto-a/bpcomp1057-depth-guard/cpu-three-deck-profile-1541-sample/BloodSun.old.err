@@ -1,0 +1,31 @@
+box_lane: 18:00 running on 1 slot(s), MTG_RSS_CAP_GB=6: perf record -e cpu-clock:u -F 199 -g --call-graph dwarf,4096 -o /workspaces/MagicDeckTester/build/scratch/mana-proto-a/cpu-three-deck-exact-1541/BloodSun.old.perf.data -- /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-la-alpha/build/PGO/mtg --batch /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/logs/mana-proto-a/bpcomp1057-depth-guard/cpu-three-deck-profile-1541-sample/BloodSun.old.manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/cpu-three-deck-exact-1541/BloodSun.old.wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__BloodSun_cpu_profile_1541000 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541100 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541200 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541300 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541400 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541500 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541600 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541700 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541800 depth=5 budget=20ms source=default provider=BloodSun
+[play] old__BloodSun_cpu_profile_1541900 depth=5 budget=20ms source=default provider=BloodSun
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[free-turn] job=old__BloodSun_cpu_profile_1541500 gi=1541500 wt=4 free=1 raw=5 opp_slot=0 trait=1
+[free-turn] job=old__BloodSun_cpu_profile_1541600 gi=1541600 wt=4 free=1 raw=5 opp_slot=0 trait=1
+[free-turn] job=old__BloodSun_cpu_profile_1541900 gi=1541900 wt=5 free=1 raw=6 opp_slot=0 trait=1
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/264M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=156 win_stores=0 nowin_stores=1071 widened=642 full_refusals=0
+[game-line-cache] win_hits=210 nowin_hits=2873 stores=2336 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=1205 cur_hits=344 prev_hits=79
+[rollout-game-cache] lookups=6590 hits=1926 win_hits=296 stores=8497 full_refusals=0
+[enum-memo] hits=831 misses=10392 clears=0
+[solve-memo] hits=42445 misses=197181 clears=7
+[m2-search-memo] hits=1 misses=2 clears=0
+[leaf-eval] published=309902 ties=191971 flips=664 life-equal-ties=190415
+[pb-lazy-cands] lazy_lists=2129 clones_not_materialised=112596375 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=0 entries_not_materialised=0 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] cast-trigger fans held lazily=720269
+[ perf record: Woken up 138 times to write data ]
+[ perf record: Captured and wrote 35.319 MB /workspaces/MagicDeckTester/build/scratch/mana-proto-a/cpu-three-deck-exact-1541/BloodSun.old.perf.data (8522 samples) ]

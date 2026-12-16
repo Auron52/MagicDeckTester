@@ -1,0 +1,12 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Cyclone_profile_1541000: played=1 avg=4.0000 digest=1bb310b9b6c2a9c2 ms=566 units=44647 cpu=566 free_avg=0.0000 extra_avg=2.0000
+old__Cyclone_profile_1541100: played=1 avg=6.0000 digest=2100035ec78f384a ms=4118 units=198233 cpu=4116 free_avg=1.0000 extra_avg=1.0000
+old__Cyclone_profile_1541200: played=1 avg=4.0000 digest=f0afceee4892e30a ms=203 units=18011 cpu=202 free_avg=0.0000 extra_avg=1.0000
+old__Cyclone_profile_1541300: played=1 avg=7.0000 digest=d3af5069f3500948 ms=3258 units=195538 cpu=3255 free_avg=0.0000 extra_avg=1.0000
+old__Cyclone_profile_1541400: played=1 avg=4.0000 digest=65e7455e7d9b9f85 ms=765 units=82328 cpu=764 free_avg=1.0000 extra_avg=1.0000
+old__Cyclone_profile_1541500: played=1 avg=5.0000 digest=76a38835e694b42f ms=12 units=709 cpu=12 free_avg=1.0000 extra_avg=1.0000
+old__Cyclone_profile_1541600: played=1 avg=6.0000 digest=e37593d491f101dc ms=1232 units=94729 cpu=1231 free_avg=0.0000 extra_avg=1.0000
+old__Cyclone_profile_1541700: played=1 avg=3.0000 digest=9f317cd5fed52cee ms=6 units=95 cpu=6 free_avg=0.0000 extra_avg=1.0000
+old__Cyclone_profile_1541800: played=1 avg=6.0000 digest=ab7fbf8baa0fba36 ms=2364 units=213927 cpu=2360 free_avg=0.0000 extra_avg=2.0000
+old__Cyclone_profile_1541900: played=1 avg=3.0000 digest=9805a57a2fef3294 ms=160 units=13483 cpu=160 free_avg=0.0000 extra_avg=2.0000
+=== BATCH done (10 jobs, 10 games) ===

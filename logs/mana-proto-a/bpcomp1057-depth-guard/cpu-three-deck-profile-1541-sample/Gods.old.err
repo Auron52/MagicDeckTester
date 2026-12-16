@@ -1,0 +1,24 @@
+box_lane: 18:02 running on 1 slot(s), MTG_RSS_CAP_GB=6: perf record -e cpu-clock:u -F 199 -g --call-graph dwarf,4096 -o /workspaces/MagicDeckTester/build/scratch/mana-proto-a/cpu-three-deck-exact-1541/Gods.old.perf.data -- /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-la-alpha/build/PGO/mtg --batch /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/logs/mana-proto-a/bpcomp1057-depth-guard/cpu-three-deck-profile-1541-sample/Gods.old.manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/cpu-three-deck-exact-1541/Gods.old.wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] old__Gods_cpu_profile_1541000 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541100 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541200 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541300 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541400 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541500 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541600 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541700 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541800 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_cpu_profile_1541900 depth=6 budget=20ms source=value_play provider=Gods
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/29M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=30 win_stores=6 nowin_stores=1910 widened=756 full_refusals=0
+[game-line-cache] win_hits=101 nowin_hits=2899 stores=3349 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=1190 cur_hits=813 prev_hits=84
+[rollout-game-cache] lookups=1416 hits=115 win_hits=41 stores=2205 full_refusals=0
+[enum-memo] hits=496 misses=4483 clears=0
+[solve-memo] hits=1588 misses=7756 clears=0
+[leaf-eval] published=37036 ties=20272 flips=24 life-equal-ties=20143
+[ perf record: Woken up 75 times to write data ]
+[ perf record: Captured and wrote 18.480 MB /workspaces/MagicDeckTester/build/scratch/mana-proto-a/cpu-three-deck-exact-1541/Gods.old.perf.data (4458 samples) ]

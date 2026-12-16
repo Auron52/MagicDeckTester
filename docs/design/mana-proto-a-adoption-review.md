@@ -231,6 +231,19 @@ closure follows. The earlier isolated [Gods StepKey batching probe](../../logs/m
 also failed to show a reliable end-to-end CPU saving. The December 22 cost gate
 remains open.
 
+A [matched PGO sample of Blood Sun, Gods and Cyclone](../../logs/mana-proto-a/bpcomp1057-depth-guard/cpu-three-deck-profile-1541-sample/report.md)
+now checks ten preselected seeds per deck in both arms with the full fresh
+block flags. All 60 raw game rows match that block. The A walk helper's
+inclusive sampled CPU is 0.89%, 1.44% and 2.56% respectively, against
+ten-seed A CPU premiums of 3.25%, 2.55% and 18.74%. Cyclone's A `AskImpl`
+tree adds 2.05% of its sampled CPU; even treating both trees as removable
+would leave most of this sample's premium. Its print-only funnel run has
+fewer A entered subsets and projected odometer positions, so a broader
+candidate walk is not the demonstrated Cyclone cost explanation here.
+These ten seeds are too small to forecast deck CPU, especially for Gods;
+they rule out presenting a walk-only shortcut as a sufficient cost plan.
+No cost reduction has been measured, and the December 22 gate remains open.
+
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
 changes only 1533316 T5→T4 among 6,000 A games and moves Jumbo's published

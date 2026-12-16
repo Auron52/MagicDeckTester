@@ -1,0 +1,224 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 4K of event 'cpu-clock:u'
+# Event count (approx.): 22984921750
+#
+# Children      Self  Symbol
+# ........  ........  ......................................................................................................................................................................................................
+#
+    99.43%     0.00%  [.] 0xffffffffffffffff
+    18.61%     6.67%  [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*) [clone
+    18.43%     0.48%  [.] TapForCostSharedBody(GameState&, ManaCost const&, bool, ManaPool*, bool)::{lambda()#1}::operator()() const [clone .lto_priv.0]
+    17.88%     2.10%  [.] TapForCostSharedCore(GameState&, ManaCost const&, bool, ManaPool*, bool) [clone .lto_priv.0]
+    13.55%     0.87%  [.] (anonymous namespace)::PayRefineAfter(GameState&, ManaCost const&, bool, ManaPool*, bool, (anonymous namespace)::PayRefineSnap const&) [clone .lto_priv.0]
+    13.23%     0.68%  [.] AppendSubdecisionAxes(GameState const&, bool, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&, bool, PbLazyLayout*) [clone .lto_priv.0]
+    10.67%     2.80%  [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambd
+     7.32%     2.43%  [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*) [clone
+     7.08%     5.97%  [.] GameState::GameState(GameState const&) [clone .lto_priv.0]
+     7.08%     1.01%  [.] BuildBreakpointKey(GameState const&, bool, bool) [clone .lto_priv.0]
+     6.25%     6.25%  [.] BuildSimKeyBase(GameState const&, int, bool) [clone .lto_priv.0]
+     5.92%     0.79%  [.] TapForCostSharedImpl(GameState&, ManaCost const&, bool, ManaPool*, bool) [clone .lto_priv.0]
+     5.60%     3.54%  [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambd
+     5.20%     3.91%  [.] bool TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(auto:1&, Color, bool, bool)#1}::operator()<{lambda(auto:1&, Color, bool, bool)#1}>({lamb
+     4.35%     0.11%  [.] TapForCostShared(GameState&, ManaCost const&, bool, ManaPool*, bool)
+     4.31%     1.81%  [.] TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)
+     4.24%     0.37%  [.] TapForCostSharedBody(GameState&, ManaCost const&, bool, ManaPool*, bool) [clone .lto_priv.0]
+     3.94%     1.09%  [.] EnumeratePlansCore(GameState const&, bool) [clone .lto_priv.0]
+     3.83%     0.17%  [.] TurnSolver::PrePlanAvailabilityKeys(GameState const&)
+     3.30%     3.30%  [.] __memmove_avx512_unaligned_erms
+     3.00%     1.07%  [.] ReturnTargetedGraveyardLands(GameState&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)
+     2.65%     2.65%  [.] TurnSolver::ComputePlanTraits(GameState const&, std::vector<Action, std::allocator<Action> > const&)
+     2.62%     2.60%  [.] BpAvailablePermAbilityModes(GameState const&, Permanent const&, CardDefinition const&, ManaPool const&) [clone .lto_priv.0]
+     2.51%     2.51%  [.] PayContextDigest()
+     2.45%     1.18%  [.] operator new(unsigned long)
+     2.40%     0.20%  [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambd
+     2.40%     0.00%  [.] __memcpy_avx512_unaligned_erms (inlined)
+     2.36%     1.95%  [.] TurnSolver::Plan& std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >::emplace_back<TurnSolver::Plan>(TurnSolver::Plan&&) [clone .isra.0]
+     2.36%     0.92%  [.] GraveyardLandTargetsLegal(GameState const&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)
+     2.34%     0.81%  [.] GameState::operator=(GameState const&) [clone .isra.0]
+     2.21%     1.38%  [.] CollectActions(GameState const&, bool) [clone .lto_priv.0]
+     2.12%     0.20%  [.] manaoracle::(anonymous namespace)::PayEnum::Dfs(unsigned long, int const*, int) [clone .lto_priv.0]
+     2.08%     0.02%  [.] manaoracle::(anonymous namespace)::PayEnum::Dfs(unsigned long, int const*, int) [clone .constprop.1]
+     2.03%     0.13%  [.] PlayLandByName(GameState&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >
+     1.99%     0.02%  [.] manaoracle::RefinePaymentImpl(GameState const&, GameState const&, ManaCost const&, bool, bool, int, bool, manaoracle::PayOption&)
+     1.95%     0.00%  [.] manaoracle::(anonymous namespace)::PayEnum::Dfs(unsigned long, int const*, int) [clone .constprop.0]
+     1.90%     0.09%  [.] PlayLandFromHand(GameState&, unsigned long, CardDefinition const&, LandPlayOptions const&)
+     1.81%     1.49%  [.] bool PlayLandCore<PlayLandFromHand(GameState&, unsigned long, CardDefinition const&, LandPlayOptions const&)::{lambda()#1}>(GameState&, Card const&, CardDefinition const&, LandPlayOptions const&
+     1.79%     0.02%  [.] manaoracle::(anonymous namespace)::PayEnum::Verify(std::vector<manaoracle::(anonymous namespace)::Pick, std::allocator<manaoracle::(anonymous namespace)::Pick> > const&) [clone .lto_priv.0]
+     1.68%     0.11%  [.] manaoracle::(anonymous namespace)::PayEnum::PayAndRecord(manaoracle::PayOption, ManaPool*, ManaPool*) [clone .lto_priv.0]
+     1.66%     0.44%  [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambd
+     1.49%     0.15%  [.] FSLineWin(GameState const&, int, int, int, bool, TranspositionTable*, FSLineCache*, SearchBudget*) [clone .lto_priv.0]
+     1.44%     0.04%  [.] manasolve::play::AugmentWalkExtra(GameState const&, std::vector<Action, std::allocator<Action> > const&, int) [clone .part.0]
+     1.40%     0.04%  [.] BpEnumEntryFor(GameState const&, bool, TranspositionTable::Key const*) [clone .constprop.0]
+     1.38%     0.02%  [.] ApplyPermAbility(GameState&, int, int, PermAbilityMode)
+     1.36%     0.09%  [.] TurnSolver::ComputeContinuationTraits(GameState const&, TurnSolver::Plan const&)
+     1.18%     1.18%  [.] free
+     1.14%     1.14%  [.] malloc
+     1.14%     0.92%  [.] InternedName::Intern(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+     1.09%     0.13%  [.] GameState::~GameState() [clone .lto_priv.0]
+     1.05%     0.77%  [.] AvailableManaPool(GameState const&, Permanent const*)
+     1.03%     1.03%  [.] manaoracle::(anonymous namespace)::PayFieldsDigest(GameState const&) [clone .lto_priv.0]
+     1.01%     0.28%  [.] TurnSolver::Plan::Plan(TurnSolver::Plan const&) [clone .lto_priv.0]
+     0.94%     0.15%  [.] ResolvePutBackFromHand(GameState&, int, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, int*)
+     0.94%     0.02%  [.] FSLineTail(GameState const&, int, int, int, bool, TranspositionTable*, FSLineCache*, SearchBudget*, std::vector<dominance::DomSnap, std::allocator<dominance::DomSnap> >*, EotStateSet*) [clone .l
+     0.92%     0.28%  [.] TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(Color, bool)#1}::operator()(Color, bool) const [clone .lto_priv.0]
+     0.90%     0.00%  [.] __memcpy_avx512_unaligned_erms (inlined)
+     0.87%     0.11%  [.] BpEnumBuildKey(GameState const&, bool, TranspositionTable::Key*) [clone .lto_priv.0]
+     0.85%     0.57%  [.] TapSourceIntoFloat(GameState&, int, Permanent&, CardDefinition const&, Color, ManaPool&, ManaPool*, bool, std::vector<int, std::allocator<int> > const*)
+     0.81%     0.81%  [.] __strcmp_evex
+     0.81%     0.09%  [.] manasolve::(anonymous namespace)::AugBuildCand(GameState const&, std::vector<Action, std::allocator<Action> > const&, unsigned long, manasolve::(anonymous namespace)::AugPre&) [clone .lto_priv.0
+     0.77%     0.77%  [.] FireOnCastTriggers(GameState&, CardDefinition const&, int)
+     0.74%     0.74%  [.] TurnSolver::HandCardNumbers(GameState const&)
+     0.74%     0.74%  [.] std::_Hash_bytes(void const*, unsigned long, unsigned long)
+     0.74%     0.22%  [.] PutBackFirstCandidate(GameState const&, int, int)
+     0.74%     0.02%  [.] Card* std::__copy_move<false, true, std::random_access_iterator_tag>::__copy_m<Card const, Card>(Card const*, Card const*, Card*)
+     0.72%     0.63%  [.] ApplyPlanDirect(GameState&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int) [clone .lto_priv.0]
+     0.72%     0.31%  [.] EnterHand(GameState&, int, Card&&, HandEntryReason)
+     0.70%     0.13%  [.] SimulateEndAndStartNextTurn(GameState&) [clone .lto_priv.0]
+     0.68%     0.68%  [.] EffectiveProducesFor(GameState const&, int, CardDefinition const&, Permanent const*, bool) [clone .constprop.0]
+     0.68%     0.15%  [.] EnumeratePlansWithLandUncachedBody(GameState const&, bool, PbLazyLayout*) [clone .lto_priv.0]
+     0.68%     0.13%  [.] manasolve::(anonymous namespace)::AugBuild(GameState const&, std::vector<Action, std::allocator<Action> > const&, bool, bool, manasolve::(anonymous namespace)::AugPre&) [clone .lto_priv.0]
+     0.66%     0.66%  [.] TurnSolver::Plan::operator=(TurnSolver::Plan&&) [clone .isra.0]
+     0.66%     0.07%  [.] ApplyPayableCastOrder(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> >&)
+     0.63%     0.63%  [.] TurnSolver::Plan::~Plan() [clone .lto_priv.0]
+     0.63%     0.63%  [.] __memcmp_evex_movbe
+     0.63%     0.63%  [.] manaoracle::(anonymous namespace)::UsefulColorMask(GameState const&, ManaCost const&) [clone .lto_priv.0]
+     0.63%     0.28%  [.] std::vector<int, std::allocator<int> >::push_back(int const&)
+     0.61%     0.35%  [.] ConsumeFloatingAny(ManaPool&, Color&)
+     0.61%     0.09%  [.] BuildDedupKeyBeforeLandSearchPins(GameState const&) [clone .lto_priv.0]
+     0.61%     0.00%  [.] manaoracle::RefineImplChecked(GameState const&, GameState const&, ManaCost const&, bool, bool, int, bool, manaoracle::PayOption&) [clone .lto_priv.0]
+     0.59%     0.11%  [.] ApplyPayableCastOrderBody(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> >&) [clone .lto_priv.0]
+     0.57%     0.33%  [.] DrawIntoHandDetailed(GameState&, int, int, HandEntryReason, std::vector<std::pair<int, InternedName>, std::allocator<std::pair<int, InternedName> > >*)
+     0.55%     0.04%  [.] TurnSolver::SolveWithLookahead(GameState const&, bool, int, int, SearchBudget*, bool, bool, TranspositionTable*, int*, int*)
+     0.52%     0.09%  [.] manasolve::(anonymous namespace)::BoardPart(manasolve::LineQuery const&) [clone .lto_priv.0]
+     0.50%     0.02%  [.] GraveyardLandTargetSubsets[abi:cxx11](GameState const&, int, int)
+     0.48%     0.11%  [.] ContPinFrame::ContPinFrame(TurnSolver::Plan const&, std::vector<Action, std::allocator<Action> >*, GameState&, bool) [clone .lto_priv.0]
+     0.48%     0.00%  [.] 0x00007fd9caa1b79e
+     0.46%     0.46%  [.] ManaSourceRankBase(GameState const&, CardDefinition const&) [clone .lto_priv.0]
+     0.46%     0.46%  [.] std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::substr(unsigned long, unsigned long) const
+     0.46%     0.11%  [.] ApplyPreTapImpl(GameState&, TurnSolver::PreTap const&, bool) [clone .lto_priv.0]
+     0.46%     0.09%  [.] BoundaryFan::Cross(GameState&)
+     0.46%     0.07%  [.] EnumeratePlansWithLandUncachedBody(GameState const&, bool, PbLazyLayout*)::{lambda(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_str
+     0.46%     0.02%  [.] manaoracle::RefinePaymentImpl(GameState const&, GameState const&, ManaCost const&, bool, bool, int, bool, manaoracle::PayOption&)::{lambda(manaoracle::PayOption const&, std::vector<int, std::all
+     0.44%     0.44%  [.] std::enable_if<std::__or_<std::__or_<std::is_same<std::remove_cv<int>::type, signed char>, std::is_same<std::remove_cv<int>::type, short>, std::is_same<std::remove_cv<int>::type, int>, std::is_s
+     0.44%     0.42%  [.] std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::append(char const*, unsigned long)
+     0.44%     0.28%  [.] GodsProvider::EnumerationContextKey(GameState const&) const
+     0.42%     0.42%  [.] PaymentManaCovers(GameState const&, bool, int)
+     0.42%     0.04%  [.] TrickDraw(GameState&, int, int)
+     0.37%     0.37%  [.] PrepareContinuationPins(TurnSolver::Plan const&, GameState const&, bool)
+     0.37%     0.07%  [.] manasolve::(anonymous namespace)::StepKey(GameState const&, manasolve::Step const&, char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&) [clone .lto_priv.0]
+     0.33%     0.33%  [.] Action::Action(Action const&) [clone .lto_priv.0]
+     0.33%     0.13%  [.] CardDatabase::Lookup(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const [clone .constprop.0]
+     0.33%     0.13%  [.] EnumeratePlansCore(GameState const&, bool)::{lambda(std::vector<int, std::allocator<int> > const&)#2}::operator()(std::vector<int, std::allocator<int> > const&) const [clone .lto_priv.0]
+     0.33%     0.00%  [.] BpEnumEntry::operator=(BpEnumEntry&&) [clone .isra.0]
+     0.33%     0.00%  [.] 0x00007fd9caa857be
+     0.33%     0.00%  [.] 0x00007fd9caa8b178
+     0.33%     0.00%  [.] 0x00007fd9caa8b843
+     0.31%     0.31%  [.] EffectiveSpellCostImpl(CardDefinition const&, GameState const&, int, ManaCost const*, int*, ManaCost const*) [clone .lto_priv.0]
+     0.31%     0.31%  [.] __memchr_evex
+     0.31%     0.28%  [.] (anonymous namespace)::CollectActivationKeys(GameState const&, int, Permanent const&, int&, std::vector<unsigned long, std::allocator<unsigned long> >&) [clone .lto_priv.0]
+     0.31%     0.20%  [.] GodsDiscardOrder(GameState const&, int)
+     0.31%     0.11%  [.] bool std::operator==<char, std::char_traits<char>, std::allocator<char> >(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, char const*)
+     0.31%     0.00%  [.] GodsProvider::PutBackRanking(GameState const&, int) const
+     0.28%     0.28%  [.] TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(ManaPool const&, bool, bool)#1}::operator()(ManaPool const&, bool, bool) const [clone .lto_pr
+     0.28%     0.26%  [.] FoldPhysicalCards(TranspositionTable::Key&, GameState const&) [clone .lto_priv.0]
+     0.28%     0.24%  [.] BuildSubsetFilterPre(GameState const&, std::vector<Action, std::allocator<Action> > const&) [clone .lto_priv.0]
+     0.28%     0.09%  [.] SimulateEndAndStartNextTurn(GameState&)::{lambda()#2}::operator()() const
+     0.28%     0.00%  [.] BuildDedupKey(GameState const&) [clone .lto_priv.0]
+     0.26%     0.26%  [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambd
+     0.26%     0.26%  [.] PayloadReserveMask(GameState const&)
+     0.26%     0.26%  [.] TurnSolver::Plan::Plan(TurnSolver::Plan&&) [clone .lto_priv.0]
+     0.26%     0.13%  [.] SimulateUpkeepAfterArrivals(GameState&) [clone .lto_priv.0]
+     0.26%     0.11%  [.] HumanPreTapOfferFor(GameState const&, Permanent const&)
+     0.26%     0.07%  [.] manasolve::(anonymous namespace)::BoardFingerprint(manasolve::LineQuery const&) [clone .lto_priv.0]
+     0.24%     0.24%  [.] RestorePayFields(std::vector<Permanent, std::allocator<Permanent> >&, std::vector<PermPaySnap, std::allocator<PermPaySnap> > const&) [clone .lto_priv.0]
+     0.24%     0.24%  [.] __strlen_evex
+     0.22%     0.22%  [.] GodsProvider::Name() const
+     0.22%     0.17%  [.] ProviderHoldUpTargets(GameState const&, ManaCost const&, (anonymous namespace)::HoldTargets&)
+     0.22%     0.17%  [.] SpendFloatingTowardCost(ManaPool&, ManaCost&, bool)
+     0.22%     0.15%  [.] PayableCastOrderCore(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> >&, std::vector<InternedName, std::allocator<InternedName> > cons
+     0.22%     0.09%  [.] BpWaveWalker::Next(CandSeq const&, TurnSolver::Plan&)
+     0.22%     0.07%  [.] std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::find(char, unsigned long) const
+     0.22%     0.02%  [.] BpDeriveContinuationList(GameState const&, bool, bool, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >*, bool, bool*, PbLazyLayout*, CandOrder*) [clone .lto_priv.0]
+     0.22%     0.02%  [.] ResolvePutBackFromHand(GameState&, int, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, int*) [clone .cold]
+     0.22%     0.00%  [.] 0x00007fd9caa185e7
+     0.20%     0.20%  [.] pthread_mutex_trylock@@GLIBC_2.34
+     0.20%     0.09%  [.] PutBackPickAt(GameState const&, int, int, int)
+     0.20%     0.04%  [.] SimulateOneCombat(GameState&, bool) [clone .lto_priv.0]
+     0.20%     0.00%  [.] TurnSolver::PostEntryActivationPending(GameState const&, std::vector<unsigned long, std::allocator<unsigned long> > const&)
+     0.20%     0.00%  [.] ___pthread_mutex_trylock (inlined)
+     0.20%     0.00%  [.] 0x00007fd9caa1854b
+     0.20%     0.00%  [.] 0x00007fd9caa8bac6
+     0.17%     0.17%  [.] BindContinuationLineSeeds(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::optional<LineReducerCreditScope>&, std::optional<LineSeqScope>&)
+     0.17%     0.17%  [.] LegendKeepTurnFanLive(GameState const&, LegendKeepTurnZones const&, TurnSolver::Plan const&) [clone .lto_priv.0]
+     0.17%     0.17%  [.] TurnSolver::ManaSourceCount(GameState const&)
+     0.17%     0.17%  [.] TurnSolver::PutWindowNumbers(GameState const&)
+     0.17%     0.17%  [.] std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > std::operator+<char, std::char_traits<char>, std::allocator<char> >(std::__cxx11::basic_string<char, std::char_tra
+     0.17%     0.17%  [.] std::vector<Action, std::allocator<Action> >::~vector() [clone .lto_priv.0]
+     0.17%     0.15%  [.] BpDeriveContinuationList(GameState const&, bool, bool, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >*, bool, bool*, PbLazyLayout*, CandOrder*)::{lambda(std::vector<TurnSolver:
+     0.17%     0.15%  [.] BuildColorFeasibility(GameState const&, bool, Permanent const*, bool)
+     0.17%     0.07%  [.] SwapLeftoverForLine(GameState&, ManaCost const&, ManaPool const&, ManaPool*) [clone .lto_priv.0]
+     0.17%     0.02%  [.] manaoracle::(anonymous namespace)::CoversBoards(GameState const&, GameState const&, bool, bool*)
+     0.17%     0.00%  [.] CardDatabase::LoadFromJson(std::filesystem::__cxx11::path const&) [clone .constprop.0]
+     0.17%     0.00%  [.] 0x00007fd9caa1baed
+     0.17%     0.00%  [.] 0x00007fd9caa2b98c
+     0.17%     0.00%  [.] 0x00007fd9caa85b0e
+     0.15%     0.15%  [.] ApplyGraveyardCastDependencyOrder(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> >&)
+     0.15%     0.15%  [.] TurnSolver::ApplyManaUnlockEquips(GameState&, std::vector<Action, std::allocator<Action> > const&, std::vector<Action, std::allocator<Action> >*) [clone .isra.0]
+     0.15%     0.15%  [.] TurnSolver::ParamKeyedDrawClass(GameState const&, CardDefinition const&)
+     0.15%     0.15%  [.] void std::__merge_adaptive<ConsumeFloatingAny(ManaPool&, Color&)::Ent*, long, ConsumeFloatingAny(ManaPool&, Color&)::Ent*, __gnu_cxx::__ops::_Iter_comp_iter<ConsumeFloatingAny(ManaPool&, Color&)
+     0.15%     0.13%  [.] ActLineHoldMask(GameState const&, ManaCost const&)
+     0.15%     0.13%  [.] std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::p
+     0.15%     0.07%  [.] GraveyardTutorTargetOk(Card const&, CardParams const&)
+     0.15%     0.07%  [.] SimulateToEnd(GameState&&, int, int, SearchBudget*, int, bool, TranspositionTable*) [clone .lto_priv.0]
+     0.15%     0.02%  [.] TurnSolver::Plan::operator=(TurnSolver::Plan const&) [clone .isra.0]
+     0.15%     0.00%  [.] 0x00007fd9caa2cdb9
+     0.15%     0.00%  [.] 0x00007fd9caaa5f1e
+     0.13%     0.13%  [.] (anonymous namespace)::LineRestAfter(ManaCost const&, int*) [clone .lto_priv.0]
+     0.13%     0.13%  [.] ApplyConvokeShortfallOrder(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> >&) [clone .lto_priv.0]
+     0.13%     0.13%  [.] CommitPaySacSacrifices(GameState&, int)
+     0.13%     0.13%  [.] TurnSolver::CantripOrderScope::CantripOrderScope(CardDefinition const*, std::vector<int, std::allocator<int> > const*, std::vector<unsigned long, std::allocator<unsigned long> > const*, bool, bo
+     0.13%     0.07%  [.] AppendFungibleHandCopyClasses(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allo
+     0.13%     0.07%  [.] SpareUntappedMana(GameState const&, int)
+     0.13%     0.04%  [.] std::vector<Action, std::allocator<Action> >::operator=(std::vector<Action, std::allocator<Action> > const&) [clone .isra.0]
+     0.13%     0.04%  [.] void std::__stable_sort_adaptive<__gnu_cxx::__normal_iterator<TurnSolver::Plan*, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> > >, TurnSolver::Plan*, __gnu_cxx::__ops::_Iter_co
+     0.13%     0.02%  [.] TurnSolver::BpUnbranchedCanon(GameState const&, bool, TurnSolver::Plan const&, int, bool, TurnSolver::Plan&)
+     0.13%     0.00%  [.] manaoracle::(anonymous namespace)::Resources(GameState const&, bool) [clone .lto_priv.0]
+     0.13%     0.00%  [.] 0x00007fd9caaa2b03
+     0.13%     0.00%  [.] 0x00007fd9caaa2c89
+     0.13%     0.00%  [.] 0x00007fd9caaa7b8e
+     0.11%     0.11%  [.] (anonymous namespace)::PoolFree(void*) [clone .lto_priv.0]
+     0.11%     0.11%  [.] ApplyEnablerWipeRecheck(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> >&)
+     0.11%     0.11%  [.] TurnSolver::ManaUnlockColorReserve(GameState const&, std::vector<Action, std::allocator<Action> > const&)
+     0.11%     0.11%  [.] WorldfireBazaarSuspendBlueBankPlan(GameState const&, TurnSolver::Plan const&)
+     0.11%     0.11%  [.] std::__atomic_ref<CardDefinition const*, false, false>::load(std::memory_order) const [clone .constprop.0]
+     0.11%     0.11%  [.] void std::__merge_sort_with_buffer<ConsumeFloatingAny(ManaPool&, Color&)::Ent*, ConsumeFloatingAny(ManaPool&, Color&)::Ent*, __gnu_cxx::__ops::_Iter_comp_iter<ConsumeFloatingAny(ManaPool&, Color
+     0.11%     0.11%  [.] 0x00000000000200e0
+     0.11%     0.11%  [.] 0x0000000000023101
+     0.11%     0.09%  [.] ContinuationOpensUnseen(GameState const&, std::vector<Action, std::allocator<Action> > const*, std::vector<Action, std::allocator<Action> > const&, bool&) [clone .constprop.0]
+     0.11%     0.09%  [.] EnumeratePlansWithLandUncachedBody(GameState const&, bool, PbLazyLayout*)::{lambda(CardParams const&)#1}::operator()(CardParams const&) const [clone .isra.0]
+     0.11%     0.09%  [.] FinalizeFoldTags(GameState const&, std::vector<Action, std::allocator<Action> >&) [clone .lto_priv.0]
+     0.11%     0.09%  [.] KeepOwedFloatPay(GameState&, ManaCost const&, bool, ManaPool*, bool) [clone .lto_priv.0]
+     0.11%     0.07%  [.] manaoracle::(anonymous namespace)::BuildSources(GameState const&, bool, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::
+     0.11%     0.07%  [.] manasolve::(anonymous namespace)::MakeStep(GameState const&, Action const&, int) [clone .lto_priv.0]
+     0.11%     0.07%  [.] void PlainOdometerDfs<EnumeratePlansCore(GameState const&, bool)::{lambda(std::vector<int, std::allocator<int> >&)#1}, EnumeratePlansCore(GameState const&, bool)::{lambda(int)#4}>(std::vector<st
+     0.11%     0.04%  [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambd
+     0.11%     0.04%  [.] CardDatabase::BuildParamsFromJson(nlohmann::json_abi_v3_11_3::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, unsig
+     0.11%     0.04%  [.] opponentdeck::PlayLeftmostLandFrom(GameState&, std::vector<Card, std::allocator<Card> >&, Library&, std::vector<Card, std::allocator<Card> >*, int)
+     0.11%     0.02%  [.] BuildDupActFold(std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> > const&, DupActFold&) [clone .lto_priv.0]
+     0.11%     0.02%  [.] TurnSolver::SolveUncachedBody(GameState const&, bool, TurnSolver::GreedyPermit const&) [clone .isra.0]
+     0.11%     0.00%  [.] BpCanonFront(GameState const&, bool, TurnSolver::Plan&) [clone .lto_priv.0]
+     0.11%     0.00%  [.] ResolvePassiveOpponentLandTurn(GameState&)
+     0.11%     0.00%  [.] TurnSolver::SnapshotActivatableAbilities(GameState const&)
+     0.11%     0.00%  [.] 0x00007fd9caa180e0
+     0.11%     0.00%  [.] 0x00007fd9caa1b101
+     0.11%     0.00%  [.] 0x00007fd9caa1b542
+     0.11%     0.00%  [.] 0x00007fd9caa81537
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

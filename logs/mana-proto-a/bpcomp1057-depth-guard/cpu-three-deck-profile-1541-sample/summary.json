@@ -1,0 +1,56 @@
+{
+  "BloodSun": {
+    "old": {
+      "games": 10,
+      "cpu_ms": 43169,
+      "units": 1824603,
+      "samples": 8522,
+      "walk_extra_pct": 0.0,
+      "ask_impl_pct": 0.0
+    },
+    "trial": {
+      "games": 10,
+      "cpu_ms": 44572,
+      "units": 1824603,
+      "samples": 8809,
+      "walk_extra_pct": 0.89,
+      "ask_impl_pct": 0.3
+    }
+  },
+  "Gods": {
+    "old": {
+      "games": 10,
+      "cpu_ms": 22424,
+      "units": 249487,
+      "samples": 4458,
+      "walk_extra_pct": 0.0,
+      "ask_impl_pct": 0.0
+    },
+    "trial": {
+      "games": 10,
+      "cpu_ms": 22996,
+      "units": 249487,
+      "samples": 4574,
+      "walk_extra_pct": 1.44,
+      "ask_impl_pct": 0.0
+    }
+  },
+  "UnpredictableCyclone": {
+    "old": {
+      "games": 10,
+      "cpu_ms": 12632,
+      "units": 861700,
+      "samples": 2490,
+      "walk_extra_pct": 0.0,
+      "ask_impl_pct": 0.0
+    },
+    "trial": {
+      "games": 10,
+      "cpu_ms": 14999,
+      "units": 860741,
+      "samples": 2970,
+      "walk_extra_pct": 2.56,
+      "ask_impl_pct": 2.05
+    }
+  }
+}

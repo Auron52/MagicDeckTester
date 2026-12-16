@@ -7,6 +7,23 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 18:06 UTC — CPU walk-only path bounded
+
+The [matched current-PGO three-deck profile](../../logs/mana-proto-a/bpcomp1057-depth-guard/cpu-three-deck-profile-1541-sample/report.md)
+uses ten preselected spaced seeds each for Blood Sun, Gods and Cyclone,
+both arms, with the fresh block's **global and per-job flags**. All 60 raw
+win-turn, digest and unit rows match the published fresh population; six
+sample streams have zero lost samples. A's `AugmentWalkExtra` inclusive
+sampled CPU is 0.89%, 1.44% and 2.56% respectively. The ten-seed A CPU
+premiums are 3.25%, 2.55% and 18.74%; Cyclone's `AskImpl` tree adds 2.05%
+of A CPU. A walk-only shortcut cannot by itself explain or remove the
+Cyclone premium, and these samples show no measured saving. Gods' sample
+underrepresents its 8.03% full-block premium, so do not extrapolate its
+1.44% walk share to all Gods seeds. A print-only Cyclone funnel rerun keeps
+all 20 rows exact and reports fewer A entered subsets and projected
+odometer positions. The cost path remains open for the December 22 gate;
+**HOLD** adoption.
+
 ## Codex continuation 2026-12-16 17:37 UTC — within-enumeration staging rejected
 
 The isolated, default-off [Hydras walk-stage probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-walk-stage-rejected/report.md)

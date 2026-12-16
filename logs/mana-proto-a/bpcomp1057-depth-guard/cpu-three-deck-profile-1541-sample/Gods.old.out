@@ -1,0 +1,12 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Gods_cpu_profile_1541000: played=1 avg=5.0000 digest=edcf7fdcec3f5d30 ms=659 units=33064 cpu=655
+old__Gods_cpu_profile_1541100: played=1 avg=8.0000 digest=bc96c3c4822865fe ms=10956 units=83747 cpu=10928
+old__Gods_cpu_profile_1541200: played=1 avg=8.0000 digest=ebda8df9151bea32 ms=103 units=5198 cpu=99
+old__Gods_cpu_profile_1541300: played=1 avg=6.0000 digest=9ef829c4c42910a4 ms=103 units=4106 cpu=101
+old__Gods_cpu_profile_1541400: played=1 avg=5.0000 digest=fcf98dd896b658eb ms=13 units=475 cpu=12
+old__Gods_cpu_profile_1541500: played=1 avg=5.0000 digest=d7bc01a61cbd20b4 ms=31 units=1116 cpu=29
+old__Gods_cpu_profile_1541600: played=1 avg=7.0000 digest=0a730cb626b689bd ms=9190 units=73952 cpu=9197
+old__Gods_cpu_profile_1541700: played=1 avg=7.0000 digest=b335ced4c8c650b4 ms=240 units=9814 cpu=237
+old__Gods_cpu_profile_1541800: played=1 avg=5.0000 digest=461141426b49f052 ms=754 units=19974 cpu=752
+old__Gods_cpu_profile_1541900: played=1 avg=5.0000 digest=790ff7b61fbcd86a ms=419 units=18041 cpu=414
+=== BATCH done (10 jobs, 10 games) ===
