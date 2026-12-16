@@ -1,0 +1,25 @@
+{
+  "started_utc": "2026-12-16T09:18:00.268926+00:00",
+  "source_manifest_sha256": "3f5aa030981b106d2993bf4d2a33f615de639989e22f31f967b864bf62bc8635",
+  "source_tree": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "seeds": [
+    1536040,
+    1536506,
+    1536734,
+    1536753,
+    1536866,
+    1536988
+  ],
+  "jobs": 12,
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "engine_exit": 0,
+  "completed_utc": "2026-12-16T09:19:25.991499+00:00"
+}

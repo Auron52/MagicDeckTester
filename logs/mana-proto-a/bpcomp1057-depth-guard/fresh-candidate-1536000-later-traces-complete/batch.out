@@ -1,0 +1,14 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Hinata_hasteship_c50_1536506: played=1 avg=6.0000 digest=0c09d2e6429b3afd ms=16756 units=183214 cpu=15695
+trial__Hinata_hasteship_c50_1536506: played=1 avg=7.0000 digest=c9cbfedb8eb77870 ms=42595 units=186080 cpu=39938
+old__AccomplishedAlchemist_hasteship_c73_1536734: played=1 avg=4.0000 digest=6ee1be59b5267c38 ms=550 units=38755 cpu=516
+trial__AccomplishedAlchemist_hasteship_c73_1536734: played=1 avg=5.0000 digest=a90d0c10887aa14f ms=582 units=38917 cpu=546
+old__AccomplishedAlchemist_hasteship_c75_1536753: played=1 avg=5.0000 digest=1f1aac852243ef1e ms=1822 units=69584 cpu=1708
+trial__AccomplishedAlchemist_hasteship_c75_1536753: played=1 avg=6.0000 digest=9bb87065b12abb14 ms=2530 units=77172 cpu=2372
+trial__AccomplishedAlchemist_hasteship_c86_1536866: played=1 avg=8.0000 digest=010de77ced59e6f5 ms=2648 units=135733 cpu=2476
+old__AccomplishedAlchemist_hasteship_c86_1536866: played=1 avg=7.0000 digest=05ab8f35447a3f34 ms=3370 units=122811 cpu=3151
+trial__AccomplishedAlchemist_hasteship_c98_1536988: played=1 avg=6.0000 digest=c3f0959d62591f20 ms=2717 units=71528 cpu=2508
+old__AccomplishedAlchemist_hasteship_c98_1536988: played=1 avg=5.0000 digest=56e15f73757a1604 ms=1823 units=37650 cpu=1694
+old__MazesEnd_hasteship_c4_1536040: played=1 avg=4.0000 digest=6cdf7eb6d30628b9 ms=3910 units=84936 cpu=3158
+trial__MazesEnd_hasteship_c4_1536040: played=1 avg=5.0000 digest=e18f373e0cd24eff ms=3569 units=84983 cpu=3347
+=== BATCH done (12 jobs, 12 games) ===

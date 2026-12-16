@@ -1,0 +1,162 @@
+[
+  {
+    "deck": "MazesEnd",
+    "seed": 1536040,
+    "old_wt": 4,
+    "trial_wt": 5,
+    "old_units": 84936,
+    "trial_units": 84983,
+    "first_action_difference": {
+      "phase_index": 12,
+      "turn": 4,
+      "phase": "MAIN_1",
+      "old_actions": [
+        "PLAY_LAND:Baldur's Gate",
+        "CAST_SPELL:Exploration",
+        "CAST_SPELL:Guild Summit",
+        "CAST_SPELL:Exploration",
+        "PLAY_LAND:Citadel Gate",
+        "CAST_SPELL:Amulet of Vigor",
+        "PLAY_LAND:Izzet Guildgate",
+        "PLAY_LAND:Maze's End",
+        "ABILITY:Maze's End"
+      ],
+      "trial_actions": [
+        "PLAY_LAND:Baldur's Gate",
+        "CAST_SPELL:Exploration",
+        "CAST_SPELL:Guild Summit",
+        "CAST_SPELL:Exploration",
+        "PLAY_LAND:Citadel Gate",
+        "CAST_SPELL:Amulet of Vigor",
+        "CAST_SPELL:Sylvan Scrying",
+        "REVEAL:",
+        "PLAY_LAND:Izzet Guildgate",
+        "CAST_SPELL:Amulet of Vigor",
+        "PLAY_LAND:Maze's End"
+      ]
+    }
+  },
+  {
+    "deck": "Hinata",
+    "seed": 1536506,
+    "old_wt": 6,
+    "trial_wt": 7,
+    "old_units": 183214,
+    "trial_units": 186080,
+    "first_action_difference": {
+      "phase_index": 20,
+      "turn": 6,
+      "phase": "MAIN_1",
+      "old_actions": [
+        "PLAY_LAND:Mystic Monastery",
+        "CAST_SPELL:Soulfire Eruption",
+        "REVEAL:",
+        "CAST_SPELL:Reality Spasm",
+        "UNTAP_SOURCES:"
+      ],
+      "trial_actions": [
+        "PLAY_LAND:Mystic Monastery",
+        "CAST_SPELL:Irencrag Feat",
+        "CAST_SPELL:Magma Opus",
+        "DRAW:Forbidden Orchard",
+        "DRAW:Mystic Monastery"
+      ]
+    }
+  },
+  {
+    "deck": "AccomplishedAlchemist",
+    "seed": 1536734,
+    "old_wt": 4,
+    "trial_wt": 5,
+    "old_units": 38755,
+    "trial_units": 38917,
+    "first_action_difference": {
+      "phase_index": 12,
+      "turn": 4,
+      "phase": "MAIN_1",
+      "old_actions": [
+        "CAST_SPELL:Living Wish",
+        "REVEAL:",
+        "CAST_SPELL:Nourish",
+        "CAST_SPELL:Galvanic Alchemist",
+        "ABILITY:Combo Off",
+        "ABILITY:Accomplished Alchemist"
+      ],
+      "trial_actions": [
+        "CAST_SPELL:Ezuri, Renegade Leader",
+        "CAST_SPELL:Living Wish",
+        "REVEAL:"
+      ]
+    }
+  },
+  {
+    "deck": "AccomplishedAlchemist",
+    "seed": 1536753,
+    "old_wt": 5,
+    "trial_wt": 6,
+    "old_units": 69584,
+    "trial_units": 77172,
+    "first_action_difference": {
+      "phase_index": 9,
+      "turn": 3,
+      "phase": "MAIN_1",
+      "old_actions": [
+        "CAST_SPELL:Arbor Elf",
+        "CAST_SPELL:Accomplished Alchemist"
+      ],
+      "trial_actions": [
+        "CAST_SPELL:Feed the Clan",
+        "CAST_SPELL:Feed the Clan",
+        "CAST_SPELL:Arbor Elf",
+        "CAST_SPELL:Accomplished Alchemist",
+        "CAST_SPELL:Living Wish",
+        "REVEAL:",
+        "CAST_SPELL:Brindle Boar"
+      ]
+    }
+  },
+  {
+    "deck": "AccomplishedAlchemist",
+    "seed": 1536866,
+    "old_wt": 7,
+    "trial_wt": 8,
+    "old_units": 122811,
+    "trial_units": 135733,
+    "first_action_difference": {
+      "phase_index": 4,
+      "turn": 2,
+      "phase": "MAIN_1",
+      "old_actions": [
+        "PLAY_LAND:Forest"
+      ],
+      "trial_actions": [
+        "PLAY_LAND:Forest",
+        "CAST_SPELL:Nourish"
+      ]
+    }
+  },
+  {
+    "deck": "AccomplishedAlchemist",
+    "seed": 1536988,
+    "old_wt": 5,
+    "trial_wt": 6,
+    "old_units": 37650,
+    "trial_units": 71528,
+    "first_action_difference": {
+      "phase_index": 16,
+      "turn": 5,
+      "phase": "MAIN_1",
+      "old_actions": [
+        "REVEAL:",
+        "ABILITY:Combo Off"
+      ],
+      "trial_actions": [
+        "CAST_SPELL:Utopia Sprawl",
+        "CAST_SPELL:Feed the Clan",
+        "CAST_SPELL:Galvanic Alchemist",
+        "CAST_SPELL:Living Wish",
+        "REVEAL:"
+      ]
+    }
+  }
+]

@@ -1,0 +1,239 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__MazesEnd_hasteship_c4_1536040",
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "profile": "decks/Maze's End/Maze's End.profile.json",
+      "games": 1,
+      "seed": 1536040,
+      "game_index": 1536040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__MazesEnd_hasteship_c4_1536040",
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "profile": "decks/Maze's End/Maze's End.profile.json",
+      "games": 1,
+      "seed": 1536040,
+      "game_index": 1536040,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__Hinata_hasteship_c50_1536506",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1536506,
+      "game_index": 1536506,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__Hinata_hasteship_c50_1536506",
+      "deck": "decks/Hinata/Hinata.cod",
+      "profile": "decks/Hinata/Hinata.profile.json",
+      "games": 1,
+      "seed": 1536506,
+      "game_index": 1536506,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_hasteship_c73_1536734",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1536734,
+      "game_index": 1536734,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_hasteship_c73_1536734",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1536734,
+      "game_index": 1536734,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_hasteship_c75_1536753",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1536753,
+      "game_index": 1536753,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_hasteship_c75_1536753",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1536753,
+      "game_index": 1536753,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_hasteship_c86_1536866",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1536866,
+      "game_index": 1536866,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_hasteship_c86_1536866",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1536866,
+      "game_index": 1536866,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "trial__AccomplishedAlchemist_hasteship_c98_1536988",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1536988,
+      "game_index": 1536988,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "old__AccomplishedAlchemist_hasteship_c98_1536988",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1536988,
+      "game_index": 1536988,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

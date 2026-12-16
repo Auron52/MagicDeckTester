@@ -1,0 +1,22 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Gods_hasteship_c4: played=10 avg=5.0000 digest=ac9c63cda4b59b6e ms=7069 units=121928 cpu=6531
+old__Gods_hasteship_c9: played=10 avg=5.3000 digest=1c65a7c45131d78b ms=7382 units=111962 cpu=6840
+old__Gods_hasteship_c5: played=10 avg=5.9000 digest=90c6e9a7961b36c5 ms=42965 units=457537 cpu=37756
+old__Gods_hasteship_c14: played=10 avg=5.9000 digest=ee2753345c59c865 ms=16504 units=208232 cpu=14926
+old__Gods_hasteship_c19: played=10 avg=5.8000 digest=a0e542c1c0c59c94 ms=11355 units=210269 cpu=10550
+old__Gods_hasteship_c17: played=10 avg=5.4000 digest=56f2f572f9d5fd41 ms=17829 units=255495 cpu=16519
+old__Gods_hasteship_c11: played=10 avg=4.9000 digest=3b7a4cdb77fbb9f7 ms=21614 units=339292 cpu=18062
+old__Gods_hasteship_c3: played=10 avg=5.9000 digest=593a5055c31a9221 ms=56452 units=583472 cpu=50974
+old__Gods_hasteship_c6: played=10 avg=5.4000 digest=cb67dedd03d90596 ms=76103 units=698861 cpu=69574
+old__Gods_hasteship_c1: played=10 avg=5.9000 digest=45b4ca5b7699415f ms=68920 units=456778 cpu=61120
+old__Gods_hasteship_c2: played=10 avg=6.5000 digest=45d1384c8dc5c341 ms=73060 units=623502 cpu=64924
+old__Gods_hasteship_c8: played=10 avg=5.2000 digest=dfdade54a46ad778 ms=63211 units=297292 cpu=56156
+old__Gods_hasteship_c15: played=10 avg=5.7000 digest=d6b7347209ed7027 ms=28531 units=195563 cpu=26577
+old__Gods_hasteship_c16: played=10 avg=4.9000 digest=4233e2a81daa172f ms=39613 units=229967 cpu=36806
+old__Gods_hasteship_c0: played=10 avg=5.5000 digest=354bd6fe8c114abd ms=137148 units=939492 cpu=122593
+old__Gods_hasteship_c12: played=10 avg=6.0000 digest=e9ee9e73b8d9fca3 ms=50083 units=735250 cpu=45382
+old__Gods_hasteship_c7: played=10 avg=5.9000 digest=3ed7bb54bf4eaf07 ms=84825 units=1020094 cpu=76237
+old__Gods_hasteship_c18: played=10 avg=5.8000 digest=4cd3ee88c131cdc4 ms=52935 units=513034 cpu=49372
+old__Gods_hasteship_c10: played=10 avg=5.8000 digest=a4f03b611fe73d4c ms=91089 units=707742 cpu=82920
+old__Gods_hasteship_c13: played=10 avg=5.4000 digest=067ea6bd851bc808 ms=81005 units=627590 cpu=74278
+=== BATCH done (20 jobs, 200 games) ===

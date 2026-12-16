@@ -1,0 +1,212 @@
+{
+  "status": "COMPLETE",
+  "rows": {
+    "old": {
+      "cpu_ms": 928097,
+      "units": 9333352,
+      "games": 200
+    },
+    "trial": {
+      "cpu_ms": 1007764,
+      "units": 9333298,
+      "games": 200
+    }
+  },
+  "perf": {
+    "old": {
+      "samples_k": 19,
+      "lost": 0,
+      "event_cycles": 3422418814601
+    },
+    "trial": {
+      "samples_k": 20,
+      "lost": 0,
+      "event_cycles": 3684151648752
+    }
+  },
+  "trial_old_cpu_ratio": 1.0858390879401614,
+  "trial_old_units_ratio": 0.9999942142972857,
+  "trial_old_cycles_ratio": 1.0764759803897683,
+  "top_added_cycle_points": [
+    {
+      "name": "std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::append(char const*, unsigned long)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |-      -",
+      "delta_pct_of_old_total": 1.319,
+      "old_pct_of_old_total": 0.07,
+      "trial_pct_of_old_total": 1.389
+    },
+    {
+      "name": "manasolve::(anonymous namespace)::StepKey(GameState const&, manasolve::Step const&, char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&)",
+      "delta_pct_of_old_total": 0.495,
+      "old_pct_of_old_total": 0.0,
+      "trial_pct_of_old_total": 0.495
+    },
+    {
+      "name": "bool TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(auto:1&, Color, bool, bool)#1}::operator()<{lambda(auto:1&, Color, bool, bool)#1}>({lambda(auto:1&, Color, bool, bool)#1}&, Color, bool, bool) const                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |-      -",
+      "delta_pct_of_old_total": 0.433,
+      "old_pct_of_old_total": 2.7,
+      "trial_pct_of_old_total": 3.133
+    },
+    {
+      "name": "__memcmp_evex_movbe                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |-      -",
+      "delta_pct_of_old_total": 0.415,
+      "old_pct_of_old_total": 0.64,
+      "trial_pct_of_old_total": 1.055
+    },
+    {
+      "name": "std::_Hash_bytes(void const*, unsigned long, unsigned long)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |-      -",
+      "delta_pct_of_old_total": 0.393,
+      "old_pct_of_old_total": 0.35,
+      "trial_pct_of_old_total": 0.743
+    },
+    {
+      "name": "manasolve::(anonymous namespace)::AugBuildCand(GameState const&, std::vector<Action, std::allocator<Action> > const&, unsigned long, manasolve::(anonymous namespace)::AugPre&)",
+      "delta_pct_of_old_total": 0.388,
+      "old_pct_of_old_total": 0.0,
+      "trial_pct_of_old_total": 0.388
+    },
+    {
+      "name": "manasolve::(anonymous namespace)::BoardFingerprint(manasolve::LineQuery const&)",
+      "delta_pct_of_old_total": 0.28,
+      "old_pct_of_old_total": 0.0,
+      "trial_pct_of_old_total": 0.28
+    },
+    {
+      "name": "ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambda(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, bool, int, bool, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, int, int, int, int, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int, bool, int, int, int, int, bool, bool, bool)#1}::operator()(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, bool, int, bool, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, int, int, int, int, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int, bool, int, int, int, int, bool, bool, bool) const",
+      "delta_pct_of_old_total": 0.267,
+      "old_pct_of_old_total": 2.65,
+      "trial_pct_of_old_total": 2.917
+    },
+    {
+      "name": "free                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |-      -",
+      "delta_pct_of_old_total": 0.255,
+      "old_pct_of_old_total": 0.8,
+      "trial_pct_of_old_total": 1.055
+    },
+    {
+      "name": "manaoracle::(anonymous namespace)::UsefulColorMask(GameState const&, ManaCost const&)",
+      "delta_pct_of_old_total": 0.233,
+      "old_pct_of_old_total": 0.94,
+      "trial_pct_of_old_total": 1.173
+    },
+    {
+      "name": "manasolve::(anonymous namespace)::MakeStep(GameState const&, Action const&, int)",
+      "delta_pct_of_old_total": 0.226,
+      "old_pct_of_old_total": 0.0,
+      "trial_pct_of_old_total": 0.226
+    },
+    {
+      "name": "CollectActions(GameState const&, bool)",
+      "delta_pct_of_old_total": 0.179,
+      "old_pct_of_old_total": 3.89,
+      "trial_pct_of_old_total": 4.069
+    },
+    {
+      "name": "ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambda(std::vector<Action, std::allocator<Action> > const&, bool)#1}::operator()(std::vector<Action, std::allocator<Action> > const&, bool) const",
+      "delta_pct_of_old_total": 0.174,
+      "old_pct_of_old_total": 2.13,
+      "trial_pct_of_old_total": 2.304
+    },
+    {
+      "name": "std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_replace(unsigned long, unsigned long, char const*, unsigned long)",
+      "delta_pct_of_old_total": 0.161,
+      "old_pct_of_old_total": 0.0,
+      "trial_pct_of_old_total": 0.161
+    },
+    {
+      "name": "manasolve::(anonymous namespace)::AugBuild(GameState const&, std::vector<Action, std::allocator<Action> > const&, bool, bool, manasolve::(anonymous namespace)::AugPre&)",
+      "delta_pct_of_old_total": 0.161,
+      "old_pct_of_old_total": 0.0,
+      "trial_pct_of_old_total": 0.161
+    },
+    {
+      "name": "TurnSolver::ComputePlanTraits(GameState const&, std::vector<Action, std::allocator<Action> > const&)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |-      -",
+      "delta_pct_of_old_total": 0.155,
+      "old_pct_of_old_total": 1.75,
+      "trial_pct_of_old_total": 1.905
+    },
+    {
+      "name": "EffectiveProducesFor(GameState const&, int, CardDefinition const&, Permanent const*, bool)",
+      "delta_pct_of_old_total": 0.154,
+      "old_pct_of_old_total": 0.61,
+      "trial_pct_of_old_total": 0.764
+    },
+    {
+      "name": "TapSourceIntoFloat(GameState&, int, Permanent&, CardDefinition const&, Color, ManaPool&, ManaPool*, bool, std::vector<int, std::allocator<int> > const*)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |-      -",
+      "delta_pct_of_old_total": 0.138,
+      "old_pct_of_old_total": 0.54,
+      "trial_pct_of_old_total": 0.678
+    },
+    {
+      "name": "EnterHand(GameState&, int, Card&&, HandEntryReason)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |-      -",
+      "delta_pct_of_old_total": 0.138,
+      "old_pct_of_old_total": 0.11,
+      "trial_pct_of_old_total": 0.248
+    },
+    {
+      "name": "ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)",
+      "delta_pct_of_old_total": 0.135,
+      "old_pct_of_old_total": 6.13,
+      "trial_pct_of_old_total": 6.265
+    },
+    {
+      "name": "Action::operator=(Action const&)",
+      "delta_pct_of_old_total": 0.135,
+      "old_pct_of_old_total": 0.07,
+      "trial_pct_of_old_total": 0.205
+    },
+    {
+      "name": "AppendSubdecisionAxes(GameState const&, bool, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&, bool, PbLazyLayout*)",
+      "delta_pct_of_old_total": 0.129,
+      "old_pct_of_old_total": 1.13,
+      "trial_pct_of_old_total": 1.259
+    },
+    {
+      "name": "operator new(unsigned long)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |-      -",
+      "delta_pct_of_old_total": 0.119,
+      "old_pct_of_old_total": 1.13,
+      "trial_pct_of_old_total": 1.249
+    },
+    {
+      "name": "manasolve::(anonymous namespace)::BoardPart(manasolve::LineQuery const&)",
+      "delta_pct_of_old_total": 0.118,
+      "old_pct_of_old_total": 0.0,
+      "trial_pct_of_old_total": 0.118
+    },
+    {
+      "name": "ManaCost::ToString[abi:cxx11]() const                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |-      -",
+      "delta_pct_of_old_total": 0.118,
+      "old_pct_of_old_total": 0.0,
+      "trial_pct_of_old_total": 0.118
+    },
+    {
+      "name": "EnumeratePlansCore(GameState const&, bool)::{lambda(std::vector<int, std::allocator<int> > const&)#2}::operator()(std::vector<int, std::allocator<int> > const&) const",
+      "delta_pct_of_old_total": 0.108,
+      "old_pct_of_old_total": 0.28,
+      "trial_pct_of_old_total": 0.388
+    },
+    {
+      "name": "FireOnCastTriggers(GameState&, CardDefinition const&, int)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |-      -",
+      "delta_pct_of_old_total": 0.104,
+      "old_pct_of_old_total": 0.51,
+      "trial_pct_of_old_total": 0.614
+    },
+    {
+      "name": "std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_assign(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |-      -",
+      "delta_pct_of_old_total": 0.098,
+      "old_pct_of_old_total": 0.01,
+      "trial_pct_of_old_total": 0.108
+    },
+    {
+      "name": "BuildGyCopyRuns(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<GyCopyRun, std::allocator<GyCopyRun> >&)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |-      -",
+      "delta_pct_of_old_total": 0.088,
+      "old_pct_of_old_total": 0.16,
+      "trial_pct_of_old_total": 0.248
+    },
+    {
+      "name": "BpEnumEntryFor(GameState const&, bool, TranspositionTable::Key const*)",
+      "delta_pct_of_old_total": 0.084,
+      "old_pct_of_old_total": 0.53,
+      "trial_pct_of_old_total": 0.614
+    }
+  ]
+}

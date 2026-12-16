@@ -32,8 +32,8 @@ capped; EDF had three `PHANTOM` and seven `DOMINATED-LAND` reports per arm.
 One-game samples cannot close those families. The older Alchemist 1523401
 exact depth-8/unlimited replay has repeatedly reached memory caps without a
 win row, so its recovery verdict remains inconclusive. The new combined-
-source Alchemist 1536753 replay is also still running; its current 8 GiB cap
-has not been reached.
+source Alchemist 1536753 replay [completed at T5](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-recover-all-six-complete/report.md)
+under its 8 GiB process RSS cap, matching the original play arm.
 
 There is concrete evidence that coverage can buy a useful line: report
 §152–§153's funded Cyclone T6 fixture is T7 in the original at depth
@@ -44,9 +44,9 @@ are **closed source examples**, not a count of remaining useful gaps.
 
 The fresh combined-source 69-deck play batch has 13 forecast-divergence
 seeds in both arms and none A-only. Its six A-later play games are search
-quality observations, not by themselves payment coverage gaps; five
-recover at exact depth 8/unlimited, and Alchemist 1536753 is unresolved.
-Dragonstorm, Goblins, fresh Hinata and fresh Mazes End remain net-worse
+quality observations, not by themselves payment coverage gaps; all six
+recover at exact depth 8/unlimited. Dragonstorm, Goblins, fresh Alchemist, Hinata and
+Mazes End remain net-worse
 quality work. The candidate's +9.45% A/original CPU in that fresh block
 is a separate cost issue with partial co-load.
 

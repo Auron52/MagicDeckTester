@@ -1,0 +1,47 @@
+[play] old__Gods_hasteship_c0 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c1 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c2 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c3 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c4 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c5 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c6 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c7 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c8 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c9 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c10 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c11 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c12 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c13 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c14 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c15 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c16 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c17 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c18 depth=6 budget=20ms source=value_play provider=Gods
+[play] old__Gods_hasteship_c19 depth=6 budget=20ms source=value_play provider=Gods
+[batch] workers=32 (hw_concurrency=32, affinity=32, requested=32)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=28.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[fd-diverge] seed=1536173 job=old__Gods_hasteship_c17 gi=3 realized_win=9 predicted_win=5 proven_at_turn=1 leaf_est=5 blind_salt=-1  [WIN WAS A LEAF ESTIMATE, NOT SIMULATED]
+[fd-diverge] seed=1536075 job=old__Gods_hasteship_c7 gi=5 realized_win=9 predicted_win=7 proven_at_turn=5 leaf_est=6 blind_salt=-1
+[goldfish] SLOW-GAME 32293ms  job=old__Gods_hasteship_c3 gi=1536037 wt=7 units=137938  repro: --seed 1536037 --game-index 1536037 --games 1
+[goldfish] SLOW-GAME 31174ms  job=old__Gods_hasteship_c6 gi=1536062 wt=7 units=104671  repro: --seed 1536062 --game-index 1536062 --games 1
+[goldfish] SLOW-GAME 32810ms  job=old__Gods_hasteship_c1 gi=1536014 wt=5 units=196079  repro: --seed 1536014 --game-index 1536014 --games 1
+[goldfish] SLOW-GAME 34960ms  job=old__Gods_hasteship_c2 gi=1536025 wt=7 units=234123  repro: --seed 1536025 --game-index 1536025 --games 1
+[goldfish] SLOW-GAME 33947ms  job=old__Gods_hasteship_c8 gi=1536084 wt=6 units=96517  repro: --seed 1536084 --game-index 1536084 --games 1
+[goldfish] SLOW-GAME 41575ms  job=old__Gods_hasteship_c0 gi=1536005 wt=8 units=358780  repro: --seed 1536005 --game-index 1536005 --games 1
+[goldfish] SLOW-GAME 43010ms  job=old__Gods_hasteship_c0 gi=1536003 wt=6 units=61446  repro: --seed 1536003 --game-index 1536003 --games 1
+[goldfish] SLOW-GAME 34104ms  job=old__Gods_hasteship_c12 gi=1536123 wt=8 units=559469  repro: --seed 1536123 --game-index 1536123 --games 1
+[goldfish] SLOW-GAME 40616ms  job=old__Gods_hasteship_c7 gi=1536079 wt=7 units=549103  repro: --seed 1536079 --game-index 1536079 --games 1
+[fd-diverge] seed=1536186 job=old__Gods_hasteship_c18 gi=6 realized_win=9 predicted_win=7 proven_at_turn=5 leaf_est=6 blind_salt=-1
+[goldfish] SLOW-GAME 45318ms  job=old__Gods_hasteship_c10 gi=1536109 wt=5 units=67707  repro: --seed 1536109 --game-index 1536109 --games 1
+[goldfish] SLOW-GAME 41689ms  job=old__Gods_hasteship_c13 gi=1536135 wt=6 units=116551  repro: --seed 1536135 --game-index 1536135 --games 1
+[batch] heartbeat: 0/32 workers busy (0%)  rss=0.4G fsl=0M/0M(of 6434M) plan=0M/1330M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=1052 win_stores=75 nowin_stores=33600 widened=8237 full_refusals=0
+[game-line-cache] win_hits=959 nowin_hits=48345 stores=57084 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=20568 cur_hits=12521 prev_hits=1713
+[rollout-game-cache] lookups=11859 hits=1195 win_hits=223 stores=21336 full_refusals=0
+[enum-memo] hits=1657 misses=93952 clears=0
+[solve-memo] hits=41802 misses=304840 clears=3
+[bp-derive-priced-stop] subset visits refused=17959
+[leaf-eval] published=488863 ties=409900 flips=361 life-equal-ties=406209
+[ perf record: Woken up 1178 times to write data ]
+[ perf record: Captured and wrote 302.951 MB /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-candidate-combined/build/scratch/mana-proto-a/candidate-combined/gods-cpu-profile-20261216/perf-old.data (19095 samples) ]

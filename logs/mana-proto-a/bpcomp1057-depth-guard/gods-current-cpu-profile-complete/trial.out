@@ -1,0 +1,22 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trial__Gods_hasteship_c4: played=10 avg=5.0000 digest=ac9c63cda4b59b6e ms=8399 units=121928 cpu=7331
+trial__Gods_hasteship_c9: played=10 avg=5.3000 digest=1c65a7c45131d78b ms=8202 units=111962 cpu=7582
+trial__Gods_hasteship_c5: played=10 avg=5.9000 digest=90c6e9a7961b36c5 ms=47317 units=457537 cpu=41949
+trial__Gods_hasteship_c14: played=10 avg=5.9000 digest=ee2753345c59c865 ms=18708 units=208232 cpu=16549
+trial__Gods_hasteship_c19: played=10 avg=5.8000 digest=a0e542c1c0c59c94 ms=13272 units=210269 cpu=12429
+trial__Gods_hasteship_c11: played=10 avg=4.9000 digest=3b7a4cdb77fbb9f7 ms=21204 units=339292 cpu=19071
+trial__Gods_hasteship_c17: played=10 avg=5.4000 digest=56f2f572f9d5fd41 ms=19410 units=255495 cpu=18140
+trial__Gods_hasteship_c3: played=10 avg=5.9000 digest=593a5055c31a9221 ms=60910 units=583472 cpu=55130
+trial__Gods_hasteship_c1: played=10 avg=5.9000 digest=45b4ca5b7699415f ms=71726 units=456778 cpu=65256
+trial__Gods_hasteship_c6: played=10 avg=5.4000 digest=cb67dedd03d90596 ms=82799 units=698861 cpu=74856
+trial__Gods_hasteship_c2: played=10 avg=6.5000 digest=45d1384c8dc5c341 ms=77958 units=623502 cpu=70959
+trial__Gods_hasteship_c8: played=10 avg=5.2000 digest=dfdade54a46ad778 ms=68972 units=297292 cpu=62950
+trial__Gods_hasteship_c16: played=10 avg=4.9000 digest=4233e2a81daa172f ms=39734 units=229967 cpu=36624
+trial__Gods_hasteship_c15: played=10 avg=5.7000 digest=d6b7347209ed7027 ms=30906 units=195563 cpu=28382
+trial__Gods_hasteship_c0: played=10 avg=5.5000 digest=354bd6fe8c114abd ms=148738 units=939492 cpu=135320
+trial__Gods_hasteship_c12: played=10 avg=6.0000 digest=e9ee9e73b8d9fca3 ms=52728 units=735249 cpu=48839
+trial__Gods_hasteship_c7: played=10 avg=5.9000 digest=3ed7bb54bf4eaf07 ms=90297 units=1020088 cpu=82978
+trial__Gods_hasteship_c18: played=10 avg=5.8000 digest=4cd3ee88c131cdc4 ms=57887 units=513030 cpu=53789
+trial__Gods_hasteship_c10: played=10 avg=5.8000 digest=a4f03b611fe73d4c ms=96983 units=707699 cpu=88625
+trial__Gods_hasteship_c13: played=10 avg=5.4000 digest=067ea6bd851bc808 ms=87581 units=627590 cpu=81005
+=== BATCH done (20 jobs, 200 games) ===

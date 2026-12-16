@@ -3,13 +3,12 @@
 **Recommendation: hold adoption of the current composite candidate.** The
 user's rule requires every deck to be net no worse on a large held-out sample;
 `+1` is not neutral. The candidate fails that rule on the measured lists below.
-The sixth population has also exposed an A-later game that does not recover
-at depth 8/unlimited, independently failing the per-game recovery rule.
-An isolated mirror source now repairs that game in the verified 69-deck
-same-seed screen below. A combined branch based on the fixed candidate
-also reproduces that repair and the two targeted Jumbo repairs in focused
-controls. Its fresh 69-deck population is complete and still has three
-net-worse decks; one new depth-8 tail remains unresolved.
+The older sixth population exposed an A-later EDF game that did not recover
+at depth 8/unlimited in that source. The combined branch repairs it and
+the two targeted Jumbo games in focused controls. Its fresh 69-deck
+population is complete and still has three net-worse decks. All six
+fresh A-later games now recover at exact depth 8/unlimited in the
+combined source; the finite-budget deck deficits remain.
 Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
 comparison-only. No shared default, ground truth, clean-deck ledger or reference
 has changed.
@@ -302,12 +301,18 @@ Mazes End are each +1 summed turn. A is earlier in 26 games and later in
 six, with A/original paired thread CPU **1.09453**. All 13 forecast-
 divergence seeds occur in both arms. A same-binary flags-off replay of the
 six later games reproduces their win turns, digests and units exactly,
-so neither new repair caused these losses. [Five of those six later games](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-recover-five-complete/report.md)
-have exact candidate-source depth-8/unlimited recoveries; Alchemist
-1536753 is still running and cannot be counted as recovered. This is
+so neither new repair caused these losses. [All six later games](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-recover-all-six-complete/report.md)
+now have exact candidate-source depth-8/unlimited recoveries. The last,
+Alchemist 1536753, took about 69.6 wall minutes and 60.4 million search
+units to win T5, matching the original play turn. This is
 fresh evidence of useful gains and low *incremental* churn from the two
 repairs, but it is not a lower failure count for the complete design.
 The December 29 at-most-one-net-worse-deck checkpoint remains at risk.
+The [paired action traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/fresh-candidate-1536000-later-traces-complete/report.md)
+reproduce all 12 published raw game rows and locate the first realized
+differences: Maze at T4, Hinata at T6, and Alchemist at T2–T5 across four
+seeds. They narrow the decisions to investigate but do not identify one
+common fix.
 That fresh block uses 69,612.7 s original and 76,193.2 s A thread CPU,
 an extra 6,580.5 s. EDF (+861 s), Alchemist (+528 s), Cyclone (+526 s),
 Gods (+513 s) and Blood Sun (+446 s) account for about 44% of the extra
@@ -316,6 +321,12 @@ units, so simply raising budgets or reducing billed units will not explain
 their overhead. The run had partial small-lane co-load, and these are
 descriptive deck costs, not isolated source-site measurements. A safe CPU
 path remains unproved.
+An exact [200-seed Gods PGO profile](../../logs/mana-proto-a/bpcomp1057-depth-guard/gods-current-cpu-profile-complete/report.md)
+matches all 40 published job results and search units; A uses 8.58% more
+thread CPU and 7.65% more sampled user cycles on that slice. `StepKey` and
+`AugBuildCand` plus their string construction are concrete A-side
+hotspots even though the deck's result barely changes. This is a narrow
+attribution, not a verified source optimization or a 69-deck CPU estimate.
 
 The [matching six-block Jumbo source replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
 compares all 6,000 A game rows to the published fixed candidate and its

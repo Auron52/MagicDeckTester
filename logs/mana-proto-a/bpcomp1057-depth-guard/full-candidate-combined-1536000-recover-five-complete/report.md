@@ -10,4 +10,8 @@ These are current combined-source A-arm replays of five later games from the com
 | Hinata | 1536506 | 7 | 6 | **6** |
 | Mazes End | 1536040 | 5 | 4 | **4** |
 
-The sixth later game, Alchemist 1536753 (play T5→T6), remains active at exact depth 8/unlimited. It is **unresolved**, not recovered. `replays.tar.gz` preserves each complete manifest, engine stream, win and unit row. The source and binary identities are pinned in `meta.json`. No adoption or shared default changed.
+At the time of this five-job archive, Alchemist 1536753 was still active.
+It subsequently completed at T5 in the [all-six recovery archive](../full-candidate-combined-1536000-recover-all-six-complete/report.md).
+`replays.tar.gz` preserves these five complete manifests, engine streams,
+win and unit rows. The source and binary identities are pinned in
+`meta.json`. No adoption or shared default changed.

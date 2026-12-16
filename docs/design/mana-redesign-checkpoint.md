@@ -7,6 +7,32 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 09:30 UTC — all fresh recoveries closed
+
+The last fresh combined-source later game, Alchemist 1536753, completed
+under the exact PGO binary with `depth=8`, `budget_ms=0` and
+`ignore_play_profile=true`: A wins T5, matching original play T5 after
+its finite-budget T6. The replay used 60,405,053 search units and about
+3,846.8 thread CPU seconds without hitting its 8 GiB RSS cap. The
+[all-six recovery archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-recover-all-six-complete/report.md)
+reconciles every manifest and raw win/unit row against the fresh full
+population. All six new A-later games now pass the depth-8 recovery gate;
+this does not repair their shipped-budget deck deficits. The older
+Alchemist 1523401 unlimited replay remains inconclusive after prior caps.
+
+The [paired fresh action traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/fresh-candidate-1536000-later-traces-complete/report.md)
+reproduce all 12 play rows and locate first realized action differences
+across Maze T4, Hinata T6 and Alchemist T2–T5. This narrows the new
+quality work but identifies no common source fix. A
+[same-seed Gods CPU profile](../../logs/mana-proto-a/bpcomp1057-depth-guard/gods-current-cpu-profile-complete/report.md)
+replays 200 games per arm with nearly identical deterministic units and
+published job results: A thread CPU is +8.58%, sampled user cycles
++7.65%. Its A-side `StepKey`/`AugBuildCand` string construction is a
+measured hotspot, not yet a verified optimization. The broader 69-deck
+CPU path remains open. Published Dragonstorm and Goblins net-worse decks,
+fresh Alchemist/Hinata/Maze regressions and useful payment-gap disposition
+still block adoption. December 29 remains the next design gate.
+
 ## Codex continuation 2026-12-16 09:07 UTC — current-source coverage census
 
 The [current-source `conv896` rerun](../../logs/mana-proto-a/bpcomp1057-depth-guard/current-source-coverage-conv896-complete/report.md)
@@ -20,11 +46,9 @@ entirely seven repeats of one Blood Sun T4 decision that hits the oracle's
 current-source result. It shows no broad coverage-list shrinkage yet and
 does not classify usefulness of the selected reports.
 
-Alchemist 1536753 depth-8/budget-0 recovery is still running in PID
-1351541 at 09:07 UTC, approximately 46 minutes thread CPU, below its
-8 GiB RSS cap, with no win row. Its completion does not automatically
-wake an agent; inspect the scratch path in the next section and archive
-the result after terminal exit. No default, ground truth, profile or
+At 09:07 UTC, Alchemist 1536753 depth-8/budget-0 recovery was running
+in PID 1351541 with no win row. It completed and was archived in the
+newer section above. No default, ground truth, profile or
 reference changes were made.
 
 ## Codex continuation 2026-12-16 08:48 UTC — fixed-source combined repairs
@@ -56,13 +80,12 @@ December 29 and January 12 gates remain open. See
 Five of the six new later games have exact candidate-source depth-8,
 budget-0 recoveries, archived under
 `logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-recover-five-complete/`.
-The sixth, Alchemist 1536753, is **still running** in the one-slot lane:
+At 08:48 UTC, the sixth, Alchemist 1536753, was running in the one-slot lane:
 scratch `build/scratch/mana-proto-a/candidate-combined/recovery-fresh1536000/AccomplishedAlchemist-1536753/`,
-engine PID 1351541 at 08:46 UTC, 8 GiB RSS cap, no win row or cap event.
+engine PID 1351541 at 08:46 UTC, 8 GiB RSS cap, no win row or cap event then.
 Its command uses the correct PGO binary, composite and repair flags,
-`depth=8`, `budget_ms=0` and `ignore_play_profile=true`. Treat any cap
-exit as inconclusive. On terminal completion, archive its raw manifest,
-streams and win/unit row, then update the recovery and adoption reviews.
+`depth=8`, `budget_ms=0` and `ignore_play_profile=true`. Its terminal
+T5 result is archived in the newer section above.
 The older Alchemist 1523401 unlimited tail is also unresolved in prior
 archives. Remaining published net-worse decks are Dragonstorm and Goblins;
 fresh Hinata and Mazes End are additional quality issues. The CPU path

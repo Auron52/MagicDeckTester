@@ -1,0 +1,63 @@
+{
+  "status": "COMPLETE",
+  "archived_utc": "2026-12-16T09:28:39.122017+00:00",
+  "source_commit": "c02173b86716f8343e0e7b59f659302363bc1c9d",
+  "source_tree": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "replays": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1536734,
+      "original_play_turn": 4,
+      "trial_play_turn": 5,
+      "depth8_turn": 4,
+      "depth8_digest": "7cd89af826a3cb45",
+      "depth8_units": 51323
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1536753,
+      "original_play_turn": 5,
+      "trial_play_turn": 6,
+      "depth8_turn": 5,
+      "depth8_digest": "71557fbdf486f7fc",
+      "depth8_units": 60405053
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1536866,
+      "original_play_turn": 7,
+      "trial_play_turn": 8,
+      "depth8_turn": 7,
+      "depth8_digest": "a799e5ac1e8f0b3d",
+      "depth8_units": 2400840
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1536988,
+      "original_play_turn": 5,
+      "trial_play_turn": 6,
+      "depth8_turn": 5,
+      "depth8_digest": "3eb7cc204a14aad0",
+      "depth8_units": 391561
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1536506,
+      "original_play_turn": 6,
+      "trial_play_turn": 7,
+      "depth8_turn": 6,
+      "depth8_digest": "8c36f407a40405d7",
+      "depth8_units": 21866919
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1536040,
+      "original_play_turn": 4,
+      "trial_play_turn": 5,
+      "depth8_turn": 4,
+      "depth8_digest": "42cef026a79d79b9",
+      "depth8_units": 32995
+    }
+  ]
+}
