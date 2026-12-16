@@ -77491,7 +77491,7 @@ void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Ac
         { all_creatures = false; }
     }
     for (Permanent& p : paid.battlefield) { p.mana_flex = 0; }
-    ManaPool produced;
+    ManaPool produced, leftover;
     BtFlexCollectScope labels(true);
     const GameState payment_entry = paid;
     bool allocated = false;
@@ -77508,7 +77508,7 @@ void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Ac
             { if (p.card.m_number == acts[pending[j]].sac_source_id) { p.tapped = true; break; } }
         }
         if (TapForCostBacktrack(paid, bill, all_creatures, paid.floating_mana,
-            nullptr, nullptr, nullptr, 0, -1, 0, &produced))
+            nullptr, nullptr, &leftover, 0, -1, 0, &produced))
         { allocated = true; break; }
     }
     constexpr char colours[] = "WUBRG";
@@ -77538,9 +77538,14 @@ void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Ac
         for (std::size_t i : pending)
         { if (p.card.m_number == acts[i].sac_source_id) { p.tapped = true; break; } }
     }
-    const ManaPool available = AvailableManaPool(other);
+    // A successful payer has already funded the bill. Its leftover float and
+    // untapped sources, not the original board, are available across a breakpoint.
+    // Held surplus Orchards remain tapped on this copy until assigned below.
+    if (allocated) { paid.floating_mana = leftover; }
+    const ManaPool available = AvailableManaPool(allocated ? paid : other);
     std::array<int, 5> supply{available.white, available.blue, available.black, available.red, available.green};
-    std::array<int, 5> demand{bill.white, bill.blue, bill.black, bill.red, bill.green};
+    std::array<int, 5> demand{};
+    if (!allocated) { demand = {bill.white, bill.blue, bill.black, bill.red, bill.green}; }
     std::array<int, 5> reserve{};
     if (std::strcmp(ResolveProvider(state).Name(), "Hinata") == 0)
     {
@@ -77561,11 +77566,8 @@ void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Ac
             for (int k = 0; k < 5; ++k) { reserve[k] = std::max(reserve[k], pips[k]); }
         }
     }
-    for (std::size_t i : pending)
-    {
-        if (!acts[i].chosen_float_color.empty())
-        { ++supply[std::string(colours).find(acts[i].chosen_float_color.c_str()[0])]; }
-    }
+    // Necessary payer labels were spent on the successful bill; adding them
+    // here would count those units twice. A declined query has no such labels.
     for (std::size_t i : pending)
     {
         Action& a = acts[i];
