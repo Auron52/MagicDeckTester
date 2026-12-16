@@ -97,3 +97,61 @@ rule is not fully migrated there. Existing payment-bridge design is in
 PRIMARY/build/scratch/triple-payment-bridge-design-20261216/. Human explicit faces
 must remain. Do not claim pre-untap alone covers Terastodon's Aura-removal window,
 substitute unrestricted wild for typed mana, or add greedy/cap/time shortcuts.
+
+
+## Single-plan Soulfire preparation investigation (Codex, 2026-12-16)
+
+Narrow source owner: `/root/orchard_single_plan_preparation`; root is reciprocal
+standby. Own verified 30-minute active-turn timer: functions cell3. Concrete goal
+active: replace the separate prepared-plan enumeration with plan-owned timing
+without adding mana branches. No engine, build, test, or source mutation was
+launched by this investigation. Delivery HEAD on entry:5de867dddd2de61f65d492eeb51e0937aecddfe2,
+source3f53f14e0e2f7cfc2e1bc65fb0b65a314f8062d9. Root owns the actual R7
+profile, PRIMARY viewer, resource admission and integrated validation.
+
+The user accepts small preparation/payer work, not new branches. Their rule is:
+“In general, my rule is that we should not be branching on mana. Handling any
+complexity this brings is the mana solver's job.” Do not enable the existing
+Soulfire separate-stream flag on the strength of that clarification.
+
+Concrete integration facts from the current code:
+
+- `CollectActions` (TurnSolver.cpp, Soulfire block near51148) derives the cast's
+  stored cost and direct damage from the board before grouped subset selection.
+  The extra Spirit must already exist when Soulfire targets/cost are declared.
+- Other casts also have board-dependent action axes. The Crackle block near50501
+  derives its maximum X and declared target count from HinataAvailableTargets.
+  Merely adjusting selected actions' generic costs later cannot reconstruct an
+  action variant that the original collector never emitted.
+- `SolveUncachedBody` and `EnumeratePlansCoreOnBoard` build affordability pools,
+  group indices, colour/payability caches, pruning bounds, pending attack and
+  AttackTapCtx once per collector board. Replacing selected action scalars while
+  retaining these contexts is not a complete conditional-board evaluator.
+- `SelectedOrchardPrefix` (near13580) applies taps ALREADY PRESENT in the selected
+  action list. It provides exact downstream payer verification; it does not
+  rebuild earlier action axes, cached feasibility or attack projection.
+- The ordinary Hinata provider prunes explicit Orchard banks under defaults.
+  `ForEachOrchardCollectionPrefix` therefore does not supply the missing Soulfire
+  lines on its own. Lifting that prune would add the forbidden independent
+  mana-prefix choices; it is not the requested fix.
+- A cantrip before a held Soulfire ends the executable prefix at its reveal.
+  Preparation cannot be committed merely because that discarded suffix names
+  Soulfire. The prefix must keep its original board and recollect normally.
+
+No sound small append-tap patch has been identified. The small next DESIGN step
+is to make conditional plan context explicit: one action-group traversal, with
+original-board metadata for subsets whose executable prefix does not select
+Soulfire and prepared-board metadata for the others. Conservative admission must
+cover the union of legal action axes, while authoritative costs/evals/targets,
+pruning, memo keys and physical preparation all use the chosen context. Extract
+or adapt the selected-subset evaluator in BOTH greedy and searched hosts before
+removing AutomaticOrchardEntries' Soulfire path. This is real source refactoring,
+not an additional comparison or a newly required benchmark. Do not ship a
+partial implementation that drops multicasts, pre-taps an unseen suffix, leaks
+phantom Spirits into other plans, or treats conservative admission as payment.
+
+Existing focused fixtures already cover scarce blue, selected land projection,
+Irencrag funding, exact declaration timing and executor/rollout parity. Add to
+those meaningful cases: a no-Soulfire selected subset on the same held-Soulfire
+hand; cantrip-before-Soulfire without early taps; and prepared-dependent X/target
+axes. Root must admit builds/engine checks before runtime validation.
