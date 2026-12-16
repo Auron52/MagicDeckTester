@@ -5584,3 +5584,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The corrected combined source gate **passed** (`utvara_tp_ci_fix/ALL.DONE=rc=0`), including its strict 12-job direct/peer-fallback/split Telepathy verifier: four exact three-route pairs and zero split gaps. Its separate four-suite route watcher and 23-job identity/21-game non-Telepathy smoke watcher remain live; the identity batch completed 23/23 jobs.
 * The combined offline viewer seed-21 comparison **failed** (`viewer_s21/ALL.DONE=rc=1`). Both in-process and split runs exited 0 with 39 frames, but frame 10 first differs and the result/trace diverge. The in-process opponent played Steam Vents on turn 2 at 15 life; split played Mountain at 18 life. The earlier source-pinned diagnostic on the same seed established that the split chooses Ponder shuffle while in-process keeps the looked order on turn 1; its blind-choice values were `16,7` split versus `5,5` in-process. This remains an engine decision parity gap, so the combined landing and set4 review set stay gated.
 * A source-pinned K8 viewer seed-21 diagnostic was launched at `utvara_tp_ci_fix/viewer_s21_k8/` (watcher PID **2473087**) on the exact combined binary. It changes only `MTG_DUEL_NC_K=8`, captures Ponder/blind traces, and compares the two routes. This checks the user-selected review/default K before deciding whether the K4 divergence persists at K8; no K8 verdict is claimed yet.
+
+## 263. Codex continuation (2026-12-16 12:16 UTC)
+
+* The source-pinned **K8** offline viewer seed-21 diagnostic completed and
+  **failed** (`utvara_tp_ci_fix/viewer_s21_k8/ALL.DONE=rc=1`). Both routes
+  exited 0, but their first differing frame is again **10** and they end with
+  39 in-process versus 44 split frames, unequal result and trace. The
+  in-process Ponder chooser kept the looked cards (`values=5,5`); split
+  shuffled (`values=16,7`), exactly the K4 decision split. K8 therefore does
+  not remove this viewer parity blocker. No set4/K16 run is claimed.
+* A clean isolated diagnostic child `wip/duel-ponder-parity-diag` at
+  **`7f8bbab7e0cee2c44f31f9dc9b259a8b99c317a1`** adds a default-off
+  `[blind-state]` line under the existing `MTG_BLIND_TRACE` flag at the
+  Ponder chooser. It records the blind key, visible hand/board and relevant
+  search settings before the split decision, without changing play. Its
+  reference safety scan passed (`ponder_diag_refs.DONE=rc=0`), and its
+  source-pinned Release `mtg` build is queued in the small-job lane at
+  `ponder_parity_diag/` (gate PID **2498261**). The host checkout had about
+  2.1 GiB free after this worktree; the build output is on the separate build
+  volume. Its planned diagnostic replays stop after frame 10. The initial
+  detached K8 watcher PID 2473087 exited before work began; the verified
+  foreground session PID **2473404** produced the K8 result above.
