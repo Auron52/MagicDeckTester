@@ -71754,7 +71754,13 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
     }
     {
         AutomaticOrchardScope ordinary(state, nullptr, &replaced);
-        Plan tail = SolveUncachedBody(state, is_pre_combat, permit);
+        // DEFAULT ON: the collected prefix walk below already offers these real
+        // Orchard taps and recollects the tail after their triggers. Repeating
+        // the same bank groups on the pre-tap board only multiplies greedy work.
+        // This does not change positive-depth enumeration.
+        static const bool flat_fold_env = EnvOn("MTG_GREEDY_ORCHARD_FLAT_FOLD", true);
+        const bool flat_fold = heurarm::Flag(heurarm::GREEDY_ORCHARD_FLAT_FOLD, flat_fold_env);
+        Plan tail = SolveUncachedBody(state, is_pre_combat, permit, /*include_orchard_banks=*/!flat_fold);
         if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
             || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
     }
