@@ -1,13 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Prepared remaining finite checks — 2026-12-16 19:00 UTC
+## Prepared remaining finite checks — 2026-12-16 19:12 UTC
 
 Original objective ACTIVE/UNFINISHED under root sole ownership. Root watcher212
 and backup's replacement physically auditable timer22/unified19208
 (PID587618/start10979496; next19:23:46) are verified. Retired tenth interrupted.
-Current official21dPGO remains running577608/577669; training native batchgi0
-finished95,180ms andgi1 finished461,392ms with reported roughly0.4GiB RSS.
-These are compiler training timings, not baseline/cost-gate or native48 evidence.
+Current official21dPGO remains running577608/577669 at final optimized analyzer
+link. All4 compiler-training games actually finished (95/461/211/124seconds),
+roughly0.4–0.6GiB reported trainingRSS. These are compiler-training timings, not
+baseline/cost-gate or native48 evidence. Root added verified dynamic exact
+completion observer265/unified23362, PID592158/start11077379. Its code, future
+job receipt paths and heartbeat are in R/resumed-root-dynamic-completions/. It
+registers exact driver/child PID+start identities from runtime/native receipts
+and arms a SEPARATE2h recurring timer for every registered long process. Root212
+recurring29min/separate2h/PGO/oldCI remains. Backup was notified. Diagnostic
+driver identity fields are pinned by07feadf70. No actual diagnostic launched yet.
+
+Source-only PRIMARY preflight passed `git apply --check`: current21d src/test
+patch R/primary-overlay-21d55dd8cf77.patch, SHAb7eeb63eadfa21832f6c50b78b7493c394dd83ef2dbe0d9d15dbe6469e176d19.
+Preflight receipt pins PRIMARY2faffade4 plus newerUI/server/CRLFdeck/build.lock/
+run4.pid bytes. No source/test patch applied and no artifact/GT adopted.
 
 BROAD frozen-source-independent helper commits ac9b00b17 and c2934a7e5 prepare:
 `triple-lazy-runtime-pair-20261216-codex.py --build-receipt B/pgo/receipt.json
