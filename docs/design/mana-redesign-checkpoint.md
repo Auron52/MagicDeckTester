@@ -2782,6 +2782,19 @@ CPU saving or a recovery verdict.
   A safe source repair and held-out proof remain open. Candidate,
   shared defaults, references, ground truth and **HOLD** are unchanged.
 
+- **Dragonstorm wave duplicate cause split (2026-12-16):** An
+  [isolated print-only paired archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1525413-wave-drop-complete/report.md)
+  reproduces both published exact game rows and crosses each turn-four
+  depth-one breakpoint-wave post-apply duplicate with cast-payment
+  failures, including nested continuations. A has 15,664 duplicate
+  states there, versus 5,120 original; 12,628/4,141 respectively have
+  **no failed cast**. Of the 10,544 extra A duplicates, 8,487 have no
+  payment failure and 2,057 do. These are whole-game diagnostic counts,
+  not a turn-one pass-only ledger. Tightening cast payability alone
+  targets a minority of this observed extra work. A default-off
+  Dragonstorm provider move-order probe is being tested separately;
+  no candidate or **HOLD** verdict changed.
+
 - **EDF mirror integrated quality and pooled control verified
   (2026-12-15 ~23:52 UTC):** The [69-deck same-seed PGO archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-all69-1534000-complete/report.md)
   has engine/checker/independent archive-verifier exit 0 for 6,900 A

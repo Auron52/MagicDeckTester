@@ -213,6 +213,12 @@ The top-level `SolveWithLookahead` trace emits nothing at turn one; the
 value-play leafless search is the relevant host. This is a finite-budget
 search-work issue. It does not yet identify a safe way to save the work
 without losing useful A lines elsewhere.
+An [isolated wave-drop cross-tab](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1525413-wave-drop-complete/report.md)
+finds that most additional A duplicate states in this game's turn-four
+depth-one wave nodes follow **no failed cast payment** (8,487 of 10,544
+extra duplicates). A payment-only prune therefore reaches a minority of
+the observed extra work. Those are whole-game counts, not a measured
+turn-one-pass saving or a proposed source fix.
 
 The two later full-population deficit examples now have [paired action
 traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-play-traces-next-complete/report.md)
