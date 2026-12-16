@@ -5103,8 +5103,11 @@ bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::ve
 
 int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag,
                             int credited_mana_bound,
-                            const std::vector<std::vector<int>>* exclusive_groups)
+                            const std::vector<std::vector<int>>* exclusive_groups,
+                            std::vector<unsigned char>* unsafe_candidates, int* safe_extra)
 {
+    if (safe_extra != nullptr) { *safe_extra = std::numeric_limits<int>::max(); }
+    if (unsafe_candidates != nullptr) { unsafe_candidates->clear(); }
     if (tag == 0 || tag != t_augpre.tag || t_augpre.c.size() != acts.size())
     { AugBuild(st, acts, false, pre_combat, t_augpre); t_augpre.tag = tag; }
     AugPre& P = t_augpre;
@@ -5120,11 +5123,30 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
     { trace_inf(P.b.unsafe ? "board-unsafe" : "scaled"); return std::numeric_limits<int>::max(); }
     long long K = 1 + P.b.untappers, A = 0;
     bool grant = false, dork = false;
+    // Diagnostic only: compute the ceiling for selections that omit every unsafe candidate.
+    // The ordinary return remains unbounded whenever any candidate is unsafe.
+    static const int s_safe_trace_turn = EnvInt("MTG_AUGMENT_SAFE_TRACE", 0);
+    const bool safe_trace = s_safe_trace_turn == st.turn_number;
+    const bool safe_requested = safe_trace || (unsafe_candidates != nullptr && safe_extra != nullptr);
+    bool any_unsafe = false;
+    long long safe_cost_sum = 0;
     for (std::size_t j = 0; j < acts.size(); ++j)
     {
         if (P.c[j].state == 0) { AugBuildCand(st, acts, j, P); }
         const AugCand& o = P.c[j];
-        if (!o.walk_finite) { trace_inf("candidate-unsafe", j); return std::numeric_limits<int>::max(); }
+        if (!o.walk_finite)
+        {
+            trace_inf("candidate-unsafe", j);
+            if (!safe_requested) { return std::numeric_limits<int>::max(); }
+            any_unsafe = true;
+            if (unsafe_candidates != nullptr)
+            {
+                if (unsafe_candidates->empty()) { unsafe_candidates->assign(acts.size(), 0); }
+                (*unsafe_candidates)[j] = 1;
+            }
+            continue;
+        }
+        safe_cost_sum += std::max(0, acts[j].cost.ManaValue());
         K += o.untap_n + o.retap_n; A += o.bonus;
         grant = grant || o.grant; dork = dork || o.hasteable_dork;
     }
@@ -5134,7 +5156,7 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
     // one action per group. Maximise each group's contribution separately, while leaving independent and
     // forced actions additive. These are upper bounds on every actual selection's K, A and yield.
     std::vector<unsigned char> grouped;
-    if (exclusive_groups != nullptr && !exclusive_groups->empty())
+    if (!any_unsafe && exclusive_groups != nullptr && !exclusive_groups->empty())
     {
         grouped.assign(acts.size(), 0);
         bool valid = true;
@@ -5196,6 +5218,7 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
     else for (std::size_t j = 0; j < acts.size(); ++j)
     {
         const AugCand& o = P.c[j];
+        if (any_unsafe && !o.walk_finite) { continue; }
         extra += AugYieldBound(o, K, A, P.lmax);
         // The odometer charges its candidate cost, while the model may already price a cheaper face.
         extra += std::max(0LL, static_cast<long long>(acts[j].cost.ManaValue()) - o.bill);
@@ -5206,6 +5229,18 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
     // that entire bound and add only what A can exceed it by. Land-projected
     // haste queries already disable the scalar bound at the caller.
     if (credited_mana_bound >= 0) { extra = std::max(0LL, P.b.B + extra - credited_mana_bound); }
+    if (any_unsafe)
+    {
+        if (safe_trace)
+        {
+            std::fprintf(stderr, "[aug-safe-trace] t%d base=%d safe_bound=%lld safe_cost_sum=%lld n=%zu\n",
+                         st.turn_number, credited_mana_bound,
+                         static_cast<long long>(credited_mana_bound) + extra, safe_cost_sum, acts.size());
+        }
+        if (safe_extra != nullptr)
+        { *safe_extra = static_cast<int>(std::min<long long>(extra, std::numeric_limits<int>::max())); }
+        return std::numeric_limits<int>::max();
+    }
     return static_cast<int>(std::min<long long>(extra, std::numeric_limits<int>::max()));
 }
 

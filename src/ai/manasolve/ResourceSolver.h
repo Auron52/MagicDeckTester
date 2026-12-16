@@ -68,7 +68,9 @@ bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::ve
 // This only lets subsets reach their ordinary gate (and A on an old refusal); it admits no plan itself.
 int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag,
                             int credited_mana_bound = -1,
-                            const std::vector<std::vector<int>>* exclusive_groups = nullptr);
+                            const std::vector<std::vector<int>>* exclusive_groups = nullptr,
+                            std::vector<unsigned char>* unsafe_candidates = nullptr,
+                            int* safe_extra = nullptr);
 const std::string& ResourceAugmentLastRefusal();   // MTG_AUGMENT_PREFILTER_CHECK diagnostic
 // AUGMENT'S FAST MEMO PROBE (session 7): the solver memo's verdict for `sel` (in the plan's order, on `st`), its key
 // assembled from per-candidate pieces cached with the prefilter's (same `tag`) instead of building the query. 1 / 0 /

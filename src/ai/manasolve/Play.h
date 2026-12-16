@@ -57,7 +57,9 @@ bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action
 // Additional scalar walk capacity from A's resource summaries, before subsets reach AugmentAdmits.
 // Experimental augment only. Zero when augment is off; INT_MAX when no finite bound is available.
 int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, int credited_mana_bound = -1,
-                     const std::vector<std::vector<int>>* exclusive_groups = nullptr);
+                     const std::vector<std::vector<int>>* exclusive_groups = nullptr,
+                     std::vector<unsigned char>* unsafe_candidates = nullptr,
+                     int* safe_extra = nullptr);
 
 // MTG_AUGMENT_WALK_CHECK (diagnostic, default OFF): evaluate moving the model's
 // prefilter ahead of the legacy gate, only for selections above the old ceiling.

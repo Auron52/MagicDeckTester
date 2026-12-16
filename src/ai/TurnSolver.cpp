@@ -10640,13 +10640,39 @@ static bool PlainDfsCostsSound(const std::vector<std::vector<int>>& groups, cons
 template <class Emit, class Skip>
 static void PlainOdometerDfs(const std::vector<std::vector<int>>& groups, const std::vector<int>& independent,
                              const std::vector<int>& auto_sel, const std::vector<int>& cand_mv, int mana_bound,
-                             std::vector<int>& sel, Emit&& emit, Skip&& skip)
+                             std::vector<int>& sel, Emit&& emit, Skip&& skip,
+                             const std::vector<unsigned char>* unsafe = nullptr,
+                             long long safe_bound = std::numeric_limits<long long>::max())
 {
     const int G = static_cast<int>(groups.size());
     const int num_ind = static_cast<int>(independent.size());
     // Locals, not thread_local scratch: `emit` scores a subset and may re-enter a nested walk.
     std::vector<int> choice(static_cast<std::size_t>(G), 0);
     std::vector<int> part(static_cast<std::size_t>(G) + 1, 0);   // part[g] = sum over digits >= g
+    bool safe_on = unsafe != nullptr && unsafe->size() == cand_mv.size()
+        && safe_bound < std::numeric_limits<long long>::max();
+    for (int j : auto_sel)
+    { if (safe_on && (*unsafe)[static_cast<std::size_t>(j)] != 0) { safe_on = false; } }
+    std::vector<unsigned char> part_unsafe(static_cast<std::size_t>(G) + 1, 0);
+    std::vector<unsigned char> future_unsafe(static_cast<std::size_t>(G) + 1, 0);
+    bool safe_prefix_prune = safe_on;
+    long long auto_cost = 0;
+    if (safe_on)
+    {
+        for (int j : auto_sel)
+        { auto_cost += cand_mv[static_cast<std::size_t>(j)]; if (cand_mv[static_cast<std::size_t>(j)] < 0) { safe_prefix_prune = false; } }
+        for (int j : independent)
+        {
+            future_unsafe[0] |= (*unsafe)[static_cast<std::size_t>(j)];
+            if (cand_mv[static_cast<std::size_t>(j)] < 0) { safe_prefix_prune = false; }
+        }
+        for (int g = 0; g < G; ++g)
+        {
+            future_unsafe[static_cast<std::size_t>(g) + 1] = future_unsafe[static_cast<std::size_t>(g)];
+            for (int j : groups[static_cast<std::size_t>(g)])
+            { future_unsafe[static_cast<std::size_t>(g) + 1] |= (*unsafe)[static_cast<std::size_t>(j)]; }
+        }
+    }
     // The selection is written by index into reserved storage (no push_back per element). Its layout is the
     // carry walk's: auto_sel, then each digit's chosen option in digit order (digit 0 first), then the set
     // independents. Digit 0 is the fastest, so the chosen options of digits 1..G-1 (`hi`) are rebuilt only
@@ -10693,6 +10719,12 @@ static void PlainOdometerDfs(const std::vector<std::vector<int>>& groups, const 
             sel.resize(n);
             if (n == 0) { continue; }
             if (!(mcost + pcost <= mana_bound)) { continue; }
+            if (safe_on && static_cast<long long>(mcost) + pcost + auto_cost > safe_bound)
+            {
+                bool has_unsafe = false;
+                for (int j : sel) { if ((*unsafe)[static_cast<std::size_t>(j)] != 0) { has_unsafe = true; break; } }
+                if (!has_unsafe) { continue; }
+            }
             if (emit(sel)) { return true; }
         }
         return false;
@@ -10701,13 +10733,18 @@ static void PlainOdometerDfs(const std::vector<std::vector<int>>& groups, const 
     int g = G - 1;
     for (;;)
     {
-        if (part[static_cast<std::size_t>(g)] <= mana_bound)
+        const bool safe_subtree = !safe_prefix_prune
+            || static_cast<long long>(part[static_cast<std::size_t>(g)]) + auto_cost <= safe_bound
+            || part_unsafe[static_cast<std::size_t>(g)] != 0
+            || future_unsafe[static_cast<std::size_t>(g)] != 0;
+        if (part[static_cast<std::size_t>(g)] <= mana_bound && safe_subtree)
         {
             if (g > 0)
             {
                 --g;
                 choice[static_cast<std::size_t>(g)] = 0;
                 part[static_cast<std::size_t>(g)] = part[static_cast<std::size_t>(g) + 1];
+                if (safe_on) { part_unsafe[static_cast<std::size_t>(g)] = part_unsafe[static_cast<std::size_t>(g) + 1]; }
                 if (g >= 1) { hi_dirty = true; }
                 continue;
             }
@@ -10721,6 +10758,8 @@ static void PlainOdometerDfs(const std::vector<std::vector<int>>& groups, const 
             {
                 ++choice[gi];
                 part[gi] = part[gi + 1] + cand_mv[static_cast<std::size_t>(groups[gi][static_cast<std::size_t>(choice[gi] - 1)])];
+                if (safe_on)
+                { part_unsafe[gi] = part_unsafe[gi + 1] | (*unsafe)[static_cast<std::size_t>(groups[gi][static_cast<std::size_t>(choice[gi] - 1)])]; }
                 break;
             }
             choice[gi] = 0;
@@ -98929,11 +98968,27 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // MTG_AUGMENT_GROUP_BOUND (experimental, DEFAULT OFF): a plan chooses at most one action
     // from each group, so A's optimistic walk capacity may use the largest group member.
     static const bool s_augment_group_bound = EnvOn("MTG_AUGMENT_GROUP_BOUND");
+    // Experimental: retain the unbounded walk for selections holding an unsafe resource-model
+    // candidate, while applying the finite bound of the remaining candidates to selections
+    // that omit all unsafe ones. The ordinary scalar walk still reaches every position; only
+    // the proven-unpayable selection is refused before the expensive plan evaluation.
+    static const bool s_augment_safe_walk = EnvOn("MTG_AUGMENT_SAFE_WALK");
+    std::vector<unsigned char> augment_unsafe;
+    int augment_safe_extra = std::numeric_limits<int>::max();
     const int augment_extra = base_mana_bound == std::numeric_limits<int>::max() || augment_bound_nonbinding
         ? 0 : manasolve::play::AugmentWalkExtra(state, cands, base_mana_bound,
-                                               s_augment_group_bound ? &groups : nullptr);
+                                               s_augment_group_bound ? &groups : nullptr,
+                                               s_augment_safe_walk ? &augment_unsafe : nullptr,
+                                               s_augment_safe_walk ? &augment_safe_extra : nullptr);
     const int mana_bound = static_cast<int>(std::min<long long>(std::numeric_limits<int>::max(),
         static_cast<long long>(base_mana_bound) + augment_extra));
+    const bool augment_safe_live = s_augment_safe_walk && augment_unsafe.size() == cands.size()
+        && augment_safe_extra < std::numeric_limits<int>::max();
+    const long long augment_safe_bound = static_cast<long long>(base_mana_bound) + augment_safe_extra;
+    static const int s_augment_safe_trace_turn = EnvInt("MTG_AUGMENT_SAFE_TRACE", 0);
+    if (augment_safe_live && s_augment_safe_trace_turn == state.turn_number)
+    { std::fprintf(stderr, "[augment-safe-scope] t%d bound=%lld cands=%zu\n",
+                   state.turn_number, augment_safe_bound, cands.size()); }
     const bool augment_walk_widened = mana_bound > base_mana_bound;
     if (SeqChainTraceLevel() >= 2)
     {
@@ -99041,6 +99096,43 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // first-equip waiver, no scaled-dork growth, no cost reframe).
     const bool red_gate = gate_on && SelGateExactOn() && !CostReframeEnabled() && !any_metalcraft
                        && waiver_bound == 0 && growth_bound == 0 && land_growth_bound == 0;
+    static const bool s_augment_safe_verify = EnvOn("MTG_AUGMENT_SAFE_WALK_VERIFY");
+    int safe_refusals = 0;
+    auto eval_and_push_safe = [&](const std::vector<int>& s)
+    {
+        bool safe_refusal = false;
+        if (augment_safe_live)
+        {
+            long long cost = 0;
+            bool has_unsafe = false;
+            for (int j : s)
+            {
+                if (augment_unsafe[static_cast<std::size_t>(j)] != 0) { has_unsafe = true; break; }
+                cost += cands[static_cast<std::size_t>(j)].cost.ManaValue();
+            }
+            safe_refusal = !has_unsafe && cost > augment_safe_bound;
+        }
+        if (!safe_refusal) { eval_and_push(s); return; }
+        ++safe_refusals;
+        if (s_augment_safe_trace_turn == state.turn_number && safe_refusals <= 8)
+        { std::fprintf(stderr, "[augment-safe-refuse] t%d bound=%lld n=%zu\n",
+                       state.turn_number, augment_safe_bound, s.size()); }
+        if (s_augment_safe_verify)
+        {
+            const long long e0 = workctr::t_n[workctr::kPlanEmit];
+            eval_and_push(s);
+            if (workctr::t_n[workctr::kPlanEmit] != e0)
+            {
+                std::string nm;
+                for (int j : s) { nm += cands[static_cast<std::size_t>(j)].card_name.str() + ","; }
+                std::fprintf(stderr, "[augment-safe-walk] VIOLATION t%d bound=%lld [%s]\n",
+                             state.turn_number, augment_safe_bound, nm.c_str());
+            }
+            return;
+        }
+        (void)dupactfold::Take();
+        (void)foldsel::Take();
+    };
     auto eval_and_push_gated = [&](const std::vector<int>& s)
     {
         if (red_gate && SelGateExactRefuses(*gate, s))
@@ -99066,7 +99158,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
             return;
         }
-        eval_and_push(s);
+        eval_and_push_safe(s);
     };
     const bool walk_check = augment_walk_widened && manasolve::play::WalkCheckOn();
     // Diagnostic632 attributes charged enumeration to several lost finite-budget passes.
@@ -99089,7 +99181,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         walk_price_observe_emits = walk_price && cost > base_mana_bound;
         const long long emits0 = walk_price_emits, visits0 = enum_charge.visits;
         if (exact_gate) { eval_and_push_gated(s); }
-        else { eval_and_push(s); }
+        else { eval_and_push_safe(s); }
         if (walk_price_observe_emits)
         {
             const long long visits = enum_charge.visits - visits0;
@@ -99700,6 +99792,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (WalkDfsOn() && !gate_on && !copy_pred_on && !dep_pred_on && !fold_pred_on && !mcw.on
             && !s_walk_diag && PlainDfsCostsSound(groups, cand_mv))
         {
+            if (augment_safe_live && s_augment_safe_trace_turn == state.turn_number)
+            { std::fprintf(stderr, "[augment-safe-dfs] t%d cands=%zu\n", state.turn_number, cands.size()); }
             const bool fso = FoldSearchOdometerOn(state);
             // MTG_VAMP_PREFILTER (see VampPrefilterOn): eval_and_push's prefix before its Vampires rules
             // is pure rejections plus instruments, fenced off here.
@@ -99722,7 +99816,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                  if (fso) { foldsel::g_from_odometer = true; }
                                  if (daf_twin) { dupactfold::t_twin = true; }
                                  if (walk_check || walk_price) { eval_and_check_walk(s, false); }
-                                 else { eval_and_push(s); }
+                                 else { eval_and_push_safe(s); }
                                  // MTG_ENUM_WALK_POLL: this walk prunes unpayable branches whole, so its
                                  // visits are its emissions -- poll here.
                                  return enum_priced_stop || enum_void_poll();
@@ -99734,7 +99828,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                  if (!daf.on || !DupActNonCanonical(daf, static_cast<unsigned>(imask))) { return false; }
                                  if (daf.verify) { daf_twin = true; return false; }
                                  return true;
-                             });
+                             },
+                             augment_safe_live && !s_augment_safe_verify ? &augment_unsafe : nullptr,
+                             augment_safe_bound);
             done = true;
         }
         while (!done && !enum_priced_stop && !enum_void_poll())
