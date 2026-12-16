@@ -31,6 +31,13 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   ~17.2 s gate. Fold spot-check at d8 b0 clean. Remaining: the Ambition package wave (not built); suite entry and the
   3x cost check through `suite_gate.py --cost` (this table is single-game, not the pooled tier measurement).
 
+- 2026-12-16 ~00:50 UTC (coordinator): LANDED 443abe115 on phase-1-2-deck-analyzer (push queue; full smoke under the lease
+  311/311 PASS, 0 changed; check_gt_logs 1798 consistent; Windows CI green). GT accepted in all three tiers (26 keys);
+  suite_gate --cost PASS 0.77x hinata. Primary checkout fast-forwarded + Release built; Shades is in the viewer (user's
+  untracked primary Shades.cod moved to build/scratch/shades/primary-untracked-backup/, identical modulo CRLF).
+  NEXT: Stage 5 (provider_audit --check, nonconv/fd-diverge, multi-depth, leaf_tiebreak_check, claude-play sweep, viewer
+  decision audit + --verify-card, verify_deck.py --write-ledger), Stage 6 report.
+
 - 2026-12-15 ~17:55 UTC (coordinator): HEAD 0568b5c7b (fixers 5+6 done; Stage 5f parts 5-6). All USER prunes plus the
   sound M3 / Gauntlet-black / opponent-discard folds are default ON; unit tests green (Shades 21/21, filters 761/761,
   pirates 20/20); Windows CI green on 50aa0a623 and 2af97c3ff. gi 35 recovers at d8 b0.
