@@ -29124,13 +29124,25 @@ inline bool ApplyEternalize(GameState& state, int controller, const std::string&
 // enter UNTAPPED + summoning-sick via CreateToken (so each fires FireEtbWatchers: Scourge ping /
 // Lathliss token) and are NOT returned to this combat. Counts are gathered BEFORE any CreateToken
 // (which may invalidate battlefield references). Distinct from the flat tapped-and-attacking
-// FireAttackCreateTokens (Adeline).
-inline void FireUtvaraAttackTokens(GameState& state, int controller,
-                                   const std::vector<int>& attackers)
+// FireAttackCreateTokens (Adeline). The source and matching Dragon count are facts of
+// declaration. In a duel, capture them with the other attack triggers before any
+// trigger resolves; removing Utvara or an attacker later cannot erase this trigger.
+struct AttackUtvaraTrigger
 {
-    if (attackers.empty()) { return; }
-    struct Spec { int n, p, t; std::vector<std::string> subs; std::vector<std::string> kws; };
-    std::vector<Spec> specs;
+    int source_number = 0;
+    int controller = 0;
+    int token_count = 0;
+    int token_power = 0;
+    int token_toughness = 0;
+    std::vector<std::string> token_subtypes;
+    std::vector<std::string> token_keywords;
+};
+
+inline std::vector<AttackUtvaraTrigger> CaptureUtvaraAttackTriggers(
+    const GameState& state, int controller, const std::vector<int>& attackers)
+{
+    std::vector<AttackUtvaraTrigger> triggers;
+    if (attackers.empty()) { return triggers; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     for (int i = 0; i < bf_size; ++i)
     {
@@ -29141,6 +29153,7 @@ inline void FireUtvaraAttackTokens(GameState& state, int controller,
         int matching = 0;
         for (int ai : attackers)
         {
+            if (ai < 0 || ai >= bf_size) { continue; }
             const Permanent& atk = state.battlefield[static_cast<std::size_t>(ai)];
             if (sdef->params.attack_token_requires_subtypes.empty()) { ++matching; continue; }
             bool m = atk.AnimatedAllTypes();   // animated land = every creature type
@@ -29152,18 +29165,34 @@ inline void FireUtvaraAttackTokens(GameState& state, int controller,
             if (m) { ++matching; }
         }
         if (matching <= 0) { continue; }
-        specs.push_back({ sdef->params.attack_per_matching_creates_tokens * matching,
-                          sdef->params.attack_per_token_power,
-                          sdef->params.attack_per_token_toughness,
-                          sdef->params.attack_per_token_subtypes,
-                          sdef->params.attack_per_token_keywords });
+        triggers.push_back({ src.card.m_number, controller,
+                             sdef->params.attack_per_matching_creates_tokens * matching,
+                             sdef->params.attack_per_token_power,
+                             sdef->params.attack_per_token_toughness,
+                             sdef->params.attack_per_token_subtypes,
+                             sdef->params.attack_per_token_keywords });
     }
-    for (const Spec& s : specs)
+    return triggers;
+}
+
+inline void FireUtvaraAttackTokens(GameState& state, int controller,
+                                   const std::vector<int>& attackers,
+                                   const std::vector<AttackUtvaraTrigger>* captured = nullptr)
+{
+    std::vector<AttackUtvaraTrigger> live_scan;
+    if (captured == nullptr)
     {
-        for (int k = 0; k < s.n; ++k)
+        live_scan = CaptureUtvaraAttackTriggers(state, controller, attackers);
+        captured = &live_scan;
+    }
+    for (const AttackUtvaraTrigger& trigger : *captured)
+    {
+        if (trigger.controller != controller) { continue; }
+        for (int k = 0; k < trigger.token_count; ++k)
         {
             // untapped; pings via FireEtbWatchers (and, with a Dragon Tempest out, gains haste)
-            CreateToken(state, controller, s.p, s.t, s.subs, std::string(), s.kws);
+            CreateToken(state, controller, trigger.token_power, trigger.token_toughness,
+                        trigger.token_subtypes, std::string(), trigger.token_keywords);
         }
     }
 }

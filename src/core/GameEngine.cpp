@@ -1466,15 +1466,11 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     }
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
-    // Utvara's trigger is already on the stack when the defender gets the AfterAttackers window.
-    // Resolve it here, while both its source and the declared Dragons are still present; exiling
-    // either in that window must not undo the token. Mirrors SimulateOneCombat below.
-    FireUtvaraAttackTokens(state, state.active_player_index, atk_idx);
-
     // These two categories are the first consumers of the declaration batch. Capture both before
     // either helper resolves: a later response to Beastmaster Ascension cannot erase Inferno
     // Titan's already-triggered damage by removing the Titan from combat or the battlefield.
     // Keep their priority points closed until every attack-trigger helper consumes this batch.
+    std::vector<AttackUtvaraTrigger> utvara_triggers;
     std::vector<AttackQuestTrigger> quest_triggers;
     std::vector<AttackHoneTrigger> hone_triggers;
     std::vector<AttackDamageTrigger> damage_triggers;
@@ -1497,6 +1493,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
     {
+        utvara_triggers = CaptureUtvaraAttackTriggers(state, state.active_player_index, atk_idx);
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
         hone_triggers = CaptureAttackHoneTriggers(state, state.active_player_index, atk_idx);
         damage_triggers = CaptureAttackDamageTriggers(state, state.active_player_index, atk_idx);
@@ -1519,6 +1516,12 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
+
+    // Utvara resolves first as before, but the duel has already frozen every attack trigger's
+    // declaration facts. Its tokens enter before the other triggers resolve and before blockers;
+    // later removal of Utvara or a declared Dragon cannot undo the token trigger.
+    FireUtvaraAttackTokens(state, state.active_player_index, atk_idx,
+                           duelhook::t_priority != nullptr ? &utvara_triggers : nullptr);
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline

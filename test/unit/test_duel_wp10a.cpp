@@ -154,6 +154,55 @@ std::string Sig(const GameState& s)
 }
 }  // namespace
 
+TEST_CASE("Duel S1: Utvara attack tokens survive source or attacker removal after declaration")
+{
+    Load();
+    const CardDefinition* utvara = CardDatabase::Instance().Lookup("Utvara Hellkite");
+    const CardDefinition* dragon = CardDatabase::Instance().Lookup("Glorybringer");
+    REQUIRE(utvara != nullptr);
+    REQUIRE(dragon != nullptr);
+    auto put = [](GameState& s, const CardDefinition& d, int number)
+    {
+        Permanent p;
+        p.card = d.card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        s.battlefield.push_back(std::move(p));
+    };
+    GameState declared = Fresh();
+    put(declared, *utvara, 11);  // nonattacking watcher, before the attacker in battlefield order
+    put(declared, *dragon, 12);
+    const std::vector<int> attackers{ 1 };
+    const auto captured = CaptureUtvaraAttackTriggers(declared, 0, attackers);
+    REQUIRE(captured.size() == 1);
+    CHECK(captured[0].source_number == 11);
+    CHECK(captured[0].controller == 0);
+    CHECK(captured[0].token_count == 1);
+
+    for (int removed : { 11, 12 })
+    {
+        GameState s = declared;
+        Erase(s, removed);  // the old battlefield index may now be stale
+        FireUtvaraAttackTokens(s, 0, attackers, &captured);
+        REQUIRE(s.battlefield.size() == 2);
+        const Permanent& token = s.battlefield.back();
+        CHECK(token.card.m_power == 6);
+        CHECK(token.card.m_toughness == 6);
+        CHECK(CardHasSubtype(token.card, "Dragon"));
+        CHECK_FALSE(token.tapped);
+    }
+
+    GameState late = Fresh();
+    put(late, *dragon, 12);
+    const auto no_watcher = CaptureUtvaraAttackTriggers(late, 0, { 0 });
+    CHECK(no_watcher.empty());
+    put(late, *utvara, 11);  // entered after declaration: no retroactive attack trigger
+    FireUtvaraAttackTokens(late, 0, { 0 }, &no_watcher);
+    CHECK(late.battlefield.size() == 2);
+}
+
 TEST_CASE("Duel S1: combat damage opens one empty point per damage step")
 {
     Load();
