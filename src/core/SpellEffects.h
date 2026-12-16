@@ -4765,7 +4765,9 @@ inline const std::vector<std::vector<std::string>>& LandSearchPicksMemo(const Ga
                                                                          int controller, const LandSearchSpec& spec);
 inline void ApplyLandSearchActivation(GameState& state, int controller, int src_idx,
                                       const CardDefinition& def);           // LandSearch.h
-inline void FireAttackLandSearch(GameState& state, int controller, std::vector<int>& atk_idx);
+struct AttackLandSearchTrigger;
+inline void FireAttackLandSearch(GameState& state, int controller, std::vector<int>& atk_idx,
+                                 const std::vector<AttackLandSearchTrigger>* captured = nullptr);
 // Trench Gorger's ETB (etb_exile_library_lands_set_base_pt): search, exile any number of lands, shuffle, set base P/T.
 inline void PerformExileLibraryLands(GameState& state, int controller, int self_number, int self_controller,
                                      const CardDefinition& def, int pin);   // LandSearch.h
@@ -5422,20 +5424,57 @@ inline void PerformUpkeepDoubleSelfCounters(GameState& state)
 // doubling resolves after every attack trigger that puts counters (CR 603.3b: ours to order, and
 // 2(c + a) >= 2c + a makes doubling-last dominant). The projection twin is CountAttackDoubleTeamCountersPump
 // (TurnSolver.cpp). Mandatory, untargeted: no decision. Returns the number of triggers that resolved.
+struct AttackDoubleTeamTrigger
+{
+    Card source;
+    int controller = 0;
+};
+
+inline std::vector<AttackDoubleTeamTrigger> CaptureAttackDoubleTeamTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackDoubleTeamTrigger> out;
+    const int bf = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf) { continue; }
+        const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+        if (a.controller_index != controller || a.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && d->params.attack_double_team_counters)
+        { out.push_back({a.card, controller}); }
+    }
+    return out;
+}
+
 inline int ApplyAttackDoubleTeamCounters(GameState& state, int controller, const std::vector<int>& atk_idx,
-                                         int declared_n)
+                                         int declared_n,
+                                         const std::vector<AttackDoubleTeamTrigger>* captured = nullptr)
 {
     int triggers = 0;
     std::string src_name;
-    const int bf = static_cast<int>(state.battlefield.size());
-    for (int k = 0; k < declared_n && k < static_cast<int>(atk_idx.size()); ++k)
+    if (captured != nullptr)
     {
-        const int i = atk_idx[static_cast<std::size_t>(k)];
-        if (i < 0 || i >= bf) { continue; }
-        const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
-        if (a.controller_index != controller || a.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
-        if (d != nullptr && d->params.attack_double_team_counters) { ++triggers; src_name = a.card.m_name.str(); }
+        for (const AttackDoubleTeamTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            ++triggers;
+            src_name = trigger.source.m_name.str();
+        }
+    }
+    else
+    {
+        const int bf = static_cast<int>(state.battlefield.size());
+        for (int k = 0; k < declared_n && k < static_cast<int>(atk_idx.size()); ++k)
+        {
+            const int i = atk_idx[static_cast<std::size_t>(k)];
+            if (i < 0 || i >= bf) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
+            if (a.controller_index != controller || a.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+            if (d != nullptr && d->params.attack_double_team_counters)
+            { ++triggers; src_name = a.card.m_name.str(); }
+        }
     }
     for (int t = 0; t < triggers; ++t)
     {
@@ -7318,9 +7357,42 @@ inline void ApplyHoneAllEquipment(GameState& state, int controller, int n)
 // to THIS combat -- the Beastmaster Ascension property -- which is why the attack projections
 // carry CountAttackHonePump below. Self-only ("whenever DWALIN ... attacks", CR 508.2), so only a
 // DECLARED hone source fires it; a token put onto the battlefield attacking was never declared.
-inline void ApplyAttackHoneCounters(GameState& state, int controller,
-                                    const std::vector<int>& declared_attacker_indices)
+struct AttackHoneTrigger
 {
+    Card source;
+    int controller = 0;
+    int counters = 0;
+};
+
+inline std::vector<AttackHoneTrigger> CaptureAttackHoneTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackHoneTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& a = state.battlefield[idx];
+        if (a.controller_index != controller || a.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (!d || d->params.hone_counters_on_enter_or_attack <= 0) { continue; }
+        out.push_back({a.card, controller, d->params.hone_counters_on_enter_or_attack});
+    }
+    return out;
+}
+
+inline void ApplyAttackHoneCounters(GameState& state, int controller,
+                                    const std::vector<int>& declared_attacker_indices,
+                                    const std::vector<AttackHoneTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        int total = 0;
+        for (const AttackHoneTrigger& trigger : *captured)
+        { if (trigger.controller == controller) { total += trigger.counters; } }
+        ApplyHoneAllEquipment(state, controller, total);
+        return;
+    }
     if (declared_attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     int total = 0;
@@ -25274,6 +25346,35 @@ inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
 }
 
 // ---- Surtland Flinger: attack-trigger fling -----------------------------------------------------
+// The attack trigger exists independently of the Flinger after declaration (CR 113.7a).
+// Its sacrifice choice and the victim's power are read at resolution, but the source,
+// controller and printed Giant-doubling effect belong to the declaration-time object.
+struct AttackSacFlingTrigger
+{
+    Card source;
+    int controller = 0;
+    std::string double_subtype;
+};
+
+inline std::vector<AttackSacFlingTrigger> CaptureAttackSacFlingTriggers(
+    const GameState& state, int controller, const std::vector<int>& attacker_indices,
+    int declared_n = -1)
+{
+    std::vector<AttackSacFlingTrigger> out;
+    const int nsrc = DeclaredSpan(attacker_indices, declared_n);
+    for (int k = 0; k < nsrc; ++k)
+    {
+        const int idx = attacker_indices[static_cast<std::size_t>(k)];
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& s = state.battlefield[static_cast<std::size_t>(idx)];
+        if (s.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(s.card);
+        if (!d || !d->params.attack_sac_fling) { continue; }
+        out.push_back({ s.card, controller, d->params.attack_sac_fling_double_subtype });
+    }
+    return out;
+}
+
 // Enumerate the legal fling victims for `source_id`, RANKED best-first. This does NOT narrow: it
 // returns EVERY legal victim (the core invariant's requirement), and the ordering supplies only
 // the searched axis's DEFAULT (rank 0). Legal = a creature you control that is not the source
@@ -25329,11 +25430,13 @@ inline std::vector<int> FlingVictimCandidates(const GameState& state, int contro
 // "a sacrificed attacker stops dealing combat damage" rule for free -- the dead id is simply not
 // found and drops out of the vector.
 inline void FireAttackSacFlingImpl(GameState& state, int controller, std::vector<int>& attacker_indices,
-                                   int declared_n);
+                                   int declared_n,
+                                   const std::vector<AttackSacFlingTrigger>* captured);
 inline void FireAttackSacFling(GameState& state, int controller,
-                               std::vector<int>& attacker_indices, int declared_n = -1)
+                               std::vector<int>& attacker_indices, int declared_n = -1,
+                               const std::vector<AttackSacFlingTrigger>* captured = nullptr)
 {
-    FireAttackSacFlingImpl(state, controller, attacker_indices, declared_n);
+    FireAttackSacFlingImpl(state, controller, attacker_indices, declared_n, captured);
     // THIS combat's pin, spent whether or not a fling fired (no Flinger attacked, nothing to sacrifice): a
     // pinned variant whose fling never fired then leaves combat in its base plan's state, which is what
     // MTG_COMBAT_PIN_FOLD compares (TurnSolver.cpp PlanHasCombatPin). MTG_FLING_PIN_FOLD=0: it rides on to the
@@ -25341,22 +25444,31 @@ inline void FireAttackSacFling(GameState& state, int controller,
     if (FlingPinFoldOn()) { state.scripted_fling_victim = -1; }
 }
 inline void FireAttackSacFlingImpl(GameState& state, int controller,
-                                   std::vector<int>& attacker_indices, int declared_n)
+                                   std::vector<int>& attacker_indices, int declared_n,
+                                   const std::vector<AttackSacFlingTrigger>* captured)
 {
-    if (attacker_indices.empty()) { return; }
+    if (captured == nullptr && attacker_indices.empty()) { return; }
     const int bf0 = static_cast<int>(state.battlefield.size());
 
     // Collect the fling SOURCES by card number (indices will move under us) -- DECLARED attackers only.
     std::vector<int> src_ids;
-    const int nsrc = DeclaredSpan(attacker_indices, declared_n);
-    for (int k = 0; k < nsrc; ++k)
+    if (captured != nullptr)
     {
-        const int idx = attacker_indices[static_cast<std::size_t>(k)];
-        if (idx < 0 || idx >= bf0) { continue; }
-        const Permanent& s = state.battlefield[idx];
-        if (s.controller_index != controller) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(s.card);
-        if (d && d->params.attack_sac_fling) { src_ids.push_back(s.card.m_number); }
+        for (const AttackSacFlingTrigger& t : *captured)
+        { src_ids.push_back(t.source.m_number); }
+    }
+    else
+    {
+        const int nsrc = DeclaredSpan(attacker_indices, declared_n);
+        for (int k = 0; k < nsrc; ++k)
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(k)];
+            if (idx < 0 || idx >= bf0) { continue; }
+            const Permanent& s = state.battlefield[idx];
+            if (s.controller_index != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(s.card);
+            if (d && d->params.attack_sac_fling) { src_ids.push_back(s.card.m_number); }
+        }
     }
     if (src_ids.empty()) { return; }   // gated inert -> every other deck byte-identical
 
@@ -25366,15 +25478,30 @@ inline void FireAttackSacFlingImpl(GameState& state, int controller,
         return -1;
     };
 
-    for (int src_id : src_ids)
+    for (std::size_t k = 0; k < src_ids.size(); ++k)
     {
+        const int src_id = src_ids[k];
         const int si = find_by_id(src_id);
-        if (si < 0) { continue; }                      // the source itself already left
-        const CardDefinition* sd =
-            CardDatabase::Instance().LookupCached(state.battlefield[si].card);
-        if (!sd) { continue; }
-        const std::string double_sub = sd->params.attack_sac_fling_double_subtype;
-        const std::string src_name   = state.battlefield[si].card.m_name.str();
+        std::string double_sub;
+        std::string src_name;
+        if (captured != nullptr)
+        {
+            // A prior response may have removed the attacker. The already-created
+            // trigger still resolves using its captured source identity.
+            const AttackSacFlingTrigger& t = (*captured)[k];
+            if (t.controller != controller) { continue; }
+            double_sub = t.double_subtype;
+            src_name = t.source.m_name.str();
+        }
+        else
+        {
+            if (si < 0) { continue; }                  // unchanged null-hook path
+            const CardDefinition* sd =
+                CardDatabase::Instance().LookupCached(state.battlefield[si].card);
+            if (!sd) { continue; }
+            double_sub = sd->params.attack_sac_fling_double_subtype;
+            src_name = state.battlefield[si].card.m_name.str();
+        }
 
         const std::vector<int> cands =
             FlingVictimCandidates(state, controller, src_id, double_sub, attacker_indices);
@@ -29196,9 +29323,56 @@ inline void FireCombatDamageTeamCounters(GameState& state, int controller,
 // battlefield already attacking and were never declared (CR 508.4), so they must not trigger this --
 // which is why both call sites invoke it BEFORE FireAttackCreateTokens widens the index list.
 // Gated on the param, so every other deck is untouched.
-inline void ApplyAttackQuestCounters(GameState& state, int controller,
-                                     const std::vector<int>& declared_attacker_indices)
+struct AttackQuestTrigger
 {
+    Card source;
+    int controller = 0;
+    int attacker_num = 0;
+    int counters_to_add = 0;
+};
+
+// A duel captures these objects at declaration, before any attack trigger resolves. A watcher
+// leaving later cannot erase the already-created triggers; their effects still need that watcher
+// on the battlefield when they try to put counters on it.
+inline std::vector<AttackQuestTrigger> CaptureAttackQuestTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    std::vector<AttackQuestTrigger> out;
+    for (const Permanent& src : state.battlefield)
+    {
+        if (src.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+        if (!d || d->params.quest_counter_per_attacker <= 0) { continue; }
+        for (int idx : declared_attacker_indices)
+        {
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& attacker = state.battlefield[idx];
+            if (attacker.controller_index == controller)
+            { out.push_back({src.card, controller, attacker.card.m_number,
+                             d->params.quest_counter_per_attacker}); }
+        }
+    }
+    return out;
+}
+
+inline void ApplyAttackQuestCounters(GameState& state, int controller,
+                                     const std::vector<int>& declared_attacker_indices,
+                                     const std::vector<AttackQuestTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        for (const AttackQuestTrigger& trigger : *captured)
+        {
+            for (Permanent& src : state.battlefield)
+            {
+                if (src.card.m_number != trigger.source.m_number) { continue; }
+                PutQuestCounters(state, src, trigger.counters_to_add);
+                break;
+            }
+        }
+        return;
+    }
     if (declared_attacker_indices.empty()) { return; }
     // Count the declared attackers this player controls, then fire one trigger each. Counting first
     // keeps the loop safe: PutQuestCounters takes a reference into the battlefield vector, which
@@ -29325,25 +29499,58 @@ inline void ApplyAttackSelfPumps(GameState& state, int controller,
 // "attacking creatures" and receive the pump (CR 603.3b lets the player order simultaneous attack
 // triggers, and putting the tokens in first is strictly dominant against an opponent that never
 // blocks). Duration is free: temp_power_bonus is already zeroed by the CR 514.2 cleanup.
+struct AttackBattleCryTrigger
+{
+    Card source;
+    int controller = 0;
+    int power = 0;
+};
+
+inline std::vector<AttackBattleCryTrigger> CaptureAttackBattleCryTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackBattleCryTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& src = state.battlefield[static_cast<std::size_t>(idx)];
+        if (src.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+        if (d && d->params.battle_cry_power > 0)
+        { out.push_back({src.card, controller, d->params.battle_cry_power}); }
+    }
+    return out;
+}
+
 inline void ApplyBattleCry(GameState& state, int controller,
-                           const std::vector<int>& attacker_indices, int declared_n = -1)
+                           const std::vector<int>& attacker_indices, int declared_n = -1,
+                           const std::vector<AttackBattleCryTrigger>* captured = nullptr)
 {
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
 
     // Pass 1: total battle cry among the controller's ATTACKING creatures. Early-out keeps every
     // non-battle-cry deck at one cheap scan of the attacker list. SOURCES: the DECLARED prefix only.
-    int bc_total = 0;
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // battle cry triggers on DECLARATION
-    for (int k = 0; k < nsrc; ++k)
+    int bc_total = 0;
+    if (captured != nullptr)
     {
-        const int idx = attacker_indices[static_cast<std::size_t>(k)];
-        if (idx < 0 || idx >= bf_size) { continue; }
-        const Permanent& src = state.battlefield[idx];
-        if (src.controller_index != controller) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
-        if (!d) { continue; }
-        bc_total += d->params.battle_cry_power;
+        for (const AttackBattleCryTrigger& trigger : *captured)
+        { if (trigger.controller == controller) { bc_total += trigger.power; } }
+    }
+    else
+    {
+        for (int k = 0; k < nsrc; ++k)
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(k)];
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& src = state.battlefield[idx];
+            if (src.controller_index != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+            if (!d) { continue; }
+            bc_total += d->params.battle_cry_power;
+        }
     }
     if (bc_total <= 0) { return; }
 
@@ -29357,7 +29564,18 @@ inline void ApplyBattleCry(GameState& state, int controller,
         if (a.controller_index != controller) { continue; }
         int own = 0;
         const bool declared = k < nsrc;
-        if (const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card))
+        if (captured != nullptr)
+        {
+            if (declared)
+            {
+                for (const AttackBattleCryTrigger& trigger : *captured)
+                {
+                    if (trigger.controller == controller && trigger.source.m_number == a.card.m_number)
+                    { own += trigger.power; }
+                }
+            }
+        }
+        else if (const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card))
         { own = declared ? d->params.battle_cry_power : 0; }
         a.temp_power_bonus += bc_total - own;
     }
@@ -29377,24 +29595,62 @@ inline void ApplyBattleCry(GameState& state, int controller,
 // DUEL (R2-7 / R2-8, WP4): in a duel side's REAL combat the defender chooses (duelhook::t_annihilator, see DuelHooks.h),
 // which may also rewrite the attackers (its response window); `declared_io` (the caller's declared count, the executor
 // only) is updated then. Returns true iff the defender's hook made the choice.
-inline bool ApplyAnnihilator(GameState& state, int controller, std::vector<int>& attacker_indices,
-                             int declared_n = -1, int* declared_io = nullptr)
+struct AttackAnnihilatorTrigger
 {
-    if (!state.deck_has_annihilator || attacker_indices.empty()) { return false; }
+    Card source;
+    int controller = 0;
+    int amount = 0;
+};
+
+inline std::vector<AttackAnnihilatorTrigger> CaptureAttackAnnihilatorTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackAnnihilatorTrigger> out;
+    if (!state.deck_has_annihilator) { return out; }
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& attacker = state.battlefield[static_cast<std::size_t>(idx)];
+        if (attacker.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(attacker.card);
+        if (d != nullptr && d->params.annihilator > 0)
+        { out.push_back({attacker.card, controller, d->params.annihilator}); }
+    }
+    return out;
+}
+
+inline bool ApplyAnnihilator(GameState& state, int controller, std::vector<int>& attacker_indices,
+                             int declared_n = -1, int* declared_io = nullptr,
+                             const std::vector<AttackAnnihilatorTrigger>* captured = nullptr)
+{
+    if (!state.deck_has_annihilator || (captured == nullptr && attacker_indices.empty())) { return false; }
     int total = 0;
     std::string names;
-    const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
-    for (int k = 0; k < nsrc; ++k)
+    if (captured != nullptr)
     {
-        const int idx = attacker_indices[static_cast<std::size_t>(k)];
-        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
-        const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
-        if (a.controller_index != controller) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
-        if (d == nullptr || d->params.annihilator <= 0) { continue; }
-        total += d->params.annihilator;
-        if (!names.empty()) { names += ", "; }
-        names += a.card.m_name.str();
+        for (const AttackAnnihilatorTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            total += trigger.amount;
+            if (!names.empty()) { names += ", "; }
+            names += trigger.source.m_name.str();
+        }
+    }
+    else
+    {
+        const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
+        for (int k = 0; k < nsrc; ++k)
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(k)];
+            if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+            if (a.controller_index != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+            if (d == nullptr || d->params.annihilator <= 0) { continue; }
+            total += d->params.annihilator;
+            if (!names.empty()) { names += ", "; }
+            names += a.card.m_name.str();
+        }
     }
     if (total <= 0) { return false; }
     const int defender = 1 - controller;
@@ -29454,10 +29710,51 @@ inline bool ApplyAnnihilator(GameState& state, int controller, std::vector<int>&
 // defending player's library before combat damage. Cards put onto the battlefield attacking
 // are absent from attacker_indices, as required by CR 508.4. The goldfish opponent never
 // attacks; its library is dealt whenever a deck contains this parameter.
-inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
-                                       const std::vector<int>& attacker_indices, int declared_n = -1)
+struct AttackExileTopTrigger
 {
-    if (controller != 0 || !state.opponent_library_dealt || attacker_indices.empty()) { return; }
+    Card source;
+    int controller = 0;
+    int count = 0;
+};
+
+inline std::vector<AttackExileTopTrigger> CaptureAttackExileTopTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackExileTopTrigger> out;
+    const int bf = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf) { continue; }
+        const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+        if (a.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && d->params.attack_exile_defender_top > 0)
+        { out.push_back({a.card, controller, d->params.attack_exile_defender_top}); }
+    }
+    return out;
+}
+
+inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
+                                       const std::vector<int>& attacker_indices, int declared_n = -1,
+                                       const std::vector<AttackExileTopTrigger>* captured = nullptr)
+{
+    if (controller != 0 || !state.opponent_library_dealt) { return; }
+    if (captured != nullptr)
+    {
+        for (const AttackExileTopTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            const int exiled = opponentdeck::TakeFromTop(state, trigger.count);
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", trigger.source.m_name.str()
+                    + " attacks: defending player exiles " + std::to_string(exiled)
+                    + " cards from the top of their library");
+            }
+        }
+        return;
+    }
+    if (attacker_indices.empty()) { return; }
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)
     {
@@ -29515,10 +29812,70 @@ inline const std::vector<std::string>& EotAttackDrawFilter()
     return s_filter;
 }
 
+struct AttackDrawTrigger
+{
+    Card attacker;
+    int controller = 0;
+    int cards = 0;
+    bool delayed = false;   // Summon: Leviathan's until-end-of-turn instance, not the attacker itself
+};
+
+inline std::vector<AttackDrawTrigger> CaptureAttackDrawTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackDrawTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    // Preserve the old helper's order: each attacker's own draw first, then all delayed Saga draws.
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& att = state.battlefield[static_cast<std::size_t>(idx)];
+        if (att.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(att.card);
+        if (d && d->params.attack_draw_cards > 0)
+        { out.push_back({att.card, controller, d->params.attack_draw_cards, false}); }
+    }
+    if (state.eot_attack_draw_n > 0)
+    {
+        const std::vector<std::string>& subs = EotAttackDrawFilter();
+        for (int idx : declared_attacker_indices)
+        {
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& att = state.battlefield[static_cast<std::size_t>(idx)];
+            if (att.controller_index != controller) { continue; }
+            bool sea = att.AnimatedAllTypes();
+            for (std::size_t si = 0; !sea && si < subs.size(); ++si)
+            { sea = CardHasSubtype(att.card, subs[si]); }
+            if (!sea) { continue; }
+            for (int r = 0; r < state.eot_attack_draw_n; ++r)
+            { out.push_back({att.card, controller, 1, true}); }
+        }
+    }
+    return out;
+}
+
 inline void ApplyAttackDrawTriggers(GameState& state, int controller,
-                                    const std::vector<int>& attacker_indices, int declared_n = -1)
+                                    const std::vector<int>& attacker_indices, int declared_n = -1,
+                                    const std::vector<AttackDrawTrigger>* captured = nullptr)
 {
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
+    if (captured != nullptr)
+    {
+        Player& pl = state.players[controller];
+        for (const AttackDrawTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            for (int r = 0; r < trigger.cards; ++r)
+            {
+                const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
+                if (!draw.satisfied) { state.player_lost_on_draw = true; return; }
+                pl.cards_drawn_this_turn += draw.drawn_count;
+                if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
+                    { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }); }
+            }
+        }
+        return;
+    }
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     Player& pl = state.players[controller];
@@ -29575,11 +29932,55 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
 // Goblin Guide: each attacking copy reveals the defending player's top card. A land is put
 // into that player's hand, not drawn; a nonland stays on top. The passive opponent has one
 // modelled library, shared by the two-headed abstraction.
+struct AttackGoblinGuideTrigger
+{
+    Card source;
+    int controller = 0;
+};
+
+inline std::vector<AttackGoblinGuideTrigger> CaptureAttackGoblinGuideTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackGoblinGuideTrigger> out;
+    const int bf = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf) { continue; }
+        const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+        if (a.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && d->params.attack_defending_player_reveal_land_to_hand)
+        { out.push_back({a.card, controller}); }
+    }
+    return out;
+}
+
 inline void ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
-                                           const std::vector<int>& attacker_indices, int declared_n = -1)
+                                           const std::vector<int>& attacker_indices, int declared_n = -1,
+                                           const std::vector<AttackGoblinGuideTrigger>* captured = nullptr)
 {
     if (!state.opponent_library_dealt) { return; }
     Player& defender = state.players[1 - controller];
+    if (captured != nullptr)
+    {
+        for (const AttackGoblinGuideTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller || defender.library.empty()) { continue; }
+            const Card revealed = defender.library.front();
+            const CardDefinition* top = CardDatabase::Instance().LookupCached(revealed);
+            const bool land = top && top->card.IsLand();
+            EmitReveal(state.turn_number, trigger.source.m_name.str() + " (attack)",
+                       { revealed.m_number }, { revealed.m_name.str() },
+                       land ? std::vector<int>{ revealed.m_number } : std::vector<int>{},
+                       {});
+            if (land)
+            {
+                defender.library.erase(defender.library.begin());
+                EnterHand(state, 1 - controller, revealed, HandEntryReason::Reveal);
+            }
+        }
+        return;
+    }
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)
     {
@@ -29664,46 +30065,66 @@ inline void ApplyBorosCharm(GameState& state, int controller, int mode, int targ
 // faithfully though likewise inert in effect, because it costs nothing and a future opponent model
 // would need it.
 // Gated: an attacker leaving both params at 0/false is untouched -> other decks byte-identical.
-inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
-                                        const std::vector<int>& attacker_indices, int declared_n = -1)
+struct AttackLifegainTeamPumpTrigger
 {
-    if (attacker_indices.empty()) { return; }
-    const int bf_size = static_cast<int>(state.battlefield.size());
-    const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
-    for (int k = 0; k < nsrc; ++k)
+    Card source;
+    int controller = 0;
+    int life_gain = 0;
+    bool team_pump = false;
+    std::uint16_t evasion = 0;
+};
+
+inline std::vector<AttackLifegainTeamPumpTrigger> CaptureAttackLifegainTeamPumpTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackLifegainTeamPumpTrigger> out;
+    for (int idx : declared_attacker_indices)
     {
-        const int idx = attacker_indices[static_cast<std::size_t>(k)];
-        if (idx < 0 || idx >= bf_size) { continue; }
-        if (state.battlefield[idx].controller_index != controller) { continue; }
-        const CardDefinition* d =
-            CardDatabase::Instance().LookupCached(state.battlefield[idx].card);
-        if (!d) { continue; }
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& attacker = state.battlefield[static_cast<std::size_t>(idx)];
+        if (attacker.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(attacker.card);
+        if (d == nullptr) { continue; }
         const CardParams& p = d->params;
         if (p.attack_trigger_lifegain <= 0 && !p.attack_team_pump_per_life_gained) { continue; }
+        out.push_back({attacker.card, controller, p.attack_trigger_lifegain,
+                       p.attack_team_pump_per_life_gained, p.attack_team_pump_grants_evasion});
+    }
+    return out;
+}
+
+inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
+                                        const std::vector<int>& attacker_indices, int declared_n = -1,
+                                        const std::vector<AttackLifegainTeamPumpTrigger>* captured = nullptr)
+{
+    // The untargeted trigger survives its source leaving after declaration. Recipients and the
+    // amount of life gained this turn are still read when the trigger resolves.
+    const auto resolve = [&](const Card& source, int life_gain, bool team_pump, std::uint16_t evasion)
+    {
         // Name copied out BEFORE GainLife, and the permanent is RE-INDEXED rather than held by
         // reference across it: FireLifegainWatchers documents "never add/remove a permanent"
         // precisely because callers hold references into the battlefield across it, and a future
         // watcher that made a token would turn a held Permanent& here into a use-after-free.
         // Do not "simplify" this back to a reference.
-        const std::string src_name = state.battlefield[idx].card.m_name.str();
+        const std::string src_name = source.m_name.str();
 
-        if (p.attack_trigger_lifegain > 0)
+        if (life_gain > 0)
         {
-            GainLife(state, controller, p.attack_trigger_lifegain);   // bumps life_gained_this_turn
+            GainLife(state, controller, life_gain);   // bumps life_gained_this_turn
                                                                      // AND fires the watchers
             if (g_play_event_sink != nullptr)   // nulled by RevealLogPause -> autonomous identity
             {
                 EmitPlayEvent(state.turn_number, "lifegain",
                               "\xE2\x9D\xA4\xEF\xB8\x8F " + src_name + " attack trigger: gain "
-                              + std::to_string(p.attack_trigger_lifegain) + " life");
+                              + std::to_string(life_gain) + " life");
             }
         }
-        if (!p.attack_team_pump_per_life_gained) { continue; }
+        if (!team_pump) { return; }
         // X read AFTER this instance's own gain ("Then" = oracle order, the Fortifying Draught read
         // order), so it counts the turn's OTHER gains too -- Feed the Clan, Verdant Sun's Avatar's
         // enter trigger, Wellwisher's tap, the gain-lands -- and not just this card's 2.
         const int x = state.players[controller].life_gained_this_turn;
-        if (x <= 0) { continue; }
+        if (x <= 0) { return; }
         // Craterhoof's recipient gate and loop: every creature you control, NOT attackers only --
         // the set is read at resolution, so untapped mana dorks are legitimately pumped too.
         for (Permanent& q : state.battlefield)
@@ -29712,7 +30133,7 @@ inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
             if (!(q.card.IsCreature() || q.is_animated)) { continue; }
             q.temp_power_bonus += x;
             q.temp_tough_bonus += x;
-            GrantTempEvasion(state, q, p.attack_team_pump_grants_evasion);   // "gain trample": ctrl_block only
+            GrantTempEvasion(state, q, evasion);   // "gain trample": ctrl_block only
         }
         if (g_play_event_sink != nullptr)
         {
@@ -29720,6 +30141,30 @@ inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
                           "\xE2\x9A\xA1 " + src_name + ": creatures you control get +"
                           + std::to_string(x) + "/+" + std::to_string(x) + " (life gained)");
         }
+    };
+    if (captured != nullptr)
+    {
+        for (const AttackLifegainTeamPumpTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            resolve(trigger.source, trigger.life_gain, trigger.team_pump, trigger.evasion);
+        }
+        return;
+    }
+    if (attacker_indices.empty()) { return; }
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
+    for (int k = 0; k < nsrc; ++k)
+    {
+        const int idx = attacker_indices[static_cast<std::size_t>(k)];
+        if (idx < 0 || idx >= bf_size) { continue; }
+        if (state.battlefield[idx].controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[idx].card);
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        if (p.attack_trigger_lifegain <= 0 && !p.attack_team_pump_per_life_gained) { continue; }
+        resolve(state.battlefield[idx].card, p.attack_trigger_lifegain,
+                p.attack_team_pump_per_life_gained, p.attack_team_pump_grants_evasion);
     }
 }
 
@@ -29765,9 +30210,73 @@ inline int CountAttackLifegainTeamPump(const GameState& state, int controller,
 // The flying grant is NOT modelled -- provably inert: the passive opponent never blocks (the
 // Bogbeast-trample / Craterhoof collapse). ONE shared helper for executor (GameEngine::CombatPhase)
 // and rollout (TurnSolver::SimulateCombat). Gated on the deck stamp -> other decks byte-identical.
-inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
-                                         const std::vector<int>& atk_idx, int declared_n)
+struct AttackThresholdTrigger
 {
+    Card source;
+    int controller = 0;
+    int attacker_count = 0;
+    int power = 0;
+    int toughness = 0;
+    std::string subtype;
+    std::uint16_t evasion = 0;
+};
+
+inline std::vector<AttackThresholdTrigger> CaptureAttackThresholdTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackThresholdTrigger> out;
+    if (!state.deck_has_attack_threshold) { return out; }
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d || d->params.attack_with_n_threshold <= 0) { continue; }
+        const CardParams& par = d->params;
+        int count = 0;
+        for (int idx : declared_attacker_indices)
+        {
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& a = state.battlefield[idx];
+            if (a.controller_index != controller) { continue; }
+            if (a.AnimatedAllTypes() || CardHasSubtype(a.card, par.attack_with_n_subtype)) { ++count; }
+        }
+        if (count < par.attack_with_n_threshold) { continue; }
+        out.push_back({p.card, controller, count, par.attack_with_n_team_pump_power,
+                       par.attack_with_n_team_pump_tough, par.attack_with_n_subtype,
+                       par.attack_with_n_team_pump_evasion});
+    }
+    return out;
+}
+
+inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
+                                         const std::vector<int>& atk_idx, int declared_n,
+                                         const std::vector<AttackThresholdTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        for (const AttackThresholdTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            for (Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+                q.temp_power_bonus += trigger.power;
+                q.temp_tough_bonus += trigger.toughness;
+                GrantTempEvasion(state, q, trigger.evasion);
+            }
+            if (g_play_event_sink != nullptr)
+            {
+                EmitPlayEvent(state.turn_number, "pump",
+                              "\xE2\x9A\xA1 " + trigger.source.m_name.str() + ": "
+                              + std::to_string(trigger.attacker_count) + " "
+                              + trigger.subtype + "s attacked -- creatures you control get +"
+                              + std::to_string(trigger.power) + "/+" + std::to_string(trigger.toughness)
+                              + " (and flying)");
+            }
+        }
+        return;
+    }
     if (!state.deck_has_attack_threshold || atk_idx.empty()) { return; }
     struct Src { int thr; std::string sub; int pw; int tg; std::string name; std::uint16_t ev; };
     std::vector<Src> srcs;
@@ -29852,9 +30361,51 @@ inline int CountAttackThresholdTeamPump(const GameState& state, int controller,
 // whose only creatures are non-blocking, non-attacking spawns (the etb_damage_any convention).
 // x1, NOT scaled by OpponentHeads(): a divided-target effect is not an "each opponent" effect.
 // Gated: an attacker leaving attack_trigger_damage_any at 0 is untouched -> other decks identical.
-inline void ApplyAttackTriggerDamage(GameState& state, int controller,
-                                     const std::vector<int>& attacker_indices)
+struct AttackDamageTrigger
 {
+    Card source;
+    int controller = 0;
+    int amount = 0;
+};
+
+inline std::vector<AttackDamageTrigger> CaptureAttackDamageTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackDamageTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& self = state.battlefield[idx];
+        if (self.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
+        if (d && d->params.attack_trigger_damage_any > 0)
+        { out.push_back({self.card, controller, d->params.attack_trigger_damage_any}); }
+    }
+    return out;
+}
+
+inline void ApplyAttackTriggerDamage(GameState& state, int controller,
+                                     const std::vector<int>& attacker_indices,
+                                     const std::vector<AttackDamageTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        const int opp = 1 - controller;
+        for (const AttackDamageTrigger& trigger : *captured)
+        {
+            const int dmg = trigger.amount;
+            state.players[opp].life -= dmg;
+            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+            if (g_play_event_sink)
+            {
+                EmitPlayEvent(state.turn_number, "damage",
+                              "\xE2\x9A\x94 " + trigger.source.m_name.str() + " attack trigger: "
+                              + std::to_string(dmg) + " to opponent");
+            }
+        }
+        return;
+    }
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int opp = 1 - controller;
@@ -30016,12 +30567,53 @@ inline int CountAttackTriggerDamageAny(
 // Fire the modal attack trigger for every attacking Tectonic Giant, in BOTH worlds, at
 // declare-attackers (before the damage loop, so a lethal mode-A trigger ends the game before
 // combat damage and a mode-B land reaches hand in time for the post-combat main).
-inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
-                                         const std::vector<int>& attacker_indices);
-inline void ApplyAttackModalTriggers(GameState& state, int controller,
-                                     const std::vector<int>& attacker_indices)
+struct AttackModalTrigger
 {
-    ApplyAttackModalTriggersImpl(state, controller, attacker_indices);
+    Card source;
+    int controller = 0;
+    int ordinal = 0;
+    int mode = 0;
+};
+
+// Modes are chosen as the triggered objects go on the stack, before any earlier attack trigger
+// changes life totals or a defender gets priority. The exiled-card keep choice is made later,
+// when those cards become visible during resolution.
+inline std::vector<AttackModalTrigger> CaptureAttackModalTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackModalTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    const bool ordinals = TectonicOrdinalsOn();
+    int unspent_mode = state.scripted_tectonic_mode;
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& self = state.battlefield[idx];
+        if (self.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
+        if (!d || !d->params.attack_trigger_modal) { continue; }
+        const int k = static_cast<int>(out.size());
+        const int pin = ordinals ? TectonicModePinAt(state.scripted_tectonic_mode, k) : unspent_mode;
+        int mode = pin >= 0 ? pin : ResolveAttackModalModeDefault(*d, state.players[1 - controller].life);
+        if (!ordinals && unspent_mode >= 0) { unspent_mode = -1; }
+        if (g_play_attack_mode_chooser != nullptr)
+        {
+            const int pick = (*g_play_attack_mode_chooser)(state, controller, self.card.m_name.str(), mode);
+            if (pick == 0 || pick == 1) { mode = pick; }
+        }
+        out.push_back({self.card, controller, k, mode});
+    }
+    return out;
+}
+
+inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
+                                         const std::vector<int>& attacker_indices,
+                                         const std::vector<AttackModalTrigger>* captured = nullptr);
+inline void ApplyAttackModalTriggers(GameState& state, int controller,
+                                     const std::vector<int>& attacker_indices,
+                                     const std::vector<AttackModalTrigger>* captured = nullptr)
+{
+    ApplyAttackModalTriggersImpl(state, controller, attacker_indices, captured);
     // THIS combat's pins, consumed whether or not a trigger fired (the Bruna / Raubahn convention): no Giant
     // attacked (never cast, no haste, attack declined). No trigger resolves off them before the next turn start
     // clears them; what this changes is that a pinned variant whose trigger never fired now leaves combat in its
@@ -30032,9 +30624,10 @@ inline void ApplyAttackModalTriggers(GameState& state, int controller,
     if (TectonicPinFoldOn()) { state.scripted_tectonic_mode = -1; state.scripted_tectonic_keep = -1; }
 }
 inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
-                                         const std::vector<int>& attacker_indices)
+                                         const std::vector<int>& attacker_indices,
+                                         const std::vector<AttackModalTrigger>* captured)
 {
-    if (attacker_indices.empty()) { return; }
+    if (captured == nullptr && attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     Player& ap = state.players[controller];
     // MTG_TECTONIC_ORDINALS: the k-th modal trigger reads ordinal k of both pins; they are spent once the loop
@@ -30049,31 +30642,43 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
         GameState& s; const bool& on; const bool& fired;
         ~SpendPins() { if (on && fired) { s.scripted_tectonic_mode = -1; s.scripted_tectonic_keep = -1; } }
     } spend_pins{ state, ordinals, fired };
-    for (int idx : attacker_indices)
+    const int n = captured != nullptr ? static_cast<int>(captured->size())
+                                      : static_cast<int>(attacker_indices.size());
+    for (int i = 0; i < n; ++i)
     {
-        if (idx < 0 || idx >= bf_size) { continue; }
-        const Permanent& self = state.battlefield[idx];
-        if (self.controller_index != controller) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
+        const AttackModalTrigger* rec = captured != nullptr ? &(*captured)[static_cast<std::size_t>(i)] : nullptr;
+        const Card* source = nullptr;
+        if (rec != nullptr) { source = &rec->source; }
+        else
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(i)];
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& self = state.battlefield[idx];
+            if (self.controller_index != controller) { continue; }
+            source = &self.card;
+        }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(*source);
         if (!d || !d->params.attack_trigger_modal) { continue; }
 
-        const int k = ordinal++;
+        const int k = rec != nullptr ? rec->ordinal : ordinal++;
         fired = true;
-        int mode = 0;
-        if (ordinals)
+        int mode = rec != nullptr ? rec->mode : 0;
+        if (rec == nullptr && ordinals)
         {
             const int pin = TectonicModePinAt(mode_pins, k);
             mode = pin >= 0 ? pin : ResolveAttackModalModeDefault(*d, state.players[1 - controller].life);
         }
-        else
+        else if (rec == nullptr)
         {
             mode = ResolveAttackModalMode(state, controller, *d);
             if (state.scripted_tectonic_mode >= 0) { state.scripted_tectonic_mode = -1; }  // consumed
         }
-        if (g_play_attack_mode_chooser != nullptr)   // real human resolution only
+        else if (!ordinals && state.scripted_tectonic_mode >= 0)
+        { state.scripted_tectonic_mode = -1; }   // the captured first ordinal consumed the legacy pin
+        if (rec == nullptr && g_play_attack_mode_chooser != nullptr)   // real human resolution only
         {
             const int pick = (*g_play_attack_mode_chooser)(
-                state, controller, self.card.m_name.str(), mode);
+                state, controller, source->m_name.str(), mode);
             if (pick == 0 || pick == 1) { mode = pick; }
         }
 
@@ -30089,7 +30694,7 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
-                              "\xE2\x9A\x94 " + self.card.m_name.str() + " attack trigger: "
+                              "\xE2\x9A\x94 " + source->m_name.str() + " attack trigger: "
                               + std::to_string(dmg) + " to each opponent");
             }
             continue;
@@ -30174,7 +30779,7 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
             std::vector<int> legal;
             for (std::size_t k = 0; k < examined.size(); ++k) { legal.push_back(static_cast<int>(k)); }
             const DigRoleScope role("impulse_keep");   // a bare-name source: the exiled card you may PLAY
-            const int pick = (*g_play_dig_chooser)(state, controller, self.card.m_name.str(),
+            const int pick = (*g_play_dig_chooser)(state, controller, source->m_name.str(),
                                                    examined, legal, static_cast<int>(best));
             if (pick >= 0 && pick < static_cast<int>(examined.size()))
             { best = static_cast<std::size_t>(pick); }
@@ -30195,7 +30800,7 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
         if (g_play_event_sink)
         {
             EmitPlayEvent(state.turn_number, "ability",
-                          "\xF0\x9F\x94\xA5 " + self.card.m_name.str() + " attack trigger: exiled "
+                          "\xF0\x9F\x94\xA5 " + source->m_name.str() + " attack trigger: exiled "
                           + std::to_string(examined.size()) + ", playing "
                           + examined[best].m_name.str());
         }
@@ -30256,6 +30861,48 @@ inline void AttackChooseOneSearchModes(const GameState& state, int controller, c
     { if (std::find(legal.begin(), legal.end(), m) != legal.end()
           && std::find(kept.begin(), kept.end(), m) == kept.end()) { kept.push_back(m); } }
     out = kept.empty() ? legal : kept;
+}
+struct AttackChooseOneTrigger
+{
+    Card source;
+    int controller = 0;
+    int mode = 0;
+};
+
+// Modes are chosen as the objects enter the stack, before another attack trigger can
+// change the board or the provider's default. The source may leave before resolution.
+inline std::vector<AttackChooseOneTrigger> CaptureAttackChooseOneTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackChooseOneTrigger> out;
+    if (!state.deck_has_attack_choose_one) { return out; }
+    const int packed = state.scripted_attack_choose_mode;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    std::vector<int> modes, legal;
+    int ordinal = 0;
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& self = state.battlefield[idx];
+        if (self.controller_index != controller || self.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
+        if (d == nullptr || !d->params.attack_choose_one) { continue; }
+        int mode = AttackChooseModePinAt(packed, ordinal++);
+        AttackChooseOneLegalModes(d->params, legal);
+        if (legal.empty()) { continue; }
+        if (std::find(legal.begin(), legal.end(), mode) == legal.end())
+        {
+            AttackChooseOneSearchModes(state, controller, *d, modes);
+            mode = modes.front();
+        }
+        if (g_play_attack_mode_chooser != nullptr)
+        {
+            const int pick = (*g_play_attack_mode_chooser)(state, controller, self.card.m_name.str(), mode);
+            if (std::find(legal.begin(), legal.end(), pick) != legal.end()) { mode = pick; }
+        }
+        out.push_back({self.card, controller, mode});
+    }
+    return out;
 }
 // Resolve ONE mode of one trigger (shared by both worlds through ApplyAttackChooseOneTriggers).
 // Returns false when the draw decked us (the caller stops resolving).
@@ -30323,11 +30970,26 @@ inline bool ResolveAttackChooseOneMode(GameState& state, int controller, const C
 // a trigger resolves even if its source has since left (CR 603.3). The pin is SPENT afterwards whether or not a
 // trigger fired, so a variant whose Gargaroth never attacked leaves combat in its base plan's state (the
 // MTG_COMBAT_PIN_FOLD comparison) and a later projection this turn reads the default.
-inline void ApplyAttackChooseOneTriggers(GameState& state, int controller, const std::vector<int>& attacker_indices)
+inline void ApplyAttackChooseOneTriggers(GameState& state, int controller, const std::vector<int>& attacker_indices,
+                                         const std::vector<AttackChooseOneTrigger>* captured = nullptr)
 {
     if (!state.deck_has_attack_choose_one) { return; }
     const int packed = state.scripted_attack_choose_mode;
     state.scripted_attack_choose_mode = -1;
+    if (captured != nullptr)
+    {
+        if (captured->empty()) { return; }
+        DrawTriggerFlushScope _dtf(state);
+        for (const AttackChooseOneTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(trigger.source);
+            if (d == nullptr || !d->params.attack_choose_one) { continue; }
+            if (!ResolveAttackChooseOneMode(state, controller, d->params,
+                                            trigger.source.m_name.str(), trigger.mode)) { return; }
+        }
+        return;
+    }
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     std::vector<const CardDefinition*> srcs;
@@ -32273,9 +32935,36 @@ inline int SnowPermanentCount(const GameState& state, int controller_index)
 // combat, so the mana could not be spent before then anyway. "Snow permanent" is the same test
 // SnowPermanentCount uses. Gated: no attacker with the param -> untouched, every other deck
 // byte-identical.
-inline bool AttackUntapSnowFires(const GameState& state, int controller,
-                                 const std::vector<int>& attacker_indices, int declared_n = -1)
+struct AttackUntapSnowTrigger
 {
+    Card source;
+    int controller = 0;
+};
+
+inline std::vector<AttackUntapSnowTrigger> CaptureAttackUntapSnowTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackUntapSnowTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& src = state.battlefield[static_cast<std::size_t>(idx)];
+        if (src.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+        if (d && d->params.attack_untap_snow_permanents)
+        { out.push_back({src.card, controller}); }
+    }
+    return out;
+}
+
+inline bool AttackUntapSnowFires(const GameState& state, int controller,
+                                 const std::vector<int>& attacker_indices, int declared_n = -1,
+                                 const std::vector<AttackUntapSnowTrigger>* captured = nullptr)
+{
+    // Removing the source after declaration does not remove its trigger. Untapping twice has the
+    // same result as untapping once, so the later helper only needs to know whether any fired.
+    if (captured != nullptr) { return !captured->empty(); }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)
@@ -32336,10 +33025,50 @@ inline bool AttackUntapsAttacker(const GameState& state, const Permanent& p)
     return (p.card.IsCreature() || p.is_animated) && ControlsManaAttackUntapper(state, p.controller_index)
         && CreatureHasManaAbility(state, &p, p.card);
 }
+struct AttackUntapManaTrigger
+{
+    Card source;
+    int controller = 0;
+    int attacker_number = 0;
+};
+
+inline std::vector<AttackUntapManaTrigger> CaptureAttackUntapManaTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackUntapManaTrigger> out;
+    if (!state.deck_has_attack_untap) { return out; }
+    std::vector<Card> sources;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d && d->params.attack_untap_mana_ability_attackers) { sources.push_back(q.card); }
+    }
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (const Card& source : sources)
+    {
+        for (int idx : declared_attacker_indices)
+        {
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+            if (a.controller_index != controller || !CreatureHasManaAbility(state, &a, a.card)) { continue; }
+            out.push_back({source, controller, a.card.m_number});
+        }
+    }
+    return out;
+}
+
 inline std::vector<int> AttackUntapManaAttackers(const GameState& state, int controller,
-                                                 const std::vector<int>& attacker_indices, int declared_n)
+                                                 const std::vector<int>& attacker_indices, int declared_n,
+                                                 const std::vector<AttackUntapManaTrigger>* captured = nullptr)
 {
     std::vector<int> out;
+    if (captured != nullptr)
+    {
+        for (const AttackUntapManaTrigger& trigger : *captured)
+        { if (trigger.controller == controller) { out.push_back(trigger.attacker_number); } }
+        return out;
+    }
     if (!ControlsManaAttackUntapper(state, controller)) { return out; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int n = std::min<int>(declared_n, static_cast<int>(attacker_indices.size()));
@@ -34474,12 +35203,78 @@ inline void TapLargestOppCreature(GameState& state, int controller)
 // searched pin is a count: identical triggers in this deck have identical outcomes.
 // A human gets one pay/decline choice per affordable trigger. The new bodies enter
 // tapped and attacking, but were not declared attackers and never create triggers.
-inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector<int>& atk_idx)
+struct AttackMilitiaTrigger
+{
+    Card source;
+    Card attacker;
+    int controller = 0;
+};
+
+inline std::vector<AttackMilitiaTrigger> CaptureAttackMilitiaTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<Card> sources, attackers;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.attack_nontoken_pay_token_cost.has_value()) { sources.push_back(p.card); }
+    }
+    for (int i : declared_attacker_indices)
+    {
+        if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == controller && !p.is_token) { attackers.push_back(p.card); }
+    }
+    std::vector<AttackMilitiaTrigger> out;
+    for (const Card& source : sources)
+    { for (const Card& attacker : attackers) { out.push_back({source, attacker, controller}); } }
+    return out;
+}
+
+inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector<int>& atk_idx,
+                                   const std::vector<AttackMilitiaTrigger>* captured = nullptr)
 {
     const int pin = state.scripted_militia_pride_pay;
     state.scripted_militia_pride_pay = -1;
     const bool human = g_play_dig_chooser != nullptr && !g_tap_speculating;
     if (pin <= 0 && !human) { return; }
+    if (captured != nullptr)
+    {
+        int paid = 0;
+        for (const AttackMilitiaTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(trigger.source);
+            if (!d || !d->params.attack_nontoken_pay_token_cost) { continue; }
+            const ManaCost cost = *d->params.attack_nontoken_pay_token_cost;
+            bool pay = paid < pin;
+            if (human)
+            {
+                GameState probe = state;
+                if (!TapForCostDirect(probe, cost, /*for_creature=*/false)) { continue; }
+                const std::vector<Card> examined{trigger.attacker};
+                const std::vector<int> legal{0};
+                const std::string source = trigger.source.m_name.str() + " (attack pay) -- "
+                    + trigger.attacker.m_name.str() + " attacked; pay {W} for a tapped and attacking Kithkin Soldier";
+                pay = (*g_play_dig_chooser)(state, controller, source, examined, legal, pay ? 0 : -1) == 0;
+            }
+            if (!pay || !TapForCostDirect(state, cost, /*for_creature=*/false)) { continue; }
+            ++paid;
+            const int reps = 1 << DoublerShift(state, controller, /*for_tokens=*/true);
+            const TokenProto proto = BuildTokenProto(
+                d->params.attack_per_token_power, d->params.attack_per_token_toughness,
+                d->params.attack_per_token_subtypes, d->params.created_token_color, {});
+            for (int k = 0; k < reps; ++k)
+            {
+                const int i = static_cast<int>(state.battlefield.size());
+                CreateTokenFromProto(state, controller, proto);
+                state.battlefield[static_cast<std::size_t>(i)].tapped = true;
+                atk_idx.push_back(i);
+            }
+        }
+        return;
+    }
     std::vector<Card> sources;
     std::vector<Card> attackers;
     for (const Permanent& p : state.battlefield)
@@ -34553,8 +35348,37 @@ inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector
 //     left), then the put body appended as an undeclared attacker.
 // `live` = false (the projection's scratch copy): no chooser, no reveal, no play event.
 inline std::atomic<long long> g_attack_put_pin_miss{0};
+// An attack trigger survives its source leaving after declaration (CR 113.7a).
+// The creature choice and its ETB still happen at resolution; the source's
+// identity and return-at-end-step instruction belong to the triggered object.
+struct AttackPutFromHandTrigger
+{
+    Card source;
+    int controller = 0;
+    bool return_at_end_step = false;
+};
+
+inline std::vector<AttackPutFromHandTrigger> CaptureAttackPutFromHandTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
+{
+    std::vector<AttackPutFromHandTrigger> out;
+    const int nd = std::min(declared_n, static_cast<int>(atk_idx.size()));
+    for (int k = 0; k < nd; ++k)
+    {
+        const int i = atk_idx[static_cast<std::size_t>(k)];
+        if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.attack_put_creature_from_hand)
+        { out.push_back({ p.card, controller, d->params.attack_put_return_at_end_step }); }
+    }
+    return out;
+}
+
 inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<int>& atk_idx, int& declared_n,
-                                  bool live = true)
+                                  bool live = true,
+                                  const std::vector<AttackPutFromHandTrigger>* captured = nullptr)
 {
     int pin = state.scripted_attack_put;
     state.scripted_attack_put = -1;
@@ -34570,21 +35394,18 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
         pin_keep = (pin & kAttackPutKeepNewBit) ? 2 : 1;
         pin &= ~(kAttackPutTuckBit | kAttackPutKeepNewBit);
     }
-    const int nd = std::min(declared_n, static_cast<int>(atk_idx.size()));
-    std::vector<std::pair<int, const CardDefinition*>> srcs;   // (m_number, def) -- identified before any put
-    for (int k = 0; k < nd; ++k)
+    std::vector<AttackPutFromHandTrigger> live_scan;
+    if (captured == nullptr)
     {
-        const int i = atk_idx[static_cast<std::size_t>(k)];
-        if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
-        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
-        if (p.controller_index != controller || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && d->params.attack_put_creature_from_hand) { srcs.emplace_back(p.card.m_number, d); }
+        live_scan = CaptureAttackPutFromHandTriggers(state, controller, atk_idx, declared_n);
+        captured = &live_scan;
     }
-    if (srcs.empty()) { return; }
+    if (captured->empty()) { return; }
     bool first = true;
-    for (const auto& [src_num, sd] : srcs)
+    for (const AttackPutFromHandTrigger& trigger : *captured)
     {
+        if (trigger.controller != controller) { continue; }
+        const std::string source_name = trigger.source.m_name.str();
         const int want = first ? pin : -1;
         const int want_tuck = first ? pin_tuck : 0;
         const int want_keep = first ? pin_keep : 0;
@@ -34612,7 +35433,7 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
         if (pick < 0) { pick = ResolveProvider(state).AttackPutDefault(state, controller, cards); }
         if (live && g_play_lackey_chooser && !g_tap_speculating)
         {
-            const int r = (*g_play_lackey_chooser)(state, controller, sd->card.m_name.str() + " (attack)", cards, pick);
+            const int r = (*g_play_lackey_chooser)(state, controller, source_name + " (attack)", cards, pick);
             if (r == -1) { continue; }   // the human declined
             if (r >= 0 && r < static_cast<int>(cards.size())) { pick = r; }
         }
@@ -34643,20 +35464,20 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
         perm.owner_index        = controller;
         perm.entered_this_turn  = true;
         perm.tapped             = true;
-        perm.return_at_end_step = sd->params.attack_put_return_at_end_step;
+        perm.return_at_end_step = trigger.return_at_end_step;
         state.battlefield.push_back(perm);
         int slot = static_cast<int>(state.battlefield.size()) - 1;
         if (live) { NotePlayCombatAttackingNum(state, raw.m_number); }   // display-only (PlayCombatDisplay)
         if (live && RevealVisible())
         {
-            EmitReveal(state.turn_number, sd->card.m_name.str() + " (put attacking)",
+            EmitReveal(state.turn_number, source_name + " (put attacking)",
                        { raw.m_number }, { raw.m_name.str() }, { raw.m_number }, {},
                        /*dispositions*/ { "\xE2\x86\x92 battlefield tapped and attacking (from hand)" });
         }
         if (live && g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger",
-                          sd->card.m_name.str() + " attacked -- put " + raw.m_name.str()
+                          source_name + " attacked -- put " + raw.m_name.str()
                           + " onto the battlefield tapped and attacking");
         }
         {
@@ -34820,8 +35641,75 @@ inline void ExileEndOfCombatTokens(GameState& state, const std::vector<int>& num
 // the enter cascade reaches it (Vampire lords, Vampire Socialite's as-enters counter) and Doubling
 // Season doubles it. Never scaled by opponent heads: "one or more ... attack" is one trigger in 2HG.
 // Specs gathered before any CreateToken (it push_backs and invalidates references).
-inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const std::vector<int>& declared)
+struct AttackOneOrMoreTokenTrigger
 {
+    Card source;
+    int controller = 0;
+    int n = 0;
+    int p = 0;
+    int t = 0;
+    std::vector<std::string> subs, kws;
+    std::string color;
+};
+
+inline std::vector<AttackOneOrMoreTokenTrigger> CaptureAttackOneOrMoreTokenTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared)
+{
+    std::vector<AttackOneOrMoreTokenTrigger> out;
+    if (declared.empty()) { return out; }
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int i = 0; i < bf_size; ++i)
+    {
+        const Permanent& src = state.battlefield[static_cast<std::size_t>(i)];
+        if (src.controller_index != controller || src.def_absent) { continue; }
+        const CardDefinition* sd = CardDatabase::Instance().LookupCached(src.card);
+        if (!sd || sd->params.attack_one_or_more_tokens <= 0) { continue; }
+        const CardParams& pp = sd->params;
+        bool fires = false;
+        for (int ai : declared)
+        {
+            if (ai < 0 || ai >= bf_size) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(ai)];
+            if (a.controller_index != controller) { continue; }
+            if (pp.attack_one_or_more_nontoken && a.is_token) { continue; }
+            bool m = pp.attack_one_or_more_subtypes.empty() || a.AnimatedAllTypes();
+            for (const std::string& sub : pp.attack_one_or_more_subtypes)
+            {
+                if (m) { break; }
+                if (CardHasSubtype(a.card, sub)) { m = true; }
+            }
+            if (m) { fires = true; break; }
+        }
+        if (!fires) { continue; }
+        out.push_back({ src.card, controller, pp.attack_one_or_more_tokens,
+                        pp.attack_one_or_more_token_power, pp.attack_one_or_more_token_toughness,
+                        pp.attack_one_or_more_token_subtypes, pp.attack_one_or_more_token_keywords,
+                        pp.attack_one_or_more_token_color });
+    }
+    return out;
+}
+
+inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const std::vector<int>& declared,
+                                      const std::vector<AttackOneOrMoreTokenTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        for (const AttackOneOrMoreTokenTrigger& sp : *captured)
+        {
+            if (sp.controller != controller) { continue; }
+            for (int k = 0; k < sp.n; ++k)
+            { CreateToken(state, controller, sp.p, sp.t, sp.subs, sp.color, sp.kws); }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                std::string what = std::to_string(sp.p) + "/" + std::to_string(sp.t);
+                for (const std::string& st : sp.subs) { what += " " + st; }
+                EmitPlayEvent(state.turn_number, "trigger",
+                              sp.source.m_name.str() + ": created " + std::to_string(sp.n) + " " + what + " token"
+                              + (sp.n == 1 ? "" : "s") + " (not attacking)");
+            }
+        }
+        return;
+    }
     if (declared.empty()) { return; }
     struct Spec { int n, p, t; std::vector<std::string> subs, kws; std::string color, src; };
     std::vector<Spec> specs;

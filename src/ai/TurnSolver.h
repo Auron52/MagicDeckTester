@@ -6,6 +6,7 @@
 #include "../core/MadnessTypes.h"   // MadnessPin (Action's madness pin helpers)
 #include "../core/EnvFlags.h"      // EnvOn (MTG_PUMP_HAND_CAP)
 struct SuspendArrivalCtx;   // SpellEffects.h (the executor's suspended-tutor resolution node)
+struct AttackLandSearchTrigger;  // SpellEffects.h / LandSearch.h declaration batch
 #include <chrono>
 #include <functional>
 #include <memory>
@@ -3292,7 +3293,8 @@ public:
                                         SearchBudget* budget, bool second_main);
     static int ChooseRealAttackLand(const GameState& state, const std::vector<int>& attackers,
                                     bool additional, int depth, int max_turns, SearchBudget* budget,
-                                    bool second_main);
+                                    bool second_main,
+                                    const std::vector<AttackLandSearchTrigger>* captured = nullptr);
     // True inside a horizon playout -- beyond the search window, where a greedy policy is permitted.
     static bool              InRolloutPlayout();
     // Unit-test seam: enter (+1) / leave (-1) a horizon playout's nest, so InRolloutPlayout() reads true for code

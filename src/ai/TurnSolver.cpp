@@ -123409,21 +123409,14 @@ int TurnSolver::ChooseRealResolutionLand(const GameState& state, int controller,
 
 int TurnSolver::ChooseRealAttackLand(const GameState& state, const std::vector<int>& attackers,
                                      bool additional, int depth, int max_turns, SearchBudget* budget,
-                                     bool second_main)
+                                     bool second_main, const std::vector<AttackLandSearchTrigger>* captured)
 {
     if (depth <= 0 || !state.deck_has_land_search) { return -1; }
     std::vector<int> pins{0};
     int ordinal = 0;
-    for (int slot : attackers)
+    auto add_search = [&](const LandSearchSpec& spec)
     {
-        if (slot < 0 || slot >= static_cast<int>(state.battlefield.size())) { continue; }
-        const Permanent& p = state.battlefield[static_cast<std::size_t>(slot)];
-        if (p.def_absent || p.controller_index != state.active_player_index) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr || !d->params.land_search_on_enter_or_attack || d->params.land_search_count <= 0)
-        { continue; }
-        if (ordinal >= kLandSearchPinOrdinals) { break; }
-        const LandSearchSpec spec = LandSearchSpecOf(d->params);
+        if (ordinal >= kLandSearchPinOrdinals) { return; }
         const landsearchmemo::Slot& memo = LandSearchMemoSlot(state, state.active_player_index, spec);
         const int width = std::min<int>(static_cast<int>(memo.picks.size()), kLandSearchPinMask + 1);
         for (int r = 1; r < width; ++r)
@@ -123455,6 +123448,27 @@ int TurnSolver::ChooseRealAttackLand(const GameState& state, const std::vector<i
             }
         }
         ++ordinal;
+    };
+    if (captured != nullptr)
+    {
+        for (const AttackLandSearchTrigger& trigger : *captured)
+        {
+            if (trigger.controller == state.active_player_index) { add_search(trigger.spec); }
+        }
+    }
+    else
+    {
+        for (int slot : attackers)
+        {
+            if (slot < 0 || slot >= static_cast<int>(state.battlefield.size())) { continue; }
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(slot)];
+            if (p.def_absent || p.controller_index != state.active_player_index) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !d->params.land_search_on_enter_or_attack || d->params.land_search_count <= 0)
+            { continue; }
+            if (ordinal >= kLandSearchPinOrdinals) { break; }
+            add_search(LandSearchSpecOf(d->params));
+        }
     }
     if (ordinal == 0) { return -1; }
     // Preserve the committed line's packed choice as a candidate even when it combines
@@ -123477,7 +123491,7 @@ int TurnSolver::ChooseRealAttackLand(const GameState& state, const std::vector<i
             GameState ce = state;
             ce.scripted_attack_land_search = pin;
             std::vector<int> atk = attackers;
-            FireAttackLandSearch(ce, ce.active_player_index, atk);
+            FireAttackLandSearch(ce, ce.active_player_index, atk, captured);
             FireCombatLandSearchCracks(ce, ce.active_player_index, atk);
             SimulateOneCombatAfterTitan(ce, ce.active_player_index, atk);
             // Moraug: an additional combat is followed by the remaining queued combats
