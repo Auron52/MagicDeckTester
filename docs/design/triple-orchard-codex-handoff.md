@@ -2,6 +2,16 @@
 
 ## R2 scheduled check — 2026-12-16 01:46 UTC
 
+01:53 read-only sanity follow-up: actual archived R1 and live R2 manifests are
+byte-identical (SHA b08ab19f7bf9b8b512348477505fccea749c8eb66c3a79d706c26fc6db4287ad).
+All2846 completed R1 records appear among6063 completed R2 snapshot records,
+with0 changed win turns. BUILD `rb/coin-r1-r2-live-overlap-sanity-20261216.json`
+and `rb/coin-r1-r2-live-overlap-provenance-20261216.json` bind all6 archived R1
+file hashes, source/image and the unchanged421221-byte R2 log prefix. This is
+thread-count/input sanity only: R2 remains running, partial reuse unapproved,
+and full paired quality verdict owed. Standby asked for a bounded independent
+check; no engine/source/GT change.61be91fca push returned zero.
+
 Root STATUS actually fired01:43:38.035669. Full ownership/input audit26344
 returned zero: BUILD `rb/postcompact-owner-check-0144-20261216.stdout.json`,
 started01:44:06.372612/read01:45:22.760465. Frozen source/input pins, PRIMARY
