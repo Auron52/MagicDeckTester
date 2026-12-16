@@ -555,6 +555,29 @@ Correct behaviour confirmed along the way:
 - Increasing Ambition's flashback picks exactly 2.
 - Exsanguinate's X maxima were checked in every game.
 
+### 5h, `--verify-card` (seed 75000, 40 games)
+
+| card | result |
+|---|---|
+| Crypt Ghast (`dig`, extort) | VERIFIED |
+| Increasing Ambition (`dragon`) | VERIFIED |
+| Gauntlet of Power (`choose_color`) | VERIFIED |
+| Thoughtseize (`target`) | VERIFIED |
+| Hymn to Tourach (`target`) | VERIFIED |
+| Wayfarer's Bauble (`tutor_etb`) | VERIFIED |
+| Myriad Landscape (`tutor_etb`) | VERIFIED |
+| Diabolic Tutor, Exsanguinate, Nirkana Revenant, In Garruk's Wake | the auditor expects no param-driven decision (see below) |
+| Liliana of the Dark Realms | NOT finished by --verify-card (see below) |
+
+- **Cards the auditor expects nothing from.** The sweep confirmed their human decisions anyway:
+  - Diabolic Tutor: `tutor_etb` over every library name.
+  - Exsanguinate: X as plan variants.
+  - Nirkana: `firebreathe`.
+- **Liliana.** Two runs were stopped after 86 min and 16 min, because each stateless replay re-plays the game at
+  ~3.5 min, beside the batches. Her decisions are confirmed by the claude-play sweep instead:
+  - seed 61015: the -3 `target` frame, with the mode in the plan summary since 7299cf87e;
+  - seed 61005: the +1 Swamp `tutor_etb`.
+
 ### Stage 6a disclosure (draft; compiled from the code and cards.json, not memory)
 
 **1. Global engine assumptions that shape Shades' numbers.** Single passive goldfish opponent (never blocks, casts,
