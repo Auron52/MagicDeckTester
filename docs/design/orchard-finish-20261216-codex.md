@@ -358,3 +358,33 @@ Native923,8scenarios,3exact,20known and existing6000 then all completed as above
 Source23 fast review actual raw non-wins normalize -1 to9; direct MAIN review
 asserts exact paired job inputs and per-game indices. Next optimized existing
 searched and saved-reference checks only. Trial flags remain defaultOFF.
+
+
+## Optimized final-source checks armed — 07:19 UTC
+
+OfficialPGO23 driver268418/build268461, session69694/exactobserver1996 LIVE.
+Command build.sh pgo with the3named Orchard deckdirs; two compiler/LTOworkers
+(memory), all actual32workers for official d1 training,16GiB guard. Common
+claude_box.lock held. Receipt plan-mana23-pgo-receipt.json/log plan-mana23-pgo.log.
+Source/test remain frozen. No repeated uncapped cost games inside the next batch.
+
+Dependent searched driver269168/session61420/exactobserver2002 LIVE, stageWAIT_PGO.
+run_plan_mana23_searched.py checks PGOhash/source/native923/8scenarios/strict40 refs
+then runs the EXISTING8jobs975searched sample under commonbiglock,3workers/16GiB
+(measured deeper H/S3worker14GiB memory exception). No timeouts/caps. Source23
+original3 cost games already completed; not repeated in975. Upon normal0, writes
+actual per-deck/per-game review and the actual slower-d8 manifest. No automatic
+adoption or d8 run before owner review.
+
+Strict saved-reference replay23 completednormal0: all40reproduced,2ok/38repaired,
+0drift/0enumgap/0failures,0stateless fallbacks/1224steps. Seven legacy Orchard refs
+use existing fallback repair; none edited. All40hashes unchanged, receipt
+plan-mana23-reference-receipt.json. No additional Coin benchmark/R2 launched; its
+previous required canonical10ref4.4-vs-human4.9 proof is retained.
+
+Private push be3bd3e027ed6e41c606a2587d0566d18d571a06 contains current source23.
+Windows run49742176341 pendingbehind source18run49736735493 (Release build);
+watch session73560/exactobserver2000 LIVE, interval60. Queued older20 run was
+automatically replaced, not manually canceled. CI is never a landing blocker
+unless red. Root0709TWO actualfire checked, protectedowneraudit0710normal0.
+Root3867/backup6095 timers live; sole owner/root, standby read-only.
