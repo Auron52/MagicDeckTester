@@ -950,6 +950,46 @@ TEST_CASE("Duel S1: Ulamog's library exile survives its attacker leaving")
     CHECK_FALSE(s.opponent_decked);
 }
 
+TEST_CASE("Duel S1: annihilator keeps its declaration amount after the attacker leaves")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_annihilator = true;
+    const CardDefinition* ulamog = CardDatabase::Instance().Lookup("Ulamog, the Infinite Gyre");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(ulamog != nullptr);
+    REQUIRE(forest != nullptr);
+    Permanent attacker;
+    attacker.card = ulamog->card;
+    attacker.card.m_number = 10;
+    attacker.controller_index = 0;
+    attacker.owner_index = 0;
+    s.battlefield.push_back(attacker);
+    for (int i = 0; i < 5; ++i)
+    {
+        Permanent land;
+        land.card = forest->card;
+        land.card.m_number = 100 + i;
+        land.controller_index = 1;
+        land.owner_index = 1;
+        s.battlefield.push_back(land);
+    }
+    std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackAnnihilatorTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].amount == 4);
+    Erase(s, 10);
+    declared.clear();
+    GameState uncaptured = s;
+    ApplyAnnihilator(uncaptured, 0, declared, 0);
+    CHECK(uncaptured.battlefield.size() == 5);  // a later live scan has lost the trigger
+    ApplyAnnihilator(s, 0, declared, 0, nullptr, &triggered);
+    REQUIRE(s.battlefield.size() == 1);
+    CHECK(s.battlefield[0].card.m_number == 104);
+    CHECK(s.players[1].graveyard.size() == 4);
+}
+
 TEST_CASE("Duel S1: Mavren's one-or-more Vampire trigger survives its watcher leaving")
 {
     Load();

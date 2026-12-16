@@ -29539,24 +29539,62 @@ inline void ApplyBattleCry(GameState& state, int controller,
 // DUEL (R2-7 / R2-8, WP4): in a duel side's REAL combat the defender chooses (duelhook::t_annihilator, see DuelHooks.h),
 // which may also rewrite the attackers (its response window); `declared_io` (the caller's declared count, the executor
 // only) is updated then. Returns true iff the defender's hook made the choice.
-inline bool ApplyAnnihilator(GameState& state, int controller, std::vector<int>& attacker_indices,
-                             int declared_n = -1, int* declared_io = nullptr)
+struct AttackAnnihilatorTrigger
 {
-    if (!state.deck_has_annihilator || attacker_indices.empty()) { return false; }
+    Card source;
+    int controller = 0;
+    int amount = 0;
+};
+
+inline std::vector<AttackAnnihilatorTrigger> CaptureAttackAnnihilatorTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackAnnihilatorTrigger> out;
+    if (!state.deck_has_annihilator) { return out; }
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& attacker = state.battlefield[static_cast<std::size_t>(idx)];
+        if (attacker.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(attacker.card);
+        if (d != nullptr && d->params.annihilator > 0)
+        { out.push_back({attacker.card, controller, d->params.annihilator}); }
+    }
+    return out;
+}
+
+inline bool ApplyAnnihilator(GameState& state, int controller, std::vector<int>& attacker_indices,
+                             int declared_n = -1, int* declared_io = nullptr,
+                             const std::vector<AttackAnnihilatorTrigger>* captured = nullptr)
+{
+    if (!state.deck_has_annihilator || (captured == nullptr && attacker_indices.empty())) { return false; }
     int total = 0;
     std::string names;
-    const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
-    for (int k = 0; k < nsrc; ++k)
+    if (captured != nullptr)
     {
-        const int idx = attacker_indices[static_cast<std::size_t>(k)];
-        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
-        const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
-        if (a.controller_index != controller) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
-        if (d == nullptr || d->params.annihilator <= 0) { continue; }
-        total += d->params.annihilator;
-        if (!names.empty()) { names += ", "; }
-        names += a.card.m_name.str();
+        for (const AttackAnnihilatorTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            total += trigger.amount;
+            if (!names.empty()) { names += ", "; }
+            names += trigger.source.m_name.str();
+        }
+    }
+    else
+    {
+        const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
+        for (int k = 0; k < nsrc; ++k)
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(k)];
+            if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+            if (a.controller_index != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+            if (d == nullptr || d->params.annihilator <= 0) { continue; }
+            total += d->params.annihilator;
+            if (!names.empty()) { names += ", "; }
+            names += a.card.m_name.str();
+        }
     }
     if (total <= 0) { return false; }
     const int defender = 1 - controller;

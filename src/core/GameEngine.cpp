@@ -1485,6 +1485,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackGoblinGuideTrigger> guide_triggers;
     std::vector<AttackUntapSnowTrigger> untap_snow_triggers;
     std::vector<AttackBattleCryTrigger> battle_cry_triggers;
+    std::vector<AttackAnnihilatorTrigger> annihilator_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1503,6 +1504,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         guide_triggers = CaptureAttackGoblinGuideTriggers(state, state.active_player_index, atk_idx);
         untap_snow_triggers = CaptureAttackUntapSnowTriggers(state, state.active_player_index, atk_idx);
         battle_cry_triggers = CaptureAttackBattleCryTriggers(state, state.active_player_index, atk_idx);
+        annihilator_triggers = CaptureAttackAnnihilatorTriggers(state, state.active_player_index, atk_idx);
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
@@ -1605,7 +1607,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Deck-gated inert.
     // DUEL (R2-7 / R2-8): the defender's window and choice run inside (duelhook::t_annihilator); its choice is not the
     // oldest-first rule the attacker's lookahead predicted, so the queued line is stale.
-    if (ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n, &declared_n))
+    if (ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n, &declared_n,
+                         duelhook::t_priority != nullptr ? &annihilator_triggers : nullptr))
     { m_ai.DropCommittedLineForCtrlInject(); }
     ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n,
                                 duelhook::t_priority != nullptr ? &exile_top_triggers : nullptr);
