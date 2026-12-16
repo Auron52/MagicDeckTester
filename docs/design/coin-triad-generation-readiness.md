@@ -1,6 +1,6 @@
 # Coin Flip and Triple Triad generation readiness
 
-## Current status — 2026-12-16 14:33 UTC
+## Current status — 2026-12-16 15:12 UTC
 
 The historical December15 runs below are retained evidence, not live instructions.
 In particular, the user retired the eight-hour Coin tie-break comparison. It must
@@ -10,7 +10,7 @@ not be relaunched or replaced as a prerequisite for this waiting stage.
 | --- | --- | --- |
 | Coin Flip | WAITING_TO_GENERATE_MULLIGAN_PROFILE on verified source6b; private published checkpoint `wip/coin-generation-ready-20261216-codex` includes accepted missing overnight rows and exact readiness document. Ten saved references available. No keep table or value leaf generated. | Assess the actual later engine chosen for generation; do not silently transfer6b evidence to another source. |
 | Orchard | Completed ordinary807configuration run on40db,1102 strict refs pass, GT unaccepted. Combined4b source has completed PGO, fresh307-file smoke identity and792passing scenarios. All22 original witnesses reproduce and all20 unique deep recoveries pass;21relevant traces reviewed without confirmed illegal payment/target or lost action. ExtraTurns3044 is pre-existing. | Retain completed evidence; final combined source gets existing307 smoke identity. No42/807 rerun, new cohort or mana-colour branch. |
-| Triple Triad | The4b baseline actually crashed on foreign Light Up the Stage; source0751745 fixes its invalid hand[-1] lookup. Dedicated805aec5a1/test96913c4 passes all938 fresh native cases, including both-main real casts. Current-source official PGO is running; no profile exists. PRIMARY viewer8081 retains its previous validated engine. | Finish PGO, existing307 smoke identity, then unchanged standard1,000-game/d5/b20 baseline with measured3workers/12GiB. Review profile, preserve PRIMARY bytes/UI/references during source-only landing, exercise actual HTTP decisions, then WAITING_FOR_USER_REFERENCES. Full artifact-generation admission remains separate. |
+| Triple Triad | The4b baseline actually crashed on foreign Light Up the Stage; source0751745 fixes its invalid hand[-1] lookup. Dedicated805aec5a1/test96913c4 passes all938 fresh native cases, including both-main real casts. Current-source official PGO completed normally; all307 smoke files match40db exactly and792scenarios pass. Standard1,000-game/d5/b20 baseline is running with measured3workers/12GiB; no profile exists. PRIMARY viewer8081 retains its previous validated engine. | Review actual baseline/profile terminal, preserve PRIMARY bytes/UI/references during source-only landing, exercise actual HTTP decisions, then WAITING_FOR_USER_REFERENCES. Full artifact-generation admission remains separate. |
 | Donate | Original K20/R1 scout complete in7h8m13s; no full profile generated. User renewed authorization for K17 orK18. | Prepared and privately pushed K18: Toxic Deluge+Innocent Blood, Thoughtseize+Memory Lapse, fetchland group retained. Native bucket discovery and a fresh compatible scout remain pending, with the box alone after priority work. Old K20 probe is not compatible. |
 
 Root is active; exact processes, timers, source pins and ownership are in

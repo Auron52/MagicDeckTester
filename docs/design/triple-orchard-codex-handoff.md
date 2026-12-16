@@ -1,5 +1,34 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual075 smoke identity passed; standard Triple baseline running — 2026-12-16 15:12 UTC
+
+Existing307 smoke terminal15:11:13 rc1 for known279pass/28priorGTchanges;
+all307 current .wins BYTE-IDENTICAL to preserved40db,792scenarios PASS,
+0failed/0error, no guard, peak12,007,174,144 bytes. Actual independent review
+P/combined-smoke-07517454902c/terminal-reviewed.json at15:11:40 pins receipt
+e123846495ee9518ff5e26e58ebb8f4b0717d278664f2b15c208d281a4c4c58c and stdout
+7686d364cf90f39bc24e3c9cfe16da6b3dbcaa0410e50ec6c5aca70948efdeee.
+Own observerfunctions18/unified90492 terminal0. No tier/source/GT acceptance.
+
+SAME standard Triple baseline launched15:11:41 via exact combined helper below:
+driver496633, child496660/start9640920, unified20096, new completion observer
+functions35 VERIFIED LIVE. Output PRIMARY/logs/Triple_Triad_viewer/
+baseline-native-bank-07517454902c. Recipe1000/d5/b20/max8/seed2215001,
+staticdefault/NO_GATE, no exhaustive keep; measured3workers/12GiB exception,
+source075/test969 frozen, actual PGO analyzer c4895bf8. No profile yet and no
+automatic retry. Owner29min16/twohour14/CI20 and standby remain active.
+
+CI49807255382 ACTUAL SUCCESS15:06:03: Release, units, viewer line-build and
+reference-safety all pass. Receipt BUILD rb/continuity-owner-ci-20261216/
+49807255382.terminal.json. Other two runs still observed, never cancelled.
+
+Adoption limit retained: Coin searched net+1totalturn EACH format is positive,
+not neutral and not a blanket GT sign-off under the standing per-deck net<=0
+bar. All20 deep recoveries/22 original identities are complete evidence, not
+permission to erase that residual. Investigate relevant remaining work while
+Triple baseline runs; do not rerun42/807/new8hCoin. No full accept performed.
+
+
 ## Second successor ownership verified — 2026-12-16 15:05 UTC
 
 Sole owner is now `/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby`
