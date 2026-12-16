@@ -5094,3 +5094,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   verification remain pending under the existing `BOX.lock`. Combined
   Windows CI **49701082448** remains in its Release build. The S1
   annihilator Windows CI **49704545372** remains pending.
+
+## 240. Codex continuation (2026-12-16 03:14 UTC)
+
+* A further isolated S1 attack-capture child is pushed as
+  `wip/duel-s1-attack-lifegain-snapshot` at exact **`96311e351`** (`src`
+  tree `8d0650b367884a86563194aaccc9bb617e4d2e19`, `test` tree
+  `a96bfed53b3e60460b8b59d2a16e508df7356c55`). It captures each
+  Blossoming Bogbeast attack trigger's source, controller and printed
+  life-gain/pump/evasion effect at declaration. The untargeted trigger can
+  still gain life and pump the controller's current creatures after its
+  source leaves; the total life gained that turn is read at resolution.
+  The null-hook and TurnSolver paths use the existing live scan. A focused
+  case removes Bogbeast after capture and checks the life gain, the
+  resolution-time +5/+5 from five total life gained, and the opponent's
+  unchanged creature. `git diff --check` passed. Exact Windows CI
+  **49707547612** is watched by `s1attack_lifegain/ci_watch.sh`; the
+  source-pinned Linux gate waits for that CI and the annihilator parent,
+  then builds, runs the focused case and full units. No attack-trigger
+  priority point is open, and no S1 landing verdict is claimed.
+* The required post-worktree reference scan passed **165**
+  checkouts/worktrees (`s1attack_lifegain_refs.DONE=rc=0`); every untracked
+  or modified reference is protected on origin or the autosave branch.
+  The priority-census base arm completed 63/63 with `base/DONE=rc=0`, and
+  the candidate arm has begun under the same `BOX.lock`.
