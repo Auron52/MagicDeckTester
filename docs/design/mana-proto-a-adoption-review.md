@@ -99,9 +99,13 @@ non-cap selected counts are unchanged, and repeated Blood Sun reports
 raise `CAPPED` from 14 to 21 per arm. The observed coverage list has not
 shrunk. A [Merfolk per-game screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/merfolk-current-coverage-wins-complete/report.md)
 now places all 52 oracle gaps per arm in one T5-winning game: 48 occur at
-T5 and cannot improve that game's win turn from those decisions; four
-occur at T4 and remain potentially useful, as does its one T4 apply
-drop. A [four-seed Mirrorwing ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/mirrorwing-fresh-hold-cause-complete/report.md)
+T5 and cannot improve that game's win turn from those decisions. A
+[current-source structural replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/merfolk-current-t4-objective/report.md)
+matches the archived forced-line board, opponent life and next draws for
+the four T4 oracle gaps and one T4 apply drop. Its eight-damage T4 upper
+bound against 17 life makes these five reports **no earlier objective gain
+in that sampled position**; their payment and board disagreements remain
+open. A [four-seed Mirrorwing ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/mirrorwing-fresh-hold-cause-complete/report.md)
 pins all 18 shared enumeration gaps per arm to the existing fresh
 Treasure hold. Releasing that hold removes the reports but leaves the
 four shipped-setting win turns and digests exact; turning off total-mana

@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+merfolk_turns@off__seed30005001: played=1 avg=5.0000 digest=9e6a9b1380d962b2 ms=1000 units=15276 cpu=709
+merfolk_turns@augideal__seed30005001: played=1 avg=5.0000 digest=9e6a9b1380d962b2 ms=988 units=15276 cpu=698
+=== BATCH done (2 jobs, 2 games) ===

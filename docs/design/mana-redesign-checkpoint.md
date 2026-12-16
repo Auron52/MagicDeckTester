@@ -7,6 +7,22 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 12:30 UTC — Merfolk T4 objective bound carried forward
+
+A [current combined-source one-game replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/merfolk-current-t4-objective/report.md)
+reproduces Merfolk seed 30005001 in both arms: T5, exact digest and units
+from the ten-game coverage screen, with four T4 `ORACLE-GAP` and one T4
+`APPLY-DROP` per arm. The structural T4 draw states match the archived
+forced-line witness by every physical card in both battlefields and the
+hand, with opponent at 17 life; the next library cards match too. Its
+eight-damage T4 bound therefore applies to the current source. These five
+reports have **no earlier objective gain in this sampled position**. The
+oracle and apply correctness disagreements remain, as do other decks'
+coverage usefulness questions. Coverage inventory and adoption review are
+updated. This advances the December 22 coverage classification but does
+not meet its remaining Dragonstorm/Goblins source-repair or measured CPU
+path gates. The combined candidate remains `c02173b86`; **HOLD** adoption.
+
 ## Codex continuation 2026-12-16 12:13 UTC — global once-price rule rejected
 
 The private `MTG_BP_REPEAT_PRICE_ONCE` probe is now rejected as a general
