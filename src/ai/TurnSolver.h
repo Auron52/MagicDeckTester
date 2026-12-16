@@ -3738,6 +3738,11 @@ public:
     // and sets `lazy_entries` to how many of its entries were held lazily (never built as Plans by the axes).
     static std::vector<Plan> LazySubdecisionAxesViewForTest(const GameState& state, bool is_pre_combat,
                                                             std::vector<Plan> plans, std::size_t& lazy_entries);
+    // Exact representation oracle: full order, fold base/deviation positions, per-entry heap price,
+    // and concatenation of two independent lazy preparation lists against their eager forms.
+    static bool LazySubdecisionStorageMatchesForTest(const GameState& state, bool is_pre_combat,
+                                                      const std::vector<Plan>& plans);
+
     // Test hook (searched echo, MTG_ECHO_AXIS): the rollout's turn boundary itself (end step, cleanup,
     // untap, upkeep -- echo included -- and the draw), exactly as every search host runs it. False = the
     // game ended on the boundary (an empty-library draw).

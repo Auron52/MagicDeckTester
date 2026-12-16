@@ -5628,7 +5628,8 @@ static bool BpPlanMadeACast()
 // THE IDENTITY. Every clone of a FAN is its base with ONE field set per entry, copied when the axis runs:
 //   * put-back (kFanPutBack): putback_choice = k (k = 1..w-1), putback_group = the fan's id;
 //   * Ponder order (kFanPonder): ponder_choice = k (k = 1..m!);
-//   * look-top (kFanLookTop): look_top_pins = the k-th pin row.
+//   * look-top (kFanLookTop): look_top_pins = the k-th pin row;
+//   * land-search (kFanLandSearch): land_search_pins = the k-th pin row.
 // Every later axis skips such a clone (base plans only -- the four that do not are materialised first, see
 // PbLazyMaterialize's callers); the only later writes to it are the end-of-axes bp_wave0 clear and, for a
 // soulbond deck, a decline twin (soulbond_decline = true, bp_wave0 = false) appended in list order. So the
@@ -5690,8 +5691,16 @@ static bool PbLazyPonderOn()
 // "where the first payment falls, and how many of that cast's triggers pay"); entry k carries mihail_pay_choice = a
 // fresh Pin(bound) with bits [off_j, off_j + m) set, (j, m) the k-th (group, count) in the eager loop's order. The
 // group sizes are packed four bits each into fan_pin_off (group 0 lowest), their number in fan_pin_w (see Edit).
+// Land-search pin rows retain the eager ordinal order and encoded optional / Karoo values. A prototype
+// carries its first row so later base-only readers still classify it as an axis variant.
+static bool PbLazyLandSearchOn()
+{
+    static const bool v = EnvOn("MTG_PB_LAZY_LANDSEARCH", true); // DEFAULT ON; =0 stores the land-search fan eagerly
+    return v;
+}
+
 enum : char { kFanPutBack = 0, kFanLookTop = 1, kFanPonder = 2,
-              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6 };
+              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6, kFanLandSearch = 7 };
 
 struct PbLazyLayout
 {
@@ -5742,6 +5751,8 @@ struct PbLazyLayout
         active = P > 0;
     }
     bool LookTopFan(std::size_t f) const { return fan_kind[f] == kFanLookTop; }
+    bool PinRowsFan(std::size_t f) const
+    { return LookTopFan(f) || fan_kind[f] == kFanLandSearch; }
     bool ProphetsFan(std::size_t f) const
     { return fan_kind[f] == kFanProphetsChampion || fan_kind[f] == kFanProphetsSac; }
     // Entry k (1..fan_n[f]) of fan f, from its prototype already copied into `out`: the one field it varies.
@@ -5806,8 +5817,9 @@ struct PbLazyLayout
         }
         const std::size_t w = static_cast<std::size_t>(fan_pin_w[f]);
         const std::size_t at = fan_pin_off[f] + static_cast<std::size_t>(k - 1) * w;
-        out.look_top_pins.assign(pin_flat.begin() + static_cast<std::ptrdiff_t>(at),
-                                 pin_flat.begin() + static_cast<std::ptrdiff_t>(at + w));
+        std::vector<int>& pins = fan_kind[f] == kFanLandSearch ? out.land_search_pins : out.look_top_pins;
+        pins.assign(pin_flat.begin() + static_cast<std::ptrdiff_t>(at),
+                    pin_flat.begin() + static_cast<std::ptrdiff_t>(at + w));
     }
     // Full-list index i -> where it lives: in L (returns false, `li` set) or synthesised (returns true:
     // fan `f`, entry `k`).
@@ -36083,64 +36095,52 @@ struct PutBounceFold
     // variant resolving to a recorded one IS that sibling's apply: same post-apply key (already in the
     // post-apply dedup set, which would skip it) and the same breakpoint-counter deltas (ApplyTrace,
     // which the skip replays into the walker's records).
-    // Built over a candidate VIEW (CandSeq: the vector, or a lazy list, optionally ordered), indexed by
-    // POSITION exactly as the materialised list would be -- so a host keeps its lazy block instead of materialising
-    // it for this fold (MTG_PB_LAZY_LOOKTOP). A synthesised entry -- a put-back clone or a look-top pin
-    // variant -- is never a single-deviation entry (both have empty land_search_pins: their bases did) and
-    // never EQUALS one (a deviation entry has putback_choice -1 and no look_top_pins, the synthesised one
-    // does not), so it is inserted into the base map exactly where the vector form would (its MaskedHash is
-    // its prototype's: the hash reads neither varied field) and skipped at the equality. Same arrays, same
-    // matches, same order as building over the materialised list.
+    // Built over candidate positions, including lazy land-search pins. At() uses independent scratch
+    // plans for a variant and its possible base; masking a local copy leaves real entries and prototypes
+    // unchanged. The same hash buckets, insertion order and equality test select the eager list's base.
     template <class View>
-    void BuildInPlanView(std::vector<TurnSolver::Plan>& real, const View& view, bool enabled)
+    void BuildInPlanView(std::vector<TurnSolver::Plan>&, const View& view, bool enabled)
     {
         on = false;
         in_plan = true;
         if (!enabled || !KarooBounceSearchOn()) { return; }
         const std::size_t N = view.size();
-        std::vector<std::size_t> li_of(N, SIZE_MAX);   // position -> index into `real` (SIZE_MAX: synthesised)
+        TurnSolver::Plan scratch;
         bool any = false;
         for (std::size_t i = 0; i < N; ++i)
         {
-            std::size_t li = 0;
-            if (!view.RealIndex(i, li)) { continue; }
-            li_of[i] = li;
+            if (view.Shared(i).land_search_pins.empty()) { continue; }
             int ord = -1, val = 0;
-            if (!any && SingleDeviationInPlan(real[li], ord, val)) { any = true; }
+            if (SingleDeviationInPlan(view.At(i, scratch), ord, val)) { any = true; break; }
         }
         if (!any) { return; }
         Reset(N);
         std::unordered_multimap<std::uint64_t, int> bases;
         for (std::size_t i = 0; i < N; ++i)
         {
-            const TurnSolver::Plan* p = li_of[i] != SIZE_MAX ? &real[li_of[i]] : view.Proto(i);
-            if (p->land_search_pins.empty() && p->bounce_group == 0 && p->bp_choice < 0)
-            { bases.emplace(MaskedHash(*p, false), static_cast<int>(i)); }
+            // Every pin-row prototype is pinned; the other fans vary fields MaskedHash ignores.
+            const TurnSolver::Plan& p = view.Shared(i);
+            if (p.land_search_pins.empty() && p.bounce_group == 0 && p.bp_choice < 0)
+            { bases.emplace(MaskedHash(p, false), static_cast<int>(i)); }
         }
-        std::vector<int> saved_pins;
+        TurnSolver::Plan masked, base_scratch;
         for (std::size_t i = 0; i < N; ++i)
         {
-            if (li_of[i] == SIZE_MAX) { continue; }
-            TurnSolver::Plan& v = real[li_of[i]];
+            if (view.Shared(i).land_search_pins.empty()) { continue; }
+            const TurnSolver::Plan& v = view.At(i, scratch);
             int ord = -1, val = 0;
             if (!SingleDeviationInPlan(v, ord, val)) { continue; }
-            saved_pins.swap(v.land_search_pins);
-            const int vs = v.bp_self;
-            const bool w0 = v.bp_wave0;
+            masked = v;
+            masked.land_search_pins.clear();
             int b = -1;
-            const auto rng = bases.equal_range(MaskedHash(v, false));
+            const auto rng = bases.equal_range(MaskedHash(masked, false));
             for (auto it = rng.first; it != rng.second; ++it)
             {
-                const std::size_t qi = li_of[static_cast<std::size_t>(it->second)];
-                if (qi == SIZE_MAX) { continue; }   // a synthesised entry never equals a deviation entry
-                const TurnSolver::Plan& q = real[qi];
-                v.bp_self  = q.bp_self;
-                v.bp_wave0 = q.bp_wave0;
-                if (q == v) { b = it->second; break; }
+                const TurnSolver::Plan& q = view.At(static_cast<std::size_t>(it->second), base_scratch);
+                masked.bp_self = q.bp_self;
+                masked.bp_wave0 = q.bp_wave0;
+                if (q == masked) { b = it->second; break; }
             }
-            v.land_search_pins.swap(saved_pins);
-            v.bp_self  = vs;
-            v.bp_wave0 = w0;
             if (b < 0) { continue; }
             base_of[i] = b;
             is_base[static_cast<std::size_t>(b)] = 1;
@@ -117981,10 +117981,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         if (state.deck_has_land_search && !BpFrontOnlyHere())
         {
             std::vector<TurnSolver::Plan> extra;
+            const bool lazy = pb_lazy != nullptr && PbLazyLandSearchOn();
+            if (lazy) { pb_lazy->OpenBlock(all.size()); }
             bool gorger_known = false;          // Trench Gorger's pin values: one menu per node (the state is fixed)
             std::vector<int> gorger_vals;
-            for (const TurnSolver::Plan& p : all)
+            for (std::size_t pi = 0; pi < all.size(); ++pi)
             {
+                const TurnSolver::Plan& p = all[pi];
                 if (!base_plan(p)) { continue; }
                 int n_cast = 0, n_act = 0;
                 std::vector<int> v_cast{ 0 }, v_act{ 0 };
@@ -118108,6 +118111,34 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 for (const std::vector<int>* wi : w)
                 { product = std::min<std::size_t>(product * std::max<std::size_t>(wi->size(), 1), 1u << 20); }
                 if (product <= 1) { continue; }
+                std::size_t count = product - 1;
+                if (product > kLandSearchProductCap)
+                {
+                    count = 0;
+                    for (const std::vector<int>* wi : w) { count += wi->size() - 1; }
+                }
+                // Keep the axis in one block: Locate walks blocks, so a block per base would make
+                // candidate access quadratic. Singleton fans retain one prototype and save no shell.
+                const std::size_t pin_off = lazy ? pb_lazy->pin_flat.size() : 0;
+                TurnSolver::Plan proto;
+                bool first = true;
+                auto emit = [&](std::vector<int>&& pins)
+                {
+                    if (!lazy)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.land_search_pins = std::move(pins);
+                        extra.push_back(std::move(v));
+                        return;
+                    }
+                    if (first)
+                    {
+                        proto = p;
+                        proto.land_search_pins = pins; // A pinned prototype remains an axis variant to later readers.
+                        first = false;
+                    }
+                    pb_lazy->pin_flat.insert(pb_lazy->pin_flat.end(), pins.begin(), pins.end());
+                };
                 if (product <= kLandSearchProductCap)
                 {
                     // Full product, minus the all-front combination (== the base plan).
@@ -118123,14 +118154,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                             ++i;
                         }
                         if (i == n) { break; }
-                        TurnSolver::Plan v = p;
-                        v.land_search_pins.resize(static_cast<std::size_t>(n));
+                        std::vector<int> pins(static_cast<std::size_t>(n));
                         for (int k = 0; k < n; ++k)
                         {
-                            v.land_search_pins[static_cast<std::size_t>(k)] =
+                            pins[static_cast<std::size_t>(k)] =
                                 (*w[static_cast<std::size_t>(k)])[static_cast<std::size_t>(digit[static_cast<std::size_t>(k)])];
                         }
-                        extra.push_back(std::move(v));
+                        emit(std::move(pins));
                     }
                 }
                 else
@@ -118140,16 +118170,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         const std::vector<int>& wj = *w[static_cast<std::size_t>(j)];
                         for (std::size_t c = 1; c < wj.size(); ++c)
                         {
-                            TurnSolver::Plan v = p;
-                            v.land_search_pins.assign(static_cast<std::size_t>(n), -1);
-                            v.land_search_pins[static_cast<std::size_t>(j)] = wj[c];
-                            extra.push_back(std::move(v));
+                            std::vector<int> pins(static_cast<std::size_t>(n), -1);
+                            pins[static_cast<std::size_t>(j)] = wj[c];
+                            emit(std::move(pins));
                         }
                     }
+                }
+                if (lazy)
+                {
+                    pb_lazy->AddFan(std::move(proto), static_cast<int>(count), kFanLandSearch, pi, pin_off, n);
                 }
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()),
                                   std::make_move_iterator(extra.end()));
+            if (lazy) { pb_lazy->CloseBlock(); }
         }
         // (2) Primeval Titan's attack pin (packed per attacking Titan, battlefield order -- the order
         //     DeclareAttackerIndices / DeclareAttackers list them in).
@@ -118796,6 +118830,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // event gets its own ordinal, so two Prophets may champion different bodies.
     if (state.deck_has_prophets && !HumanPlayActive())
     {
+        // Champion clones land-search variants too; unlike the later base-only axes it needs their
+        // full cross product. Materialise before its snapshot of the input list, not at combat-sac.
+        if (pb_lazy != nullptr && std::find(pb_lazy->fan_kind.begin(), pb_lazy->fan_kind.end(), kFanLandSearch)
+                != pb_lazy->fan_kind.end()) { PbLazyMaterialize(all, *pb_lazy); }
         std::vector<TurnSolver::Plan> extra;
         if (pb_lazy != nullptr) { pb_lazy->OpenBlock(all.size()); }
         const int me = state.active_player_index;
@@ -125385,7 +125423,7 @@ inline void Merge(const Counts& c)
 }
 } // namespace prepcensus
 // Append list (L2, lz2) after (L, lz) so the full list of the result is full(L, lz) followed by full(L2, lz2).
-// lz2's blocks and fans are re-based onto L's length, lz's fan count and lz's pin rows; only a look-top fan's
+// lz2's blocks and fans are re-based onto L's length, lz's fan count and lz's pin rows; a pin-row fan's
 // fan_pin_off is a pin_flat row (the pay-draw / Prophets kinds pack other data there).
 static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
                          std::vector<TurnSolver::Plan>&& L2, PbLazyLayout&& lz2)
@@ -125407,7 +125445,7 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         { lz.blk_at.push_back(lz2.blk_at[b] + off); lz.blk_f0.push_back(lz2.blk_f0[b] + f0); }
         for (std::size_t f = 0; f != lz2.fan_n.size(); ++f)
         {
-            const bool rows = lz2.fan_kind[f] == kFanLookTop;
+            const bool rows = lz2.PinRowsFan(f);
             lz.AddFan(std::move(lz2.protos[f]), lz2.fan_n[f], lz2.fan_kind[f], lz2.fan_base[f] + off,
                       rows ? lz2.fan_pin_off[f] + pin0 : lz2.fan_pin_off[f], lz2.fan_pin_w[f]);
         }
@@ -125428,6 +125466,43 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         if ((++s_ok & 0x3FF) == 1) { std::fprintf(stderr, "[pb-lazy-append] verified %lld appends\n", s_ok.load()); }
     }
 }
+bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bool pre,
+                                                       const std::vector<Plan>& input)
+{
+    std::vector<Plan> eager = input, real = input;
+    PbLazyLayout lz;
+    AppendSubdecisionAxes(state, pre, eager);
+    AppendSubdecisionAxes(state, pre, real, false, &lz);
+    const CandSeq view(real, &lz), eager_view(eager);
+    if (!(view.Materialised() == eager)) { return false; }
+    PutBounceFold a, b;
+    a.BuildInPlanView(eager, eager_view, true);
+    b.BuildInPlanView(real, view, true);
+    if (a.on != b.on || a.base_of != b.base_of || a.is_base != b.is_base
+        || a.dev_ord != b.dev_ord || a.dev_val != b.dev_val) { return false; }
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        std::size_t li = 0, f = 0;
+        int k = 0;
+        if (lz.active && lz.Locate(i, li, f, k)
+            && lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(eager[i])) { return false; }
+    }
+    std::vector<Plan> tail = real;
+    PbLazyLayout tail_lz = lz;
+    // Give the second preparation a distinct script: appending must retain its prototype contents,
+    // while rebasing every block and flattened pin offset onto the first list.
+    auto owned = std::make_shared<UpkeepResponseScript>();
+    owned->root_h1 = 1;
+    const UpkeepResponseScriptRef script(owned);
+    for (Plan& p : tail) { p.main_preparation = script; }
+    for (Plan& p : tail_lz.protos) { p.main_preparation = script; }
+    std::vector<Plan> expected_tail = eager;
+    for (Plan& p : expected_tail) { p.main_preparation = script; }
+    eager.insert(eager.end(), expected_tail.begin(), expected_tail.end());
+    PbLazyAppend(real, lz, std::move(tail), std::move(tail_lz));
+    return CandSeq(real, &lz).Materialised() == eager;
+}
+
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
     PbLazyLayout* lazy)
@@ -155773,7 +155848,7 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
                 {
                     if (!opened) { nl.OpenBlock(wl); opened = true; }
                     std::size_t pin_off = (lz.ProphetsFan(fi) || lz.fan_kind[fi] == kFanPayDraw) ? lz.fan_pin_off[fi] : 0;
-                    if (lz.LookTopFan(fi))
+                    if (lz.PinRowsFan(fi))
                     {
                         pin_off = nl.pin_flat.size();
                         const std::size_t w = static_cast<std::size_t>(lz.fan_pin_w[fi]);
