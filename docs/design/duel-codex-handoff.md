@@ -4821,3 +4821,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   untracked or modified reference is protected on origin or the autosave
   branch. At 01:09 UTC the broad probe had reached 370/400 markers; the
   Telepathy build and EE/Wurm candidate batch were still queued.
+
+## 229. Codex continuation (2026-12-16 01:15 UTC)
+
+* Another isolated S1 attack-capture child is pushed as
+  `wip/duel-s1-attack-battlecry-snapshot` at exact
+  **`f29940882833038682b846c3b67cefb74ee395a0`** (`src` tree
+  `3eca35012959ac18723fc5742d355b99e4181bd1`, `test` tree
+  `920156ba3d6b9d0f9c430febf24878d2fb370086`). It captures each
+  declared battle-cry source, controller and power before other attack
+  triggers resolve. At the later helper, a removed source still pumps the
+  surviving attackers, while a surviving source is excluded from its own
+  pump. Its focused test has two Accorder Paladins, removes one, and checks
+  both the preserved contribution and self-exclusion. The null-hook and
+  TurnSolver rollout paths retain the live scan. `git diff --check` passed.
+  Exact Windows CI **49690894083** is watched by PID **2131912**. Source-pinned
+  Linux gate PID **2131951** waits for this CI and the corrected combined
+  parent, then builds, runs thirteen focused cases and full units. Attack
+  priority remains closed pending the other §3.3 categories and digest audit.
+* The broad K probe reached 371/400 markers. Telepathy's pinned Linux build
+  and EE/Wurm candidate batch remain queued. A new reference safety scan is
+  **PASS for 159 checkouts/worktrees** after creating this persistent child:
+  every untracked or modified reference is protected on origin or the
+  autosave branch.
