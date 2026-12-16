@@ -3017,6 +3017,8 @@ CPU saving or a recovery verdict.
   with the fresh Treasure hold disabled. The combined disable also has
   zero. All four games retain their shipped-setting win turns and digests
   in every mode; the pruning-only control is exact on search units too.
+  An eight-job exact depth-8/budget-0 control also leaves all four win
+  turns and digests unchanged with the broad hold release.
   This is an existing shared policy restriction, not an A-only payment
   gap, and the broad release has no measured play benefit in this small
   sample. Selective-line usefulness at larger budget remains unknown.

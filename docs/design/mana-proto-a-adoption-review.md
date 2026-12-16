@@ -105,7 +105,9 @@ drop. A [four-seed Mirrorwing ablation](../../logs/mana-proto-a/bpcomp1057-depth
 pins all 18 shared enumeration gaps per arm to the existing fresh
 Treasure hold. Releasing that hold removes the reports but leaves the
 four shipped-setting win turns and digests exact; turning off total-mana
-pruning alone leaves the reports. Their earlier-win potential remains
+pruning alone leaves the reports. All four also retain their win turns
+and digests at exact depth 8/budget 0 under the broad hold release.
+Their individual earlier-win potential remains
 unproved. Thus the selected list is better classified, but its useful
 residual and underlying payment disagreements are not closed. The
 mirror's PGO-to-published-Release CPU ratio does not measure its source

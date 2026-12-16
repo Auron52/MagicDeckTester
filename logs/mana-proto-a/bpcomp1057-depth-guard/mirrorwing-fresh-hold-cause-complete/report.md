@@ -29,13 +29,18 @@ training games slower and 31 faster, so this four-seed ablation is a
 diagnosis, not an adoption proposal.
 
 No mode changes a win turn or digest in these four games at shipped play
-settings. That is **no measured play benefit** from the broad hold release
-on this sample; it does not prove that a particular omitted plan cannot
-improve a future outcome or that the 18 gaps are harmless at unlimited
-budget. A direct forced-line or larger-budget outcome check is still needed
-for a useful/no-gain verdict on individual lines. This result narrows the
-next coverage question to that policy and leaves the deck deficits, cost
-bar and **HOLD** adoption verdict unchanged.
+settings. A further [exact depth-8, budget-0 control](d8b0-four/) reran
+the four original-arm games with and without the fresh hold. Its engine
+log confirms `depth=8 budget=0ms` for every job; all eight win turns and
+digests remain exact, and the search units match the corresponding
+shipped-setting modes. Thus there is **no measured earlier win** from the
+broad hold release on this sample even at that larger search setting.
+This still does not prove that a particular omitted plan cannot improve
+a future outcome: the search may select the same line after the broader
+menu is exposed. A direct forced-line check is required to call individual
+gaps harmless. The result narrows the next coverage question to the
+fresh-hold policy and leaves the deck deficits, cost bar and **HOLD**
+adoption verdict unchanged.
 
 Run `python3 verify-archive.py` and `sha256sum -c SHA256SUMS` in this
 directory to check the archived controls.

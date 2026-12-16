@@ -1,0 +1,14 @@
+box_lane: 11:10 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-candidate-combined/build/PGO/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/mirrorwing-fresh-hold-d8-four-20261216/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/mirrorwing-fresh-hold-d8-four-20261216/holdoff-wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] mirrorwing_dragon@off__g24000__gi0__d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi3__d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi4__d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi8__d8b0 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Mirrorwing
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=4 win_stores=3 nowin_stores=112 widened=15 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=50 stores=157 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=35 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=161 clears=0
+[solve-memo] hits=0 misses=0 clears=0
