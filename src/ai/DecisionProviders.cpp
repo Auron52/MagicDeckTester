@@ -3,6 +3,7 @@
 #include <bit>      // std::popcount / std::countr_zero (the Vial-family curve fill's subset DP)
 #include <limits>
 #include <optional>
+#include <stdexcept>
 #include <map>
 #include "HeuristicArm.h"
 #include "ValueArm.h"
@@ -7335,10 +7336,8 @@ static bool HinataPayoffOrchardPrepOn()
         && !HumanPlayActive() && !DecisionUnpruned();
 }
 
-// A bounded provider trial: one literal all-red Orchard preparation for a selected
-// Soulfire, including before Hinata arrives. It replaces only that physical reader's
-// ordinary variants when the prepared collector can still cast it. Other spells keep
-// their ordinary plans; this is an explicit provider policy, not a state identity fold.
+// Soulfire's existing cast choice owns its pre-declaration Orchard timing.
+// Colours remain the selected line's ordinary mana-payment problem.
 static bool HinataSoulfireOrchardPrepOn()
 {
     static const bool on = EnvOn("MTG_HINATA_SOULFIRE_ORCHARD_PREP"); // DEFAULT OFF pending focused quality measurements
@@ -7561,7 +7560,32 @@ bool HinataProvider::AutomaticOrchardSetupTailAllowed(const GameState& s,
 }
 
 bool HinataProvider::UsesAutomaticOrchardPreparations() const
-{ return HinataPayoffOrchardPrepOn() || HinataSoulfireOrchardPrepOn(); }
+{ return HinataPayoffOrchardPrepOn(); }
+bool HinataProvider::UsesPlanOwnedOrchardPreparation() const
+{ return HinataSoulfireOrchardPrepOn(); }
+
+bool HinataProvider::PlanOwnedOrchardPreparation(const GameState& s, bool pre,
+    const std::vector<Action>& legal, std::vector<Action>& taps,
+    std::vector<int>& payoffs) const
+{
+    taps.clear(); payoffs.clear();
+    if (!HinataSoulfireOrchardPrepOn()) { return false; }
+    for (const Card& card : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+        if (d == nullptr || !d->params.damage_equals_top_mv) { continue; }
+        if (taps.empty())
+        {
+            std::vector<std::vector<Action>> preparations;
+            if (!AutomaticOrchardPreparations(s, pre, card, legal, preparations)) { return false; }
+            if (preparations.size() != 1)
+            { throw std::logic_error("Plan-owned Orchard preparation must be deterministic"); }
+            taps = std::move(preparations.front());
+        }
+        payoffs.push_back(card.m_number);
+    }
+    return !taps.empty() && !payoffs.empty();
+}
 
 bool HinataProvider::RestrictsSelectedPrefixActions() const { return HinataPayoffOrchardPrepOn(); }
 

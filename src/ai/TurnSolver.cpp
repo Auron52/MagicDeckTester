@@ -48503,6 +48503,149 @@ static int AutomaticOrchardCardNumber(const GameState& s, const Action& a)
         || a.hand_index >= static_cast<int>(s.ActivePlayer().hand.size())) { return 0; }
     return s.ActivePlayer().hand[static_cast<std::size_t>(a.hand_index)].m_number;
 }
+
+// Two collection contexts, one ordinary cast-choice traversal. The continuations
+// are called synchronously while BOTH evaluators' locals are alive. In particular
+// neither a board nor a candidate-index receipt escapes this stack frame.
+using OrchardSubsetEmit = std::function<bool(std::vector<int>&)>;
+struct OrchardSubsetContext
+{
+    const GameState& board;
+    const std::vector<Action>& candidates;
+    const std::vector<std::vector<int>>& groups;
+    const std::vector<int>& independent;
+    const std::vector<int>& automatic;
+    int mana_bound;
+    bool active;
+    std::function<void(std::vector<int>&)> evaluate;
+    std::function<bool()> stopped;
+    std::function<void(const std::vector<std::vector<int>>&, const std::vector<int>&,
+                       const OrchardSubsetEmit&)> walk;
+};
+struct OrchardSubsetRequest
+{
+    const GameState* board;
+    const std::vector<int>* excluded_payoffs;
+    std::function<void(OrchardSubsetContext&)> ready;
+};
+static thread_local OrchardSubsetRequest* g_orchard_subset_request = nullptr;
+struct OrchardSubsetScope
+{
+    OrchardSubsetRequest* previous = g_orchard_subset_request;
+    explicit OrchardSubsetScope(OrchardSubsetRequest* request) { g_orchard_subset_request = request; }
+    ~OrchardSubsetScope() { g_orchard_subset_request = previous; }
+};
+static bool HasOrchardSubsetRequest(const GameState& state)
+{ return g_orchard_subset_request != nullptr && g_orchard_subset_request->board == &state; }
+static void FilterPlanOwnedOrchardCandidates(const GameState& state, std::vector<Action>& candidates)
+{
+    if (!HasOrchardSubsetRequest(state) || g_orchard_subset_request->excluded_payoffs == nullptr) { return; }
+    const auto& excluded = *g_orchard_subset_request->excluded_payoffs;
+    candidates.erase(std::remove_if(candidates.begin(), candidates.end(), [&](const Action& action)
+    {
+        return std::find(excluded.begin(), excluded.end(), AutomaticOrchardCardNumber(state, action)) != excluded.end();
+    }), candidates.end());
+}
+static bool ServeOrchardSubsetRequest(OrchardSubsetContext& context)
+{
+    if (!HasOrchardSubsetRequest(context.board)) { return false; }
+    auto ready = g_orchard_subset_request->ready;
+    OrchardSubsetScope nested(nullptr); // a nested ordinary collector owns its own request
+    ready(context);
+    return true;
+}
+
+// A reveal ends the executable prefix. Its freshly learned tail is recollected
+// by the existing breakpoint host; neither its mana nor its Orchard taps belong
+// in this decision. This is a prefix identity, not a choice of a mana timing.
+static bool OrchardExecutablePrefix(const OrchardSubsetContext& context,
+    const std::vector<int>& selection, const std::vector<int>& payoffs, bool prepared)
+{
+    std::vector<Action> actions;
+    actions.reserve(selection.size());
+    for (int j : selection) { actions.push_back(context.candidates[static_cast<std::size_t>(j)]); }
+    ApplyCantripFirstOrder(context.board, actions);
+    std::vector<int> all(actions.size()), order;
+    for (int i = 0; i < static_cast<int>(all.size()); ++i) { all[static_cast<std::size_t>(i)] = i; }
+    PlanCastOrder(context.board, actions, all, order);
+    for (std::size_t i = 0; i < order.size(); ++i)
+    {
+        const Action& action = actions[static_cast<std::size_t>(order[i])];
+        if (!CastOpensUnseen(context.board, action)) { continue; }
+        if (i + 1 != order.size()) { return false; }
+        const int number = AutomaticOrchardCardNumber(context.board, action);
+        return !prepared || std::find(payoffs.begin(), payoffs.end(), number) != payoffs.end();
+    }
+    return !prepared;
+}
+
+static void WalkPlanOwnedOrchardSubsets(OrchardSubsetContext& original,
+    OrchardSubsetContext& prepared, const std::vector<int>& payoffs)
+{
+    std::vector<std::vector<int>> payoff_groups, other_groups;
+    for (const auto& group : prepared.groups)
+    {
+        std::vector<int> payoff, other;
+        for (int j : group)
+        {
+            const int number = AutomaticOrchardCardNumber(prepared.board, prepared.candidates[static_cast<std::size_t>(j)]);
+            (std::find(payoffs.begin(), payoffs.end(), number) != payoffs.end() ? payoff : other).push_back(j);
+        }
+        if (!payoff.empty())
+        {
+            // This provider's motivating hand spells have no alternative source
+            // modes. Do not silently turn a future mixed source family into an
+            // independent decision (which could spend the same card twice).
+            if (!other.empty()) { throw std::logic_error("Mixed plan-owned Orchard source family"); }
+            payoff_groups.push_back(std::move(payoff));
+            other_groups.emplace_back(); // keep predicate/group ordinals unchanged
+        }
+        else { other_groups.push_back(group); }
+    }
+    auto walk_tail = [&](OrchardSubsetContext& context, const std::vector<std::vector<int>>& groups,
+                         const std::vector<int>& payoff_selection)
+    {
+        if (!context.active) { return; }
+        std::vector<int> selection;
+        const bool owns_preparation = !payoff_selection.empty();
+        const auto emit = [&](std::vector<int>& selected)
+        {
+            if (original.stopped() || prepared.stopped()) { return true; }
+            std::sort(selected.begin(), selected.end());
+            if (OrchardExecutablePrefix(context, selected, payoffs, owns_preparation))
+            {
+                foldsel::g_from_odometer = true;
+                dupactfold::t_twin = false;
+                context.evaluate(selected);
+            }
+            return original.stopped() || prepared.stopped();
+        };
+        // The ordinary position walker excludes empty. The original board's
+        // idle/attack choice still belongs to the ordinary cast/skip decision.
+        if (context.automatic.empty() && payoff_selection.empty()) { emit(selection); }
+        context.walk(groups, payoff_selection, emit);
+    };
+    std::vector<int> chosen;
+    std::function<void(std::size_t)> choose_payoffs = [&](std::size_t index)
+    {
+        if (original.stopped() || prepared.stopped()) { return; }
+        if (index == payoff_groups.size())
+        {
+            if (chosen.empty()) { walk_tail(original, original.groups, chosen); }
+            else { walk_tail(prepared, other_groups, chosen); }
+            return;
+        }
+        choose_payoffs(index + 1); // the existing skip-cast choice uses the original board
+        for (int j : payoff_groups[index])
+        {
+            chosen.push_back(j);
+            choose_payoffs(index + 1);
+            chosen.pop_back();
+        }
+    };
+    choose_payoffs(0);
+}
+
 static void FilterAutomaticOrchardCandidates(const GameState& s, std::vector<Action>& cands)
 {
     const auto& request = g_automatic_orchard_request;
@@ -64490,6 +64633,7 @@ namespace groupwave
                                         // the host reset it (max over the per-land inner calls)
     };
     inline thread_local State g_state;
+    inline thread_local const std::vector<char>* g_required_view = nullptr;
     inline thread_local std::vector<char> g_required;   // cand-index flags of the rank-R group
 
     inline bool Enabled()
@@ -64500,13 +64644,24 @@ namespace groupwave
     // Does a plan selection touch the tranche's required group? (eval_and_push filter)
     inline bool SelTouchesRequired(const std::vector<int>& sel)
     {
+        const auto& required = g_required_view != nullptr ? *g_required_view : g_required;
         for (int j : sel)
         {
-            if (j >= 0 && j < static_cast<int>(g_required.size()) && g_required[j]) { return true; }
+            if (j >= 0 && j < static_cast<int>(required.size()) && required[j]) { return true; }
         }
         return false;
     }
 
+    // Candidate ordinals belong to one collection context, including while its
+    // evaluator is called under another context's synchronous continuation.
+    struct ContextScope
+    {
+        State previous = g_state;
+        const std::vector<char>* previous_required = g_required_view;
+        ContextScope(const State& state, const std::vector<char>* required)
+        { g_state = state; g_required_view = required; }
+        ~ContextScope() { g_state = previous; g_required_view = previous_required; }
+    };
     // MTG_GROUP_WAVE_PROBE=1: did group waves run, how many tranches/plans, did one ever WIN?
     struct Probe
     {
@@ -71697,6 +71852,16 @@ struct AutomaticOrchardEntry
     std::vector<Action> taps;
     std::vector<int> payoffs;
 };
+static std::optional<AutomaticOrchardEntry> PlanOwnedOrchardEntry(const GameState& state, bool pre)
+{
+    const DecisionProvider& provider = ResolveProvider(state);
+    if (HumanPlayActive() || !provider.UsesPlanOwnedOrchardPreparation()) { return std::nullopt; }
+    AutomaticOrchardEntry entry{state, {}, {}};
+    const auto legal = CollectBankManaActions(state, pre, true, false);
+    if (!provider.PlanOwnedOrchardPreparation(state, pre, legal, entry.taps, entry.payoffs)
+        || !ApplyOrchardCollectionTaps(entry.board, entry.taps)) { return std::nullopt; }
+    return entry;
+}
 static std::vector<AutomaticOrchardEntry> AutomaticOrchardEntries(const GameState& state, bool pre)
 {
     std::vector<AutomaticOrchardEntry> entries;
@@ -71705,6 +71870,9 @@ static std::vector<AutomaticOrchardEntry> AutomaticOrchardEntries(const GameStat
     if (legal.empty()) { return entries; }
     for (const Card& payoff : state.ActivePlayer().hand)
     {
+        const CardDefinition* payoff_def = CardDatabase::Instance().LookupCached(payoff);
+        if (ResolveProvider(state).UsesPlanOwnedOrchardPreparation() && payoff_def != nullptr
+            && payoff_def->params.damage_equals_top_mv) { continue; }
         std::vector<std::vector<Action>> preparations;
         if (!ResolveProvider(state).AutomaticOrchardPreparations(state, pre, payoff, legal, preparations)) { continue; }
         for (auto& taps : preparations)
@@ -71774,6 +71942,89 @@ static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
     tail.actions.insert(tail.actions.begin(), owned->taps.begin(), owned->taps.end());
 }
 
+static bool ContainsOrchardPayoff(const GameState& state, const TurnSolver::Plan& plan,
+                                  const std::vector<int>& payoffs)
+{
+    return std::any_of(plan.actions.begin(), plan.actions.end(), [&](const Action& action)
+    {
+        return std::find(payoffs.begin(), payoffs.end(), AutomaticOrchardCardNumber(state, action)) != payoffs.end();
+    });
+}
+
+static TurnSolver::Plan SolveOrdinaryOrchardMenu(const GameState& state, bool is_pre_combat,
+    const TurnSolver::GreedyPermit& permit)
+{
+    using Plan = TurnSolver::Plan;
+    Plan best;
+    bool prepared_best = false;
+    std::vector<int> replaced;
+    for (const auto& entry : AutomaticOrchardEntries(state, is_pre_combat))
+    {
+        AutomaticOrchardScope intent(entry.board, &entry.payoffs);
+        Plan tail = TurnSolver::SolveUncachedBody(entry.board, is_pre_combat, permit, false, &state);
+        bool contains = false;
+        for (const Action& a : tail.actions)
+        { if (std::find(entry.payoffs.begin(), entry.payoffs.end(), AutomaticOrchardCardNumber(entry.board, a)) != entry.payoffs.end()) { contains = true; break; } }
+        if (!contains) { continue; }
+        replaced.insert(replaced.end(), entry.payoffs.begin(), entry.payoffs.end());
+        AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(entry.board, entry.taps), state);
+        if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
+            || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
+        prepared_best = true;
+    }
+    {
+        AutomaticOrchardScope ordinary(state, nullptr, &replaced);
+        // DEFAULT ON: the collected prefix walk below already offers these real
+        // Orchard taps and recollects the tail after their triggers. Repeating
+        // the same bank groups on the pre-tap board only multiplies greedy work.
+        // This does not change positive-depth enumeration.
+        static const bool flat_fold_env = EnvOn("MTG_GREEDY_ORCHARD_FLAT_FOLD", true);
+        const bool flat_fold = heurarm::Flag(heurarm::GREEDY_ORCHARD_FLAT_FOLD, flat_fold_env) && !HumanPlayActive();
+        Plan tail = TurnSolver::SolveUncachedBody(state, is_pre_combat, permit, /*include_orchard_banks=*/!flat_fold);
+        // Keep the ordinary cast choice on an equal score. If BOTH streams
+        // choose the same casts, keep their prepared variant: its reader was
+        // deliberately collected after the trigger (e.g. Feat + Soulfire's
+        // extra target). A different neutral cast must not win merely because
+        // its preparation was visited first (e.g. Soulfire over Hinata on T8).
+        const bool ordinary_tie = prepared_best && tail.value == best.value
+            && PlanCastNames(tail.actions) != PlanCastNames(best.actions);
+        if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
+            || (tail.wins_this_turn == best.wins_this_turn
+                && (tail.value > best.value || ordinary_tie))) { best = std::move(tail); }
+    }
+    return best;
+}
+
+static TurnSolver::Plan SolvePlanOwnedOrchard(const GameState& state, bool pre,
+    const TurnSolver::GreedyPermit& permit, const AutomaticOrchardEntry& entry)
+{
+    TurnSolver::Plan original;
+    bool visited = false;
+    OrchardSubsetRequest prepared_request{&entry.board, nullptr, [&](OrchardSubsetContext& prepared)
+    {
+        OrchardSubsetRequest original_request{&state, &entry.payoffs, [&](OrchardSubsetContext& ordinary)
+        {
+            visited = true;
+            WalkPlanOwnedOrchardSubsets(ordinary, prepared, entry.payoffs);
+        }};
+        OrchardSubsetScope scope(&original_request);
+        original = SolveOrdinaryOrchardMenu(state, pre, permit);
+    }};
+    TurnSolver::Plan prepared;
+    {
+        OrchardSubsetScope scope(&prepared_request);
+        prepared = TurnSolver::SolveUncachedBody(entry.board, pre, permit, false, &state);
+    }
+    if (!visited) { throw std::logic_error("Plan-owned Orchard evaluator did not enter its shared traversal"); }
+    if (!ContainsOrchardPayoff(entry.board, prepared, entry.payoffs)) { return original; }
+    AttachCollectedOrchardPrefix(prepared, MakeCollectedOrchardPrefix(entry.board, entry.taps), state);
+    // Ordinary cast/skip wins a neutral tie, as in the former two-stream host.
+    if ((prepared.wins_this_turn && !original.wins_this_turn)
+        || (prepared.wins_this_turn == original.wins_this_turn && prepared.value > original.value))
+    { return prepared; }
+    return original;
+}
+
 
 TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
@@ -71806,41 +72057,11 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
                                              int floor_num)
 {
     Plan best;
-    bool prepared_best = false;
-    std::vector<int> replaced;
-    for (const auto& entry : AutomaticOrchardEntries(state, is_pre_combat))
+    if (const auto entry = PlanOwnedOrchardEntry(state, is_pre_combat))
+    { best = SolvePlanOwnedOrchard(state, is_pre_combat, permit, *entry); }
+    else
     {
-        AutomaticOrchardScope intent(entry.board, &entry.payoffs);
-        Plan tail = SolveUncachedBody(entry.board, is_pre_combat, permit, false, &state);
-        bool contains = false;
-        for (const Action& a : tail.actions)
-        { if (std::find(entry.payoffs.begin(), entry.payoffs.end(), AutomaticOrchardCardNumber(entry.board, a)) != entry.payoffs.end()) { contains = true; break; } }
-        if (!contains) { continue; }
-        replaced.insert(replaced.end(), entry.payoffs.begin(), entry.payoffs.end());
-        AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(entry.board, entry.taps), state);
-        if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
-            || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
-        prepared_best = true;
-    }
-    {
-        AutomaticOrchardScope ordinary(state, nullptr, &replaced);
-        // DEFAULT ON: the collected prefix walk below already offers these real
-        // Orchard taps and recollects the tail after their triggers. Repeating
-        // the same bank groups on the pre-tap board only multiplies greedy work.
-        // This does not change positive-depth enumeration.
-        static const bool flat_fold_env = EnvOn("MTG_GREEDY_ORCHARD_FLAT_FOLD", true);
-        const bool flat_fold = heurarm::Flag(heurarm::GREEDY_ORCHARD_FLAT_FOLD, flat_fold_env) && !HumanPlayActive();
-        Plan tail = SolveUncachedBody(state, is_pre_combat, permit, /*include_orchard_banks=*/!flat_fold);
-        // Keep the ordinary cast choice on an equal score. If BOTH streams
-        // choose the same casts, keep their prepared variant: its reader was
-        // deliberately collected after the trigger (e.g. Feat + Soulfire's
-        // extra target). A different neutral cast must not win merely because
-        // its preparation was visited first (e.g. Soulfire over Hinata on T8).
-        const bool ordinary_tie = prepared_best && tail.value == best.value
-            && PlanCastNames(tail.actions) != PlanCastNames(best.actions);
-        if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
-            || (tail.wins_this_turn == best.wins_this_turn
-                && (tail.value > best.value || ordinary_tie))) { best = std::move(tail); }
+        best = SolveOrdinaryOrchardMenu(state, is_pre_combat, permit);
     }
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
@@ -71890,6 +72111,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                                             const GreedyPermit& permit, bool include_orchard_banks,
                                             const GameState* prefix_value_entry)
 {
+    const bool conditional_orchard = HasOrchardSubsetRequest(state);
     (void)permit;   // the permit's constructor already enforced the claim
     struct GreedyNest { GreedyNest() { ++g_greedy_solve_nest; } ~GreedyNest() { --g_greedy_solve_nest; } } _gn;
     RevealLogPause _rlp;  // planning: suppress scry/dig reveal logging (real play only)
@@ -72004,6 +72226,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     g_search_candidate_enum = false;
     std::vector<Action> cands = CollectActions(state, is_pre_combat, include_orchard_banks);
     FilterAutomaticOrchardCandidates(state, cands);
+    FilterPlanOwnedOrchardCandidates(state, cands);
     g_search_candidate_enum = saved_sce;
     DropUnreachableSurgicalCandidates(state, cands);
     // MTG_GREEDY_SELF_HASTE: "cast Flinthoof, keep {R}, haste it" as a candidate (AppendGreedySelfHasteRiders).
@@ -73914,7 +74137,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // standing A/B that proves the cut wins the same games. MTG_NO_COMBO_LINE is a dedicated isolation
     // toggle (disables ONLY this cut, keeping every other heuristic) for a clean perf A/B.
     static const bool s_no_combo_line = EnvOn("MTG_NO_COMBO_LINE");
-    if (any_ritual && !s_no_combo_line && !DecisionUnpruned(UnprunedGate::ComboLine))
+    if (!conditional_orchard && any_ritual && !s_no_combo_line && !DecisionUnpruned(UnprunedGate::ComboLine))
     {
         int finisher = -1, finisher_dmg = -1;
         std::vector<int> rituals;
@@ -73968,7 +74191,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // cards are staged for an Apex breakpoint; execution below verifies any claimed win.
     const bool goff_opening = state.spells_cast_this_turn == 0
         || (od_payoff_live && state.ActivePlayer().staged_cards.empty());
-    if (any_ritual && has_extra_lethal && goff_opening
+    if (!conditional_orchard && any_ritual && has_extra_lethal && goff_opening
         && !s_no_goff_shortcircuit && !s_no_combo_line
         && !DecisionUnpruned(UnprunedGate::ComboLine))
     {
@@ -74040,7 +74263,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     static const bool s_goff_verify_unproj_env = EnvOn("MTG_EDF_GOFF_VERIFY_UNPROJECTED", true);
     auto EdfGoffVerifyUnprojectedOn = [&]()
     { return heurarm::Flag(heurarm::EDF_GOFF_VERIFY_UNPROJECTED, s_goff_verify_unproj_env); };
-    if (has_extra_lethal && state.spells_cast_this_turn == 0
+    if (!conditional_orchard && has_extra_lethal && state.spells_cast_this_turn == 0
         && !s_no_edf_goff_cut && !s_no_goff_shortcircuit && !s_no_combo_line
         && !DecisionUnpruned(UnprunedGate::ComboLine))
     {
@@ -74151,7 +74374,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // best, return it -- the same plan the full walk would settle on, without walking (the walk is
     // this deck's slow tail; see the EDF cut above). consider() still owns feasibility: if it rejects
     // the subset, `best` is untouched and the walk runs exactly as before.
-    if (route_win_j >= 0)
+    if (!conditional_orchard && route_win_j >= 0)
     {
         std::vector<int> route_sel{ route_win_j };
         consider(route_sel);
@@ -74173,7 +74396,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // deck that never emits a pinned-victim loop burst (the scan finds nothing). Top-level main
     // only, same as the storm cut. Toggles: MTG_NO_PERSIST_LOOP_CUT + the shared combo-line gates.
     static const bool s_no_persist_loop_cut = EnvOn("MTG_NO_PERSIST_LOOP_CUT");
-    if (!s_no_persist_loop_cut && !s_no_combo_line && state.spells_cast_this_turn == 0
+    if (!conditional_orchard && !s_no_persist_loop_cut && !s_no_combo_line && state.spells_cast_this_turn == 0
         && !DecisionUnpruned(UnprunedGate::ComboLine))
     {
         const int opp_life = state.Opponent().life;
@@ -74252,7 +74475,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // taken, so it cannot cost the win turn. =0 -> the provider opt-in alone, as before.
     static const bool s_greedy_lethal_stop_env = EnvOn("MTG_GREEDY_LETHAL_STOP", true);
     const bool greedy_lethal_stop = heurarm::Flag(heurarm::GREEDY_LETHAL_STOP, s_greedy_lethal_stop_env);
-    if (!s_no_lethal_cut && (ResolveProvider(state).UseLethalShortCircuit() || greedy_lethal_stop)
+    if (!conditional_orchard && !s_no_lethal_cut && (ResolveProvider(state).UseLethalShortCircuit() || greedy_lethal_stop)
         && !DecisionUnpruned(UnprunedGate::ComboLine)
         && pending_atk >= state.Opponent().life)
     {
@@ -74291,7 +74514,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // verified kill (the attack-only plan applied and its combat -- converter included -- simulated). Greedy host
     // only. =0 -> as before.
     static const bool s_greedy_pump_lethal_env = EnvOn("MTG_GREEDY_PUMP_LETHAL", true);
-    if (is_pre_combat && !s_no_lethal_cut && heurarm::Flag(heurarm::GREEDY_PUMP_LETHAL, s_greedy_pump_lethal_env)
+    if (!conditional_orchard && is_pre_combat && !s_no_lethal_cut && heurarm::Flag(heurarm::GREEDY_PUMP_LETHAL, s_greedy_pump_lethal_env)
         && !DecisionUnpruned(UnprunedGate::ComboLine)
         && pending_atk < state.Opponent().life
         && ControlsFirebreathingSource(state, state.active_player_index))
@@ -74397,7 +74620,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // the line that REACHES the chain no higher than the line that misses it. Root-only matching is
     // not enough -- the projection has to agree with what the executor will do.
     static const bool s_route_solve_cut = EnvOn("MTG_EQUIP_ROUTE_SOLVE", true);
-    if (s_route_solve_cut && ResolveProvider(state).EquipRouteEnabled()
+    if (!conditional_orchard && s_route_solve_cut && ResolveProvider(state).EquipRouteEnabled()
         && !DecisionUnpruned(UnprunedGate::ComboLine) && !HumanPlayActive())
     {
         // Collapse at the turn's FIRST main only -- see EquipRouteCutTopMainOnly. Mid-turn the
@@ -74455,7 +74678,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // the turn as ordinary development and every frame above ranks the line that reaches it no higher than
     // one that misses it (the equip route's measured lesson). Passed ALONE, like the equip cut; the realised
     // board must have lost, else the snapshot is restored and the walk runs as before.
-    if (ResolveProvider(state).CoinRouteEnabled()
+    if (!conditional_orchard && ResolveProvider(state).CoinRouteEnabled()
         && !DecisionUnpruned(UnprunedGate::ComboLine) && !HumanPlayActive())
     {
         int croute_idx = -1;
@@ -74507,7 +74730,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // The attack's free cast counts here too (MTG_ATTACK_FREECAST_DAMAGE; 0 when the lever is off or
         // no free-caster attacks): Archangel + Faeburrow swing 10 and the free Unite deals 10 more.
         const int aow_free = FreeCastDamage(freecast_ctx, cands, std::vector<int>{});
-        if (is_pre_combat && !best.wins_this_turn && pending_atk + aow_free >= state.Opponent().life
+        if (!conditional_orchard && is_pre_combat && !best.wins_this_turn && pending_atk + aow_free >= state.Opponent().life
             && heurarm::Flag(heurarm::SOLVE_ATTACK_ONLY_WIN, s_aow_env))
         {
             std::vector<int> empty_sel;
@@ -74524,7 +74747,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // instead of O(2^m), which is the wide-board (slivers/knights) hot path. MTG_LEGACY_SOLVE keeps
     // the reference powerset for A/B (the two must produce byte-identical game results).
     static const bool s_legacy_solve = EnvOn("MTG_LEGACY_SOLVE");
-    if (s_legacy_solve)
+    if (!conditional_orchard && s_legacy_solve)
     {
         // Reference path: full 2^m powerset with precomputed mutual-exclusion conflict masks. Two
         // actions conflict if they use the same hand card (cast vs. its Vial deploy) or tap the
@@ -74925,6 +75148,48 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 return (any_splice && SpliceGroupChoiceRejected(*sidx, groups, c, splice_collapse_on))
                     || ((accel_prefix_on && any_accel) && NonPrefixAccelViolated(accel_order, c));
             });
+    }
+    if (conditional_orchard)
+    {
+        OrchardSubsetContext context{state, cands, groups, independent, auto_sel, mana_bound, true,
+            [&](std::vector<int>& selected)
+            {
+                struct MemoRestore { paymemo::Scope* previous = paymemo::t_top;
+                    ~MemoRestore() { paymemo::t_top = previous; } } restore;
+                paymemo::t_top = &_pay_memo;
+                consider(selected);
+            }, [&]() { return walk_exhausted; },
+            [&](const std::vector<std::vector<int>>& domains, const std::vector<int>& fixed,
+                const OrchardSubsetEmit& emit)
+            {
+                std::vector<int> forced = auto_sel;
+                forced.insert(forced.end(), fixed.begin(), fixed.end());
+                int cost = 0;
+                for (int j : fixed) { cost += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
+                const int bound = mana_bound == std::numeric_limits<int>::max() ? mana_bound : mana_bound - cost;
+                // EnumeratePlanPositions emits only variable digits: auto_sel
+                // informs its folds, but is not inserted in its emitted vector.
+                // Include the fixed-only position once, then append the forced
+                // actions to each nonempty variable position before all checks.
+                // The scalar bound reserves the payoff's cost; the exact payer
+                // still sees the complete selected line.
+                bool stop_requested = false;
+                const auto deliver = [&](const std::vector<int>& variable)
+                {
+                    std::vector<int> selected = forced;
+                    selected.insert(selected.end(), variable.begin(), variable.end());
+                    if (vial_ok(selected)) { stop_requested = emit(selected); }
+                };
+                if (!forced.empty()) { deliver({}); }
+                EnumeratePlanPositions(cands, domains, independent, forced, pre.dup_source,
+                    fixed.empty() ? gate : nullptr, bound, *sidx, accel_order,
+                    any_splice, splice_collapse_on, accel_prefix_on && any_accel,
+                    has_ind_accel, copy_class, equip_deps,
+                    pre.dup_source && (pre.dup_clause & kDupSacMana) != 0,
+                    false, [](const std::vector<int>&) { return true; }, deliver,
+                    [&]() { return stop_requested || walk_exhausted; });
+            }};
+        if (ServeOrchardSubsetRequest(context)) { return materialize_best(); }
     }
     if (!(any_ritual || any_rock))
     {
@@ -98533,6 +98798,10 @@ static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<
 static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& state, bool is_pre_combat,
                                                                bool include_orchard_banks)
 {
+    const bool conditional_orchard = HasOrchardSubsetRequest(state);
+    struct RequiredViewRestore { const std::vector<char>* previous = groupwave::g_required_view;
+        RequiredViewRestore() { groupwave::g_required_view = nullptr; }
+        ~RequiredViewRestore() { groupwave::g_required_view = previous; } } required_view_restore;
     routetape::Suspend _rts;       // an enumeration's trial applies are not a route link's own resolutions
     EnumChargeScope enum_charge;   // MTG_ENUM_CHARGE (default off): bills this walk at exit
     // Enumeration SCORES candidate plans by applying them on copies (ApplyPlanDirect resolves their
@@ -98566,6 +98835,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // later phase). The subset machinery below reads the per-Action valuation scalars.
     std::vector<Action> cands = CollectActions(state, is_pre_combat, include_orchard_banks);
     FilterAutomaticOrchardCandidates(state, cands);
+    FilterPlanOwnedOrchardCandidates(state, cands);
     considerstats::Record("enum", is_pre_combat, cands, state);
     const CycleSeedFoldCtx seed_fold = BuildCycleSeedFoldCtx(state, cands);   // see CycleSeedPinRedundant
     const CycleSeedAdmitCtx seed_admit = BuildCycleSeedAdmitCtx(state, cands);   // see CycleSeedAdmitted
@@ -99335,7 +99605,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     }
     if (any_metalcraft && mcstats::Enabled())
     { mcstats::CapSurvival(cands, groups, independent, /*before=*/false); }
-    if (groupwave::g_state.tranche_rank >= 0 && !groupwave::g_state.call_active)
+    if (!conditional_orchard && groupwave::g_state.tranche_rank >= 0 && !groupwave::g_state.call_active)
     { return {}; }   // no plans exist yet -- the odometer + Plan-B below are the only producers
 
     // Feasible-aware early ritual-drop: when no payoff is reachable this turn, remove the ritual groups
@@ -102983,7 +103253,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // does not win we discard the trial and enumerate normally. Same has_extra_lethal + MTG_UNPRUNED(ComboLine)
     // + MTG_NO_GOFF_SHORTCIRCUIT gating; inert for every non-Dragonstorm deck. (`plans` is empty here -- the
     // odometer + Plan-B below are the only producers -- so returning just the winner drops nothing.)
-    if (any_ritual && has_extra_lethal && state.spells_cast_this_turn == 0
+    if (!conditional_orchard && any_ritual && has_extra_lethal && state.spells_cast_this_turn == 0
         && !s_no_goff_shortcircuit && !DecisionUnpruned(UnprunedGate::ComboLine))
     {
         std::vector<int> goff;
@@ -103026,7 +103296,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // breakpoint continuation list down to attack-only (Bruna overnight s4004 gi334, T8 win -> unwon).
     // So the attack-only plan is applied and its combat simulated first, exactly as the go-off sibling
     // above verifies; a refused trial is popped and the frame enumerates as with no cut.
-    if (!s_no_lethal_cut && ResolveProvider(state).UseLethalShortCircuit()
+    if (!conditional_orchard && !s_no_lethal_cut && ResolveProvider(state).UseLethalShortCircuit()
         && !DecisionUnpruned(UnprunedGate::ComboLine)
         && pending_atk >= state.Opponent().life)
     {
@@ -103050,7 +103320,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // frame's only plan -- a win this turn is the minimum win turn, so nothing else can be better (sound). The
     // necessary pre-test is cheap: an upper bound on the attack (every attack-ready creature at its power + 3,
     // doubled -- Jetmir's top tier) must reach the opponent's life. A refused trial is popped.
-    if (is_pre_combat && !s_no_lethal_cut && state.deck_has_sac_named
+    if (!conditional_orchard && is_pre_combat && !s_no_lethal_cut && state.deck_has_sac_named
         && !DecisionUnpruned(UnprunedGate::ComboLine) && ResolveProvider(state).SacNamedKillShortCircuit())
     {
         const int me = state.active_player_index;
@@ -103108,7 +103378,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // user's own rejected T3 frame -- both went legal_not_enumerated until these two guards were
     // added. The EMISSION site is deliberately NOT gated, so the human menu keeps COMBO OFF as an
     // option; it is only the collapse-to-one-plan that a menu must never see.
-    if (ResolveProvider(state).EquipRouteEnabled()
+    if (!conditional_orchard && ResolveProvider(state).EquipRouteEnabled()
         && !DecisionUnpruned(UnprunedGate::ComboLine) && !HumanPlayActive())
     {
         // Collapse at the turn's FIRST main only -- see EquipRouteCutTopMainOnly. Mid-turn the
@@ -103191,7 +103461,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // under turn-to-win, so the frame owes no other plan. The route owns its land drop (the trial chose it,
     // or none), so the plan defers the frame's land axis exactly as the equip cut does; the re-verify
     // applies the plan on a copy and requires the opponent to have lost. Human play and unpruned stay open.
-    if (ResolveProvider(state).CoinRouteEnabled()
+    if (!conditional_orchard && ResolveProvider(state).CoinRouteEnabled()
         && !DecisionUnpruned(UnprunedGate::ComboLine) && !HumanPlayActive())
     {
         int croute_idx = -1;
@@ -103236,7 +103506,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // members MINUS those casts, which at the frame this exists for is the empty selection.
     // Lockstep twin in SolveUncached. sat_bypass because this is a constructed line, not an odometer
     // position, exactly as the go-off cuts above pass theirs.
-    if (hold_line && !held_free_casts.empty())
+    if (!conditional_orchard && hold_line && !held_free_casts.empty())
     {
         std::vector<int> hold_sel;
         hold_sel.reserve(auto_sel.size());
@@ -103522,7 +103792,49 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             if (plans.size() >= ds_next) { ds_mark(); }
         };
     }
-    if (!(any_ritual || any_rock))
+    bool orchard_subsets_served = false;
+    if (conditional_orchard)
+    {
+        const auto evaluator_wave = groupwave::g_state;
+        const auto evaluator_required = groupwave::g_required;
+        OrchardSubsetContext context{state, cands, groups, independent, auto_sel, mana_bound,
+            evaluator_wave.tranche_rank < 0 || evaluator_wave.call_active,
+            [&](std::vector<int>& selected)
+            {
+                struct MemoRestore { paymemo::Scope* previous = paymemo::t_top;
+                    ~MemoRestore() { paymemo::t_top = previous; } } restore;
+                paymemo::t_top = &_pay_memo;
+                groupwave::ContextScope wave(evaluator_wave, &evaluator_required);
+                eval_and_push_gated(selected);
+            }, [&]() { return enum_priced_stop || enum_void_poll(); },
+            [&](const std::vector<std::vector<int>>& domains, const std::vector<int>& fixed,
+                const OrchardSubsetEmit& emit)
+            {
+                std::vector<int> forced = auto_sel;
+                forced.insert(forced.end(), fixed.begin(), fixed.end());
+                int cost = 0;
+                for (int j : fixed) { cost += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
+                const int bound = mana_bound == std::numeric_limits<int>::max() ? mana_bound : mana_bound - cost;
+                bool stop_requested = false;
+                const auto deliver = [&](const std::vector<int>& variable)
+                {
+                    std::vector<int> selected = forced;
+                    selected.insert(selected.end(), variable.begin(), variable.end());
+                    stop_requested = emit(selected);
+                };
+                if (!forced.empty()) { deliver({}); }
+                EnumeratePlanPositions(cands, domains, independent, forced, pre.dup_source,
+                    fixed.empty() ? gate : nullptr, bound, *sidx, accel_order,
+                    any_splice, splice_collapse_on, accel_prefix_on && any_accel,
+                    has_ind_accel, copy_class, equip_deps,
+                    pre.dup_source && (pre.dup_clause & kDupSacMana) != 0,
+                    fixed.empty() && red_gate, [](const std::vector<int>&) { return true; },
+                    deliver,
+                    [&]() { return stop_requested || enum_priced_stop || enum_void_poll(); });
+            }};
+        orchard_subsets_served = ServeOrchardSubsetRequest(context);
+    }
+    if (!orchard_subsets_served && !(any_ritual || any_rock))
     {
         // No mana side => no splice base, no accelerant, no Lotus sac => every group predicate is
         // inert, so this walk needs none of the predicate bookkeeping. Kept INLINE here rather than
@@ -103882,7 +104194,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             }
         }
     }
-    else
+    else if (!orchard_subsets_served)
     {
         EnumeratePlanPositions(cands, groups, independent, auto_sel, pre.dup_source,
                                gate, mana_bound, *sidx, accel_order,
@@ -106321,7 +106633,7 @@ static bool CrackFirstCompose(TurnSolver::Plan& q, const Action& crack, int r)
     return true;
 }
 
-static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
+static std::vector<TurnSolver::Plan> EnumerateOrdinaryOrchardMenu(const GameState& state, bool is_pre_combat)
 {
     std::vector<TurnSolver::Plan> plans;
     std::vector<int> replaced;
@@ -106347,6 +106659,48 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         AutomaticOrchardScope ordinary(state, nullptr, &replaced);
         auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, true);
         plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
+    }
+    return plans;
+}
+
+static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
+{
+    std::vector<TurnSolver::Plan> plans;
+    if (const auto entry = PlanOwnedOrchardEntry(state, is_pre_combat))
+    {
+        bool visited = false;
+        auto prepared_wave = groupwave::g_state;
+        OrchardSubsetRequest prepared_request{&entry->board, nullptr, [&](OrchardSubsetContext& prepared)
+        {
+            prepared_wave = groupwave::g_state;
+            OrchardSubsetRequest original_request{&state, &entry->payoffs, [&](OrchardSubsetContext& ordinary)
+            {
+                visited = true;
+                WalkPlanOwnedOrchardSubsets(ordinary, prepared, entry->payoffs);
+            }};
+            OrchardSubsetScope scope(&original_request);
+            plans = EnumerateOrdinaryOrchardMenu(state, is_pre_combat);
+        }};
+        std::vector<TurnSolver::Plan> prepared;
+        {
+            OrchardSubsetScope scope(&prepared_request);
+            prepared = EnumeratePlansCoreOnBoard(entry->board, is_pre_combat, false);
+        }
+        if (!visited) { throw std::logic_error("Plan-owned Orchard evaluator did not enter its shared traversal"); }
+        groupwave::g_state.max_dropped = std::max(groupwave::g_state.max_dropped, prepared_wave.max_dropped);
+        groupwave::g_state.call_active = groupwave::g_state.call_active || prepared_wave.call_active;
+        groupwave::g_state.bound_exceeded = groupwave::g_state.bound_exceeded || prepared_wave.bound_exceeded;
+        const auto owned = MakeCollectedOrchardPrefix(entry->board, entry->taps);
+        for (auto& plan : prepared)
+        {
+            if (!ContainsOrchardPayoff(entry->board, plan, entry->payoffs)) { continue; }
+            AttachCollectedOrchardPrefix(plan, owned, state);
+            plans.push_back(std::move(plan));
+        }
+    }
+    else
+    {
+        plans = EnumerateOrdinaryOrchardMenu(state, is_pre_combat);
     }
     // DEFAULT OFF; print-only allocation census for the collected-prefix walk.
     static const bool census = EnvOn("MTG_ORCHARD_PREFIX_CENSUS");

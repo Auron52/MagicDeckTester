@@ -3879,6 +3879,12 @@ public:
     // prices; it never interprets a colour mask as floated mana. False defers the
     // choice to the ordinary menu. No mutation of the entry board is permitted.
     virtual bool UsesAutomaticOrchardPreparations() const { return false; }
+    virtual bool UsesPlanOwnedOrchardPreparation() const { return false; }
+    // One deterministic preparation owned by an existing cast choice. This
+    // selects a collection/payment context, never another searched mana choice.
+    virtual bool PlanOwnedOrchardPreparation(const GameState&, bool,
+        const std::vector<Action>&, std::vector<Action>&, std::vector<int>&) const
+    { return false; }
     // Materialized, provider-requested no-reveal setup casts. The host
     // replays each cumulative prefix before recollecting complete payoff tails.
     // first_setup means no earlier setup cast precedes this action. A false

@@ -65,14 +65,11 @@ On completion drain observer, inspect all1000 scores/profile and exact pins.
 
 ## Immediate viewer access
 
-Independent client-only branch wip/triple-reference-access-20261216-codex in the
-Coin-ready worktree keeps exact engine6b. Adds explicit opt-in for manual play
-without a completed profile, using the engine's existing built-in defaults.
-No synthetic profile, no new mana logic or reference writes. Picker/version
-checks, maturity checks and opt-in/opt-out DOM exercise passed. Existing client
-check is running unsaved Triple seed1 plus its fixed GUI regressions; observer2275.
-After actual PASS, root fast-forwards PRIMARY without replacing its engine or
-restarting the server, then checks served HTML/selector and actual manual access.
+Manual reference access is DELIVERED on PRIMARY, commit2faff, with the exact
+existing engine/source6b preserved. Root owns the viewer and further delivery;
+the source owner must not restart it or edit PRIMARY. The user agreed to the
+corrected one-traversal Orchard policy with small preparation/payer work and no
+additional branch dimension. No further adoption permission is pending.
 
 ## Protection and next stages
 
@@ -84,8 +81,10 @@ CRLF deckSHAb395ecaa7fc1b40ec3168136025d20a9baedb1ac31085b021a0d091b013619a7.
 Latest218-worktree reference safety scan08:57 normal0. New user references are
 committed+pushed or verified autosave immediately; never move/delete/overwrite.
 
-Finish actual manual-reference delivery first. Keep R7 watched. Carry approved
-defaults here. After actual result/resource availability, one integrated official
+Actual R7 guard-stopped09:36:49: own15,052,828,672bytes exceeded14GiB, while
+host floor stayed healthy5.16GiB. Exact sessions are gone and observer2167 drained;
+root preserved all12 pins/failure and will not retry automatically. Carry approved
+defaults here. After source review/resource admission, one integrated official
 Release build and appropriate smoke/GT consistency checks are required before
 delivering the changed engine. Do not start another broad quality comparison.
 Shared branch landing, if appropriate for all users, uses the push queue; no lease
@@ -99,59 +98,79 @@ must remain. Do not claim pre-untap alone covers Terastodon's Aura-removal windo
 substitute unrestricted wild for typed mana, or add greedy/cap/time shortcuts.
 
 
-## Single-plan Soulfire preparation investigation (Codex, 2026-12-16)
+## Single-plan Soulfire source continuation (Codex, 2026-12-16)
 
-Narrow source owner: `/root/orchard_single_plan_preparation`; root is reciprocal
-standby. Own verified 30-minute active-turn timer: functions cell3. Concrete goal
-active: replace the separate prepared-plan enumeration with plan-owned timing
-without adding mana branches. No engine, build, test, or source mutation was
-launched by this investigation. Delivery HEAD on entry:5de867dddd2de61f65d492eeb51e0937aecddfe2,
-source3f53f14e0e2f7cfc2e1bc65fb0b65a314f8062d9. Root owns the actual R7
-profile, PRIMARY viewer, resource admission and integrated validation.
+Objective remains ACTIVE: replace the separate prepared-plan traversal with
+plan-owned Orchard timing, preserving legal spell sequences and normal mana
+allocation without added branches. Source owner `/root/orchard_single_plan_preparation`
+is handing back to root at the context threshold; root is the same-type reciprocal
+standby and assigns the fresh continuation. Previous timer cell3 was retired;
+replacement30-minute cell17 is being terminated at this handoff. No detached wakeup
+is claimed. Root retains its active status timer and source ownership after receipt.
+No build, engine, regression, or bulk job was launched by this source owner.
 
-The user accepts small preparation/payer work, not new branches. Their rule is:
-“In general, my rule is that we should not be branching on mana. Handling any
-complexity this brings is the mana solver's job.” Do not enable the existing
-Soulfire separate-stream flag on the strength of that clarification.
+User rulings VERBATIM:
 
-Concrete integration facts from the current code:
+- "in general, my rule is that we should not be branching on mana. Handling any complexity this brings is the mana solver’s job."
+- "For most of the decks it is quite straightforward because we already know what is in the plan. Just make that work."
+- "Okay, that sounds reasonable. We shouldn’t be adding any unnecessary work, though I am aware that the new approach may add a little. (though not because of additional branches)"
 
-- `CollectActions` (TurnSolver.cpp, Soulfire block near51148) derives the cast's
-  stored cost and direct damage from the board before grouped subset selection.
-  The extra Spirit must already exist when Soulfire targets/cost are declared.
-- Other casts also have board-dependent action axes. The Crackle block near50501
-  derives its maximum X and declared target count from HinataAvailableTargets.
-  Merely adjusting selected actions' generic costs later cannot reconstruct an
-  action variant that the original collector never emitted.
-- `SolveUncachedBody` and `EnumeratePlansCoreOnBoard` build affordability pools,
-  group indices, colour/payability caches, pruning bounds, pending attack and
-  AttackTapCtx once per collector board. Replacing selected action scalars while
-  retaining these contexts is not a complete conditional-board evaluator.
-- `SelectedOrchardPrefix` (near13580) applies taps ALREADY PRESENT in the selected
-  action list. It provides exact downstream payer verification; it does not
-  rebuild earlier action axes, cached feasibility or attack projection.
-- The ordinary Hinata provider prunes explicit Orchard banks under defaults.
-  `ForEachOrchardCollectionPrefix` therefore does not supply the missing Soulfire
-  lines on its own. Lifting that prune would add the forbidden independent
-  mana-prefix choices; it is not the requested fix.
-- A cantrip before a held Soulfire ends the executable prefix at its reveal.
-  Preparation cannot be committed merely because that discarded suffix names
-  Soulfire. The prefix must keep its original board and recollect normally.
+WIP is private-branch source and focused tests only, NOT BUILT OR VERIFIED. Entry
+HEAD5de867dddd2de61f65d492eeb51e0937aecddfe2/source3f53f14e0e2f7cfc2e1bc65fb0b65a314f8062d9;
+initial investigation doc commit22259fcbb. The new WIP commit follows that doc.
+Only `git diff --check` has passed. SOULFIRE default remains OFF pending a fresh
+static review; once coherent root should include default1 BEFORE source freeze/build,
+per the already authorized adoption. Do not launch an eight-hour comparison.
 
-No sound small append-tap patch has been identified. The small next DESIGN step
-is to make conditional plan context explicit: one action-group traversal, with
-original-board metadata for subsets whose executable prefix does not select
-Soulfire and prepared-board metadata for the others. Conservative admission must
-cover the union of legal action axes, while authoritative costs/evals/targets,
-pruning, memo keys and physical preparation all use the chosen context. Extract
-or adapt the selected-subset evaluator in BOTH greedy and searched hosts before
-removing AutomaticOrchardEntries' Soulfire path. This is real source refactoring,
-not an additional comparison or a newly required benchmark. Do not ship a
-partial implementation that drops multicasts, pre-taps an unseen suffix, leaks
-phantom Spirits into other plans, or treats conservative admission as payment.
+Patch: DecisionProvider/Hinata expose ONE deterministic uncoloured recipe and the
+physical Soulfire IDs. A synchronous request prepares both complete collection
+contexts once. The existing Soulfire cast/skip decision chooses which context owns
+one grouped traversal. No-Soulfire selections use original actions/board; selected
+Soulfire uses real Spirit targets/costs before declaration. Both hosts supply their
+existing EnumeratePlanPositions machinery, keeping splice/copy/dependency predicates.
+Legacy PAYOFF non-Soulfire preparations remain available with both flags on; only
+its Soulfire stream is skipped. Selected plans retain normal owned-prefix receipts
+and unchanged AssignOrchardFloatColors, physical execution and replay. A reveal
+before Soulfire stays in its ordinary prefix and recollects after the breakpoint.
 
-Existing focused fixtures already cover scarce blue, selected land projection,
-Irencrag funding, exact declaration timing and executor/rollout parity. Add to
-those meaningful cases: a no-Soulfire selected subset on the same held-Soulfire
-hand; cantrip-before-Soulfire without early taps; and prepared-dependent X/target
-axes. Root must admit builds/engine checks before runtime validation.
+Important static detail fixed just before this checkpoint: EnumeratePlanPositions
+uses auto_sel for folding but DOES NOT insert it into emitted vectors. Conditional
+adapters now emit the fixed-only position once and append forced selections to each
+nonempty variable position before full evaluation/Vial checks. Prepared fixed cost
+is reserved in the scalar bound, then the exact full-selection payer still runs.
+No automatic colour alternatives were added. The provider now includes staged
+Soulfires too, preserving the existing hand-source casts.
+
+Added three focused test cases in test/unit/test_rfx_pipeline.cpp with names starting
+"Hinata plan-owned Orchard": deterministic recipe/colourlessness and both-flags
+non-Soulfire hook; ritual-funded Soulfire exact-once with actual/rollout and greedy
+coverage; earlier Ponder reveal on original board with prepared cost/target checks
+and later recollection. Older PAYOFF and joint policy fixtures explicitly pin
+SOULFIRE=0, with arm restoration. Tests are authored, NOT RUN; expected exact-once
+plan count and greedy best must be checked, not treated as evidence.
+
+Fresh continuation actions:
+
+1. Read the source diff against22259fcbb and this handoff. Verify context lifetimes,
+   host stopping predicates, forced/automatic vectors, scalar bounds and group-wave
+   state/required ordinals and exact payment memo ownership. Inspect all early-return
+   paths: most constructed cuts are gated off while conditional contexts initialize;
+   route_win_j's early return near74380 is ungated but should be irrelevant for Hinata
+   (prove or gate it). Ensure no implicit auto/free cast can hide a motivating group.
+2. Review prefix identity: OrchardExecutablePrefix rejects a cast after the first
+   reveal and requires prepared first reveal to be Soulfire. Ensure trailing non-cast
+   actions and later searched order axes cannot pre-tap for a post-reveal payoff or
+   duplicate a physical executable prefix. No arbitrary caps or silent lost multicasts.
+3. Check both-flags legacy composition: original collector excludes only motivating
+   Soulfires; PAYOFF legacy Crackle contexts remain separate existing policy paths.
+   Inspect nested thread-local request restoration during postprocessing.
+4. Finish any missing targeted prepared-X fixture; correct authored fixtures as
+   needed. Existing scarce-blue and selected-land tests must still pass.
+5. Once source is coherent, update comments/HeuristicArm and heuristic_defaults.env
+   SOULFIRE=1. Commit SRC freeze and report exact src tree promptly to root. Root may
+   admit official ./build.sh release for mtg+analyze while TEST-only changes finish.
+   Then freeze tests for explicit ./build.sh release -- --target mtg-regression-test.
+   That target now includes test_rfx_pipeline.cpp; do not rebuild377-source mtg-test.
+
+Root owns PRIMARY, manual access, R7 failure audit, actual resource admission,
+integrated validation and delivery; do not mutate other worktrees or restart runs.
