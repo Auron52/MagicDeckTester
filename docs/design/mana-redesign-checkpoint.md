@@ -7,6 +7,21 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 14:07 UTC — fresh alpha/Bloom all-deck screen active
+
+The private combined alpha-1.26/Bloom PGO source `6385e446b` is running a
+new 69-deck, 1,000-paired-seed-per-deck held-out block at 1541000–1541999.
+The runner is [run-full-alpha-bloom-1541000.py](../../logs/mana-proto-a/bpcomp1057-depth-guard/run-full-alpha-bloom-1541000.py);
+the full-row checker is [check-full-alpha-bloom-1541000.py](../../logs/mana-proto-a/bpcomp1057-depth-guard/check-full-alpha-bloom-1541000.py).
+Scratch is `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/full-alpha-bloom-1541000`;
+live engine PID 1483637 and unified exec session 62054. The 13,800-job
+manifest SHA-256 is `94100feee27cf3d47818da28cc50aa3c618d8601105c73caff3d3a442a89de2d`.
+The source tree and PGO stamp agree, and all 381 deck/profile input hashes
+match the earlier combined population. The run uses 32 workers under the
+one-big-run lock. On completion, verify every row, classify every A-later
+game, replay those at exact depth 8/budget 0, archive the result and update
+the adoption review. The engine is **running**, not an adoption verdict.
+
 ## Codex continuation 2026-12-16 13:55 UTC — Dragonstorm published pool neutral in combined source
 
 The verified [matched seven-block Dragonstorm PGO screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-bloom-seven-complete/report.md)
