@@ -3,6 +3,36 @@
 
 ## Seventh continuity owner — 2026-12-16 16:35 UTC
 
+NEW SOURCE WIP / actual developmentbuild16:53:16: read-onlyaudit proved DrawX
+collector50531 doubleadds state.floating_mana already counted by AvailableManaPool.
+Default-on float tracking + real Orchardprefix therefore inflates providermaxX,
+hiding payable lowerX (twoIslands+bank1 -> correctGeyserX1, erroneousonlyX2).
+Flatfold0 fourcase probe ACTUALrc0/reviewed:2024solo3/exactold9da17ef110684e4e,
+2024 2HG3/2cff863b96181b6c;1040/3015stay5 EXACTcurrentdigests. This is NOT whole
+Coin quality clearance; all13originalCoinrows2247games must eventually assess
+actualfix, not claimallgames neutral fromfourwitnesses. No flagdefaultchanged.
+
+New isolated DRAWX worktree .claude/worktrees/coin-drawx-float-fix-20261216-codex,
+branchofthe same name underwip/, commitae57f73e7;SRC47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2,
+TESTfb523885a442d0824b1aa781fb018e2c9a4b9e39. OnlyDrawX creditguard + targeted
+AAregressionunit; fixtureassertsX1offered andactualonecarddraw. NO testsPASSyet.
+Source075/FIX805/current1000baseline/PRIMARYalluntouched. Actualguardedofficial
+Release mtg+mtg-analyze+mtg-regression-test build fromBROADhelper command:
+`python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source 47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2 --attempt drawx-float-fix --worktree /workspaces/MagicDeckTester/.claude/worktrees/coin-drawx-float-fix-20261216-codex --lane 1 --lane-cap-gb 6 --with-units`.
+Driver537618,child537757/start10250806, actualcompletionfunctions65/unified20545
+VERIFIED LIVE. O=R/plan-owned-build-47f5d05d7dcb-drawx-float-fix. Oldgenerichelper
+receiptownerfields /root/postcompact are legacy labels; ACTUAL soleowner fresh_standby.
+ONEcompiler due measured4.4GiB heavyTU peak alongside baseline; hostavailable12.4GiB
+atadmission and baselinepeak9.09GB. Owncap6GiB+host4/swap10/disk4 guards. Do NOT
+retire/interrupt launchcell65/driver whilebuilding; it owns exactguard+status.
+Keep actualprocess guarded/attended acrosshandoff if needed; no buildcompletion
+inferred. Next actualbuildterminal -> targetednewunit (redwitness ifavailable)+
+freshregressiontarget+samefouroriginalgames quickRelease check -> officialPGOfor
+long scopedCoin13rowquality/smoke validation. No42/807/new8hcomparator reruns.
+Baseline075 stayslive; directstolenStrokeX0inert forfix, butwhole1000identity not
+proven. Allotheradoption/PRIMARYpreservation gatesremain.
+
+
 Focused Coin continuation16:46: read-only verifier found causal horizon inversion:
 same t2/d1/cutoff4 candidate15, Krark child leaf7 unchanged; defer child improves
 no-win->6 and wins the T2 choice, delaying actual Krark setup oneROUND. Old outer

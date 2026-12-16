@@ -80,4 +80,31 @@ A narrowly scoped diagnostic was then admitted on the SAME four original slower
 games at unchangedb20: the existing MTG_GREEDY_ORCHARD_FLAT_FOLD=0 flag tests
 whether the newer duplicate-work fold changes the choice. It is not a policy,
 source or budget adoption, and no new seed/cohort. Tracked helperda56346b3;
-physicalR/coin-existing-flatfold0-07517454902c. Actual outcome pending review.
+physicalR/coin-existing-flatfold0-07517454902c. Actual16:46:21–16:47:41 rc0, allpins unchanged and bothprocesses absent.
+Solo2024 wins3 with EXACTold9da17ef110684e4e;2HG2024 wins3 with digest
+2cff863b96181b6c. Other1040/3015 remain5 with EXACTcurrentdigests. This recovers
+one turn per format if the other original cases stay unchanged; no whole-deck
+neutrality or flag adoption is inferred from these four witnesses.
+
+Source audit then identified a concrete missing-candidate mechanism. AvailableManaPool
+(ManaPayment.cpp9106) ALREADY adds ordinary floating mana when default-on
+FloatLeftoverManaEnabled is active (SpellEffects.h266–274). CollectActions'
+turn_pool caches that pool (TurnSolver.cpp48876), but DrawX unconditionally adds
+the SAME float again at50531. The collected Orchard state has one real banked
+unit, whereas the old flat pre-tap state has zero. CoinDrawXCandidates offers
+only maximumX below its keepback thresholds. Two untapped Islands plus one
+Orchard-banked unit therefore ought to offer BraingeyserX1; double-credit sizes
+only unpayableX2 and hides X1. This directly matches the earlier greedy Geyser
+versus Stitch divergence. A runtime regression fixture is now prepared to prove
+the exact offeredX and realised draw; it has not yet run.
+
+Repair isolated in .claude/worktrees/coin-drawx-float-fix-20261216-codex,
+commitae57f73e7, SRC47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2 /
+TESTfb523885a442d0824b1aa781fb018e2c9a4b9e39. The extra DrawX AddPool now runs
+only for the preexisting legacy no-float path, matching existing payment-path
+precedent. No policy/budget/fold default changed. A small-lane official Release
+engine+regression-target build is running, not validation/adoption. Original075
+baseline, immutablePGO and FIX805 remain untouched. Native Triple has no DrawX;
+foreign Stroke can be stolen from AA opponents, and its direct exile-freecast
+uses mana_waived/X0 so this emission is inert. Whole1000-profile identity across
+this source change has NOT been established and must not be assumed.
