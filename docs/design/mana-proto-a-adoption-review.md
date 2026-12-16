@@ -202,11 +202,17 @@ locate an earlier search divergence behind its turn-four action difference.
 All six diagnostic raw game rows reproduce the published original T4/A T5
 turns, digests and units. The original value-play leafless depth-4 pass
 completes in 14,293 units and projects T4 from `Dwarven Hold` plus two
-`Lotus Bloom` suspends; A's depth-4 pass completes in 17,279 units but
-projects no win and commits depth 2. The existing top-level
-`SolveWithLookahead` trace emits nothing at turn 1, identifying the
-value-play leafless search as the relevant host. The trace does not yet
-explain which A branch loses that projection or repair the deficit.
+`Lotus Bloom` suspends. A's depth-4 pass spends 17,279 units, reaches the
+18,000-unit decision limit and is **rolled back** (`P4` status 1); it
+commits depth 2. An earlier reading incorrectly called A's pass complete.
+The [path and work ledger](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1525413-budget-path-complete/report.md)
+shows that A stops after the first two turn-one root plans, before the
+original third plan that leads to T4. A charges 13,623 breakpoint-wave
+units in that aborted pass, against 9,727 in the original complete pass.
+The top-level `SolveWithLookahead` trace emits nothing at turn one; the
+value-play leafless search is the relevant host. This is a finite-budget
+search-work issue. It does not yet identify a safe way to save the work
+without losing useful A lines elsewhere.
 
 The two later full-population deficit examples now have [paired action
 traces](../../logs/mana-proto-a/bpcomp1057-depth-guard/failing-play-traces-next-complete/report.md)

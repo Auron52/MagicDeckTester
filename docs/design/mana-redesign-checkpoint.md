@@ -2760,12 +2760,27 @@ CPU saving or a recovery verdict.
   published T4/15,026-unit original and T5/58,705-unit A, no FD.
   The original T1 leafless depth-4 pass completes for 14,293 units
   and projects T4 under Dwarven Hold plus two Lotus Blooms. A's T1
-  depth-4 pass completes for 17,279 units with no projected win and
-  commits depth 2. The top-level SolveWithLookahead T1 trace prints
-  nothing; the value-play leafless search is the host. This locates
-  the divergence but does not explain the missing A projection or
-  close the Dragonstorm issue. The fixed candidate and **HOLD**
-  verdict are unchanged.
+  depth-4 pass spends 17,279 units and commits depth 2. The top-level
+  SolveWithLookahead T1 trace prints nothing; the value-play leafless
+  search is the host. The follow-up ledger below corrects this entry's
+  mistaken reading that A's depth-4 pass completed. The fixed candidate
+  and **HOLD** verdict are unchanged.
+
+- **Dragonstorm 1525413 budget cause corrected (2026-12-16):**
+  The [paired path and work-ledger archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm1525413-budget-path-complete/report.md)
+  reproduces the published original T4/15,026-unit and A T5/58,705-unit
+  raw game rows under three print-only diagnostics. `P4:17279/0/0/1/9`
+  means the A leafless depth-4 pass **overran and rolled back** at the
+  18,000-unit turn-one limit; status 1 is not completion. The original
+  `P4:14293/0/0/1/4` completed and found the T4 line. The root trace
+  stops A after two `Dwarven Hold` variants, before the third variant
+  (`Dwarven Hold; Lotus Bloom; Lotus Bloom`) whose original turn-two
+  child leads to T4. The P17 pass ledger charges A 13,623
+  `fs_bp_wave` units before overrun, versus 9,727 in the original
+  completed pass. This narrows the issue to search work under the
+  fixed limit; it is not a missing A projection in a completed pass.
+  A safe source repair and held-out proof remain open. Candidate,
+  shared defaults, references, ground truth and **HOLD** are unchanged.
 
 - **EDF mirror integrated quality and pooled control verified
   (2026-12-15 ~23:52 UTC):** The [69-deck same-seed PGO archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-all69-1534000-complete/report.md)
