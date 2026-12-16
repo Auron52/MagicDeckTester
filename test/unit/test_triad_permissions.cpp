@@ -3663,6 +3663,10 @@ TEST_CASE("Triad lazy land search: exact product boundary, additive order and pr
         INFO("casts ", casts);
         TurnSolver::Plan p;
         p.land_decided = true;
+        // Non-SSO land fields exercise the priced difference between a copied clone and
+        // copy-assignment into a default prototype (which may grow a string's capacity).
+        p.land_to_play = "Misty Rainforest";
+        p.fetch_target = "Snow-Covered Forest";
         p.actions.assign(static_cast<std::size_t>(casts), LazySearchCast("Rampant Growth"));
         const auto eager = TurnSolver::SubdecisionAxesForTest(s, false, {p});
         std::size_t pinned = 0;

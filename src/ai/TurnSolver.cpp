@@ -118120,8 +118120,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 // Keep the axis in one block: Locate walks blocks, so a block per base would make
                 // candidate access quadratic. Singleton fans retain one prototype and save no shell.
                 const std::size_t pin_off = lazy ? pb_lazy->pin_flat.size() : 0;
-                TurnSolver::Plan proto;
-                bool first = true;
+                std::optional<TurnSolver::Plan> proto;
                 auto emit = [&](std::vector<int>&& pins)
                 {
                     if (!lazy)
@@ -118131,11 +118130,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         extra.push_back(std::move(v));
                         return;
                     }
-                    if (first)
+                    if (!proto)
                     {
-                        proto = p;
-                        proto.land_search_pins = pins; // A pinned prototype remains an axis variant to later readers.
-                        first = false;
+                        // The eager clone is copy-constructed. Copy-assignment into an empty Plan
+                        // can grow a string past its copied size, changing the priced heap capacity.
+                        proto.emplace(p);
+                        proto->land_search_pins = pins; // A pinned prototype remains an axis variant to later readers.
                     }
                     pb_lazy->pin_flat.insert(pb_lazy->pin_flat.end(), pins.begin(), pins.end());
                 };
@@ -118178,7 +118178,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 if (lazy)
                 {
-                    pb_lazy->AddFan(std::move(proto), static_cast<int>(count), kFanLandSearch, pi, pin_off, n);
+                    pb_lazy->AddFan(std::move(*proto), static_cast<int>(count), kFanLandSearch, pi, pin_off, n);
                 }
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()),
