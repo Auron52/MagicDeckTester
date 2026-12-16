@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R2 scheduled check — 2026-12-16 00:47 UTC
+
+Root STATUS actually fired00:45:38.095040. Full ownership/input audit95060
+returned zero: BUILD `rb/postcompact-owner-check-0046-20261216.stdout.json`,
+started00:45:55.823571/read00:46:37.322897. All phase/input pins, source trees,
+PRIMARY protection, reference gate and both timers pass; R2 remains the sole
+live BIG owner. Whole/peak10.9234GiB, no guard. Root129 and exact-PID waiter1039
+independently remain live; main17373 remains untouched. Notifier1083 ended for
+STATUS with3527/24000 records. New notifier1098 runs every50s through the earlier
+TWO deadline01:09:40/terminal/guard. Next root TWO01:09:38, STATUS01:14:38.
+Checkpoint1ca663da5 pushed normally. No engine/source/GT/profile change.
+
+The original read-only observer151004/session70721 completed its planned72
+ticks normally; last00:34:35.875429, no guard. It was drained normal0 at00:35.
+Notifier1098 and exact completion1039 cover the continuing engine; no new phase
+was launched by the observer. Standby STATUS actual00:32:31.540949/postfire
+00:32:52.601387, BUILD `rb/standby-postcompact-20261216-status-0033.json`:
+root/R2/waiter identities live, peak11.250GB. Next standby STATUS00:57:31.540236,
+TWO01:10:31.618868. Root remains sole active owner; closed-host wake guarantee
+remains unavailable. Full R2 physical/sign/recovery verdict is still next.
+
 ## R2 scheduled check — 2026-12-16 00:18 UTC
 
 Root STATUS actually fired00:16:38.129852. Full ownership/input audit
