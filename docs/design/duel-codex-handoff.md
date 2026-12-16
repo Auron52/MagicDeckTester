@@ -5782,3 +5782,38 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   frame, trace and final result. Windows CI 49833092749 remained in its
   Release build step at this checkpoint. The one-sided K16/K8 arm had 71/105
   `.wins`; the strict paired win-rate/CPU report remains pending.
+
+## 272. Codex continuation (2026-12-16 20:00 UTC)
+
+* The child human-scope fix passed its full seed-21 viewer gate: 39/39 identical
+  frames, trace and result (`ponder_child_human_full/ALL.DONE=rc=0`). Its
+  Windows CI 49833092749, full Linux units (4,733 cases, 3,735,311 assertions)
+  and 255/255-config smoke also passed. The integration branch with K8 as the
+  default is `wip/duel-final-k8` at `3eed57317323ec0a827bd434606fcfad2a813af2`,
+  source tree `ed28a84568e213c89c281fe4d8fb9005db919cf0`; Windows CI
+  49855970891 passed. Its exact-source Linux build passed and full units are
+  running. The 105-game K8 review set is running under `BOX.lock` at
+  `replays/set4_child_human/`; the first 20 completed replays passed the
+  consistency checker with zero errors (some pending-sync notes remain).
+* The one-sided K16 versus K8 matched-deal pilot finished its strict report
+  (`k16_independent/ALL.DONE=rc=0`, `report.DONE=rc=0`): 105 pairs across 21
+  opponents, only A's K changed, B stayed K8. A won 52 with K16 and 48 with
+  K8, a +3.81 percentage-point paired difference (95% CI -3.66 to +11.28),
+  with 10 gains and 6 losses; A CPU was 2.19x and total CPU 1.65x. The sample
+  does not establish a gain worth the cost, so K8 remains the review/default
+  choice. The 100-state matched-choice probe also gives K8!=K16 in 14 states,
+  K16!=K32 in 21, and K8!=K32 in 30; K16 is closer to K32 overall, but the
+  adjacent disagreement counts are not monotonic.
+* A broader viewer parity gate found a **log-only** seed-43 difference: both
+  routes have 89 decisions, the same options, choices, final result and board
+  trace, but frame 22's split history has four real Parallax Wave response
+  events missing in-process. An `MTG_EVENT_STACK` diagnostic mapped those
+  emissions to `GenericWindow`'s committed pair in `LocalPeer::Window`, on the
+  human responder's thread in split. In-process resolves that pair on the
+  opponent thread, where the human event sink is absent; the public duel log
+  independently shows the exiles happened. The isolated horizon alignment
+  does not fix this gap. The pushed `wip/duel-responder-events` commits
+  `3bb949f9c` and `3d3f9af1e` capture the committed pair's events and deliver
+  them to the human history in both routes. Windows CI 49889652501 and a
+  source-pinned Linux seed-43/7/21 replay at `responder_event_probe/` are
+  running; do not land until they and the final combined gates pass.
