@@ -5241,3 +5241,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The S1 Bogbeast lifegain child also passed its exact Windows CI
   **49707547612**; its Linux gate still waits on its parent. No S1 attack
   priority point has opened.
+
+## 246. Codex continuation (2026-12-16 05:38 UTC)
+
+* A further isolated S1 declaration-capture child is pushed at
+  `wip/duel-s1-attack-fling-snapshot`, exact **`ba37fd22a2c50c4c8e79427d264572824fac75ea`**
+  (`src` tree `05cf37a1c7a2ab8f6beb19403e5c14c0a0bdf9df`, `test` tree
+  `44f452e7fd937b46fc5e8e6b848c381fef690e2c`). Its persistent
+  worktree is `.claude/worktrees/duel-s1-attack-fling`, a child of the
+  Bogbeast capture commit. The Flinger attack trigger now snapshots its
+  source, controller and printed Giant-doubling subtype at declaration.
+  Sacrifice choice, victim power and subtype are still read at resolution;
+  removal of the Flinger by an earlier response no longer erases the
+  already-created trigger (CR 113.7a). The null-hook/TurnSolver live scan
+  remains on its old path. A focused test removes the Flinger after capture
+  and requires a later six-power Giant sacrifice to deal twelve face damage.
+  This captures the outer attack trigger only; the card's reflexive "when
+  you do" priority point remains S2 work.
+* `git diff --check` passed and the mandatory post-worktree reference scan
+  passed **167** checkouts/worktrees (`s1attack_fling_refs.DONE=rc=0`). The
+  exact Windows CI is **49726999115** with a live watcher. A source-pinned
+  Release build, focused test and full-unit script is running under
+  `BOX.lock` at `s1attack_fling/`; no dynamic verdict or landing claim is
+  made yet. The older Telepathy direct-export build and corrected combined
+  gate remain active in the small-job lane; Utvara's primary Windows CI is
+  still running.
