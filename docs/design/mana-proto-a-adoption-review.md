@@ -90,6 +90,21 @@ December 22 is the first decision gate, and a miss there starts a design
 rethink immediately. Completing integration can follow a positive decision,
 but the decision itself requires evidence that the remaining work is bounded.
 
+The December 22 gate needs an actual quality closure, not another cache
+ablation. In Goblins 1526322, 7,290 of 7,443 same-key repeat continuation
+derivations in A are `why=0x230`: they read a budget predicate, charge the
+decision, and cannot be stored under the current cache contract. The
+existing breakpoint cache has zero clears in this witness. Serving those
+whole lists for free restores its T3 win but makes budgeted play depend on
+cache residency; charging a stored first-run cost leaves the T4 deficit and
+has overcharged warm hits elsewhere. The earlier once-per-key price probe
+also lost an EDF gain despite 83/83 repeated lists matching exactly. A
+budget-safe split of reusable plan construction from the charged search
+could still help, but it is an unproven refactor, not a demonstrated short
+repair path. By December 22, require a gain-preserving source repair for
+Hydras or Goblins and a measured cost path; otherwise start the narrower
+integration design review on that date.
+
 Count convergence by *closed mechanisms*, not by how many probes or seed
 replays ran. From today's baseline (Hydras +1 fresh, Goblins +1 published,
 8.36% fresh A CPU premium, and selected coverage counts flat), a repair

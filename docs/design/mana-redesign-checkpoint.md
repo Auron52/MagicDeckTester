@@ -7,6 +7,22 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 17:18 UTC — early decision gate sharpened
+
+The latest user direction sets a **two-to-three-week maximum for the
+go/rethink decision**, with an earlier convergence signal preferred. The
+adoption review keeps December 22 as the first gate, December 29 as the
+working decision target, and January 6 only as a bounded outside limit.
+Source inspection of Goblins 1526322's archived cache census confirms that
+7,290 of 7,443 A same-key repeat derivations are budget-reading,
+decision-charging, unstorable `why=0x230`; neither cache eviction nor a
+simple free-hit price is a safe repair. The previously rejected once-price
+probe lost EDF 1525080 despite identical repeated lists. Treat a split of
+state-only enumeration from budget-dependent search as unproven refactor
+work. December 22 must show a gain-preserving Hydras or Goblins source
+closure and a measured cost path, or the prototype enters design rethink.
+The current recommendation remains **HOLD**.
+
 ## Codex continuation 2026-12-16 — group-bound Hydras probe rejected
 
 The [default-off group-aware capacity probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras-group-bound-probe/report.md)
