@@ -284,8 +284,9 @@ now finds that all 7,290 A-side and 7,949 original-side `why=0x230`
 same-key repeats reproduce the first complete plan list exactly; the
 probe skips no eligible list or key and preserves both baseline game
 rows and units. This supports separating state-dependent list reuse
-from budget-dependent charging as a focused source experiment. It does
-not show a safe charge rule, repair Goblins, or change the December 22
+from budget-dependent charging as a focused **CPU** experiment. Exact
+charge replay would leave the A T4 quality loss; a search-schedule or
+repricing repair remains necessary. This does not change the December 22
 closure count.
 
 A [Jumbo 1533316 augmentation ablation and scoped-work trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo1533316-augment-work-attribution/report.md)

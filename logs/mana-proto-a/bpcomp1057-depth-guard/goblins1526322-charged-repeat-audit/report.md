@@ -25,15 +25,19 @@ repeat counts and odometer visits exactly match the existing
 group labels compared under consistent relabeling. The probe changes no
 cache admission, search charge or play decision.
 
-This makes state-keyed plan-list reuse a **specific candidate** for
+This makes state-keyed plan-list reuse a **specific CPU candidate** for
 reducing redundant Goblins enumeration. It does not establish a safe
 cache repair: the repeated derivations charge decision units and read
 budget predicates, and those charges affect the finite-budget cutoff.
+Reusing the list while replaying equivalent charges would leave the
+observed A T4 quality loss intact. Recovering that T3 needs a better
+search schedule or a separately justified repricing of repeated work.
 The 141,688 A visits are whole-game repeat visits, not a claim that all
 are removable or that they equal the 7,064 billed-visit turn-two gap.
-The next source test must separate invariant list construction from
+The next CPU source test must separate invariant list construction from
 budget-dependent work, preserve exact budget billing and side counters,
-then show the original T3 witness, all A gains and broad held-out quality.
+then measure a saving under matched load. Any quality repair must also
+show the original T3 witness, all A gains and broad held-out quality.
 The current combined candidate and **HOLD** verdict are unchanged.
 
 Run `python3 verify-archive.py` and `sha256sum -c SHA256SUMS` in this

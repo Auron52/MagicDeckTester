@@ -14,9 +14,10 @@ on source `a80316e31` checks every small charged, budget-reading
 same-key Goblins breakpoint derivation. All 7,290 A repeats and 7,949
 original repeats match their first complete plan list field by field;
 no eligible list or key hits the probe cap. Both arms retain the known
-turns, digests and search units. This identifies a plausible split
-between reusable state-dependent lists and budget-dependent work, but
-does not establish safe billing, a source repair or deck closure.
+turns, digests and search units. This identifies a plausible CPU path
+through reusable state-dependent lists; with equivalent charge replay,
+it cannot repair the A T4 quality loss. Safe billing, a source repair
+and deck closure remain unproven.
 The combined candidate remains `c02173b86` and **HOLD**. The decision
 target is around December 29, with January 6 only for a small bounded
 residual; the December 22 convergence check still needs a source repair
