@@ -20540,6 +20540,61 @@ bool ApplyKruphixBankTap(GameState& state, int source_id, char face)
     return false;
 }
 
+int OrchardPreTapForCreatureCost(GameState& state, const CardDefinition& def, ManaCost& bill, bool for_creature)
+{
+    static const bool s_on = EnvOn("MTG_ORCHARD_COST_PRETAP", true);   // DEFAULT ON; =0 pays as before
+    if (!s_on || !def.params.cost_less_per_creature_on_battlefield || bill.generic <= 0) { return 0; }
+    if (HumanPlayActive() || LandNonManaAbilitiesSuppressed(state)) { return 0; }
+    std::vector<int> orchards;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.taps_spawn_opp_token) { orchards.push_back(p.card.m_number); }
+    }
+    if (orchards.empty()) { return 0; }
+    const RevealLogPause quiet;   // the probes only; the real taps below log as usual
+    const auto is_tapped = [](const GameState& g, int number)
+    {
+        for (const Permanent& p : g.battlefield) { if (p.card.m_number == number) { return p.tapped; } }
+        return false;
+    };
+    std::vector<int> used;
+    {
+        GameState probe = state;
+        if (TapForCostDirect(probe, bill, for_creature))
+        { for (int n : orchards) { if (is_tapped(probe, n)) { used.push_back(n); } } }
+        else { used = orchards; }
+    }
+    if (used.empty()) { return 0; }
+    const int before = EffectiveSpellCost(def, state, 1).generic;
+    // One face for every tapped Orchard: the bill's own colours first (a pip the float pays), then {C}.
+    std::string faces;
+    if (bill.red > 0) { faces += 'R'; }
+    if (bill.white > 0) { faces += 'W'; }
+    if (bill.blue > 0) { faces += 'U'; }
+    if (bill.black > 0) { faces += 'B'; }
+    if (bill.green > 0) { faces += 'G'; }
+    faces += 'C';
+    for (char f : faces)
+    {
+        GameState probe = state;
+        bool ok = true;
+        for (int n : used) { if (!ApplyKruphixBankTap(probe, n, f)) { ok = false; break; } }
+        if (!ok) { continue; }
+        const int cut = before - EffectiveSpellCost(def, probe, 1).generic;
+        if (cut <= 0) { continue; }   // no Spirit counted (nothing to gain over paying as before)
+        ManaCost nb = bill;
+        nb.generic = std::max(0, nb.generic - cut);
+        if (!TapForCostDirect(probe, nb, for_creature)) { continue; }
+        for (int n : used) { ApplyKruphixBankTap(state, n, f); }
+        const int gained = bill.generic - nb.generic;
+        bill = nb;
+        return gained;
+    }
+    return 0;
+}
+
 // ---- KEEP MANA: THE BANK FOLD (2026-12-03; USER ruling the same day) -----------------------------------------
 // USER: "We don't need to search this. I don't think the viewer should be obnoxious about it either. Asking me about
 // individual lands certainly would be. It should just bank it when it would be wasted otherwise. i.e. Just before any

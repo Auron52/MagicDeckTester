@@ -12887,6 +12887,18 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // GENERATOR SERVANT: a creature SPELL spends one haste-tagged {C} on its own bill first --
         // the executor twin of apply_one's take (TakeHasteFloatForCreatureSpell). `effective` stays
         // the full bill for the line-hold accounting below. A bestowed cast is an Aura spell.
+        // FORBIDDEN ORCHARD BEFORE A CREATURE-COUNT COST (rollout twin: apply_one): an Orchard this payment would
+        // tap is tapped BEFORE the cast instead, so its Spirit lowers Blasphemous Act's cost (CR 601.2f). A fold,
+        // see OrchardPreTapForCreatureCost. Printed-cost route only.
+        if (!riders.miracle && gy_cast_src < 0 && !evoke && !em_cast && !riders.awaken && riders.face_down == 0)
+        {
+            const int orchard_cut = OrchardPreTapForCreatureCost(state, *def, effective, def->card.IsCreature());
+            if (orchard_cut > 0)
+            {
+                cast_mana_spent = std::max(0, cast_mana_spent - orchard_cut);
+                available = AvailableManaPool(state);
+            }
+        }
         ManaCost pay_bill = effective;
         NoteLineHasteTakerCast(*def, bestow, effective);   // MTG_SERVANT_HASTE_KEEP (rollout twin: apply_one)
         NoteLineNoncreatureCast(*def);   // MTG_LINE_NC_LEFT (rollout twin: apply_one)

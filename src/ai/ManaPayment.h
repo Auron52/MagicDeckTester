@@ -1435,6 +1435,23 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
                         const std::vector<int>* aura_colors = nullptr);
 bool ApplyKruphixBankTap(GameState& state, int source_id, char face);
 
+// FORBIDDEN ORCHARD BEFORE A CREATURE-COUNT COST (MTG_ORCHARD_COST_PRETAP, DEFAULT ON; a rules-ordering fold,
+// USER 2026-12-13: "The token should be created before we cast and pay for the costs" ... "(to pay the higher
+// cost for Blasphemous Act)"). A spell whose total cost counts the creatures on the battlefield
+// (cost_less_per_creature_on_battlefield: Blasphemous Act) locks that cost at CR 601.2f, before any mana is
+// paid. A Forbidden Orchard tapped DURING that payment (601.2g) makes its Spirit too late to lower the cost; the
+// same Orchard tapped for mana BEFORE the cast (a mana ability, priority held, the trigger resolves) makes the
+// Spirit first and its mana floats into the payment. The before-tap line taps the SAME Orchards, makes the SAME
+// Spirits and pays a cost that is lower or equal, so it dominates the during-payment line and the latter is
+// folded away: called by both casters (CastSpellFromHand and the rollout's apply_one, lockstep) just before the
+// payment, with `bill` the cost about to be paid (the printed-cost route only; the caller excludes free and
+// alternative costs). It dry-runs the payment on a copy; the Orchards that payment would tap (all untapped ones
+// when the bill is not payable as it stands) are tapped first for real, through the engine's pre-tap pipeline
+// (ApplyKruphixBankTap: the Spirit is created there), with one face chosen so the discounted bill pays on a
+// second copy -- otherwise nothing changes. Returns the generic reduction gained (0 = untouched); `bill`
+// becomes the discounted bill. Human play keeps the human's own taps.
+int OrchardPreTapForCreatureCost(GameState& state, const CardDefinition& def, ManaCost& bill, bool for_creature);
+
 // ---- KEEP MANA: the BANK FOLD and the untap triggers it rides (2026-12-03; ManaPayment.cpp) ------------
 // BankFoldTapAll taps every FREE mana source the active player controls into the floating pool, through the
 // payer's own pre-tap route (ApplyEnginePreTap), when a retention permanent (Kruphix / Horizon Stone / Omnath)

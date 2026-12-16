@@ -86171,6 +86171,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // stays the full bill for the line-hold accounting below; only the payer sees the rest.
             // A bestowed cast is an Aura spell (CR 702.103b), not a creature spell. No-op while no
             // tagged {C} floats -> byte-identical.
+            // FORBIDDEN ORCHARD BEFORE A CREATURE-COUNT COST (executor twin: CastSpellFromHand). A fold, see
+            // OrchardPreTapForCreatureCost. Printed-cost route only.
+            if (!from_graveyard && !evoke && !em_cast && !riders.awaken && riders.face_down == 0)
+            {
+                const int orchard_cut = OrchardPreTapForCreatureCost(state, def, ec, is_creature);
+                if (orchard_cut > 0) { cast_mana_spent = std::max(0, cast_mana_spent - orchard_cut); }
+            }
             ManaCost pay_bill = ec;
             NoteLineHasteTakerCast(def, bestow, ec);   // MTG_SERVANT_HASTE_KEEP (executor twin: CastSpellFromHand)
             NoteLineNoncreatureCast(def);   // MTG_LINE_NC_LEFT (executor twin: CastSpellFromHand)
