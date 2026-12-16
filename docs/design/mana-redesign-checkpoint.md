@@ -2844,3 +2844,15 @@ CPU saving or a recovery verdict.
   the pooled 69-deck CPU issue remains open. This repairs a seed without
   closing a net-worse deck, so the December 22 closure condition is not
   yet met. The fixed composite source and **HOLD** remain unchanged.
+
+- **Goblins 1526322 budget host isolated (2026-12-16):** A
+  [verified paired trace and eight-flag ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-budget-host-complete/report.md)
+  reproduces published original T3/A T4 with no FD. In turn-two
+  second main, original finds a T3 tail within 47,400 of its 54,000
+  decision units; A reaches 54,002 with no T3 tail. The final depth-two
+  pass charges 44,054 original versus 51,118 A enumeration visits,
+  a 7,064-visit work-path difference. Disabling only core augmentation
+  restores T3; disabling any of the six support flags individually does
+  not. This identifies the budgeted search host but is **not a source
+  repair** or a net-worse-deck closure. The December 22 condition and
+  **HOLD** verdict remain open.

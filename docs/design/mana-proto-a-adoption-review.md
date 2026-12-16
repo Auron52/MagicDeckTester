@@ -186,6 +186,16 @@ That game recovers at depth 8. A focused [60–200 ms grid](../../logs/mana-prot
 is nonmonotonic: A wins turn 3 at 80 and 200 ms, but turn 4 at 60 and 120 ms.
 It does not justify changing the deck's profile.
 
+A subsequent [turn-two search ledger and flag ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-budget-host-complete/report.md)
+locates this seed's budget failure. The original's second-main depth-two
+pass reaches a turn-three tail with 47,400 of 54,000 decision units; A
+reaches 54,002 units before that tail. Its corresponding pass charges
+51,118 enumeration visits versus 44,054 original, with different search
+progress. Core augmentation alone drives this result: turning it off
+restores T3, while individually disabling each of six support flags
+leaves A at T4. This is a diagnosis, not a source repair or evidence
+that a Goblins-specific prune would preserve all useful A lines.
+
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm
 1525413, and 2.119/2.236 s for Goblins 1526322. The first A-later game uses

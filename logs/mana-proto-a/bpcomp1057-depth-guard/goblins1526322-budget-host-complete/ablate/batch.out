@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+no_MTG_MANA_SOLVER_AUGMENT__Goblins_1526322: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=644 units=103185 cpu=624
+A_default__Goblins_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=735 units=109782 cpu=712
+no_MTG_MANA_PLAN_CERT__Goblins_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=669 units=109782 cpu=649
+no_MTG_MANA_IDEAL_ORDER__Goblins_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=694 units=109782 cpu=673
+no_MTG_MANA_NATIVE_TAIL__Goblins_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=655 units=109782 cpu=635
+no_MTG_AUGMENT_NONBINDING_BOUND__Goblins_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=686 units=109782 cpu=666
+no_MTG_AUGMENT_NO_PLAN_PRICE__Goblins_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=552 units=109924 cpu=536
+no_MTG_AUGMENT_LAZY_CAND_RESET__Goblins_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=684 units=109782 cpu=663
+=== BATCH done (8 jobs, 8 games) ===
