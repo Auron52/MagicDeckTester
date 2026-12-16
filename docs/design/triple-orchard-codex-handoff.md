@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Measured one-worker standard1000 baseline running — 2026-12-16 16:03 UTC
+
+ACTUAL launch16:02:27, driver519551, analyzer519575/start9945597,
+completionfunctions53/unified75570 VERIFIED LIVE. Command from BROAD:
+`python3 -u docs/design/triple-075-baseline-oneworker-reviewed-20261216-codex.py --pgo-receipt /workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-07517454902c-spectacle-main2-contract/pgo/receipt.json --mode baseline --owner /root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup/continuity_standby --backup /root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup/replacement_standby`.
+Output PRIMARY/logs/Triple_Triad_viewer/
+baseline-native-bank-07517454902c-oneworker-after-native15-census.
+SAME075source/969test, immutable officialPGO engine3b14/analyzerc489,
+1000/d5/b20/max8/seed2215001/staticNO_GATE; ONE worker12GiB (actual completed
+single-case6.38GiB peak and prior3worker12GiB guard justify exception on nproc32).
+No full-run completion/profile inferred. Preserve this run; no automatic retry.
+Next actualterminal -> physical1000/stdout/profile/pins/processabsence review ->
+PRIMARYsource-onlyoverlay and actualHTTPchoice verification, preserve newerUI/
+CRLFdeck/userrefs/build.lock/run4.pid. Coin+1eachformat remains unresolved gate.
+Own6/7 timers and usable siblingbackup4 cover long run, no closed-hostwake.
+
+Coin isolated2024 capture terminal46, independent old .wins EXACT priorwitness
+and current win/digest EXACT original raw row verified16:01:30. BothactualT1
+completepass1project4, no overrun. Further diagnosis must explain legal target/
+line evaluation differences; do not claim simple uncompleted-pass pressure.
+All221reference scanPASS179b82097, all3WindowsCIactualSUCCESS retained.
+
 ## Native15 actually completed; one-worker baseline admitted — 2026-12-16 16:02 UTC
 
 Original-allocator native15 ACTUALLY completed gi0 elapsed940141ms16:00:39;
