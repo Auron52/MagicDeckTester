@@ -2,6 +2,22 @@
 
 ## Sixth continuity owner — 2026-12-16 16:09 UTC
 
+Fresh tool-capable sibling `continuity_backup/fresh_standby` ACKs repository
+access, ACTIVE standby goal and verified29min functions2. Old owner and retired
+depth4 parent interrupted after handoff; one writer remains. Takeover5039abd67
+pushed. Existing owner29min4/twohour7/baseline9 remain live.
+
+Same existing Coin2024/gi22 bottom-trial diagnostic launched16:10:56 using
+tracked95ad81171 helper `coin-existing-2024-bottom-trials-20261216-codex.py`.
+Old-arm child521683/start9996412; exact unified completion observer functions25/
+unified2144 verified. Unique R/coin-existing-2024-bottom-trials-07517454902c.
+Two original old/current images, original b20/deck/profile/globalindex, one
+small-job slot2GiB, existing print-only MTG_BOTTOM_TRIAL_TRACE=1 plus root/search
+logs. Root comparisons are conditional on DIFFERENT actual kept hands: old
+bottoms Muddle40+Vents47 and keeps Stitch50; current bottoms Stitch50+Muddle40.
+Do not infer an expanded root frontier from identical initial state. Next compare
+actual mask scores and verify both win/digest identities before further action.
+
 Explicit handback after f689cee70 accepted by sibling `continuity_backup/replacement_standby`,
 now the sole active owner. Original objective remains ACTIVE/UNFINISHED: Coin
 ready for mulligans and Triple playable in PRIMARY for user reference collection.
