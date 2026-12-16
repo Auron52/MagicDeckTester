@@ -2795,6 +2795,19 @@ CPU saving or a recovery verdict.
   Dragonstorm provider move-order probe is being tested separately;
   no candidate or **HOLD** verdict changed.
 
+- **Dragonstorm Bloom-first ordering focused screen (2026-12-16):**
+  The [verified four-seed archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-bloom-order-four-complete/report.md)
+  replays all published Dragonstorm win-turn changes with exact old/A
+  controls and a default-off provider-only plan-order probe. It restores
+  seed 1525413 from A T5 to T4, preserving the original T4 digest at
+  976 game units versus A's 58,705; its turn-one depth-four pass tries
+  `Dwarven Hold; Lotus Bloom; Lotus Bloom` first and finds T4 after 243
+  pass units. The known A T4 gain at 1534607 stays T4; the other two
+  deficits remain. This is **not** a deck-level closure: unchanged
+  seeds, CPU, and fresh held-out quality remain unmeasured. An isolated
+  candidate with only the behavior change is at `0a6b9372b`; PGO and
+  broad replay are next. Fixed candidate and **HOLD** remain unchanged.
+
 - **EDF mirror integrated quality and pooled control verified
   (2026-12-15 ~23:52 UTC):** The [69-deck same-seed PGO archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-all69-1534000-complete/report.md)
   has engine/checker/independent archive-verifier exit 0 for 6,900 A
