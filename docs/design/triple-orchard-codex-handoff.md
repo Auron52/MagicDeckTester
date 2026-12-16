@@ -1,5 +1,59 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Explicit continuity handback — 2026-12-16 14:27 UTC
+
+Ownership transfers from /root/resume_continuity_backup to its standby
+/root/resume_continuity_backup/takeover_continuity_backup on explicit message.
+Predecessor reached308K goal-token usage, past recommended250K handoff boundary;
+stop source/build/profile work now and remain available only for handback.
+Objective is UNFINISHED and ACTIVE, never marked complete. Successor must verify
+same objective, arm own owner/two-hour timers and exact completion waiters,
+arrange replacement same-type standby, acknowledge sole ownership, then continue.
+Root /root is ERRORED; no other writer. No new engine process survives this step.
+
+CurrentFIX worktree/branch below HEADf7d92b5e0, source07517454902c77932a6e17e1bad31b72e413ded3,
+testba7a1eb5794490575e790c9bad0e114214e793e4, clean. Incremental official build
+completed14:23:57 rc0, peak1,389,961,216 bytes. Fresh native completed14:24:32
+rc1:938cases/937pass/1failed,3,401,149assertions/6failed. All FOUR enumeration
+paths now pass without SIGSEGV; BOTH precombat actual casts pass. BOTH postcombat
+actual casts leave spells_cast=0, permission intact, no owner-graveyard card.
+This execution failure cause is UNKNOWN; do not simply weaken assertions or
+claim production success. Investigate AIEngine/CommitPhasePlan postcombat
+execution contract, correct fixture if warranted, otherwise fix actual bug.
+Full actual result and physical terminal-reviewed.json under
+P/plan-owned-build-07517454902c-spectacle-fixture. Observerfunctions79 terminal.
+No PGO has started. No profile or primary source/engine adoption.
+
+Existing Orchard evidence is complete:20/20 unique relevant deep recoveries,
+22/22 original-setting win+digest identities, original807normal and strict1102
+references preserved. Never rerun42jobs/full807 just to reconfirm the one-line
+lookup repair. Current native failure is scoped only to new fixture actual
+postcombat execution. Confirmed original crash remains fixed enumeration.
+
+After a REAL fresh native pass, run ONE official current-source PGO from BROAD:
+python3 -u docs/design/orchard-triple-combined-pgo-20261216-codex.py
+  --build-receipt <NEW ACTUAL PASS BUILD RECEIPT>
+  --deck 'decks/Triple Triad' --games 4 --training-workers 2
+  --training-reason 'Measured native two-worker standard baseline peaked 7.56 GB; keep compiler training within the 12 GiB session guard.'
+  --owner <SUCCESSOR> --backup <ITS NEW STANDBY>
+Do not use failed-native receipt. Runner committed590d5fe7d supports worktree/
+owner/named compiler training; four compiler games are NOT quality evidence.
+Combined run helper commit e8ada29a8 supports receipt worktree and immutable
+prior307 smoke snapshots. Next new-source --mode smoke, actual307byte matches
+and scenarios0fail/0err; then --mode baseline uses unchanged standard1000/d5/b20
+max8/seed2215001/NO_GATE with measured3workers/12GiB. No new 8h Coin cohort.
+
+Predecessor timers401959 (29min, next14:52:20) /454154 (2h,next15:55:18) and
+CIobserver455234 are still physically alive but route to predecessor turn;
+successor must rearm/verify its own watchers, then predecessor may stop ONLY its
+own exact timer/watcher sessions. Standby timer454330 belongs to successor,
+never stop it from predecessor. CI49807255382/49807247279 last in_progress;
+never cancel CI. Viewer402729:8081 remains PRIMARY old6b/ae engine, refs clean.
+PrimaryHEAD2f is not ancestor DELIVERYa38: preserve newer UI/refs/decks on eventual
+source-only overlay, do not ff source branch or overwrite HTML. Old prepared4b
+overlay must be regenerated for final075 source. FIX not pushed yet.
+
+
 ## Fixture-only correction and continuity checkpoint — 2026-12-16 14:24 UTC
 
 Official focused build completed14:21:03 rc0. Fresh native at14:21:33:
