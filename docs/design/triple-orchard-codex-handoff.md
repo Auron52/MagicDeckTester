@@ -1,5 +1,38 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Second successor ownership verified — 2026-12-16 15:05 UTC
+
+Sole owner is now `/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby`
+after explicit handback at15:03. Same original Orchard/Triple objective remains
+UNFINISHED and ACTIVE: finish actual Orchard regressions and Triple readiness,
+then mulligans only if relevant work is exhausted. Existing concrete continuity
+goal expressly covers takeover of remaining authorized work and stays ACTIVE.
+Root ERRORED and both predecessors retired; no other writer. Source/test FIX
+clean07517454902c/96913c438a82 and BROAD clean physically verified. PRIMARY
+references clean; viewer402729 is protected. No source/build/profile mutation.
+
+New owner status timer functions16 VERIFIED LIVE, every29min, next15:32:48;
+separate two-hour timer functions14 VERIFIED LIVE, next17:03:31. Old standby
+timer functions5 retired by its owner. Replacement same-type Codex
+`continuity_backup` acknowledges repo/tools, ACTIVE standby goal and read-only
+assignment; its own yielded29min timer functions3 VERIFIED, next about15:33.
+No closed-host/session wake guarantee exists; current turn stays active.
+
+Existing smoke exact identities physically verified: driver473993/start9566395,
+child474018/start9566474. New completion observer functions18/unified90492 is
+VERIFIED LIVE and watches those exact processes without retry/cancel. Receipt
+P/combined-smoke-07517454902c/receipt.json remains RUNNING_SMOKE. Actual native
+938/3,401,149 PASS and official075 PGO complete evidence unchanged. Next actual
+307 byte identity plus scenarios0failed/0error, then standard1000 Triple baseline
+using exact command below. Never rerun42/807 or a new8hCoin comparator.
+
+New CI observer functions20/unified62182, driver490503, watches49807255382,
+49807247279 and49820956190 with --interval60. All three actually in_progress
+at15:04; first has Release build PASS and units running. Logs/terminal receipts
+in BUILD rb/continuity-owner-ci-20261216. Predecessor may now stop ONLY its own
+463800/463930/467089 observers, leaving smoke/viewer/root401971/CI untouched.
+
+
 ## Explicit second continuity handback — 2026-12-16 15:03 UTC
 
 Sole ownership now transfers from /root/resume_continuity_backup/takeover_continuity_backup
