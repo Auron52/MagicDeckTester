@@ -5361,3 +5361,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   verdict yet. The 23-game goldfish/control identity and 21-game duel audit
   scripts are prepared to run after the Flinger parent gates. No S1 priority
   opening or shared-branch landing is claimed.
+
+## 250. Codex continuation (2026-12-16 06:56 UTC)
+
+* The first Ilharg child did **not** pass Linux: its new test passed a bit
+  field directly to doctest, which cannot bind it as `bool&`. The exact
+  source-pinned gate stopped with `s1attack_put/build.DONE=rc=1`; the compile
+  error is preserved in `s1attack_put/build.log`. A one-line corrected child
+  was pushed on `wip/duel-s1-attack-put-snapshot-fix`, exact
+  **`a3f5320692d715fb4af6d4a635ce4c1d64bc0d75`** (`src` tree unchanged
+  at `a38d1cfb181dfcc4d70cdfe8610ea8b0d93f2ed8`, `test` tree
+  `cf487ffa36ef7bdd75b5f447aae3c5dd20dcc58c`). The corrected test
+  materializes the bit field as `bool`. A fresh Linux build/full-unit gate,
+  exact Windows CI **49738548183**, reference scan, and parent-gated
+  identity/duel audits are live. No corrected verdict is claimed yet.
+  The first child passed its mandatory reference scan; its failed gate and
+  live CI remain pinned and untouched.
+* The Enchanted Evening/Wurm 60-deal A/B gate passed (`ee_wurm/ab/ALL.DONE`):
+  the candidate and parent had **46/60 EE wins each** and **0/60** paired
+  wins/digest changes, with exact jobs, seeds and traces. Aggregate candidate
+  CPU was **32,354,169 ms** versus **19,383,429 ms** for the parent
+  (1.67x). This removes that batch from the small-job lane; the corrected
+  Telepathy/Utvara combined build and K8 default-equivalence check are still
+  queued behind earlier lane jobs.
