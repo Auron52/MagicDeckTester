@@ -6989,7 +6989,12 @@ try
     {
         std::vector<Action> remaining;
         for (const Action& a : cp.actions)
-        { if (!TurnSolver::IsOrchardPreCastTap(a)) { remaining.push_back(a); } }
+        {
+            const bool preapplied = cp.orchard_collection_prefix
+                ? TurnSolver::IsCollectedOrchardPrefixAction(cp, a)
+                : !HumanPlayActive() && TurnSolver::IsOrchardPreCastTap(a);
+            if (!preapplied) { remaining.push_back(a); }
+        }
         if (inline_now) { exec_trailing_activations(remaining); }
         else { exec_continuation_activations(remaining); }
     };

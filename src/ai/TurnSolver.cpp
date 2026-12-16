@@ -84629,9 +84629,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     {
         const ContApplyDepth _cad(cont_apply_depth);   // Blood Sun step 6d: deferred_cont_top
         if (sp.cont_canon) { return; }   // an unbranched canon default applies its casts only (Plan::cont_canon)
+        const auto preapplied = [&](const Action& a)
+        {
+            return sp.orchard_collection_prefix
+                ? TurnSolver::IsCollectedOrchardPrefixAction(sp, a)
+                : !s_human_play && TurnSolver::IsOrchardPreCastTap(a);
+        };
         bool any = false;
         for (const Action& a : sp.actions)
-        { if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsOrchardPreCastTap(a)) { any = true; break; } }
+        { if (TurnSolver::IsTrailingActivation(a.kind) && !preapplied(a)) { any = true; break; } }
         if (!any) { return; }
         if (passive_record && (!recorded || sink_stack.empty())) { *passive_complete = false; }
         if (recorded && !sink_stack.empty())
@@ -84639,19 +84645,19 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             for (const Action& a : sp.actions)
             {
                 // a position-0 reveal outlet was recorded (and run) by apply_continuation_plan, before the casts
-                if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsOrchardPreCastTap(a) && TurnSolver::RevealOutletSlot(a) != 0)
+                if (TurnSolver::IsTrailingActivation(a.kind) && !preapplied(a) && TurnSolver::RevealOutletSlot(a) != 0)
                 { sink_stack.back()->push_back(a); }
             }
         }
         if (!main_trailing_done)
         {
             for (const Action& a : sp.actions)
-            { if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsOrchardPreCastTap(a)) { pending_cont_acts.push_back(a); } }
+            { if (TurnSolver::IsTrailingActivation(a.kind) && !preapplied(a)) { pending_cont_acts.push_back(a); } }
             return;
         }
         std::vector<Action> trailing;
         for (const Action& a : sp.actions)
-        { if (!TurnSolver::IsOrchardPreCastTap(a)) { trailing.push_back(a); } }
+        { if (!preapplied(a)) { trailing.push_back(a); } }
         apply_trailing_activations(trailing);
     };
 

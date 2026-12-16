@@ -1,14 +1,15 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 06:39 UTC: source18 84e7b40bee31ae9b11c7ba10f1ce13fd72bf6f39
-fully built; native922/922 and3403574 assertions PASS after pure-R flat fixture
-correction (unit18-fixture.log), all8focusedPASS18. Engine unchanged by test fix.
-Immutable mtg-recovery-r18-release SHA cfc3df8f6631588754faa38d29121282aac8f5b4bb53eda8066f9bcbd62ee48c.
-Known20 running main60439, exact observer1878LIVE,2small-lane slots/8GiB guard;
-BUILD current-recovery-20261216/plan-mana-known-r18.{json,log}, -w/ and -g/.
-Includes the original3 uncapped cost games; no quality claim before completion.
-Source/test clean, HEADdebd55022 before this docs-only checkpoint. Root active,
-root0633STATUS checked/ownerauditnormal0, backup read-only, PRIMARY protected.
+Current stage 2026-12-16 06:50 UTC: build19 retry completed normal0,
+observer1891 drained. Source19 fixed the source18 continuation ownership abort;
+no game outcome evidence claimed yet. Narrow final correction20 excludes only
+actually pre-applied continuation taps: exact owned receipt, or automatic flat
+precast. Human flat taps remain in their declared path. Both appliers match.
+NEXT official incremental Release engine/regression build20, immutable stamp,
+native922/eight scenarios and the same20 known cases including original3
+uncapped cost cases. Source18 abort receipt is preserved below. Root active,
+root3867/backup6095 timers live; backup read-only acknowledged06:49.
+PRIMARY viewer and all saved references remain protected.
 
 
 Current stage 2026-12-16 06:06 UTC: OFFICIALPGOnormal0 (21m40s total), frozen sourcebdf8408bc4e61ea1b38ce4b5e8287a2c1bac79a6; immutable mtg-orchard-final-pgo SHA2f2a23ace837ef51bc34e39d247f7be8b7143c7ebbdaff1461444cd8aa9956ba. PGOmain56285/observer1775 DRAINED. FINAL978RUNNING main53927/python240323/engine245723 undercommonbiglock,3workers/16GiB(memoryexception), exactobserver1779LIVE. BUILD current-recovery-20261216/{final-searched-run-receipt.json,final-existing-searched-heldout.log,final-existing-searched-plus-cost.json}. Threeoriginaluncappedcostcasesweightedfirst,975existingsearchedvalidationgames; no qualityclaimuntilallcomplete. All16functional/native921/6000fastparity/5knownPASSevidenceunchanged. Strict40reference+Coin10benchwaiter main22980/python241111/observer1786 waitsREVIEW_READY, noenginecompanion. Windowscurrent16 CI49728318682 pending; main91606/observer1797LIVE saveswindows-source16-result.json. Source/testFROZEN. Rootstatus06:04:37checked/owneraudit0604normal0 (protected15pins). ExistinggoalAPIstillobsoleteblockedlabel; explicituserresumptionworkcontinues. NoGT/policyadoption. PRIMARYprotected.
@@ -284,3 +285,12 @@ Root flat taps keep their existing post-land/pre-bank timing; shared continuatio
 prefix host includes flat taps, but the root invocation passes include_flat=false.
 Manual orders retain their explicit timing. Ninja254097 receivedSIGINT, driver
 normal exit2; no measurement from interrupted build19. Retry uses build19-retry.log.
+
+
+## Final continuation trailing guard20
+
+Build19 normal0. Read-only backup found human flat taps were not pre-applied but
+were unconditionally excluded from trailing dispatch. Corrected both hosts to
+exclude exact owned prefix actions or automatic flat precasts only. Root flat
+post-land timing unchanged. No new branch/flag or guessed missing-owner fallback.
+Official incremental build20 follows, then native/scenarios/existing20 checks.
