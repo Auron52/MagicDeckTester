@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Native Triple build admission — 2026-12-16 10:54 UTC
+
+ROOT coherent UNVALIDATED implementation33011ea4c in BROAD:
+SRCab84b7189770e247ccdf54ff4f16c7d66af6a07b,
+TEST4dd759ac4f941297cca8dcd0de14856763df0d65,
+CMake9099d10e704d4ed88ff2be315ca1ce9b19b85f3e. SRC/TEST/CMake FROZEN.
+Seven focused authorednative cases cover base/Aura colour separation, temporal
+payment, automaticvsraw modes, domainkey/replay, staleForesttargetfizzle,
+sixteenreal activations with allnative masks, doomedduals/victimorder and
+atomicrefusal ofunsafe/coupledrecipes. NOTRUN. No baseline/profile/adoption.
+
+Official combined developmentbuild RUNNING10:54:27 driver366388,
+privatechild366557/start8098124, exactcompletionobserverfunctions2516/main30044.
+Command: python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py
+--source ab84b7189770e247ccdf54ff4f16c7d66af6a07b
+--worktree /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex
+--with-units --lane 1 --lane-cap-gb 6 --attempt native-payment-owned.
+Wrapper calls box_laneSL1/6GiB thenofficialbuild.sh release targetsmtg,
+mtg-analyze,mtg-regression-test. Onecompiler justified to coexist withnormal
+OrchardBIG andknown4.4GiBcompilerpeak. Source/test/CMakepins, whole6GiB and
+host4/swap10/disk4 guards, no walltimeout/retry. Existingwrappernowallows exact
+worktree+smalllane arguments; defaultOrchardBIG behaviorunchanged. Privatebuild
+pathsverifieddistinct. OutputPRIMARY/build/scratch/claude-orchard/current-recovery-20261216/
+plan-owned-build-ab84b7189770-native-payment-owned/engines-and-units.*
+
+Root10:54status checks: timer3867/observer129 LIVE; standby6095LIVE/notified;
+Orchardnormal345904/345974+observer2482 LIVE, SRC40db/TEST73cd frozen, peak7.32GB,
+hostfloorshealthy. No currenttierPASSyet. Next root inspectbuild, freshlyrun
+native target; fix onlyactualcompile/testdefects. ContinueOrchardtierreview and
+integrationseparately. No unchangedTripleR7retry or additionalartifactjob.
+
+
 ## Orchard normal tier and native Triple implementation — 2026-12-16 10:48 UTC
 
 Orchard SRC40db42fa / TEST73cd9abc official combined build0 at10:39:32.
