@@ -1,5 +1,38 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Eleventh focused review checkpoint — 2026-12-16 18:35 UTC
+
+Bounded EXISTING focused helper6a003eb78 COMMITTED/PUSHED, ACTUALLY launched
+18:34:34 DETACHED576524/start10858329. Exactargv/helperSHA66c9548b88273145b42fcd1b52ff606211034f19bef4ee2b5eeecc18a050a9a9
+in R/drawx-existing-focused-review-launch/receipt.json. Output
+R/drawx-existing-focused-review-47f5d05d7dcb. Old075 child576573/start10858486
+runs ONE4job pool; current47 child576574/start10858486 runs ONE6job pool.
+Four existing trace cases are Coin d0 smokegi481/654, Alchemist play smokegi57
+and Coin d3 regression2002gi4. Current47 additionally runs ONLY the two remaining
+Coin slower1040/gi39 and3015/gi12 at explicitd8/b0, original global indices.
+No new cohort, no42/807/full comparator. Actual immutable binaries differ, so
+separate pools are required. Old1slot2GiB/current2slots4GiB smalllane admission
+serializes against the sole MEMORY2slot12GiB build. Exact57/unified58259 VERIFIED
+LIVE; own29min24/separate2h23 remain. Pertrace/digest/deep results UNREVIEWED.
+Original preserved40db pergame outcomes must match each old075 replay before
+using its trace as the old-side explanation; source075 smoke identity is retained.
+
+Fresh standby eleventh_backup owns exact current6efa Windowsrun49872853916/head
+6efa0fe9cf8d78412faadc22db81348135a6bce9, ACTUALpending. Detached read-only
+observer576203/start10851842, R/eleventh-backup-memory-ci-6efa0fe9c, exact15/
+unified8188 and separate2h16 VERIFIED LIVE; its recurring29min4 continues.
+No CI cancellation by an agent, no WindowsPASS inferred. PriorCI554372/own19
+preserved; current85473 was actually queued/cancelled and own13 finished.
+
+Current owner last cumulative usage218,038 (132,082 owner +85,956 fulfilled
+standby) at18:35;250K remains the handback trigger after the current finite step.
+Keep original objective ACTIVE. Next actual MEMORYbuildrc0 -> independent source/
+test/image/physical review -> fresh native helper, then current officialPGO.
+Remaining before any new1000: runtime lever0/1/order/remap/continuation/work/cache
+checks and original native15 + guard-failing48 memory measurements. Preserve
+PRIMARY viewer/UI/userrefs/CRLFdeck and all prior evidence; no source/profile/GT
+adoption yet. No heavy compiler beyond the current one; source/test frozen.
+
 ## Eleventh owner build checkpoint — 2026-12-16 18:32 UTC
 
 MEMORY6efa0fe9c COMMITTED/PUSHED clean, SRC21d55dd8cf77e1c8c6aeeaee24f8f44a3c85b8d1,
