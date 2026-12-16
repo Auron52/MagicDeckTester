@@ -1480,6 +1480,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackThresholdTrigger> threshold_triggers;
     std::vector<AttackUntapManaTrigger> untap_mana_triggers;
     std::vector<AttackDoubleTeamTrigger> double_team_triggers;
+    std::vector<AttackExileTopTrigger> exile_top_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1491,6 +1492,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         threshold_triggers = CaptureAttackThresholdTriggers(state, state.active_player_index, atk_idx);
         untap_mana_triggers = CaptureAttackUntapManaTriggers(state, state.active_player_index, atk_idx);
         double_team_triggers = CaptureAttackDoubleTeamTriggers(state, state.active_player_index, atk_idx);
+        exile_top_triggers = CaptureAttackExileTopTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1589,7 +1591,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // oldest-first rule the attacker's lookahead predicted, so the queued line is stale.
     if (ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n, &declared_n))
     { m_ai.DropCommittedLineForCtrlInject(); }
-    ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n,
+                                duelhook::t_priority != nullptr ? &exile_top_triggers : nullptr);
 
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,
     // so the cards are in hand for the post-combat main. Mirrors TurnSolver::SimulateCombat.

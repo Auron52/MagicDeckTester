@@ -29570,10 +29570,51 @@ inline bool ApplyAnnihilator(GameState& state, int controller, std::vector<int>&
 // defending player's library before combat damage. Cards put onto the battlefield attacking
 // are absent from attacker_indices, as required by CR 508.4. The goldfish opponent never
 // attacks; its library is dealt whenever a deck contains this parameter.
-inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
-                                       const std::vector<int>& attacker_indices, int declared_n = -1)
+struct AttackExileTopTrigger
 {
-    if (controller != 0 || !state.opponent_library_dealt || attacker_indices.empty()) { return; }
+    Card source;
+    int controller = 0;
+    int count = 0;
+};
+
+inline std::vector<AttackExileTopTrigger> CaptureAttackExileTopTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackExileTopTrigger> out;
+    const int bf = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf) { continue; }
+        const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+        if (a.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && d->params.attack_exile_defender_top > 0)
+        { out.push_back({a.card, controller, d->params.attack_exile_defender_top}); }
+    }
+    return out;
+}
+
+inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
+                                       const std::vector<int>& attacker_indices, int declared_n = -1,
+                                       const std::vector<AttackExileTopTrigger>* captured = nullptr)
+{
+    if (controller != 0 || !state.opponent_library_dealt) { return; }
+    if (captured != nullptr)
+    {
+        for (const AttackExileTopTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            const int exiled = opponentdeck::TakeFromTop(state, trigger.count);
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", trigger.source.m_name.str()
+                    + " attacks: defending player exiles " + std::to_string(exiled)
+                    + " cards from the top of their library");
+            }
+        }
+        return;
+    }
+    if (attacker_indices.empty()) { return; }
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)
     {

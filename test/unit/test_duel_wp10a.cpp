@@ -914,3 +914,38 @@ TEST_CASE("Duel S1: Kalonian Hydra's team doubling survives its attacker leaving
     CHECK(ApplyAttackDoubleTeamCounters(s, 0, declared, 1, &triggered) == 1);
     CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(Find(s, 20))]) == 2);
 }
+
+TEST_CASE("Duel S1: Ulamog's library exile survives its attacker leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.opponent_library_dealt = true;
+    const CardDefinition* ulamog = CardDatabase::Instance().Lookup("Ulamog, the Ceaseless Hunger");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(ulamog != nullptr);
+    REQUIRE(forest != nullptr);
+    Permanent p;
+    p.card = ulamog->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    s.players[1].library.clear();
+    for (int i = 0; i < 21; ++i)
+    {
+        Card c = forest->card;
+        c.m_number = 100 + i;
+        s.players[1].library.push_back(c);
+    }
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackExileTopTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].count == 20);
+    Erase(s, 10);
+    const std::size_t exile_before = s.exile.size();
+    ApplyAttackExileDefenderTop(s, 0, declared, 1, &triggered);
+    CHECK(s.players[1].library.size() == 1);
+    CHECK(s.exile.size() == exile_before + 20);
+    CHECK_FALSE(s.opponent_decked);
+}
