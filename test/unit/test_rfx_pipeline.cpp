@@ -5116,7 +5116,8 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
         CHECK(provider.CollectedActionAllowed(x, tap, false));
         x.players[0].lands_played_this_turn = 1;
         CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
-        Find(x, 22403)->tapped = true; Find(x, 22404)->tapped = true;
+        for (Permanent& source : x.battlefield)
+        { if (source.card.m_number == 22403 || source.card.m_number == 22404) { source.tapped = true; } }
         x.players[0].life = 4;
         CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
     }
