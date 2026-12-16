@@ -3361,6 +3361,49 @@ TEST_CASE("native mana preparation: automatic pass banks once while explicit pas
     CHECK(GameEngine::UpkeepActivationOptions(engine).empty());
 }
 
+TEST_CASE("native mana preparation: the executor preserves payment ownership for a current choice and full replay")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true,false})
+    {
+        GameState initial; initial.triad_rules_observable = true;
+        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+        initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
+        auto growth = UpkeepPermanent("Wild Growth",3); growth.aura_attached_to = 2;
+        initial.battlefield.push_back(growth);
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+        const auto acts = GameEngine::UpkeepActivationOptions(initial);
+        const auto untap = std::find_if(acts.begin(),acts.end(),[](const Action& a)
+        { return a.sac_source_id == 1 && a.sac_victim_id == 2; });
+        REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(initial,*untap));
+        auto script = std::make_shared<UpkeepResponseScript>();
+        script->control = UpkeepResponseScript::Control::PaymentOwned;
+        const auto first = CollectUpkeepResponses(initial,script->control);
+        REQUIRE_FALSE(first.empty()); REQUIRE(first[0].kind == UpkeepResponseChoice::Kind::Pass);
+        script->choices.push_back(first[0]);
+        auto expected = initial;
+        REQUIRE(ApplyUpkeepResponsePrefix(expected,game,*script) == UpkeepResponseResult::NeedChoice);
+        REQUIRE(expected.floating_mana.Total() == 2);
+        const auto terminal = CollectUpkeepResponses(expected,script->control);
+        REQUIRE_FALSE(terminal.empty()); REQUIRE(terminal[0].kind == UpkeepResponseChoice::Kind::Pass);
+        script->choices.push_back(terminal[0]);
+        TurnSolver::Plan plan; plan.main_preparation = script;
+        auto current = initial, complete = initial;
+        REQUIRE(TurnSolver::ApplyMainPreparation(current,plan,pre,true));
+        REQUIRE(TurnSolver::ApplyMainPreparation(complete,plan,pre,false));
+        CHECK(boardid::BoardsEqual(expected,current));
+        CHECK(boardid::BoardsEqual(expected,complete));
+        CHECK(current.battlefield[0].tapped); CHECK_FALSE(current.battlefield[1].tapped);
+        auto human = initial;
+        auto explicit_script = std::make_shared<UpkeepResponseScript>(*script);
+        explicit_script->control = UpkeepResponseScript::Control::Explicit;
+        plan.main_preparation = explicit_script;
+        REQUIRE(TurnSolver::ApplyMainPreparation(human,plan,pre,true));
+        CHECK(human.floating_mana.Total() == 0); CHECK_FALSE(human.battlefield[1].tapped);
+    }
+}
+
 TEST_CASE("native mana preparation: an untap whose Forest target changed does not bank before fizzling")
 {
     HumanPlaySuppress autonomous;

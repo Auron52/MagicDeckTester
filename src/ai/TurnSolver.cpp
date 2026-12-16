@@ -93664,12 +93664,15 @@ static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std:
             {
                 for (;;)
                 {
-                    const auto menu = CollectUpkeepResponses(state);
+                    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
+                    const auto menu = CollectUpkeepResponses(state, control);
                     const int rank = ResolveProvider(state).DefaultUpkeepResponse(state,menu);
                     if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
                     { throw std::logic_error("invalid forecast declaration policy"); }
                     const MainPreparationContextScope neutral;
-                    const auto result = ApplyUpkeepResponsePrefix(state,game,UpkeepResponseScript{{menu[static_cast<std::size_t>(rank)]}});
+                    UpkeepResponseScript one{{menu[static_cast<std::size_t>(rank)]}};
+                    one.control = control;
+                    const auto result = ApplyUpkeepResponsePrefix(state,game,one);
                     if (result == UpkeepResponseResult::Invalid)
                     { throw std::logic_error("stale forecast declaration policy"); }
                     if (result == UpkeepResponseResult::Complete) { break; }
@@ -125009,7 +125012,7 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
     // Real execution only commits the current legal owned choice. Its next menu
     // is searched again on the actual board, after any new private information.
     const auto& selected = script.choices.front();
-    const auto menu = CollectUpkeepResponses(state);
+    const auto menu = CollectUpkeepResponses(state, script.control);
     if (selected.menu_rank < 0 || static_cast<std::size_t>(selected.menu_rank) >= menu.size()
         || menu[static_cast<std::size_t>(selected.menu_rank)] != selected) { return false; }
     if (current_choice_only && state.stack.empty() && selected.kind == UpkeepResponseChoice::Kind::Pass)
@@ -125018,7 +125021,8 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
     GameEngine game(response_ai);
     if (current_choice_only)
     {
-        const UpkeepResponseScript one{{selected}};
+        UpkeepResponseScript one{{selected}};
+        one.control = script.control;
         return ApplyUpkeepResponsePrefix(state, game, one) != UpkeepResponseResult::Invalid;
     }
     return ApplyUpkeepResponsePrefix(state, game, script) == UpkeepResponseResult::Complete;

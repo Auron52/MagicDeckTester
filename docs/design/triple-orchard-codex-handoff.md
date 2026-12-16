@@ -1,6 +1,34 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## User overnight priority and Donate answer — 2026-12-16 11:08 UTC
+## Executor domain correction before further compilation — 2026-12-16 11:11 UTC
+
+Root static review found a concrete missing integration: ApplyMainPreparation
+validated with the raw menu and reconstructed a default Explicit script for
+current_choice_only. It would omit the bank forecast under PaymentOwned when
+passing the selected untap activation. Root intentionally stopped ONLY own
+development driver366388 at11:08:08; exact session366557 is now empty, observer
+2516 completed, and owner-stop-intent.json/owner-reviewed.json preserve the
+cause and original failed receipt/log hashes. No guard, compile PASS, tests or
+profile retry is claimed. Existing CI49780069082 was not cancelled.
+
+TurnSolver now preserves script.control through validation and single-choice
+execution; the autonomous horizon declaration loop also preserves its payment
+mode. An eighth focused native case covers the real ApplyMainPreparation API,
+both mains, one-current-choice versus full replay, exact board equality and
+unchanged Explicit human behavior. These edits are UNCOMPILED/UNTESTED until
+the next explicitly frozen official development build completes. Earlier seven
+fixtures alone did not cover this executor seam. Root remains sole source owner.
+
+Two-hour timer actually fired11:09:37; serviced11:09:54 with source/test pins,
+normal-tier owner identity/fresh receipt/healthy guard, root3867 and standby6095,
+PRIMARY viewer179591 and clean user references checked. Actual evidence:
+BUILD rb/postcompact-owner-check-two-hour-1109-20261216.stdout.json. Ordinary
+Orchard --both345904/345974 remains healthy and unchanged; no acceptance yet.
+Next: commit correction, pin new SRC/TEST, launch fresh official build via the
+same one-compiler6GiB small lane, arm and verify exact completion observer;
+run newly built native target and review actual normal tier terminal evidence.
+
+## User overnight priority and Donate answer — 2026-12-16 11:06 UTC
 
 User explicitly renewed autonomous overnight work: Orchard and Triple Triad
 first; mulligan profiles only when relevant work there runs out. Continue the
