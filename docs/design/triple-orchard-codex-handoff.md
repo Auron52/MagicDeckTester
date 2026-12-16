@@ -1,5 +1,20 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## 12:27 status timer serviced — 2026-12-16
+
+Root/standby checks actually serviced12:27–12:28. Frozen DELIVERY source4b9302/
+testefad56/scripts clean; PGO driver405852 and exact child405915/start8557672
+alive, no resource guard. Instrumented build complete, training192 pooled games:
+CG48/Stuffy48/Hinata48 finished; Coin48 job still completing its longer games.
+No PGO completion or quality result inferred. Completion observer45/unified80453
+and recurring root401971/backup401959 remain live; next status12:56, two-hour13:58.
+PRIMARY viewer402729 HTTP200, installed6b/ae7688 image unchanged; references clean.
+Actual evidence build/scratch/claude-triple-fold/rb/resumed-owner-check-1227-20261216.json.
+Backup acknowledges rootRUNNING and no takeover. Next dependency remains PGO
+terminal -> fresh completed canonical smokeidentity -> existing-case recovery ->
+standard baseline. Resource settings are12GiB cap,2recovery/3baseline workers,
+superseding older preparation paragraphs. No additional mulligan generation yet.
+
 ## Official combined PGO running; old CI failures accounted — 2026-12-16 12:12 UTC
 
 Actual PGO driver405852, child405915/start8557672,
