@@ -20,6 +20,34 @@ shallow backup directly; never revive the old373K depth4 coordinator. Fresh
 coordinator is INTERRUPTED and only needed for sibling spawning at the old depth.
 Closed-host wake unavailable; current owner turn must remain active.
 
+Minimal remaining sequence (requested by resumed root18:42):
+
+1. MEMORY ALREADY CONTAINS DRAWX47's fix. `git merge-base --is-ancestor
+   ae57f73e751d5613462f3ecaf36e808e394f9ae6 6efa0fe9c` returned0; history is
+   ae57(DrawX) ->264lazy ->3da/195/854capacity ->6efaoracles. Do NOT integrate
+   DrawX into MEMORY again. Keep this frozen currentPGO running to actualterminal
+   and independently review images,source/test,input pins and PGO stamps.
+2. Bounded runtime lever0/1 checks determine whether lazy storage preserves actual
+   wins/digests, work units, continuation behavior and cache-budget accounting.
+   The943native candidate/order/selection/price oracles are completed evidence;
+   they do not prove runtime cache residency or admission neutrality.
+3. Original NATIVE15 and guard-failing48 with original allocator measure whether
+   plan storage now fits the12GiB cap and determine safe worker count. Preserve
+   native setup/shifted-seed contract, not ordinary-batch spawn semantics. Do not
+   infer whole-baseline memory from an incomplete probe. Only after measured
+   repair proceed to unchanged standard1000 baseline/profile recipe.
+4. Current47's316quality and focused results are reusable immutable comparison
+   baselines, not current21d quality clearance. Prior807/20deep/22identities/
+   1102refs/075307smoke/792scenarios/HTTP remain completed historical evidence.
+   Validate the storage delta with appropriate existing-game/current-source
+   checks, reviewing every actually slower searched line; no42/807 rerun or
+   retired8hCoin comparator. Do not relabel custom316 as canonical side stages.
+5. Once current baseline/profile and required integration checks pass, integrate
+   the combined source/profile while preserving PRIMARY newerUI/CRLFdeck/userrefs,
+   verify actual PRIMARY play, then reach the requested viewer-waiting-for-user-
+   references stage. GT uses the normal inspected accept flow only. No mulligan
+   diversion while relevant Orchard/Triple work remains.
+
 MEMORY6efa0fe9cf8d78412faadc22db81348135a6bce9 PUSHED CLEAN,
 SRC21d55dd8cf77e1c8c6aeeaee24f8f44a3c85b8d1, TEST9cbc277547e1100d864944262019ce99252c358d.
 Development build ACTUALrc0; all frozen pins/images/physical absence reviewed.
