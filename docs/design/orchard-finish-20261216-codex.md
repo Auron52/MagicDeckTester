@@ -24,10 +24,18 @@ Historical119e90506 is an alternative/additional prepay wrapper; first direct pr
 
 02:40 continuation: root ported f2a3d38f4's Act cost-before-cast hunks ONLY (AIEngine, ManaPayment, TurnSolver + scenario); its broad Hinata hand-reader gate was deliberately excluded. Also preparing the final historical Stuffy selected-reader fold (including Escape target distinction), greedy-only tap ordering and Chain credit from407fe5c34. These are not yet compiled on current source. Source edits happen only after build1/unit1/batch1 normal completion. Next assemble the narrow completeness corrections, build once, then isolate behavior by existing per-job levers and focused scenarios. No old cache-proof machinery transplanted.
 
-## Build2 — 2026-12-16 02:50 UTC
+## Build2 — 2026-12-16 02:46 UTC
 
 Current HEAD00afa5d4b, src tree recorded by git HEAD:src. Selected ports now committed: Act cost-before-cast2ba91d316; Stuffy reader admission/order/greedy credit0df675040; opt-in focused Soulfire preparation25cdea675 (DEFAULT OFF); exact untap-color completeness eafb20f16/00afa5d4b; own-target count signature21714fd76. No historical whole-tree replacement or cache proof guards. Source clean and frozen during compilation.
 
 Official command: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2 --cap-gb 5 -- bash build.sh release -- --target mtg mtg-regression-test`. Main31920; build.sh191257, shell191243; completion observer1307 verified LIVE. Two compilation workers protect measured TurnSolver/provider memory peaks, current available18GiB. Log BUILD current-recovery-20261216/build2.log. Root recurring timer3867 observed actual02:41:37STATUS; next03:10:38, TWO03:09:38. Owner audit0245 normal0 validates protected PRIMARY viewer/source/ref bytes, timers and retired Coin process absence. Standby remains read-only.
 
 Focused Soulfire trial fixture is ignored BUILD soul fire file `soulfire-prep-trial.json` (not a tracked passing test yet). Build1 fails as expected: Soulfire casts but cannot reach fifth-card Bolt, opponent remains3. New trial flag enabled only by fixture env. Next: wait normal compile, copy immutable binary and stamp, run native tests and this fixture, then existing nine-game diagnostic plus four Hinata trial jobs. No broad heldout until these measured known cases improve.
+
+## Build2 results; focused fixes continue — 2026-12-16 02:58 UTC
+
+Official build2 normal0/completion1307 drained; native914cases/3403226assertions allPASS. Immutable mtg-recovery-r2-release/source7991be1866c3d5365f318685b25f6d0d599214f3, metadata candidate-build2.json. All5 tracked focused scenarios PASS. 15 diagnostic jobs completednormal0; Stuffy g23 units70979→16014, g56 308844→64482, both stillT5. Extra four-job focused existing Escape ordering/pruning test normal0: ordering-only MTG_STUFFY_ESCAPE_SCRY_LAST recovers g56T4/1586units (no options removed); g23 remainsT5/16014. No adoption of lossy prune.
+
+CG exact historical budget was30: old34/43 bothT5, current repaired34T5/43T6. At20 old43alreadyT6, so do not call it a current20-budget slowdown. Raw cg-old-b30-* and candidate2-* receipts preserved. CG34T3 old castsPriest+CropRotation; current20-budget branch playsOrchard+baretap thenpasses. Known concrete branching target. No broad CG measurements.
+
+Focused Soulfire fixture revealed two errors in earlier preparation experiment: restricted to main2 while known games castSoulfire main1; fused required taps evaluated−1 each, so zero-face-damage Soulfire fell below idle−1. Build3 code commit fixes trial to both main phases and neutral0 owned taps (legacy experiment unchanged), still DEFAULT OFF. Source again frozen during official build3, main67926/completion1346 LIVE; log build3.log. No heavy run. Next immutable snapshot, same scenarios+diagnostics before further source edits.
