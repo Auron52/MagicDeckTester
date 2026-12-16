@@ -37,6 +37,22 @@ This does not change the current b20 searched aggregate of+1 total turn in EACH
 format; the source-adoption limit remains unresolved. Coin's separately verified
 source6b waiting-for-mulligan checkpoint remains valid for that source.
 
+A subsequent four-job, one-pool forced-hand isolation (16:20:32–16:20:40UTC)
+preserves the original b20 play setting on exactly these existing solo/2HG games.
+The current-hand controls reproduce turn4/digestc2382f0bb4ca3c81 exactly. Keeping
+the OLD numbered hand also wins4 in both formats, digestcad349792ed9a8da: T1
+Reef+Gamble tutors another Gamble, rather than the old Krark target. Its fresh
+T1 cost136868 equals the measured mask3 trial. Thus changing the bottom choice
+alone does NOT recover the slowdown. A bottom-only budget increase is not an
+established remedy. The difference also occurs during original-budget play from
+the same hand; no further cohort or policy change was made.
+
+Physical forced-hand evidence is sibling directory
+coin-existing-2024-forced-hands-07517454902c, tracked launcher546c97e4c;
+independent terminal review pins all inputs, all four numbered openings, both
+control win/digest identities and both counterfactual outcomes. Receipt SHA256
+77a019c580a3507f04e6a2bcc95f113b5399f22f3144f182445b8bb6152a92d8.
+
 Actual diagnostic capture16:10:55–16:11:46UTC, both armsrc0. Independent review
 checks all15 input/image pins and both win/digest records against the original
 isolated witnesses. BUILD scratch/claude-orchard/current-recovery-20261216/

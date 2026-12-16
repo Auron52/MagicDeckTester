@@ -2,6 +2,17 @@
 
 ## Sixth continuity owner — 2026-12-16 16:09 UTC
 
+Forced-hand pool55 ACTUALterminal16:20:40rc0; independent review16:21:17 checks
+allpins, four numbered openings and exact current-hand controls. BOTHformats:
+currenthand4/c2382f0bb4ca3c81 EXACToriginal, OLDhand also4/cad349792ed9a8da.
+OldhandcurrentT1Reef+Gamble still tutorsGamble rather thanoldKrark; cost136868
+matches bottommask3. Changing bottom choice ALONE does not recover; do not
+propose a bottom-only budget policy as an established fix. No newseed/cohort,
+engine/source/profile/GT mutation. Full attributiondoc updated with this result.
+Baselineguardian522118 remains healthy, peak6,549,606,400bytes by16:21; only
+519575 analyzer live. Prepared terminal review3728275e0 unlaunched until actual
+analyzer ANDguardian absence. Keep original exit-status capture gap explicit.
+
 Coin forced-hand diagnostic ACTUALLY launched16:20:32, tracked546c97e4c helper
 `coin-existing-2024-forced-hands-20261216-codex.py`, driver524031, child524033/
 start10054080; completionfunctions55/unified12101 VERIFIED LIVE. Four jobs in ONE
