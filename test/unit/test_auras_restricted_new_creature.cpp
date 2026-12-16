@@ -286,3 +286,41 @@ TEST_CASE("Restricted Aura on a new creature: bounded -- no plain Aura in hand, 
         CHECK(CastOf(p, "Lion Umbra") == nullptr);
     }
 }
+
+TEST_CASE("Aura-granted vigilance: a Daybreak Coronet / Lion Umbra host attacks without tapping (USER 2026-12-16)")
+{
+    // The viewer showed a Coronet-wearing Bogle tapped after attacking (Modern Auras reference s10). Coronet
+    // and Lion Umbra print vigilance; it used to be filed as inert and not modelled.
+    for (const char* grant : {"Daybreak Coronet", "Lion Umbra"})
+    {
+        CAPTURE(grant);
+        BoardArn b;
+        const int bogle = b.Put("Slippery Bogle");
+        const int armor = b.Put("Ethereal Armor");
+        const int crown = b.Put(grant);
+        const int bare  = b.Put("Gladecover Scout");
+        for (Permanent& p : b.s.battlefield)
+        {
+            if (p.card.m_number == armor || p.card.m_number == crown) { p.aura_attached_to = bogle; }
+        }
+        auto idx = [&](int num) {
+            for (int i = 0; i < static_cast<int>(b.s.battlefield.size()); ++i)
+            { if (b.s.battlefield[i].card.m_number == num) { return i; } }
+            return -1;
+        };
+        CHECK(CreatureHasVigilance(b.s.battlefield[idx(bogle)], b.s));
+        CHECK_FALSE(CreatureHasVigilance(b.s.battlefield[idx(bare)], b.s));
+        // The precomputed-granter path (Combat.cpp passes bs.vigilance) agrees.
+        std::vector<int> granters;
+        for (int i = 0; i < static_cast<int>(b.s.battlefield.size()); ++i) { granters.push_back(i); }
+        CHECK(CreatureHasVigilance(b.s.battlefield[idx(bogle)], b.s, &granters));
+        // Ethereal Armor alone grants no vigilance.
+        for (Permanent& p : b.s.battlefield) { if (p.card.m_number == crown) { p.aura_attached_to = 0; } }
+        CHECK_FALSE(CreatureHasVigilance(b.s.battlefield[idx(bogle)], b.s));
+        for (Permanent& p : b.s.battlefield) { if (p.card.m_number == crown) { p.aura_attached_to = bogle; } }
+        std::vector<int> attackers{ idx(bogle), idx(bare) };
+        TapDeclaredAttackersBeforePump(b.s, attackers);
+        CHECK_FALSE(b.s.battlefield[idx(bogle)].tapped);
+        CHECK(b.s.battlefield[idx(bare)].tapped);
+    }
+}

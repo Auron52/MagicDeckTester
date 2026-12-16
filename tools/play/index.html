@@ -7165,8 +7165,10 @@ function commitXValue(d, n){
 function firebreathePanelHtml(d){
   const max=d.max_count||0, def=(d.heuristic_default==null?max:d.heuristic_default);
   const atk=(d.attackers||[]).map(a=>a.name);
-  let h=`<h3>Firebreathing — pump how much?</h3>`;
-  h+=`<div class="sub">Spend leftover combat mana on attacker pumps (each activation = +power, e.g. Scourge {R}:+1/+0). You can spend up to <b>${max}</b>; the AI spends the maximum. Hold back to keep mana for a trick.</div>`;
+  // Generic wording (USER 2026-12-16): the pumps differ per card -- Scourge {R}: +1/+0, Nirkana {B}: +1/+1,
+  // Ezuri's team +3/+3 -- so the panel names none of them; pump_sources below lists the real effects.
+  let h=`<h3>Combat pumps — how many activations?</h3>`;
+  h+=`<div class="sub">Spend leftover combat mana on attacker pump activations (each one buys a pump listed below). You can buy up to <b>${max}</b>; the AI buys the maximum. Hold back to keep mana for a trick.</div>`;
   // WHICH pump each activation buys (engine `pump_sources`, 2026-10-19): a team pump such as Ezuri's
   // "{2}{G}{G}{G}: Elves you control get +3/+3" hits every matching attacker per activation.
   const ps=d.pump_sources||[];

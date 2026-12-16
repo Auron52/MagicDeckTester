@@ -3780,9 +3780,10 @@
    "keywords": [
     "Enchant"
    ],
-   "oracle_text": "Enchant creature with another Aura attached to it\nEnchanted creature gets +3/+3 and has first strike, vigilance, and lifelink. [Restriction modelled (aura_enchant_requires=another_aura). Lifelink modelled. First strike granted (aura_grants_first_strike, read by CreatureHasFirstStrike for the CR 510.4 two-step combat damage split (Combat.cpp ResolveCombatDamageTwoStep, shared by executor and rollout; 2026-10-18)): the host's damage and lifelink gain move to the first step, which changes no outcome in its deck (no life-gain watcher). Vigilance inert.]",
+   "oracle_text": "Enchant creature with another Aura attached to it\nEnchanted creature gets +3/+3 and has first strike, vigilance, and lifelink. [Restriction modelled (aura_enchant_requires=another_aura). Lifelink modelled. First strike granted (aura_grants_first_strike, read by CreatureHasFirstStrike for the CR 510.4 two-step combat damage split (Combat.cpp ResolveCombatDamageTwoStep, shared by executor and rollout; 2026-10-18)): the host's damage and lifelink gain move to the first step, which changes no outcome in its deck (no life-gain watcher). Vigilance modelled (aura_grants_vigilance, read by CreatureHasVigilance: the host attacks without tapping; USER 2026-12-16).]",
    "template": "custom",
    "parameters": {
+    "aura_grants_vigilance": true,
     "aura_power_bonus": 3,
     "aura_tough_bonus": 3,
     "aura_grants_lifelink": true,
@@ -4013,9 +4014,10 @@
     "Umbra armor",
     "Enchant"
    ],
-   "oracle_text": "Enchant modified creature (Equipment, Auras its controller controls, and counters are modifications.)\nEnchanted creature gets +3/+3 and has vigilance and reach.\nUmbra armor (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.) [Restriction modelled (aura_enchant_requires=modified: has an Aura you control or a +1/+1 counter). Vigilance + reach + umbra armor inert.]",
+   "oracle_text": "Enchant modified creature (Equipment, Auras its controller controls, and counters are modifications.)\nEnchanted creature gets +3/+3 and has vigilance and reach.\nUmbra armor (If enchanted creature would be destroyed, instead remove all damage from it and destroy this Aura.) [Restriction modelled (aura_enchant_requires=modified: has an Aura you control or a +1/+1 counter). Vigilance modelled (aura_grants_vigilance, read by CreatureHasVigilance; USER 2026-12-16). Reach + umbra armor inert.]",
    "template": "custom",
    "parameters": {
+    "aura_grants_vigilance": true,
     "aura_power_bonus": 3,
     "aura_tough_bonus": 3,
     "aura_enchant_requires": "modified",

@@ -790,6 +790,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             ap2.aura_grants_lifelink = def.params.aura_grants_lifelink;
             ap2.aura_damage_life_gain = def.params.aura_damage_life_gain;
             ap2.aura_grants_first_strike = def.params.aura_grants_first_strike;
+            ap2.aura_grants_vigilance    = def.params.aura_grants_vigilance;
             ap2.aura_color_bonuses   = def.params.aura_color_bonuses;
             ap2.aura_enchant_requires = def.params.aura_enchant_requires;
             ap2.aura_set_base_power     = def.params.aura_set_base_power;
@@ -2500,6 +2501,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.aura_grants_lifelink      = params.value("aura_grants_lifelink", false);
     p.aura_damage_life_gain     = params.value("aura_damage_life_gain", false);
     p.aura_grants_first_strike  = params.value("aura_grants_first_strike", false);   // CR 510.4 split
+    p.aura_grants_vigilance     = params.value("aura_grants_vigilance", false);
     p.aura_scale_kind           = params.value("aura_scale_kind", std::string());
     p.aura_scale_power          = params.value("aura_scale_power", 0);
     p.aura_scale_tough          = params.value("aura_scale_tough", 0);

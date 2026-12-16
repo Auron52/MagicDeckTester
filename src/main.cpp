@@ -6528,7 +6528,8 @@ static void WriteFirebreatheDecisionJson(std::ostream& os, const GameState& s,
             {
                 src.emplace_back(p.card.m_name.str(),
                                  pp.firebreathing_cost->ToDisplayString() + ": this creature gets +"
-                                 + std::to_string(std::max(1, pp.firebreathing_power)) + "/+0");
+                                 + std::to_string(std::max(1, pp.firebreathing_power)) + "/+"
+                                 + std::to_string(pp.firebreathing_tough));   // Nirkana: +1/+1
             }
         }
         d.Array("pump_sources", src.size(), [&](std::size_t j)

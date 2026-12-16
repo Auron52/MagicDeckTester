@@ -7627,6 +7627,11 @@ inline bool CreatureHasVigilance(const Permanent& creature, const GameState& sta
         {
             if (d && d->params.is_equipment && d->params.equip_grants_vigilance) { return true; }
         }
+        // An attached Aura's vigilance (Daybreak Coronet, Lion Umbra). Auras are already admitted to
+        // bs.vigilance (GatherBoardSources), so the granter_idx path sees them too.
+        if (a.aura_attached_to != 0 && a.aura_attached_to == creature.card.m_number
+            && d && d->params.is_aura && d->params.aura_grants_vigilance)
+        { return true; }
         // Kaheera, the Orphanguard: "Each OTHER creature you control that's a Cat, Elemental, Nightmare, Dinosaur,
         // or Beast ... has vigilance" -- the grants_lifelink lord shape (CreatureHasLifelink). False for every
         // permanent without the param.
@@ -32359,6 +32364,10 @@ inline int ApplyFirebreathing(GameState& state, int controller,
                 CardDatabase::Instance().LookupCached(state.battlefield[best_self_idx].card);
             PayFromPool(pool, d->params.firebreathing_cost.value());
             state.battlefield[best_self_idx].temp_power_bonus += d->params.firebreathing_power;
+            // "+1/+1" (Nirkana Revenant's {B}): the toughness half too. 0 for every +N/+0 firebreather
+            // (Scourge, Shivan, Inferno), so only a +P/+T self pump moves (USER 2026-12-16: Nirkana was
+            // pumped as +1/+0 in combat).
+            state.battlefield[best_self_idx].temp_tough_bonus += d->params.firebreathing_tough;
             // Inferno of the Star Mounts: "When its power becomes 20 THIS WAY, it deals 20 damage
             // to any target." The crossing increment came from this ability (we are inside its
             // activation), so the equality test here is exactly the trigger condition; other pumps

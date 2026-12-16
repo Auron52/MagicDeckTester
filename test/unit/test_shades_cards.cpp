@@ -158,6 +158,24 @@ TEST_CASE("Shades cards: card data matches Scryfall and carries the modelled par
     CHECK(gw.params.destroy_opp_creatures_planeswalkers);
 }
 
+TEST_CASE("Nirkana Revenant's combat pump is +1/+1 per {B}, not +1/+0 (USER 2026-12-16, viewer)")
+{
+    // The shared combat converter used to add only firebreathing_power, so a pumped Nirkana showed as 5/4
+    // in the viewer. Two {B} buy two activations: 6/6.
+    GameState s = ShBase(0);
+    s.phase = Phase::Combat;
+    const int nr = ShPut(s, "Nirkana Revenant", 201);
+    std::vector<int> atk{ nr };
+    ManaPool pool;
+    pool.black = 2;
+    const int n = ApplyFirebreathing(s, 0, atk, pool);
+    CHECK(n == 2);
+    CHECK(ShByNum(s, 201)->temp_power_bonus == 2);
+    CHECK(ShByNum(s, 201)->temp_tough_bonus == 2);
+    CHECK(ShByNum(s, 201)->EffectivePower() == 6);
+    CHECK(ShByNum(s, 201)->EffectiveToughness() == 6);
+}
+
 TEST_CASE("Swamp doubling: Ghast + Nirkana + Gauntlet on black + Liliana's emblem stack additively; you-only")
 {
     GameState s = ShBase(2);

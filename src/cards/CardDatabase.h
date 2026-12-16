@@ -3287,6 +3287,11 @@ struct CardParams
     // Coronet). Read only by CreatureHasFirstStrike, i.e. by the damage-step split -- see
     // grants_first_strike above for when that is observable.
     bool aura_grants_first_strike = false;
+    // Vigilance grant (USER 2026-12-16: the viewer showed a Daybreak Coronet host tapping to attack). Read by
+    // CreatureHasVigilance through aura_attached_to, the first-strike shape. Not inert: an untapped attacker
+    // keeps its {T} abilities (Dryad Arbor's mana) and the board the viewer shows is the real one. Daybreak
+    // Coronet, Lion Umbra.
+    bool aura_grants_vigilance = false;
     // Dynamic P/T scaling: the aura's grant grows with a board count. aura_scale_kind selects WHICH count
     // multiplies aura_scale_power/tough:
     //   "enchantments"            +N per enchantment you control, INCLUDING this aura (Ethereal Armor: 1/1)
