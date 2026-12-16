@@ -5016,3 +5016,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   fixture are pinned. The script passed syntax, verifier compile and initial
   source checks; it is waiting for the combined CI/build/unit gate. No
   identity or non-Telepathy verdict is claimed yet.
+* The prospective next viewer set is prepared at
+  `build/scratch/duel/replays/set4/`: its manifest copies set3's exact 105
+  K4 seed pairs (five per each of 21 opponents; SHA-256
+  `ac8ad04547312f93bddd20236a136d14fb7b1483d407af937391290343305432`).
+  `run_after_landing.sh` is syntax-checked but **not launched**. It requires
+  the combined source/test trees to be on primary, all four integration
+  gates green, and a primary Release binary with matching provenance. It
+  then takes `BOX.lock` only when free, runs the 105 trace/log duels at the
+  machine's full worker count, checks all replay semantics and exact file
+  coverage, and indexes set4 first in the existing viewer. This reuses the
+  same deals as set3 for a direct visual comparison; no new replay is
+  published until the engine and parity gates pass.
