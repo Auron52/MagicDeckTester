@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Fresh native pass; current PGO next — 2026-12-16 14:30 UTC
+
+Fixture805aec5a1/source0751745/test96913c438a82 now passes the REAL fresh native
+target at14:29:57, rc0. All938 cases and3,401,152 assertions pass, including
+foreign spectacle enumeration and committed actual casts in both mains with
+spectacle active/inactive. Actual build464814/464949/start9385718 completed
+14:29:40 rc0, peak1,390,780,416 bytes. Native465263/465309/start9389432 is terminal;
+completion functions21 and25 reported0. Physical terminal-reviewed.json/log are
+under `P/plan-owned-build-07517454902c-spectacle-main2-contract/`. No assertions
+were weakened; failure artifacts in earlier attempts remain untouched.
+
+Next ONE official current-source PGO through the tracked combined helper,
+using this exact build receipt, named `decks/Triple Triad`, four compiler-training
+games and two training workers (measured memory exception; not quality evidence).
+Owner/backup are current takeover_continuity_backup and continuity_standby.
+Observe actual completion, then existing307 smoke identity, then unchanged
+standard1000-game native baseline. No profile yet; no Orchard42/807 rerun.
+
 ## Postcombat fixture contract diagnosed — 2026-12-16 14:30 UTC
 
 The new regression fixture omitted the existing second-main executor opt-in.
