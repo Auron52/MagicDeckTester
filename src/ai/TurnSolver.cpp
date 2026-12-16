@@ -133750,6 +133750,15 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // (nothing below keeps a reference to `p` past it -- picks are copies, positions are p_pos).
     TurnSolver::Plan pre_syn;
     const std::size_t pre_n = pre_view.size();
+    // Comparison-only finite-budget scheduling probe. At a committed depth-1
+    // node, leave a small slice for known breakpoint ranks after the base
+    // loop. The deferred walker still sees only scored bases; at unlimited
+    // budget the complete candidate and wave search remains unchanged.
+    static const int s_bp_wave_reserve_pct = std::max(0, std::min(50,
+        static_cast<int>(EnvInt("MTG_BP_WAVE_RESERVE_PCT", 0))));   // experiment, DEFAULT OFF
+    const long long bp_wave_reserve = bp_root && depth == 1 && budget != nullptr
+        && !budget->Unlimited() && BpWavesHere(budget)
+        ? (budget->Limit() / 100) * s_bp_wave_reserve_pct : 0;
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
@@ -133794,6 +133803,15 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // EarliestWinReport::truncated fire, and a truncated report tells the labeller to DROP the
         // position. This cut concedes a no-win, it does not fail to answer.
         if (gdom_width > 0 && static_cast<int>(scanned) >= gdom_width) { break; }
+        if (bp_wave_reserve > 0 && scanned > 0 && !bp_known_n.empty()
+            && budget->Remaining() <= bp_wave_reserve)
+        {
+            ++g_fs_trunc_events;
+            std::fprintf(stderr, "[bp-wave-reserve] T%d d%d used=%lld remaining=%lld scanned=%zu/%zu known=%zu\n",
+                         state.turn_number, depth, budget->Used(), budget->Remaining(), scanned, pre_n,
+                         bp_known_n.size());
+            break;
+        }
         ++scanned;
         if (seed_scope && winlesscert::ProgEvery() > 0)
         {
