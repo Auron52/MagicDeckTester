@@ -1482,6 +1482,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackDoubleTeamTrigger> double_team_triggers;
     std::vector<AttackExileTopTrigger> exile_top_triggers;
     std::vector<AttackOneOrMoreTokenTrigger> one_or_more_triggers;
+    std::vector<AttackGoblinGuideTrigger> guide_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1495,6 +1496,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         double_team_triggers = CaptureAttackDoubleTeamTriggers(state, state.active_player_index, atk_idx);
         exile_top_triggers = CaptureAttackExileTopTriggers(state, state.active_player_index, atk_idx);
         one_or_more_triggers = CaptureAttackOneOrMoreTokenTriggers(state, state.active_player_index, atk_idx);
+        guide_triggers = CaptureAttackGoblinGuideTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1600,7 +1602,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,
     // so the cards are in hand for the post-combat main. Mirrors TurnSolver::SimulateCombat.
     ApplyAttackDrawTriggers(state, state.active_player_index, atk_idx, declared_n);
-    ApplyGoblinGuideAttackTriggers(state, state.active_player_index, atk_idx, declared_n);
+    ApplyGoblinGuideAttackTriggers(state, state.active_player_index, atk_idx, declared_n,
+                                   duelhook::t_priority != nullptr ? &guide_triggers : nullptr);
 
     // Jorn, God of Winter (attack_untap_snow_permanents): did it attack? The untap itself is applied
     // AFTER ResolveCombatDamage, which is where attackers get tapped -- see AttackUntapSnowFires.

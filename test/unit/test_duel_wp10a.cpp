@@ -982,3 +982,40 @@ TEST_CASE("Duel S1: Mavren's one-or-more Vampire trigger survives its watcher le
     CHECK(token.card.m_toughness == 1);
     CHECK(CardHasSubtype(token.card, "Vampire"));
 }
+
+TEST_CASE("Duel S1: Goblin Guide's attack reveal survives its attacker leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.opponent_library_dealt = true;
+    const CardDefinition* guide = CardDatabase::Instance().Lookup("Goblin Guide");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    const CardDefinition* mountain = CardDatabase::Instance().Lookup("Mountain");
+    REQUIRE(guide != nullptr);
+    REQUIRE(forest != nullptr);
+    REQUIRE(mountain != nullptr);
+    Permanent p;
+    p.card = guide->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    s.players[1].library.clear();
+    s.players[1].hand.clear();
+    Card top = forest->card;
+    top.m_number = 100;
+    Card next = mountain->card;
+    next.m_number = 101;
+    s.players[1].library.push_back(top);
+    s.players[1].library.push_back(next);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackGoblinGuideTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    Erase(s, 10);
+    ApplyGoblinGuideAttackTriggers(s, 0, declared, 1, &triggered);
+    REQUIRE(s.players[1].hand.size() == 1);
+    CHECK(s.players[1].hand[0].m_number == 100);
+    REQUIRE(s.players[1].library.size() == 1);
+    CHECK(s.players[1].library[0].m_number == 101);
+}

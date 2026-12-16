@@ -29732,11 +29732,55 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
 // Goblin Guide: each attacking copy reveals the defending player's top card. A land is put
 // into that player's hand, not drawn; a nonland stays on top. The passive opponent has one
 // modelled library, shared by the two-headed abstraction.
+struct AttackGoblinGuideTrigger
+{
+    Card source;
+    int controller = 0;
+};
+
+inline std::vector<AttackGoblinGuideTrigger> CaptureAttackGoblinGuideTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackGoblinGuideTrigger> out;
+    const int bf = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf) { continue; }
+        const Permanent& a = state.battlefield[static_cast<std::size_t>(idx)];
+        if (a.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (d != nullptr && d->params.attack_defending_player_reveal_land_to_hand)
+        { out.push_back({a.card, controller}); }
+    }
+    return out;
+}
+
 inline void ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
-                                           const std::vector<int>& attacker_indices, int declared_n = -1)
+                                           const std::vector<int>& attacker_indices, int declared_n = -1,
+                                           const std::vector<AttackGoblinGuideTrigger>* captured = nullptr)
 {
     if (!state.opponent_library_dealt) { return; }
     Player& defender = state.players[1 - controller];
+    if (captured != nullptr)
+    {
+        for (const AttackGoblinGuideTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller || defender.library.empty()) { continue; }
+            const Card revealed = defender.library.front();
+            const CardDefinition* top = CardDatabase::Instance().LookupCached(revealed);
+            const bool land = top && top->card.IsLand();
+            EmitReveal(state.turn_number, trigger.source.m_name.str() + " (attack)",
+                       { revealed.m_number }, { revealed.m_name.str() },
+                       land ? std::vector<int>{ revealed.m_number } : std::vector<int>{},
+                       {});
+            if (land)
+            {
+                defender.library.erase(defender.library.begin());
+                EnterHand(state, 1 - controller, revealed, HandEntryReason::Reveal);
+            }
+        }
+        return;
+    }
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)
     {
