@@ -5644,3 +5644,35 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   in `ponder_parity_diag/build.log`; it has not produced a decision trace yet.
   The independent one-sided K16 pilot remained active under `BOX.lock`, with
   94/105 K8/K8 baseline `.wins` at this checkpoint. No K16 outcome is claimed.
+
+## 266. Codex continuation (2026-12-16 14:28 UTC)
+
+* The source-pinned seed-21 K8 Ponder diagnostic completed green as a trace
+  run (`ponder_parity_diag/ALL.DONE=rc=0`), reproducing the viewer mismatch.
+  At Ponder, in-process and split have the **same** blind key
+  `7085652157671150988`, search ordinal 0, own hand, both life totals and
+  library sizes, board, stack, search depth and budget. The choice still
+  differs: in-process values `5,5` and keeps; split values `16,7` and shuffles.
+* A second default-off trace on pushed diagnostic branch
+  `wip/duel-ponder-parity-diag` commit **`db00ccabbb4c980e688933d20c485d88c977467b`**
+  (source tree `e72f53898ba7252945030dfb9b21710bd1f7b579`) completed at
+  `ponder_parity_diag_v2/ALL.DONE=rc=0`. All **seven** `[blind-trial]` lines
+  match byte-for-byte between routes: the real state, both samples, both
+  resolved trials and both search inputs, including both players' complete
+  library orders, knowledge masks and shuffle salts. Thus the differing
+  Ponder scores are downstream of those logged trial inputs; unseen state,
+  forecast or search context still needs isolation.
+* The K8 root search had already diverged **before** Ponder: its first
+  `[nc-k]` line proposed four plans in-process versus three in split, though
+  both selected the Watery Grave + Ponder plan. A source-pinned built-in
+  `MTG_NCK_TRACE=1` replay finished at `ponder_parity_nck/ALL.DONE=rc=0`.
+  Sample 0 proposes the same Watery Grave + Street Wraith root, but its
+  cross-sample values differ (`4,6,8,8,5,5,6,7` in-process versus
+  `4,8,10,8,11,7,8,9` split); the full candidate sets also differ. The
+  likely next target is the K-sample development forecast or its search
+  context, rather than the Ponder disposition code itself. This is an
+  inference, not yet a proven cause or fix.
+* The independent K16/K8 pilot remained under `BOX.lock`; the K8/K8 arm had
+  102/105 `.wins` at this checkpoint and was in a long tail. No paired
+  outcome or CPU ratio is available yet. The combined landing and set4
+  viewer review remain gated on the seed-21 split parity fix.
