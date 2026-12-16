@@ -2,7 +2,31 @@
 
 ## Current Codex continuation — 2026-12-16
 
-Latest verified stage at15:41UTC: all20 Orchard deep recoveries and22 original
+Latest verified stage16:26UTC: source075/test969, native938, officialPGO,
+307 smoke byte identities/792scenarios and all3WindowsCI successes retained.
+Same native15 completed940141ms at6,846,824,448bytes under original allocator;
+two such peaks exceed12GiB, justifying ONE worker for the standard1000/d5/b20/
+max8/seed2215001/staticdefault/NO_GATE baseline launched16:02. Analyzer519575/
+start9945597 remains LIVE, never restarted. Original driver519551 disappeared
+and its receipt froze16:08:47. Detached replacement guardian522118/start10005973
+restored the SAME resource guards and big-run lock16:12:31 without signalling
+the analyzer. Its O/recovery-guardian/receipt.json is authoritative for live
+resources; original receipt preserved with explicit exit-status capture gap.
+Prepared terminal reviewer checks actual1000completion/profile/stdout/pins and
+process absence, recording returncode=null; no profile/completion inferred yet.
+Output PRIMARY/logs/Triple_Triad_viewer/
+baseline-native-bank-07517454902c-oneworker-after-native15-census.
+
+Actual PRIMARY /api/decks read16:25 returnedHTTP200: Triple is listed with
+hasProfile=false/tier=unplayable/refs0; Coin hasProfile=true/refs10. The baseline
+profile is still required for Triple readiness. No source/profile/UI/deck/GT
+mutation or synthetic reference save occurred. Prepared source-only075 overlay
+still excludes newerUI/deck/refs. After actual profile review and adoption limits,
+land it preserving protected bytes and verify actual PRIMARY HTTP choice steps.
+The coordinating handoff records exact passive observers60/63 and timers4/7,
+fresh tool-capable same-type backup and the running persisted reference scanner.
+
+Historical15:41 evidence (superseded live jobs): all20 Orchard deep recoveries and22 original
 identities passed. The native baseline then actually crashed in spectacle
 planning for a stolen Light Up the Stage (hand_index=-1), not at a memory guard.
 The minimal source repair reads the candidate's immutable card definition.
