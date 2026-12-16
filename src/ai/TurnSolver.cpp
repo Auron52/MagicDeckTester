@@ -99192,6 +99192,54 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         walk_price_observe_emits = saved_observe;
         walk_check_refused = saved;
     };
+    // MTG_AUGMENT_WALK_STAGE (experiment, DEFAULT OFF): search the positions
+    // inside the original scalar bound before A's widened positions. A fixed
+    // queue cap falls back to the ordinary order instead of retaining unlimited
+    // selections. At an unlimited budget, every selection is still evaluated.
+    static const bool s_augment_walk_stage = EnvOn("MTG_AUGMENT_WALK_STAGE");
+    bool stage_walk = s_augment_walk_stage && augment_walk_widened && !HumanPlayActive();
+    struct DeferredWalkSelection
+    {
+        std::vector<int> indices;
+        bool exact_gate = false, fold = false, dup = false;
+    };
+    std::vector<DeferredWalkSelection> deferred_walk;
+    auto eval_walk_now = [&](const std::vector<int>& s, bool exact_gate)
+    {
+        if (walk_check || walk_price) { eval_and_check_walk(s, exact_gate); }
+        else if (exact_gate) { eval_and_push_gated(s); }
+        else { eval_and_push_haste(s); }
+    };
+    auto flush_deferred_walk = [&]
+    {
+        for (const DeferredWalkSelection& d : deferred_walk)
+        {
+            if (enum_priced_stop || enum_void_poll()) { break; }
+            foldsel::g_from_odometer = d.fold;
+            dupactfold::t_twin = d.dup;
+            eval_walk_now(d.indices, d.exact_gate);
+        }
+        deferred_walk.clear();
+    };
+    auto eval_or_stage_walk = [&](const std::vector<int>& s, bool exact_gate)
+    {
+        if (stage_walk)
+        {
+            long long cost = 0;
+            for (int j : s) { cost += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
+            if (cost > base_mana_bound)
+            {
+                deferred_walk.push_back({s, exact_gate, foldsel::Take(), dupactfold::Take()});
+                if (deferred_walk.size() == 65536)
+                {
+                    stage_walk = false;
+                    flush_deferred_walk();
+                }
+                return;
+            }
+        }
+        eval_walk_now(s, exact_gate);
+    };
     // Precompute the accelerant-prefix order ONCE (choice-independent); per-choice check is a cheap walk.
     std::vector<int> accel_order;
     if (accel_prefix_on && any_accel) { BuildAccelPrefixOrder(cands, groups, group_hand_index, accel_order); }
@@ -99813,8 +99861,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                  }
                                  if (fso) { foldsel::g_from_odometer = true; }
                                  if (daf_twin) { dupactfold::t_twin = true; }
-                                 if (walk_check || walk_price) { eval_and_check_walk(s, false); }
-                                 else { eval_and_push_haste(s); }
+                                 eval_or_stage_walk(s, false);
                                  // MTG_ENUM_WALK_POLL: this walk prunes unpayable branches whole, so its
                                  // visits are its emissions -- poll here.
                                  return enum_priced_stop || enum_void_poll();
@@ -100005,8 +100052,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // a claim to CHECK at runtime, not to argue.
                 if (FoldSearchOdometerOn(state)) { foldsel::g_from_odometer = true; }
                 if (daf_twin) { dupactfold::t_twin = true; }
-                if (walk_check || walk_price) { eval_and_check_walk(sel, true); }
-                else { eval_and_push_gated(sel); }   // MTG_SEL_GATE_EXACT
+                eval_or_stage_walk(sel, true);   // MTG_SEL_GATE_EXACT
                 if (enum_priced_stop) { break; }
             }
             // RADIX CUT (MTG_EQUIP_DEP_SKIP): every position until digit `dep_cut` next changes
@@ -100085,8 +100131,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                [](const std::vector<int>&) { return true; },
                                [&](const std::vector<int>& s)
                                {
-                                   if (walk_check || walk_price) { eval_and_check_walk(s, true); }
-                                   else { eval_and_push_gated(s); }
+                                   eval_or_stage_walk(s, true);
                                }, [&]   // MTG_SEL_GATE_EXACT
                                {
                                    if (!enum_priced_stop && g_bp_enum_depth == 0 && decisionwork::PricedExceeded())
@@ -100098,6 +100143,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                });
     }
 
+    if (stage_walk && !enum_priced_stop) { flush_deferred_walk(); }
     if (enum_priced_stop) { return plans; }
     ds_on_push = nullptr;   // MTG_ENUM_DEDUP_STREAM: the walk is over (Plan B is never compacted)
     if (ds_on && s_ds_verify) { ds_mark(); }   // the verify judges every walk-emitted plan
