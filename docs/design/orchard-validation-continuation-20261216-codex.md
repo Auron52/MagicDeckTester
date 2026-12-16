@@ -161,3 +161,18 @@ Frozen scenario-repair commit `da607775175c0e7621cde2e2de5917631b6ce4aa`, SRC
 SRC/entire TEST/CMake are FROZEN again. Parent owns official build, fresh native
 suite, eight focused scenarios, then normal appropriate `--both` validation.
 No broad additional comparison/gate. Goal remains ACTIVE; owner is read-only.
+
+Parent verified runtime milestone on exact frozen SRC40db/TEST73cd: official
+combined build returned0 at 10:39:32 UTC, peak5.09GB. Fresh native suite PASSED
+928/928cases and 3,404,070/3,404,070assertions. Eight focused scenarios PASSED,
+including ordinary-tie win8. Observer2480/session6502 completed0; immutable
+engine/native images saved and hashchecked by parent. These are parent-owned
+actual runtime passes, superseding the earlier development failures above.
+
+Normal canonical `--both` smoke+regression now RUNNING parent-owned with actual
+fullnproc32, common BIG admission/session14GiB guard. Exact driver345904,
+child345974/start8014044, observer `functions.exec`2482/session48176. SRC/TEST/refs
+pins exact, no adoption yet. Output under PRIMARY:
+`build/scratch/claude-orchard/current-recovery-20261216/final-regression-ordinary-idle-repair/`.
+Root owns completion/review/integration. No new cohort or comparison. This owner
+remains read-only with ACTIVE goal through remaining verification/integration.
