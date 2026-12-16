@@ -1327,7 +1327,7 @@ TEST_CASE("Duel S1: Ilharg's attack put survives its source leaving")
     const int at = Find(s, 20);
     REQUIRE(at >= 0);
     CHECK(s.battlefield[static_cast<std::size_t>(at)].tapped);
-    CHECK(s.battlefield[static_cast<std::size_t>(at)].return_at_end_step);
+    CHECK(static_cast<bool>(s.battlefield[static_cast<std::size_t>(at)].return_at_end_step));
     CHECK(s.players[0].hand.empty());
     CHECK(attackers.size() == 1);
     CHECK(declared_n == 0); // the put creature attacks but was not declared
