@@ -4945,3 +4945,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The mandatory post-worktree reference scan passed **162**
   checkouts/worktrees (`s1_attack_land_choice_refs.DONE=rc=0`): every
   untracked or modified reference is protected on origin or autosave.
+
+## 234. Codex continuation (2026-12-16 02:18 UTC)
+
+* The broad K convergence probe completed **400/400** arms on 100 matched
+  states (20 opposing decks × five selected turns), and both independent
+  strict reporters passed: `kprobe/runs2.final/DONE=states=100 arms=400`,
+  `kprobe/after_broad.DONE=rc=0`, `kprobe/broad.ALL.DONE=rc=0`.
+  Each arm's marker, binary and cards hash, sample key, target-turn choice
+  and immediately preceding candidate count passed the verifier. The report
+  (`kprobe/report2.final.{txt,csv}`) finds 90 action-bearing states and 73
+  contested states. K4 differs from K32 in **40/100** choices, K8 in
+  **30/100**, K16 in **21/100**; K4 and K8 differ in **24/100**. K32 is a
+  higher-sample comparison, not an oracle for the correct play. In the
+  separate 1,199 paired-game A/B, K8 minus K4 is +0.75 percentage points
+  EE win rate (95% CI −1.45 to +2.95) at 1.99× CPU. The user's K4/K8
+  choice has been requested asynchronously; no default has changed.
+* K released `BOX.lock`, but the already-queued S1 priority-hook duel census
+  immediately acquired it (`s1priority/duel/after_kprobe.sh`, PID 929774;
+  control batch PID 2181586). That source-pinned census is live. Do not take
+  the Utvara push-queue lease while its big job holds the lock: the prepared
+  landing validation under `build/scratch/duel/utvara_landing/` needs a
+  bounded lease for its reference scan, Release build, full units, smoke and
+  ground-truth consistency check. The queue was empty and origin unchanged
+  at this checkpoint; the Utvara exact-commit Windows run and local gate
+  remain green.
