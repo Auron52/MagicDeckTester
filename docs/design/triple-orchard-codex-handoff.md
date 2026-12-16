@@ -1,5 +1,38 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## User overnight priority and Donate answer — 2026-12-16 11:08 UTC
+
+User explicitly renewed autonomous overnight work: Orchard and Triple Triad
+first; mulligan profiles only when relevant work there runs out. Continue the
+active turn through the two existing jobs and their dependent reviews. No new
+permission is needed. Closed-host/closed-conversation continuation remains
+unverified; the user was told this limitation, rather than promised a wakeup.
+Root same objective remains operationally resumed; the goal API still reports
+the historical blocked state and exposes no active/resume transition.
+
+Answered Donate from actual archived evidence: original K20 merged only
+Bloodstained Mire/Flooded Strand/Polluted Delta; all other cards separate.
+Depth1/budget1ms, R1 each play/draw side, 1,125,216 sides. Actual scout start
+2026-12-15 14:47:08, normal finish21:55:20.902752: 7h8m13s rounded. Native
+FAST138.8h/COMPLETE277.6h are projections, not completed generation. Prepared,
+untested user policy K18 has620,534 sides (not620,170); all-four K17 has426,362.
+No new Donate engine, generation or adoption. Source for these counts is
+donate-user-bucket-options-20261215-codex.md; do not reuse K20 probe identities
+under the new merge policy.
+
+Existing Orchard canonical --both driver345904/child345974 and native Triple
+development-build driver366388/child366557 remain active, exact completion
+observers2482/2516 independently verified. No source/test mutation during their
+freezes. Native compiler advanced past TurnSolver to DecisionProviders; no
+compile or runtime PASS yet. Normal tier143 completed rows observed, no final
+audit/acceptance. Whole-job guards healthy; root3867 and backup6095 verified.
+Fresh source agent recorded bounded Coin static triage doc-only0e9a89075:
+GT transfer is exact; current Coin deltas are real, shared Orchard paths are
+reachable, exact causal attribution still requires actual game evidence. Agent
+is inspecting existing completed normal logs only, with no new engine/cohort.
+Next root service11:09 two-hour fire, inspect actual build completion, freshly
+run its native target, then review normal tier and integrate only proven fixes.
+
 ## Native Triple build admission — 2026-12-16 10:54 UTC
 
 ROOT coherent UNVALIDATED implementation33011ea4c in BROAD:
