@@ -4994,7 +4994,9 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   offline seed-21 Enchanted Evening/Cyclone viewer game in both routes and
   compares their frames, choices, result and trace. All three scripts pin
   the combined source tree and their input hashes. None of these integration
-  verdicts is claimed yet. The post-worktree reference scan is running.
+  verdicts is claimed yet. The post-worktree reference scan passed 163
+  checkouts/worktrees (`utvara_tp_integration_refs.DONE=rc=0`); every
+  untracked or modified reference is protected on origin or autosave.
 * This is the remaining direct evidence for a first curated log-viewer
   review. The K4/K8 choice can follow the user's game feedback; no K
   default or primary viewer server has changed. The later stack-priority
