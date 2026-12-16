@@ -5,7 +5,7 @@ import shutil, signal, subprocess, time
 
 p=argparse.ArgumentParser()
 p.add_argument('--pgo-receipt',type=Path,required=True)
-p.add_argument('--mode',choices=('recovery','baseline'),required=True)
+p.add_argument('--mode',choices=('smoke','recovery','baseline'),required=True)
 a=p.parse_args()
 P=Path('/workspaces/MagicDeckTester')
 W=P/'.claude/worktrees/triple-orchard-delivery-20261216-codex'
@@ -20,7 +20,7 @@ H=P/'build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-fa
 assert sha(H)=='5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c'
 spec=importlib.util.spec_from_file_location('guard',H)
 guard=importlib.util.module_from_spec(spec);spec.loader.exec_module(guard)
-O=(R/('combined-recovery-'+build['source'][:12]) if a.mode=='recovery' else
+O=(R/('combined-'+a.mode+'-'+build['source'][:12]) if a.mode!='baseline' else
    P/'logs/Triple_Triad_viewer'/('baseline-native-bank-'+build['source'][:12]))
 assert not O.exists(), 'Preserve prior attempts; no automatic retry'
 O.mkdir(parents=True)
@@ -32,7 +32,20 @@ for name,item in build['binaries'].items():
 env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS')}
 env['MTG_RSS_CAP_GB']='14'
 recipe={}
-if a.mode=='recovery':
+if a.mode=='smoke':
+    raw=R/'final-regression-ordinary-idle-repair/raw-per-game-deltas.json'
+    recorded=json.loads(raw.read_text())['input_sha256']
+    prior=O/'prior-40db-wins';prior.mkdir()
+    smoke_wins=W/'test/logs/smoke/wins'
+    for f in smoke_wins.glob('*.wins'):
+        assert sha(f)==recorded[str(f)]
+        dest=prior/f.name;shutil.copyfile(f,dest);pins[str(dest)]=sha(dest)
+    assert len(list(prior.glob('*.wins')))==307
+    workers=int(subprocess.check_output(['nproc'],text=True))
+    env.update(MTG_BIN=build['binaries']['mtg']['path'],MTG_PGO='0',THREADS=str(workers),MTG_BUILD_JOBS='2')
+    command=['bash','test/regression.sh','--smoke']
+    recipe=dict(canonical_smoke=True,new_cohort=False,comparison='Exact per-game byte comparison to completed40db smoke; original GT changes remain separately unaccepted.')
+elif a.mode=='recovery':
     normal=R/'final-regression-ordinary-idle-repair'
     raw=normal/'raw-per-game-deltas.json'
     repro=normal/'old-slower-gt-reproduction.json'
@@ -121,9 +134,17 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
             time.sleep(1)
         rc=child.wait()
     r.update(returncode=rc,finished=now());save()
-    assert rc==0 and not guard.session_members(child.pid)
+    assert (rc in (0,1) if a.mode=='smoke' else rc==0) and not guard.session_members(child.pid)
     frozen()
-    if a.mode=='baseline':
+    if a.mode=='smoke':
+        current=W/'test/logs/smoke/wins'
+        before={f.name:sha(f) for f in prior.glob('*.wins')}
+        after={f.name:sha(f) for f in current.glob('*.wins')}
+        changed=[k for k in sorted(before.keys()|after.keys()) if before.get(k)!=after.get(k)]
+        r['changed_smoke_wins_vs_40db']=changed
+        save()
+        assert not changed, 'Review actual changes before subsequent adoption'
+    elif a.mode=='baseline':
         profile=inputs/'Triple Triad.profile.json'
         generated=json.loads(profile.read_text());result=json.loads((O/'run.stdout').read_text())
         stderr=(O/'run.stderr').read_text()

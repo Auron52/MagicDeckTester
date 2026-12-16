@@ -1,5 +1,25 @@
 # Triple Triad active analysis handoff
 
+## Current Codex continuation — 2026-12-16
+
+The coordinating `triple-orchard-codex-handoff.md` is authoritative for live jobs.
+DELIVERY now integrates Orchard's selected-plan solver with the tested native
+payment-owned land bank: commit a38f10a78, SRC4b93020531b56763985a82357cb0073c3b286bbc.
+Native development source e2f699/fc5c1d passed fresh920/920cases; combined source
+build and fresh native pass remain pending. Automatic untap/destruction windows
+bank supported real land taps with their exact colour masks and fixed Aura output;
+human choices stay explicit, unsupported taps retain their legal existing route.
+No game-search mana-colour branches or separate Soulfire prefix traversal added.
+Prior standard profile R7 hit its14GiB guard and produced no profile. Structural
+native mana permutations are now removed; next is combined native/PGO verification
+and the SAME standard1000/d5/b20 profile recipe, not partial reuse or a hand-written
+fallback. Coin's independent source6b generation-readiness gate is closed. User
+renewed overnight priorities: Orchard/Coin and Triple first, then authorized
+mulligan profiles with Donate K17/18 (root chooses paired K18). PRIMARY viewer
+is restored on8081 with prior engine; no new profile/engine adoption yet.
+
+Earlier checkpoints below retain historical evidence and are not live instructions.
+
 Current ownership is the first checkpoint below. Historical checkpoints retain their original run identifiers and are not live-job instructions. Coin remains parked; Triple Triad remains active.
 
 ## Codex checkpoint — 2026-12-14 (continuation from Orchard handoff)

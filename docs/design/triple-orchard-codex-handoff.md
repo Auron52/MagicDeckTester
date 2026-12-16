@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Exact slower-case review retained — 2026-12-16 12:09 UTC
+
+Skill-prescribed read-only reviewer /root/ordinary_slower_rules_review completed
+all21 relevant old-line reviews, its goal complete/timer stopped, root accepts
+next-stage ownership. Full evidence in orchard-ordinary-slower-review-20261216-codex.md.
+Five old Creature Giving Defense lines already meet the creature-count condition;
+CG2HG direct Wurm kill has consistent visible mana/damage. None is excused by
+prior different-seed illegal-Defense witnesses. Current inline summaries omit
+essential state and two timed out; causal verdicts remain explicitly UNKNOWN.
+Root will capture22 ORIGINAL-setting current traces plus20 deduplicated relevant
+d8/b0 setups in ONE42job pool on combinedPGO, same seeds/indices/heads/life,
+three measured-memory workers; no new cohort, relaxed recipe or time cutoff.
+Prepared combined runner also supports one canonical smoke, comparing all307
+wins files byte-for-byte against preserved completed40db results; no duplicate
+full807configuration run. Then standard1000/d5/b20 native baseline, four workers
+for prior measured memory stops, same14GiB/independent host floors. These are
+prepared commands, not completed checks. Source/test and active build unchanged.
+
 ## Combined build active; overnight instructions renewed — 2026-12-16 12:04 UTC
 
 User renewed autonomous overnight authorization: complete Coin Flip/Orchard and
