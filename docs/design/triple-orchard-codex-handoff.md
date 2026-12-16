@@ -1,5 +1,19 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current-source official PGO admitted — 2026-12-16 14:33 UTC
+
+Actual PGO driver465763/child465826/start9399256, started14:31:21, receipt
+`P/plan-owned-build-07517454902c-spectacle-main2-contract/pgo/receipt.json`.
+Exact completionobserverfunctions30/unified76824 is LIVE. Named Triple4game
+compiler training uses2workers, official build.sh pgo, whole12GiB plus host
+floors. Source0751745/test96913c4/scriptsf734/CMake9099 freeze applies. No profile
+or compiler completion inferred. Next existing307 smoke identity, standard1000
+native baseline, actual viewer landing. Current analysis/readiness docs updated.
+Predecessor reported340K from automatic goal continuations after handback and
+was explicitly interrupted as a retired agent to honor the400K hard limit;
+no engine/build/CI/viewer was cancelled. New owner and replacementstandby remain
+active; ownership timerfunctions11 and CIobserverfunctions14 verified.
+
 ## Fresh native pass; current PGO next — 2026-12-16 14:30 UTC
 
 Fixture805aec5a1/source0751745/test96913c438a82 now passes the REAL fresh native

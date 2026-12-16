@@ -1,6 +1,6 @@
 # Coin Flip and Triple Triad generation readiness
 
-## Current status — 2026-12-16 13:43 UTC
+## Current status — 2026-12-16 14:33 UTC
 
 The historical December15 runs below are retained evidence, not live instructions.
 In particular, the user retired the eight-hour Coin tie-break comparison. It must
@@ -9,8 +9,8 @@ not be relaunched or replaced as a prerequisite for this waiting stage.
 | Deck / task | Current state | Next action |
 | --- | --- | --- |
 | Coin Flip | WAITING_TO_GENERATE_MULLIGAN_PROFILE on verified source6b; private published checkpoint `wip/coin-generation-ready-20261216-codex` includes accepted missing overnight rows and exact readiness document. Ten saved references available. No keep table or value leaf generated. | Assess the actual later engine chosen for generation; do not silently transfer6b evidence to another source. |
-| Orchard | Completed ordinary807configuration run on40db,1102 strict refs pass, GT unaccepted. Combined source 4b9302 has matching completed PGO, a fresh 307-file smoke identity check, and 792 passing scenarios. All 22 original witnesses reproduce; all 21 relevant traces were reviewed with no confirmed illegal payment/target or lost action. The old ExtraTurns discrepancy is pre-existing. | Existing unlimited recovery is 19/20 complete and all 19 recover; Hinata seed 1047 remains active. No new cohort or mana-colour branches. |
-| Triple Triad | Combined source 4b9302/test efad56 passes 937 freshly built regression-unit cases. Earlier R7 produced no baseline after its 14 GiB stop. The standard 1,000-game/d5/b20 profile is now running on matching PGO in the two-slot small lane beside the recovery tail, with an 8 GiB own / 12 GiB combined guard. PRIMARY viewer is on 8081 with the previous validated engine. | Finish and review the real profile; preserve PRIMARY deck bytes, land reviewed engine/profile and exercise actual HTTP decisions, then WAITING_FOR_USER_REFERENCES. Full artifact-generation admission remains separate. |
+| Orchard | Completed ordinary807configuration run on40db,1102 strict refs pass, GT unaccepted. Combined4b source has completed PGO, fresh307-file smoke identity and792passing scenarios. All22 original witnesses reproduce and all20 unique deep recoveries pass;21relevant traces reviewed without confirmed illegal payment/target or lost action. ExtraTurns3044 is pre-existing. | Retain completed evidence; final combined source gets existing307 smoke identity. No42/807 rerun, new cohort or mana-colour branch. |
+| Triple Triad | The4b baseline actually crashed on foreign Light Up the Stage; source0751745 fixes its invalid hand[-1] lookup. Dedicated805aec5a1/test96913c4 passes all938 fresh native cases, including both-main real casts. Current-source official PGO is running; no profile exists. PRIMARY viewer8081 retains its previous validated engine. | Finish PGO, existing307 smoke identity, then unchanged standard1,000-game/d5/b20 baseline with measured3workers/12GiB. Review profile, preserve PRIMARY bytes/UI/references during source-only landing, exercise actual HTTP decisions, then WAITING_FOR_USER_REFERENCES. Full artifact-generation admission remains separate. |
 | Donate | Original K20/R1 scout complete in7h8m13s; no full profile generated. User renewed authorization for K17 orK18. | Prepared and privately pushed K18: Toxic Deluge+Innocent Blood, Thoughtseize+Memory Lapse, fetchland group retained. Native bucket discovery and a fresh compatible scout remain pending, with the box alone after priority work. Old K20 probe is not compatible. |
 
 Root is active; exact processes, timers, source pins and ownership are in

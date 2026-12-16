@@ -2,6 +2,21 @@
 
 ## Current Codex continuation — 2026-12-16
 
+Latest verified stage at14:33UTC: all20 Orchard deep recoveries and22 original
+identities passed. The native baseline then actually crashed in spectacle
+planning for a stolen Light Up the Stage (hand_index=-1), not at a memory guard.
+The minimal source repair reads the candidate's immutable card definition.
+Dedicated branch `wip/triple-native-spectacle-fix-20261216-codex`, HEAD805aec5a1,
+SRC07517454902c77932a6e17e1bad31b72e413ded3 /
+TEST96913c438a82d3612a7efc209a26cfcd4b7026af passed freshly built938cases and
+3,401,149assertions at14:29:57, including real casts in both mains. Earlier new
+fixture failures were setup errors; every original assertion remains intact.
+ONE official current-source PGO is running, named Triple4compiler-traininggames
+with2workers for measured memory. Then existing307smokeidentity and unchanged
+1000/d5/b20/seed2215001/staticdefault/NO_GATE baseline. No profile or adoption yet.
+Exact live ownership/timers/PIDs and failed attempt evidence are in the coordinating
+handoff; the following4b checkpoint is historical, not a running baseline.
+
 The coordinating `triple-orchard-codex-handoff.md` is authoritative for live jobs.
 DELIVERY now integrates Orchard's selected-plan solver with the tested native
 payment-owned land bank: commit a38f10a78, SRC4b93020531b56763985a82357cb0073c3b286bbc.
