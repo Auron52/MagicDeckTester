@@ -88,3 +88,13 @@ No build/test/engine/process poll/reference scanner was launched by this owner.
 Root confirmed reciprocal standby and owns the final reference safety scan.
 Current stage: read-only support awaiting parent build result or explicit release
 of an actual compile/test defect. Goal remains ACTIVE through integration.
+
+Parent build result at 10:26 UTC: normal compiler rc1, resource healthy (peak
+7.61GB), exact session332794 empty, observer2409 DONE/drained. Only reported
+compiler error was `test_rfx_pipeline.cpp:5389` comparing
+`OrchardCollectionPrefixRef` with `nullptr`; the wrapper offers explicit bool.
+Root explicitly released this TEST-only fix. Replaced that assertion with
+`CHECK(static_cast<bool>(greedy.orchard_collection_prefix))`, preserving its
+presence check. SRC/CMake remain frozen; no other code/test changes or runtime
+commands were made. `git diff --check` passed. Root owns the next versioned
+official incremental build and focused validation; no automatic retry here.

@@ -5386,7 +5386,7 @@ TEST_CASE("Hinata plan-owned Orchard traversal retains the ritual-funded Soulfir
     TurnSolver::GreedyPermit permit(TurnSolver::GreedySite::D0Runner, 0);
     const auto greedy = TurnSolver::Solve(s, false, permit);
     CHECK(CastsRfx(greedy, "Irencrag Feat")); CHECK(CastsRfx(greedy, "Soulfire Eruption"));
-    CHECK(greedy.orchard_collection_prefix != nullptr);
+    CHECK(static_cast<bool>(greedy.orchard_collection_prefix));
 }
 
 TEST_CASE("Hinata plan-owned Orchard traversal recollects a prepared-dependent X bill")
