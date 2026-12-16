@@ -27,7 +27,14 @@ The matching official PGO images remain in the original frozen checkout,
 - `mtg-analyze`: `01eacbfdba5013dede42bb3e1856a98cd807905e823b0aa2b279b543aa78b98e`
 
 Both hashes and its source stamp were physically checked during preparation.
-Do not rebuild or mutate that checkout. When the priority work finishes or is
+The same images and source stamp are now copied and rehashed in this candidate's
+`build/PGO`, whose `build` symlink targets the ext4 build volume at
+`/workspaces/MagicDeckTester/build/offmount/worktrees/donate-k18-20261216-codex`.
+`harness_pgo_fresh`, `harness_bin` and `harness_analyze_bin` all resolve that
+installed PGO successfully without running a game. The physical provenance
+receipt is `preparation.json` in that build-volume directory. This avoids a
+duplicate build for unchanged source. Do not rebuild or mutate the original
+checkout. When the priority work finishes or is
 genuinely blocked, admit the next Donate phase only with the box alone and the
 shared big-run lock held. Use `mullgen_finalize.py`'s canonical discovery and K
 writer against this new native deck path, preserving the already measured
