@@ -4844,3 +4844,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   **PASS for 159 checkouts/worktrees** after creating this persistent child:
   every untracked or modified reference is protected on origin or the
   autosave branch.
+
+## 230. Codex continuation (2026-12-16 01:26 UTC)
+
+* The broad K probe reached **373/400** arms. A pinned post-run watcher
+  `build/scratch/duel/kprobe/after_broad.sh` (PID **2140433**) now waits for
+  the live runner PID **1398581** and its `runs2.final/DONE`, then runs
+  `duel_k_probe_many_report.py` against the complete 100-state plan, the
+  pinned PGO binary and cards fixture. It writes
+  `build/scratch/duel/kprobe/report2.final.{txt,csv}` and
+  `after_broad.DONE=rc=0`, or a STOPPED marker on a missing/stale arm. No
+  convergence verdict is claimed before that strict report completes.
+* The small-job lane's four slots were occupied by the live public-array
+  focus baseline and M2 wire-parity batches at this checkpoint. Telepathy's
+  exact Linux build and the EE/Wurm candidate batch remain queued behind
+  them. This is an observed FIFO wait; neither pinned job was restarted.
