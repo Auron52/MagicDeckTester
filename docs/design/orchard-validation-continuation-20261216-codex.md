@@ -154,3 +154,10 @@ enumeration still receives explicit empty pass. No candidate, suffix, colour,
 mapping or traversal change. Existing scenario is the concrete regression check.
 `git diff --check` passed. Ready for parent's official frozen source build and
 full fresh native/scenario validation; no runtime pass claimed by this owner.
+
+Frozen scenario-repair commit `da607775175c0e7621cde2e2de5917631b6ce4aa`, SRC
+`40db42fa9982112b3a91913403643177e103833b`, entire TEST
+`73cd9abcc3198e927f6ffef537f6c4ff690b1780`; sent to root at 10:35 UTC.
+SRC/entire TEST/CMake are FROZEN again. Parent owns official build, fresh native
+suite, eight focused scenarios, then normal appropriate `--both` validation.
+No broad additional comparison/gate. Goal remains ACTIVE; owner is read-only.
