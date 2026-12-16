@@ -261,3 +261,19 @@ isolates binding rather than unrelated generic payment order. The real Soulfire
 RRR + retainedUU and cumulative-known-blue tests now PASS18. NO ENGINE CHANGE
 for this fixture correction. Rebuild native target only, then fullnative and
 existing20known on immutable mtg-recovery-r18-release. No quality claim yet.
+
+## Continuation ownership correction19
+
+Known20 source18 ABORTED134 before any result: logic_error Orchard colour
+requires owning plan. Exact one-case g12d3 repro + gdb shows continuation trailing
+host using outer plan actions. This was an integration defect, not memory/slow
+progress. Original logs preserved plan-mana-known-r18.log and
+plan-mana-crash-gdb.log; NO completed cost/quality result claimed18.
+
+Candidate19 binds each continuation's mutable owning plan in its shared precast
+host, then taps flat Orchard actions there (matching owned prefixes), recording
+literal taps before casts. Both worlds exclude these taps from the later trailing
+pass. AI's existing common prefix host also handles its flat root plan. No
+per-action reallocation or invented fallback on missing owner. Native922/8scenario
+proof from18 remains historical; next official incremental build19 and same
+checks, then exact20 known cases. No additional cohort or timeout added.

@@ -6967,7 +6967,13 @@ try
     bool                main_trailing_done = false;
     auto exec_collected_orchard_prefix = [&](TurnSolver::Plan& cp)
     {
-        if (!cp.orchard_collection_prefix) { return; }
+        TurnSolver::AssignOrchardFloatColors(state, cp.actions);
+        if (!cp.orchard_collection_prefix)
+        {
+            for (const Action& tap : cp.actions)
+            { if (TurnSolver::IsOrchardPreCastTap(tap)) { exec_trailing_activations(std::vector<Action>{tap}); } }
+            return;
+        }
         for (const Action& tap : cp.orchard_collection_prefix->taps)
         { exec_trailing_activations(std::vector<Action>{tap}); }
         TurnSolver::RebindCollectedOrchardHand(state, cp);
@@ -6980,15 +6986,9 @@ try
     };
     auto exec_continuation_trailing = [&](const TurnSolver::Plan& cp, bool inline_now)
     {
-        if (!cp.orchard_collection_prefix)
-        {
-            if (inline_now) { exec_trailing_activations(cp.actions); }
-            else { exec_continuation_activations(cp.actions); }
-            return;
-        }
         std::vector<Action> remaining;
         for (const Action& a : cp.actions)
-        { if (!TurnSolver::IsCollectedOrchardPrefixAction(cp, a)) { remaining.push_back(a); } }
+        { if (!TurnSolver::IsOrchardPreCastTap(a)) { remaining.push_back(a); } }
         if (inline_now) { exec_trailing_activations(remaining); }
         else { exec_continuation_activations(remaining); }
     };

@@ -48588,15 +48588,9 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
             return d && d->params.taps_spawn_opp_token;
         }))
     {
-        // ORCHARD COLOUR FOLD (MTG_ORCHARD_COLOR_FOLD, default ON; a sound fold, not a heuristic).
-        // Forbidden Orchard taps for any colour, so each untapped Orchard was a 6-way odometer group
-        // (none + W/U/B/R/G), and two of them multiplied every greedy walk by 36 (Coin Flip: 11.5K
-        // subset visits per rollout step, 25M on one rollout turn). A colour no card in ANY of the
-        // active player's zones has a pip for can only ever pay generic, which a demanded colour pays
-        // equally well -- the same DEMAND filter ChosenFloatColorCandidates applies to every other
-        // any-colour float (Treasure, Lotus), and that filter is explicitly not a heuristic (it is not
-        // lifted by MTG_UNPRUNED). The Orchard's colour has no other effect (the Spirit goes to the
-        // opponent either way). Kruphix banking keeps its full menu: it is untouched here.
+        // Manual taps keep explicit faces. Automatic Orchard taps offer one
+        // physical timing choice; its selected plan delegates the colour to
+        // the mana payer. The existing manual demand filter is unchanged.
         static const bool s_orchard_fold = EnvOn("MTG_ORCHARD_COLOR_FOLD", true);
         std::string orchard_colours;   // lazily filled, letters from ChosenFloatColorCandidates
         bool orchard_colours_done = false;
@@ -84637,7 +84631,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (sp.cont_canon) { return; }   // an unbranched canon default applies its casts only (Plan::cont_canon)
         bool any = false;
         for (const Action& a : sp.actions)
-        { if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsCollectedOrchardPrefixAction(sp, a)) { any = true; break; } }
+        { if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsOrchardPreCastTap(a)) { any = true; break; } }
         if (!any) { return; }
         if (passive_record && (!recorded || sink_stack.empty())) { *passive_complete = false; }
         if (recorded && !sink_stack.empty())
@@ -84645,24 +84639,20 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             for (const Action& a : sp.actions)
             {
                 // a position-0 reveal outlet was recorded (and run) by apply_continuation_plan, before the casts
-                if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsCollectedOrchardPrefixAction(sp, a) && TurnSolver::RevealOutletSlot(a) != 0)
+                if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsOrchardPreCastTap(a) && TurnSolver::RevealOutletSlot(a) != 0)
                 { sink_stack.back()->push_back(a); }
             }
         }
         if (!main_trailing_done)
         {
             for (const Action& a : sp.actions)
-            { if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsCollectedOrchardPrefixAction(sp, a)) { pending_cont_acts.push_back(a); } }
+            { if (TurnSolver::IsTrailingActivation(a.kind) && !TurnSolver::IsOrchardPreCastTap(a)) { pending_cont_acts.push_back(a); } }
             return;
         }
-        if (!sp.orchard_collection_prefix) { apply_trailing_activations(sp.actions); }
-        else
-        {
-            std::vector<Action> trailing;
-            for (const Action& a : sp.actions)
-            { if (!TurnSolver::IsCollectedOrchardPrefixAction(sp, a)) { trailing.push_back(a); } }
-            apply_trailing_activations(trailing);
-        }
+        std::vector<Action> trailing;
+        for (const Action& a : sp.actions)
+        { if (!TurnSolver::IsOrchardPreCastTap(a)) { trailing.push_back(a); } }
+        apply_trailing_activations(trailing);
     };
 
     // HUMAN-DECLARED ORDER, INTERLEAVED (Plan::human_action_order; MTG_HUMAN_LINE_ORDER, owned by
@@ -85611,6 +85601,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // in lockstep. Empty for every plan without a SacForMana/Suspend action.
     auto apply_continuation_precasts = [&](TurnSolver::Plan& sp)
     {
+        TurnSolver::AssignOrchardFloatColors(state, sp.actions);
         const ContApplyDepth _cad(cont_apply_depth);   // Blood Sun step 6d: deferred_cont_top
         if (sp.orchard_collection_prefix)
         {
@@ -85625,6 +85616,20 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 else if (passive_record) { *passive_complete = false; }
             }
             TurnSolver::RebindCollectedOrchardHand(state, sp);
+        }
+        else
+        {
+            for (const Action& tap : sp.actions)
+            {
+                if (!TurnSolver::IsOrchardPreCastTap(tap)) { continue; }
+                apply_trailing_activations(std::vector<Action>{tap});
+                if (out_breakpoint && !sink_stack.empty())
+                {
+                    sink_stack.back()->push_back(tap);
+                    sink_stack.back()->back().rec_orchard_collection_prefix = true;
+                }
+                else if (passive_record) { *passive_complete = false; }
+            }
         }
         // ORDERING NOTE (MTG_SAC_FODDER_SAME_LINE). A same-line sacrifice manufactures its own
         // fodder inside ApplySacForMana, and this pre-pass runs BEFORE the trailing activation pass
