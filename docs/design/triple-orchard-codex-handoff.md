@@ -1,5 +1,55 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Fourth continuity handback — 2026-12-16 15:41 UTC
+
+Original objective remains ACTIVE/UNFINISHED: finish Orchard/Coin and Triple
+readiness before optional mulligans. Owner continuity_backup hit252,782 processed
+goal tokens15:39:53 and hands off at this completed diagnostic step to its
+same-type read-only standby `continuity_backup/continuity_standby`, which becomes
+sole owner only on explicit message after this tracked checkpoint. No engine job
+is currently active. Source07517454902c77932a6e17e1bad31b72e413ded3 and
+test96913c438a82d3612a7efc209a26cfcd4b7026af remain frozen; FIX805aec5a1 pushed.
+BROAD through1e9e2f438 was pushed. All20deep/22identities, native938cases,
+officialPGO,307byteidentical smoke/792scenarios retained; NEVER rerun42/807 or
+the retired eight-hour Coin comparator. Current Coin searched net+1 EACH format
+remains an adoption limit despite all four finite-budget b320 recoveries.
+
+Heap diagnostic completed its measurement target and was deliberately stopped
+15:39:31 (OWN_DIAGNOSTIC_ALLOCATION_TARGET_CAPTURED), not game completion.
+Driver501048 and child501071/start9753675 are terminal; observer52/unified39836
+completed0 as observer/helper only. Output P/triple-075-native-gi15-memory,
+independent terminal-reviewed.json SHA5176834dac5738794e5d7fe5ff69773a1dc5cb5441b0b283f4590557a4bf9a06:
+pins unchanged,117samples, case_completed=false,profile_adoptable=false.
+Latest i116 sample SHA9109898175086d4cd4c5a4949273413247ecbdbd42a0965d893c541f2a2f1eb3
+estimates8,884,856,038 live bytes; outer880byte Plan arrays50% flat,
+AppendSubdecisionAxes29.7% flat/42.6% cumulative. Sampling is not exact RSS;
+cumulative stacks overlap. Actual last measured process peak7,082,950,656bytes.
+
+NEXT ACTUAL COMMAND from BROAD (prepared, syntaxchecked, NOT launched):
+`python3 -u docs/design/triple-075-native-gi15-default-census-20261216-codex.py`.
+Unique P/triple-075-native-gi15-default-census does not yet exist. Same original
+native15 via gi0/CLIseed2215016, original allocator (no preload/MALLOC_CONF),
+one worker12GiB, existing MTG_PREP_CENSUS=4/MTG_AXES_MEM_TRACE=1 print-only flags.
+Purpose exact axis/count attribution and actual single-case memory/completion;
+not full1000retry or adoptable profile. No unchanged baseline retry without review.
+Prepared helpercb52d8e3b requires terminal heap receipt plus terminal review;
+both now exist. Inspect MainPreparationPlans/emit_end and eager subdecision axes.
+
+Read-only ALL-WORKTREE reference scan still RUNNING: functions72/unified61799,
+actual scanner502882/start9802743, command `python3 scripts/check_references_safe.py`
+from PRIMARY. Preserve actual scan; successor must observe its real terminal.
+All3CI runs49807255382/49807247279/49820956190 are ACTUALSUCCESS; CIobserver14
+completed0. Baseline496633/496660 stopped at own12GiB guard15:25:14, no profile;
+Coinladder498759/498785 completed0. No existing engine cohort needs relaunch.
+
+Retiring owner's verified29min functions10 and separate2h functions11 remain
+until successor arms/verifies replacements, fresh same-type backup and exact
+scan/census completion coverage. Then retire ONLY own timers/passive observers.
+Protect PRIMARY viewer402729/start8489564:8081 and root watcher401971/start8481058,
+newer UI/user refs/CRLF deck/build.lock/run4.pid. No PRIMARY source/UI/profile
+mutation, no GT acceptance, no shared branch push. Source-only overlay remains
+prepared but unadopted. Closed-host wake guarantee unavailable; keep live turn.
+
 ## All watched Windows CI passed; census preparation — 2026-12-16 15:38 UTC
 
 CurrentFIX805aec5a1 CI49820956190 ACTUALSUCCESS15:36:04, Release/units/viewer
