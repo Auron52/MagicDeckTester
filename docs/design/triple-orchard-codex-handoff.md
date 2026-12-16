@@ -1,6 +1,40 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+## Actual two-hour baseline check — 2026-12-16 23:21 UTC
+
+Root remains sole ACTIVE owner; objective unfinished. Standard1000 exact driver
+626727/start11847580 and analyzer626800/start11847930 physically verified alive
+at23:20:55, same immutable inputs/recipe/original allocator and12GiB guard.
+Analyzer user CPU ticks advanced575332 at22:57 to716960 at23:20, confirming
+continued computation. Current whole-session8,699,301,888bytes (~8.10GiB),
+peak11,562,094,592bytes (~10.77GiB), no guard failure or terminal result.
+The latest total checkpoint is50/1000, with completed slow-game logs through
+gi57. There is no100 checkpoint or completed profile. Do not infer the exact
+live game from the last slow-game log: sub30second completions are unlogged.
+The user received a correction to an earlier overstrong inferred live-game
+elapsed-time statement. The first50 straight-line~23h remaining estimate is
+provisional and now looks optimistic; do not claim a reliable ETA before a
+larger actual sample. No new timing cohort or performance gate is authorized.
+
+The separate per-baseline two-hour observer ACTUALLY fired at23:19:31: all
+three exact identities' heartbeat two_hour_due values advanced by7200seconds,
+with next01:19:31UTC. Observer265/PID592158 physical heartbeat23:20:53 verified.
+Root29min status212 ACTUALLY fired23:04:52, physical checks23:05 and23:20;
+next23:33:52. Root global2h next00:43:52. Backup29min22 actually checked sole
+root ownership23:15:46, next23:44:46; current integration CI exact641408/
+functions46+2h47 remains assigned, BuildRelease active with no terminal/error.
+No cancellation/duplicate watcher or source write by standby.
+
+PRIMARY current sourceaaba and both official PGO executables remain installed
+and committed0f6bd455e/pushed. Existing opt-in manual Triple reference play is
+available; normal entry waits on real profile. Keep baseline and frozen tutor
+checkout untouched. Continue actual completion, run prepared terminal review,
+then install/commit/push ONLY the real profile and verify normal viewer entry.
+Current binaries/stamps already match; no extra build or branch-alignment gate.
+Coin remains mulligan-ready; DonateK18 prepared/unstarted, no parallel scout/gen.
+
+
 ## Current Triple storage delivered while baseline runs — 2026-12-16 22:44 UTC
 
 Root remains sole ACTIVE owner; original objective unfinished. Advanced source
