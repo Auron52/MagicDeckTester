@@ -255,3 +255,11 @@ restricted-mana masks for changed source modes. No colour alternatives emitted.
 NEXT build18 official2worker, allnative/eight scenarios, then prepared20 exact
 known games plan-mana-known-r18.json (includes original3 uncapped cost cases).
 Root active; no source16 result adopted; PRIMARY protected.
+
+Build18 normal0 observer1867 drained; eight focused scenarios allPASS18.
+Native18 921/922 PASS: ONLY my flat Mogg1R fixture failed; both worlds legally
+spent one U on its generic pip. Correct fixture to pure-R Lightning Bolt so it
+isolates binding rather than unrelated generic payment order. The real Soulfire
+RRR + retainedUU and cumulative-known-blue tests now PASS18. NO ENGINE CHANGE
+for this fixture correction. Rebuild native target only, then fullnative and
+existing20known on immutable mtg-recovery-r18-release. No quality claim yet.

@@ -5357,9 +5357,9 @@ TEST_CASE("Orchard flat plans bind surplus blue once in real play and rollout")
     s.players[0].lands_played_this_turn = 1;
     PutRfx(s, "Forbidden Orchard", 22801); PutRfx(s, "Forbidden Orchard", 22802);
     for (int i = 0; i < 3; ++i) { PutRfx(s, "Mountain", 22810 + i); }
-    HandRfx(s, "Mogg Maniac", 22820); HandRfx(s, "Reality Spasm", 22821);
+    HandRfx(s, "Lightning Bolt", 22820); HandRfx(s, "Reality Spasm", 22821);
     TurnSolver::Plan plan; plan.land_decided = true;
-    plan.actions = {OrchardTapRfx(22801, 'R'), OrchardTapRfx(22802, 'R'), HandCastRfx(s, "Mogg Maniac")};
+    plan.actions = {OrchardTapRfx(22801, 'R'), OrchardTapRfx(22802, 'R'), HandCastRfx(s, "Lightning Bolt")};
     plan.actions[0].chosen_float_color = ""; plan.actions[1].chosen_float_color = "";
     GameState roll = s; TurnSolver::ApplyPlan(roll, plan, false);
     GameState real = s;
@@ -5367,7 +5367,7 @@ TEST_CASE("Orchard flat plans bind surplus blue once in real play and rollout")
     MtgTestSeam::CommitPhasePlan(engine, plan, false); engine.TakeTurn(real, false, ResolveStackRfx);
     for (const GameState* result : {&roll, &real})
     {
-        REQUIRE(Find(*result, 22820) != nullptr);
+        CHECK(GyCount(*result, 0, "Lightning Bolt") == 1);
         CHECK(result->floating_mana.blue == 2); CHECK(result->floating_mana.wild == 0);
     }
 }
