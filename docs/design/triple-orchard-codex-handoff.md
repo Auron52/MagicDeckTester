@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R7 terminal review — 2026-12-16 09:42 UTC
+
+Actual standard Triple baseline FAILED safely at09:36:49: own15052828672bytes
+exceeded14GiB15032385536 while host5539704832bytes/swap/disk remained above
+floors. Last50/1000 marker;63dispatched with gi2/43/61/62 in flight. Driver296312,
+child296343 and exact session absent; observer2167 DONE/drained. All12pinned
+inputs exact; no generated profile in inputs/output/PRIMARY; no partial adoption.
+Terminal evidence: PRIMARY/logs/Triple_Triad_viewer/baseline-lifetime-r7-20261216/
+resource-reviewed.json, stageRESOURCE_STOP_REVIEWED_NO_AUTO_RETRY. Do not rerun
+unchanged or claim the nine-line lifetime cleanup solved tractability. This is
+not a controlled A/B against R6. Manual8081 reference access remains delivered.
+
+Owner audit explicitly checks this reviewed failure and passed normal0:
+PRIMARY/build/scratch/claude-triple-fold/rb/postcompact-owner-check-r7-terminal-20261216.stdout.json.
+No active big engine remains. Source integrator is implementing the one-traversal
+Soulfire path in delivery; root can admit an official Release build plus explicit
+mtg-regression-test target after its coherent source/tests checkpoint. No need for
+a377-source full unit rebuild or another held-out comparison. Root and standby
+remain active with existing30m/two-hour timers; no takeover or closed-host wake
+claim. Remaining Triple mana-branch migration is captured in the durable design.
+
 ## Owner check — 2026-12-16 09:36 UTC
 
 Root remains active; R7 exact driver296312/child296343 still running, all four

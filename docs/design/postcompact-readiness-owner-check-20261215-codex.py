@@ -180,6 +180,22 @@ if actual_profile_path.exists():
     elif actual_profile['stage']=='COMPLETE_BASELINE_REQUIRES_REVIEW':
         assert actual_profile['baseline_complete'] and actual_profile['returncode']==0
         assert sha(actual_profile_path.parent/'Triple Triad.profile.json')==actual_profile['profile_sha256']
+    elif actual_profile['stage']=='FAILED_PRESERVED_NO_AUTO_RETRY':
+        terminal=json.loads(actual_profile_path.with_name('resource-reviewed.json').read_text())
+        assert terminal['stage']=='RESOURCE_STOP_REVIEWED_NO_AUTO_RETRY'
+        assert terminal['source']==actual_profile['source']
+        assert terminal['all_pins_exact'] and terminal['exact_session_empty'] and terminal['driver_absent']
+        assert terminal['profile_absent'] and not terminal['baseline_complete'] and not terminal['partial_reuse']
+        assert terminal['own_bytes']==15052828672>terminal['cap_bytes']==14*1024**3
+        assert not actual_profile['baseline_complete']
+        for key in ('pid','child_pid'): assert not Path('/proc/'+str(actual_profile[key])).exists(),key
+        for proc in Path('/proc').iterdir():
+            if not proc.name.isdigit(): continue
+            try: fields=(proc/'stat').read_text().split(') ',1)[1].split()
+            except (FileNotFoundError,ProcessLookupError): continue
+            assert fields[0]=='Z' or int(fields[3])!=actual_profile['child_pid'],proc
+        assert not (actual_profile_path.parent/'Triple Triad.profile.json').exists()
+        assert not (actual_profile_path.parent/'inputs/Triple Triad.profile.json').exists()
     else:
         raise AssertionError(('Actual profile requires owner review',actual_profile['stage']))
 coin_checkpoint=P/'.claude/worktrees/coin-generation-ready-20261216-codex'
