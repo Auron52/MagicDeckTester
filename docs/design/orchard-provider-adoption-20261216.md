@@ -1,55 +1,67 @@
-# Orchard recovery: settings proposed for adoption
+# Orchard recovery: selected-plan mana allocation
 
-2026-12-16 user response: "Adopting sounds reasonable as long as there isn't any
-added search." Adopted Stuffy's ordering and Creature Giving's greedy scoring:
-neither adds candidates. Hinata's Soulfire preparation remains OFF: it adds no
-mana-colour axis, but its prepared stream can add multi-spell candidates alongside
-ordinary plans. An explicit follow-up asks whether that specific extra collection
-is approved; elapsed time is not approval. The attached original three-setting
-proposal is preserved for review, not a claim that all three are now enabled.
-No new comparison is required to establish this source-level distinction.
+Current development candidate: SRC40db42fa9982112b3a91913403643177e103833b,
+TEST73cd9abcc3198e927f6ffef537f6c4ff690b1780. Native and focused checks pass;
+ordinary smoke and regression remain running. PRIMARY has not adopted this source.
 
-The implementation assigns automatic Orchard mana through the selected plan's
-ordinary payer. It emits one timing choice per physical Orchard, without a
-colour fan. Human taps keep explicit colours. Scarce Hinata colours are retained
-across breakpoints, including Soulfire followed by Reality Spasm.
+Tapping an Orchard first creates its Spirit before spell targets and Hinata's
+reduction are collected. The selected plan's ordinary mana solver still assigns
+its colour, including scarce colours needed after a reveal. Human taps retain
+explicit colours.
 
-The attached patch enables the three provider settings used in the validated
-candidate. It is staged as a patch; live defaults have not changed.
+The original Soulfire proposal collected a separate prepared plan stream. The
+user questioned that extra work and clarified that existing plans should share
+one traversal. The corrected implementation builds the union of already admitted
+physical spell choices and visits their positions once. A position whose first
+reveal is Soulfire uses its prepared collection metadata; an earlier Ponder, or a
+position without Soulfire, uses the original metadata. Both contexts retain the
+full known selected suffix for payment, so two known Magma Opus casts reserve two
+blue pips. Ordinary target, X, face and cast-order choices remain spell choices.
+There is no mana-colour axis or second prepared plan traversal.
 
-| Setting | Change in automatic play |
+The accepted small extra work is deterministic tap preparation, collecting the
+changed target/cost metadata, and exact payment. The user approved that approach:
+“Okay, that sounds reasonable. We shouldn't be adding any unnecessary work,
+though I am aware that the new approach may add a little. (though not because
+of additional branches)” No further approval question is pending.
+
+| Setting | Candidate behavior |
 | --- | --- |
-| MTG_HINATA_SOULFIRE_ORCHARD_PREP | Include selected physical Orchard preparation for Soulfire; allocate colours against its plan; retain ordinary alternative casts. |
-| MTG_STUFFY_ESCAPE_SCRY_LAST | Search scry-only Escape plans after other plans in the same winning tier. Every option remains reachable. |
-| MTG_CG_ORCHARD_HOLD_EVAL | In greedy play, prefer an actual zero-valued creature cast over an otherwise unused Orchard tap. Search retains its ordinary ordering and options. |
+| MTG_HINATA_SOULFIRE_ORCHARD_PREP=1 | Prepare the selected physical Orchards for an existing Soulfire choice; use the full selected bill and one position traversal. |
+| MTG_STUFFY_ESCAPE_SCRY_LAST=1 | Order scry-only Escape plans later within their winning tier; retain every option. |
+| MTG_CG_ORCHARD_HOLD_EVAL=1 | In greedy play, prefer a useful creature cast to an otherwise idle Orchard tap. |
 
-The results below compare the complete corrected candidate, including these
-settings, with the preserved original inputs/results. They do not isolate the
-three settings from the rules repairs or establish a general deck-strength gain.
+Current40db evidence, 2026-12-16:
 
-| Existing searched sample | Result |
-| --- | --- |
-| Hinata, 300 games | 5 fewer summed win turns; all four slower rows recover at depth8/budget0 (three distinct inputs). |
-| Stuffy Doll, 275 games | Same win turns in every game. |
-| Creature Giving, 400 games | Raw six more summed turns; six old wins relied on an unavailable Defense trigger. The other394 games are neutral; their eleven slower cases all recover at depth8/budget0. |
+- Official Release build of mtg, mtg-analyze and mtg-regression-test returned0.
+- Fresh native target:928 cases and3,404,070 assertions, all passed.
+- Eight focused scenarios passed, including scarce blue, Irencrag, ordinary
+  Hinata setup, Stuffy and Creature Giving timing.
+- New native fixtures cover original versus prepared costs and targets, full
+  known suffix payment, X values, exactly-once execution and unchanged game
+  state apart from checked definition-cache initialization.
+- A real focused failure was repaired: explicitly re-scoring the empty greedy
+  selection had raised implicit idle from-1 to0, displacing a neutral Hinata
+  cast. The corrected evaluator preserves ordinary greedy idle scoring while
+  retaining searched idle and nonempty forced choices. The fixed position wins8.
+- The standard `bash test/regression.sh --both` is running in one pooled queue,
+  including its ordinary reference and scenario checks. Results are pending;
+  no ground truth or adoption has been inferred from a running process.
 
-The invalid recorded CG wins are standard game indices40,135,136,161,247,264.
-At the start of the relevant upkeep they have only1/2/2/2/2/2 creatures.
-Varchild's later payment cannot create a Defense trigger after its intervening-if
-predicate has failed. Each raw difference is one turn. Gi10's old winning line
-is legal and is explicitly retained in the recovery requirement; it recovers.
+Current receipts are under PRIMARY's
+`build/scratch/claude-orchard/current-recovery-20261216/`:
+`plan-owned-build-40db42fa9982/` and
+`final-regression-ordinary-idle-repair/`.
+Engine SHA256:1f52778efce6cbe660a97b757b5a0c97210c8aa8ceb0cdc62bf2703bcdaa1a29.
 
-Fast existing2000-game samples improve Hinata2 and Stuffy8 summed turns versus
-originalMAIN. Those small differences are validation evidence, not a claim of a
-statistically general improvement. The original three hard CG cases retain
-turns4/4/5 with38–73% fewer charged work units than the colour-branch candidate.
+Earlier source23 evidence remains historical evidence for the underlying rules
+and allocation repairs, not a40db result:923 native cases, eight scenarios,
+40 strict unchanged references,6000 depth0 games and975 searched games with
+all valid slower cases recovered at depth8/budget0. Six old Creature Giving wins
+relied on an unavailable Defense trigger; those invalid lines were identified
+individually. Details: orchard-finish-20261216-codex.md.
 
-Fresh native tests:923 cases/3403601 assertions PASS. Eight focused scenarios
-PASS. Forty saved human references replay strictly with unchanged hashes. Coin's
-ten saved references benchmark at human4.9/AI4.4, zero shortfalls and two faster.
-No new references, mulligan tables or value leaves were generated. No ground
-truth has been accepted for this proposal. Shared integration/rebase smoke is
-still required; WindowsCI is watched independently and does not block unless red.
-
-Artifacts and exact provenance: docs/design/orchard-finish-20261216-codex.md.
-The proposal patch is orchard-provider-adoption-20261216.patch.
+The adjacent original `.patch` is historical and must not be applied to restore
+the superseded separate Soulfire stream. The current implementation is in the
+candidate source commits and the continuation handoffs. No additional comparison
+cohort, reference re-recording, mulligan table or value leaf belongs to this fix.
