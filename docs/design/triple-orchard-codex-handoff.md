@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Corrected single-traversal build admission — 2026-12-16 10:15 UTC
+
+Fresh source owner committed46cb58da6bef74ee3ed52e76e6eea47162a37d99,
+SRC3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9,
+TESTa4d90355fe569b6b9d6b9c8021ac5ead86613b60, clean. Source/entire TEST/CMake
+FROZEN; agent goal/timer active through validation. One union of existing admitted
+choices, one normal position walk; mapped original/prepared ordinals chosen by
+first reveal. Entire known suffix/payment obligations preserved, including
+ordinary Ponder+Soulfire. Exact payer unchanged; no mana-colour axis. Intended
+SOULFIRE default1 now in this DEVELOPMENT candidate, not yet shipped/validated.
+
+Root command: python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py
+--source 3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9 --with-units.
+One official bash build.sh release -- --target mtg mtg-analyze
+mtg-regression-test. Two compiler workers for measured RAM, actual affinity32;
+whole14GiB/host4/swap10/disk4 guards, one BIG lock, no wall timeout/automatic
+retry. Wrapper now pins entire TEST as well as SRC for this combined build.
+Output PRIMARY/build/scratch/claude-orchard/current-recovery-20261216/
+plan-owned-build-3fef79ab971f/. Root will record actual PID/waiter immediately
+on launch. This only builds executables; no unit/scenario/smoke result claimed.
+
+
 ## Correctness repair before validation — 2026-12-16 10:06 UTC
 
 Initial development build of6f352 stopped intentionally at10:01:33 after fresh
