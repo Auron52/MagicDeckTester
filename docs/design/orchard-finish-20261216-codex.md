@@ -318,3 +318,22 @@ projection. Spirit timing stays before the drop; selected untapped mana is
 counted for the ensuing bill. Deferred lands stay deferred. Exact Hinata126
 previously bound RRR because its chosen Mountain was missing, preventing the
 known Spasm continuation. Reproducer pair and prepay trace preserved.
+
+
+## Successful-bill spare supply correction22
+
+Build21 normal0. Native922/923 PASS; new selected Mountain/filter fixture failed
+exactly as expected from follow-up inspection: only1U instead of2U. Driver stops
+before scenarios/known games on native failure (no claims21). The allocator had
+queried a successful payer, then subtracted the bill from the original sources
+again to assign surplus taps. Candidate22 reads out_leftover, uses the successful
+post-payment board for spare supply, and sets outstanding demand=0. Necessary
+payer labels are spent, not credited again as spare. Only declined aggregate
+queries retain pre-bill residual demand fallback. Read-only backup agrees with
+this narrow accounting fix. No game-search branch/flag added.
+
+Build22 official small-lane2/cap5, session73850/ninja264781. Source
+2dfd5890b796afca67bbd83a3fce89f8938b3eb8/test5333e2a354b4d7acdd2d1a3cb0ea2cc8c0b560fa FROZEN.
+Exact completion plus native/eight/exact3/known20 waiter follows. All original20
+source20 completed; initial obsolete fast-parser scratch fixed without rerunning
+completed games. PRIMARY217-worktree reference scan normal0; no reference touched.
