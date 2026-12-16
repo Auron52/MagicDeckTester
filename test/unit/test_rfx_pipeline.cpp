@@ -5092,10 +5092,33 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     CHECK(provider.CollectedActionAllowed(s, cast, false));
     HandRfx(s, "Suture Priest", 22401);
     CHECK_FALSE(provider.CollectedActionAllowed(s, tap, false));
-    for (const char* watcher : {"Suture Priest", "Soul Warden", "Essence Warden"})
+    GameState priest = s; PutRfx(priest, "Suture Priest", 22402);
+    CHECK(provider.CollectedActionAllowed(priest, tap, false));
+    for (const char* watcher : {"Soul Warden", "Essence Warden"})
     {
         GameState x = s; PutRfx(x, watcher, 22402);
+        x.players[0].life = 20;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].life = 3; // One open drop can fetch and shock for three.
         CHECK(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].life = 4;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        PutRfx(x, "City of Brass", 22403);
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].life = 5;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        PutRfx(x, "Windswept Heath", 22404);
+        x.players[0].life = 7;
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].life = 8;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].bonus_land_drops_this_turn = 1;
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].lands_played_this_turn = 1;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        Find(x, 22403)->tapped = true; Find(x, 22404)->tapped = true;
+        x.players[0].life = 4;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
     }
     for (const char* reader : {"Massacre Wurm", "Crop Rotation", "Azorius Chancery", "Sylvan Scrying"})
     {

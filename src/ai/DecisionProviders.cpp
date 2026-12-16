@@ -26131,9 +26131,26 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
             { return std::find(native_names.begin(), native_names.end(), c.m_name.str()) != native_names.end(); });
     };
     if (!native_zone(ap.hand) || !native_zone(ap.library) || !native_zone(ap.graveyard)) { return true; }
+    bool warden = false;
+    int payment_life_bound = 3 * std::max(0, ap.LandDropsAvailable() - ap.lands_played_this_turn);
     for (const Permanent& p : s.battlefield)
-    { if (p.controller_index == 0 && (p.card.m_name == "Suture Priest"
-            || p.card.m_name == "Soul Warden" || p.card.m_name == "Essence Warden")) { return true; } }
+    {
+        if (p.controller_index != 0) { continue; }
+        // Priest's immediate drain can win before another action. Wardens only
+        // change payment legality when paying life could exhaust our current life.
+        if (p.card.m_name == "Suture Priest") { return true; }
+        warden = warden || p.card.m_name == "Soul Warden" || p.card.m_name == "Essence Warden";
+        if (p.tapped) { continue; }
+        if (p.card.m_name == "City of Brass") { ++payment_life_bound; }
+        if (p.card.m_name == "Windswept Heath" || p.card.m_name == "Misty Rainforest")
+        { payment_life_bound += 3; }
+    }
+    // In this native pool nothing untaps a source: each ready City costs at
+    // most one life, each fetch plus shock at most three, and each remaining
+    // land drop at most three. Strictly surviving ALL those payments proves
+    // that delaying Warden gains cannot remove a payable continuation. Unknown
+    // cards/boards and Orchard-removal spells are excluded separately.
+    if (warden && ap.life <= payment_life_bound) { return true; }
     for (const Card& c : ap.hand)
     {
         // Crop can sacrifice this Orchard; Chancery can return it; Scrying can find Chancery.
@@ -26141,7 +26158,7 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
         if (c.m_name == "Massacre Wurm" || c.m_name == "Crop Rotation"
             || c.m_name == "Azorius Chancery" || c.m_name == "Sylvan Scrying") { return true; }
     }
-    // No current enter watcher or same-phase sweep reads the early Spirit, and no native
+    // No immediate drain, necessary life gain or same-phase sweep reads the early Spirit, and no native
     // remaining action can remove its Orchard. Ordinary payments still create Spirits;
     // an unused Orchard creates one at last priority before Defense's next upkeep check.
     // Casting a watcher first can only improve that delayed entry. No mana colour is lost:
