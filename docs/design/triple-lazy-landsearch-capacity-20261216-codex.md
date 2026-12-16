@@ -28,12 +28,19 @@ against every eager entry, in addition to candidate equality and prototype price
 Source is `ef4aa4f52d486b667522460cb23489a580f8aa9e`; test remains
 `16d6e1dfc851bb960a58202b1f7b8ade4af0aff1`.
 
-The repair build was launched at 18:06:34, detached driver 569545/start10690240,
-with one small-lane compiler worker and a 6 GiB cap. It is pending. No repaired
-test pass, memory improvement, source adoption, profile, or ground-truth
-acceptance is claimed. Next: actual build review, fresh native tests, bounded
-lever 0/1 candidate/work/cache checks, then current-PGO measurements of original
-native 15 and guard-failing native 48 before another standard baseline.
+The repair build launched at 18:06:34, detached driver 569545/start10690240,
+with one small-lane compiler worker and a 6 GiB cap, and actually returned zero.
+All fresh images and frozen pins were independently reviewed. Fresh native tests
+ran at 18:11:17–18:11:29: actual rc0, 942/942 cases, 3,402,473 assertions, zero
+skipped. Both materialization price routes and the idle oracle pass. Reviewed
+driver/child identities are absent; immutable test image SHA256 is
+`35f65fbd7639ca7abf83e452b97078acb019a72da17d30aee30bf56240e1aa36`.
+
+No measured memory improvement, runtime equivalence, source adoption, profile,
+or ground-truth acceptance is claimed. Next: bounded lever 0/1 candidate/order/
+remap/continuation/work/cache checks, then current-PGO measurements of original
+native 15 and guard-failing native 48 before another standard baseline. Serialize
+the heavy build with the running source47 quality queue; preserve host guards.
 
 Evidence is under BUILD scratch `claude-orchard/current-recovery-20261216/`:
 
@@ -42,4 +49,5 @@ Evidence is under BUILD scratch `claude-orchard/current-recovery-20261216/`:
 - `plan-owned-build-d34d7ec9e84b-lazy-capacity-witness1/`: successful test-only
   build, immutable witness image, `capacity-witness.json`, and exact failing log.
 - `plan-owned-build-ef4aa4f52d48-lazy-materialized-price1/`: repair launch pins,
-  live build receipt and log. Preserve the attempt and await its actual terminal.
+  actual successful build/native logs, immutable images, independently verified
+  `build-terminal-reviewed.json` and `native-terminal-reviewed.json`.

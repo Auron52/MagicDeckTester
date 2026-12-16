@@ -1,6 +1,6 @@
 # Triple Triad active analysis handoff
 
-## Latest stage — 2026-12-16 18:11 UTC
+## Latest stage — 2026-12-16 18:19 UTC
 
 The ONE-worker standard1000 source075 baseline FAILED its own12GiB guard at
 16:59:33, peak14,050,660,352bytes, in-flightgi48. Analyzer519575 and guardian522118
@@ -10,15 +10,17 @@ gap. Single-game plan-memory repair remains required before another baseline.
 The isolated DrawX source47 repair passed939 fresh native cases, four original
 Coin witnesses and WindowsCI. Its officialPGO ACTUALrc0 at18:06:23; all frozen
 inputs, source/test, immutable images and PGO stamps were independently reviewed.
-The existing316job smoke/Coin quality queue is prepared; no quality or GT
-acceptance follows from compiler training.
+The existing316job smoke/Coin quality queue is ACTUALLY RUNNING with32workers,
+driver571273/child571509 and preserved settings; no quality or GT acceptance
+follows from compiler training or an in-flight queue.
 
-MEMORY sourceef4aa4f52d48/test16d6e1dfc851 is built and its fresh native tests are
-running. A focused fixture proved the preceding prototype materialized a lazy
+MEMORY sourceef4aa4f52d48/test16d6e1dfc851 is built and its fresh native tests
+actually pass942/942cases,3,402,473assertions,0skipped. A focused fixture proved the preceding prototype materialized a lazy
 landstring with capacity30 vs eager16, changing ApproxPlanBytes. Both stored-list
 materializers now copy-construct land-search variants; scratch readers retain
-prior behavior. Exact evidence and pending checks are in
-`triple-lazy-landsearch-capacity-20261216-codex.md`. No repaired test pass, memory
+prior behavior. Materialized price and idle oracles now pass. Exact evidence and
+pending runtime/accounting checks are in
+`triple-lazy-landsearch-capacity-20261216-codex.md`. No measured memory
 improvement or source/profile adoption is claimed. Current process IDs, frozen
 pins and continuation coverage are in `triple-orchard-codex-handoff.md`.
 

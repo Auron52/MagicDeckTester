@@ -1,5 +1,83 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Eleventh continuity transfer checkpoint — 2026-12-16 18:19 UTC
+
+Original Orchard/Coin convergence + Triple readiness objective ACTIVE/UNFINISHED.
+Current owner `continuity_backup/ninth_backup` reached cumulative273,237 processed
+tokens (owner247,469 + completed standby25,768) at18:18, satisfying250K handoff.
+After this checkpoint is PUSHED and explicit collaboration transfer is sent,
+`continuity_backup/tenth_backup` becomes SOLE active owner. Until that message,
+the existing owner retains ownership. Keep the same objective ACTIVE.
+
+R=`/workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216`.
+The ONE big engine run is ACTUALLY RUNNING: detached quality driver571273/
+start10728096, child571509/start10734691. Launch18:12:52, actual batch18:13:58;
+R/drawx-existing-smoke-coin-quality-launch/receipt.json records exact argv/pins.
+Command from BROAD: `python3 -u docs/design/drawx-existing-smoke-coin-quality-20261216-codex.py
+--pgo-receipt R/plan-owned-build-47f5d05d7dcb-drawx-float-fix-sole-2/pgo/receipt.json
+--owner /root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup/ninth_backup
+--backup /root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup/tenth_backup`.
+Output R/drawx-existing-smoke-coin-quality-47f5d05d7dcb. Existing307smoke plus9Coin
+regression jobs =316 pooled jobs,13Coinrows/2247games, unchanged seeds/settings,
+32workers from actualnproc. At18:18:25 stageRUNNING, whole/peak9,376,026,624bytes,
+host available10,493,075,456bytes; original12GiB guard/4GiBhost/10GiBswap floors
+and big lock retained. No quality verdict yet. Do NOT overlap a heavy build;
+prior307 peak12,007,174,144bytes. Preserve frozen DRAWXsrc47f5/testfb52.
+
+Next ACTUAL driver rc0 AND driver/child absent -> run independent reviewer
+`python3 docs/design/review-drawx-existing-quality-20261216-codex.py` from BROAD.
+Helper ae39f356c was py_compile checked, not run; checks all pins,316 outputs and
+completion, compares EACH game against preserved40db AND committedGT, and writes
+O/terminal-reviewed.json. Review searched/d0 totals separately and every slower
+searched game; +1 per deck/format remains an adoption limit until measured away.
+This custom queue claims no canonical harness/scenarios/refs or GT acceptance.
+Do not rerun42/807/new8hCoin or any unchanged1000 baseline.
+
+MEMORY85473fcb53f78394fba7d4666d6c3c549179df88 PUSHED CLEAN,
+SRCef4aa4f52d486b667522460cb23489a580f8aa9e,
+TEST16d6e1dfc851bb960a58202b1f7b8ade4af0aff1. Guarded development repair build
+ACTUALrc0, allimages independently reviewed. Fresh native18:11:17–18:11:29rc0:
+942/942cases,3,402,473assertions,0skipped; capacity and idle oracles PASS.
+R/plan-owned-build-ef4aa4f52d48-lazy-materialized-price1/{build-terminal-reviewed.json,
+native-terminal-reviewed.json} verify source/test/images/logs and actual process
+absence. TestSHA35f65fbd7639ca7abf83e452b97078acb019a72da17d30aee30bf56240e1aa36.
+Earlier actual witness rc1 proved materialized lazy capacity30 vs eager16; both
+materializers now copy-construct land-fan output. Detail in capacity design note.
+Remaining: bounded lever0/1 candidate/order/remap/continuation/work/cache checks,
+then current-source PGO and original native15 + guard-failing48 peak measurements.
+No measured memory reduction, runtime equivalence, source/profile/GT adoption yet.
+No local compiler/native job remains running; defer heavy compiler until quality
+resources permit. Do not mistake the initial942 pass for the repaired942 pass.
+
+Existing read-only CI driver554372/start10494516 remains LIVE, output
+R/ninth-successor-ci. Source47run49852334860 ACTUALSUCCESS reviewed; old MEMORY
+run49860163930/head3da347f1b ACTUALCANCELLED (jobs=[]), no pass. Initial prototype
+run49859231694 remains pending at last observation; inspect its actual receipt.
+Current MEMORY85473 Windowsrun49867421999 exacthead verified, still pending.
+Tenth backup owns its detached read-only driver571714/start10740264, output
+R/tenth-backup-memory-ci-85473fcb5/{launch.json,watch.log,driver.log}; launch embeds
+exact argv/body/codeSHAe50926cde6b9711e21b4e37ac7324621a643283a29846e7377a0b478e75e1052.
+Its exact CIfunctions13/unified46434 and separate2h14 VERIFIED LIVE; terminal.json
+only on actual completed/exact-head result, observer-error.json otherwise.
+Never cancel GitHub jobs or signal actual observers during passive replacement.
+
+Current owner passives29min17, separate2h8, exact quality74 and oldCI10 VERIFIED
+LIVE18:18. Successor must verify its OWN29min/2h/exactquality/exactoldCI, preserve
+its currentCI13, record takeover and arrange fresh same-type tool-capable sibling
+backup through retired depth4parent `continuity_backup`. Depth6children lacktools.
+Parent/eighth owner remain INTERRUPTED. If threadlimit, parent gives temporary
+read-only continuity, then interrupt retired ninth owner after replacement/passive
+retirement to free slot. ONLY retire old passive17/8/74/10 after replacement ACK;
+NEVER signal actual quality/CI jobs. Closed-host wake guarantee unavailable.
+
+Session reference scan ACTUALrc0/223trees SAFE at17:40, R/ninth-backup-reference-scan/
+terminal-reviewed.json; no new trees created since. Protected PRIMARY402729/
+start8489564 +401971/start8481058 physically MATCH18:18; newerUI/userrefs/CRLFdeck/
+build.lock/run4.pid untouched. Source47PGO548833/548895 are ALREADY TERMINALrc0,
+not live: reviewed at18:07; all96traininggames and pinned images/stamps verified.
+Original075baseline remains failed own12GiB atgi48, no profile. All prior20deep/
+22identity/807/1102refs/075native938/307identity/792scenarios/HTTP evidence retained.
+
 ## Tenth continuity ownership accepted — 2026-12-16 17:38 UTC
 
 Explicit PUSHED298783cfd handback accepted by `continuity_backup/ninth_backup`,
