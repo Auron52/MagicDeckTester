@@ -1,5 +1,29 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Conditional continuation prepared; Coin trace inspection — 2026-12-16 15:54 UTC
+
+Tracked051f2cb63/4df379a8f add independent actual-terminal reviewer
+`docs/design/review-triple-075-native15-census-20261216-codex.py` and PREPARED,
+syntaxchecked, NOTLAUNCHED `docs/design/triple-075-baseline-oneworker-reviewed-20261216-codex.py`.
+The latter preserves standard1000/d5/b20/max8/seed2215001/staticNO_GATE and same
+075immutablePGO; changes concurrency to ONE measured-memory worker. It REFUSES
+launch unless current original-allocator native15 actually completes, independent
+terminal-reviewed says case_completed, peak<10GiB, and reviewed source==PGOsource.
+Unique preserved output would be PRIMARY/logs/Triple_Triad_viewer/
+baseline-native-bank-07517454902c-oneworker-after-native15-census. It is not an
+automatic retry; inspect completed diagnostic and choose next step first.
+Census510038/510064 remains live with exact13, own6/7 timers and siblingbackup4.
+
+Read-only existing Coin trace inspection adds a concrete divergence surface:
+solo2024 old6b/b320 fetch Krark via first Gamble and winT3; b80 fetches another
+Gamble then Tavern and winsT4. Solo3015 b80 fetches Recruiter/winsT5; b320 fetches
+Tavern/winsT3. Solo1040 b80 GamblesT1 for Recruiter/winsT5; old6b and b320 defer
+GambleT1 and winT4 through differing legal routes. No exact budget-pressure cause
+inferred from interleaved search logs; no provider/source change or new run.
+Coin shipped-budget+1 EACH format stays unresolved. Do not turn this into the
+retired optional8h comparator. Original two milestones and explicit user
+priority at10:21Dec15 remain binding (see CLARIFIED USER TARGETS below).
+
 ## Census live list measured; reference capture repaired — 2026-12-16 15:48 UTC
 
 Native15 original-allocator census still running510038/510064, functions13 live.
