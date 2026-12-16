@@ -14,6 +14,17 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-16 ~15:00 UTC (coordinator): MULLGEN RELAUNCHED from scratch on 43b0a1ab9.
+  - The perf fixes (Stage 5f part 7) moved the d1/b1 play digest 93e3... -> db89..., so the old journal was moved to
+    `logs/shades/journal-backup/digest-93e317229b3f6393/`.
+  - Command: `MTG_BUILD_JOBS=4 bash scripts/mullgen.sh run decks/Shades fast` (PID in logs/shades/mullgen.pid; log
+    logs/shades/mullgen.log; DONE marker logs/shades/mullgen.DONE).
+  - It rebuilds PGO first. Expect ~2-3 h: the Coinflip training tail alone is ~1.6 h.
+  - Floor estimate ~25 h at ~4.8 rollouts/s, before adaptive R and the sub batches.
+  - Then `valueleaf.sh run decks/Shades`.
+  - OPEN for the USER: discard buckets (default generic); MTG_SHADES_MYRIAD_MAX default (shipped ON, not provably
+    sound per seed).
+
 - 2026-12-16 ~14:45 UTC (perf agent): KEEP-GEN ROLLOUT COST FIXED (Stage 5f part 7 below). Three ShadesProvider changes
   (exact life guard for the single-Exsanguinate fold; (D) MTG_SHADES_ALWAYS_LAND sound fold; (M) MTG_SHADES_MYRIAD_MAX
   prune). d1 b1 rollouts -23% (12 threads) to -33% (1 thread); the 12 slowest -63%, peak RSS 4.0 -> 1.1 GB. The d1/b1
