@@ -13,5 +13,5 @@
     "MTG_FD_ORACLE": "1",
     "MTG_DUMP_UNITS": "1"
   },
-  "diagnostics": ["MTG_BP_WAVE_PROBE=1", "MTG_TURN_CENSUS=<arm>-census.csv"]
+  "diagnostics": ["MTG_BP_WAVE_PROBE=1", "MTG_TURN_CENSUS=<arm>-census.csv", "MTG_AUGMENT_WALK_CHECK=1"]
 }

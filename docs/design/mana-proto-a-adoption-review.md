@@ -134,7 +134,10 @@ but A's turn-six enumeration charge is **8,324 units higher**, leaving
 the original T6 line and exact digest; at 80 ms the two arms' wave counts
 match. This shows the line is reachable, but doubling a deck's budget is
 not a cost reduction or a gain-preserving source repair. Hydras remains
-open and the CPU case remains unproven.
+open and the CPU case remains unproven. The existing print-only walk check
+finds 14,931 model-refused selections above the old scalar bound with zero
+emitted plans in this game; an early exact cut is a candidate to measure,
+not yet a verified saving.
 
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)

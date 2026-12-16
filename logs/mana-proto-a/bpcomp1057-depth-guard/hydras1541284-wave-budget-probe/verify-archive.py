@@ -48,4 +48,8 @@ assert int(rows["old"][6]["units"]) == 10167
 assert int(rows["trial"][6]["units"]) == 18276
 assert int(rows["trial"][6]["u_enum_charge"]) - int(rows["old"][6]["u_enum_charge"]) == 8324
 assert int(rows["old"][6]["u_fs_bp_wave"]) - int(rows["trial"][6]["u_fs_bp_wave"]) == 209
+walk = (ROOT / "trial-walkcheck.err").read_text()
+assert "walk_check=28436/14931/0/0/0" in walk
+assert "units=77389" in (ROOT / "trial-walkcheck.out").read_text()
+assert "avg=7.0000 digest=5fd39a5667e61cd5" in (ROOT / "trial-walkcheck.out").read_text()
 print("Hydras 1541284 budget/census archive: OK")
