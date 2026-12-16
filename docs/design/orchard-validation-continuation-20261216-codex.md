@@ -60,3 +60,31 @@ smoke; no additional broad A/B/acceptance experiment, retired Coin comparison,
 or Triple profile/memory work belongs here. Keep goal active through verification.
 At ~250K context, finish a coherent step, record exact state and hashes, retire
 own timer and hand to a fresh Codex owner; never reactivate the retired predecessor.
+
+Bounded static verification completed 10:21 UTC, with no confirmed defect:
+
+- `Action::operator==` is defaulted memberwise; choice identity erases only cost,
+  eval, ritual credit and fold ordinals, retaining all physical/face/X/target/pin
+  and other decision fields. Union membership comes only from each context's
+  admitted groups, independent choices and automatic choices. Emission remaps
+  selected digits to that context's original candidate ordinals, rejects missing
+  counterparts, and evaluates its own metadata.
+- Both original collectors build group keys with the same `PlanGroupKey` using
+  stable physical sources. The union rebuilds fold/prefix/copy/dependency/splice
+  predicates against its own candidate/group ordinals before one call to the
+  existing `EnumeratePlanPositions` walker.
+- Both flat and split paths in that walker emit variable digits only; automatic
+  choices inform predicates and are appended once from the selected evaluator.
+  Explicit empty emission preserves the original idle/forced-only position.
+  Current automatic hoists are Equipment casts/equips, so no forced Soulfire
+  reveal is omitted from the context-selection convention.
+- First-reveal selection contains no reveal-last cut; the complete mapped
+  selection goes to the unchanged context evaluator and exact payer. Per-context
+  memo restoration and group-wave state/required-vector capture remain in place.
+- `git diff --check` passed; frozen SRC and entire TEST hashes reverified exact.
+  Provider `EnvOn(..., true)`, arm description and defaults.env agree on default1.
+
+No build/test/engine/process poll/reference scanner was launched by this owner.
+Root confirmed reciprocal standby and owns the final reference safety scan.
+Current stage: read-only support awaiting parent build result or explicit release
+of an actual compile/test defect. Goal remains ACTIVE through integration.
