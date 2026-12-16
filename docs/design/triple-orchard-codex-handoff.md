@@ -1,5 +1,55 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual user priority correction and delivery — 2026-12-16 02:18 UTC
+
+Owner /root remains active; same existing goal/objective resumed by user despite
+obsolete API blocked label (no active transition available). User explicitly asks
+to FINISH the actual Orchard regressions. Optional Coin leaf tie-break is retired;
+no replacement tuning run, no quality PASS inferred. Its 6664 completed records
+and seven exact original/copy hashes are preserved in PRIMARY
+logs/Coin_Flip_generation/combined-reviews-20261215/tiebreak-user-priority-retirement/.
+Intent recorded before exact driver150786/start4018694 SIGTERM at02:06:56;
+completion1039 observed normal exit/cleanup02:06:57, main17373 drained143.
+Terminal receipt1de7c5ef04efac3cd1c5a7a3eeb3024d19bfb02b4e0f551817693944894f9287.
+No memory guard fired; peak12.9269GiB. Generic FAILED receipt is intentional user
+priority retirement, not resource failure or completed comparison.
+
+PRIMARY delivered HEAD09127fbddb941cc53af54d68aecae5a7f51daa1b (src6b63bd916d387fd7efb42ac3a848d19021efab8b,
+test692dfb8df0f672d9c9ef5bc83499fa8b813c4826, scriptsf7346342062bc4fc5d530ab0f7f9f4934c4eda46).
+Existing Triple deck CRLF bytes, build.lock and run4.pid exact unchanged; landing
+before/after/install receipts BUILD rb/primary-viewer-landing-20261216/.
+PRIMARY Release/mtg is official current PGO SHAae7688ef18f3c1d31bde32c19192a4c4151531194a76c3f2952e58e9de839b5e.
+Viewer Node179591/start4953273 cwdPRIMARY port8081, main26222 LIVE;
+exact completion functions1192/session76432. Persistent reference backup path set.
+HTTP/api/decks Coin hasProfile true/10refs; actual seed8 step requests [],[0],[0,1]
+PASS mulligan/mulligan/bottom. Triple still awaits real baseline profile.
+
+Root STATUS actually fired02:12:37.994541; full audit98587 normal0, read02:16,
+BUILD rb/postcompact-owner-check-primary-0213-20261216.stdout.json: all trees,
+15pins, protected files, timers and viewer exact, no BIG owners. Root timer3867/
+start267968, observer129; next STATUS02:41:38/TWO03:09:38. Standby6095/start321363,
+observer15; actual02:14:31 fire/02:15 independent PASS includes all seven archive
+files,6664 unique records, exact viewer/source/protected bytes; evidence
+rb/standby-postcompact-20261216-status-0215.json. Next backup02:39:31/TWO03:11:01.
+No closed-host wake guarantee; current turn kept active.
+
+Orchard remains UNFINISHED: H/S R5 has Hinata heldout+12games/+13turns, Stuffy
+aggregate pass but two searched slowers, and both branch census failures. CG has
+75 budget-only recoveries and ~4.7–5.3x cost, plus24 separately rules-attributed
+MAIN T4→T5 cases. Hint isolation unexercised is NOT closure. Do not resume the
+huge historical d8 proof run or speculative observer transport as a substitute
+for fixing known games. First current6b targeted diagnostic: Hinata d0 heldout
+actual seeds7047/7052/7083/7167 at global gi40/45/76/160, old T6/T7/T6/T8.
+Current deck/profile hashes equal frozen H/S, so replay these four with exact
+global indices, depth0/budget0/ignoreprofile, full traces. One/two workers is an
+explicit ordered debugging exception, small lane cap6GiB. No bulk batch or GT
+acceptance. ROOT owns code/diagnostic; backup read-only. Frozen integrated ROOT
+and historical H/S/CG/old experiment checkouts remain unchanged. New code should
+use current6b isolated branch, not wholesale old checkout landing.
+
+Global reference scan62596 started02:07 remains to drain; PRIMARY independent
+reference check/startup safety already clean. No worktree cleanup/removal.
+
 ## R2 scheduled check — 2026-12-16 01:46 UTC
 
 02:00 preparation follow-up: standby independently verified the complete bounded

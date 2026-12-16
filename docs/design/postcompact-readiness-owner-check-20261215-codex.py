@@ -27,9 +27,13 @@ assert trees=={'src':'6b63bd916d387fd7efb42ac3a848d19021efab8b',
 assert not git(R,'status','--porcelain','--','src','test','scripts','references')
 assert not git(P,'status','--porcelain','--','src','test','scripts','references')
 primary_trees={k:git(P,'rev-parse','HEAD:'+k) for k in trees}
-assert primary_trees=={'src':'82fe9c4cabdb79991b4363ecc66f38fd036751fb',
-                      'test':'b1d427ac9b5a50d8934e7f5fdfe1d1e3920c482c',
-                      'scripts':'1608a9fd89e4c72312e2522eff78d6dd21c4495d'},primary_trees
+assert primary_trees==trees,primary_trees
+landing=json.loads((B/'primary-viewer-landing-20261216/after.json').read_text())
+assert landing['protected_bytes_preserved'] and landing['tracked_runtime_and_references_clean']
+for name,digest in landing['protected'].items(): assert sha(P/name)==digest,name
+viewer=json.loads((B/'primary-viewer-landing-20261216/server-identity.json').read_text())
+identity(viewer['pid'],viewer['starttime'])
+assert Path(f"/proc/{viewer['pid']}/cwd").resolve()==P
 receipt = P/'logs/Triple_Triad_viewer/baseline-profile-r6-20261215/receipt.json'
 d=json.loads(receipt.read_text())
 live_owners=[]
@@ -112,7 +116,16 @@ for name,path in (
         expected=('DIAGNOSTIC_TERMINATED_REQUIRES_REVIEW' if name=='triple_native_isolation'
                   else 'CANONICAL_VERIFICATION_TERMINATED_REQUIRES_COMPLETE_PHYSICAL_AND_FLAG_REVIEW')
         resource_stop=name=='coin_tiebreak' and phase['stage']=='FAILED_PRESERVED_NO_AUTO_RETRY'
-        if resource_stop:
+        user_retirement=name=='coin_tiebreak_memory_r2' and phase['stage']=='FAILED_PRESERVED_NO_AUTO_RETRY'
+        if user_retirement:
+            reviewed=P/'logs/Coin_Flip_generation/combined-reviews-20261215/tiebreak-user-priority-retirement/terminal-reviewed.json'
+            assert sha(reviewed)=='1de7c5ef04efac3cd1c5a7a3eeb3024d19bfb02b4e0f551817693944894f9287'
+            verdict=json.loads(reviewed.read_text())
+            assert verdict['stage']=='INTENTIONAL_USER_PRIORITY_RETIREMENT' and verdict['owned_session_empty']
+            assert not verdict['quality_review_passed'] and not verdict['physical_complete']
+            assert verdict['archived_files']['receipt.json']['sha256']==sha(path)
+            assert not phase.get('guard_fired')
+        elif resource_stop:
             reviewed=P/'logs/Coin_Flip_generation/combined-reviews-20261215/tiebreak-memory-stop/terminal-reviewed.json'
             assert sha(reviewed)=='9f7d15d3991747a90af7cecc0099a8177944d01c1c6dd555294d67ac9d37c765'
             verdict=json.loads(reviewed.read_text())
@@ -140,7 +153,8 @@ audit={'observed':now.isoformat(),'owner':'/root','backup':'/root/postcompact_co
        'trees':trees,'primary_trees':primary_trees,'pins_verified':len(d['pins']),'baseline_stage':d['stage'],
        'baseline_pid':d['pid'],'child_pid':d.get('child_pid'),
        'baseline_peak_bytes':d['peak_committed_bytes'],'timer_heartbeats':heartbeats,
-       'prior_full_reference_gate':review,'viewer_stage':'STOPPED_PENDING_BASELINE_AND_PRIMARY_LANDING',
+       'prior_full_reference_gate':review,'viewer_stage':'PRIMARY_COIN_AVAILABLE_TRIPLE_PROFILE_PENDING',
+       'viewer':viewer,
        'closed_host_wakeup_verified':False,
        'donate_fallback':{k:v for k,v in donate.items() if k!='pins'} if donate else None,
        'prepared_phase_ownership':prepared_phases,'live_big_owners':live_owners,
