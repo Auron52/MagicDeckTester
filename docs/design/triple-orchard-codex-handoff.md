@@ -1,5 +1,79 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Ninth continuity owner transfer — 2026-12-16 17:28 UTC
+
+EXPLICIT TRANSFER: eighth owner `continuity_backup/next_standby` reached the
+250K goal trigger (256K at17:26). After this tracked checkpoint is pushed,
+`continuity_backup/eighth_backup` is SOLE active owner of the SAME original
+ACTIVE/UNFINISHED Orchard/Coin + Triple readiness objective. Eighth owner stops
+repository/source/engine launches and remains only a passive observer until the
+replacement29min/2h/exactPGO observers are verified. Depth4 `continuity_backup`
+provides temporary READONLY continuity coverage: fresh sibling `ninth_backup`
+spawn hit threadlimit; retry after interrupting the retired eighth-owner turn.
+Do not mark the original objective complete. Closed-host wake guarantee remains
+unavailable; current owner must keep its turn active.
+
+ACTUAL source47 officialPGO is STILL RUNNING17:27: DETACHEDdriver548833/
+start10372224 and child548895/start10372601 both MATCH, stage
+RUNNING_OFFICIAL_PGO, peak8,316,026,880bytes, current1.25GB, source47f5/testfb52
+unchanged. Instrumented build completed and the ONE pooled96game official
+compiler-training queue started (48each Coin Flip / Accomplished Alchemist).
+NO result inferred. Exact command and all input pins: B/pgo-launch.json and
+B/pgo/receipt.json; B=R/plan-owned-build-47f5d05d7dcb-drawx-float-fix-sole-2.
+NEVER signal the actual detached driver or its child on handoff. Old passive
+functions70/unified30383 observes only this driver. Old recurring41/42 remain
+until verified replacements; terminate ONLY old passive cells afterwards.
+PRIMARYviewer402729/start8489564 and root401971/start8481058 MATCH17:27.
+Original baseline519575/guardian522118 remain ABSENT after ACTUAL own12GiB
+failure; no profile, no unchanged retry. Preserve user UI/references/CRLF deck.
+
+Next PGO ACTUALrc0 -> independent terminal/pin/binary/source review -> prepared
+`python3 -u docs/design/drawx-existing-smoke-coin-quality-20261216-codex.py --pgo-receipt B/pgo/receipt.json`.
+Helper latest c7f89322a (GT input pin correction), py_compile passed, NOT LAUNCHED.
+It pools original307smoke plus9Coinregression jobs:316total, all13Coinrows2247games,
+no newseeds/settings, explicit no canonical-harness/scenario/reference/GT claim.
+Launch detached with own exact completion waiter, then review per-game/aggregate
+vs both preserved40db and committed GT. Current source47 native939PASS and
+four quick witnesses PASS are independently reviewed, but wholequality is pending.
+
+MEMORY PROTOTYPE PREPARED ONLY: isolated worktree
+`/workspaces/MagicDeckTester/.claude/worktrees/triple-landsearch-lazy-20261216-codex`,
+branch wip/triple-landsearch-lazy-20261216-codex, committed AND PUSHED264de9a23
+(baseae57f73e7). NO build/test/engine run or claimed memory improvement yet.
+Files: src/ai/TurnSolver.cpp, src/ai/TurnSolver.h,
+test/unit/test_triad_permissions.cpp (included in mtg-regression-test).
+`git diff --check` passed. This tree may be edited independently; the live PGO's
+coin-drawx-float-fix tree MUST remain frozen. One big run at a time; no duplicate
+PGO/cohort or concurrent full build. A later bounded development build must use
+reviewed memory-safe compiler concurrency and resource guard.
+
+Prototype: new defaultON MTG_PB_LAZY_LANDSEARCH (=0 eager) stores exact flattened
+pin rows + first-row-pinned prototype via existing PbLazyLayout. Preserves product
+digit0-fastest <=64 and additive j/c order >64, optional/Karoo encoding. ONE block
+per entire axis, including singleton fans: per-base blocks would make Locate's
+block scan quadratic. Singleton fans save NO Plan shell and add metadata; the
+719,800*880 census is total shells, NOT guaranteed savings. 809,370 noaxis entries
+remain untouched. Append/continuation-compaction pin-row offset predicates were
+generalized; EntryHeapBytes uses pinned prototype capacity WITHOUT adding rowbytes
+again. BuildInPlanView now reads lazy pinned entries via At, masks a local copy,
+uses independent base scratch and preserves full-position fold arrays/insertion
+order. Unpinned Shared fast-path avoids synthesizing other fan kinds. Champion
+materializes new land-search fans BEFORE its own cross product (combat-sac is too
+late). These are REQUIRED consumers identified by the read-only audit.
+
+Three new bounded fixtures cover full product64 vs additive128, single/multi fan
+order, activation slots-1/0/1/subset, optionalKaroo, and land-pin+Prophets champion
+cross product in POSTcombat mode. New test oracle compares every Plan/order,
+fold base/deviation arrays, perentry heap price, and append with a second distinct
+preparation script. Tests are UNRUN; they may reveal compile/fixture defects.
+Remaining obligations: actual guarded build and fixture/native tests; lazy lever0/1
+identity/work-cost/cache-accounting checks; continuation/order/remap/idle coverage
+not yet explicitly added; known native15 and guard-failinggi48 bounded memory
+measure before any new1000 standard baseline. Actual stored-price cache admission
+can change even with equal CandSeq; no digest/quality neutrality assumed.
+No adoption to PRIMARY, profiles, or GT. Keep all20deep/22identity/307smoke/
+792scenario/807ordinary prior evidence, and never repeat retired42/807/new8hCoin.
+
 ## Eighth continuity owner — 2026-12-16 17:09 UTC
 
 Material17:15: native ACTUALrc0 at17:10:40,939/939cases,3,401,182assertions,
