@@ -156,6 +156,11 @@ Their individual premiums are 552,383, 527,481, 520,581, 435,865,
 target, but it does not identify a safe saving yet. The two proven gainers
 in that six, EDF and Alchemist, also show why a global suppression of A's
 extra work would be a poor shortcut.
+Four of those six—Unpredictable Cyclone, Gods, Snow and Blood Sun—have
+**zero win-turn changes** across the 1,000 paired seeds each, yet account
+for 1,905,135 ms (33.1%) of the whole-block CPU premium. That makes them
+good cost-triage targets, not evidence that A's lines can be disabled for
+those decks: the sample does not prove the absence of useful lines.
 
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
