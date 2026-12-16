@@ -5725,3 +5725,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   eight A forecast samples, but it did not log the scalar patch or the engine's
   effective settings. The one-sided K16/K8 batch remains live under `BOX.lock`;
   no paired result is available yet.
+
+## 269. Codex continuation (2026-12-16 15:34 UTC)
+
+* A one-game peer-fallback state-fidelity probe at
+  `build/scratch/duel/ponder_state_fidelity/` completed. Its `fc_diag=24`
+  comparison found `hidden_multiset_equal=1 diff=` on the first A development
+  forecast at turn 0: the import and the real state match for all
+  `FcDiagMembers.inc` fields after accounting for private hidden-zone order.
+  This supports an engine/process-context cause, though it is not by itself a
+  remote split parity proof.
+* Source inspection found a more direct process-context defect. The viewer's
+  `--claude-play` path sets `MTG_HUMAN_PLAY=1` before `RunDuelSplit` starts the
+  `--duel-opponent-server` child via `execv`, so the child inherits the flag.
+  The in-process viewer sets `g_human_play_one_thread=true`, which makes
+  `HumanPlayActive()` false on its opponent and forecast threads. The newly
+  executed child starts with that global false, so it treats its autonomous
+  threads as human-play threads. A narrow POSIX child-entry correction sets
+  the global true before creating server threads in pushed branch
+  `wip/duel-opponent-human-scope` commit **`6817272e6868d11e74eae5664f455aaf19486264`**
+  (source tree `e3b50e953bc907acc9fb207b546f8efcf718544f`). Its Release
+  build and seed-21 parity probe are pending. This is a strong candidate, not
+  yet a validated fix; keep the combined landing gated.
