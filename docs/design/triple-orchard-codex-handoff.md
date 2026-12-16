@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Native15 complete; native48 ACTUALLY running — 2026-12-16 19:35 UTC
+
+Root sole ACTIVE owner, same original unfinished objective. Native15 ACTUALLY
+finished rc0 before19:34, actual RunForRecords caller/GDB return win_turn8,
+no signals/no partial profile. Both594189/594261 ABSENT, all frozen pins and
+source/test clean independently reviewed. Peak5,184,778,240bytes versus old
+6,846,824,448 (~24.3% lower); this single case is not whole-baseline proof.
+Evidence R/lazy-native-15-21d55dd8cf77/terminal-reviewed.json.
+
+Native48 ACTUALLY launched19:34:17, driver597375/start11216666, same unmodified
+native analyzer/current officialPGO/original allocator/12GiB guard, shifted
+native seed5215049. Exact argv/helperSHA R/resumed-root-launches/native-48.json.
+Observer265 ACTUALLY registered driver597375/start11216666 and GDB child
+597447/start11217023 at19:34:25, each with a separate2h timer; heartbeat verified
+19:35:05. Next actual native48 review; if memory allows, launch prepared
+unchanged standard1000 baseline wrapper, register exact observer+2h, then
+source/profile integration and PRIMARY HTTP viewer checks. No source/profile/GT
+adoption yet, PRIMARY viewer untouched and DonateK18 idle. Current40 human
+reference PASS and current30/arm exact runtime pair remain reviewed evidence.
+
+
 ## Current40 human references reviewed — 2026-12-16 19:29 UTC
 
 Root remains sole ACTIVE owner; original objective unfinished. Current21d
