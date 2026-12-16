@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Sixth continuity owner — 2026-12-16 16:09 UTC
+
+Explicit handback after f689cee70 accepted by sibling `continuity_backup/replacement_standby`,
+now the sole active owner. Original objective remains ACTIVE/UNFINISHED: Coin
+ready for mulligans and Triple playable in PRIMARY for user reference collection.
+Standby-only goal completed on takeover; original concrete task goal created and
+active. No completed cohort is being rerun and no source or profile has changed.
+
+Preserved standard1000 one-worker baseline driver519551/start9945508 and
+analyzer519575/start9945597. Replacement exact observer functions9/unified19923
+verified live, alongside recurring29min functions4 and separate2h functions7.
+Receipt still RUNNING_BASELINE at16:07, peak1,447,010,304bytes; no completion or
+profile inferred. Prepared same-type sibling backup requested through retired
+depth4 parent because depth6 children lack tools. Initial spawn hit thread limit;
+retire old owner's passive coverage only after these replacements, then retry
+fresh sibling and verify ACK before substantive work. Parent remains live during
+that transition. Closed-host wake guarantee is unavailable; keep active turn.
+
+Next review the already captured Coin2024 per-candidate rollout chunks while
+observing the baseline. Preserve PRIMARY viewer402729/root401971, newerUI, CRLF
+deck, user references, build.lock/run4.pid. Baseline actual completion requires
+independent1000/pins/profile/process review before the prepared source-only
+overlay and actual PRIMARY HTTP choice checks. Coin searched+1 each format is
+still an unresolved adoption limit. Fifth handback below retains exact evidence.
+
 ## Fifth continuity handback at completed diagnostic step — 2026-12-16 16:06 UTC
 
 Owner `continuity_backup/continuity_standby` reached287,821 processedgoal tokens
