@@ -5,8 +5,11 @@
 The coordinating `triple-orchard-codex-handoff.md` is authoritative for live jobs.
 DELIVERY now integrates Orchard's selected-plan solver with the tested native
 payment-owned land bank: commit a38f10a78, SRC4b93020531b56763985a82357cb0073c3b286bbc.
-Native development source e2f699/fc5c1d passed fresh920/920cases; combined source
-build and fresh native pass remain pending. Automatic untap/destruction windows
+Native development source e2f699/fc5c1d passed 920/920 cases. The combined
+official Release build then completed, and its freshly built native target passed
+937/937 cases and 3,401,073 assertions at 12:10 UTC. Combined source remains frozen
+while the official PGO build runs; compiler training is not quality evidence.
+Automatic untap/destruction windows
 bank supported real land taps with their exact colour masks and fixed Aura output;
 human choices stay explicit, unsupported taps retain their legal existing route.
 No game-search mana-colour branches or separate Soulfire prefix traversal added.
