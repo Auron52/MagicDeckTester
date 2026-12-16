@@ -1,5 +1,44 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Viewer delivery verified; Triple build still active — 2026-12-16 20:57 UTC
+
+Root remains the sole active owner; original objective is unfinished. The user
+asked for status and received the actual delivered/pending distinction. Both
+PRIMARY Release executables now match reviewed source47 PGO: mtg installed at
+20:08 and mtg-analyze atomically installed at 20:36:42, preserving its previous
+image. Evidence R/primary-viewer-source47-deployment/analyzer-install.json.
+No generation ran using the older analyzer. The live viewer and protected files
+remain untouched, and PRIMARY references were clean at 20:55.
+
+Current sourceaaba official PGO driver615100/start11524573 and build615163/
+start11524963 remain active. Instrumented compilation completed; compiler
+training is still running, with five Coin Flip workers using CPU. Alchemist's
+48 training games completed. The manifest confirms ordinary bounded Coin Flip
+settings d5/b20, 48 games; no unbounded search or extra quality cohort was added.
+Peak whole-session memory is 8,329,326,592 bytes, currently about 1.7 GB. Final
+PGO/LTO compilation has not started. Keep all frozen source/test/build inputs
+unchanged and advance immediately on actual completion.
+
+Prepared the source/test-only PRIMARY integration patch without applying it:
+R/tutor-primary-integration-preflight/{source-test-only.patch,receipt.json}.
+Patch SHA256 520524451d859bae70a12e6dbb084dee25e5177536f046fe8f99448abe96042b;
+three files, clean apply check, exact target SRCaaba/TESTdd60. PRIMARY and frozen
+Triple deck XML card names/counts/order match despite CRLF/LF differences.
+Viewer index/server, original deck and runtime files are pinned. This is only
+preparation: no profile exists yet and Triple is not claimed selectable.
+
+Next: review completed PGO, launch the already prepared unchanged standard1000
+baseline with exact completion observer and separate two-hour status timer,
+then review the real profile and integrate it plus source/binaries into PRIMARY
+and the requested branch. No repeated storage pair/native15/cohort. Donate K18
+remains prepared and unstarted. Root status timer212 and completion observer265
+were physically verified alive at 20:55; status212 actually fired20:39:52 and
+its separate two-hour timer fired20:43:52. Eleventh backup checked ownership
+at20:50:46. Host still exposes no new durable automation creation or goal-resume
+operation; operational objective is active despite the historical blocked goal
+UI. Keep the turn active; do not promise closed-conversation continuation.
+
+
 ## Memory witness ACTUALLY completes; official PGO active — 2026-12-16 20:26UTC
 
 Root sole ACTIVE owner; original objective unfinished. Currentaaba native48
