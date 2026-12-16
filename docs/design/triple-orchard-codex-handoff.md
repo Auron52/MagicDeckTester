@@ -2,6 +2,31 @@
 
 ## Eighth continuity owner — 2026-12-16 17:09 UTC
 
+Material17:15: native ACTUALrc0 at17:10:40,939/939cases,3,401,182assertions,
+0skipped, including the new collectedfloat GeyserX1+actualdraw fixture. Fresh
+images/pins/source/test and both548004/548031 absence independently reviewed.
+Four original Coin quickRelease cases ACTUALrc0 at17:13:23:2024solo and2HG
+restore EXACToldturn3/digests9da17ef110684e4e/2cff863b96181b6c;1040/3015 remain
+turn5/EXACT075digests. Review87a3a086377e158affd4ae5cef32353abfd516c2085b2f465dafe44993c88682.
+No whole-deck quality clearance. Both548470/548493 ABSENT, observer62/unified40126
+completed. Smallnative/fourcase review summaries archived persistently.
+
+Official source47 PGO ACTUALLY launched17:13:34, DETACHEDdriver548833/
+start10372224 and child548895/start10372601. B/pgo-launch.json has exactcommand:
+existing orchard-triple-combined-pgo helper --build-receipt B/engines-and-units.json
+--deck 'decks/Coin Flip' --deck 'decks/Accomplished Alchemist' --games48,
+explicit ownernext_standby/backupeighth_backup. ONEguardedbigbuild12GiB,
+2compiler workers/measuredmemory exception, training actualnproc32, one96game
+compiler-trainingpool (not quality evidence). Own exact passive70/unified30383
+VERIFIED LIVE; preserve actualdetacheddriver. Own41/42 remain recurring. No
+PGO result inferred. Prepared41f1d44ed NOT LAUNCHED:
+`python3 -u docs/design/drawx-existing-smoke-coin-quality-20261216-codex.py --pgo-receipt B/pgo/receipt.json`.
+This requires ACTUALPGO/native/quick PASS and pools original307smoke plus9Coin
+regression jobs in ONE316job queue (all13Coinrows2247games, no newseeds/settings).
+It preserves allprior40db input/wins pins and requires explicit per-game review;
+no canonical-harness/scenario/reference-stage PASS or GT acceptance inferred.
+Existing script py_compile passed; launch only after PGOactualterminal/pinreview.
+
 Material17:10: source47f5/testfb52 sole2 build ACTUALrc0 at17:09:50, ownpeak
 4,441,432,064bytes, frozen official Release engine/analyzer/regression target
 produced; both539612/539748 ABSENT. Fresh native helper ACTUALLY launched17:10:27,

@@ -95,16 +95,28 @@ unit, whereas the old flat pre-tap state has zero. CoinDrawXCandidates offers
 only maximumX below its keepback thresholds. Two untapped Islands plus one
 Orchard-banked unit therefore ought to offer BraingeyserX1; double-credit sizes
 only unpayableX2 and hides X1. This directly matches the earlier greedy Geyser
-versus Stitch divergence. A runtime regression fixture is now prepared to prove
-the exact offeredX and realised draw; it has not yet run.
+versus Stitch divergence. The fresh runtime regression fixture now PASSES:
+twoIslands+tappedOrchard+bankedR1 offers exactlyGeyserX1 and its applied plan
+draws one realForest. The rebuilt939-case native target passed all3,401,182
+assertions with0skipped at17:10:40; input/image/source/test pins independently
+reviewed. Physical B/native-terminal-reviewed.json, where B is
+R/plan-owned-build-47f5d05d7dcb-drawx-float-fix-sole-2.
 
 Repair isolated in .claude/worktrees/coin-drawx-float-fix-20261216-codex,
 commitae57f73e7, SRC47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2 /
 TESTfb523885a442d0824b1aa781fb018e2c9a4b9e39. The extra DrawX AddPool now runs
 only for the preexisting legacy no-float path, matching existing payment-path
-precedent. No policy/budget/fold default changed. A small-lane official Release
-engine+regression-target build is running, not validation/adoption. Original075
-baseline, immutablePGO and FIX805 remain untouched. Native Triple has no DrawX;
+precedent. No policy/budget/fold default changed. Official Release development
+build completed17:09:50rc0. The exact four original b20 witnesses on the actual
+repair/defaultfoldON completed17:13:23rc0:2024solo and2HG both restore EXACTold
+turn3/digests9da17ef110684e4e and2cff863b96181b6c respectively.1040/3015 remain
+turn5/EXACTprior075digests. Independent four-case review SHA
+87a3a086377e158affd4ae5cef32353abfd516c2085b2f465dafe44993c88682.
+This removes two turns across these four witnesses, without claiming whole-deck
+neutrality. Official new-source PGO ACTUALLY launched17:13:34; all13originalCoin
+rows/2247games remain owed, pooled with unchanged307smoke jobs after PGO completes.
+No source/profile/GT adoption. Original075 baseline is terminal at its own memory
+guard; immutablePGO and FIX805 remain untouched. Native Triple has no own DrawX;
 foreign Stroke can be stolen from AA opponents, and its direct exile-freecast
 uses mana_waived/X0 so this emission is inert. Whole1000-profile identity across
 this source change has NOT been established and must not be assumed.
