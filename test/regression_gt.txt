@@ -1,4 +1,4 @@
-# Regression ground truth -- commit abe4e6e9b  date 2026-12-16
+# Regression ground truth -- commit f59c040bf  date 2026-12-16
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -322,9 +322,9 @@ blackdrain_smoke_d3_s1001=5.6000/b280b67eecf70e15
 blackdrain_smoke_d5_s1001=5.5500/02d70ca54b8a9c67
 blackdrain2hg_smoke_d5_s1001=6.4000/fe9d84848aa736e9
 shades_smoke_d0_s1001=6.9640/52578dd66f20e517
-shades_smoke_d3_s1001=5.8400/5ffa81f7ec7b8eeb
-shades_smoke_d5_s1001=5.8000/455741bbd60111ac
-shades2hg_smoke_d5_s1001=6.0000/78e90288ab70d8a3
+shades_smoke_d3_s1001=5.8200/304aa982cca2ca5f
+shades_smoke_d5_s1001=5.7900/db26bb238c4c3e69
+shades2hg_smoke_d5_s1001=6.0000/16627f34c79a3f6a
 
 # --- regression ---
 creaturelessburn_regression_d3_s30002=4.3333/e7039a932bc7e12a
@@ -824,10 +824,10 @@ blackdrain_regression_d5_s2002=5.4333/5730695acea546ac
 blackdrain_regression_d5_s3003=5.1467/cd22dc03d12501ab
 blackdrain2hg_regression_d5_s2002=5.8000/377536f1106c9aa1
 shades_regression_d0_s2002=6.9110/0c8f326e49d90083
-shades_regression_d3_s2002=5.7400/231d084daa93b8fc
-shades_regression_d5_s2002=5.5667/fcf75cf85af234b0
-shades_regression_d5_s3003=5.5600/b8456f2efdae7d1c
-shades2hg_regression_d5_s2002=5.6800/606a6380777ce04d
+shades_regression_d3_s2002=5.7200/6a237a191faec233
+shades_regression_d5_s2002=5.5533/de91151d963702a9
+shades_regression_d5_s3003=5.5400/f2e89d2206e1a5c3
+shades2hg_regression_d5_s2002=5.6667/c676912ab168f530
 walls_regression_d3_s30071=4.4000/911e9c83189067b4
 walls_regression_d5_s30071=4.4000/911e9c83189067b4
 blackdrain_regression_d3_s30091=5.2000/7594105c9957ebe3

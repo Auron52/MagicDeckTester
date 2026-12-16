@@ -14,6 +14,15 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-16 ~14:45 UTC (perf agent): KEEP-GEN ROLLOUT COST FIXED (Stage 5f part 7 below). Three ShadesProvider changes
+  (exact life guard for the single-Exsanguinate fold; (D) MTG_SHADES_ALWAYS_LAND sound fold; (M) MTG_SHADES_MYRIAD_MAX
+  prune). d1 b1 rollouts -23% (12 threads) to -33% (1 thread); the 12 slowest -63%, peak RSS 4.0 -> 1.1 GB. The d1/b1
+  play digest CHANGED (93e317229b3f6393 -> db89d30b20d68bbf), so the stopped journal is not resumable; mullgen restarts
+  from scratch. d5 b20 play moved: wide A/B neutral (313 = 313, none slower), smoke + regression Shades GT accepted
+  (every slower game recovers at d8 b0). NEXT (coordinator): land, then `mullgen.sh run decks/Shades fast`.
+  USER decision owed: (M) is a prune whose default the USER owns; it ships ON under "Please work to prune things for
+  shades".
+
 - 2026-12-16 ~12:35 UTC (coordinator): MULLGEN STOPPED, perf investigation first.
   - `mullgen.sh run decks/Shades fast` ran on src tree aa5828981 (HEAD 268a6d0eb). The settings screen PICKED d1 b1
     (rho 0.9928, 0.24x play cost; K=16; written to Shades.profile.json, uncommitted).
@@ -480,6 +489,90 @@ later cast); it would be a lossy narrowing (default OFF, A/B first).
 
 **Backstop re-screen (budget 0, abandon 2M units, 5 games, MTG_PLAN_WORK_COUNT on, final code 689d2e0d3)**: running at
 handoff; see `logs/shades/fixer6-handoff.md` for the blocks found clean so far.
+
+## Stage 5f, part 7: keep-gen rollout cost (2026-12-16)
+
+Commit: f59c040bf (code + unit tests). Outputs: `logs/shades/perf/` (benches `*.out/.err`, `tools/`, A/B `ab7/`).
+Binary: Release, MTG_PGO=0 on every arm; base = HEAD 84421452c behaviour (rebuilt, battery digest reproduced).
+
+**Reproduction.** The keepgen battery (`tools/mk_battery.py`, `tools/fold.py`: 64 games, seed 0x9E3779B97F4A7C15+gi,
+d1 b1, max_turns 8) reproduces 93e317229b3f6393 exactly. Keep rollouts were replayed with mtg-analyze
+(`MTG_KEEP_REPLAY_LIST` / `_SAMPLE`, `MTG_KEEP_BENCH=1`, `MTG_DECISION_WORK_X=1000` as mullgen.sh runs it) on a deck copy.
+* Per decision at b1 (900 units), the average charged spend was 3.8K units (overrun ceiling 25x = 22.5K); 80% of the
+  wall sat in decisions of 100 ms-1 s at the ceiling. Single-thread census (30 rollouts): 2.09M units, of which the
+  greedy subset walk 1.25M is metered but NOT charged (MTG_SOLVE_CHARGE is the shared lever), plan-list price 470K,
+  lookahead candidates 250K. About 27 us per charged unit. perf: ApplyPlanDirectBody 43% incl., mana payment 20%,
+  EnumeratePlansWithLand 19%, greedy walk 14%.
+* 12 threads scale to only ~2.5x one thread (0.76 s per rollout alone, 3.27 s each at 12): memory-bound.
+* The RSS (the abort): the slowest logged rollouts (Myriad x3 / Bauble / Arena hands) built plan lists of 117,359 and
+  326,323 plans (105,461 / 238,723 of them two-Exsanguinate plans) at ~6 KB a plan; 12 such rollouts at once peaked
+  at 4.0 GB, one decision charged 92K units (the price is billed after the list is built).
+
+**Root causes and fixes (ShadesProvider only; no shared engine code).**
+1. **The single-Exsanguinate fold never fired on the big lists** (`[shades-xdrain] key_hits=0`). Its own-death guard
+   counted "3 life per action", so any plan of 7+ actions exceeded 20 life and was skipped. Nothing in this pool
+   loses life in our turn except Thoughtseize's 2 (Arena's loss is at upkeep), so the guard now counts each action's
+   real life cost. Sound (the dominating plan only gains more). The two giant lists are gone; the largest left in
+   that rollout is 66,144 plans with 59,696 dropped. No flag (MTG_SHADES_XDRAIN_SINGLE=0 still disables the fold).
+2. **(D) `MTG_SHADES_ALWAYS_LAND`, DEFAULT ON, a sound fold** (ShadesProvider::OffersLandDeferral). Pre-combat with
+   the drop open, the no-land plans are dropped; the land plans (land first and land after activations) stay, and
+   the hosts append the idle pass (IdlePassMissing), so "do nothing" is still offered. Nothing in the list reads a
+   land in hand. The deferral stays offered while a better land can arrive this turn: Liliana in hand or on the
+   battlefield (+1 brings an untapped Swamp), or a tutor whose search can reach a land (tutor prune off, or fewer
+   than two restricted targets left in the library).
+3. **(M) `MTG_SHADES_MYRIAD_MAX`, DEFAULT ON, a provider PRUNE** (ShadesProvider::LandSearchPickWidth), under the
+   USER's "Please work to prune things for shades". Myriad Landscape's "up to two" kept the 0- and 1-Swamp picks
+   (card data land_search_allow_partial). Every basic here is a Swamp, so the picks differ only in Swamps moved from
+   library to battlefield, and a battlefield Swamp is never worse than one left in the library: 21 Swamps, no mill,
+   no deck-out. What a partial pick could buy is only a different post-shuffle draw, i.e. clairvoyance. Not provably
+   sound per seed, so it is measured below. A list not in the "maximal picks first" shape keeps the full fan;
+   MTG_UNPRUNE=landpick lifts it.
+
+**d1 b1 keep rollouts, before -> after** (per-rollout ms summed; win turns paired by seed):
+
+| bench | base | F3 | F1+F3 | F1+F2+F3 (shipped) |
+|---|---|---|---|---|
+| 30 random size-7, 1 thread | 22.67 s | 21.74 s | 19.06 s | **15.11 s (-33%)**, peak RSS 394 MB |
+| 60 random, 12 threads | 196.1 s, RSS 692 MB | | 196.1 s | **150.9 s (-23%)**, RSS 561 MB |
+| 12 slowest logged, 12 threads | 438.0 s, RSS 4,006 MB | | 287.5 s, 2,583 MB | **161.8 s (-63%)**, RSS **1,142 MB** |
+
+Win turns: no rollout slower in any bench; 1 faster in each random sample (7 -> 6), 5 faster among the 12 slowest
+(turn sum 97 -> 89). The single slowest (logged 85.6 s) runs 6.96 s -> 4.4 s alone. Throughput at 12 threads is
+about 4.8 rollouts/s (was 3.7); the floor (107,078 cells x play/draw x R=2) projects to roughly 25 h of rollouts.
+
+**d1/b1 battery digest: CHANGED**, 93e317229b3f6393 -> db89d30b20d68bbf. 2 of 64 games' digests differ (gi 1, 27),
+turn sum 350 = 350; units 1.50M -> 1.09M (-27%); batch wall is tail-noisy at 12 threads (base 15.8 / 18.8 / 22.2 s,
+shipped 20.4 / 15.3 / 14.5 s over three runs each), peak RSS ~650 -> ~580 MB. The stopped journal (3,781 records)
+cannot be resumed: its play digest is the old one.
+
+**d5 b20 wide A/B** (56-game manifest, `build/scratch/shades/wide6/wide56.json`, 12 workers):
+
+| arm | turn sum | units | mean CPU | batch wall | peak RSS |
+|---|---|---|---|---|---|
+| base | 313 | 8.71M | 18.4 s | 109.6 s | 603 MB |
+| shipped (D+M+fold) | **313** (no game slower or faster; 4 digests differ) | 7.89M (-9.4%) | 15.4 s | 95.2 s | 503 MB |
+| D + fold (M off) | 313 (4 digests differ) | 8.12M | 16.1 s | 97.7 s | 618 MB |
+| M + fold (D off) | 314: gi 22 T6 -> T7 | 8.46M | 16.9 s | 102.7 s | 477 MB |
+
+gi 22 (seed 23261237): the fold alone keeps T6, so the M prune moves it when D is off. At d8 b0 the M + fold arm
+plays T6 (2.9 s) as the base does (3.6 s): it recovers. In the shipped arm no game moves.
+
+**GT (Shades only; accepted 2026-12-16).** Smoke `--deck=shades,shades2hg`: d0 unchanged; d3 5.84 -> 5.82, d5
+5.80 -> 5.79, 2HG 6.00 -> 6.00 (play differs); 1 slower game (d5 gi 70, seed 1071, T5 -> T6, from (D): with
+MTG_SHADES_ALWAYS_LAND=0 it is T5) recovers at d8 b0 (T5, as the base). Regression: d0 and both budget-0 backstops
+unchanged; d3 5.74 -> 5.72, d5 s2002 5.5667 -> 5.5533, d5 s3003 5.56 -> 5.54, 2HG 5.68 -> 5.6667; searched slower 2,
+faster 9. Both slower games recover at d8 b0: 2HG gi 70 (seed 2072) d5 T5 -> T6, d8 T5 = base T5; gi 50 (seed 2052) d5
+T6 -> T7, d8 T6 = base T6. `check_gt_logs.py`: consistent 1,798, stale 0. Other decks' GT untouched (provider-scoped).
+
+**Unit tests** (test_shades_cards.cpp; compiled as a mini-link with test_mana_payment.cpp's doctest main, 68/68 cases,
+3,098 assertions): new "life guard counts the plan's own life costs", "always-land" (each sub-case fails with the
+flag off) and "Myriad max" (fails with =0).
+
+**Remaining cost (shared engine, NOT changed here; for the parent/USER):**
+* the greedy subset walk is metered but uncharged (60% of census units at d1 b1; MTG_SOLVE_CHARGE, not settled);
+* at b1 the 25x pass overrun ceiling, not the 900-unit budget, bounds a decision;
+* 12-thread scaling ~2.5x (memory-bound; Plan 848 B, Action 640 B, GameState 1,920 B);
+* mana payment (TapForCostShared) ~20% of the profile.
 
 ## Stage 5: verification (2026-12-16)
 
