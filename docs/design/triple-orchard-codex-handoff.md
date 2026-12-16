@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Root continuation checkpoint — 2026-12-16 18:53 UTC
+
+Root remains sole ACTIVE owner. Retired tenth_backup terminated only its five
+passive observers, audited all actual protected PGO/CI/viewer/root watcher
+identities unchanged at18:46:41, then root interrupted that retired turn. Existing
+eleventh_backup remains acknowledged read-only same-type standby. Root212
+recurring29min/separate2h/currentPGO/oldCI observers remain live.
+
+Reference scan actually returned0 at18:46:35: all223trees SAFE, both scan PIDs
+absent, root independently reviewed receipt and log in
+`R/tenth-owner-reference-scan/terminal-reviewed.json`. No reference file moved.
+Current21d officialPGO is still training; no completed-image claim.
+
+Current cache admission uses actual stored bytes by default
+(MTG_PLAN_CACHE_STORED_PRICE=1), so new lazy fans may alter residency. Native943
+oracles prove candidate/order/remap/materialized-price equality, not admission
+or runtime neutrality. Bounded same-binary lever0/1 runtime checks remain needed.
+Native measurements will use a fresh-child GDB finish breakpoint on the first
+`GameEngine::RunGame` in the actual analyzer worker. This stops exactly after
+shifted-native0 regardless of the30s slow-game logging threshold, preserves
+analyzer setup and original allocator, and never writes/adopts a partial profile.
+The stop mechanism was tested on an isolated60Mountain deck with the immutable
+source47 PGO: actualrc0, RunForRecords caller confirmed, result-1, no profile.
+The first malformed plain-text deck attempt exited1 before any game; retained.
+No frozen source changed. Next finish officialPGO and independently review pins,
+then bounded runtime and native15/48 memory measurements before standard1000.
+
 ## Resumed root accepts sole ownership — 2026-12-16 18:44 UTC
 
 Root `/root` accepted the explicit pushed handback after host recovery. The same
