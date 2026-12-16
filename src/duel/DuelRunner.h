@@ -19,9 +19,8 @@ class DecisionProvider;
 namespace duel
 {
 // THE DEFAULT K (joint samples of the unknown cards per NC decision, src/ai/NcK.h; docs/design/duel-nc.md 6.9 / 7.7).
-// INTERIM 4 (USER 2026-12-13: "if it means the number of unknown card samples we take it has to be higher than 1. It's
-// not clear to me whether even 4 is enough ... We may need something higher like 8"); 4 vs 8+ is the USER's call after
-// the K A/B. ONE constant for every route: the batch manifest default (BatchRunner, MTG_DUEL_NC_K overrides), the
+// K8 chosen for review and the default (USER 2026-12-16); higher K remains a measured cost/strength comparison.
+// ONE constant for every route: the batch manifest default (BatchRunner, MTG_DUEL_NC_K overrides), the
 // SideConfig default, the split viewer's JSON fallback and the human-duel viewer's AI side ("We do need the duel-viewer
 // to act the same as normal play"). A human side always decides with one sample (it is not searched).
 constexpr int kDefaultNcK = 8;
