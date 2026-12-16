@@ -4679,3 +4679,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `box_lane` (no `.wins` yet); the paired verifier has not run. The broad
   K probe remains live at 355/400 arm markers. Corrected Telepathy and
   Utvara Windows workflows are still in their Release build steps.
+* The post-worktree reference scan subsequently passed **154**
+  checkouts/worktrees with every untracked or modified reference protected.
+  The K probe reached 356/400, and corrected Telepathy Windows CI moved
+  from Release build to unit tests; its strict local route gate remains
+  pending.
