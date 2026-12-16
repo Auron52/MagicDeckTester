@@ -4684,3 +4684,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The K probe reached 356/400, and corrected Telepathy Windows CI moved
   from Release build to unit tests; its strict local route gate remains
   pending.
+
+## 222. Codex continuation (2026-12-16 00:14 UTC)
+
+* Corrected Telepathy direct-export commit
+  **`4a04badefe84c9a255dd55a1845d263463514a28`** passed its exact
+  Windows workflow **49669066895** (`status=completed`,
+  `conclusion=success`, matching `headSha`). The detached watcher wrote
+  `tp_inproc_reveal/ci_watch.DONE=rc=0`; pinned local gate PID **2022554**
+  moved into the two-slot FIFO lane for its Release build. Full Linux units
+  and the strict direct/peer_fb/split Telepathy route batch are still
+  pending, so this is not a parity or landing verdict.
+* The first S1 attack-capture commit **482b51689396** and corrected modal
+  **6a3b210cd522**, hone **3002b80171e6** all passed exact Windows CI.
+  Their source-pinned local chain remains queued. The broad K probe
+  reached 357/400 markers. The EE/Wurm parent arm completed 60/60; its
+  candidate arm remains queued for two lane slots with no `.wins` yet.
