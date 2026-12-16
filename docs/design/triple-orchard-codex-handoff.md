@@ -3,6 +3,21 @@
 
 ## Seventh continuity owner — 2026-12-16 16:35 UTC
 
+Focused Coin continuation16:46: read-only verifier found causal horizon inversion:
+same t2/d1/cutoff4 candidate15, Krark child leaf7 unchanged; defer child improves
+no-win->6 and wins the T2 choice, delaying actual Krark setup oneROUND. Old outer
+wins4; currentreturns9=max_turns+1 outsidecutoff4, not forecastactualturn9. No
+illegalaction/TTmisuse/exactbudgetsite established. Detailed attributiondoc updated.
+To isolate existing structural fold, ACTUALLY launched trackedda56346b3 helper
+`python3 -u docs/design/coin-existing-flatfold-diagnostic-20261216-codex.py`16:46:21.
+Driver535826, child535849/start10208981, completionfunctions47/unified1342 VERIFIED
+LIVE. Exactly4originalslowergames, unchangedb20/source075/profile, existing
+MTG_GREEDY_ORCHARD_FLAT_FOLD=0, ONEpool2smallslots/4GiB, no newcohort. OutputR/
+coin-existing-flatfold0-07517454902c; diagnostic only, no flag/source/budget/profile
+adoption. Finish and independently review before handoff; do not interruptactual
+launchcell while running. Originalbaseline519575+detachedguardian522118 preserved.
+
+
 ACTUAL HTTP verification16:41:37: corrected manual walk WON turn5,59requests,
 zero reported droppedcasts. RealPRIMARY8082/075 immutablePGO, existing8081 left
 untouched. Counts main31/tutor_etb3/land_entry4/sac_tutor1/reorder1/upkeep_priority12.

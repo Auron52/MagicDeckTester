@@ -59,3 +59,25 @@ isolated witnesses. BUILD scratch/claude-orchard/current-recovery-20261216/
 coin-existing-2024-bottom-trials-07517454902c contains receipt, terminal review,
 per-arm stderr and extracted bottom-mask3/root-simulation/candidate files.
 Tracked launcher95ad81171. No engine, setting, profile, GT or PRIMARY mutation.
+
+Read-only balanced rollout review at16:44 identifies a causal horizon change in
+candidate15. Both start from exactly the same Krark hand at t2/d1/cutoff4. The
+Island+Krark child's t3/d0 rollout wins7 in both (lines3–15), and the delayed
+Island+Krark child returns no win in both (16–27). The same pass/defer child's
+rollout begins at28–30; old line31 picks Braingeyser(x1)+Orchard, while current
+picks Orchard+Stitch and later Braingeyser(x2). Old returns no win at38, current
+wins6 at40. The improved leaf6 now beats the unchanged Island+Krark leaf7.
+Consequently the outer old t2 chooses Island+Krark at39, current defers at41 and
+casts Krark with SteamVents at78. The setup chain therefore runs one round later.
+Old reaches Combo Off at5421 and returns4 at5422; current reaches its final
+turn4 main2 at29733 then returns9 at29734. Here9 means max_turns+1: no win within
+the enclosing cutoff4, not a forecast actualturn9. Both balanced files have one
+outer d1/cutoff4 call and every nested call closes. No illegal action, suspect
+TT reuse or exact binding budget site was established. This explains how a
+better greedy continuation can worsen a finite-horizon outer choice.
+
+A narrowly scoped diagnostic was then admitted on the SAME four original slower
+games at unchangedb20: the existing MTG_GREEDY_ORCHARD_FLAT_FOLD=0 flag tests
+whether the newer duplicate-work fold changes the choice. It is not a policy,
+source or budget adoption, and no new seed/cohort. Tracked helperda56346b3;
+physicalR/coin-existing-flatfold0-07517454902c. Actual outcome pending review.
