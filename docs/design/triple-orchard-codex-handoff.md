@@ -1,5 +1,34 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Combined build active; overnight instructions renewed — 2026-12-16 12:04 UTC
+
+User renewed autonomous overnight authorization: complete Coin Flip/Orchard and
+Triple Triad, THEN mulligan profiles, Donate K17 or18 using their combinations.
+Root selects the already prepared K18 policy: Toxic Deluge+Innocent Blood;
+Thoughtseize+Memory Lapse, preserving Persecutor-outlet distinction. K20 must not
+be regenerated. Feasibility has not yet been measured on K18. Not a priority
+switch while Orchard/Triple work is productive.
+
+DELIVERY commit a38f10a78c6acff7d307d6da2d1640bd26ec3067 frozen:
+SRC4b93020531b56763985a82357cb0073c3b286bbc,
+TESTefad567fe90f9845d10e697e7b567b57a6ca77fd,
+CMake9099d10e704d4ed88ff2be315ca1ce9b19b85f3e. Combined official Release build
+started11:59:18 driver402358/child402494/start8486969,2 compiler workers,14GiB
+whole guard and independent host floors. functions8/unified40010 completion
+observer LIVE, notify on terminal. P/plan-owned-build-4b93020531b5-native-orchard-combined/
+engines-and-units.{json,log}. Source/test frozen until fresh native run finishes.
+Next freshly run combined native via existing runner, inspect actual result,
+then prepared orchard-triple-combined-pgo-20261216-codex.py --build-receipt ...
+for one official named-deck48x4 pooled compiler training/PGO. No native/PGO result
+yet for this combined source. Native unit evidence on BROAD stays separate.
+
+PRIMARY viewer restored unchanged on8081, PID402729, unified68831, HTTP deck API0;
+installed engine still ae7688/6b. Existing references clean; no new engine or
+profile installed. Old Windows runs now passively watched by functions15,
+unified11157 (49780069082) and14904 (49783098586), interval60. Nevercancel.
+Root timer401971/functions4 verified physical receipt; backup401959 acknowledged.
+No closed-host or finalized-conversation wake guarantee. Root stays active.
+
 ## Resumed after host interruption; combined source ready to freeze — 2026-12-16 11:59 UTC
 
 Owner /root resumes the SAME unfinished objective on explicit user request.
