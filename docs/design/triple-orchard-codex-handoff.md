@@ -1,5 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Eleventh continuity ownership accepted — 2026-12-16 18:21 UTC
+
+Explicit PUSHED5100e4aeb handback accepted by `continuity_backup/tenth_backup`,
+now SOLE active owner of the SAME original ACTIVE/UNFINISHED Orchard/Coin
+convergence + Triple readiness objective. The fulfilled standby goal consumed
+85,956 processed tokens; retain that amount in cumulative250K handoff accounting
+(the new owner goal's initial objective text quoted the preceding85,089 reading).
+Own recurring29min functions24 (armed18:21:03), separate2h23 (18:20:54), exact
+quality18/unified96560, oldCI19/unified15467 and currentCI13/unified46434 are
+VERIFIED LIVE. Old standby3/CI-only2h14 retired only after these replacements.
+Initial attempted timer22 emitted no armed metadata and was replaced by24.
+
+Retired ninth owner may retire ONLY passive17/8/74/10 after this coverage ACK;
+all ACTUAL detached quality571273/start10728096 +571509/start10734691,
+CI554372/start10494516 +571714/start10740264 and protected PRIMARY402729/
+start8489564 +401971/start8481058 remain preserved. Last physical audit18:19
+matched all six identities. Current source/build/next stages are the transfer
+below; no quality verdict, memory measurement, profile or GT adoption inferred.
+
+Depth4 parent `continuity_backup` is temporary READ ONLY continuity coverage,
+ACTIVE original goal with verified recurring29min92, next18:49:27UTC. Fresh
+tool-capable `eleventh_backup` sibling spawn hit threadlimit; retry after retired
+ninth owner passive retirement/audit and explicit interruption free the slot.
+Closed-host wake guarantee remains unavailable; current owner turn stays active.
+No repository source/test/engine/PRIMARY changes occurred during takeover.
+
 ## Eleventh continuity transfer checkpoint — 2026-12-16 18:19 UTC
 
 Original Orchard/Coin convergence + Triple readiness objective ACTIVE/UNFINISHED.
