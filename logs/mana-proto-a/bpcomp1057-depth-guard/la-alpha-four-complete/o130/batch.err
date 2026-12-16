@@ -1,0 +1,16 @@
+box_lane: 12:55 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-la-alpha/build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/dragonstorm-la-alpha-20261216/o130.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/dragonstorm-la-alpha-20261216/o130/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] o130__Dragonstorm_1525305 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=Dragonstorm
+[play] o130__Dragonstorm_1525413 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=Dragonstorm
+[play] o130__Dragonstorm_1534607 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] o130__Dragonstorm_1534904 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/404M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=12 win_stores=6 nowin_stores=886 widened=307 full_refusals=0
+[game-line-cache] win_hits=1 nowin_hits=1045 stores=1312 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=387 cur_hits=1 prev_hits=0
+[rollout-game-cache] lookups=438 hits=115 win_hits=4 stores=1005 full_refusals=0
+[enum-memo] hits=278 misses=3350 clears=0
+[solve-memo] hits=2704 misses=4973 clears=0
+[leaf-eval] published=18939 ties=13334 flips=3010 life-equal-ties=6872

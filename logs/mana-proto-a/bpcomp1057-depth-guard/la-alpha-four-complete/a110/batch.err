@@ -1,0 +1,20 @@
+box_lane: 12:54 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-la-alpha/build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/dragonstorm-la-alpha-20261216/a110.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/dragonstorm-la-alpha-20261216/a110/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] a110__Dragonstorm_1525305 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=Dragonstorm
+[play] a110__Dragonstorm_1525413 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=Dragonstorm
+[play] a110__Dragonstorm_1534607 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] a110__Dragonstorm_1534904 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=a110__Dragonstorm_1525305 gi=0 seed=1525305 lever=2 binds=39 reads=249061 game_ns=4234180648 ggi=1525305 wt=5 fp=13884551951334187860 gate=83881/0/83881/0/50488/58018558 rgate=0/2681/0/0/0/0/0/30712/0 tgate=0/23823121/0/0/0/0/0/6821370/27374067 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=83881/30712/2816/1216 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=1792/1700/1700 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=a110__Dragonstorm_1525413 gi=0 seed=1525413 lever=2 binds=26 reads=1141556 game_ns=9438916830 ggi=1525413 wt=5 fp=5609869682686694475 gate=842824/0/842824/0/699027/532966301 rgate=0/18413/0/0/0/164/0/125220/0 tgate=0/133070052/0/0/0/2670157/0/15564031/381662061 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=842824/125220/7593/1036 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=6875/6875/6875 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=a110__Dragonstorm_1534607 gi=0 seed=1534607 lever=2 binds=0 reads=15973 game_ns=101227391 ggi=1534607 wt=4 fp=9326715887289204273 gate=2883/0/2883/0/1661/4057382 rgate=0/442/0/0/0/0/0/780/0 tgate=0/3032062/0/0/0/0/0/348506/676814 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=2883/780/285/129 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=a110__Dragonstorm_1534904 gi=0 seed=1534904 lever=2 binds=91 reads=127457 game_ns=1013869766 ggi=1534904 wt=-1 fp=10227653345833299485 gate=6406/0/6406/0/3949/9469342 rgate=0/479/0/0/0/0/0/1978/0 tgate=0/5748725/0/0/0/0/0/751050/2969567 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=6406/1978/3068/440 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/464M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=7 win_stores=0 nowin_stores=732 widened=234 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=881 stores=1035 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=309 cur_hits=1 prev_hits=0
+[rollout-game-cache] lookups=549 hits=152 win_hits=2 stores=1100 full_refusals=0
+[enum-memo] hits=133 misses=2368 clears=0
+[solve-memo] hits=2562 misses=4798 clears=0
+[leaf-eval] published=11905 ties=8035 flips=1845 life-equal-ties=4413

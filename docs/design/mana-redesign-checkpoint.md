@@ -7,6 +7,21 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 13:05 UTC — Dragonstorm start-gate alpha local repair
+
+An isolated default-off [lookahead start-gate probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-alpha-four-complete/report.md)
+on private source `5c27fd44b` replays the four published changed
+Dragonstorm seeds in both arms at alpha 1.10, 1.26 and 1.30. All 24
+game rows are verified. At the default 1.10, all published turns,
+digests and units reproduce. At 1.26 or 1.30, A seed 1534904 changes
+from loss to the original T7 digest; the three other A rows, including
+the known T4 gain 1534607, and all original rows stay exact. This is
+a **local** source repair of one known loss, not Dragonstorm deck closure.
+The branch is pushed; a PGO+LTO same-binary screen of the 210 known
+changed A games is the next gain-preservation gate, followed by a
+pooled Dragonstorm screen if it passes. The current combined candidate
+remains `c02173b86`; **HOLD** adoption, shared defaults unchanged.
+
 ## Codex continuation 2026-12-16 12:30 UTC — Merfolk T4 objective bound carried forward
 
 A [current combined-source one-game replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/merfolk-current-t4-objective/report.md)

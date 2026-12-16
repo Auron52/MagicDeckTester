@@ -1,0 +1,71 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "o126__Dragonstorm_1525305",
+      "deck": "decks/Dragonstorm/Dragonstorm.cod",
+      "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+      "games": 1,
+      "seed": 1525305,
+      "game_index": 1525305,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "o126__Dragonstorm_1525413",
+      "deck": "decks/Dragonstorm/Dragonstorm.cod",
+      "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+      "games": 1,
+      "seed": 1525413,
+      "game_index": 1525413,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "budget_ms": 20
+    },
+    {
+      "name": "o126__Dragonstorm_1534607",
+      "deck": "decks/Dragonstorm/Dragonstorm.cod",
+      "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+      "games": 1,
+      "seed": 1534607,
+      "game_index": 1534607,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    },
+    {
+      "name": "o126__Dragonstorm_1534904",
+      "deck": "decks/Dragonstorm/Dragonstorm.cod",
+      "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+      "games": 1,
+      "seed": 1534904,
+      "game_index": 1534904,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+a126__Dragonstorm_1525305: played=1 avg=5.0000 digest=1a5bb7864ff0bfc5 ms=9588 units=36212 cpu=8893
+a126__Dragonstorm_1525413: played=1 avg=5.0000 digest=14a55d897623dcf2 ms=14832 units=58705 cpu=13667
+a126__Dragonstorm_1534607: played=1 avg=4.0000 digest=dbfa1a3e678c1c16 ms=128 units=549 cpu=119
+a126__Dragonstorm_1534904: played=1 avg=7.0000 digest=0a5115c5c43adb0d ms=2071 units=50556 cpu=1929
+=== BATCH done (4 jobs, 4 games) ===

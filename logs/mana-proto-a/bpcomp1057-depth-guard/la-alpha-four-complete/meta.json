@@ -1,0 +1,217 @@
+{
+  "source_tree": "611e3d8f859c8ad13cded74672fc009a8b79adf3",
+  "binary_sha256": "456ff4d1470f493d67e7e06439408c1b817b56cb594a1e5fdc570976a101e5f6",
+  "controls": {
+    "a110": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_START_ALPHA_PCT": "110"
+      },
+      "rows": {
+        "1525305": [
+          5,
+          "617abd1977ed82ef",
+          36212
+        ],
+        "1525413": [
+          5,
+          "0d8c92ca96709aba",
+          58705
+        ],
+        "1534607": [
+          4,
+          "0ece83f46b34a5b2",
+          549
+        ],
+        "1534904": [
+          -1,
+          "9c02c8132daa2c40",
+          36908
+        ]
+      },
+      "fd_count": 0
+    },
+    "o110": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_START_ALPHA_PCT": "110"
+      },
+      "rows": {
+        "1525305": [
+          4,
+          "1db78f009f54950c",
+          29954
+        ],
+        "1525413": [
+          4,
+          "e6dd84a21e861709",
+          15026
+        ],
+        "1534607": [
+          5,
+          "bb259f0b97515d5a",
+          20454
+        ],
+        "1534904": [
+          7,
+          "65e7f85dfebdb38d",
+          46753
+        ]
+      },
+      "fd_count": 0
+    },
+    "a130": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_START_ALPHA_PCT": "130"
+      },
+      "rows": {
+        "1525305": [
+          5,
+          "617abd1977ed82ef",
+          36212
+        ],
+        "1525413": [
+          5,
+          "0d8c92ca96709aba",
+          58705
+        ],
+        "1534607": [
+          4,
+          "0ece83f46b34a5b2",
+          549
+        ],
+        "1534904": [
+          7,
+          "65e7f85dfebdb38d",
+          50556
+        ]
+      },
+      "fd_count": 0
+    },
+    "o130": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_START_ALPHA_PCT": "130"
+      },
+      "rows": {
+        "1525305": [
+          4,
+          "1db78f009f54950c",
+          29954
+        ],
+        "1525413": [
+          4,
+          "e6dd84a21e861709",
+          15026
+        ],
+        "1534607": [
+          5,
+          "bb259f0b97515d5a",
+          20454
+        ],
+        "1534904": [
+          7,
+          "65e7f85dfebdb38d",
+          46753
+        ]
+      },
+      "fd_count": 0
+    },
+    "a126": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_START_ALPHA_PCT": "126"
+      },
+      "rows": {
+        "1525305": [
+          5,
+          "617abd1977ed82ef",
+          36212
+        ],
+        "1525413": [
+          5,
+          "0d8c92ca96709aba",
+          58705
+        ],
+        "1534607": [
+          4,
+          "0ece83f46b34a5b2",
+          549
+        ],
+        "1534904": [
+          7,
+          "65e7f85dfebdb38d",
+          50556
+        ]
+      },
+      "fd_count": 0
+    },
+    "o126": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_START_ALPHA_PCT": "126"
+      },
+      "rows": {
+        "1525305": [
+          4,
+          "1db78f009f54950c",
+          29954
+        ],
+        "1525413": [
+          4,
+          "e6dd84a21e861709",
+          15026
+        ],
+        "1534607": [
+          5,
+          "bb259f0b97515d5a",
+          20454
+        ],
+        "1534904": [
+          7,
+          "65e7f85dfebdb38d",
+          46753
+        ]
+      },
+      "fd_count": 0
+    }
+  },
+  "source_commit": "5c27fd44b3011ada1ccc21ea78619890fb650087"
+}
