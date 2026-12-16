@@ -3,6 +3,27 @@
 
 ## Seventh continuity owner — 2026-12-16 16:35 UTC
 
+Fresh tool-capable sibling `continuity_backup/next_standby` ACK repo/goal/access
+and verified29min timer3 at16:36. Parent temporarycoverage retired; predecessor
+passive4/7/60 retired and oldturn interrupted AFTER physical baseline/guardian/
+viewer/root checks. Ownstandby2 retired only after owner6/7/8 verification.
+Takeover778c6f60a pushed; own substantive verification helpersb4bf14dd5.
+
+HTTP trace diagnosis: frame00011 index0 ALREADY declared known_drops TripleTriad;
+138/200 displayed proposals had known drops,62 did not. This is an enumerated
+proposal contract, not a legal-line promise. Previous walker blindly chose0 and
+also answered Congregation12-bit selection as12 individual requests. Thus that
+trace establishes a DRIVER problem, not a new casting bug. Corrected walker
+skips known-drop proposals and sends full sac_tutor flags in one request, matching
+PRIMARY commitSacTutorBatch. No engine/UI/source change. Actual correctedwalk
+launched16:38:39 in freshR/primary-isolated-http-075-corrected-walk/walk-s1,
+own PRIMARY-only8082 server SID533932/start10162768,node533943/start10162772,
+1smallslot2GiB immutable075PGO. Completionfunctions22 verified; actual protected
+8081 untouched. Exact command uses --seed=1 --tutor-upkeep. Finite own experiment,
+end only OWN533932session after result; never signal519575/522118/402729/401971.
+No references published. HTTP result/coverage still pending actual terminal.
+
+
 Explicit7a04df8ab handback accepted by sibling `continuity_backup/fresh_standby`,
 now SOLE active owner. Original concrete objective ACTIVE/UNFINISHED; standby
 assignment completed. Own recurring29min functions6, separate2h7, and exact
