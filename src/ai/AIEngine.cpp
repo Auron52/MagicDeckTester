@@ -2272,6 +2272,25 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     // ONE blind sample for every candidate (common random numbers: the keyed refill keeps the unknown cards'
     // relative order, so candidates differ by what they place, not by sample noise).
     const std::uint64_t key = blindsearch::Key(state, pb ? 0xB7ull : 0xB9ull, true);
+    if (blindsearch::TraceOn() && def.card.m_name.str() == "Ponder")
+    {
+        const Player& own = state.players[static_cast<std::size_t>(state.active_player_index)];
+        const Player& opp = state.players[static_cast<std::size_t>(1 - state.active_player_index)];
+        std::ostringstream os;
+        os << "[blind-state] key=" << key << " seq=" << state.TurnSeq()
+           << " search=" << state.search_count << " own_life=" << own.life
+           << " own_lib=" << own.library.size() << " opp_life=" << opp.life
+           << " opp_hand_n=" << opp.hand.size() << " opp_lib=" << opp.library.size()
+           << " bf_n=" << state.battlefield.size() << " stack_n=" << state.stack.size()
+           << " depth=" << m_lookahead_depth << " max_turns=" << m_max_turns
+           << " budget=" << m_budget_ms << " second_main=" << m_search_post_combat
+           << " hand=";
+        for (const Card& c : own.hand) { os << c.m_number << ','; }
+        os << " bf=";
+        for (const Permanent& p : state.battlefield)
+        { os << p.card.m_number << ':' << p.controller_index << ':' << p.tapped << ','; }
+        std::cerr << os.str() << '\n';
+    }
     int count = -1;
     if (!pb)
     {
