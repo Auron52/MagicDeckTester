@@ -9,6 +9,8 @@ import shutil, signal, subprocess, time
 
 p = argparse.ArgumentParser()
 p.add_argument('--pgo-receipt', type=Path, required=True)
+p.add_argument('--owner', default='continuity_backup/ninth_backup')
+p.add_argument('--backup', default='continuity_backup/tenth_backup')
 a = p.parse_args()
 P = Path('/workspaces/MagicDeckTester')
 R = P / 'build/scratch/claude-orchard/current-recovery-20261216'
@@ -85,7 +87,7 @@ env = {k: v for k, v in os.environ.items()
        if not k.startswith(('MTG_', 'PGO_', 'KM_', 'MULLGEN_', 'H_'))
        and k not in ('LD_PRELOAD', 'MALLOC_CONF', 'THREADS')}
 env.update(MTG_RSS_CAP_GB='12', MTG_HEURISTIC_DEFAULTS_FILE=str(defaults))
-r = dict(owner='continuity_backup/next_standby', backup='continuity_backup/eighth_backup',
+r = dict(owner=a.owner, backup=a.backup,
          pid=os.getpid(), source=source, test=trees['test'], stage='WAIT_BIG', started=now(),
          pins=pins, jobs=316, smoke_jobs=307, coin_jobs=13, coin_games=2247,
          new_cohort=False, adopted=False, canonical_harness_run=False,
