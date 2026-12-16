@@ -86,6 +86,12 @@ mark which lines are genuinely unavailable to the original at depth
 Cyclone T6 continuation and EDF depth-8 gains are concrete useful-line
 controls. This prevents a payment-only shortcut from silently discarding
 capability the prototype has already demonstrated.
+The new fresh block's 34 earlier games are concentrated in Elves 18,
+Alchemist 6, EDF 5, Bruna 2, and Beasts, Blood Sun and Niv-Mizzet Combo
+one each. Their raw win turns establish play gains, but do not by
+themselves identify whether a payment line or search order caused them.
+The first narrower comparison must retain these gains before claiming
+that it preserves the prototype's useful capability.
 Use the existing 69-deck same-seed and fresh paired harness, all known
 changed-win-turn witnesses, and exact depth-8 recovery as the acceptance
 tests for the narrower prototype. Compare same-cohort thread CPU and
