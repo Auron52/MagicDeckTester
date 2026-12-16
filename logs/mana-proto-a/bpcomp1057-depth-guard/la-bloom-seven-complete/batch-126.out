@@ -1,0 +1,16 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old_bloom__Dragonstorm_1524000: played=1000 avg=4.3700 digest=5bddd58d22179250 ms=128069 units=2409891 cpu=119372
+old_bloom__Dragonstorm_1533000: played=1000 avg=4.3830 digest=9846f1ecb6e84c95 ms=166244 units=2285195 cpu=152936
+old_bloom__Dragonstorm_1525000: played=1000 avg=4.4410 digest=28383fd698300a47 ms=222724 units=2370851 cpu=205999
+bloom__Dragonstorm_1524000: played=1000 avg=4.3700 digest=fd479df8c1ac3acf ms=194613 units=2453792 cpu=178158
+old_bloom__Dragonstorm_1532000: played=1000 avg=4.3170 digest=4cd9db222acc99d0 ms=252351 units=2299162 cpu=231053
+old_bloom__Dragonstorm_1534000: played=1000 avg=4.4150 digest=917531f0b490e33e ms=233686 units=2697328 cpu=217518
+old_bloom__Dragonstorm_1535000: played=1000 avg=4.3710 digest=c9f82e01f8232062 ms=254127 units=2801630 cpu=235127
+bloom__Dragonstorm_1533000: played=1000 avg=4.3830 digest=e1c0adcc10e6e88e ms=209004 units=2346483 cpu=192254
+bloom__Dragonstorm_1525000: played=1000 avg=4.4420 digest=946ea0362d88c150 ms=264177 units=2384588 cpu=243978
+bloom__Dragonstorm_1532000: played=1000 avg=4.3170 digest=962e778e8b617da8 ms=298504 units=2342611 cpu=273467
+old_bloom__Dragonstorm_1526000: played=1000 avg=4.3170 digest=652cd6cdbbc7ecc6 ms=268599 units=2053580 cpu=246717
+bloom__Dragonstorm_1534000: played=1000 avg=4.4140 digest=bd72522fba128c5c ms=255947 units=2750104 cpu=237505
+bloom__Dragonstorm_1535000: played=1000 avg=4.3710 digest=b3bcb2e4867b5f1c ms=267720 units=2918161 cpu=246284
+bloom__Dragonstorm_1526000: played=1000 avg=4.3170 digest=411c9044790ee300 ms=300472 units=2139590 cpu=277245
+=== BATCH done (14 jobs, 14000 games) ===

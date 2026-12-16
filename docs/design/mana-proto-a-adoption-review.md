@@ -2,7 +2,9 @@
 
 **Recommendation: hold adoption of the current composite candidate.** The
 user's rule requires every deck to be net no worse on a large held-out sample;
-`+1` is not neutral. The candidate fails that rule on the measured lists below.
+`+1` is not neutral. The current comparison source now reaches pooled
+Dragonstorm neutrality, but Goblins remains net worse on the published pool
+and the combined source has not had a fresh all-deck screen.
 The older sixth population exposed an A-later EDF game that did not recover
 at depth 8/unlimited in that source. The combined branch repairs it and
 the two targeted Jumbo games in focused controls. Its fresh 69-deck
@@ -87,6 +89,19 @@ reconsidering the design; do not wait for the outside date to notice a
 flat list. Completing integration can follow a positive decision, but
 the decision itself requires evidence that the remaining work is bounded.
 
+The [combined seven-block Dragonstorm screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-bloom-seven-complete/report.md)
+now gives an early convergence signal: adding the 1.26 lookahead start gate
+to Bloom ordering moves the six published blocks from +2 to **0**
+A-minus-original summed turns, while a seventh fresh block ties. It
+preserves the known A-earlier seed, leaves one A-later seed that recovers
+at exact depth 8/unlimited, and introduces no forecast divergence. This
+is a second source-level deck closure after Jumbo, conditional on other
+decks staying unchanged under both levers. The matched Dragonstorm
+A/original CPU premium is 17.05% at alpha 1.26 versus 12.75% at 1.10;
+this is not a measured CPU reduction. The December 22 quality check is
+ahead of schedule, while CPU, Goblins and coverage remain open. The
+December 29 go/rethink date remains a decision target.
+
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
 changes only 1533316 T5→T4 among 6,000 A games and moves Jumbo's published
@@ -156,7 +171,16 @@ keeps its T6 digest but spends 8,353 more deterministic units. This is
 the first gain-preserving known-witness repair of a remaining
 Dragonstorm mechanism, but it has not yet closed the deck on pooled
 seeds or shown a CPU saving. A matched pooled Dragonstorm comparison,
-including the previously tested Bloom ordering, is the next gate.
+including the previously tested Bloom ordering, was the next gate.
+That [matched seven-block comparison](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-bloom-seven-complete/report.md)
+is now complete on one PGO+LTO binary. The alpha-1.10 control exactly
+reproduces the previous Bloom archive across all 14,000 game rows.
+Alpha 1.26 changes only one win turn among 14,000 game rows and moves
+Dragonstorm's published pooled A-minus-original sum from +2 to 0.
+The fresh Dragonstorm block stays tied. The one remaining A-later game
+recovers at depth 8/budget 0. This is deck-level convergence on a
+targeted same-seed comparison, with higher search cost and no fresh
+69-deck adoption screen yet.
 
 ## Quality evidence
 

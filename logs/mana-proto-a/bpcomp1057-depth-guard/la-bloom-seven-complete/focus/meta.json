@@ -1,0 +1,16 @@
+{
+  "source_commit": "6385e446b",
+  "source_tree": "db5b06c86ba40786de0cadf1bd2b15f2a6492774",
+  "release_binary_sha256": "48d87cad963b2a7a9aca5399594f205ff8cc79e0e12c019e7e46e6978de56f44",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "exit": 0
+}

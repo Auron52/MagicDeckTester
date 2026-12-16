@@ -7,6 +7,22 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 13:55 UTC — Dragonstorm published pool neutral in combined source
+
+The verified [matched seven-block Dragonstorm PGO screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-bloom-seven-complete/report.md)
+combines default-off alpha 1.26 and Bloom provider ordering on private
+source `6385e446b`. Its alpha-1.10 control exactly reproduces the earlier
+Bloom archive on all 14,000 rows. Alpha 1.26 changes one win turn among
+14,000 rows: A 1534904 loss→T7. The six published blocks move from +2
+to **0** A-minus-original summed turns; the fresh seventh block ties.
+The remaining A-later 1525305 recovers T4 at exact depth 8/budget 0.
+All 28 jobs and 28,000 game rows verify, with no forecast divergence.
+This is an early source-level convergence signal on a second deck after
+Jumbo, not an all-deck adoption result. The Dragonstorm A/original CPU
+premium is 17.05% in this screen and deterministic units are +2.47%.
+Goblins, fresh all-deck validation, coverage usefulness and the CPU path
+remain open. **HOLD**; December 29 go/rethink target unchanged.
+
 ## Codex continuation 2026-12-16 13:18 UTC — alpha 1.26 preserves known gains
 
 The PGO+LTO [210-game same-binary screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-alpha-changed210-complete/report.md)

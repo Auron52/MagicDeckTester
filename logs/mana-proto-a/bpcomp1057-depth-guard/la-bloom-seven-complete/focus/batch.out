@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+oboth__Dragonstorm_1525305: played=1 avg=4.0000 digest=278f8acf8b3574ac ms=5297 units=29954 cpu=4941
+oboth__Dragonstorm_1525413: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=96 units=916 cpu=90
+oboth__Dragonstorm_1534607: played=1 avg=5.0000 digest=aeeba0ad04e2ccf8 ms=2690 units=20454 cpu=2505
+oboth__Dragonstorm_1534904: played=1 avg=7.0000 digest=0a5115c5c43adb0d ms=1364 units=46753 cpu=1272
+aboth__Dragonstorm_1525305: played=1 avg=5.0000 digest=1a5bb7864ff0bfc5 ms=4441 units=36212 cpu=4116
+aboth__Dragonstorm_1525413: played=1 avg=4.0000 digest=d20100fc8959d0f2 ms=182 units=976 cpu=169
+aboth__Dragonstorm_1534607: played=1 avg=4.0000 digest=dbfa1a3e678c1c16 ms=64 units=549 cpu=59
+aboth__Dragonstorm_1534904: played=1 avg=7.0000 digest=0a5115c5c43adb0d ms=1652 units=50556 cpu=1530
+=== BATCH done (8 jobs, 8 games) ===
