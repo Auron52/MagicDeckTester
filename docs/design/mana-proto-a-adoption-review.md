@@ -196,6 +196,18 @@ on one exact paired seed puts 9.72% of A's sampled CPU under
 `AugmentWalkExtra`; A uses 5.236 versus original's 4.502 CPU seconds for
 identical win turn, digest and 90,503 units. This is a concrete optimization
 target, not a measured block-wide saving.
+The [walk-capacity census](../../logs/mana-proto-a/bpcomp1057-depth-guard/walk-capacity-census-1541-sample/report.md)
+then tested the apparent cheap exit. In ten spaced Gods seeds, all 151,302
+walk calls have zero candidate contribution, but 221 still widen from the
+board; in ten Blood Sun seeds, all 93,659 have zero candidate contribution,
+but 13,998 widen from the board. Hydras' losing seed and one EDF A-earlier
+seed have thousands and hundreds of positive candidate contributions,
+respectively. All 25 focused game rows match the published population.
+A candidate-only skip would discard board-only capacity, so it is rejected
+without a proof that those positions are useless. No CPU saving or quality
+closure follows. The earlier isolated [Gods StepKey batching probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/gods-stepkey-batch-rejected-complete/report.md)
+also failed to show a reliable end-to-end CPU saving. The December 22 cost gate
+remains open.
 
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)

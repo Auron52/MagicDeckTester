@@ -1,0 +1,14 @@
+box_lane: 17:10 running on 1 slot(s), MTG_RSS_CAP_GB=6: build/Release/mtg --batch build/scratch/edf-walk-census-1541001.json --threads 1 --game-log-dir build/scratch/edf-walk-census-1541001-logs
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__EDF_walk_census_1541001 depth=5 budget=20ms source=default provider=EldraziFlicker
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__EDF_walk_census_1541001 gi=0 seed=1541001 lever=2 binds=0 reads=8256 game_ns=94978911 ggi=1541001 wt=4 fp=14277512332767179147 gate=5384/13/5357/14/1115/6787521 rgate=0/521/9/0/0/46/0/3693/0 tgate=0/4761607/205023/0/0/728450/0/418375/674066 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=5384/3693/287/278 pc=156/156/46/0/110/37995174/0/0 repair=156/0/14038218 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[aug-walk-census] calls=287 zero=101 positive=185 unsafe=0 scaled=0 unbounded=1 extra_sum=1618 extra_max=14
+[aug-walk-margin] raw_zero=56 raw_positive=230 board_over=0 margin_min=-14 margin_max=2
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=4 win_stores=0 nowin_stores=32 widened=13 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=32 stores=50 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=20 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=51 clears=0
+[solve-memo] hits=0 misses=0 clears=0

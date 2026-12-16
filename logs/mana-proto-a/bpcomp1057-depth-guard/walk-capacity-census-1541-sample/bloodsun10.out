@@ -1,0 +1,12 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trial__BloodSun_walk_census_1541000: played=1 avg=6.0000 digest=cd06eb355ebd2e8f ms=4123 units=200460 cpu=3770 free_avg=0.0000 extra_avg=4.0000
+trial__BloodSun_walk_census_1541100: played=1 avg=4.0000 digest=33ec3c1314c4c0d2 ms=604 units=31728 cpu=552 free_avg=0.0000 extra_avg=4.0000
+trial__BloodSun_walk_census_1541200: played=1 avg=6.0000 digest=89c58e73103444f2 ms=7262 units=260048 cpu=6615 free_avg=0.0000 extra_avg=3.0000
+trial__BloodSun_walk_census_1541300: played=1 avg=5.0000 digest=ee1e2f2b1c82dee2 ms=4885 units=101642 cpu=4441 free_avg=0.0000 extra_avg=3.0000
+trial__BloodSun_walk_census_1541400: played=1 avg=7.0000 digest=3eba366634f7f705 ms=8344 units=395474 cpu=7584 free_avg=0.0000 extra_avg=4.0000
+trial__BloodSun_walk_census_1541500: played=1 avg=4.0000 digest=ab5577a03ad6c8ac ms=169 units=6002 cpu=154 free_avg=1.0000 extra_avg=1.0000
+trial__BloodSun_walk_census_1541600: played=1 avg=4.0000 digest=9251dffaca96882c ms=5246 units=343865 cpu=4771 free_avg=1.0000 extra_avg=2.0000
+trial__BloodSun_walk_census_1541700: played=1 avg=3.0000 digest=5e8c347977738b66 ms=510 units=16688 cpu=463 free_avg=0.0000 extra_avg=3.0000
+trial__BloodSun_walk_census_1541800: played=1 avg=4.0000 digest=4bd8c55c88ab74d2 ms=924 units=41537 cpu=840 free_avg=0.0000 extra_avg=3.0000
+trial__BloodSun_walk_census_1541900: played=1 avg=5.0000 digest=550c1c47c96e22ae ms=35341 units=427159 cpu=32147 free_avg=1.0000 extra_avg=1.0000
+=== BATCH done (10 jobs, 10 games) ===

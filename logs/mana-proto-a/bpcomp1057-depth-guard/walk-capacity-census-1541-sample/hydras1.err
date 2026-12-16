@@ -1,0 +1,17 @@
+box_lane: 17:12 running on 1 slot(s), MTG_RSS_CAP_GB=6: build/Release/mtg --batch /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-wave-budget-probe/trial20-manifest.json --threads 1 --game-log-dir build/scratch/hydras-walk-census-1541284-logs
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__Hydras_alpha_bloom_c28_trace_1541284 depth=5 budget=20ms source=default provider=Hydras
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__Hydras_alpha_bloom_c28_trace_1541284 gi=0 seed=1541284 lever=2 binds=1829 reads=362277 game_ns=2129769957 ggi=1541284 wt=7 fp=6147809504775413228 gate=51290/0/51290/0/20284/53754157 rgate=0/1212/0/0/0/1351/0/28443/0 tgate=0/11594926/0/0/0/25705661/0/1932654/14520916 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=51290/28443/3423/1810 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=8318/8318/8318 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[aug-walk-census] calls=3423 zero=629 positive=2794 unsafe=0 scaled=0 unbounded=0 extra_sum=24046 extra_max=20
+[aug-walk-margin] raw_zero=569 raw_positive=2854 board_over=0 margin_min=-20 margin_max=9
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/31M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=17 widened=2 full_refusals=0
+[game-line-cache] win_hits=8 nowin_hits=37 stores=21 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=10 cur_hits=7 prev_hits=1
+[rollout-game-cache] lookups=347 hits=255 win_hits=16 stores=182 full_refusals=0
+[enum-memo] hits=10 misses=1961 clears=0
+[solve-memo] hits=129 misses=582 clears=0
+[m2-search-memo] hits=215 misses=3909 clears=0
+[leaf-eval] published=23 ties=6 flips=0 life-equal-ties=2

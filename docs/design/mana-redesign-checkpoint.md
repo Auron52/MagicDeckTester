@@ -3232,3 +3232,17 @@ CPU saving or a recovery verdict.
   sample. Selective-line usefulness at larger budget remains unknown.
   Dragonstorm, Goblins and the fresh-block deficits still determine the
   adoption hold.
+
+- **A walk-capacity cost shortcut rejected (2026-12-16):** The
+  [verified print-only census](../../logs/mana-proto-a/bpcomp1057-depth-guard/walk-capacity-census-1541-sample/report.md)
+  on the current alpha/Bloom flags preserves 25 exact held-out game rows.
+  Ten spaced Gods seeds make 151,302 A walk-capacity calls: every candidate
+  contributes zero modeled extra mana, but 221 calls still widen because
+  modeled board supply exceeds the original scalar ceiling. Ten Blood Sun
+  seeds make 93,659 such calls, with 13,998 board-only widenings. Focused
+  Hydras 1541284 and EDF 1541001 show positive candidate contributions
+  that a generic shortcut must retain. A candidate-only early exit is
+  therefore unsafe without a board-supply and usefulness proof. The
+  diagnostic is default-off on isolated branch `12efb9d91`; no CPU saving,
+  deck closure or adoption change is claimed. The December 22 cost gate
+  and **HOLD** remain.

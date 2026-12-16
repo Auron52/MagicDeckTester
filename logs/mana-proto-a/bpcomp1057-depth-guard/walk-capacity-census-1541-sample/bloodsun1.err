@@ -1,0 +1,16 @@
+box_lane: 17:12 running on 1 slot(s), MTG_RSS_CAP_GB=6: build/Release/mtg --batch build/scratch/bloodsun-walk-census-1541640.json --threads 1 --game-log-dir build/scratch/bloodsun-walk-census-1541640-logs
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__BloodSun_walk_census_1541640 depth=5 budget=20ms source=default provider=BloodSun
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__BloodSun_walk_census_1541640 gi=0 seed=1541640 lever=2 binds=221 reads=130908 game_ns=1927369944 ggi=1541640 wt=-1 fp=70167070710061086 gate=34668/0/34668/0/0/3699918 rgate=0/0/0/0/0/0/0/34668/0 tgate=0/0/0/0/0/0/0/3699918/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=34668/34668/104635/164 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[aug-walk-census] calls=103907 zero=103907 positive=0 unsafe=0 scaled=0 unbounded=0 extra_sum=0 extra_max=0
+[aug-walk-margin] raw_zero=103907 raw_positive=0 board_over=0 margin_min=0 margin_max=0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/12M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=128 widened=128 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=594 stores=412 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=160 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=650 hits=345 win_hits=0 stores=613 full_refusals=0
+[enum-memo] hits=74 misses=684 clears=0
+[solve-memo] hits=402 misses=506 clears=0
+[leaf-eval] published=14909 ties=5639 flips=0 life-equal-ties=5639

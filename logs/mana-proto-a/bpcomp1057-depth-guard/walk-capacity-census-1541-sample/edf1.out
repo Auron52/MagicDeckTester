@@ -1,0 +1,3 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trial__EDF_walk_census_1541001: played=1 avg=4.0000 digest=7da994a2068fbadb ms=110 units=486 cpu=95
+=== BATCH done (1 jobs, 1 games) ===
