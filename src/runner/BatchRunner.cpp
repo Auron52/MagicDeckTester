@@ -1808,6 +1808,10 @@ int BatchRunner::RunDuelOpponentServer(const std::string& provenance_json)
     std::fprintf(stderr, "--duel-opponent-server: not supported on Windows yet (POSIX-only split transport)\n");
     return 2;
 #else
+    // The viewer's --claude-play sets MTG_HUMAN_PLAY before spawning this process. execv inherits it, but this
+    // opponent server has no human side: every server and forecast thread must use autonomous play, as the
+    // corresponding non-human threads do in the in-process viewer.
+    g_human_play_one_thread = true;
     // The frames go to the ORIGINAL stdout; anything else this process writes to stdout lands on stderr instead.
     const int out_fd = ::dup(1);
     ::dup2(2, 1);
