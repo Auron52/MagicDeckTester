@@ -1,21 +1,21 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 07:09 UTC: source22 officialbuild normal0,
-native923/3403599 PASS after correcting an overly exact fixture colour count:
-three U is legal when one feeds Cascade Bluffs, leaving two U after RRR. Original
-failed unit22.log preserved; unit22-fixture.log passes. No engine change for that
-fixture. Exact126 recoversT5 and442T7;469 stillT7 vsold6. Existing6000 source22:
-Stuffy2000 same turns; CGhold1000 identical/base1000 net-4; Hinata2000 net+6
-vs16 (not accepted). Source23 adds one spare-capacity guard: do not reserve RRR
-for Feat from two spare units instead of UU for Spasm. Not a game-search prune;
-it only chooses literal surplus float. Added Feat to selected-land/UU regression.
-Officialbuild23 session96706/ninja266486, sourceb84fe3ce5b9cbc221037dceedb6517fc2a1d598c,
-test7545c957670e469ad396a8766a40642bb13649b9 FROZEN. Next freshnative/eight/exact3/
-same20known, existing6000 replay. No PGO or broad searched rerun launched yet.
-Root0702STATUS checked/ownerauditnormal0, backup read-only; all217 reference trees
-safe. PRIMARY viewer untouched. Source22 cost replay not launched because native
-pipeline first stopped on fixture overassertion; source20 completed cost proof
-remains latest (37–72% fewer units vs16, win turns unchanged).
+Current stage 2026-12-16 07:16 UTC: source23 official Release normal0,
+native923/3403601 PASS, all8scenariosPASS, exact Hinata126/442/469 recover5/7/6.
+All20known normal0, observer1984 known leg drained. Original3 uncapped costs:
+gi12d3 T4/2661346units/69.632s, gi12d5 T4/1686297/44.960s,
+gi5d5 T5/1750464/46.352s Release. Same turns,38–73% fewer units vs16.
+Stuffy23 nowT4/3952units in default AND LAST;56 defaultT5, LASTT4.
+Existing6000 fast vs16: H2000net+3, S2000same turns, CGhold1000identical,
+CGbase1000net-4. Direct originalMAIN comparison verifies H2000net-2 and S2000net-8
+with identical job inputs except trial flags. No adoption/GT claim.
+Next officialPGO23 and existing975searched sample (no new cohort), strict40refs.
+Compiler2workers memory exception; official d1 training all actual nproc32,
+16GiB guard. Prior3worker d1 RSS471MiB did not justify a training cap.
+Sourceb84fe3ce5b9cbc221037dceedb6517fc2a1d598c/test7545c957670e469ad396a8766a40642bb13649b9 FROZEN.
+Root0702status +0709TWO checked; owner audits0702/0710normal0, backup read-only.
+PRIMARY protected. Existinggoal remains resumed; API obsoleteblocked label has
+no active setter. Current turn stays active; no closed-host wake guarantee.
 
 
 Current stage 2026-12-16 06:06 UTC: OFFICIALPGOnormal0 (21m40s total), frozen sourcebdf8408bc4e61ea1b38ce4b5e8287a2c1bac79a6; immutable mtg-orchard-final-pgo SHA2f2a23ace837ef51bc34e39d247f7be8b7143c7ebbdaff1461444cd8aa9956ba. PGOmain56285/observer1775 DRAINED. FINAL978RUNNING main53927/python240323/engine245723 undercommonbiglock,3workers/16GiB(memoryexception), exactobserver1779LIVE. BUILD current-recovery-20261216/{final-searched-run-receipt.json,final-existing-searched-heldout.log,final-existing-searched-plus-cost.json}. Threeoriginaluncappedcostcasesweightedfirst,975existingsearchedvalidationgames; no qualityclaimuntilallcomplete. All16functional/native921/6000fastparity/5knownPASSevidenceunchanged. Strict40reference+Coin10benchwaiter main22980/python241111/observer1786 waitsREVIEW_READY, noenginecompanion. Windowscurrent16 CI49728318682 pending; main91606/observer1797LIVE saveswindows-source16-result.json. Source/testFROZEN. Rootstatus06:04:37checked/owneraudit0604normal0 (protected15pins). ExistinggoalAPIstillobsoleteblockedlabel; explicituserresumptionworkcontinues. NoGT/policyadoption. PRIMARYprotected.
@@ -348,3 +348,13 @@ units exist. Ignore an unselected hand spell's coloured lower bound when above
 current spare capacity (only after successful dry payment). This cannot remove
 a legal plan; mana still literal, future breakpoints still recollect all plays.
 Build23 and dependent checks armed, no extra random cohort.
+
+
+Build23 completed normal0. First dependent helper observed ninja exit immediately
+before build.sh wrote its success marker and stopped on its assertion; this was
+a completion-observer race, not build/test failure. Retried helper only after
+normal build session completion; no compilation/game was repeated by that retry.
+Native923,8scenarios,3exact,20known and existing6000 then all completed as above.
+Source23 fast review actual raw non-wins normalize -1 to9; direct MAIN review
+asserts exact paired job inputs and per-game indices. Next optimized existing
+searched and saved-reference checks only. Trial flags remain defaultOFF.
