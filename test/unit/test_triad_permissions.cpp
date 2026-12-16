@@ -1410,8 +1410,10 @@ TEST_CASE("native main preparation: the mana-run fold keeps every completed boar
         state.turn_number = 3; state.triad_rules_observable = true;
         state.battlefield.push_back(UpkeepPermanent("Arbor Elf", 1));
         state.battlefield.push_back(UpkeepPermanent("Voyaging Satyr", 2));
-        state.battlefield.push_back(UpkeepPermanent("Forest", 3));
-        state.battlefield.push_back(UpkeepPermanent("Forest", 4));
+        // Snow sources stay explicit: these fixtures exercise the legacy tap
+        // folds after ordinary native land taps move into the payer.
+        state.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest", 3));
+        state.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest", 4));
         state.battlefield.push_back(UpkeepPermanent("Temple Garden", 5));
         state.players[0].hand.push_back(TriadCard("Worldly Tutor", 10));
         state.players[0].library.push_back(TriadCard("Terastodon", 20));
@@ -3127,9 +3129,11 @@ GameState CommutingNativeBoundary()
     state.turn_number = 1; state.phase = Phase::PostCombatMain;
     state.triad_rules_observable = true;
     state.battlefield.push_back(UpkeepPermanent("Triple Triad",41));
-    state.battlefield.push_back(UpkeepPermanent("Forest",21));
-    state.battlefield.push_back(UpkeepPermanent("Forest",22));
-    state.battlefield.push_back(UpkeepPermanent("Island",23));
+    // Keep commuting explicit mana choices in this fold-specific fixture.
+    // Plain native lands are now payment-owned and have no tap permutations.
+    state.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest",21));
+    state.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest",22));
+    state.battlefield.push_back(UpkeepPermanent("Snow-Covered Island",23));
     state.players[0].hand.push_back(TriadCard("Worldly Tutor",31));
     for (const auto& item : std::vector<std::pair<const char*,int>>{
         {"Forest",11},{"Arbor Elf",12},{"Terastodon",13}})
@@ -3139,7 +3143,7 @@ GameState CommutingNativeBoundary()
     // Use the production deck stamp: an unstamped state conservatively claims
     // dredge, which opens a legacy fan and correctly disables the native fold.
     Decklist deck;
-    for (const auto* name : {"Triple Triad", "Forest", "Forest", "Island",
+    for (const auto* name : {"Triple Triad", "Snow-Covered Forest", "Snow-Covered Forest", "Snow-Covered Island",
                              "Worldly Tutor", "Forest", "Arbor Elf", "Terastodon"})
     { deck.mainboard.push_back(CardDatabase::Instance().Lookup(name)->card); }
     GoldFishRunner::StampDeckTraits(state,deck);
@@ -3538,7 +3542,7 @@ TEST_CASE("native mana preparation: doomed duals retain their old fixed Aura out
 TEST_CASE("native mana preparation: unsafe or coupled tap recipes remain explicit and refuse atomically")
 {
     HumanPlaySuppress autonomous;
-    for (const char* land : {"Forbidden Orchard","Ancient Tomb","Cascade Bluffs"})
+    for (const char* land : {"Forbidden Orchard","Ancient Tomb","Cascade Bluffs","Snow-Covered Forest"})
     {
         CAPTURE(land);
         GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;

@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Fresh native run reviewed; retain meaningful fold fixtures — 2026-12-16 11:48 UTC
+
+Incremental official build0 at11:43:41, SRCe2f699/TEST7294, immutable images
+copied and rehashed under plan-owned-build-e2f699eace6a-fixture-owned-handle/:
+mtg d42a5c30a5be949eb3d21853bb9f7f46271a0a36b4fc984af65d3997674165cb,
+analyzer45abe895053d0f5ba017fa96ec7dcdac296807627c850864b6209d09201ac9eb,
+native d7317e50c3034cbc09f9d5d1ebf4d369635f1a3917fc499584465ec951173a1e.
+Fresh native run11:45:35–11:45:46, driver396611/child396643/start8404302,
+observer2624/unified55222 completed1. Actual920cases/918pass/2fail,
+3,397,707assertions/4fail. ALL9new bank/integration cases PASSED. Remaining
+two failed old fold tests assert strict reduction/activity of now-removed plain
+native tap permutations: unspent32<32, fold0>0/crossings20<20. Their exact
+board-set/inclusion comparisons PASSED. No engine bug inferred from those
+optimization-activity assertions. Original logs/native receipt preserved;
+native-owner-reviewed.json records exact cause and no adoption.
+
+TEST-only fixture repair preserves ALL original assertions: the mana-run fixture
+uses two Snow-Covered Forests, and the commuting-boundary fixture uses two
+Snow-Covered Forests/one Snow-Covered Island. These sources deliberately remain
+explicit (bridge rejects snow), so tests continue to exercise the legacy tap
+folds, exact outcome equality, positive activity, fallback-axis guards and replay.
+Added snow to the bridge's atomic-refusal fixture. No production source change,
+search option or weakened comparison. Commit new TEST, incremental official
+build, fresh native run; then integrate updated eight-file diff if it passes.
+Current integration patch must be refreshed again for these TEST fixture changes
+before applying. Keep sourcee2f699 frozen; no basic-profile retry yet.
+
 ## Incremental native test build active — 2026-12-16 11:44 UTC
 
 TEST-only immutable handle correction committedf193d0a645b27e119c830bd23bbbedc9568c0d6b.
