@@ -71584,9 +71584,45 @@ static bool ApplyOrchardCollectionTaps(GameState& board, const std::vector<Actio
             if (!ApplyKruphixBankTap(board, tap.sac_source_id, tap.chosen_float_color.c_str()[0])) { return false; }
             continue;
         }
-        if (!ApplyKruphixBankTap(board, tap.sac_source_id, 'R')) { return false; }
-        --board.floating_mana.red;
-        ++board.floating_mana.wild;
+        const Permanent* source = nullptr;
+        for (const Permanent& p : board.battlefield)
+        { if (p.card.m_number == tap.sac_source_id) { source = &p; break; } }
+        if (source == nullptr) { return false; }
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(board, *source);
+        if (offer.free_faces.empty()) { return false; }
+        const char face = offer.free_faces.find('R') != std::string::npos ? 'R' : offer.free_faces.front();
+        const auto units = [&](const ManaPool& pool)
+        { return face == 'W' ? pool.white : face == 'U' ? pool.blue : face == 'B' ? pool.black
+               : face == 'R' ? pool.red : face == 'G' ? pool.green : pool.colorless; };
+        const int before = units(board.floating_mana);
+        if (!ApplyKruphixBankTap(board, tap.sac_source_id, face)) { return false; }
+        const int made = units(board.floating_mana) - before;
+        unsigned mask = 0;
+        for (char c : offer.free_faces)
+        { const auto pos = std::string("WUBRG").find(c); if (pos != std::string::npos) { mask |= 1u << pos; } }
+        const CardDefinition* def = CardDatabase::Instance().LookupInterned(tap.card_name);
+        // Credit only the source's base units, preserving a fixed-colour Aura
+        // bonus as its real colour. Restricted live modes use the payer's
+        // existing colour-mask bookkeeping, rather than claiming every colour.
+        int credit = def != nullptr ? std::min(made, ManaProducedPerTap(*def)) : 0;
+        if (credit > 0 && mask != 0 && face != 'C' && (mask == 0x1Fu || PrepayWildTrack()))
+        {
+            WildTrueRec record;
+            PrepayWildTrueLoad(board, 0, record);
+            if (mask != 0x1Fu) { credit = std::min(credit, record.lim - record.n); }
+            if (face == 'W') { board.floating_mana.white -= credit; }
+            else if (face == 'U') { board.floating_mana.blue -= credit; }
+            else if (face == 'B') { board.floating_mana.black -= credit; }
+            else if (face == 'R') { board.floating_mana.red -= credit; }
+            else if (face == 'G') { board.floating_mana.green -= credit; }
+            board.floating_mana.wild += credit;
+            if (mask != 0x1Fu)
+            {
+                for (int k = 0; k < credit; ++k) { record.Push(mask); }
+                board.prepay_wild_true.stamp = PrepayCStampNow(board);
+                PrepayWildTrueStore(board, 0, record);
+            }
+        }
     }
     return true;
 }
@@ -77459,8 +77495,24 @@ void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Ac
     for (Permanent& p : paid.battlefield) { p.mana_flex = 0; }
     ManaPool produced;
     BtFlexCollectScope labels(true);
-    const bool allocated = TapForCostBacktrack(paid, bill, all_creatures, paid.floating_mana,
-        nullptr, nullptr, nullptr, 0, -1, 0, &produced);
+    const GameState payment_entry = paid;
+    bool allocated = false;
+    // Reserve-then-release, inside payment: spend the other sources first so
+    // an Orchard selected for its Spirit can reserve a scarce later colour.
+    // Release only as many selected Orchards as this bill needs. These are
+    // payer attempts, never game-search colour alternatives.
+    for (std::size_t released = 0; released <= pending.size(); ++released)
+    {
+        paid = payment_entry;
+        for (std::size_t j = released; j < pending.size(); ++j)
+        {
+            for (Permanent& p : paid.battlefield)
+            { if (p.card.m_number == acts[pending[j]].sac_source_id) { p.tapped = true; break; } }
+        }
+        if (TapForCostBacktrack(paid, bill, all_creatures, paid.floating_mana,
+            nullptr, nullptr, nullptr, 0, -1, 0, &produced))
+        { allocated = true; break; }
+    }
     constexpr char colours[] = "WUBRG";
     // Read the payer's assignment, including cache replay, rather than infer
     // independent colour choices from an aggregate pool.
@@ -77533,6 +77585,14 @@ void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Ac
                 const int shortfall = reserve[k] - std::max(0, supply[k] - demand[k]);
                 if (shortfall > best) { pick = k; best = shortfall; }
             }
+        }
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number != a.sac_source_id) { continue; }
+            const auto offer = HumanPreTapOfferFor(state, p);
+            if (offer.free_faces.find(colours[pick]) == std::string::npos && !offer.free_faces.empty())
+            { const auto pos = std::string(colours).find(offer.free_faces.front()); if (pos != std::string::npos) { pick = static_cast<int>(pos); } }
+            break;
         }
         a.chosen_float_color = std::string(1, colours[pick]);
         ++supply[pick];
@@ -83399,7 +83459,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                                 bool* passive_complete, TurnSolver::PassiveBreakpointRecords* passive_events)
 {
     std::optional<TurnSolver::Plan> orchard_working_plan;
-    if (entry_plan.orchard_collection_prefix) { orchard_working_plan = entry_plan; }
+    if (entry_plan.orchard_collection_prefix || std::any_of(entry_plan.actions.begin(), entry_plan.actions.end(),
+        [](const Action& a) { return TurnSolver::IsOrchardPreCastTap(a) && a.chosen_float_color.empty(); }))
+    { orchard_working_plan = entry_plan; }
     const TurnSolver::Plan& plan = orchard_working_plan ? *orchard_working_plan : entry_plan;
     const TurnSolver::Plan& payment_plan = plan.main_setup_prefix ? plan.main_setup_prefix->head : plan;
     if (plan.main_setup_prefix && bp_resume != nullptr)
@@ -92767,6 +92829,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // existing pre-cast tap position; owned prefixes already ran before prep.
     if (!human_seq && !plan.orchard_collection_prefix)
     {
+        if (orchard_working_plan) { TurnSolver::AssignOrchardFloatColors(state, orchard_working_plan->actions); }
         for (const Action& a : plan.actions)
         { if (TurnSolver::IsOrchardPreCastTap(a)) { apply_trailing_activations({a}); } }
     }

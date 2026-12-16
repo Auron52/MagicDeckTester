@@ -237,3 +237,22 @@ both appliers AFTER build17 ends; do not measure unfinished candidate as final.
 Dry aggregate payment may decline on same-line producers or a selected future
 land drop; fallback is an allocation policy, never an affordability rejection.
 No run will be rejected merely because the dry allocation query declined.
+
+## Build17 results; bind-once/reserve correction18
+
+Official build17 normal0 observer1839 drained; all8 scenarios PASS17.
+Native17 917/921 PASS (13 failed assertions in4cases), unit17.log. Two old tests
+required the rejected colour fan/cumulative alternatives; revised to one plan's
+known demand. New scarce-U regression really FAILED: raw payer could use the
+Orchards even with Mountains available (recorded W labels), so no quality claim.
+Candidate18 reserves selected Orchards on the dry payment board, releases one at
+a time until current bill pays, and uses only required taps' payer labels. Extra
+units get residual plan/Hinata scarcity. Flat working plans bind ONCE after the
+land/drop before their first tap in both worlds. Added real-vs-rollout flat-plan
+UU regression; UR test pays its real combined bill (unscoped sequential payment
+was not a valid joint-policy test). Existing explicit/manual faces remain fixed.
+Provisional credit uses base units, preserves fixed Aura bonus, and uses existing
+restricted-mana masks for changed source modes. No colour alternatives emitted.
+NEXT build18 official2worker, allnative/eight scenarios, then prepared20 exact
+known games plan-mana-known-r18.json (includes original3 uncapped cost cases).
+Root active; no source16 result adopted; PRIMARY protected.

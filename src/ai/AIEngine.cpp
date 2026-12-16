@@ -10019,6 +10019,7 @@ try
     // their previous pre-cast tap position.
     if (exec_orchard_pre && !plan.orchard_collection_prefix)
     {
+        TurnSolver::AssignOrchardFloatColors(state, plan.actions);
         for (const Action& a : plan.actions)
         { if (TurnSolver::IsOrchardPreCastTap(a)) { exec_trailing_activations({a}); } }
     }

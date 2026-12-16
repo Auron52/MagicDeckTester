@@ -4363,7 +4363,7 @@ TEST_CASE("Hinata automatic payoff preparation enables the generic-discount acti
     std::vector<std::vector<Action>> preparations;
     const std::vector<Action> legal{OrchardTapRfx(20002, 'R'), OrchardTapRfx(20002, 'U')};
     REQUIRE(provider.AutomaticOrchardPreparations(s, false, s.ActivePlayer().hand.front(), legal, preparations));
-    REQUIRE(preparations.size() == 2);
+    REQUIRE(preparations.size() == 1);
     for (const auto& prep : preparations)
     {
         REQUIRE(prep.size() == 1);
@@ -4379,7 +4379,7 @@ TEST_CASE("Hinata automatic payoff preparation enables the generic-discount acti
     CHECK_FALSE(provider.AutomaticOrchardPreparations(s, true, s.ActivePlayer().hand.front(), legal, preparations));
 }
 
-TEST_CASE("Hinata automatic payoff preparation retains concrete cumulative blue and future red payment capacity")
+TEST_CASE("Hinata automatic payoff preparation allocates cumulative known blue without a colour fan")
 {
     struct Arm
     {
@@ -4410,25 +4410,29 @@ TEST_CASE("Hinata automatic payoff preparation retains concrete cumulative blue 
     HandRfx(s, "Reality Spasm", 20133);
     std::vector<std::vector<Action>> preparations;
     REQUIRE(provider.AutomaticOrchardPreparations(s, false, s.ActivePlayer().hand.front(), legal, preparations));
-    bool cumulative_blue = false, revealed_red = false;
+    REQUIRE(preparations.size() == 1);
+    bool cumulative_blue = false;
     for (const auto& prep : preparations)
     {
         REQUIRE(prep.size() == 4);
+        std::vector<Action> allocation = prep;
+        Action soul = HandCastRfx(s, "Soulfire Eruption"); soul.cost.generic = 0;
+        allocation.push_back(soul);
+        allocation.push_back(HandCastRfx(s, "Ponder"));
+        allocation.push_back(HandCastRfx(s, "Preordain"));
+        TurnSolver::AssignOrchardFloatColors(s, allocation);
         GameState board = s;
-        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(board, prep));
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(board, allocation));
         CHECK(board.floating_mana.wild == 0);
         ManaPool left, full;
         REQUIRE(TapForCostBacktrack(board, EffectiveSpellCost(DefRfx("Soulfire Eruption"), board),
                 false, board.floating_mana, nullptr, nullptr, &left, 0, -1, 0, &full));
         board.floating_mana = left;
         ManaCost blue; blue.blue = 4; blue.generic = 1; // U + U + (1 + UU), not max(UU)
-        ManaCost red; red.red = 2; red.generic = 1; // a future RR payoff without recolouring
         const ManaPool remaining = AvailableManaPool(board);
         cumulative_blue = cumulative_blue || remaining.CanPay(blue);
-        revealed_red = revealed_red || remaining.CanPay(red);
     }
     CHECK(cumulative_blue);
-    CHECK(revealed_red);
 }
 
 TEST_CASE("Hinata automatic payoff preparation restricts pre-Hinata banks to selected Soulfire")
@@ -5338,8 +5342,32 @@ TEST_CASE("Orchard allocation coordinates different pips and preserves explicit 
     CHECK(colours == std::set<std::string>{"R", "U"});
     GameState paid = s; REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan));
     CHECK(paid.floating_mana.wild == 0);
-    REQUIRE(TapForCostDirect(paid, spell.cost, false)); CHECK(TapForCostDirect(paid, remand.cost, false));
+    ManaCost combined = spell.cost; AddManaCost(combined, remand.cost);
+    CHECK(TapForCostDirect(paid, combined, false));
     plan[0].chosen_float_color = "G"; plan[1].chosen_float_color = "W";
     TurnSolver::AssignOrchardFloatColors(s, plan);
     CHECK(plan[0].chosen_float_color == "G"); CHECK(plan[1].chosen_float_color == "W");
+}
+
+TEST_CASE("Orchard flat plans bind surplus blue once in real play and rollout")
+{
+    EnsureCardsRfx();
+    const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 22801); PutRfx(s, "Forbidden Orchard", 22802);
+    for (int i = 0; i < 3; ++i) { PutRfx(s, "Mountain", 22810 + i); }
+    HandRfx(s, "Mogg Maniac", 22820); HandRfx(s, "Reality Spasm", 22821);
+    TurnSolver::Plan plan; plan.land_decided = true;
+    plan.actions = {OrchardTapRfx(22801, 'R'), OrchardTapRfx(22802, 'R'), HandCastRfx(s, "Mogg Maniac")};
+    plan.actions[0].chosen_float_color = ""; plan.actions[1].chosen_float_color = "";
+    GameState roll = s; TurnSolver::ApplyPlan(roll, plan, false);
+    GameState real = s;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20); engine.SetSearchPostCombat(true);
+    MtgTestSeam::CommitPhasePlan(engine, plan, false); engine.TakeTurn(real, false, ResolveStackRfx);
+    for (const GameState* result : {&roll, &real})
+    {
+        REQUIRE(Find(*result, 22820) != nullptr);
+        CHECK(result->floating_mana.blue == 2); CHECK(result->floating_mana.wild == 0);
+    }
 }
