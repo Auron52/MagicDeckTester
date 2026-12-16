@@ -5749,3 +5749,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   (source tree `e3b50e953bc907acc9fb207b546f8efcf718544f`). Its Release
   build and seed-21 parity probe are pending. This is a strong candidate, not
   yet a validated fix; keep the combined landing gated.
+
+## 270. Codex continuation (2026-12-16 16:12 UTC)
+
+* The horizon-only full viewer gate finished
+  `ponder_horizon_fix_smoke/ALL.DONE=rc=1`. The strict comparator reports
+  first frame difference **10**, in-process **39** frames versus split **44**,
+  different final result and trace. Its split route again proposed three K8
+  root plans and shuffled Ponder (`16,7`), while in-process proposed four and
+  kept (`5,5`). The branch `wip/duel-forecast-horizon-fix` is not a parity fix
+  and remains unlanded. Its horizon alignment may still matter later, but the
+  child human-mode defect is the next isolated gate target.
+* `wip/duel-opponent-human-scope` is compiling its source-pinned Release binary
+  in the one available small-lane slot. Windows CI **49833092749** is still
+  running. The exact-source 11-frame K8 split probe is prepared at
+  `ponder_child_human_probe/trace.sh` and starts after the build. The independent
+  K16/K8 batch remains under `BOX.lock`, with about 53/105 high-arm `.wins`
+  at this checkpoint; no paired result yet.
