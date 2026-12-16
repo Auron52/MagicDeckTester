@@ -5089,7 +5089,8 @@ bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::ve
 }
 
 int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag,
-                            int credited_mana_bound)
+                            int credited_mana_bound, const std::vector<std::vector<int>>* groups,
+                            const std::vector<int>* independent, const std::vector<int>* auto_sel)
 {
     if (tag == 0 || tag != t_augpre.tag || t_augpre.c.size() != acts.size())
     { AugBuild(st, acts, false, pre_combat, t_augpre); t_augpre.tag = tag; }
@@ -5106,14 +5107,61 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
         grant = grant || o.grant; dork = dork || o.hasteable_dork;
     }
     if (grant && dork && HasteGrantsOn()) { return std::numeric_limits<int>::max(); }
+    const bool grouped = groups != nullptr && independent != nullptr && auto_sel != nullptr;
+    std::vector<long long> per_cand;
+    if (grouped) { per_cand.resize(acts.size()); }
     long long extra = 0;
     for (std::size_t j = 0; j < acts.size(); ++j)
     {
         const AugCand& o = P.c[j];
-        extra += AugYieldBound(o, K, A, P.lmax);
+        long long contribution = AugYieldBound(o, K, A, P.lmax);
         // The odometer charges its candidate cost, while the model may already price a cheaper face.
-        extra += std::max(0LL, static_cast<long long>(acts[j].cost.ManaValue()) - o.bill);
+        contribution += std::max(0LL, static_cast<long long>(acts[j].cost.ManaValue()) - o.bill);
+        extra += contribution;
+        if (grouped) { per_cand[j] = std::max(0LL, contribution); }
         if (extra >= std::numeric_limits<int>::max()) { return std::numeric_limits<int>::max(); }
+    }
+    if (grouped)
+    {
+        // Every odometer position chooses at most one member of each group, plus any subset of
+        // independent actions and all automatic actions. Candidate yields are evaluated with K
+        // and A from ALL candidates above, so even their cross-action terms remain upper bounds.
+        // Include any candidate omitted by the partition (e.g. a capped group) individually;
+        // this is conservative and keeps the bound safe if the caller's partition changes.
+        std::vector<unsigned char> covered(acts.size(), 0);
+        long long selected = 0;
+        for (const std::vector<int>& g : *groups)
+        {
+            long long largest = 0;
+            for (int j : g)
+            {
+                if (j < 0 || static_cast<std::size_t>(j) >= acts.size()) { return std::numeric_limits<int>::max(); }
+                covered[static_cast<std::size_t>(j)] = 1;
+                largest = std::max(largest, per_cand[static_cast<std::size_t>(j)]);
+            }
+            selected += largest;
+        }
+        for (const std::vector<int>* list : { independent, auto_sel })
+        {
+            for (int j : *list)
+            {
+                if (j < 0 || static_cast<std::size_t>(j) >= acts.size()) { return std::numeric_limits<int>::max(); }
+                covered[static_cast<std::size_t>(j)] = 1;
+                selected += per_cand[static_cast<std::size_t>(j)];
+            }
+        }
+        for (std::size_t j = 0; j < acts.size(); ++j)
+        { if (!covered[j]) { selected += per_cand[j]; } }
+        // A zero result would flip augment_walk_widened and re-enable consumers such as the
+        // selection-exact index. Keep the old ceiling in that case; this experiment changes only
+        // a positive scalar allowance, leaving those consumers in their prior mode.
+        if (credited_mana_bound >= 0)
+        {
+            const long long grouped_extra = std::max(0LL, P.b.B + selected - credited_mana_bound);
+            const long long old_extra = std::max(0LL, P.b.B + extra - credited_mana_bound);
+            if (grouped_extra > 0)
+            { return static_cast<int>(std::min<long long>({ grouped_extra, old_extra, std::numeric_limits<int>::max() })); }
+        }
     }
     // The same summaries bound A's absolute supply by B + extra. The old
     // odometer bound already contains the board and some of these gains; retain
