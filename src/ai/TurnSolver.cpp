@@ -149590,6 +149590,56 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
     cachecharge::Cost bp_cost = bp_ccs.Done();
     bp_cost.ctx = bp_ctx;
     BpSideEnd(bp_side, bp_cost);
+    // MTG_BP_CHARGED_REPEAT_AUDIT=1: print-only exact-list check for repeated, charged
+    // continuation keys. Keep a bounded first list per key; this diagnoses whether
+    // a list/value split is plausible without changing cache admission or pricing.
+    static const bool s_charged_repeat_audit = EnvOn("MTG_BP_CHARGED_REPEAT_AUDIT");
+    if (s_charged_repeat_audit && keyed && !bp_interrupted
+        && AlchemistComboRouteCuts() == aa_cuts0)
+    {
+        struct Audit
+        {
+            std::unordered_map<TranspositionTable::Key, std::vector<TurnSolver::Plan>,
+                               TranspositionTable::KeyHash> first;
+            long long eligible = 0, first_n = 0, repeats = 0, same = 0, diff = 0;
+            long long skipped_large = 0, skipped_cap = 0, repeat_odo = 0, same_odo = 0, diff_odo = 0;
+            ~Audit()
+            {
+                std::fprintf(stderr, "[bp-charged-repeat] eligible=%lld first=%lld repeats=%lld same=%lld"
+                             " diff=%lld skipped_large=%lld skipped_cap=%lld repeat_odo=%lld"
+                             " same_odo=%lld diff_odo=%lld\n",
+                             eligible, first_n, repeats, same, diff, skipped_large, skipped_cap,
+                             repeat_odo, same_odo, diff_odo);
+            }
+        };
+        static thread_local Audit audit;
+        if (bp_cost.dec > 0 && bp_cost.budget_read && !bp_cost.storable)
+        {
+            ++audit.eligible;
+            const CandSeq seq(plans, &plans_lz, &plans_ord);
+            if (seq.size() > 256) { ++audit.skipped_large; }
+            else
+            {
+                const auto it = audit.first.find(key);
+                if (it == audit.first.end())
+                {
+                    if (audit.first.size() >= 4096) { ++audit.skipped_cap; }
+                    else { audit.first.emplace(key, seq.Materialised()); ++audit.first_n; }
+                }
+                else
+                {
+                    ++audit.repeats;
+                    const long long odo = bpreenum::On() && bpreenum::t_last_kind == 1
+                                        ? bpreenum::t_last_odo : 0;
+                    audit.repeat_odo += odo;
+                    if (SameBpListExact(it->second, seq.Materialised()))
+                    { ++audit.same; audit.same_odo += odo; }
+                    else
+                    { ++audit.diff; audit.diff_odo += odo; }
+                }
+            }
+        }
+    }
     if (bpreenum::On()) { bpreenum::NoteWhy(false, keyed, bp_interrupted, AlchemistComboRouteCuts() != aa_cuts0, bp_cost); }
     PlanCacheNoteComputation(plancache::kCatBp, gamework::t_used - bp_u0);
     if (bpderive::On()) { --bpderive::t_depth; }
