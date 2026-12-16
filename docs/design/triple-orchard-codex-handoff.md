@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Eleventh owner build checkpoint — 2026-12-16 18:32 UTC
+
+MEMORY6efa0fe9c COMMITTED/PUSHED clean, SRC21d55dd8cf77e1c8c6aeeaee24f8f44a3c85b8d1,
+TEST9cbc277547e1100d864944262019ce99252c358d. Guarded development build ACTUALLY
+launched18:31:57 DETACHED575486/start10842598. Exactargv/owner/backup/helperSHA
+in R/plan-owned-build-21d55dd8cf77-lazy-order-remap1/launch.json. Command holds
+existing big lock with flock, then official orchard-plan-owned-build helper
+--source21d55... --attemptlazy-order-remap1 --worktreeMEMORY --with-units
+--lane2 --lane-cap-gb6. Two measured compiler workers and12GiB whole-session
+cap; one big build, no simulation at launch, actual nproc32/host18GiB available.
+Own exact completion52/unified97320 VERIFIED LIVE; own29min24/separate2h23 active.
+No build/test PASS yet. Keep MEMORYsrc/test frozen until actualterminal.
+
+Current MEMORY85473 Windowsrun49867421999 ACTUALCANCELLED while queued; observer
+571714 absent and own13 complete. Independent terminal-reviewed.json retained in
+R/tenth-backup-memory-ci-85473fcb5; no WindowsPASS inferred. Fresh eleventh_backup
+is establishing remote CI coverage for newer6efa0fe9c; priorCI554372 remains
+preserved with own19 observer. All protected PRIMARY processes/bytes untouched.
+Next buildactualrc0/allpinreview -> fresh native helper; if fixture fails, fix
+only demonstrated oracle/representation cause before currentPGO and native15/48.
+
 ## Eleventh owner material checkpoint — 2026-12-16 18:28 UTC
 
 Fresh tool-capable standby is now `continuity_standby/fresh_continuity_coordinator/eleventh_backup`,
