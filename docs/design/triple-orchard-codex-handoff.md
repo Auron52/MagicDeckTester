@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Owner check — 2026-12-16 09:36 UTC
+
+Root remains active; R7 exact driver296312/child296343 still running, all four
+workers busy. Last50/1000 progress marker, current7389470720bytes,
+peak9122803712bytes, hostavailable13125341184bytes; no new result claimed.
+Root/backup timer identities and current heartbeats verified by09:33 ownership
+audit, normal0. Lifetime Windows run49749907798 completed SUCCESS at exact
+335bf08fa (Release, native units, viewer build/safety checks); source23 and UI
+CI still in progress and passively watched, not local-work blockers.
+
+Soulfire integrator continues under the same concrete goal. Its narrower route
+initializes original plus fixed-prepared contexts once, then uses the existing
+Soulfire cast/skip decision to choose the authoritative context inside one grouped
+traversal. No extra mana axis, duplicate whole-plan traversal or broad comparison.
+Root admitted source/tests only; no local compiler/engine companion to R7 yet.
+Single source writer remains /root/orchard_single_plan_preparation in delivery.
+Its structural source patch is not implemented or verified yet.
+
+The previously scratch-only Triple payment bridge review is now durable at
+`docs/design/triple-payment-owned-preparation-20261216-codex.md`. It records the
+remaining legacy colour-branch migration and exact timing/ledger requirements;
+it is DESIGN ONLY, not a delivered feature or a new acceptance experiment.
+
 ## Material continuation — 2026-12-16 09:27 UTC
 
 PRIMARY manual-reference access DELIVERED: fast-forward09127 to pushed2faffade4,
