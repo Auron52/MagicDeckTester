@@ -1,5 +1,73 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Seventh owner terminal checkpoint and transfer — 2026-12-16 17:04 UTC
+
+AUTHORITATIVE: original objective ACTIVE / UNFINISHED. The prior live-baseline
+statements below are historical. Source075 standard1000 ONE-worker baseline
+ACTUALLY stopped at its own12GiB guard16:59:33: analyzer519575/start9945597 and
+detached guardian522118/start10005973 are both absent. Peak14,050,660,352bytes,
+49games dispatched, in-flightgi48; NO generated profile. Independent terminal
+review preserves all input pins and the original exit-status capture gap
+(returncode=null). Review: PRIMARY/logs/Triple_Triad_viewer/
+baseline-native-bank-07517454902c-oneworker-after-native15-census/terminal-reviewed.json.
+No unchanged baseline retry: single-game plan-memory repair is now required.
+Prior native15 census points to eager MainPreparationPlans/AppendSubdecisionAxes
+and880-byte Plan shells; investigate existing evidence before another1000 launch.
+
+First DrawX source47 build ALSO stopped16:59:32, separately at host4GiB floor;
+its peak4,742,250,496bytes did not hit own6GiB cap. No validated binary or unit
+result from that attempt. R/plan-owned-build-47f5d05d7dcb-drawx-float-fix/
+terminal-reviewed.json records actual failure. Both small failure reviews copied
+to PRIMARY/logs/Triple_Triad_viewer/075-memory-and-coin-review-20261216/.
+
+NEW detached sole build launched17:01:03 with baseline gone,18.57GiB available,
+big-run lock free,2 compiler workers and14GiB own cap plus host4/swap10/disk4
+guards. This is a reviewed change of resource context, not an automatic retry.
+Actual driver539612/start10297194, child539748/start10297603; NEVER signal these
+on handoff. They have detached session and closed stdin. Exact command from BROAD:
+`python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source 47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2 --attempt drawx-float-fix-sole-2 --worktree /workspaces/MagicDeckTester/.claude/worktrees/coin-drawx-float-fix-20261216-codex --with-units`.
+Output R/plan-owned-build-47f5d05d7dcb-drawx-float-fix-sole-2/
+engines-and-units.{json,log}; launcher R/drawx-build-sole-2-launch/receipt.json.
+Source branch wip/coin-drawx-float-fix-20261216-codex commit ae57f73e7 PUSHED;
+source47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2,
+testfb523885a442d0824b1aa781fb018e2c9a4b9e39. Targeted DrawX floating-mana
+regression fixture and repair remain UNVALIDATED until actual fresh units pass.
+Only DrawX duplicate credit is changed; neighbouring X collectors are unaudited.
+
+At ACTUAL build rc0, run from BROAD:
+`python3 -u docs/design/orchard-fresh-native-units-20261216-codex.py --build-receipt /workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-47f5d05d7dcb-drawx-float-fix-sole-2/engines-and-units.json`.
+Then actual native.json rc0 permits tracked
+`python3 -u docs/design/coin-existing-drawx-fix-quick-20261216-codex.py`
+(same four old witnesses, default fold ON/b20, quick Release only). Official
+new-source PGO is required before LONG scoped13originalCoinrows/2247games quality.
+Coin +1 EACH format remains unresolved; four flatfold0 witnesses do not establish
+whole-deck neutrality. Never rerun42/807 or retired8hCoin comparison. No new cohort.
+
+Fresh reference scan is DETACHED driver540034/start10301094, child540035/
+start10301102; preserve it. Exact command from BROAD:
+`python3 -u docs/design/seventh-successor-reference-scan-20261216-codex.py`.
+Output R/seventh-successor-reference-scan/{receipt.json,stdout,stderr}; actual rc
+and final scan summary must be reviewed, not inferred. Prior221-tree pass retained.
+Source075 HTTP manual walk ACTUAL turn5 win/59requests/12upkeep frames remains
+reviewed; actual protected PRIMARY8081 viewer402729/start8489564 and root watcher
+401971/start8481058, newer UI,31CRLF deck, references and source6b remain untouched.
+No candidate source/profile adoption or GT acceptance has occurred.
+
+250K continuity trigger reached17:02. Explicit transfer target:
+`/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup/next_standby`.
+Fresh_standby owns writes until the explicit collaboration handback referencing
+this tracked checkpoint; then next_standby is SOLE owner. Original goal stays
+ACTIVE. Current passive owner29min functions6,2h7, exact build79/unified32554,
+exact scan84/unified98341 verified. Successor must arm and verify its OWN29min,
+2h and exact live-process observers, record takeover and arrange a fresh usable
+same-type sibling backup through retired depth4 parent continuity_backup before
+substantive work. Parent may be briefly revived with followup_task to spawn the
+sibling; depth6 children lack tools. Existing next_standby goal/timer3 ACKed.
+After replacement coverage ACK, retire ONLY old passive cells6/7/79/84; NEVER
+signal actual detached build/scan. Then interrupt this retired seventh-owner turn.
+Closed-host wake guarantee is unavailable; idle backup is not autonomous overnight.
+
+
 
 ## Seventh continuity owner — 2026-12-16 16:35 UTC
 

@@ -1,5 +1,17 @@
 # Triple Triad active analysis handoff
 
+## Latest terminal result — 2026-12-16 17:04 UTC
+
+The ONE-worker standard1000 source075 baseline FAILED its own12GiB guard at
+16:59:33, peak14,050,660,352bytes,49games dispatched/in-flightgi48. Analyzer519575
+and guardian522118 are both absent; NO generated profile. Independent terminal
+review preserves all pins and explicit returncode=null capture gap. No unchanged
+retry is authorized by this evidence: single-game plan-memory repair is required.
+Current source47 DrawX build is a separate detached development build; unit and
+quality validation remain owed. Exact commands, process pins, next steps and
+active ownership are in triple-orchard-codex-handoff.md. Reviewed075 actual PRIMARY
+HTTP turn5 victory remains valid evidence, with PRIMARY8081 unchanged on6b.
+
 ## Current Codex continuation — 2026-12-16
 
 Latest verified stage16:42UTC: source075/test969, native938, officialPGO,
