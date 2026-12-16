@@ -7,6 +7,21 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 11:34 UTC — Goblins charged repeats are list-stable
+
+An [isolated exact-list audit](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-charged-repeat-audit/report.md)
+on source `a80316e31` checks every small charged, budget-reading
+same-key Goblins breakpoint derivation. All 7,290 A repeats and 7,949
+original repeats match their first complete plan list field by field;
+no eligible list or key hits the probe cap. Both arms retain the known
+turns, digests and search units. This identifies a plausible split
+between reusable state-dependent lists and budget-dependent work, but
+does not establish safe billing, a source repair or deck closure.
+The combined candidate remains `c02173b86` and **HOLD**. The decision
+target is around December 29, with January 6 only for a small bounded
+residual; the December 22 convergence check still needs a source repair
+on Dragonstorm or Goblins and a coverage usefulness call.
+
 ## Codex continuation 2026-12-16 09:30 UTC — all fresh recoveries closed
 
 The last fresh combined-source later game, Alchemist 1536753, completed

@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-16",
+  "source_branch": "wip/mana-proto-a-charged-repeat-audit-20261216",
+  "source_commit": "a80316e31d2c466bb4111e0b6284de00c20991f7",
+  "source_tree": "2b14f1f62b21247c078bdab01c39b9c0e269ebe4",
+  "release_binary_sha256": "7a980d1cad71198d971f63724f5fa4fb72ee523716539f98ba154456c500fc27",
+  "lane": "bash scripts/box_lane.sh --slots 1 --cap-gb 6",
+  "shared_flags": {
+    "MTG_BP_CHARGED_REPEAT_AUDIT": "1",
+    "MTG_BP_REENUM_CENSUS": "1",
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_DUMP_WINS": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_P16_TRACE": "1",
+    "MTG_P17_LEDGER": "1"
+  },
+  "cli": ["./build/Release/mtg", "--batch", "<arm>.manifest.json", "--threads", "1"]
+}

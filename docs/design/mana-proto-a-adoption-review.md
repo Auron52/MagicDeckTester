@@ -279,6 +279,15 @@ rejects free-hit pricing as cache-residency-dependent and cost replay
 as overcharging warm hits; the one-game ablation is a direction signal,
 not an adoption candidate.
 
+An [exact charged-repeat audit](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-charged-repeat-audit/report.md)
+now finds that all 7,290 A-side and 7,949 original-side `why=0x230`
+same-key repeats reproduce the first complete plan list exactly; the
+probe skips no eligible list or key and preserves both baseline game
+rows and units. This supports separating state-dependent list reuse
+from budget-dependent charging as a focused source experiment. It does
+not show a safe charge rule, repair Goblins, or change the December 22
+closure count.
+
 A [Jumbo 1533316 augmentation ablation and scoped-work trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo1533316-augment-work-attribution/report.md)
 now identifies another finite-budget mechanism. Turning off only core
 augmentation restores the original T4, digest and 5,610 units; A stays T5

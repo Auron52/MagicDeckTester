@@ -1,0 +1,21 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__Goblins_1526322",
+      "deck": "decks/Goblins/Goblins.cod",
+      "profile": "decks/Goblins/Goblins.profile.json",
+      "games": 1,
+      "seed": 1526322,
+      "game_index": 1526322,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}
