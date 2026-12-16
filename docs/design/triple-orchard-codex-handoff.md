@@ -1,5 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Resumed root accepts sole ownership — 2026-12-16 18:44 UTC
+
+Root `/root` accepted the explicit pushed handback after host recovery. The same
+original Orchard/Coin convergence and Triple readiness objective is unfinished
+and operationally ACTIVE. Its original root goal API entry still reports blocked;
+the host exposes no resume transition and rejects creating another unfinished
+goal. Do not falsely mark it complete to clear that UI state.
+
+Fresh root continuity watcher is physically verified: PID582610, functions212 /
+unified14676, armed18:43:52UTC. It provides recurring29-minute status checks,
+a separate120-minute status check, and exact PID/start-time completion observers
+for current PGO577608/10883392, reference scan578283/10890047 and old CI554372/
+10494516. Heartbeat and terminal observations are in
+`R/resumed-root-1843-continuity/`; next status19:12:52 and two-hour20:43:52UTC.
+No timer is claimed to wake a closed host; root stays active.
+
+Existing eleventh_backup explicitly ACKed repository/tool access and root's sole
+ownership at18:44. It remains same-type READ ONLY standby, with its verified29min
+functions4 timer (next18:53:54), current6efa CI15/unified8188 and separate2h16.
+Its current usage61,280 is below the250K handoff trigger; no extra agent spawned.
+One active repository writer remains root. Tenth owner may retire ONLY its
+passives24/23/69/19/72 after root's coverage ACK, never actual jobs or protected
+PRIMARY processes. Root resumes the exact minimal sequence below: finish current
+PGO, bounded runtime representation checks, native15/48 memory measurements,
+then standard profile and actual viewer integration. No new comparison cohort.
+
 ## Explicit handback to resumed root — 2026-12-16 18:41 UTC
 
 Original Orchard/Coin convergence + Triple readiness objective ACTIVE/UNFINISHED.
