@@ -127,3 +127,30 @@ cache-only diagnosis on the fresh run and keeps the intended state-leak guard.
 No SRC/CMake changes or builds/engines/runtimes launched by this owner.
 Root owns the official incremental native-only build and fresh full928case run;
 the exact-SRC immutable engine snapshot remains valid for focused scenarios.
+
+Cache-fixture correction committed `1b73d3f212ed4981199e8973fb12059a40549901`;
+corrected entire TEST `73cd9abcc3198e927f6ffef537f6c4ff690b1780`. TEST re-frozen.
+
+Parent's immutable3fef engine focused eight-scenario run found seven passes and
+one real failure: `hinata_orchard_preparation_preserves_ordinary_tie.json`,
+expected win8 became no win/opponent17. Root narrowly released SRC for that
+concrete defect. Root's bounded same-input diagnostics proved current flag0 and
+prior source23 flag1 both win8/opponent-23; current flag1 only plays Orchard,
+then casts nothing. Receipts and scratch scenarios/logs are in the parent's
+`plan-owned-build-3fef79ab971f-fixture-bool-fix/`, including `focused-scenarios.json`
+and `{current-on,current-off,prior-on}-tie*` files. This owner ran no engine.
+
+Existing `MTG_SOLVE_PROJ_TRACE=8` pinpoints the defect: current flag1 explicitly
+scores `{}` at rank0 before neutral Hinata at rank0. Ordinary greedy collection
+never scores that empty position; its implicit `Plan best` idle starts at value-1,
+allowing Hinata0 to win. The new empty evaluation promotes idle to0/mask0, so the
+smallest-mask tie blocks every neutral cast. This supersedes the earlier static
+claim that explicit empty evaluation preserved the greedy convention.
+
+Narrow SRC correction: in the greedy Orchard context evaluator, call `consider`
+only for nonempty mapped selections, preserving Solve's existing implicit idle
+and its value. Automatic-only selections remain nonempty and evaluated; searched
+enumeration still receives explicit empty pass. No candidate, suffix, colour,
+mapping or traversal change. Existing scenario is the concrete regression check.
+`git diff --check` passed. Ready for parent's official frozen source build and
+full fresh native/scenario validation; no runtime pass claimed by this owner.

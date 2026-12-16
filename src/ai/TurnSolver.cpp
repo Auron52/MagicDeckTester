@@ -75211,7 +75211,10 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 struct MemoRestore { paymemo::Scope* previous = paymemo::t_top;
                     ~MemoRestore() { paymemo::t_top = previous; } } restore;
                 paymemo::t_top = &_pay_memo;
-                if (vial_ok(selected)) { consider(selected); }
+                // Solve already owns an implicit idle at value -1. Rescoring it
+                // as zero would displace neutral casts on the empty-mask tie.
+                // Forced-only selections still need their ordinary evaluation.
+                if (!selected.empty() && vial_ok(selected)) { consider(selected); }
             }, [&]() { return walk_exhausted; },
             [&](const OrchardSubsetDomain& domain, const OrchardSubsetEmit& emit)
             {
