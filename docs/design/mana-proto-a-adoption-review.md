@@ -17,6 +17,14 @@ Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
 comparison-only. No shared default, ground truth, clean-deck ledger or reference
 has changed.
 
+A [corrected A-only reserve source](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-all69-1541000-complete/report.md)
+now makes that same fresh-seed block **7 better / 62 tied / 0 worse** in a
+full A-arm replay. Hydras 1541284 is the sole changed win turn/digest,
+improving T7→T6; no known gain is lost and no A-only forecast divergence
+appears. This is a same-seed quality closure, but its 454 changed unit
+rows still require a new paired held-out block and same-source CPU check.
+Published Goblins +1 and coverage usefulness remain open. **HOLD** adoption.
+
 ## Churn and convergence
 
 The redesign has **not yet demonstrated the goal of faster, lower-churn
@@ -143,8 +151,13 @@ variant](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-focused
 restores ten selected witness rows, but Blood Sun 1541895 is T5 with
 reserve on versus the published T4 with reserve off on the same binary.
 Both bounded cuts occur after budget exhaustion. A further private source
-only reserves while budget remains positive; its focused and broad gates
-are pending. No CPU reduction is claimed; **HOLD** adoption.
+only reserves while budget remains positive. Its [full 69-deck
+same-seed screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-all69-1541000-complete/report.md)
+is **7 better / 62 tied / 0 worse**: Hydras alone improves, all known A
+gains remain, no game becomes later, and there is no A-only forecast
+divergence. This meets the December 19 early quality readout on the
+published seeds, but the new fresh paired block and CPU measurement are
+still pending. No CPU reduction is claimed; **HOLD** adoption.
 The [narrower integration review](mana-proto-a-integration-rethink-2026-12-16.md)
 sets out the fallback boundary and its December gates, including preservation
 of genuinely useful A-only payment lines.

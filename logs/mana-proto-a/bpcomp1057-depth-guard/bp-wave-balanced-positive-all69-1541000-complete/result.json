@@ -1,0 +1,9324 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "adeeac97fdbe3e37e0fdbc7f13a6a6fdcbf16f31",
+  "source_tree": "b686d64021ee8da4d445dd80f13f443af61205f5",
+  "binary_sha256": "a5ba43df9ef3408f6053de5c8b1895878fe6fb142b58a9439361f6aabfd39c62",
+  "manifest_sha256": "5857d064571b8cb56c114dd1ee606414e79bddda01eca057afc2baf61a24fd27",
+  "decks": 69,
+  "games_per_deck": 1000,
+  "classification": {
+    "tie": 62,
+    "better": 7
+  },
+  "deck_summary": {
+    "1DropBurn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3383212,
+        "cpu_ms": 137867
+      }
+    },
+    "AccomplishedAlchemist": {
+      "net_turns": -3,
+      "earlier": 5,
+      "later": 2,
+      "a_cost": {
+        "units": 20594378,
+        "cpu_ms": 2165407
+      }
+    },
+    "Angels": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1113870,
+        "cpu_ms": 73701
+      }
+    },
+    "AntiLifegain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3599843,
+        "cpu_ms": 206991
+      }
+    },
+    "Auras": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2886471,
+        "cpu_ms": 141318
+      }
+    },
+    "Beasts": {
+      "net_turns": -1,
+      "earlier": 1,
+      "later": 0,
+      "a_cost": {
+        "units": 22637769,
+        "cpu_ms": 1699462
+      }
+    },
+    "BlackDrain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3801904,
+        "cpu_ms": 191599
+      }
+    },
+    "BloodSun": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 524677203,
+        "cpu_ms": 36236811
+      }
+    },
+    "Boars": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 9450671,
+        "cpu_ms": 500660
+      }
+    },
+    "BreachingDragonstorm": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 54899,
+        "cpu_ms": 5031
+      }
+    },
+    "Bruna": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 16345835,
+        "cpu_ms": 1224831
+      }
+    },
+    "Burn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2655911,
+        "cpu_ms": 111219
+      }
+    },
+    "Clerics": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 5385729,
+        "cpu_ms": 395710
+      }
+    },
+    "ColossusHammer": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2133761,
+        "cpu_ms": 126614
+      }
+    },
+    "CreatureBurn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 10358600,
+        "cpu_ms": 463532
+      }
+    },
+    "CreatureGiving": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 14795520,
+        "cpu_ms": 957645
+      }
+    },
+    "CritterLifegain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 859313,
+        "cpu_ms": 50055
+      }
+    },
+    "Dragons": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2257482,
+        "cpu_ms": 127326
+      }
+    },
+    "Dragonstorm": {
+      "net_turns": -2,
+      "earlier": 2,
+      "later": 0,
+      "a_cost": {
+        "units": 2079954,
+        "cpu_ms": 269521
+      }
+    },
+    "EldraziDisplacerFlicker": {
+      "net_turns": -3,
+      "earlier": 4,
+      "later": 1,
+      "a_cost": {
+        "units": 11516445,
+        "cpu_ms": 2687328
+      }
+    },
+    "Elves": {
+      "net_turns": -17,
+      "earlier": 18,
+      "later": 1,
+      "a_cost": {
+        "units": 1883171,
+        "cpu_ms": 147243
+      }
+    },
+    "FiveColour": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 26969776,
+        "cpu_ms": 2403498
+      }
+    },
+    "Fluctuator": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 17844925,
+        "cpu_ms": 360683
+      }
+    },
+    "Fungus": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 6789938,
+        "cpu_ms": 361118
+      }
+    },
+    "Galadriel": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 5818901,
+        "cpu_ms": 237960
+      }
+    },
+    "Giants": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 4370612,
+        "cpu_ms": 191404
+      }
+    },
+    "Goblins": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 15025427,
+        "cpu_ms": 541288
+      }
+    },
+    "Gods": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 48116165,
+        "cpu_ms": 9919503
+      }
+    },
+    "Hinata": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 73299215,
+        "cpu_ms": 5649699
+      }
+    },
+    "Hydras": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 16964531,
+        "cpu_ms": 1326926
+      }
+    },
+    "JumboCactuar": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 7743596,
+        "cpu_ms": 367495
+      }
+    },
+    "Kithkin": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2242774,
+        "cpu_ms": 108362
+      }
+    },
+    "KittyEquipment": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 7119342,
+        "cpu_ms": 834283
+      }
+    },
+    "Knights": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1073546,
+        "cpu_ms": 69644
+      }
+    },
+    "Landfall": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 37454633,
+        "cpu_ms": 2639854
+      }
+    },
+    "LandfallElementals": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 21188099,
+        "cpu_ms": 1522420
+      }
+    },
+    "LifegainHeliodCombo": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2281410,
+        "cpu_ms": 129252
+      }
+    },
+    "MartyrLifegain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 21264459,
+        "cpu_ms": 1123693
+      }
+    },
+    "MazesEnd": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 34028866,
+        "cpu_ms": 2063609
+      }
+    },
+    "MeliraPod": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 116945405,
+        "cpu_ms": 4878924
+      }
+    },
+    "Merfolk": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3848053,
+        "cpu_ms": 268823
+      }
+    },
+    "MerfolkTurns": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 27924786,
+        "cpu_ms": 1628093
+      }
+    },
+    "MidrangeBurn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 10736369,
+        "cpu_ms": 522434
+      }
+    },
+    "Mill": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 30212802,
+        "cpu_ms": 977243
+      }
+    },
+    "Minotaur": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 4550559,
+        "cpu_ms": 169543
+      }
+    },
+    "MirrorwingDragon": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 6909063,
+        "cpu_ms": 427727
+      }
+    },
+    "ModernRWBurn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 8367335,
+        "cpu_ms": 360656
+      }
+    },
+    "Morph": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3885703,
+        "cpu_ms": 223938
+      }
+    },
+    "NivMizzetCombo": {
+      "net_turns": -3,
+      "earlier": 2,
+      "later": 0,
+      "a_cost": {
+        "units": 35810344,
+        "cpu_ms": 2450991
+      }
+    },
+    "Pirates": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 4408220,
+        "cpu_ms": 325101
+      }
+    },
+    "PreventDamage": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 38862900,
+        "cpu_ms": 2131472
+      }
+    },
+    "RedElementals": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3164847,
+        "cpu_ms": 158539
+      }
+    },
+    "SeaCreatures": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 11630351,
+        "cpu_ms": 1102674
+      }
+    },
+    "SelesnyaLifegain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3329332,
+        "cpu_ms": 261083
+      }
+    },
+    "ShadowbornApostle": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 28750958,
+        "cpu_ms": 1866325
+      }
+    },
+    "Slivers": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1498343,
+        "cpu_ms": 78009
+      }
+    },
+    "Snow": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 65131206,
+        "cpu_ms": 5461933
+      }
+    },
+    "Soldiers": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1971609,
+        "cpu_ms": 122054
+      }
+    },
+    "Spirits": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 7709386,
+        "cpu_ms": 395420
+      }
+    },
+    "StompySurprise": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 4800514,
+        "cpu_ms": 281568
+      }
+    },
+    "StorageLands": {
+      "net_turns": -1,
+      "earlier": 1,
+      "later": 0,
+      "a_cost": {
+        "units": 21111282,
+        "cpu_ms": 751220
+      }
+    },
+    "StuffyDoll": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 10335557,
+        "cpu_ms": 535498
+      }
+    },
+    "TreasureHunt": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 9823772,
+        "cpu_ms": 378602
+      }
+    },
+    "Treefolk": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 11791773,
+        "cpu_ms": 419889
+      }
+    },
+    "UnpredictableCyclone": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 69195208,
+        "cpu_ms": 4278202
+      }
+    },
+    "Vampires": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 6685138,
+        "cpu_ms": 351128
+      }
+    },
+    "WhiteKnights": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 356571,
+        "cpu_ms": 24737
+      }
+    },
+    "Worldfire": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 30237270,
+        "cpu_ms": 1687287
+      }
+    },
+    "Zombies": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1443325,
+        "cpu_ms": 85636
+      }
+    }
+  },
+  "changed_vs_prior_a": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1541056,
+      "old": {
+        "digest": "c3d3ab50bf439bee",
+        "units": 18953,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "c3d3ab50bf439bee",
+        "units": 19088,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "c3d3ab50bf439bee",
+        "units": 18922
+      }
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1541579,
+      "old": {
+        "digest": "61c4c7b3a47a2abc",
+        "units": 65988,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "61c4c7b3a47a2abc",
+        "units": 67089,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "61c4c7b3a47a2abc",
+        "units": 67088
+      }
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1541717,
+      "old": {
+        "digest": "f871260a1bb5f56d",
+        "units": 17926,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "9a5f39fefdcf9482",
+        "units": 18000,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "9a5f39fefdcf9482",
+        "units": 17765
+      }
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1541790,
+      "old": {
+        "digest": "7c3e6f7af45628b4",
+        "units": 220132,
+        "wt": -1
+      },
+      "prior_a": {
+        "digest": "7c3e6f7af45628b4",
+        "units": 239452,
+        "wt": -1
+      },
+      "new_a": {
+        "wt": -1,
+        "digest": "7c3e6f7af45628b4",
+        "units": 239474
+      }
+    },
+    {
+      "deck": "Auras",
+      "seed": 1541022,
+      "old": {
+        "digest": "72b43b918ee0264f",
+        "units": 25884,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "72b43b918ee0264f",
+        "units": 25884,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "72b43b918ee0264f",
+        "units": 25882
+      }
+    },
+    {
+      "deck": "Auras",
+      "seed": 1541179,
+      "old": {
+        "digest": "c0ebfa62a6cdbe56",
+        "units": 22935,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "c0ebfa62a6cdbe56",
+        "units": 22935,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "c0ebfa62a6cdbe56",
+        "units": 22931
+      }
+    },
+    {
+      "deck": "Auras",
+      "seed": 1541183,
+      "old": {
+        "digest": "23412f9d495f0b3b",
+        "units": 17493,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "23412f9d495f0b3b",
+        "units": 17493,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "23412f9d495f0b3b",
+        "units": 17489
+      }
+    },
+    {
+      "deck": "Auras",
+      "seed": 1541227,
+      "old": {
+        "digest": "b0dc1655da5d1893",
+        "units": 25467,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "b0dc1655da5d1893",
+        "units": 25467,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "b0dc1655da5d1893",
+        "units": 25463
+      }
+    },
+    {
+      "deck": "Auras",
+      "seed": 1541269,
+      "old": {
+        "digest": "93ddeba7904f03d3",
+        "units": 38776,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "93ddeba7904f03d3",
+        "units": 38776,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "93ddeba7904f03d3",
+        "units": 38772
+      }
+    },
+    {
+      "deck": "Auras",
+      "seed": 1541576,
+      "old": {
+        "digest": "b0b7efae5469226e",
+        "units": 19226,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b0b7efae5469226e",
+        "units": 19226,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b0b7efae5469226e",
+        "units": 19224
+      }
+    },
+    {
+      "deck": "Auras",
+      "seed": 1541589,
+      "old": {
+        "digest": "5ce200303b8da369",
+        "units": 20322,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "5ce200303b8da369",
+        "units": 20322,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "5ce200303b8da369",
+        "units": 20320
+      }
+    },
+    {
+      "deck": "Beasts",
+      "seed": 1541018,
+      "old": {
+        "digest": "55dd41372622b09b",
+        "units": 45553,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "55dd41372622b09b",
+        "units": 45553,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "55dd41372622b09b",
+        "units": 35246
+      }
+    },
+    {
+      "deck": "Beasts",
+      "seed": 1541230,
+      "old": {
+        "digest": "e54f366f0ff7839d",
+        "units": 51401,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e54f366f0ff7839d",
+        "units": 51401,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e54f366f0ff7839d",
+        "units": 51144
+      }
+    },
+    {
+      "deck": "BlackDrain",
+      "seed": 1541452,
+      "old": {
+        "digest": "71bc228b9c316619",
+        "units": 18592,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "71bc228b9c316619",
+        "units": 18592,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "71bc228b9c316619",
+        "units": 22099
+      }
+    },
+    {
+      "deck": "BlackDrain",
+      "seed": 1541489,
+      "old": {
+        "digest": "b67b7c4b4ba1b1d7",
+        "units": 20792,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "b67b7c4b4ba1b1d7",
+        "units": 20792,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "b67b7c4b4ba1b1d7",
+        "units": 20789
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541003,
+      "old": {
+        "digest": "548da3ce699f019f",
+        "units": 1975027,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "548da3ce699f019f",
+        "units": 1975027,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "548da3ce699f019f",
+        "units": 1997032
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541005,
+      "old": {
+        "digest": "e0a3d32edff26a02",
+        "units": 55493,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "e0a3d32edff26a02",
+        "units": 55493,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "e0a3d32edff26a02",
+        "units": 55492
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541008,
+      "old": {
+        "digest": "012a37e740ff3f0f",
+        "units": 33426,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "012a37e740ff3f0f",
+        "units": 33426,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "012a37e740ff3f0f",
+        "units": 33217
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541009,
+      "old": {
+        "digest": "2158803cdd91d152",
+        "units": 3447517,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "2158803cdd91d152",
+        "units": 3447517,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "2158803cdd91d152",
+        "units": 3447495
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541011,
+      "old": {
+        "digest": "da853ec81f3f1f8f",
+        "units": 2979094,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "da853ec81f3f1f8f",
+        "units": 2979094,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "da853ec81f3f1f8f",
+        "units": 2979084
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541012,
+      "old": {
+        "digest": "2b41f7336c0f58cf",
+        "units": 43123,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "2b41f7336c0f58cf",
+        "units": 43123,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "2b41f7336c0f58cf",
+        "units": 42907
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541019,
+      "old": {
+        "digest": "0605347017555510",
+        "units": 1301589,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "0605347017555510",
+        "units": 1301589,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "0605347017555510",
+        "units": 1299388
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541023,
+      "old": {
+        "digest": "9aa08be3ce24de60",
+        "units": 202687,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "9aa08be3ce24de60",
+        "units": 202687,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "9aa08be3ce24de60",
+        "units": 202685
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541029,
+      "old": {
+        "digest": "416011adc09232f0",
+        "units": 629024,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "416011adc09232f0",
+        "units": 629024,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "416011adc09232f0",
+        "units": 628816
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541031,
+      "old": {
+        "digest": "ebaa5e1730555bb1",
+        "units": 499895,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "ebaa5e1730555bb1",
+        "units": 499895,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "ebaa5e1730555bb1",
+        "units": 498760
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541033,
+      "old": {
+        "digest": "4b8e5b560f815a91",
+        "units": 1762806,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4b8e5b560f815a91",
+        "units": 1762802,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4b8e5b560f815a91",
+        "units": 1758551
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541037,
+      "old": {
+        "digest": "ea4479c5abfd6916",
+        "units": 262600,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "ea4479c5abfd6916",
+        "units": 262600,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "ea4479c5abfd6916",
+        "units": 261871
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541042,
+      "old": {
+        "digest": "85c06f53d87a3970",
+        "units": 1417063,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "85c06f53d87a3970",
+        "units": 1417063,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "85c06f53d87a3970",
+        "units": 1417059
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541043,
+      "old": {
+        "digest": "2eed228fb11d7ea5",
+        "units": 455422,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "2eed228fb11d7ea5",
+        "units": 455422,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "2eed228fb11d7ea5",
+        "units": 454791
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541049,
+      "old": {
+        "digest": "575456f764484594",
+        "units": 2674489,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "575456f764484594",
+        "units": 2674489,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "575456f764484594",
+        "units": 2670091
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541052,
+      "old": {
+        "digest": "229a0b5a1cd1c7d8",
+        "units": 1296832,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "229a0b5a1cd1c7d8",
+        "units": 1296832,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "229a0b5a1cd1c7d8",
+        "units": 1296825
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541060,
+      "old": {
+        "digest": "0b7fad5e60d1140c",
+        "units": 1735255,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "0b7fad5e60d1140c",
+        "units": 1735255,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "0b7fad5e60d1140c",
+        "units": 1735251
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541067,
+      "old": {
+        "digest": "2ec50998c38492a5",
+        "units": 2785139,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "2ec50998c38492a5",
+        "units": 2785139,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "2ec50998c38492a5",
+        "units": 2782691
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541077,
+      "old": {
+        "digest": "a00dff3ac63062bc",
+        "units": 244783,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "a00dff3ac63062bc",
+        "units": 244783,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "a00dff3ac63062bc",
+        "units": 244781
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541079,
+      "old": {
+        "digest": "0a5b5d1ee6f3e651",
+        "units": 36567,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "0a5b5d1ee6f3e651",
+        "units": 36567,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "0a5b5d1ee6f3e651",
+        "units": 36568
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541083,
+      "old": {
+        "digest": "6ac8effb0f0470d3",
+        "units": 764964,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "6ac8effb0f0470d3",
+        "units": 764964,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "6ac8effb0f0470d3",
+        "units": 764772
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541105,
+      "old": {
+        "digest": "69ecc7f0bc33416e",
+        "units": 415847,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "69ecc7f0bc33416e",
+        "units": 415847,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "69ecc7f0bc33416e",
+        "units": 415819
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541111,
+      "old": {
+        "digest": "a2b49bc25b636b53",
+        "units": 280989,
+        "wt": -1
+      },
+      "prior_a": {
+        "digest": "a2b49bc25b636b53",
+        "units": 280989,
+        "wt": -1
+      },
+      "new_a": {
+        "wt": -1,
+        "digest": "a2b49bc25b636b53",
+        "units": 281147
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541114,
+      "old": {
+        "digest": "75544710807268a3",
+        "units": 7754762,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "75544710807268a3",
+        "units": 7754762,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "75544710807268a3",
+        "units": 7754154
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541115,
+      "old": {
+        "digest": "1e572a33cbff485c",
+        "units": 722581,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "1e572a33cbff485c",
+        "units": 722581,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "1e572a33cbff485c",
+        "units": 722731
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541120,
+      "old": {
+        "digest": "6955351bf7a47f49",
+        "units": 1979263,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "6955351bf7a47f49",
+        "units": 1979263,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "6955351bf7a47f49",
+        "units": 1978483
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541122,
+      "old": {
+        "digest": "1fae7ed7e599ab98",
+        "units": 38728,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "1fae7ed7e599ab98",
+        "units": 38728,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "1fae7ed7e599ab98",
+        "units": 38723
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541124,
+      "old": {
+        "digest": "29c85a7f9d84d368",
+        "units": 103466,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "29c85a7f9d84d368",
+        "units": 103466,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "29c85a7f9d84d368",
+        "units": 103681
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541125,
+      "old": {
+        "digest": "0761bdf7895b25df",
+        "units": 6672679,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "0761bdf7895b25df",
+        "units": 6672679,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "0761bdf7895b25df",
+        "units": 6672526
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541137,
+      "old": {
+        "digest": "a4733893b86fc12c",
+        "units": 2612126,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "a4733893b86fc12c",
+        "units": 2612126,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "a4733893b86fc12c",
+        "units": 2610912
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541143,
+      "old": {
+        "digest": "181b0a44a670ec63",
+        "units": 511230,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "181b0a44a670ec63",
+        "units": 511230,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "181b0a44a670ec63",
+        "units": 509588
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541151,
+      "old": {
+        "digest": "3fd0ce0f4c1e2910",
+        "units": 21895,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "3fd0ce0f4c1e2910",
+        "units": 21895,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "3fd0ce0f4c1e2910",
+        "units": 21889
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541154,
+      "old": {
+        "digest": "0737404c31be271c",
+        "units": 1980061,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "0737404c31be271c",
+        "units": 1980061,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "0737404c31be271c",
+        "units": 1980053
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541156,
+      "old": {
+        "digest": "2c76aa9042aa647b",
+        "units": 644800,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "2c76aa9042aa647b",
+        "units": 644800,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "2c76aa9042aa647b",
+        "units": 644798
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541160,
+      "old": {
+        "digest": "7dce50bb76266688",
+        "units": 38128,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "7dce50bb76266688",
+        "units": 38128,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "7dce50bb76266688",
+        "units": 37864
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541161,
+      "old": {
+        "digest": "cc270dea2ebfa344",
+        "units": 408450,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "cc270dea2ebfa344",
+        "units": 408450,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "cc270dea2ebfa344",
+        "units": 408426
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541166,
+      "old": {
+        "digest": "9dba0269ef9db941",
+        "units": 1464282,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "9dba0269ef9db941",
+        "units": 1464282,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "9dba0269ef9db941",
+        "units": 1464052
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541187,
+      "old": {
+        "digest": "c8b191a1e2151236",
+        "units": 469521,
+        "wt": 2
+      },
+      "prior_a": {
+        "digest": "c8b191a1e2151236",
+        "units": 469521,
+        "wt": 2
+      },
+      "new_a": {
+        "wt": 2,
+        "digest": "c8b191a1e2151236",
+        "units": 470018
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541203,
+      "old": {
+        "digest": "1ccc3ddaaa0c215f",
+        "units": 54389,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "1ccc3ddaaa0c215f",
+        "units": 54389,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "1ccc3ddaaa0c215f",
+        "units": 53737
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541210,
+      "old": {
+        "digest": "e7f2a5870458c842",
+        "units": 217666,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "e7f2a5870458c842",
+        "units": 217666,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "e7f2a5870458c842",
+        "units": 216902
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541217,
+      "old": {
+        "digest": "816cb637dba8bf1e",
+        "units": 225698,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "816cb637dba8bf1e",
+        "units": 225698,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "816cb637dba8bf1e",
+        "units": 225597
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541224,
+      "old": {
+        "digest": "30fd6cc3249d5f7f",
+        "units": 31143,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "30fd6cc3249d5f7f",
+        "units": 31143,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "30fd6cc3249d5f7f",
+        "units": 31088
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541227,
+      "old": {
+        "digest": "66c941b05f5b53ac",
+        "units": 147964,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "66c941b05f5b53ac",
+        "units": 147964,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "66c941b05f5b53ac",
+        "units": 147961
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541230,
+      "old": {
+        "digest": "5be3146238239cc4",
+        "units": 67898,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "5be3146238239cc4",
+        "units": 67898,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "5be3146238239cc4",
+        "units": 67896
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541235,
+      "old": {
+        "digest": "db9d4e8f6603249e",
+        "units": 1706226,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "db9d4e8f6603249e",
+        "units": 1706226,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "db9d4e8f6603249e",
+        "units": 1705773
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541237,
+      "old": {
+        "digest": "988bfd0e999c1d83",
+        "units": 521064,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "988bfd0e999c1d83",
+        "units": 521064,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "988bfd0e999c1d83",
+        "units": 521057
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541272,
+      "old": {
+        "digest": "350c872a65803c36",
+        "units": 1557834,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "350c872a65803c36",
+        "units": 1557834,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "350c872a65803c36",
+        "units": 1550983
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541283,
+      "old": {
+        "digest": "763589ce4cf0fe4f",
+        "units": 50835,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "763589ce4cf0fe4f",
+        "units": 50835,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "763589ce4cf0fe4f",
+        "units": 50333
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541286,
+      "old": {
+        "digest": "bd4b683293c3a4ec",
+        "units": 724793,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "bd4b683293c3a4ec",
+        "units": 724793,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "bd4b683293c3a4ec",
+        "units": 724788
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541293,
+      "old": {
+        "digest": "44ac25c646040ba2",
+        "units": 163056,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "44ac25c646040ba2",
+        "units": 163056,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "44ac25c646040ba2",
+        "units": 161442
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541296,
+      "old": {
+        "digest": "78a724619ffa2bc7",
+        "units": 1623560,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "78a724619ffa2bc7",
+        "units": 1623560,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "78a724619ffa2bc7",
+        "units": 1621118
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541305,
+      "old": {
+        "digest": "69c0d49a88d70d9a",
+        "units": 435499,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "69c0d49a88d70d9a",
+        "units": 435499,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "69c0d49a88d70d9a",
+        "units": 434116
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541309,
+      "old": {
+        "digest": "1d63d2fe03158dcd",
+        "units": 889947,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "1d63d2fe03158dcd",
+        "units": 889947,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "1d63d2fe03158dcd",
+        "units": 889939
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541330,
+      "old": {
+        "digest": "6d44017cfd2881c0",
+        "units": 486724,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "6d44017cfd2881c0",
+        "units": 486724,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "6d44017cfd2881c0",
+        "units": 486719
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541343,
+      "old": {
+        "digest": "f459b5c29e68d758",
+        "units": 1165845,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "f459b5c29e68d758",
+        "units": 1165845,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "f459b5c29e68d758",
+        "units": 1164294
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541357,
+      "old": {
+        "digest": "d292b32a76da034f",
+        "units": 33157,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "d292b32a76da034f",
+        "units": 33157,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "d292b32a76da034f",
+        "units": 33007
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541362,
+      "old": {
+        "digest": "0183c7793a7d207a",
+        "units": 3000350,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "0183c7793a7d207a",
+        "units": 3000350,
+        "wt": 8
+      },
+      "new_a": {
+        "wt": 8,
+        "digest": "0183c7793a7d207a",
+        "units": 2998720
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541366,
+      "old": {
+        "digest": "151a44bee8ebe106",
+        "units": 359103,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "151a44bee8ebe106",
+        "units": 359103,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "151a44bee8ebe106",
+        "units": 359099
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541373,
+      "old": {
+        "digest": "d67fe6a2e0a50efd",
+        "units": 1622189,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d67fe6a2e0a50efd",
+        "units": 1622189,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d67fe6a2e0a50efd",
+        "units": 1621063
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541377,
+      "old": {
+        "digest": "3eed46166ca537b9",
+        "units": 1864795,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "3eed46166ca537b9",
+        "units": 1864795,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "3eed46166ca537b9",
+        "units": 1864603
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541389,
+      "old": {
+        "digest": "4985654b32e82a17",
+        "units": 18998,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "4985654b32e82a17",
+        "units": 18998,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "4985654b32e82a17",
+        "units": 18793
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541390,
+      "old": {
+        "digest": "9acc57e97067a790",
+        "units": 2317031,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "9acc57e97067a790",
+        "units": 2317031,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "9acc57e97067a790",
+        "units": 2317016
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541398,
+      "old": {
+        "digest": "5b95b5d8d04bd3ee",
+        "units": 587370,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "5b95b5d8d04bd3ee",
+        "units": 587370,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "5b95b5d8d04bd3ee",
+        "units": 583680
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541399,
+      "old": {
+        "digest": "a824f23b4593f0ca",
+        "units": 27238,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "a824f23b4593f0ca",
+        "units": 27238,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "a824f23b4593f0ca",
+        "units": 27259
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541404,
+      "old": {
+        "digest": "d15090ae56b62c96",
+        "units": 1117250,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d15090ae56b62c96",
+        "units": 1117250,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d15090ae56b62c96",
+        "units": 1117021
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541409,
+      "old": {
+        "digest": "9c36e32700a765f3",
+        "units": 384572,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "9c36e32700a765f3",
+        "units": 384572,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "9c36e32700a765f3",
+        "units": 384569
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541415,
+      "old": {
+        "digest": "7d3efa71ae0a8f33",
+        "units": 334180,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "7d3efa71ae0a8f33",
+        "units": 334180,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "7d3efa71ae0a8f33",
+        "units": 334082
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541419,
+      "old": {
+        "digest": "d6afad71c0e9db6a",
+        "units": 18530,
+        "wt": 2
+      },
+      "prior_a": {
+        "digest": "d6afad71c0e9db6a",
+        "units": 18530,
+        "wt": 2
+      },
+      "new_a": {
+        "wt": 2,
+        "digest": "d6afad71c0e9db6a",
+        "units": 18534
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541421,
+      "old": {
+        "digest": "93abb2516208b037",
+        "units": 1997896,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "93abb2516208b037",
+        "units": 1997896,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "93abb2516208b037",
+        "units": 1968274
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541431,
+      "old": {
+        "digest": "7c5057850bc1e0b2",
+        "units": 367977,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "7c5057850bc1e0b2",
+        "units": 368033,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "7c5057850bc1e0b2",
+        "units": 367925
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541437,
+      "old": {
+        "digest": "53257bfde4c67758",
+        "units": 474918,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "53257bfde4c67758",
+        "units": 474918,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "53257bfde4c67758",
+        "units": 474332
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541439,
+      "old": {
+        "digest": "4bccd50e8864c624",
+        "units": 84198,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "4bccd50e8864c624",
+        "units": 84198,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "4bccd50e8864c624",
+        "units": 84196
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541458,
+      "old": {
+        "digest": "44005c51f6df03c4",
+        "units": 96290,
+        "wt": -1
+      },
+      "prior_a": {
+        "digest": "44005c51f6df03c4",
+        "units": 96290,
+        "wt": -1
+      },
+      "new_a": {
+        "wt": -1,
+        "digest": "44005c51f6df03c4",
+        "units": 95252
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541459,
+      "old": {
+        "digest": "07ef108ec310fe88",
+        "units": 50736,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "07ef108ec310fe88",
+        "units": 50736,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "07ef108ec310fe88",
+        "units": 49870
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541462,
+      "old": {
+        "digest": "8862c947da5c4a6b",
+        "units": 443025,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "8862c947da5c4a6b",
+        "units": 443025,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "8862c947da5c4a6b",
+        "units": 443617
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541464,
+      "old": {
+        "digest": "a032ead8924f7419",
+        "units": 439825,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a032ead8924f7419",
+        "units": 439825,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a032ead8924f7419",
+        "units": 439818
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541471,
+      "old": {
+        "digest": "61b5d87d76bbb6b0",
+        "units": 135642,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "61b5d87d76bbb6b0",
+        "units": 135642,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "61b5d87d76bbb6b0",
+        "units": 135641
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541503,
+      "old": {
+        "digest": "7b9c8d90824f2d5d",
+        "units": 182075,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "7b9c8d90824f2d5d",
+        "units": 182075,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "7b9c8d90824f2d5d",
+        "units": 180957
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541511,
+      "old": {
+        "digest": "7b0ef067a4a3ff68",
+        "units": 1764061,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "7b0ef067a4a3ff68",
+        "units": 1764061,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "7b0ef067a4a3ff68",
+        "units": 1763955
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541513,
+      "old": {
+        "digest": "1c3dfb50d93e3ad4",
+        "units": 495688,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "1c3dfb50d93e3ad4",
+        "units": 495688,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "1c3dfb50d93e3ad4",
+        "units": 495685
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541530,
+      "old": {
+        "digest": "47b0234c426dd6a6",
+        "units": 3837085,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "47b0234c426dd6a6",
+        "units": 3837102,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "47b0234c426dd6a6",
+        "units": 3836662
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541551,
+      "old": {
+        "digest": "7802f4f3979889f3",
+        "units": 756093,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "7802f4f3979889f3",
+        "units": 756093,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "7802f4f3979889f3",
+        "units": 756074
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541552,
+      "old": {
+        "digest": "601702ec0db82c0c",
+        "units": 372939,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "601702ec0db82c0c",
+        "units": 372939,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "601702ec0db82c0c",
+        "units": 372937
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541558,
+      "old": {
+        "digest": "029409a1eb07cc93",
+        "units": 991105,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "029409a1eb07cc93",
+        "units": 991105,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "029409a1eb07cc93",
+        "units": 989471
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541563,
+      "old": {
+        "digest": "8e7aeae3b8d5bcf0",
+        "units": 2550051,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "8e7aeae3b8d5bcf0",
+        "units": 2550051,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "8e7aeae3b8d5bcf0",
+        "units": 2549913
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541568,
+      "old": {
+        "digest": "8e14ca49bec46aaf",
+        "units": 454255,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "8e14ca49bec46aaf",
+        "units": 454255,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "8e14ca49bec46aaf",
+        "units": 454247
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541570,
+      "old": {
+        "digest": "506b16d4af14ca20",
+        "units": 54868,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "506b16d4af14ca20",
+        "units": 54868,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "506b16d4af14ca20",
+        "units": 54867
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541573,
+      "old": {
+        "digest": "0915dc10b83bc308",
+        "units": 1431725,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "0915dc10b83bc308",
+        "units": 1431725,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "0915dc10b83bc308",
+        "units": 1431724
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541574,
+      "old": {
+        "digest": "bb839b3001f2bfc1",
+        "units": 2772156,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "bb839b3001f2bfc1",
+        "units": 2772156,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "bb839b3001f2bfc1",
+        "units": 2772122
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541579,
+      "old": {
+        "digest": "df0b70a0b2feae3a",
+        "units": 3597292,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "df0b70a0b2feae3a",
+        "units": 3597292,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "df0b70a0b2feae3a",
+        "units": 3597295
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541582,
+      "old": {
+        "digest": "b778ea5b4ab9ce74",
+        "units": 408496,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "b778ea5b4ab9ce74",
+        "units": 408496,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "b778ea5b4ab9ce74",
+        "units": 408490
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541583,
+      "old": {
+        "digest": "851f70fd61f51415",
+        "units": 636389,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "851f70fd61f51415",
+        "units": 636389,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "851f70fd61f51415",
+        "units": 636383
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541585,
+      "old": {
+        "digest": "2287addf49c466cb",
+        "units": 739850,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "2287addf49c466cb",
+        "units": 739850,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "2287addf49c466cb",
+        "units": 738835
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541588,
+      "old": {
+        "digest": "b4a4d277e9a261c5",
+        "units": 61584,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "b4a4d277e9a261c5",
+        "units": 61584,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "b4a4d277e9a261c5",
+        "units": 61583
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541593,
+      "old": {
+        "digest": "a0d05f4588371b71",
+        "units": 717917,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "a0d05f4588371b71",
+        "units": 717917,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "a0d05f4588371b71",
+        "units": 717559
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541598,
+      "old": {
+        "digest": "294a39850431a1e1",
+        "units": 120175,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "294a39850431a1e1",
+        "units": 120175,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "294a39850431a1e1",
+        "units": 120190
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541600,
+      "old": {
+        "digest": "686f4ddad9010437",
+        "units": 343865,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "686f4ddad9010437",
+        "units": 343865,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "686f4ddad9010437",
+        "units": 343812
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541602,
+      "old": {
+        "digest": "4fbce8c87d98b5d3",
+        "units": 52153,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4fbce8c87d98b5d3",
+        "units": 52153,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4fbce8c87d98b5d3",
+        "units": 50124
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541609,
+      "old": {
+        "digest": "4accff71a477d516",
+        "units": 214831,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "4accff71a477d516",
+        "units": 214831,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "4accff71a477d516",
+        "units": 213135
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541614,
+      "old": {
+        "digest": "adc66aa1c5c5567f",
+        "units": 272150,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "adc66aa1c5c5567f",
+        "units": 272150,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "adc66aa1c5c5567f",
+        "units": 237849
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541617,
+      "old": {
+        "digest": "cec543777a97cb69",
+        "units": 962678,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "cec543777a97cb69",
+        "units": 962678,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "cec543777a97cb69",
+        "units": 962670
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541630,
+      "old": {
+        "digest": "39e694f5201c2bbd",
+        "units": 105981,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "39e694f5201c2bbd",
+        "units": 105981,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "39e694f5201c2bbd",
+        "units": 105320
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541631,
+      "old": {
+        "digest": "21acb9bdff554277",
+        "units": 76403,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "21acb9bdff554277",
+        "units": 76403,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "21acb9bdff554277",
+        "units": 76974
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541645,
+      "old": {
+        "digest": "e7b00cca98769517",
+        "units": 421552,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e7b00cca98769517",
+        "units": 421552,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e7b00cca98769517",
+        "units": 419078
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541651,
+      "old": {
+        "digest": "ec14b0453b95d5f9",
+        "units": 443976,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "ec14b0453b95d5f9",
+        "units": 444000,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "ec14b0453b95d5f9",
+        "units": 443998
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541669,
+      "old": {
+        "digest": "a025fd3076f99ca7",
+        "units": 345087,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "a025fd3076f99ca7",
+        "units": 345087,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "a025fd3076f99ca7",
+        "units": 345085
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541677,
+      "old": {
+        "digest": "83a332601db908c0",
+        "units": 4841440,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "83a332601db908c0",
+        "units": 4841440,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "83a332601db908c0",
+        "units": 4840102
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541680,
+      "old": {
+        "digest": "5db9d7f083c41d3c",
+        "units": 663200,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "5db9d7f083c41d3c",
+        "units": 663200,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "5db9d7f083c41d3c",
+        "units": 663201
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541684,
+      "old": {
+        "digest": "88f71715bb837a8a",
+        "units": 280013,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "88f71715bb837a8a",
+        "units": 280013,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "88f71715bb837a8a",
+        "units": 278141
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541690,
+      "old": {
+        "digest": "a7956aa4c7a5c12d",
+        "units": 1057587,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a7956aa4c7a5c12d",
+        "units": 1057587,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a7956aa4c7a5c12d",
+        "units": 1056144
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541693,
+      "old": {
+        "digest": "893a938a392b8948",
+        "units": 25380,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "893a938a392b8948",
+        "units": 25380,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "893a938a392b8948",
+        "units": 25373
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541695,
+      "old": {
+        "digest": "f45b04b027b1f250",
+        "units": 218522,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "f45b04b027b1f250",
+        "units": 218522,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "f45b04b027b1f250",
+        "units": 218420
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541697,
+      "old": {
+        "digest": "2b89a05546511f80",
+        "units": 459413,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "2b89a05546511f80",
+        "units": 459413,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "2b89a05546511f80",
+        "units": 459359
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541706,
+      "old": {
+        "digest": "76e213634e915ca7",
+        "units": 593438,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "76e213634e915ca7",
+        "units": 593438,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "76e213634e915ca7",
+        "units": 593433
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541717,
+      "old": {
+        "digest": "cc94eec54280ab6d",
+        "units": 810369,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "cc94eec54280ab6d",
+        "units": 810369,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "cc94eec54280ab6d",
+        "units": 809424
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541726,
+      "old": {
+        "digest": "22dee817368d73d7",
+        "units": 63876,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "22dee817368d73d7",
+        "units": 63876,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "22dee817368d73d7",
+        "units": 62900
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541728,
+      "old": {
+        "digest": "7b821a5f1b2869a1",
+        "units": 1943809,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "7b821a5f1b2869a1",
+        "units": 1943809,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "7b821a5f1b2869a1",
+        "units": 1943808
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541739,
+      "old": {
+        "digest": "f99d648b944c0377",
+        "units": 82689,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "f99d648b944c0377",
+        "units": 82689,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "f99d648b944c0377",
+        "units": 82688
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541747,
+      "old": {
+        "digest": "a042a9b5715157cf",
+        "units": 24022,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "a042a9b5715157cf",
+        "units": 24022,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "a042a9b5715157cf",
+        "units": 23777
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541748,
+      "old": {
+        "digest": "d0d6e01ac9fa8f12",
+        "units": 655712,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "d0d6e01ac9fa8f12",
+        "units": 655712,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "d0d6e01ac9fa8f12",
+        "units": 655707
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541759,
+      "old": {
+        "digest": "79045e796b50b09b",
+        "units": 2780384,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "79045e796b50b09b",
+        "units": 2780384,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "79045e796b50b09b",
+        "units": 2776168
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541763,
+      "old": {
+        "digest": "f679295940ef0538",
+        "units": 76614,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "f679295940ef0538",
+        "units": 76614,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "f679295940ef0538",
+        "units": 74072
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541765,
+      "old": {
+        "digest": "743b3d31d4c57b8a",
+        "units": 1170387,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "743b3d31d4c57b8a",
+        "units": 1170387,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "743b3d31d4c57b8a",
+        "units": 1170369
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541770,
+      "old": {
+        "digest": "3658bc20fb154b1d",
+        "units": 75823,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "3658bc20fb154b1d",
+        "units": 75823,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "3658bc20fb154b1d",
+        "units": 75326
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541773,
+      "old": {
+        "digest": "d8ae170387b54c64",
+        "units": 926890,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "d8ae170387b54c64",
+        "units": 926890,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "d8ae170387b54c64",
+        "units": 926860
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541779,
+      "old": {
+        "digest": "b5422e603fb09e4c",
+        "units": 2367684,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b5422e603fb09e4c",
+        "units": 2367684,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b5422e603fb09e4c",
+        "units": 2365230
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541780,
+      "old": {
+        "digest": "9a0cccdf25bf2eae",
+        "units": 2319016,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "9a0cccdf25bf2eae",
+        "units": 2319016,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "9a0cccdf25bf2eae",
+        "units": 2316799
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541789,
+      "old": {
+        "digest": "d5971f95cdae3904",
+        "units": 467106,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "d5971f95cdae3904",
+        "units": 467106,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "d5971f95cdae3904",
+        "units": 465048
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541791,
+      "old": {
+        "digest": "7de9b0eeeac2052b",
+        "units": 74945,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "7de9b0eeeac2052b",
+        "units": 74945,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "7de9b0eeeac2052b",
+        "units": 74943
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541803,
+      "old": {
+        "digest": "2d8e6c8e749ad4b5",
+        "units": 123845,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "2d8e6c8e749ad4b5",
+        "units": 123845,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "2d8e6c8e749ad4b5",
+        "units": 123806
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541812,
+      "old": {
+        "digest": "42cb7d5eed93afc1",
+        "units": 2142122,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "42cb7d5eed93afc1",
+        "units": 2142122,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "42cb7d5eed93afc1",
+        "units": 2142120
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541815,
+      "old": {
+        "digest": "9752ffe01dfd35fb",
+        "units": 1030432,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "9752ffe01dfd35fb",
+        "units": 1030432,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "9752ffe01dfd35fb",
+        "units": 1029423
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541817,
+      "old": {
+        "digest": "fc9c62598f684cb1",
+        "units": 246586,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "fc9c62598f684cb1",
+        "units": 246586,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "fc9c62598f684cb1",
+        "units": 246554
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541822,
+      "old": {
+        "digest": "c9f53b01caed4523",
+        "units": 548316,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "c9f53b01caed4523",
+        "units": 548316,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "c9f53b01caed4523",
+        "units": 548314
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541823,
+      "old": {
+        "digest": "8e689119b3222734",
+        "units": 2812077,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "8e689119b3222734",
+        "units": 2812077,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "8e689119b3222734",
+        "units": 2810458
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541824,
+      "old": {
+        "digest": "a6e0d382a55201a8",
+        "units": 1484181,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a6e0d382a55201a8",
+        "units": 1484181,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a6e0d382a55201a8",
+        "units": 1482005
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541832,
+      "old": {
+        "digest": "f4835ea86aa8257f",
+        "units": 6952215,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "f4835ea86aa8257f",
+        "units": 6952215,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "f4835ea86aa8257f",
+        "units": 6947004
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541834,
+      "old": {
+        "digest": "bf1ff5eb15cdd6d3",
+        "units": 1821999,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "bf1ff5eb15cdd6d3",
+        "units": 1821999,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "bf1ff5eb15cdd6d3",
+        "units": 1821411
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541839,
+      "old": {
+        "digest": "7432d8ea7f2b9704",
+        "units": 432921,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "7432d8ea7f2b9704",
+        "units": 432921,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "7432d8ea7f2b9704",
+        "units": 430744
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541843,
+      "old": {
+        "digest": "6fe30a97ff86cdb9",
+        "units": 297603,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "6fe30a97ff86cdb9",
+        "units": 297603,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "6fe30a97ff86cdb9",
+        "units": 297557
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541846,
+      "old": {
+        "digest": "5fc515ba16bd6a39",
+        "units": 61597,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "5fc515ba16bd6a39",
+        "units": 61597,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "5fc515ba16bd6a39",
+        "units": 61595
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541855,
+      "old": {
+        "digest": "281a8790365a5b1f",
+        "units": 644612,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "281a8790365a5b1f",
+        "units": 644612,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "281a8790365a5b1f",
+        "units": 644610
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541856,
+      "old": {
+        "digest": "713ad3d560f2d457",
+        "units": 1114525,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "713ad3d560f2d457",
+        "units": 1114525,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "713ad3d560f2d457",
+        "units": 1114524
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541883,
+      "old": {
+        "digest": "52dcc2aef06a90c9",
+        "units": 881580,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "52dcc2aef06a90c9",
+        "units": 881580,
+        "wt": 8
+      },
+      "new_a": {
+        "wt": 8,
+        "digest": "52dcc2aef06a90c9",
+        "units": 881449
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541927,
+      "old": {
+        "digest": "4463e547dff81270",
+        "units": 2027873,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4463e547dff81270",
+        "units": 2027873,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4463e547dff81270",
+        "units": 2027728
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541931,
+      "old": {
+        "digest": "8051c71531cd7e08",
+        "units": 35424,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "8051c71531cd7e08",
+        "units": 35424,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "8051c71531cd7e08",
+        "units": 33722
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541938,
+      "old": {
+        "digest": "2ca48f36b31ecee2",
+        "units": 1111665,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "2ca48f36b31ecee2",
+        "units": 1111665,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "2ca48f36b31ecee2",
+        "units": 1110818
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541942,
+      "old": {
+        "digest": "081bab8218ede6c5",
+        "units": 33295,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "081bab8218ede6c5",
+        "units": 33295,
+        "wt": 8
+      },
+      "new_a": {
+        "wt": 8,
+        "digest": "081bab8218ede6c5",
+        "units": 32300
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541945,
+      "old": {
+        "digest": "25aae5b5e6b034db",
+        "units": 1570723,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "25aae5b5e6b034db",
+        "units": 1570723,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "25aae5b5e6b034db",
+        "units": 1570724
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541948,
+      "old": {
+        "digest": "6c83d64ec7fbe2f7",
+        "units": 20777,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "6c83d64ec7fbe2f7",
+        "units": 20777,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "6c83d64ec7fbe2f7",
+        "units": 18839
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541954,
+      "old": {
+        "digest": "b9065adbc82858c7",
+        "units": 24475,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "b9065adbc82858c7",
+        "units": 24475,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "b9065adbc82858c7",
+        "units": 24150
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541958,
+      "old": {
+        "digest": "aa752fb7f9275b3b",
+        "units": 4495323,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "aa752fb7f9275b3b",
+        "units": 4495323,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "aa752fb7f9275b3b",
+        "units": 4495303
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541959,
+      "old": {
+        "digest": "7d6cc48e96ecf6a7",
+        "units": 1113700,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "7d6cc48e96ecf6a7",
+        "units": 1113700,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "7d6cc48e96ecf6a7",
+        "units": 1112725
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541968,
+      "old": {
+        "digest": "e6b0eea7e52ced18",
+        "units": 37189,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "e6b0eea7e52ced18",
+        "units": 37189,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "e6b0eea7e52ced18",
+        "units": 36308
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541983,
+      "old": {
+        "digest": "eac07231511baa17",
+        "units": 166773,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "eac07231511baa17",
+        "units": 166773,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "eac07231511baa17",
+        "units": 166444
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541989,
+      "old": {
+        "digest": "dae0bec50867ab59",
+        "units": 424035,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "dae0bec50867ab59",
+        "units": 424035,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "dae0bec50867ab59",
+        "units": 422949
+      }
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541990,
+      "old": {
+        "digest": "e5bd41eb67d75442",
+        "units": 55374,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "e5bd41eb67d75442",
+        "units": 55374,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "e5bd41eb67d75442",
+        "units": 55371
+      }
+    },
+    {
+      "deck": "CreatureGiving",
+      "seed": 1541210,
+      "old": {
+        "digest": "64f148c560975b7e",
+        "units": 32705,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "64f148c560975b7e",
+        "units": 32705,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "64f148c560975b7e",
+        "units": 32704
+      }
+    },
+    {
+      "deck": "CreatureGiving",
+      "seed": 1541212,
+      "old": {
+        "digest": "6b85c5d6762b9c84",
+        "units": 85979,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "6b85c5d6762b9c84",
+        "units": 85979,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "6b85c5d6762b9c84",
+        "units": 85977
+      }
+    },
+    {
+      "deck": "CreatureGiving",
+      "seed": 1541465,
+      "old": {
+        "digest": "9656156ee54f95c7",
+        "units": 36953,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "9656156ee54f95c7",
+        "units": 36953,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "9656156ee54f95c7",
+        "units": 36950
+      }
+    },
+    {
+      "deck": "CreatureGiving",
+      "seed": 1541807,
+      "old": {
+        "digest": "94cac6f7b63bc6e9",
+        "units": 60074,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "94cac6f7b63bc6e9",
+        "units": 60074,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "94cac6f7b63bc6e9",
+        "units": 60073
+      }
+    },
+    {
+      "deck": "CreatureGiving",
+      "seed": 1541936,
+      "old": {
+        "digest": "6f9d615f8a29e73b",
+        "units": 29467,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "6f9d615f8a29e73b",
+        "units": 29467,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "6f9d615f8a29e73b",
+        "units": 29471
+      }
+    },
+    {
+      "deck": "Elves",
+      "seed": 1541946,
+      "old": {
+        "digest": "456768e8efce5609",
+        "units": 26781,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "456768e8efce5609",
+        "units": 22536,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "456768e8efce5609",
+        "units": 22354
+      }
+    },
+    {
+      "deck": "Fluctuator",
+      "seed": 1541014,
+      "old": {
+        "digest": "17b70244c3452a12",
+        "units": 72927,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "17b70244c3452a12",
+        "units": 72927,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "17b70244c3452a12",
+        "units": 72911
+      }
+    },
+    {
+      "deck": "Fluctuator",
+      "seed": 1541128,
+      "old": {
+        "digest": "5925e288ec62d28d",
+        "units": 72336,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "5925e288ec62d28d",
+        "units": 72336,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "5925e288ec62d28d",
+        "units": 72312
+      }
+    },
+    {
+      "deck": "Fluctuator",
+      "seed": 1541129,
+      "old": {
+        "digest": "8789c1da332eb72f",
+        "units": 68673,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "8789c1da332eb72f",
+        "units": 68673,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "8789c1da332eb72f",
+        "units": 68663
+      }
+    },
+    {
+      "deck": "Fluctuator",
+      "seed": 1541303,
+      "old": {
+        "digest": "65343e90af14ffc4",
+        "units": 73344,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "65343e90af14ffc4",
+        "units": 73344,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "65343e90af14ffc4",
+        "units": 73338
+      }
+    },
+    {
+      "deck": "Fluctuator",
+      "seed": 1541670,
+      "old": {
+        "digest": "34fd632572758a65",
+        "units": 147547,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "34fd632572758a65",
+        "units": 147547,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "34fd632572758a65",
+        "units": 147530
+      }
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1541048,
+      "old": {
+        "digest": "822ff08aa8da8ce7",
+        "units": 67069,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "822ff08aa8da8ce7",
+        "units": 67069,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "822ff08aa8da8ce7",
+        "units": 66791
+      }
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1541457,
+      "old": {
+        "digest": "67d4bbef63a20165",
+        "units": 54117,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "67d4bbef63a20165",
+        "units": 54117,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "67d4bbef63a20165",
+        "units": 54121
+      }
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1541464,
+      "old": {
+        "digest": "e9162719392ac928",
+        "units": 104777,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e9162719392ac928",
+        "units": 104777,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e9162719392ac928",
+        "units": 104782
+      }
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1541537,
+      "old": {
+        "digest": "a62c27931ba4d20f",
+        "units": 59778,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a62c27931ba4d20f",
+        "units": 59880,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a62c27931ba4d20f",
+        "units": 59275
+      }
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1541564,
+      "old": {
+        "digest": "90ee81096bbb47b3",
+        "units": 58260,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "90ee81096bbb47b3",
+        "units": 58793,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "90ee81096bbb47b3",
+        "units": 58780
+      }
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1541653,
+      "old": {
+        "digest": "02e6cb403245707a",
+        "units": 55475,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "02e6cb403245707a",
+        "units": 55475,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "02e6cb403245707a",
+        "units": 55472
+      }
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1541792,
+      "old": {
+        "digest": "51285a044b4dd11a",
+        "units": 106556,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "51285a044b4dd11a",
+        "units": 106785,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "51285a044b4dd11a",
+        "units": 105753
+      }
+    },
+    {
+      "deck": "Goblins",
+      "seed": 1541993,
+      "old": {
+        "digest": "417f6d667f63a4b5",
+        "units": 108529,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "417f6d667f63a4b5",
+        "units": 108529,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "417f6d667f63a4b5",
+        "units": 108534
+      }
+    },
+    {
+      "deck": "Gods",
+      "seed": 1541113,
+      "old": {
+        "digest": "3cc3398b7956a3fe",
+        "units": 220294,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "3cc3398b7956a3fe",
+        "units": 220294,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "3cc3398b7956a3fe",
+        "units": 220286
+      }
+    },
+    {
+      "deck": "Gods",
+      "seed": 1541665,
+      "old": {
+        "digest": "7506165f5ef1e202",
+        "units": 117218,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "7506165f5ef1e202",
+        "units": 117194,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "7506165f5ef1e202",
+        "units": 117195
+      }
+    },
+    {
+      "deck": "Gods",
+      "seed": 1541783,
+      "old": {
+        "digest": "c48f731f4f8ac331",
+        "units": 257768,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "c48f731f4f8ac331",
+        "units": 257766,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "c48f731f4f8ac331",
+        "units": 257765
+      }
+    },
+    {
+      "deck": "Gods",
+      "seed": 1541928,
+      "old": {
+        "digest": "40607bfe6359fc26",
+        "units": 139413,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "40607bfe6359fc26",
+        "units": 139413,
+        "wt": 8
+      },
+      "new_a": {
+        "wt": 8,
+        "digest": "40607bfe6359fc26",
+        "units": 139411
+      }
+    },
+    {
+      "deck": "Gods",
+      "seed": 1541962,
+      "old": {
+        "digest": "2a2d6f9693888b2f",
+        "units": 78157,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "2a2d6f9693888b2f",
+        "units": 78157,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "2a2d6f9693888b2f",
+        "units": 78098
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541025,
+      "old": {
+        "digest": "ffb99b367aea3cdf",
+        "units": 107175,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "ffb99b367aea3cdf",
+        "units": 107179,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "ffb99b367aea3cdf",
+        "units": 105594
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541113,
+      "old": {
+        "digest": "3df5baf30ef5f865",
+        "units": 257531,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "3df5baf30ef5f865",
+        "units": 257531,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "3df5baf30ef5f865",
+        "units": 257002
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541382,
+      "old": {
+        "digest": "60c7ca0585ce9efb",
+        "units": 67231,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "60c7ca0585ce9efb",
+        "units": 67231,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "60c7ca0585ce9efb",
+        "units": 68052
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541465,
+      "old": {
+        "digest": "dcd405abc242d210",
+        "units": 93050,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "dcd405abc242d210",
+        "units": 93130,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "dcd405abc242d210",
+        "units": 92644
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541523,
+      "old": {
+        "digest": "d4faa8ff4174c723",
+        "units": 110553,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d4faa8ff4174c723",
+        "units": 110553,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d4faa8ff4174c723",
+        "units": 110552
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541754,
+      "old": {
+        "digest": "042e71de756c784b",
+        "units": 102829,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "042e71de756c784b",
+        "units": 102829,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "042e71de756c784b",
+        "units": 101431
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541807,
+      "old": {
+        "digest": "b451db11701c4e29",
+        "units": 128821,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b451db11701c4e29",
+        "units": 128821,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b451db11701c4e29",
+        "units": 128749
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541812,
+      "old": {
+        "digest": "1af70fb34219683c",
+        "units": 201378,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "1af70fb34219683c",
+        "units": 201378,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "1af70fb34219683c",
+        "units": 199211
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541844,
+      "old": {
+        "digest": "79a02c0a8309fa2f",
+        "units": 75776,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "79a02c0a8309fa2f",
+        "units": 75772,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "79a02c0a8309fa2f",
+        "units": 75716
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541861,
+      "old": {
+        "digest": "561b374928f0c35e",
+        "units": 56300,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "561b374928f0c35e",
+        "units": 57472,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "561b374928f0c35e",
+        "units": 57448
+      }
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541938,
+      "old": {
+        "digest": "0ef1b66a2a9efe1d",
+        "units": 146376,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "0ef1b66a2a9efe1d",
+        "units": 146376,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "0ef1b66a2a9efe1d",
+        "units": 148053
+      }
+    },
+    {
+      "deck": "Hydras",
+      "seed": 1541284,
+      "old": {
+        "digest": "912008e578e5db59",
+        "units": 69279,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "5caf0d1c9843aa2f",
+        "units": 77389,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "912008e578e5db59",
+        "units": 76366
+      }
+    },
+    {
+      "deck": "Hydras",
+      "seed": 1541432,
+      "old": {
+        "digest": "5eee64329d4add83",
+        "units": 112169,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "5eee64329d4add83",
+        "units": 112169,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "5eee64329d4add83",
+        "units": 111951
+      }
+    },
+    {
+      "deck": "Hydras",
+      "seed": 1541716,
+      "old": {
+        "digest": "cc3e52f86ddcde77",
+        "units": 101315,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "cc3e52f86ddcde77",
+        "units": 101315,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "cc3e52f86ddcde77",
+        "units": 101303
+      }
+    },
+    {
+      "deck": "Hydras",
+      "seed": 1541849,
+      "old": {
+        "digest": "6731584f0028e3ad",
+        "units": 88480,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "6731584f0028e3ad",
+        "units": 88480,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "6731584f0028e3ad",
+        "units": 88461
+      }
+    },
+    {
+      "deck": "KittyEquipment",
+      "seed": 1541035,
+      "old": {
+        "digest": "74c08e0a7bdf2897",
+        "units": 33442,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "74c08e0a7bdf2897",
+        "units": 33442,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "74c08e0a7bdf2897",
+        "units": 33408
+      }
+    },
+    {
+      "deck": "KittyEquipment",
+      "seed": 1541105,
+      "old": {
+        "digest": "780ae4158b919704",
+        "units": 59385,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "780ae4158b919704",
+        "units": 59385,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "780ae4158b919704",
+        "units": 58859
+      }
+    },
+    {
+      "deck": "KittyEquipment",
+      "seed": 1541460,
+      "old": {
+        "digest": "1b8716e525552e42",
+        "units": 26537,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "1b8716e525552e42",
+        "units": 26537,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "1b8716e525552e42",
+        "units": 26536
+      }
+    },
+    {
+      "deck": "KittyEquipment",
+      "seed": 1541879,
+      "old": {
+        "digest": "01fff4e424430597",
+        "units": 53478,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "01fff4e424430597",
+        "units": 53478,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "01fff4e424430597",
+        "units": 53469
+      }
+    },
+    {
+      "deck": "KittyEquipment",
+      "seed": 1541881,
+      "old": {
+        "digest": "8297a7f59e6a8396",
+        "units": 54009,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "8297a7f59e6a8396",
+        "units": 54009,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "8297a7f59e6a8396",
+        "units": 53161
+      }
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541099,
+      "old": {
+        "digest": "83a5d7606b16bd71",
+        "units": 46262,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "83a5d7606b16bd71",
+        "units": 46262,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "83a5d7606b16bd71",
+        "units": 46264
+      }
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541426,
+      "old": {
+        "digest": "d16d2154ff03f1f9",
+        "units": 110411,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "d16d2154ff03f1f9",
+        "units": 110411,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "d16d2154ff03f1f9",
+        "units": 110398
+      }
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541535,
+      "old": {
+        "digest": "4c1eb7aed059f85a",
+        "units": 156572,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "4c1eb7aed059f85a",
+        "units": 156572,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "4c1eb7aed059f85a",
+        "units": 156555
+      }
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541754,
+      "old": {
+        "digest": "11c7b34d063edc10",
+        "units": 90204,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "11c7b34d063edc10",
+        "units": 90204,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "11c7b34d063edc10",
+        "units": 90200
+      }
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541840,
+      "old": {
+        "digest": "276de0de812e20a5",
+        "units": 135031,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "276de0de812e20a5",
+        "units": 135031,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "276de0de812e20a5",
+        "units": 135032
+      }
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541845,
+      "old": {
+        "digest": "99c0b2df99fe1be3",
+        "units": 216975,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "99c0b2df99fe1be3",
+        "units": 216975,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "99c0b2df99fe1be3",
+        "units": 216861
+      }
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541868,
+      "old": {
+        "digest": "c6b35c5cb3f00039",
+        "units": 132641,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "c6b35c5cb3f00039",
+        "units": 132641,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "c6b35c5cb3f00039",
+        "units": 132401
+      }
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541905,
+      "old": {
+        "digest": "b40034c15edaf180",
+        "units": 80272,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b40034c15edaf180",
+        "units": 80272,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b40034c15edaf180",
+        "units": 80204
+      }
+    },
+    {
+      "deck": "LandfallElementals",
+      "seed": 1541483,
+      "old": {
+        "digest": "5cfafe1c94708d4f",
+        "units": 26114,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "5cfafe1c94708d4f",
+        "units": 26114,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "5cfafe1c94708d4f",
+        "units": 26031
+      }
+    },
+    {
+      "deck": "LandfallElementals",
+      "seed": 1541732,
+      "old": {
+        "digest": "ec474db4713d5558",
+        "units": 175571,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "ec474db4713d5558",
+        "units": 175571,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "ec474db4713d5558",
+        "units": 175034
+      }
+    },
+    {
+      "deck": "LifegainHeliodCombo",
+      "seed": 1541054,
+      "old": {
+        "digest": "499a3fca4a6de4e9",
+        "units": 19304,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "499a3fca4a6de4e9",
+        "units": 19304,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "499a3fca4a6de4e9",
+        "units": 19303
+      }
+    },
+    {
+      "deck": "MartyrLifegain",
+      "seed": 1541510,
+      "old": {
+        "digest": "55e49d5698967c0c",
+        "units": 42298,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "55e49d5698967c0c",
+        "units": 42298,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "55e49d5698967c0c",
+        "units": 42296
+      }
+    },
+    {
+      "deck": "MartyrLifegain",
+      "seed": 1541717,
+      "old": {
+        "digest": "c5ebbd12338f8e30",
+        "units": 39181,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "c5ebbd12338f8e30",
+        "units": 39181,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "c5ebbd12338f8e30",
+        "units": 39179
+      }
+    },
+    {
+      "deck": "MartyrLifegain",
+      "seed": 1541921,
+      "old": {
+        "digest": "f2eadec8664a9a4a",
+        "units": 175511,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "f2eadec8664a9a4a",
+        "units": 175511,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "f2eadec8664a9a4a",
+        "units": 175736
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541023,
+      "old": {
+        "digest": "e2d39c824c9f8cae",
+        "units": 40696,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e2d39c824c9f8cae",
+        "units": 40696,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e2d39c824c9f8cae",
+        "units": 40606
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541136,
+      "old": {
+        "digest": "720830be3f2a1adb",
+        "units": 67504,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "720830be3f2a1adb",
+        "units": 67520,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "720830be3f2a1adb",
+        "units": 66190
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541142,
+      "old": {
+        "digest": "e54f868db7f731e7",
+        "units": 77927,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "e54f868db7f731e7",
+        "units": 77926,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "e54f868db7f731e7",
+        "units": 78004
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541197,
+      "old": {
+        "digest": "d85badaff0bd7901",
+        "units": 25745,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d85badaff0bd7901",
+        "units": 25745,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d85badaff0bd7901",
+        "units": 25741
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541205,
+      "old": {
+        "digest": "e164490f81ee62e8",
+        "units": 30358,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e164490f81ee62e8",
+        "units": 30358,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e164490f81ee62e8",
+        "units": 28107
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541221,
+      "old": {
+        "digest": "fa161463d65ed2af",
+        "units": 33582,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "fa161463d65ed2af",
+        "units": 33582,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "fa161463d65ed2af",
+        "units": 33578
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541222,
+      "old": {
+        "digest": "88bcea6ae1e2f90c",
+        "units": 35517,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "88bcea6ae1e2f90c",
+        "units": 35534,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "88bcea6ae1e2f90c",
+        "units": 34600
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541232,
+      "old": {
+        "digest": "ee37a680e0960649",
+        "units": 29344,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "ee37a680e0960649",
+        "units": 29344,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "ee37a680e0960649",
+        "units": 27361
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541241,
+      "old": {
+        "digest": "bd5947394f3d763d",
+        "units": 56420,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "bd5947394f3d763d",
+        "units": 56420,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "bd5947394f3d763d",
+        "units": 55707
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541261,
+      "old": {
+        "digest": "50c3d38c20ba292b",
+        "units": 48297,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "50c3d38c20ba292b",
+        "units": 48297,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "50c3d38c20ba292b",
+        "units": 48293
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541286,
+      "old": {
+        "digest": "de5e1df5bb8e9761",
+        "units": 28819,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "de5e1df5bb8e9761",
+        "units": 28819,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "de5e1df5bb8e9761",
+        "units": 28733
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541327,
+      "old": {
+        "digest": "58081072efdb49fb",
+        "units": 41138,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "58081072efdb49fb",
+        "units": 41138,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "58081072efdb49fb",
+        "units": 36950
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541333,
+      "old": {
+        "digest": "ddfff5b999388263",
+        "units": 46470,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "ddfff5b999388263",
+        "units": 46470,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "ddfff5b999388263",
+        "units": 46466
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541340,
+      "old": {
+        "digest": "4855c36bd338da41",
+        "units": 39392,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "4855c36bd338da41",
+        "units": 39392,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "4855c36bd338da41",
+        "units": 39388
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541355,
+      "old": {
+        "digest": "43a8abe7fcd55110",
+        "units": 39027,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "43a8abe7fcd55110",
+        "units": 39043,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "43a8abe7fcd55110",
+        "units": 38030
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541370,
+      "old": {
+        "digest": "266d07450355f971",
+        "units": 41984,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "266d07450355f971",
+        "units": 41984,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "266d07450355f971",
+        "units": 41977
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541387,
+      "old": {
+        "digest": "12aa613d0fcf077a",
+        "units": 55457,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "12aa613d0fcf077a",
+        "units": 55457,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "12aa613d0fcf077a",
+        "units": 52876
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541424,
+      "old": {
+        "digest": "393fc7072cd37a15",
+        "units": 62531,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "393fc7072cd37a15",
+        "units": 62531,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "393fc7072cd37a15",
+        "units": 60904
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541428,
+      "old": {
+        "digest": "cd30266a4c1f8325",
+        "units": 63183,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "cd30266a4c1f8325",
+        "units": 63186,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "cd30266a4c1f8325",
+        "units": 60615
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541446,
+      "old": {
+        "digest": "f398a0eeed6eda69",
+        "units": 62511,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "f398a0eeed6eda69",
+        "units": 62511,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "f398a0eeed6eda69",
+        "units": 61095
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541493,
+      "old": {
+        "digest": "6a27e8879c74512e",
+        "units": 37980,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "6a27e8879c74512e",
+        "units": 37980,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "6a27e8879c74512e",
+        "units": 36394
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541556,
+      "old": {
+        "digest": "81256532c632c81c",
+        "units": 40068,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "81256532c632c81c",
+        "units": 40068,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "81256532c632c81c",
+        "units": 38569
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541559,
+      "old": {
+        "digest": "a110b219968ea49c",
+        "units": 50927,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "a110b219968ea49c",
+        "units": 50927,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "a110b219968ea49c",
+        "units": 50118
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541580,
+      "old": {
+        "digest": "72d81b7bae53926a",
+        "units": 38969,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "72d81b7bae53926a",
+        "units": 38969,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "72d81b7bae53926a",
+        "units": 35134
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541617,
+      "old": {
+        "digest": "c41c7b975c82a1ef",
+        "units": 59928,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "c41c7b975c82a1ef",
+        "units": 59928,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "c41c7b975c82a1ef",
+        "units": 59571
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541623,
+      "old": {
+        "digest": "4b84daec5fbc633d",
+        "units": 52751,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4b84daec5fbc633d",
+        "units": 52751,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4b84daec5fbc633d",
+        "units": 50623
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541627,
+      "old": {
+        "digest": "1571e9f8241c8c13",
+        "units": 73364,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "1571e9f8241c8c13",
+        "units": 73364,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "1571e9f8241c8c13",
+        "units": 72072
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541643,
+      "old": {
+        "digest": "9409c82fe1fe6425",
+        "units": 60770,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "9409c82fe1fe6425",
+        "units": 60788,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "9409c82fe1fe6425",
+        "units": 57387
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541653,
+      "old": {
+        "digest": "872f744fb406d0f8",
+        "units": 75972,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "872f744fb406d0f8",
+        "units": 75980,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "872f744fb406d0f8",
+        "units": 75984
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541679,
+      "old": {
+        "digest": "621c044c61a69d2b",
+        "units": 60162,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "621c044c61a69d2b",
+        "units": 60162,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "621c044c61a69d2b",
+        "units": 51624
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541703,
+      "old": {
+        "digest": "d292fe7e7dffddc2",
+        "units": 28146,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "d292fe7e7dffddc2",
+        "units": 28146,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "d292fe7e7dffddc2",
+        "units": 28127
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541719,
+      "old": {
+        "digest": "e044f75fc7371e91",
+        "units": 37254,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e044f75fc7371e91",
+        "units": 37254,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e044f75fc7371e91",
+        "units": 35222
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541732,
+      "old": {
+        "digest": "4dc4acd78419d439",
+        "units": 45460,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4dc4acd78419d439",
+        "units": 45488,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4dc4acd78419d439",
+        "units": 44830
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541738,
+      "old": {
+        "digest": "7bcec591db1949dc",
+        "units": 26550,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "7bcec591db1949dc",
+        "units": 26550,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "7bcec591db1949dc",
+        "units": 25076
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541743,
+      "old": {
+        "digest": "f7afa4a2b4f5356c",
+        "units": 38872,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "f7afa4a2b4f5356c",
+        "units": 38874,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "f7afa4a2b4f5356c",
+        "units": 38875
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541748,
+      "old": {
+        "digest": "e639637ee64650a0",
+        "units": 38292,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e639637ee64650a0",
+        "units": 38292,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e639637ee64650a0",
+        "units": 37752
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541756,
+      "old": {
+        "digest": "f39a15359094f0a8",
+        "units": 93278,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "f39a15359094f0a8",
+        "units": 93278,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "f39a15359094f0a8",
+        "units": 92463
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541804,
+      "old": {
+        "digest": "9ee4add36aee8f33",
+        "units": 58400,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "9ee4add36aee8f33",
+        "units": 58400,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "9ee4add36aee8f33",
+        "units": 58417
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541812,
+      "old": {
+        "digest": "f89af0d385ad16ce",
+        "units": 60937,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "f89af0d385ad16ce",
+        "units": 60937,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "f89af0d385ad16ce",
+        "units": 59058
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541819,
+      "old": {
+        "digest": "cd3f92fc735b6598",
+        "units": 43029,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "cd3f92fc735b6598",
+        "units": 43029,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "cd3f92fc735b6598",
+        "units": 39565
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541821,
+      "old": {
+        "digest": "5c093c88c3bcc044",
+        "units": 62850,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "5c093c88c3bcc044",
+        "units": 62850,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "5c093c88c3bcc044",
+        "units": 59594
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541828,
+      "old": {
+        "digest": "09b17092fce05da6",
+        "units": 38433,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "09b17092fce05da6",
+        "units": 38433,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "09b17092fce05da6",
+        "units": 37551
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541851,
+      "old": {
+        "digest": "5f6a8b3934ac7d4b",
+        "units": 38450,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "5f6a8b3934ac7d4b",
+        "units": 38450,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "5f6a8b3934ac7d4b",
+        "units": 37178
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541867,
+      "old": {
+        "digest": "555351abe59ec2ed",
+        "units": 62215,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "555351abe59ec2ed",
+        "units": 62215,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "555351abe59ec2ed",
+        "units": 62209
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541869,
+      "old": {
+        "digest": "4eba68da5ce61b16",
+        "units": 38215,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4eba68da5ce61b16",
+        "units": 38215,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4eba68da5ce61b16",
+        "units": 36691
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541932,
+      "old": {
+        "digest": "0c842462b29ab019",
+        "units": 61134,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "0c842462b29ab019",
+        "units": 61134,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "0c842462b29ab019",
+        "units": 54019
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541939,
+      "old": {
+        "digest": "a0bcaf62d5ddceb1",
+        "units": 99593,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "a0bcaf62d5ddceb1",
+        "units": 99593,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "a0bcaf62d5ddceb1",
+        "units": 97327
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541966,
+      "old": {
+        "digest": "38758320e7cb49c3",
+        "units": 39503,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "38758320e7cb49c3",
+        "units": 39503,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "38758320e7cb49c3",
+        "units": 37789
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541973,
+      "old": {
+        "digest": "16abafff7eda9ec1",
+        "units": 40798,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "16abafff7eda9ec1",
+        "units": 40798,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "16abafff7eda9ec1",
+        "units": 40896
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541983,
+      "old": {
+        "digest": "529d729a7e60ce23",
+        "units": 66397,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "529d729a7e60ce23",
+        "units": 66416,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "529d729a7e60ce23",
+        "units": 64915
+      }
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541999,
+      "old": {
+        "digest": "9f12bc6d55b13141",
+        "units": 34957,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "9f12bc6d55b13141",
+        "units": 34958,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "9f12bc6d55b13141",
+        "units": 34957
+      }
+    },
+    {
+      "deck": "MeliraPod",
+      "seed": 1541013,
+      "old": {
+        "digest": "ce541bf2a2595e93",
+        "units": 131678,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "ce541bf2a2595e93",
+        "units": 131678,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "ce541bf2a2595e93",
+        "units": 131692
+      }
+    },
+    {
+      "deck": "MeliraPod",
+      "seed": 1541531,
+      "old": {
+        "digest": "0d69b716e76cadbd",
+        "units": 236770,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "0d69b716e76cadbd",
+        "units": 236770,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "0d69b716e76cadbd",
+        "units": 234585
+      }
+    },
+    {
+      "deck": "MidrangeBurn",
+      "seed": 1541075,
+      "old": {
+        "digest": "69741be980e44148",
+        "units": 19914,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "69741be980e44148",
+        "units": 19914,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "69741be980e44148",
+        "units": 19911
+      }
+    },
+    {
+      "deck": "MidrangeBurn",
+      "seed": 1541096,
+      "old": {
+        "digest": "0c3de2d924bbb949",
+        "units": 18195,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "0c3de2d924bbb949",
+        "units": 18195,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "0c3de2d924bbb949",
+        "units": 17983
+      }
+    },
+    {
+      "deck": "MidrangeBurn",
+      "seed": 1541180,
+      "old": {
+        "digest": "a63ca9affd5253ab",
+        "units": 19623,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a63ca9affd5253ab",
+        "units": 19725,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a63ca9affd5253ab",
+        "units": 19365
+      }
+    },
+    {
+      "deck": "MidrangeBurn",
+      "seed": 1541311,
+      "old": {
+        "digest": "470fd67e45676a6b",
+        "units": 41243,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "470fd67e45676a6b",
+        "units": 41243,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "470fd67e45676a6b",
+        "units": 40299
+      }
+    },
+    {
+      "deck": "MidrangeBurn",
+      "seed": 1541853,
+      "old": {
+        "digest": "866eea6c0088522a",
+        "units": 41184,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "866eea6c0088522a",
+        "units": 41184,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "866eea6c0088522a",
+        "units": 40630
+      }
+    },
+    {
+      "deck": "MirrorwingDragon",
+      "seed": 1541012,
+      "old": {
+        "digest": "3b53e0343e9a748c",
+        "units": 71715,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "3b53e0343e9a748c",
+        "units": 71715,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "3b53e0343e9a748c",
+        "units": 125089
+      }
+    },
+    {
+      "deck": "MirrorwingDragon",
+      "seed": 1541357,
+      "old": {
+        "digest": "b9ed58fbd6d8b4b3",
+        "units": 49080,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "b9ed58fbd6d8b4b3",
+        "units": 49080,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "b9ed58fbd6d8b4b3",
+        "units": 49077
+      }
+    },
+    {
+      "deck": "MirrorwingDragon",
+      "seed": 1541923,
+      "old": {
+        "digest": "0b6c5d6436ed3248",
+        "units": 23950,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "0b6c5d6436ed3248",
+        "units": 23950,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "0b6c5d6436ed3248",
+        "units": 23949
+      }
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 1541955,
+      "old": {
+        "digest": "3a01cd49a693b3c0",
+        "units": 86131,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "3a01cd49a693b3c0",
+        "units": 87929,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "3a01cd49a693b3c0",
+        "units": 87934
+      }
+    },
+    {
+      "deck": "PreventDamage",
+      "seed": 1541397,
+      "old": {
+        "digest": "397b8c65a140b844",
+        "units": 93332,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "397b8c65a140b844",
+        "units": 93332,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "397b8c65a140b844",
+        "units": 93328
+      }
+    },
+    {
+      "deck": "PreventDamage",
+      "seed": 1541518,
+      "old": {
+        "digest": "4e5e58c5c6c174aa",
+        "units": 49768,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "4e5e58c5c6c174aa",
+        "units": 49768,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "4e5e58c5c6c174aa",
+        "units": 49770
+      }
+    },
+    {
+      "deck": "PreventDamage",
+      "seed": 1541811,
+      "old": {
+        "digest": "0e895e8d2100930d",
+        "units": 101329,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "0e895e8d2100930d",
+        "units": 101329,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "0e895e8d2100930d",
+        "units": 101328
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541013,
+      "old": {
+        "digest": "326453e7dbbbdfc0",
+        "units": 60123,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "326453e7dbbbdfc0",
+        "units": 60123,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "326453e7dbbbdfc0",
+        "units": 59366
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541017,
+      "old": {
+        "digest": "3007f545a4952398",
+        "units": 125250,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "3007f545a4952398",
+        "units": 125250,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "3007f545a4952398",
+        "units": 123717
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541038,
+      "old": {
+        "digest": "7091472dce4830a2",
+        "units": 35705,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "7091472dce4830a2",
+        "units": 35705,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "7091472dce4830a2",
+        "units": 35704
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541052,
+      "old": {
+        "digest": "d2452490daaa1621",
+        "units": 331846,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "d2452490daaa1621",
+        "units": 331846,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "d2452490daaa1621",
+        "units": 331247
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541058,
+      "old": {
+        "digest": "694d406f670035ac",
+        "units": 116222,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "694d406f670035ac",
+        "units": 116222,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "694d406f670035ac",
+        "units": 115599
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541060,
+      "old": {
+        "digest": "8bf8bb4e09932f97",
+        "units": 69266,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "8bf8bb4e09932f97",
+        "units": 69266,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "8bf8bb4e09932f97",
+        "units": 69264
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541073,
+      "old": {
+        "digest": "0519b5044a582e4f",
+        "units": 81316,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "0519b5044a582e4f",
+        "units": 81316,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "0519b5044a582e4f",
+        "units": 81315
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541077,
+      "old": {
+        "digest": "5540ef1569563684",
+        "units": 627795,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "5540ef1569563684",
+        "units": 627795,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "5540ef1569563684",
+        "units": 627024
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541092,
+      "old": {
+        "digest": "1937e00db4b94dae",
+        "units": 78888,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "1937e00db4b94dae",
+        "units": 78888,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "1937e00db4b94dae",
+        "units": 78563
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541101,
+      "old": {
+        "digest": "3fb9002919c98a80",
+        "units": 817742,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "3fb9002919c98a80",
+        "units": 817742,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "3fb9002919c98a80",
+        "units": 817743
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541102,
+      "old": {
+        "digest": "622a8d0fe1b2e2f0",
+        "units": 60693,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "622a8d0fe1b2e2f0",
+        "units": 60693,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "622a8d0fe1b2e2f0",
+        "units": 59093
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541114,
+      "old": {
+        "digest": "ee4bca6c6e44e3d9",
+        "units": 41300,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "ee4bca6c6e44e3d9",
+        "units": 41300,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "ee4bca6c6e44e3d9",
+        "units": 41269
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541116,
+      "old": {
+        "digest": "8be8e89143bf0c9c",
+        "units": 37796,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "8be8e89143bf0c9c",
+        "units": 37796,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "8be8e89143bf0c9c",
+        "units": 37794
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541127,
+      "old": {
+        "digest": "8c4bd246a9ca16ad",
+        "units": 41330,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "8c4bd246a9ca16ad",
+        "units": 41330,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "8c4bd246a9ca16ad",
+        "units": 40828
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541128,
+      "old": {
+        "digest": "e68b442bd63e733e",
+        "units": 26024,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "e68b442bd63e733e",
+        "units": 26024,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "e68b442bd63e733e",
+        "units": 25973
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541131,
+      "old": {
+        "digest": "961a65f0a6870f1d",
+        "units": 24251,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "961a65f0a6870f1d",
+        "units": 24251,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "961a65f0a6870f1d",
+        "units": 27946
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541137,
+      "old": {
+        "digest": "7ff589e3a7566467",
+        "units": 24755,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "7ff589e3a7566467",
+        "units": 24755,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "7ff589e3a7566467",
+        "units": 24167
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541151,
+      "old": {
+        "digest": "fefbd8418d34684e",
+        "units": 41949,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "fefbd8418d34684e",
+        "units": 41949,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "fefbd8418d34684e",
+        "units": 41657
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541154,
+      "old": {
+        "digest": "d6a5689f764765dd",
+        "units": 25131,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "d6a5689f764765dd",
+        "units": 25131,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "d6a5689f764765dd",
+        "units": 28573
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541157,
+      "old": {
+        "digest": "de587d5de8c79827",
+        "units": 72686,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "de587d5de8c79827",
+        "units": 72686,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "de587d5de8c79827",
+        "units": 133709
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541163,
+      "old": {
+        "digest": "c323b340411ffde6",
+        "units": 59940,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "c323b340411ffde6",
+        "units": 59940,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "c323b340411ffde6",
+        "units": 59182
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541201,
+      "old": {
+        "digest": "084aefb29e9f0dc5",
+        "units": 38044,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "084aefb29e9f0dc5",
+        "units": 38044,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "084aefb29e9f0dc5",
+        "units": 60283
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541205,
+      "old": {
+        "digest": "6d9529559f556f0b",
+        "units": 114452,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "6d9529559f556f0b",
+        "units": 114452,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "6d9529559f556f0b",
+        "units": 112534
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541218,
+      "old": {
+        "digest": "4273541f2e81b130",
+        "units": 69010,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "4273541f2e81b130",
+        "units": 69010,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "4273541f2e81b130",
+        "units": 68985
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541220,
+      "old": {
+        "digest": "5d6370e6981dea38",
+        "units": 60431,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "5d6370e6981dea38",
+        "units": 60431,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "5d6370e6981dea38",
+        "units": 59357
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541238,
+      "old": {
+        "digest": "854a3d46475228d5",
+        "units": 100910,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "854a3d46475228d5",
+        "units": 100910,
+        "wt": 8
+      },
+      "new_a": {
+        "wt": 8,
+        "digest": "854a3d46475228d5",
+        "units": 100885
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541249,
+      "old": {
+        "digest": "e8112d659a919291",
+        "units": 27021,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e8112d659a919291",
+        "units": 27021,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e8112d659a919291",
+        "units": 26791
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541250,
+      "old": {
+        "digest": "9fe2ae2ba0997b02",
+        "units": 31913,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "9fe2ae2ba0997b02",
+        "units": 31913,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "9fe2ae2ba0997b02",
+        "units": 31403
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541253,
+      "old": {
+        "digest": "a0199d0e2dee3437",
+        "units": 74872,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "a0199d0e2dee3437",
+        "units": 74872,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "a0199d0e2dee3437",
+        "units": 74871
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541263,
+      "old": {
+        "digest": "0569c9c6d36037ed",
+        "units": 36145,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "0569c9c6d36037ed",
+        "units": 36145,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "0569c9c6d36037ed",
+        "units": 35659
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541298,
+      "old": {
+        "digest": "81e6a20237f6d800",
+        "units": 88557,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "81e6a20237f6d800",
+        "units": 88557,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "81e6a20237f6d800",
+        "units": 88674
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541299,
+      "old": {
+        "digest": "1818800c86166cef",
+        "units": 26151,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "1818800c86166cef",
+        "units": 26151,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "1818800c86166cef",
+        "units": 25578
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541305,
+      "old": {
+        "digest": "f3cc85a6a65f2e3d",
+        "units": 66450,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "f3cc85a6a65f2e3d",
+        "units": 66450,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "f3cc85a6a65f2e3d",
+        "units": 66449
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541327,
+      "old": {
+        "digest": "4be24d8564a8fee9",
+        "units": 37128,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4be24d8564a8fee9",
+        "units": 37128,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4be24d8564a8fee9",
+        "units": 36877
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541332,
+      "old": {
+        "digest": "4b181accd3362618",
+        "units": 22652,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "4b181accd3362618",
+        "units": 22652,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "4b181accd3362618",
+        "units": 24223
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541360,
+      "old": {
+        "digest": "c2acc58592d97c0e",
+        "units": 31218,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "c2acc58592d97c0e",
+        "units": 31218,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "c2acc58592d97c0e",
+        "units": 31045
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541383,
+      "old": {
+        "digest": "05607f2b3f096711",
+        "units": 80365,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "05607f2b3f096711",
+        "units": 80365,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "05607f2b3f096711",
+        "units": 79785
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541386,
+      "old": {
+        "digest": "86604cbff17615b5",
+        "units": 28075,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "86604cbff17615b5",
+        "units": 28075,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "86604cbff17615b5",
+        "units": 27344
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541417,
+      "old": {
+        "digest": "970da0c99607bba1",
+        "units": 170319,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "970da0c99607bba1",
+        "units": 170319,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "970da0c99607bba1",
+        "units": 170317
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541421,
+      "old": {
+        "digest": "16622d6c1a9fa40b",
+        "units": 34953,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "16622d6c1a9fa40b",
+        "units": 34953,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "16622d6c1a9fa40b",
+        "units": 34805
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541426,
+      "old": {
+        "digest": "2f73c3ee8f860d62",
+        "units": 33663,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "2f73c3ee8f860d62",
+        "units": 33663,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "2f73c3ee8f860d62",
+        "units": 33661
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541442,
+      "old": {
+        "digest": "8f7d88c9e03e9164",
+        "units": 51682,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "8f7d88c9e03e9164",
+        "units": 51682,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "8f7d88c9e03e9164",
+        "units": 51681
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541446,
+      "old": {
+        "digest": "35baa86cc08f66a2",
+        "units": 41185,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "35baa86cc08f66a2",
+        "units": 41185,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "35baa86cc08f66a2",
+        "units": 41162
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541453,
+      "old": {
+        "digest": "106d483af0af5dfa",
+        "units": 81929,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "106d483af0af5dfa",
+        "units": 81929,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "106d483af0af5dfa",
+        "units": 80093
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541461,
+      "old": {
+        "digest": "358fcbdc8f51949a",
+        "units": 153644,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "358fcbdc8f51949a",
+        "units": 153644,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "358fcbdc8f51949a",
+        "units": 153640
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541464,
+      "old": {
+        "digest": "4414e8a0c198bdf9",
+        "units": 110248,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "4414e8a0c198bdf9",
+        "units": 110248,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "4414e8a0c198bdf9",
+        "units": 107670
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541467,
+      "old": {
+        "digest": "1f48a6c56d06a6ac",
+        "units": 42466,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "1f48a6c56d06a6ac",
+        "units": 42466,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "1f48a6c56d06a6ac",
+        "units": 51106
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541474,
+      "old": {
+        "digest": "b207e8929d92448a",
+        "units": 57669,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b207e8929d92448a",
+        "units": 57669,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b207e8929d92448a",
+        "units": 70903
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541485,
+      "old": {
+        "digest": "92452841bd3ec737",
+        "units": 105145,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "92452841bd3ec737",
+        "units": 105145,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "92452841bd3ec737",
+        "units": 102543
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541486,
+      "old": {
+        "digest": "26929d88db673fd8",
+        "units": 2626899,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "26929d88db673fd8",
+        "units": 2626898,
+        "wt": 8
+      },
+      "new_a": {
+        "wt": 8,
+        "digest": "26929d88db673fd8",
+        "units": 2626897
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541508,
+      "old": {
+        "digest": "3fe0f018d83181bc",
+        "units": 36864,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "3fe0f018d83181bc",
+        "units": 36864,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "3fe0f018d83181bc",
+        "units": 36546
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541515,
+      "old": {
+        "digest": "8d6f2d8e29fc6c77",
+        "units": 38119,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "8d6f2d8e29fc6c77",
+        "units": 38119,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "8d6f2d8e29fc6c77",
+        "units": 38118
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541526,
+      "old": {
+        "digest": "e5cdf4eccb62ff93",
+        "units": 49043,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "e5cdf4eccb62ff93",
+        "units": 49043,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "e5cdf4eccb62ff93",
+        "units": 47560
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541531,
+      "old": {
+        "digest": "39421c10874be47a",
+        "units": 39515,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "39421c10874be47a",
+        "units": 39515,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "39421c10874be47a",
+        "units": 39469
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541532,
+      "old": {
+        "digest": "d8019f5b5dc30d38",
+        "units": 34835,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "d8019f5b5dc30d38",
+        "units": 34835,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "d8019f5b5dc30d38",
+        "units": 34473
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541536,
+      "old": {
+        "digest": "b0c3d9aee24de8d0",
+        "units": 77960,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b0c3d9aee24de8d0",
+        "units": 77960,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b0c3d9aee24de8d0",
+        "units": 77699
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541561,
+      "old": {
+        "digest": "1c42e2777475acbe",
+        "units": 121199,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "1c42e2777475acbe",
+        "units": 121199,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "1c42e2777475acbe",
+        "units": 120645
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541569,
+      "old": {
+        "digest": "b1f1986fb3519b59",
+        "units": 102960,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b1f1986fb3519b59",
+        "units": 102960,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b1f1986fb3519b59",
+        "units": 101894
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541593,
+      "old": {
+        "digest": "4877446a5eff9122",
+        "units": 139326,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4877446a5eff9122",
+        "units": 139326,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4877446a5eff9122",
+        "units": 139315
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541595,
+      "old": {
+        "digest": "68fc9b82c59eb549",
+        "units": 74623,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "68fc9b82c59eb549",
+        "units": 74623,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "68fc9b82c59eb549",
+        "units": 74581
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541598,
+      "old": {
+        "digest": "09f49c76d7b32b04",
+        "units": 240428,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "09f49c76d7b32b04",
+        "units": 240428,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "09f49c76d7b32b04",
+        "units": 238267
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541601,
+      "old": {
+        "digest": "6946279f6c19e05c",
+        "units": 87735,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "6946279f6c19e05c",
+        "units": 87735,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "6946279f6c19e05c",
+        "units": 86935
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541622,
+      "old": {
+        "digest": "7134decfadcaf4f5",
+        "units": 112554,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "7134decfadcaf4f5",
+        "units": 112554,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "7134decfadcaf4f5",
+        "units": 112093
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541636,
+      "old": {
+        "digest": "d7deb90459f07cb6",
+        "units": 282638,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "d7deb90459f07cb6",
+        "units": 282638,
+        "wt": 8
+      },
+      "new_a": {
+        "wt": 8,
+        "digest": "d7deb90459f07cb6",
+        "units": 303821
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541661,
+      "old": {
+        "digest": "628461befc08d11d",
+        "units": 134072,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "628461befc08d11d",
+        "units": 134072,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "628461befc08d11d",
+        "units": 133315
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541666,
+      "old": {
+        "digest": "f035daafde25d6b1",
+        "units": 31586,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "f035daafde25d6b1",
+        "units": 31586,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "f035daafde25d6b1",
+        "units": 31084
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541674,
+      "old": {
+        "digest": "163af36224e217ae",
+        "units": 126848,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "163af36224e217ae",
+        "units": 126848,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "163af36224e217ae",
+        "units": 122963
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541688,
+      "old": {
+        "digest": "b5402ef27ec212f1",
+        "units": 81811,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b5402ef27ec212f1",
+        "units": 81811,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b5402ef27ec212f1",
+        "units": 96102
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541701,
+      "old": {
+        "digest": "b7be3ada37886363",
+        "units": 38158,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "b7be3ada37886363",
+        "units": 38158,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "b7be3ada37886363",
+        "units": 37069
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541717,
+      "old": {
+        "digest": "73839437bf498b87",
+        "units": 33987,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "73839437bf498b87",
+        "units": 33987,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "73839437bf498b87",
+        "units": 33908
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541732,
+      "old": {
+        "digest": "096cd5a47b3b43aa",
+        "units": 24939,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "096cd5a47b3b43aa",
+        "units": 24939,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "096cd5a47b3b43aa",
+        "units": 24907
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541735,
+      "old": {
+        "digest": "37c2cf753341b120",
+        "units": 51560,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "37c2cf753341b120",
+        "units": 51560,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "37c2cf753341b120",
+        "units": 50917
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541737,
+      "old": {
+        "digest": "aa31c10b550bb442",
+        "units": 23771,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "aa31c10b550bb442",
+        "units": 23771,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "aa31c10b550bb442",
+        "units": 32406
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541742,
+      "old": {
+        "digest": "0e0b4dfe5940c59b",
+        "units": 59913,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "0e0b4dfe5940c59b",
+        "units": 59913,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "0e0b4dfe5940c59b",
+        "units": 59367
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541811,
+      "old": {
+        "digest": "2cb107d8b07dcb9d",
+        "units": 50636,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "2cb107d8b07dcb9d",
+        "units": 50636,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "2cb107d8b07dcb9d",
+        "units": 66756
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541814,
+      "old": {
+        "digest": "d1ae261ce2179bc9",
+        "units": 36970,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d1ae261ce2179bc9",
+        "units": 36970,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d1ae261ce2179bc9",
+        "units": 36677
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541825,
+      "old": {
+        "digest": "d071d83e11f37763",
+        "units": 21728,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d071d83e11f37763",
+        "units": 21728,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d071d83e11f37763",
+        "units": 21408
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541856,
+      "old": {
+        "digest": "3eea5ba07cd6efd1",
+        "units": 85074,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "3eea5ba07cd6efd1",
+        "units": 85074,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "3eea5ba07cd6efd1",
+        "units": 85051
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541859,
+      "old": {
+        "digest": "b4e4a0701ebfa1e8",
+        "units": 90637,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "b4e4a0701ebfa1e8",
+        "units": 90637,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "b4e4a0701ebfa1e8",
+        "units": 88917
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541863,
+      "old": {
+        "digest": "5b64ec4f75394612",
+        "units": 17845,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "5b64ec4f75394612",
+        "units": 17845,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "5b64ec4f75394612",
+        "units": 17229
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541864,
+      "old": {
+        "digest": "4ef823a07e103e5c",
+        "units": 49283,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4ef823a07e103e5c",
+        "units": 49283,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4ef823a07e103e5c",
+        "units": 60084
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541869,
+      "old": {
+        "digest": "8f100938f28b6dd6",
+        "units": 61755,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "8f100938f28b6dd6",
+        "units": 61755,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "8f100938f28b6dd6",
+        "units": 61754
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541871,
+      "old": {
+        "digest": "4ad62f1b75b64252",
+        "units": 39333,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4ad62f1b75b64252",
+        "units": 39333,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4ad62f1b75b64252",
+        "units": 39331
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541879,
+      "old": {
+        "digest": "5a373250b1226632",
+        "units": 42837,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "5a373250b1226632",
+        "units": 42837,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "5a373250b1226632",
+        "units": 42836
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541883,
+      "old": {
+        "digest": "e19d192baa69ea1d",
+        "units": 52490,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e19d192baa69ea1d",
+        "units": 52490,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e19d192baa69ea1d",
+        "units": 52401
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541901,
+      "old": {
+        "digest": "89a6a30c8782b102",
+        "units": 90566,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "89a6a30c8782b102",
+        "units": 90566,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "89a6a30c8782b102",
+        "units": 90571
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541910,
+      "old": {
+        "digest": "660f4ecd0fc5dc17",
+        "units": 128363,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "660f4ecd0fc5dc17",
+        "units": 128363,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "660f4ecd0fc5dc17",
+        "units": 127811
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541912,
+      "old": {
+        "digest": "5d137b501ea84c24",
+        "units": 296372,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "5d137b501ea84c24",
+        "units": 296372,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "5d137b501ea84c24",
+        "units": 296370
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541913,
+      "old": {
+        "digest": "33c690056c9e7c4c",
+        "units": 36251,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "33c690056c9e7c4c",
+        "units": 36251,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "33c690056c9e7c4c",
+        "units": 42853
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541921,
+      "old": {
+        "digest": "d5de6f9fcc20f3b2",
+        "units": 33631,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d5de6f9fcc20f3b2",
+        "units": 33631,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d5de6f9fcc20f3b2",
+        "units": 33498
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541928,
+      "old": {
+        "digest": "13d595677932be3b",
+        "units": 172704,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "13d595677932be3b",
+        "units": 172704,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "13d595677932be3b",
+        "units": 170904
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541934,
+      "old": {
+        "digest": "400a9251bc77ebcc",
+        "units": 83782,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "400a9251bc77ebcc",
+        "units": 83782,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "400a9251bc77ebcc",
+        "units": 82810
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541937,
+      "old": {
+        "digest": "60a8130f1b2256b4",
+        "units": 37321,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "60a8130f1b2256b4",
+        "units": 37321,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "60a8130f1b2256b4",
+        "units": 37245
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541938,
+      "old": {
+        "digest": "a553b633ca83ca47",
+        "units": 69017,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "a553b633ca83ca47",
+        "units": 69017,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "a553b633ca83ca47",
+        "units": 68283
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541949,
+      "old": {
+        "digest": "34c611baed5ffbfc",
+        "units": 149478,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "34c611baed5ffbfc",
+        "units": 149478,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "34c611baed5ffbfc",
+        "units": 149397
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541958,
+      "old": {
+        "digest": "cdf7a8bef4134578",
+        "units": 33464,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "cdf7a8bef4134578",
+        "units": 33464,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "cdf7a8bef4134578",
+        "units": 33189
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541960,
+      "old": {
+        "digest": "f2aa089217f12399",
+        "units": 38906,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "f2aa089217f12399",
+        "units": 38906,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "f2aa089217f12399",
+        "units": 38905
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541980,
+      "old": {
+        "digest": "3ed2b82aad2750a1",
+        "units": 98312,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "3ed2b82aad2750a1",
+        "units": 98312,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "3ed2b82aad2750a1",
+        "units": 98310
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541982,
+      "old": {
+        "digest": "29791a3869695435",
+        "units": 83939,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "29791a3869695435",
+        "units": 83939,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "29791a3869695435",
+        "units": 82999
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541987,
+      "old": {
+        "digest": "d8560fdbcecd3c9b",
+        "units": 88613,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "d8560fdbcecd3c9b",
+        "units": 88613,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "d8560fdbcecd3c9b",
+        "units": 88296
+      }
+    },
+    {
+      "deck": "Snow",
+      "seed": 1541998,
+      "old": {
+        "digest": "b5fa3cd8691e9826",
+        "units": 21574,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "b5fa3cd8691e9826",
+        "units": 21574,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "b5fa3cd8691e9826",
+        "units": 32482
+      }
+    },
+    {
+      "deck": "TreasureHunt",
+      "seed": 1541068,
+      "old": {
+        "digest": "a94fa84f71f7d78c",
+        "units": 61069,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a94fa84f71f7d78c",
+        "units": 61069,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a94fa84f71f7d78c",
+        "units": 61100
+      }
+    },
+    {
+      "deck": "TreasureHunt",
+      "seed": 1541167,
+      "old": {
+        "digest": "7c3152c45ceecd8e",
+        "units": 50469,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "7c3152c45ceecd8e",
+        "units": 51214,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "7c3152c45ceecd8e",
+        "units": 51210
+      }
+    },
+    {
+      "deck": "Treefolk",
+      "seed": 1541346,
+      "old": {
+        "digest": "fd90cce4dfd7d026",
+        "units": 37760,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "fd90cce4dfd7d026",
+        "units": 37760,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "fd90cce4dfd7d026",
+        "units": 37756
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541028,
+      "old": {
+        "digest": "a3079f627bd54be0",
+        "units": 62087,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a3079f627bd54be0",
+        "units": 62095,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a3079f627bd54be0",
+        "units": 62088
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541030,
+      "old": {
+        "digest": "9636cd3ca5e3a312",
+        "units": 60538,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "9636cd3ca5e3a312",
+        "units": 60538,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "9636cd3ca5e3a312",
+        "units": 72039
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541067,
+      "old": {
+        "digest": "60499bd03796dca0",
+        "units": 100376,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "60499bd03796dca0",
+        "units": 100373,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "60499bd03796dca0",
+        "units": 100382
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541077,
+      "old": {
+        "digest": "27cabdcf94563db8",
+        "units": 76454,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "27cabdcf94563db8",
+        "units": 76454,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "27cabdcf94563db8",
+        "units": 76449
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541104,
+      "old": {
+        "digest": "e20e7a7816ae3481",
+        "units": 104176,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "e20e7a7816ae3481",
+        "units": 104187,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "e20e7a7816ae3481",
+        "units": 104191
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541135,
+      "old": {
+        "digest": "18712c46e76dc03a",
+        "units": 77880,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "18712c46e76dc03a",
+        "units": 77897,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "18712c46e76dc03a",
+        "units": 75282
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541147,
+      "old": {
+        "digest": "48056ff64c97253c",
+        "units": 203576,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "48056ff64c97253c",
+        "units": 203576,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "48056ff64c97253c",
+        "units": 203572
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541158,
+      "old": {
+        "digest": "a1113c6b77433a61",
+        "units": 56052,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a1113c6b77433a61",
+        "units": 56052,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a1113c6b77433a61",
+        "units": 56050
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541166,
+      "old": {
+        "digest": "e5227aebb3cf05a8",
+        "units": 45362,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "e5227aebb3cf05a8",
+        "units": 45362,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "e5227aebb3cf05a8",
+        "units": 45334
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541216,
+      "old": {
+        "digest": "2c8cbcaff6ec8e5c",
+        "units": 63793,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "2c8cbcaff6ec8e5c",
+        "units": 63777,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "2c8cbcaff6ec8e5c",
+        "units": 62495
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541217,
+      "old": {
+        "digest": "28ec4130a2b52b4c",
+        "units": 66578,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "28ec4130a2b52b4c",
+        "units": 66578,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "28ec4130a2b52b4c",
+        "units": 66576
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541229,
+      "old": {
+        "digest": "c4c24afd84ee6a46",
+        "units": 59079,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "c4c24afd84ee6a46",
+        "units": 59079,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "c4c24afd84ee6a46",
+        "units": 58145
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541263,
+      "old": {
+        "digest": "72c16bb3fe7ff937",
+        "units": 60773,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "72c16bb3fe7ff937",
+        "units": 60773,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "72c16bb3fe7ff937",
+        "units": 60667
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541304,
+      "old": {
+        "digest": "5294ad5af2b5ba2b",
+        "units": 76874,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "5294ad5af2b5ba2b",
+        "units": 76856,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "5294ad5af2b5ba2b",
+        "units": 76486
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541313,
+      "old": {
+        "digest": "dc9ae2412d2dbe42",
+        "units": 81362,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "dc9ae2412d2dbe42",
+        "units": 81362,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "dc9ae2412d2dbe42",
+        "units": 80944
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541336,
+      "old": {
+        "digest": "dca250e6109091fc",
+        "units": 117446,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "dca250e6109091fc",
+        "units": 117446,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "dca250e6109091fc",
+        "units": 117445
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541376,
+      "old": {
+        "digest": "32e8f369dd78c3c3",
+        "units": 50694,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "32e8f369dd78c3c3",
+        "units": 50694,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "32e8f369dd78c3c3",
+        "units": 50688
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541379,
+      "old": {
+        "digest": "1edb1b7da5ef8955",
+        "units": 38520,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "1edb1b7da5ef8955",
+        "units": 45323,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "1edb1b7da5ef8955",
+        "units": 45316
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541437,
+      "old": {
+        "digest": "3e9e981cef392fb5",
+        "units": 27836,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "3e9e981cef392fb5",
+        "units": 29387,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "3e9e981cef392fb5",
+        "units": 28701
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541442,
+      "old": {
+        "digest": "093ffeb72bf7631e",
+        "units": 107954,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "093ffeb72bf7631e",
+        "units": 107954,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "093ffeb72bf7631e",
+        "units": 107951
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541461,
+      "old": {
+        "digest": "f750c89bd0d5c52b",
+        "units": 74312,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "f750c89bd0d5c52b",
+        "units": 74312,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "f750c89bd0d5c52b",
+        "units": 73849
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541473,
+      "old": {
+        "digest": "01beb3a870e17b8e",
+        "units": 80388,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "01beb3a870e17b8e",
+        "units": 80387,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "01beb3a870e17b8e",
+        "units": 80364
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541476,
+      "old": {
+        "digest": "b6336ad49a1bc106",
+        "units": 116035,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "b6336ad49a1bc106",
+        "units": 116035,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "b6336ad49a1bc106",
+        "units": 115897
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541567,
+      "old": {
+        "digest": "4b6495f5d7fb6bb6",
+        "units": 31740,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "4b6495f5d7fb6bb6",
+        "units": 33316,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "4b6495f5d7fb6bb6",
+        "units": 33305
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541577,
+      "old": {
+        "digest": "06878d7301f32463",
+        "units": 75362,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "06878d7301f32463",
+        "units": 75458,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "06878d7301f32463",
+        "units": 73864
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541591,
+      "old": {
+        "digest": "efc0b11fb2a0dcc3",
+        "units": 41601,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "efc0b11fb2a0dcc3",
+        "units": 41601,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "efc0b11fb2a0dcc3",
+        "units": 41595
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541593,
+      "old": {
+        "digest": "6f6a9ee35db2352a",
+        "units": 64130,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "6f6a9ee35db2352a",
+        "units": 64130,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "6f6a9ee35db2352a",
+        "units": 62575
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541601,
+      "old": {
+        "digest": "a635cea97da5b2c5",
+        "units": 60666,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "a635cea97da5b2c5",
+        "units": 60678,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "a635cea97da5b2c5",
+        "units": 59791
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541629,
+      "old": {
+        "digest": "f921cbe1fde7181c",
+        "units": 68958,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "f921cbe1fde7181c",
+        "units": 68958,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "f921cbe1fde7181c",
+        "units": 68954
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541656,
+      "old": {
+        "digest": "cdcb5d1a77f24645",
+        "units": 68893,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "cdcb5d1a77f24645",
+        "units": 68893,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "cdcb5d1a77f24645",
+        "units": 68558
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541670,
+      "old": {
+        "digest": "669efc6d01551d9b",
+        "units": 68199,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "669efc6d01551d9b",
+        "units": 68199,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "669efc6d01551d9b",
+        "units": 68200
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541682,
+      "old": {
+        "digest": "fb08e45b03fec52b",
+        "units": 44145,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "fb08e45b03fec52b",
+        "units": 45305,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "fb08e45b03fec52b",
+        "units": 44506
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541688,
+      "old": {
+        "digest": "e6b4937bca061f1f",
+        "units": 18006,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "e6b4937bca061f1f",
+        "units": 18002,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "e6b4937bca061f1f",
+        "units": 18001
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541694,
+      "old": {
+        "digest": "1059cf2b8cc44cd3",
+        "units": 73644,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "1059cf2b8cc44cd3",
+        "units": 73715,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "1059cf2b8cc44cd3",
+        "units": 73766
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541713,
+      "old": {
+        "digest": "cc20ef98e6d74aea",
+        "units": 43822,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "cc20ef98e6d74aea",
+        "units": 43822,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "cc20ef98e6d74aea",
+        "units": 43817
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541727,
+      "old": {
+        "digest": "e16dacacf5c66f2f",
+        "units": 46261,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "e16dacacf5c66f2f",
+        "units": 46261,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "e16dacacf5c66f2f",
+        "units": 46258
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541729,
+      "old": {
+        "digest": "f21bda3dacecf23a",
+        "units": 49775,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "f21bda3dacecf23a",
+        "units": 49775,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "f21bda3dacecf23a",
+        "units": 49769
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541766,
+      "old": {
+        "digest": "d269897c289e2c3e",
+        "units": 76472,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d269897c289e2c3e",
+        "units": 76472,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d269897c289e2c3e",
+        "units": 76470
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541796,
+      "old": {
+        "digest": "559f0322898ffbad",
+        "units": 36616,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "559f0322898ffbad",
+        "units": 36648,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "559f0322898ffbad",
+        "units": 36443
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541870,
+      "old": {
+        "digest": "f006ebb7b792ba94",
+        "units": 105493,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "f006ebb7b792ba94",
+        "units": 105493,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "f006ebb7b792ba94",
+        "units": 105487
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541883,
+      "old": {
+        "digest": "90bf90c1aba05706",
+        "units": 61730,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "90bf90c1aba05706",
+        "units": 61737,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "90bf90c1aba05706",
+        "units": 60898
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541904,
+      "old": {
+        "digest": "8da2e09caf450816",
+        "units": 120088,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "8da2e09caf450816",
+        "units": 120088,
+        "wt": 7
+      },
+      "new_a": {
+        "wt": 7,
+        "digest": "8da2e09caf450816",
+        "units": 120075
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541917,
+      "old": {
+        "digest": "2969099a2d987c1f",
+        "units": 59602,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "2969099a2d987c1f",
+        "units": 59602,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "2969099a2d987c1f",
+        "units": 59532
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541925,
+      "old": {
+        "digest": "5cfc4c80add15123",
+        "units": 33782,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "5cfc4c80add15123",
+        "units": 34258,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "5cfc4c80add15123",
+        "units": 34106
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541926,
+      "old": {
+        "digest": "502aa1b2a687f4e2",
+        "units": 41118,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "502aa1b2a687f4e2",
+        "units": 41118,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "502aa1b2a687f4e2",
+        "units": 41048
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541930,
+      "old": {
+        "digest": "22a84defabe31fed",
+        "units": 38082,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "22a84defabe31fed",
+        "units": 38082,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "22a84defabe31fed",
+        "units": 38081
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541945,
+      "old": {
+        "digest": "039942494ee1d7d7",
+        "units": 52188,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "039942494ee1d7d7",
+        "units": 54901,
+        "wt": 8
+      },
+      "new_a": {
+        "wt": 8,
+        "digest": "039942494ee1d7d7",
+        "units": 54860
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541956,
+      "old": {
+        "digest": "d45bb6e6fa535a32",
+        "units": 111613,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "d45bb6e6fa535a32",
+        "units": 111613,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "d45bb6e6fa535a32",
+        "units": 111323
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541970,
+      "old": {
+        "digest": "d8e3697b030055b7",
+        "units": 18007,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "d8e3697b030055b7",
+        "units": 18010,
+        "wt": 3
+      },
+      "new_a": {
+        "wt": 3,
+        "digest": "d8e3697b030055b7",
+        "units": 18004
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541983,
+      "old": {
+        "digest": "01c3784b0cc95213",
+        "units": 69496,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "01c3784b0cc95213",
+        "units": 66303,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "01c3784b0cc95213",
+        "units": 66304
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541993,
+      "old": {
+        "digest": "b05120b722576254",
+        "units": 121391,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "b05120b722576254",
+        "units": 121413,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "b05120b722576254",
+        "units": 120787
+      }
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541998,
+      "old": {
+        "digest": "3d828d25790ac75a",
+        "units": 128865,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "3d828d25790ac75a",
+        "units": 128864,
+        "wt": 6
+      },
+      "new_a": {
+        "wt": 6,
+        "digest": "3d828d25790ac75a",
+        "units": 128862
+      }
+    },
+    {
+      "deck": "Vampires",
+      "seed": 1541521,
+      "old": {
+        "digest": "c1d356aa15da0d74",
+        "units": 157728,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "c1d356aa15da0d74",
+        "units": 157783,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "c1d356aa15da0d74",
+        "units": 156763
+      }
+    },
+    {
+      "deck": "Zombies",
+      "seed": 1541411,
+      "old": {
+        "digest": "8a6851011db9b3e6",
+        "units": 16429,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "8a6851011db9b3e6",
+        "units": 16429,
+        "wt": 5
+      },
+      "new_a": {
+        "wt": 5,
+        "digest": "8a6851011db9b3e6",
+        "units": 16335
+      }
+    },
+    {
+      "deck": "Zombies",
+      "seed": 1541531,
+      "old": {
+        "digest": "34a42634d6a51441",
+        "units": 16882,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "34a42634d6a51441",
+        "units": 16882,
+        "wt": 4
+      },
+      "new_a": {
+        "wt": 4,
+        "digest": "34a42634d6a51441",
+        "units": 16506
+      }
+    }
+  ],
+  "new_later_vs_prior_a": [],
+  "fd_trial": [
+    [
+      "Clerics",
+      1541483
+    ],
+    [
+      "Clerics",
+      1541863
+    ],
+    [
+      "EldraziDisplacerFlicker",
+      1541453
+    ],
+    [
+      "Gods",
+      1541427
+    ],
+    [
+      "MazesEnd",
+      1541163
+    ],
+    [
+      "MazesEnd",
+      1541454
+    ],
+    [
+      "NivMizzetCombo",
+      1541042
+    ],
+    [
+      "NivMizzetCombo",
+      1541410
+    ],
+    [
+      "NivMizzetCombo",
+      1541679
+    ],
+    [
+      "Snow",
+      1541039
+    ],
+    [
+      "TreasureHunt",
+      1541286
+    ],
+    [
+      "TreasureHunt",
+      1541793
+    ],
+    [
+      "Worldfire",
+      1541460
+    ]
+  ],
+  "fd_only_trial": [],
+  "a_cost_totals": {
+    "units": 1593496137,
+    "cpu_ms": 110375311
+  }
+}

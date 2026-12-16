@@ -18,6 +18,13 @@ not fallen on the current-source cohort. EDF recovery, Jumbo and
 Dragonstorm have source-level closures, but the last two deck deficits and
 the CPU premium have not closed.
 
+The paired fresh block's 5.76 million ms of extra A thread CPU is spread
+across decks. EDF, Cyclone, Gods, Snow, Accomplished Alchemist and Blood
+Sun contribute 2.89 million ms (50% of the total excess); no single-deck
+special case can establish a block-wide cost path. The same block has only
+0.12% more deterministic search units, so the +8.36% CPU ratio is primarily
+a per-unit cost question rather than simply more charged search.
+
 The [historical convergence ledger](../../logs/mana-proto-a/convergence-ledger-1017.md)
 shows payment-mechanic ports were comparatively contained (two of 19 broke
 games), while the certificate/continuation boundary needed ten shared
@@ -41,10 +48,15 @@ A [bounded reservation](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-b
 based on known breakpoint slots passed ten selected Release controls, but
 Blood Sun 1541895 still changed T4→T5. The reserve-off
 same-binary control returns the published T4 and digest. Its bounded cuts
-occurred with zero budget remaining; a positive-remaining guard is the
-last local correction under test. A focused pass would only justify one
-full same-seed screen. Another net-worse deck, lost known gain, or A-only
-forecast divergence in that screen ends this reserve approach.
+occurred with zero budget remaining. A [positive-remaining
+guard](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-all69-1541000-complete/report.md)
+then passes the full same-seed screen: 7 decks better, 62 tied, none worse,
+with Hydras 1541284 the only changed win turn/digest and no A-only
+forecast divergence. This is a source-level quality closure on known
+seeds. Its 454 changed search-unit rows make a fresh paired block and
+same-source CPU measurement necessary before the design earns a positive
+decision. A new net-worse deck or lost gain on that block would still
+trigger the narrower prototype.
 
 ## Proposed narrower boundary
 
@@ -74,7 +86,7 @@ than raw coverage count alone.
 
 | Check | Continue current integration only if | Start narrower prototype if |
 |---|---|---|
-| By December 19 | The positive-remaining bounded reserve repairs Hydras without any replacement net-worse deck or lost A gain in the 69-deck replay | It moves a loss again, or no line-preserving CPU path appears |
+| By December 19 | The positive-remaining reserve has repaired Hydras on the 69-deck published seeds; check that the fresh paired block preserves it and identify a measured CPU path | Fresh seeds move a loss again, or no line-preserving CPU path appears |
 | By December 22 | Fresh paired quality, exact recovery, useful coverage classification, and a measured CPU reduction path all support a bounded residual list | Quality and CPU remain flat or another shared search edit reopens lines |
 | Around December 29 | Per-deck bar and CPU case support a go/rethink decision | The current boundary still needs open-ended exception repair |
 
