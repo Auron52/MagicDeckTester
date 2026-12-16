@@ -5529,3 +5529,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   lane (195/521 targets at this checkpoint), while the direct-export
   Telepathy strict route batch remains queued. No K16 full-game arm has
   started.
+
+## 259. Codex continuation (2026-12-16 09:30 UTC)
+
+* The corrected Telepathy/Utvara combined candidate's source-pinned Linux
+  Release build **passed** (`utvara_tp_ci_fix/build.DONE=rc=0`, 521/521
+  targets). Binary provenance is clean at exact commit
+  `84ba6862d4f85a969e33604a24c406d3da3d80e4` and `src` tree
+  `a4d396ce72a28a1f0b6eaa08ffa944defe6ba238`. The full unit suite is
+  queued in the small-job lane; route, viewer seed-21 and identity/smoke
+  watchers are live and have passed their initial source/input pins. No
+  parity, identity or combined landing verdict is claimed yet.
+* The direct-export Telepathy candidate's 12-route strict parity batch is
+  queued behind a live two-slot lane job. The K8 default branch has all its
+  isolated gates green but waits for combined set4 review games before
+  primary integration. The one-sided K16 arm remains unrun.
