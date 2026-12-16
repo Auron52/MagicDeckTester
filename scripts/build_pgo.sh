@@ -106,6 +106,22 @@ cmake -S . -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURA
 cmake --build "$TREE" -j"$compile_jobs" --target mtg
 cmake --build "$TREE" -j"$compile_jobs" --target mtg-analyze
 
+# The fast allocator must survive the LTO link. Under -flto + the default --as-needed, libjemalloc was
+# silently dropped from DT_NEEDED (CMakeLists.txt, jemalloc section), so every PGO binary ran on glibc
+# malloc and long runs ratcheted RSS into MTG_RSS_CAP_GB. When CMake found jemalloc, refuse to install a
+# binary that does not load it.
+jlib=$(sed -n 's/^JEMALLOC_LIB:FILEPATH=//p' "$TREE/CMakeCache.txt" 2>/dev/null || true)
+if [ "$(uname -s)" = Linux ] && [ -n "$jlib" ] && [ "${jlib%NOTFOUND}" = "$jlib" ]; then
+  for b in mtg mtg-analyze; do
+    dyn=$(readelf -d "$TREE/$b")   # captured first: `readelf | grep -q` can SIGPIPE under pipefail
+    if ! grep -q 'NEEDED.*libjemalloc' <<< "$dyn"; then
+      echo "build.sh pgo: $TREE/$b is NOT linked against jemalloc ($jlib) -- refusing to install a" >&2
+      echo "  glibc-malloc PGO binary (see the CMakeLists.txt jemalloc section)" >&2
+      exit 1
+    fi
+  done
+fi
+
 # Install ATOMICALLY (copy beside, then rename): a long run may be executing the previous build/PGO
 # binary right now, and a rename leaves its inode untouched. The stamp is removed first and written
 # LAST, so a reader can never pair a new stamp with an old binary or the reverse.

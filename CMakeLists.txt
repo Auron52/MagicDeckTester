@@ -262,7 +262,18 @@ if(MTG_USE_FAST_ALLOC)
     find_library(JEMALLOC_LIB jemalloc)
     if(JEMALLOC_LIB)
         message(STATUS "mtg: linking jemalloc (${JEMALLOC_LIB})")
-        target_link_libraries(mtg-core PUBLIC ${JEMALLOC_LIB})
+        # --no-as-needed around jemalloc ONLY (GNU ld). Ubuntu's GCC links with --as-needed by default,
+        # and under -flto (the PGO build, scripts/build_pgo.sh) GCC's LTO symbol table does not list the
+        # builtin malloc/free references, so the linker saw nothing it needed from libjemalloc and dropped
+        # it from DT_NEEDED: every build/PGO binary ran on GLIBC malloc while Release ran on jemalloc. Its
+        # per-arena high-water retention is the RSS ratchet of long PGO runs whose tracked pools sit empty
+        # (Shades mullgen 2026-12-16: 7.9 of 8.5 GB in glibc arena heaps, cap abort after 1.5 h).
+        # build_pgo.sh refuses to install a PGO binary without jemalloc in DT_NEEDED.
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            target_link_libraries(mtg-core PUBLIC "-Wl,--push-state,--no-as-needed" ${JEMALLOC_LIB} "-Wl,--pop-state")
+        else()
+            target_link_libraries(mtg-core PUBLIC ${JEMALLOC_LIB})
+        endif()
     else()
         # Prefer mimalloc's own CMake package (exports the `mimalloc` target), else a bare lib.
         find_package(mimalloc CONFIG QUIET)
