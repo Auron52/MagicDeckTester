@@ -6965,8 +6965,9 @@ try
     // END of main 1). After that pass they apply at once.
     std::vector<Action> pending_cont_acts;
     bool                main_trailing_done = false;
-    auto exec_collected_orchard_prefix = [&](TurnSolver::Plan& cp)
+    auto exec_collected_orchard_prefix = [&](TurnSolver::Plan& cp, bool include_flat = true)
     {
+        if (!cp.orchard_collection_prefix && (!include_flat || HumanPlayActive())) { return; }
         TurnSolver::AssignOrchardFloatColors(state, cp.actions);
         if (!cp.orchard_collection_prefix)
         {
@@ -9924,7 +9925,7 @@ try
                 TurnSolver::LandSearchActsMasked(plan.actions, required & ~exec_ls_act_first_mask, true), m_logger);
             exec_ls_act_first_mask |= required;
         }
-        exec_collected_orchard_prefix(plan);
+        exec_collected_orchard_prefix(plan, false);
     }
     for (const Action& a : plan.actions)
     {

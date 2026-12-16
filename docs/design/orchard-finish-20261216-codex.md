@@ -277,3 +277,10 @@ pass. AI's existing common prefix host also handles its flat root plan. No
 per-action reallocation or invented fallback on missing owner. Native922/8scenario
 proof from18 remains historical; next official incremental build19 and same
 checks, then exact20 known cases. No additional cohort or timeout added.
+
+Candidate19 first compile intentionally interrupted (own experiment, no inherited
+run touched) after39s to add root/manual host guard found in final read-through.
+Root flat taps keep their existing post-land/pre-bank timing; shared continuation
+prefix host includes flat taps, but the root invocation passes include_flat=false.
+Manual orders retain their explicit timing. Ninja254097 receivedSIGINT, driver
+normal exit2; no measurement from interrupted build19. Retry uses build19-retry.log.

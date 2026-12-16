@@ -85601,7 +85601,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // in lockstep. Empty for every plan without a SacForMana/Suspend action.
     auto apply_continuation_precasts = [&](TurnSolver::Plan& sp)
     {
-        TurnSolver::AssignOrchardFloatColors(state, sp.actions);
+        if (!s_human_play) { TurnSolver::AssignOrchardFloatColors(state, sp.actions); }
         const ContApplyDepth _cad(cont_apply_depth);   // Blood Sun step 6d: deferred_cont_top
         if (sp.orchard_collection_prefix)
         {
@@ -85617,7 +85617,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             }
             TurnSolver::RebindCollectedOrchardHand(state, sp);
         }
-        else
+        else if (!s_human_play)
         {
             for (const Action& tap : sp.actions)
             {
