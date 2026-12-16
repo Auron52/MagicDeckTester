@@ -35300,8 +35300,75 @@ inline void ExileEndOfCombatTokens(GameState& state, const std::vector<int>& num
 // the enter cascade reaches it (Vampire lords, Vampire Socialite's as-enters counter) and Doubling
 // Season doubles it. Never scaled by opponent heads: "one or more ... attack" is one trigger in 2HG.
 // Specs gathered before any CreateToken (it push_backs and invalidates references).
-inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const std::vector<int>& declared)
+struct AttackOneOrMoreTokenTrigger
 {
+    Card source;
+    int controller = 0;
+    int n = 0;
+    int p = 0;
+    int t = 0;
+    std::vector<std::string> subs, kws;
+    std::string color;
+};
+
+inline std::vector<AttackOneOrMoreTokenTrigger> CaptureAttackOneOrMoreTokenTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared)
+{
+    std::vector<AttackOneOrMoreTokenTrigger> out;
+    if (declared.empty()) { return out; }
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int i = 0; i < bf_size; ++i)
+    {
+        const Permanent& src = state.battlefield[static_cast<std::size_t>(i)];
+        if (src.controller_index != controller || src.def_absent) { continue; }
+        const CardDefinition* sd = CardDatabase::Instance().LookupCached(src.card);
+        if (!sd || sd->params.attack_one_or_more_tokens <= 0) { continue; }
+        const CardParams& pp = sd->params;
+        bool fires = false;
+        for (int ai : declared)
+        {
+            if (ai < 0 || ai >= bf_size) { continue; }
+            const Permanent& a = state.battlefield[static_cast<std::size_t>(ai)];
+            if (a.controller_index != controller) { continue; }
+            if (pp.attack_one_or_more_nontoken && a.is_token) { continue; }
+            bool m = pp.attack_one_or_more_subtypes.empty() || a.AnimatedAllTypes();
+            for (const std::string& sub : pp.attack_one_or_more_subtypes)
+            {
+                if (m) { break; }
+                if (CardHasSubtype(a.card, sub)) { m = true; }
+            }
+            if (m) { fires = true; break; }
+        }
+        if (!fires) { continue; }
+        out.push_back({ src.card, controller, pp.attack_one_or_more_tokens,
+                        pp.attack_one_or_more_token_power, pp.attack_one_or_more_token_toughness,
+                        pp.attack_one_or_more_token_subtypes, pp.attack_one_or_more_token_keywords,
+                        pp.attack_one_or_more_token_color });
+    }
+    return out;
+}
+
+inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const std::vector<int>& declared,
+                                      const std::vector<AttackOneOrMoreTokenTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        for (const AttackOneOrMoreTokenTrigger& sp : *captured)
+        {
+            if (sp.controller != controller) { continue; }
+            for (int k = 0; k < sp.n; ++k)
+            { CreateToken(state, controller, sp.p, sp.t, sp.subs, sp.color, sp.kws); }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                std::string what = std::to_string(sp.p) + "/" + std::to_string(sp.t);
+                for (const std::string& st : sp.subs) { what += " " + st; }
+                EmitPlayEvent(state.turn_number, "trigger",
+                              sp.source.m_name.str() + ": created " + std::to_string(sp.n) + " " + what + " token"
+                              + (sp.n == 1 ? "" : "s") + " (not attacking)");
+            }
+        }
+        return;
+    }
     if (declared.empty()) { return; }
     struct Spec { int n, p, t; std::vector<std::string> subs, kws; std::string color, src; };
     std::vector<Spec> specs;

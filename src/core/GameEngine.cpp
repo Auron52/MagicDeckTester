@@ -1481,6 +1481,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackUntapManaTrigger> untap_mana_triggers;
     std::vector<AttackDoubleTeamTrigger> double_team_triggers;
     std::vector<AttackExileTopTrigger> exile_top_triggers;
+    std::vector<AttackOneOrMoreTokenTrigger> one_or_more_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1493,6 +1494,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         untap_mana_triggers = CaptureAttackUntapManaTriggers(state, state.active_player_index, atk_idx);
         double_team_triggers = CaptureAttackDoubleTeamTriggers(state, state.active_player_index, atk_idx);
         exile_top_triggers = CaptureAttackExileTopTriggers(state, state.active_player_index, atk_idx);
+        one_or_more_triggers = CaptureAttackOneOrMoreTokenTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1542,7 +1544,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // 1/1 white Vampire token with lifelink" -- once per combat, over the DECLARED attackers, BEFORE the
     // Adeline block so its untapped, non-attacking token is never appended to atk_idx. Mirrors
     // TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
-    FireAttackOneOrMoreTokens(state, state.active_player_index, atk_idx);
+    FireAttackOneOrMoreTokens(state, state.active_player_index, atk_idx,
+                              duelhook::t_priority != nullptr ? &one_or_more_triggers : nullptr);
     FireMilitiaPrideTokens(state, state.active_player_index, atk_idx,
                            duelhook::t_priority != nullptr ? &militia_triggers : nullptr);
     // Ilharg, the Raze-Boar's attack put (Boars I5a): after the declared count, before anything reads power, so a

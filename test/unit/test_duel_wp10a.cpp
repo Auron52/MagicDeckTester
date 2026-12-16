@@ -949,3 +949,36 @@ TEST_CASE("Duel S1: Ulamog's library exile survives its attacker leaving")
     CHECK(s.exile.size() == exile_before + 20);
     CHECK_FALSE(s.opponent_decked);
 }
+
+TEST_CASE("Duel S1: Mavren's one-or-more Vampire trigger survives its watcher leaving")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Vampire of the Dire Moon", 10);
+    put(s, "Mavren Fein, Dusk Apostle", 20);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackOneOrMoreTokenTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 20);
+    CHECK(triggered[0].n == 1);
+    Erase(s, 20);
+    FireAttackOneOrMoreTokens(s, 0, declared, &triggered);
+    REQUIRE(s.battlefield.size() == 2);
+    const Permanent& token = s.battlefield.back();
+    CHECK(token.is_token);
+    CHECK_FALSE(token.tapped);
+    CHECK(token.card.m_power == 1);
+    CHECK(token.card.m_toughness == 1);
+    CHECK(CardHasSubtype(token.card, "Vampire"));
+}
