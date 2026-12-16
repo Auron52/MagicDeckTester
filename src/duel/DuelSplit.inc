@@ -2627,6 +2627,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         NcKSamples nck_ctx;
         nck_ctx.f.push_back(fc ? &*fc : nullptr);
         for (Forecast& f : fck) { nck_ctx.f.push_back(&f); }
+        TraceNcForecasts(nck_ctx, X.st);
         nck::t_k = nk;
         nck::t_sample = &InstallNcKSample;
         nck::t_sample_ctx = &nck_ctx;

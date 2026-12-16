@@ -2973,6 +2973,30 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
 
 // K JOINT SAMPLES (NcK.h): the forecasts of one real turn, by sample (null = no forecast: only the own library is sampled).
 struct NcKSamples { std::vector<const Forecast*> f; };
+static void TraceNcForecasts(const NcKSamples& samples, const GameState& s)
+{
+    if (!EnvOn("MTG_NCK_FC_TRACE")) { return; }
+    wire::json all = wire::json::array();
+    for (const Forecast* f : samples.f)
+    {
+        if (f == nullptr) { all.push_back(nullptr); continue; }
+        wire::json turns = wire::json::array();
+        for (const ForecastTurn& t : f->turns)
+        {
+            turns.push_back({ { "combat", wire::ViewToJson(t.combat) },
+                              { "end", wire::ViewToJson(t.end) },
+                              { "had_combat", t.had_combat },
+                              { "attackers", t.attackers }, { "burn", t.burn } });
+        }
+        std::vector<int> alt;
+        for (const ForecastAlt& a : f->alt) { alt.push_back(a.num); }
+        all.push_back({ { "base_turn", f->base_turn }, { "start", f->start },
+                        { "turns", std::move(turns) }, { "alt", std::move(alt) } });
+    }
+    const std::string data = all.dump();
+    std::fprintf(stderr, "[nck-fc] seed=%llu T%d data=%s\n",
+                 static_cast<unsigned long long>(s.game_seed), s.turn_number, data.c_str());
+}
 static void InstallNcKSample(void* ctx, int k)
 {
     const NcKSamples& c = *static_cast<const NcKSamples*>(ctx);
@@ -4619,6 +4643,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 NcKSamples nck_ctx;
                 nck_ctx.f.push_back(fc ? &*fc : nullptr);
                 for (Forecast& f : fck) { nck_ctx.f.push_back(&f); }
+                TraceNcForecasts(nck_ctx, X.st);
                 nck::t_k = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
                 nck::t_sample = &InstallNcKSample;
                 nck::t_sample_ctx = &nck_ctx;
