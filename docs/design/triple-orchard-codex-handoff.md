@@ -1,36 +1,53 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Active continuation — 2026-12-16 08:05 UTC
+## Active continuation — 2026-12-16 08:14 UTC
 
-Root remains owner; same goal and verified timers/standby. Orchard23 recovery
-is complete: H300net-5 with every slower recovered d8/b0, S275unchanged; CG400raw+6
-with six invalid old Defense triggers, remaining394neutral and all11 valid
-slowers recovered. Strict40savedrefs and Coin canonical10 AIbench PASS. Detailed
-ledger and concrete provider-adoption patch/report are in orchard-finish-20261216-
-codex worktree. Async user approval requested for the three tested settings as
-required by heuristic-optimization skill; current defaults unchanged.
+Root remains sole owner; same goal and verified timers/standby. Orchard23 actual
+recovery is complete: H300net-5/all slower recover d8/b0; S275 unchanged; CG400
+RAW+6/six invalid old Defense triggers, remaining394 neutral/all11 valid slower
+recover. Native923/8scenarios/40savedrefs and Coin canonical10 AIbench PASS.
+Concrete three-setting proposal patch/report is on private Orchard branch
+fe9379647, docs/design/orchard-provider-adoption-20261216.{md,patch}. Async
+user approval pending as required by heuristic-optimization skill; live defaults
+unchanged. No GT accepted or new mulligan/value-leaf generation.
 
-Triple actual native first-hard-case diagnosis is RUNNING on immutable PGO23:
-BUILD scratch/claude-orchard/current-recovery-20261216/triple-native-first-case23/,
-driver278307/private childsession278310, main7849/observer2072. Oneworker8GiB,
-CLIseed2215055→scoring5215055; exact R6deck bytes. First case only, no adopted
-profile. Current RSS~0.2GiB; this alone cannot clear R6concurrent/retained memory.
+Triple: applied reviewed nine-line completed-DFS lifetime patch in THIS broad
+worktree as335bf08fa, source4030ae94203cc511537025efaf89959e366d53dc.
+Official Release build normal0; fresh full native5195/3879838 PASS (the
+positional filter was ignored by doctest, so this was the full suite).
+Immutable Release images/receipt in BUILD current-recovery-20261216/
+triple-lifetime-release/. Source/test FROZEN during official PGO: driver282633/
+build282691, main80849/exactcompletion2117LIVE; log triple-lifetime-pgo/build.log.
+Compiler/LTO2 workers for measured RAM peaks; official training all nproc32.
+The patch's memory benefit is still unmeasured; no R6 recovery claim.
 
-Applied the already-reviewed nine-line lifetime patch to THIS broad worktree
-source, preserving the frozen readiness tree and PRIMARY. It releases five
-completed DFS scratch containers before deferred endpoint base enumeration.
-Deferred scripts own shared prefix chains; no later user reads the cleared
-containers. No endpoint/order/work/budget rule changes. Next official Release
-build mtg+mtg-analyze+mtg-test with two compile workers (measured memory
-exception), then existing preparation/unit checks and a real memory comparison.
-Do not call this a demonstrated R6 fix before measurement.
+Actual native memory target corrected to original unfinished gi2, seed5215003:
+CLI2215003 makes it the first scoring game without CLI opponent-spawn changes.
+Frozen23 analyzerSHA33859c0d24d4c1d9354d90913d03db418f9356ec64241251da1ded597a0a78eb;
+exact R6deck SHA1700a34d9be653ed9c5d2a7732c29154998aa9686e80602c638b5464cabec9a9.
+Driver281568/private session281571/start7095635, main44506/exactobserver2106LIVE.
+BUILD triple-native-memory-case2-23/{receipt,runtime-input-pins}.json and
+engine.log. OneCPU8GiB small lane; first game only, no adopted profile.
+Current peak~0.14GiB, insufficient to attribute old concurrent/retained R6peak.
+Earlier gi54 target was a known completed CPU tail, not the unfinished memory
+suspect; owner explicitly stopped its OWN diagnostic08:07:16 (driver0/childTERM),
+peak206163968bytes/no quality or completion claim; owner-stop-intent preserved.
 
-The general no-mana-branch rule also exposes legacy explicit mana-colour fans in
-Triple's automatic preparation. Existing land/untapper recipes are reusable but
-there is no installed plan-bound prep allocator. This is not a reason to revive
-Orchard colour search or add a colour-pruning heuristic. Further prep work must
-keep physical activation/timing choices distinct and let the payer allocate
-outputs, while the viewer retains explicit human choices.
+Short parent-GDB probe on immutable lifetime Release uses same originalgi2
+setup/exact deckcopy, smalllane1slot3GiB, session30226; logging
+triple-lifetime-debug/gdb.log. It is controlled directly to collect the busy
+worker stack then quit; never leaves an unattended debugger or alters PRIMARY.
+
+User's general no-mana-branch rule is recorded below and on Orchard CLAUDE.
+Triple automatic prep still enumerates explicit colour faces/any-colour Aura
+products. Land/untapper recipes are reusable, but a plan-bound pending-output
+bridge is genuinely missing. Keep physical activation/timing choices; the payer
+must own output allocation. No new colour-pruning heuristic or architecture
+scaffolding added. Next inspect real busy stack/memory evidence and measure
+lifetime candidate before selecting a fresh ordinary baseline run.
+
+Root0800STATUS checked;0801owner-audit normal0 validates protected readiness,
+PRIMARY viewer8081 and15pins. Standby read-only; no closed-host wake guarantee.
 
 ## Active recovery checkpoint — 2026-12-16 07:21 UTC
 
