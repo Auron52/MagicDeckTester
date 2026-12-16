@@ -1,17 +1,16 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 06:24 UTC: USER rejects colour search entirely: mana
-allocation is the mana solver's job. Root implementing one unbound Orchard tap
-per physical source, temporary flexible collection credit, then literal colour
-assignment from selected plan with the existing joint payer before execution.
-Hinata reserves only scarce colour across breakpoints (Soulfire -> Reality).
-Source16 validation finished normally before cancellation attempt (no process
-stopped): 978 games complete; searched Stuffy275 net0, Hinata300 net-4,
-CG400 net+26 (NOT accepted). All40 strict references PASS; Coin10 reference
-benchmark no shortfall, AI4.4 vs human4.9. These are source16 evidence only.
-No broad repeated validation until the allocation change passes focused cases.
-Current root/backup timers remain3867/6095; root active owner, backup read-only.
-PRIMARY/viewer untouched. Source16 freeze is released; no build is running.
+Current stage 2026-12-16 06:37 UTC: root active, source18 3bab82bc9 frozen
+through official Release build (main24231/ninja251794, observer1867LIVE),
+BUILD current-recovery-20261216/build18.log. Source17 all8 scenariosPASS but
+native917/921 (old fan expectations + real scarcity failure; fixed18). Native18,
+eight scenarios and conditional existing20known games waiter main88734,
+observer1871LIVE. Potential TEST correction only after build ends: flat Mogg1R
+assertion may legally spend U on its generic cost; replace with pure-R Bolt to
+isolate bind-once. No post18 quality claim yet. Root0633STATUS checked:
+owner audit0633 normal0,15 protected PRIMARY pins. Existing root3867/backup6095
+timers live; standby read-only. No GT/adoption, no viewer/source/reference edits
+in PRIMARY, source16 validation preserved as historical evidence.
 
 
 Current stage 2026-12-16 06:06 UTC: OFFICIALPGOnormal0 (21m40s total), frozen sourcebdf8408bc4e61ea1b38ce4b5e8287a2c1bac79a6; immutable mtg-orchard-final-pgo SHA2f2a23ace837ef51bc34e39d247f7be8b7143c7ebbdaff1461444cd8aa9956ba. PGOmain56285/observer1775 DRAINED. FINAL978RUNNING main53927/python240323/engine245723 undercommonbiglock,3workers/16GiB(memoryexception), exactobserver1779LIVE. BUILD current-recovery-20261216/{final-searched-run-receipt.json,final-existing-searched-heldout.log,final-existing-searched-plus-cost.json}. Threeoriginaluncappedcostcasesweightedfirst,975existingsearchedvalidationgames; no qualityclaimuntilallcomplete. All16functional/native921/6000fastparity/5knownPASSevidenceunchanged. Strict40reference+Coin10benchwaiter main22980/python241111/observer1786 waitsREVIEW_READY, noenginecompanion. Windowscurrent16 CI49728318682 pending; main91606/observer1797LIVE saveswindows-source16-result.json. Source/testFROZEN. Rootstatus06:04:37checked/owneraudit0604normal0 (protected15pins). ExistinggoalAPIstillobsoleteblockedlabel; explicituserresumptionworkcontinues. NoGT/policyadoption. PRIMARYprotected.
