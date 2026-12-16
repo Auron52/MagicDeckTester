@@ -71768,8 +71768,11 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         static const bool flat_fold_env = EnvOn("MTG_GREEDY_ORCHARD_FLAT_FOLD", true);
         const bool flat_fold = heurarm::Flag(heurarm::GREEDY_ORCHARD_FLAT_FOLD, flat_fold_env) && !HumanPlayActive();
         Plan tail = SolveUncachedBody(state, is_pre_combat, permit, /*include_orchard_banks=*/!flat_fold);
+        // Retain the ordinary policy on an equal score. Adding a preparation
+        // must earn a better rank rather than win solely by being visited first
+        // (e.g. zero-value Soulfire must not displace zero-value Hinata on T8).
         if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
-            || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
+            || (tail.wins_this_turn == best.wins_this_turn && tail.value >= best.value)) { best = std::move(tail); }
     }
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)

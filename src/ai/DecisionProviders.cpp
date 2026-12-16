@@ -26109,9 +26109,10 @@ bool CgResponseForeignContext(const GameState& s)
 }
 }
 
-bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool) const
+namespace
 {
-    if (!TurnSolver::IsOrchardPreCastTap(a)) { return true; }
+bool CgOrchardTapRequired(const GameState& s, const std::vector<Action>* selected = nullptr)
+{
     static const bool on = EnvOn("MTG_CG_ORCHARD_NO_READER_FOLD", true); // DEFAULT ON; =0 retains early taps.
     static const bool last_priority = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
     if (!heurarm::Flag(heurarm::CG_ORCHARD_NO_READER_FOLD, on) || !last_priority
@@ -26131,7 +26132,7 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
             { return std::find(native_names.begin(), native_names.end(), c.m_name.str()) != native_names.end(); });
     };
     if (!native_zone(ap.hand) || !native_zone(ap.library) || !native_zone(ap.graveyard)) { return true; }
-    bool warden = false;
+    int wardens = 0, orchards = 0;
     int payment_life_bound = 3 * std::max(0, ap.LandDropsAvailable() - ap.lands_played_this_turn);
     for (const Permanent& p : s.battlefield)
     {
@@ -26139,7 +26140,8 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
         // Priest's immediate drain can win before another action. Wardens only
         // change payment legality when paying life could exhaust our current life.
         if (p.card.m_name == "Suture Priest") { return true; }
-        warden = warden || p.card.m_name == "Soul Warden" || p.card.m_name == "Essence Warden";
+        if (p.card.m_name == "Soul Warden" || p.card.m_name == "Essence Warden") { ++wardens; }
+        if (p.card.m_name == "Forbidden Orchard") { ++orchards; }
         if (p.tapped) { continue; }
         if (p.card.m_name == "City of Brass") { ++payment_life_bound; }
         if (p.card.m_name == "Windswept Heath" || p.card.m_name == "Misty Rainforest")
@@ -26150,13 +26152,22 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
     // land drop at most three. Strictly surviving ALL those payments proves
     // that delaying Warden gains cannot remove a payable continuation. Unknown
     // cards/boards and Orchard-removal spells are excluded separately.
-    if (warden && ap.life <= payment_life_bound) { return true; }
+    // A selected-tail query sees the post-tap board. Deduct an upper bound
+    // on every possible prefix gain before using the same payment proof.
+    const int prefix_gain_bound = selected != nullptr ? wardens * orchards : 0;
+    if (wardens > 0 && ap.life - prefix_gain_bound <= payment_life_bound) { return true; }
     for (const Card& c : ap.hand)
     {
         // Crop can sacrifice this Orchard; Chancery can return it; Scrying can find Chancery.
         // Preserve those timing choices even when their present mana bill is unaffordable.
-        if (c.m_name == "Massacre Wurm" || c.m_name == "Crop Rotation"
-            || c.m_name == "Azorius Chancery" || c.m_name == "Sylvan Scrying") { return true; }
+        if (c.m_name == "Azorius Chancery") { return true; }
+        if (c.m_name != "Massacre Wurm" && c.m_name != "Crop Rotation" && c.m_name != "Sylvan Scrying")
+        { continue; }
+        // Collection keeps the tap if ANY reader can be selected. Once the
+        // tail is known, a merely held reader does not observe this prefix:
+        // a later breakpoint recollects its own legal pre-cast taps.
+        if (selected == nullptr || std::any_of(selected->begin(), selected->end(), [&](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == c.m_name; })) { return true; }
     }
     // No immediate drain, necessary life gain or same-phase sweep reads the early Spirit, and no native
     // remaining action can remove its Orchard. Ordinary payments still create Spirits;
@@ -26164,6 +26175,31 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
     // Casting a watcher first can only improve that delayed entry. No mana colour is lost:
     // the ordinary payer can still tap this source in any colour when it needs it.
     return false;
+}
+
+}
+
+bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool) const
+{ return !TurnSolver::IsOrchardPreCastTap(a) || CgOrchardTapRequired(s); }
+
+bool CreatureGivingProvider::RestrictsSelectedPrefixActions() const { return true; }
+
+bool CreatureGivingProvider::CollectedOrchardTailAllowed(const GameState& prefix,
+    const std::vector<Action>& tail, bool) const
+{ return CgOrchardTapRequired(prefix, &tail); }
+
+bool CreatureGivingProvider::SelectedPrefixActionsAllowed(const GameState& prefix,
+    const std::vector<Action>& candidates, const std::vector<int>& selected, bool pre) const
+{
+    bool bank = false;
+    std::vector<Action> tail;
+    for (int index : selected)
+    {
+        const Action& a = candidates[static_cast<std::size_t>(index)];
+        bank = bank || TurnSolver::IsOrchardPreCastTap(a);
+        tail.push_back(a);
+    }
+    return !bank || CollectedOrchardTailAllowed(prefix, tail, pre);
 }
 
 bool CreatureGivingProvider::CanRespondToSacTutor(const GameState& s,

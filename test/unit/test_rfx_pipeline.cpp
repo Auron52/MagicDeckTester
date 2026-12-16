@@ -5126,6 +5126,19 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
         GameState x = s; HandRfx(x, reader, 22402);
         CHECK(provider.CollectedActionAllowed(x, tap, false));
     }
+    GameState crop = s; HandRfx(crop, "Crop Rotation", 22410);
+    Action rotate; rotate.kind = Action::Kind::CastFromHand; rotate.card_name = "Crop Rotation";
+    Action bird; bird.kind = Action::Kind::CastFromHand; bird.card_name = "Birds of Paradise";
+    CHECK(provider.CollectedActionAllowed(crop, tap, false));
+    CHECK_FALSE(provider.CollectedOrchardTailAllowed(crop, {bird}, false));
+    CHECK(provider.CollectedOrchardTailAllowed(crop, {rotate}, false));
+    CHECK_FALSE(provider.SelectedPrefixActionsAllowed(crop, {tap, bird, rotate}, {0, 1}, false));
+    CHECK(provider.SelectedPrefixActionsAllowed(crop, {tap, bird, rotate}, {0, 2}, false));
+    CHECK(provider.SelectedPrefixActionsAllowed(crop, {tap, bird, rotate}, {1}, false));
+    PutRfx(crop, "Soul Warden", 22411); crop.players[0].life = 4;
+    // Even though post-prefix life is four, the entry could have been three:
+    // that gain might be necessary for a fetch+shock, so keep the tap.
+    CHECK(provider.CollectedOrchardTailAllowed(crop, {bird}, false));
     GameState foreign = s; Card bolt = DefRfx("Lightning Bolt").card;
     foreign.players[0].library.push_back(bolt);
     CHECK(provider.CollectedActionAllowed(foreign, tap, false));
