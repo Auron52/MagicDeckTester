@@ -1,5 +1,48 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Active continuation — 2026-12-16 08:42 UTC
+
+Owner /root active. Official lifetime PGO finished normal0 at08:34:58,
+source4030, immutable analyzerSHAabaaa37ea5910151df9c86faea734018026d8034cef4fdcc0d7593efb41a26b4
+and mtgSHA419c95aa0716ecbd0631f22b4cbea74b7083f52c4eb1cf664565780b0246a4f5.
+Full5195 native cases/3879838 assertions PASS. Observer2117 drained; source
+freeze is released. Windows lifetime run49749907798 watched at60s by2154;
+Orchard23 separate watch2000 remains active. No CI cancellation.
+
+Actual ordinary viewer-profile R7 is PREPARED in
+docs/design/triple-baseline-lifetime-r7-20261216-codex.py. It keeps the original
+1000/d5/b20/max8/seed2215001/static_default/NO_GATE recipe, four workers due
+measured32/16-worker peaks, whole14GiB cap and host4GiB/swap10GiB/disk4GiB
+floors; no compiler/engine companion. R6 stopped at12GiB with actual12.17GiB
+and healthy host floors. New tested lifetime cleanup plus1.83GiB headroom is a
+reviewed actual-profile recovery, not another comparison. Its memory benefit
+remains unmeasured. All runtime images/cards/deck/defaults are copied and
+pinned; independent later source work cannot alter the scoring inputs.
+Output logs/Triple_Triad_viewer/baseline-lifetime-r7-20261216. No partial reuse,
+wall cutoff, fake profile or exhaustive mulligan generation. Review before
+profile adoption; PRIMARY protected files/viewer remain untouched.
+
+Own source23 one-game diagnosis ended deliberately08:37:49, before switching
+to the actual profile task: exact session281571/start7095635 TERM, driver0/
+child-15, observer2106 drained. Peak148787200bytes; game incomplete, no baseline
+or memory recovery PASS. owner-stop-intent.json was written before signalling.
+This single case never reproduced the old concurrent four-worker peak.
+
+Read-only same-type review completed, artifact BUILD
+triple-payment-bridge-design-20261216/recommendation.md. User's general rule
+is retained: no game-search mana-allocation branches. Orchard23 follows it;
+legacy Triple raw-colour preparation still requires migration. A naive wild
+substitution is unsafe (typed readers, fixed Aura bonuses and old tracker
+overflow). Current list also needs banking before Terastodon destroys a host
+OR its Aura; pre-untap alone is not complete. No such partial fix is adopted.
+The review changed no source and launched no engines/builds; its timer retired.
+
+Root0829STATUS and0830owner audit normal0; PRIMARY/ref/protected15pins exact.
+Reference safety scan217trees normal0. Root3867 and standby6095 remain live;
+no closed-host wake guarantee. Orchard settings proposal question remains open;
+no defaults/GT/shared landing adopted. The retired Coin8hour comparison stays
+retired. Queue read-only status empty; no lease acquired.
+
 ## Active continuation — 2026-12-16 08:14 UTC
 
 Root remains sole owner; same goal and verified timers/standby. Orchard23 actual
