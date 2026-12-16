@@ -37,6 +37,11 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   untracked primary Shades.cod moved to build/scratch/shades/primary-untracked-backup/, identical modulo CRLF).
   NEXT: Stage 5 (provider_audit --check, nonconv/fd-diverge, multi-depth, leaf_tiebreak_check, claude-play sweep, viewer
   decision audit + --verify-card, verify_deck.py --write-ledger), Stage 6 report.
+  RUNNING (since ~00:55 UTC 12-16): a Stage 5 agent (Opus) doing all of the above; handoff file if it runs long:
+  logs/shades/stage5-handoff.md. Coordinator then: relay results, re-accept Shades GT if a fix moved play, land via
+  the push queue (slow box: join <= once per 4 h after the 00:26 landing), Stage 6 report to the user, delete the
+  2-hourly status cron. OPEN for the user: tutor prune excludes Gauntlet/Liliana (default kept); overnight d5 backstop
+  block 30091 slowest 22.3 s (> ~15 s guide); unbudgeted CPU per unit ~10x calibration (metering follow-up).
 
 - 2026-12-15 ~17:55 UTC (coordinator): HEAD 0568b5c7b (fixers 5+6 done; Stage 5f parts 5-6). All USER prunes plus the
   sound M3 / Gauntlet-black / opponent-discard folds are default ON; unit tests green (Shades 21/21, filters 761/761,
