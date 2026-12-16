@@ -2,6 +2,14 @@
 
 ## R2 two-hour check — 2026-12-16 01:12 UTC
 
+01:16 STATUS follow-up: actualfire01:14:38.057948; full audit67767 normal0,
+BUILD `rb/postcompact-owner-check-0115-20261216.stdout.json`, started
+01:14:49.049148/read01:16:04.390635. Same pins/trees/PRIMARY/reference gate and
+timers pass; sole BIG R2, whole10.9195GiB/peak10.9799GiB, guard clear. Notifier1117
+ended for STATUS with4513/24000 records; new1124 every50s through01:43:40/
+terminal/guard. Next root STATUS01:43:38/TWO03:09:38; backup STATUS01:23:01/
+TWO03:11:01 unchanged.6ee53f225 pushed normally. No engine/source/GT change.
+
 Root TWO actually fired01:09:38.064215. Full ownership/input audit6399 returned
 zero: BUILD `rb/postcompact-owner-check-two-0110-20261216.stdout.json`, started
 01:09:52.601154/read01:10:40.795354. All phase/input pins, source trees, PRIMARY
