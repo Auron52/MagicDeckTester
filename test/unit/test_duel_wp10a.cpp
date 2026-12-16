@@ -1251,3 +1251,42 @@ TEST_CASE("Duel S1: Primeval Titan's attack search survives its source leaving")
     CHECK(Find(s, 101) >= 0);
     CHECK(no_attackers.empty());
 }
+
+TEST_CASE("Duel S1: Flinger's attack trigger sacrifices after its source leaves")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* flinger = CardDatabase::Instance().Lookup("Surtland Flinger");
+    const CardDefinition* titan = CardDatabase::Instance().Lookup("Inferno Titan");
+    REQUIRE(flinger != nullptr);
+    REQUIRE(titan != nullptr);
+    auto put = [&](const CardDefinition* definition, int number)
+    {
+        Permanent p;
+        p.card = definition->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    put(flinger, 10);
+    put(titan, 11);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackSacFlingTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].controller == 0);
+    CHECK(triggered[0].double_subtype == "Giant");
+
+    Erase(s, 10); // an earlier response removes the attacker, not its trigger
+    std::vector<int> remaining;
+    GameState live_scan = s;
+    FireAttackSacFling(live_scan, 0, remaining, 1);
+    CHECK(live_scan.players[1].life == 20);
+    CHECK(Find(live_scan, 11) >= 0);
+
+    FireAttackSacFling(s, 0, remaining, 1, &triggered);
+    CHECK(s.players[1].life == 8); // Titan's 6 power, doubled because it was a Giant
+    CHECK(Find(s, 11) < 0);
+    CHECK(remaining.empty());
+}

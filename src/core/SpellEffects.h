@@ -25346,6 +25346,35 @@ inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
 }
 
 // ---- Surtland Flinger: attack-trigger fling -----------------------------------------------------
+// The attack trigger exists independently of the Flinger after declaration (CR 113.7a).
+// Its sacrifice choice and the victim's power are read at resolution, but the source,
+// controller and printed Giant-doubling effect belong to the declaration-time object.
+struct AttackSacFlingTrigger
+{
+    Card source;
+    int controller = 0;
+    std::string double_subtype;
+};
+
+inline std::vector<AttackSacFlingTrigger> CaptureAttackSacFlingTriggers(
+    const GameState& state, int controller, const std::vector<int>& attacker_indices,
+    int declared_n = -1)
+{
+    std::vector<AttackSacFlingTrigger> out;
+    const int nsrc = DeclaredSpan(attacker_indices, declared_n);
+    for (int k = 0; k < nsrc; ++k)
+    {
+        const int idx = attacker_indices[static_cast<std::size_t>(k)];
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& s = state.battlefield[static_cast<std::size_t>(idx)];
+        if (s.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(s.card);
+        if (!d || !d->params.attack_sac_fling) { continue; }
+        out.push_back({ s.card, controller, d->params.attack_sac_fling_double_subtype });
+    }
+    return out;
+}
+
 // Enumerate the legal fling victims for `source_id`, RANKED best-first. This does NOT narrow: it
 // returns EVERY legal victim (the core invariant's requirement), and the ordering supplies only
 // the searched axis's DEFAULT (rank 0). Legal = a creature you control that is not the source
@@ -25401,11 +25430,13 @@ inline std::vector<int> FlingVictimCandidates(const GameState& state, int contro
 // "a sacrificed attacker stops dealing combat damage" rule for free -- the dead id is simply not
 // found and drops out of the vector.
 inline void FireAttackSacFlingImpl(GameState& state, int controller, std::vector<int>& attacker_indices,
-                                   int declared_n);
+                                   int declared_n,
+                                   const std::vector<AttackSacFlingTrigger>* captured);
 inline void FireAttackSacFling(GameState& state, int controller,
-                               std::vector<int>& attacker_indices, int declared_n = -1)
+                               std::vector<int>& attacker_indices, int declared_n = -1,
+                               const std::vector<AttackSacFlingTrigger>* captured = nullptr)
 {
-    FireAttackSacFlingImpl(state, controller, attacker_indices, declared_n);
+    FireAttackSacFlingImpl(state, controller, attacker_indices, declared_n, captured);
     // THIS combat's pin, spent whether or not a fling fired (no Flinger attacked, nothing to sacrifice): a
     // pinned variant whose fling never fired then leaves combat in its base plan's state, which is what
     // MTG_COMBAT_PIN_FOLD compares (TurnSolver.cpp PlanHasCombatPin). MTG_FLING_PIN_FOLD=0: it rides on to the
@@ -25413,22 +25444,31 @@ inline void FireAttackSacFling(GameState& state, int controller,
     if (FlingPinFoldOn()) { state.scripted_fling_victim = -1; }
 }
 inline void FireAttackSacFlingImpl(GameState& state, int controller,
-                                   std::vector<int>& attacker_indices, int declared_n)
+                                   std::vector<int>& attacker_indices, int declared_n,
+                                   const std::vector<AttackSacFlingTrigger>* captured)
 {
-    if (attacker_indices.empty()) { return; }
+    if (captured == nullptr && attacker_indices.empty()) { return; }
     const int bf0 = static_cast<int>(state.battlefield.size());
 
     // Collect the fling SOURCES by card number (indices will move under us) -- DECLARED attackers only.
     std::vector<int> src_ids;
-    const int nsrc = DeclaredSpan(attacker_indices, declared_n);
-    for (int k = 0; k < nsrc; ++k)
+    if (captured != nullptr)
     {
-        const int idx = attacker_indices[static_cast<std::size_t>(k)];
-        if (idx < 0 || idx >= bf0) { continue; }
-        const Permanent& s = state.battlefield[idx];
-        if (s.controller_index != controller) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(s.card);
-        if (d && d->params.attack_sac_fling) { src_ids.push_back(s.card.m_number); }
+        for (const AttackSacFlingTrigger& t : *captured)
+        { src_ids.push_back(t.source.m_number); }
+    }
+    else
+    {
+        const int nsrc = DeclaredSpan(attacker_indices, declared_n);
+        for (int k = 0; k < nsrc; ++k)
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(k)];
+            if (idx < 0 || idx >= bf0) { continue; }
+            const Permanent& s = state.battlefield[idx];
+            if (s.controller_index != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(s.card);
+            if (d && d->params.attack_sac_fling) { src_ids.push_back(s.card.m_number); }
+        }
     }
     if (src_ids.empty()) { return; }   // gated inert -> every other deck byte-identical
 
@@ -25438,15 +25478,30 @@ inline void FireAttackSacFlingImpl(GameState& state, int controller,
         return -1;
     };
 
-    for (int src_id : src_ids)
+    for (std::size_t k = 0; k < src_ids.size(); ++k)
     {
+        const int src_id = src_ids[k];
         const int si = find_by_id(src_id);
-        if (si < 0) { continue; }                      // the source itself already left
-        const CardDefinition* sd =
-            CardDatabase::Instance().LookupCached(state.battlefield[si].card);
-        if (!sd) { continue; }
-        const std::string double_sub = sd->params.attack_sac_fling_double_subtype;
-        const std::string src_name   = state.battlefield[si].card.m_name.str();
+        std::string double_sub;
+        std::string src_name;
+        if (captured != nullptr)
+        {
+            // A prior response may have removed the attacker. The already-created
+            // trigger still resolves using its captured source identity.
+            const AttackSacFlingTrigger& t = (*captured)[k];
+            if (t.controller != controller) { continue; }
+            double_sub = t.double_subtype;
+            src_name = t.source.m_name.str();
+        }
+        else
+        {
+            if (si < 0) { continue; }                  // unchanged null-hook path
+            const CardDefinition* sd =
+                CardDatabase::Instance().LookupCached(state.battlefield[si].card);
+            if (!sd) { continue; }
+            double_sub = sd->params.attack_sac_fling_double_subtype;
+            src_name = state.battlefield[si].card.m_name.str();
+        }
 
         const std::vector<int> cands =
             FlingVictimCandidates(state, controller, src_id, double_sub, attacker_indices);

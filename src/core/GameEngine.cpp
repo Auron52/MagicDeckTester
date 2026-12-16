@@ -1487,6 +1487,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackBattleCryTrigger> battle_cry_triggers;
     std::vector<AttackAnnihilatorTrigger> annihilator_triggers;
     std::vector<AttackLifegainTeamPumpTrigger> lifegain_team_triggers;
+    std::vector<AttackSacFlingTrigger> sac_fling_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1507,6 +1508,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         battle_cry_triggers = CaptureAttackBattleCryTriggers(state, state.active_player_index, atk_idx);
         annihilator_triggers = CaptureAttackAnnihilatorTriggers(state, state.active_player_index, atk_idx);
         lifegain_team_triggers = CaptureAttackLifegainTeamPumpTriggers(state, state.active_player_index, atk_idx);
+        sac_fling_triggers = CaptureAttackSacFlingTriggers(state, state.active_player_index, atk_idx);
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
@@ -1744,7 +1746,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // BEFORE ResolveCombatDamage so a sacrificed attacker deals no combat damage. Mutates atk_idx
     // (the sacrifice shifts battlefield indices) -- see the contract note on the function.
     { const std::vector<int> decl_nums = DeclaredNumbers(state, atk_idx, declared_n);
-      FireAttackSacFling(state, state.active_player_index, atk_idx, declared_n);
+      FireAttackSacFling(state, state.active_player_index, atk_idx, declared_n,
+                         duelhook::t_priority != nullptr ? &sac_fling_triggers : nullptr);
       declared_n = RecountDeclared(state, atk_idx, decl_nums); }
 
     // Captured HERE, after every declare-attackers trigger has resolved, so the combat-damage
