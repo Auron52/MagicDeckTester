@@ -5180,3 +5180,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   If that marker is red because of the integrated M1 menu changes, trace
   every changed game and establish the closer M1+M2 control before revising
   any landing criterion.
+
+## 243. Codex continuation (2026-12-16 04:25 UTC)
+
+* The S1 priority-hook duel census finished with strict parity:
+  `s1priority/duel/{base,candidate}/DONE`, `verify.DONE` and `ALL.DONE`
+  all report `rc=0`. Its result is **63/63 exact duel `.wins` and deterministic
+  `[duel]` rows, plus 126/126 exact census rows**. The source-pinned job
+  released `BOX.lock` after the verdict.
+* This session joined the shared push queue at its head for the standalone
+  Utvara correction. Origin was still `0bced6c44`; primary rebased without
+  source changes, and the user's modified `test/ref_bench.json` was restored
+  byte-identically by autostash. The fresh 166-worktree reference scan passed.
+  Primary Release validation is now running under the queue's heartbeat and
+  `BOX.lock` from `utvara_landing/validate.sh`; no landing verdict is claimed
+  before its build, full units, smoke and ground-truth checks finish.
+* The corrected combined integration Windows CI **49710679957** is still in
+  its Release build. Its Linux, Telepathy route, viewer seed-21 and identity
+  gates wait on that exact commit. The existing set3 has 105/105 structurally
+  consistent replays and the primary viewer serves HTTP 200; the planned
+  105-game set4 remains gated on combined integration and closer smoke
+  attribution before it is indexed for gameplay review.
