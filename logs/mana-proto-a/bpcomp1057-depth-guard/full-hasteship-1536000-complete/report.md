@@ -38,15 +38,18 @@ both arms and emitted the binary's unrecognized-flag warning.
 
 | Deck | Seed | Original / A at play | A at depth 8, budget 0 |
 |---|---:|---:|---:|
-| AccomplishedAlchemist | 1536753 | 5 / 6 | **Running** |
+| AccomplishedAlchemist | 1536753 | 5 / 6 | **Inconclusive** |
 | AccomplishedAlchemist | 1536866 | 7 / 8 | 7, recovers |
 | AccomplishedAlchemist | 1536988 | 5 / 6 | 5, recovers |
 | Hinata | 1536506 | 6 / 7 | 6, recovers |
 | MazesEnd | 1536040 | 4 / 5 | 4, recovers |
 
 Four exact new-source replays have exited 0 with no forecast divergence or
-cap exit. The last Alchemist replay is in the one-core capped lane and has
-no verdict yet. Its continued progress or exit will be recorded here.
+cap exit. The last Alchemist replay ran 45 minutes in the one-core, 8 GB lane
+without a win row or cap exit. It was stopped (exit 143) after the source
+baseline mismatch was found: this simplified branch is not an adoption
+candidate, and its long tail cannot satisfy the fixed-candidate gate. The
+partial stream and exact manifest are archived as an inconclusive attempt.
 
 An A-only source-off control replayed all 33 seeds with changed win turns
 between the full-run arms. Every source-off win turn and play digest exactly
