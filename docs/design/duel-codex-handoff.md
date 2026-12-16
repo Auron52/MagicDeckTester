@@ -5220,3 +5220,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   host margin. The unchanged source/test/input-pinned gate was syntax-checked
   and restarted; it is queued in the small-job lane. No integrated Linux,
   route, viewer or smoke verdict is claimed yet.
+
+## 245. Codex continuation (2026-12-16 05:05 UTC)
+
+* The primary Utvara validation finished **green**: fresh references,
+  Release build, 4,697 full unit cases, all 255 smoke jobs and
+  `test/check_gt_logs.py` passed (`1483` consistent, `0` stale, `0` missing).
+  User-modified `test/ref_bench.json` retained its pre-rebase SHA-256
+  `89808cb4d7b47a8d1d43a8270694b929b6b71a9c540b7d8510f39aebe924149b`.
+  `git diff --check origin/feature/control-mode..HEAD` passed; primary
+  source/test trees still matched the validated pins.
+* The push queue landed exact primary commit **`b694469d5`** on
+  `feature/control-mode` at 05:01 UTC and atomically passed its lease to
+  `nirkana-pump`. The push-triggered Windows build is exact run
+  **49722941961**, watched by `utvara_landing/ci_watch.sh`; it is still
+  running. This landing is the standalone Utvara declaration-time correction,
+  not the combined Telepathy/viewer integration.
+* The corrected combined Linux gate remains queued in the small-job lane
+  after the exact Windows CI pass. Its source and input pins are unchanged.
+  The S1 Bogbeast lifegain child also passed its exact Windows CI
+  **49707547612**; its Linux gate still waits on its parent. No S1 attack
+  priority point has opened.
