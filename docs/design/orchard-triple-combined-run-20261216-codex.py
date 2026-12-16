@@ -1,7 +1,7 @@
 """Run the existing slower-case checks or standard Triple baseline on tested PGO."""
 import argparse, atexit, datetime, fcntl, hashlib, importlib.util, json, os
 from pathlib import Path
-import shutil, signal, subprocess, time
+import re, shutil, signal, subprocess, time
 
 p=argparse.ArgumentParser()
 p.add_argument('--pgo-receipt',type=Path,required=True)
@@ -137,6 +137,13 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
     assert (rc in (0,1) if a.mode=='smoke' else rc==0) and not guard.session_members(child.pid)
     frozen()
     if a.mode=='smoke':
+        output=(O/'run.stdout').read_text()
+        result=re.search(r'Result: (\d+) passed, (\d+) failed, (\d+) new',output)
+        scenarios=re.search(r'Scenarios: (\d+) passed, (\d+) failed, (\d+) error',output)
+        assert result and sum(map(int,result.groups()))==307
+        assert scenarios and int(scenarios[1])>0 and scenarios[2:]==('0','0')
+        assert '=== BATCH done (307 jobs,' in (W/'test/logs/smoke/batch.log').read_text()
+        assert sha(W/'test/logs/smoke/mtg.run')==build['binaries']['mtg']['sha256']
         current=W/'test/logs/smoke/wins'
         before={f.name:sha(f) for f in prior.glob('*.wins')}
         after={f.name:sha(f) for f in current.glob('*.wins')}
