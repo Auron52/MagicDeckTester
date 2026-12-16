@@ -49,6 +49,18 @@ The breakpoint cache recorded **zero clears** in both controls. Reusing
 these results without separating the budget-dependent verdict from the
 state-dependent plan list would change the cache contract.
 
+A one-game cache-pricing ablation bounds the opportunity but is not a
+repair. With `MTG_CACHE_HIT_CHARGE=0` (free hits), both arms win T3 with
+the original digest, at 21,444 original / 21,552 A units. This mode is
+known to make budgeted results depend on cache residency and therefore
+cannot be adopted from this result. With `MTG_CACHE_HIT_CHARGE=2`
+(replay the first computation's charge), this witness remains original
+T3/A T4 at the baseline deterministic units; earlier cross-deck work
+found that mode overcharges warm hits. Both controls have zero cache
+clears and no forecast divergence. Their short-run CPU times are not a
+reliable speed comparison. The ablation shows that the pricing rule
+matters to this finite-budget loss; it does not identify a safe price.
+
 This is attribution, **not a repair or a CPU estimate**. The next
 source investigation should test a budget-safe way to avoid repeated
 continuation derivations or change the search schedule while preserving

@@ -10,6 +10,20 @@
   "lane": "bash scripts/box_lane.sh --slots 1 --cap-gb 6",
   "release_binary_sha256": "325745aa4e103b1178089ffb954d05e0a7b003509aa0d7150318b0931117aca6",
   "runs": {
+    "cache-mode0": {
+      "flags": {
+        "MTG_BP_ENUM_PROBE": "1",
+        "MTG_CACHE_HIT_CHARGE": "0"
+      },
+      "manifest": "paired-manifest.json"
+    },
+    "cache-mode2": {
+      "flags": {
+        "MTG_BP_ENUM_PROBE": "1",
+        "MTG_CACHE_HIT_CHARGE": "2"
+      },
+      "manifest": "paired-manifest.json"
+    },
     "old-reenum": {
       "flags": {
         "MTG_BP_ENUM_PROBE": "1",

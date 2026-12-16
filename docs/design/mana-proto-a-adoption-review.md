@@ -227,6 +227,11 @@ and unstorable, with zero cache clears. This makes budget-safe
 continuation reuse or search scheduling the next design question. It
 also strengthens the case for the December 22 convergence gate: the
 remaining Goblins issue has not reduced to a cheap local bound fix.
+The comparison-only free-hit cache mode restores A T3 on this seed,
+while the cost-replay mode leaves it T4. Existing cross-deck evidence
+rejects free-hit pricing as cache-residency-dependent and cost replay
+as overcharging warm hits; the one-game ablation is a direction signal,
+not an adoption candidate.
 
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm

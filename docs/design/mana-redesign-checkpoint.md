@@ -2897,6 +2897,10 @@ CPU saving or a recovery verdict.
   census says most repeats read budget state and are unstorable
   (`why=0x230`), with zero breakpoint-cache clears. A cache change
   must separate budget-dependent verdicts from state-dependent plans;
-  reusing the current result directly is unsafe. No source repair,
+  reusing the current result directly is unsafe. A one-game ablation
+  with free cache hits (`MTG_CACHE_HIT_CHARGE=0`) restores A T3 but uses
+  a cache-residency-dependent pricing mode; mode 2 retains A T4 and is
+  known to overcharge warm hits on other decks. This confirms the
+  pricing lever is large, not that either mode is a safe repair. No source repair,
   net-worse deck closure or pooled CPU reduction yet. The December 22
   checkpoint and **HOLD** remain open.
