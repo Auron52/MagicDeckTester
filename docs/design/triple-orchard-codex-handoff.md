@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Installed delivery Windows PASS; real native15 completes — 2026-12-16 21:51 UTC
+
+Root remains sole active owner. Production Orchard/Coin delivery Windows CI
+49893281889, exactheadbc8dda6dec3251a53c1cd69c397bf43ca5fcfab4, ACTUALLY
+completedSUCCESS/watchrc0. Backup independently reviewed21:47:33: Release,
+unit, viewer line-build and reference-safety steps allSUCCESS; observer606086
+ABSENT, exact completion27 terminal, only its obsolete passive2h28 retired.
+R/eleventh-backup-delivery-ci-bc8dda6de/terminal-reviewed.json binds every log
+and receipt. PRIMARY later commits are docs-only, sameSRC47/TESTfb52. Delivery
+is complete on Linux and Windows. Currenttutor5f CI49893548743 remains active:
+BuildReleaseSUCCESS, Unittestsactive at21:49, no finalPASSclaim.
+
+Real standard1000 baseline626727/626800 remains active. At21:50 stderr recorded
+`Card-score slow game: gi=15 elapsed=967593ms`: native15 ACTUALLY completed
+within the full unchanged run, not a new standalone rerun. Whole-run peak so far
+5,061,201,920bytes (~4.71GiB), current~3.36GB, below12GiBguard. No first50
+checkpoint/profile or whole1000 success yet. Native48 is still due within this
+same full run. Keep source/input pins frozen and follow actual completion;
+no new cohort or premature rerun. No reliable total ETA before useful sample.
+
+Backup29min22 actually fired21:48:46, verified rootRUNNING/SOLE owner and read
+trackedtop21:39. Its next22:17:46, goal112,224processed below250K trigger.
+Root status212 next22:06:52; baseline separate2h observer23:19:31. Exact
+observer265 remains active. Next required profile review/integration and normal
+PRIMARY viewer exposure are unchanged. Coin mulligan-ready; DonateK18idle.
+
+
 ## Active baseline and reusable viewer evidence — 2026-12-16 21:39 UTC
 
 Root remains sole active owner. Real standard1000 driver626727/start11847580
