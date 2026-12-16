@@ -301,6 +301,14 @@ have exact candidate-source depth-8/unlimited recoveries; Alchemist
 fresh evidence of useful gains and low *incremental* churn from the two
 repairs, but it is not a lower failure count for the complete design.
 The December 29 at-most-one-net-worse-deck checkpoint remains at risk.
+That fresh block uses 69,612.7 s original and 76,193.2 s A thread CPU,
+an extra 6,580.5 s. EDF (+861 s), Alchemist (+528 s), Cyclone (+526 s),
+Gods (+513 s) and Blood Sun (+446 s) account for about 44% of the extra
+CPU. Gods and Blood Sun have essentially unchanged deterministic search
+units, so simply raising budgets or reducing billed units will not explain
+their overhead. The run had partial small-lane co-load, and these are
+descriptive deck costs, not isolated source-site measurements. A safe CPU
+path remains unproved.
 
 The [matching six-block Jumbo source replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
 compares all 6,000 A game rows to the published fixed candidate and its
