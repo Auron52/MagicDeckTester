@@ -5544,3 +5544,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   queued behind a live two-slot lane job. The K8 default branch has all its
   isolated gates green but waits for combined set4 review games before
   primary integration. The one-sided K16 arm remains unrun.
+
+## 260. Codex continuation (2026-12-16 09:50 UTC)
+
+* The direct-export Telepathy candidate completed its source-pinned strict
+  route batch: `tp_inproc_reveal/ALL.DONE=rc=0`, `tp/DONE=rc=0`, and
+  `tp/verify.DONE=rc=0`. The verifier found **12/12** exact jobs, four
+  direct/peer-fallback/split three-route pairs, byte-identical `.wins`,
+  deterministic duel fields and forecast output for each pair, and zero
+  split gaps. Its earlier Release/full-unit and exact Windows gates were
+  green. `src/duel/DuelRunner.cpp` is byte-identical between this direct
+  candidate (`4a04badefe84c9a255dd55a1845d263463514a28`) and the
+  corrected Telepathy/Utvara combined candidate
+  (`84ba6862d4f85a969e33604a24c406d3da3d80e4`), so the combined
+  candidate already contains the verified direct-export fix. The commits
+  are siblings; no direct-candidate cherry-pick is needed.
+* The combined candidate's Linux build remains green. Its full units,
+  four route suites, viewer seed-21 and identity/smoke checks remain live;
+  no combined landing or set4/K16 win-rate result is claimed yet.
