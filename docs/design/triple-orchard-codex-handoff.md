@@ -2,6 +2,26 @@
 
 ## Sixth continuity owner — 2026-12-16 16:09 UTC
 
+Coin forced-hand diagnostic ACTUALLY launched16:20:32, tracked546c97e4c helper
+`coin-existing-2024-forced-hands-20261216-codex.py`, driver524031, child524033/
+start10054080; completionfunctions55/unified12101 VERIFIED LIVE. Four jobs in ONE
+one-worker small-lane2GiB pool on current075: originalsolo2024 and2HG2024, each
+currenthand `2:50,40` control versus oldhand `2:40,47` counterfactual, originalb20.
+No new seed, source, profile or policy change. Unique R/coin-existing-2024-forced-hands-07517454902c.
+First verify currenthand controls reproduce original win/digest and numbered
+openings; only then interpret oldhand outcomes. This isolates bottom selection
+from subsequent original-budget play. Do not terminate actual driver/launch cell
+on handoff; finish this finite step first. Original075 baseline unaffected.
+
+Prepared terminalreview c41de7daa/schema fix3728275e0 (NOT launched before actual
+analyzer+guardian absence): `triple-075-existing-baseline-terminal-review-20261216-codex.py`.
+Requires guardian normal terminal stage, all pinned bytes unchanged, actual
+1000/1000 completion/footer, valid matching profile/stdout, source075, no extra
+keep/value artifact. Records analyzer_returncode=null/capture_available=false;
+never infers rc0. Own actual source producer writes JSON fully after profile,
+so this review checks physical completion explicitly despite missing wait status.
+Independent Coin mask attribution is now standalone `coin-existing-2024-bottom-attribution-20261216-codex.md`.
+
 IMPORTANT actual driver capture gap and restoration16:12:31: original519551
 disappeared with receipt frozen16:08:47 during retirement; analyzer519575/
 start9945597 survived independently (PPID1) and was NEVER restarted/signalled.
