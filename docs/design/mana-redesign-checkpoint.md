@@ -7,6 +7,47 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 08:48 UTC — fixed-source combined repairs
+
+Private candidate branch `wip/mana-proto-a-candidate-combined-20261216`
+at `c02173b86` starts from published fixed-composite `841e0598e` and adds
+two default-off source repairs: `MTG_AUGMENT_HASTE_SPLIT` and
+`MTG_EDF_EMPTY_M2_MIRROR`. Its PGO source stamp is
+`8b8debb67739aa68da565f1373a0bb8537c32a28`; PGO binary SHA-256 is
+`427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f`.
+The review branch is `wip/mana-proto-a-20261210`; all completed evidence
+through `f862b3c6e` is committed and pushed there. Shared defaults, profiles,
+ground truth, clean-deck ledger and references remain untouched.
+
+The combined source's focused controls repair Jumbo 1519021 and 1533316
+and EDF 1534977 without a focused new loss. Its fresh 69-deck 1536000
+population is complete: 13,800 jobs / 138,000 games, 5 better / 61 tied /
+3 worse decks (Alchemist, Hinata, Mazes End each +1), 26 earlier / 6 later
+games, 1.09453 A/original paired CPU. All 13 forecast-divergence seeds
+occur in both arms. A same-binary flags-off control reproduces all six
+later games exactly, so the two repairs did not cause those losses. The
+complete current-source unit suite passes 4,867 cases / 3,858,795
+assertions. The published six-block Jumbo source replay repairs only
+1533316 T5→T4 among 6,000 A games and closes Jumbo's pooled +1 to 0.
+This meets the December 22 source-level deck-closure checkpoint; the
+December 29 and January 12 gates remain open. See
+`docs/design/mana-proto-a-adoption-review.md` and its linked raw archives.
+
+Five of the six new later games have exact candidate-source depth-8,
+budget-0 recoveries, archived under
+`logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-recover-five-complete/`.
+The sixth, Alchemist 1536753, is **still running** in the one-slot lane:
+scratch `build/scratch/mana-proto-a/candidate-combined/recovery-fresh1536000/AccomplishedAlchemist-1536753/`,
+engine PID 1351541 at 08:46 UTC, 8 GiB RSS cap, no win row or cap event.
+Its command uses the correct PGO binary, composite and repair flags,
+`depth=8`, `budget_ms=0` and `ignore_play_profile=true`. Treat any cap
+exit as inconclusive. On terminal completion, archive its raw manifest,
+streams and win/unit row, then update the recovery and adoption reviews.
+The older Alchemist 1523401 unlimited tail is also unresolved in prior
+archives. Remaining published net-worse decks are Dragonstorm and Goblins;
+fresh Hinata and Mazes End are additional quality issues. The CPU path
+and heavy/capped coverage inventory still need disposition before adoption.
+
 ## Codex continuation 2026-12-15 04:02 UTC — focused cost reconciliation
 
 The completed 5,000-paired-seed-per-deck Dragonstorm/Goblins archive's
