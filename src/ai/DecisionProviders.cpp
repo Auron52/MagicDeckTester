@@ -7604,7 +7604,7 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     const CardDefinition* pd = CardDatabase::Instance().LookupCached(payoff);
     const bool soulfire_prep = HinataSoulfireOrchardPrepOn() && pd != nullptr
         && pd->params.damage_equals_top_mv && !LandNonManaAbilitiesSuppressed(s);
-    if (pre || (!soulfire_prep && (!HinataPayoffOrchardPrepOn() || !HinataInPlay(s)))) { return false; }
+    if (!soulfire_prep && (pre || !HinataPayoffOrchardPrepOn() || !HinataInPlay(s))) { return false; }
     if (pd == nullptr
         || !(pd->params.damage_equals_top_mv || IsCrackleCountSpell(*pd) || pd->params.damage_divided))
     { return false; }
@@ -7661,7 +7661,7 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
                     for (const Action& tap : legal_taps)
                     {
                         if (tap.sac_source_id == source && tap.chosen_float_color == std::string(1, colors[c]))
-                        { taps.push_back(tap); taps.back().eval = -1; break; }
+                        { taps.push_back(tap); taps.back().eval = soulfire_prep ? 0 : -1; break; }
                     }
                 }
             }
