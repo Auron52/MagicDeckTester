@@ -419,3 +419,47 @@ watch session73560/exactobserver2000 LIVE, interval60. Queued older20 run was
 automatically replaced, not manually canceled. CI is never a landing blocker
 unless red. Root0709TWO actualfire checked, protectedowneraudit0710normal0.
 Root3867/backup6095 timers live; sole owner/root, standby read-only.
+
+
+## Actual searched recovery and CG legality review — 2026-12-16 07:57 UTC
+
+PGO23 current-source existing975 sample normal0. Stuffy275:0slower/0faster/net0.
+Hinata300:4slower rows/9faster/net-5; the two gi0 slower rows are one identical
+d8 input, recoveredT5. 2HGgi14 recoversT6; standardgi106 d8/b0 stillrunning
+276165/276166 (main41079/exactobserver2043). No timeout or abandonment cap.
+
+CG400 RAW17slower/12faster/net+6 remains visible. All17 actual slower cases ran
+d8/b0 in42s, main86725 normal0, observer2055/CGcompletion drained. Twelve recover.
+Five do not: standard135/136/161/247/264. Root+read-only standby independently
+reviewed exact old MAIN replay traces. These five and standard40 have invalid
+recorded Defense puts: before the next upkeep, opponent creature counts are
+40:1,135:2,136:2,161:2,247:2,264:2. No scheduled passive spawn adds a creature at
+that upkeep. Varchild's second payment adds two AFTER Defense's intervening-if
+trigger eligibility. A failed predicate cannot become a trigger retroactively.
+Gi161's sole Orchard already paid for T3Defense and cannot make another Spirit
+before the trigger check; the next untap is too late. Each discrepancy is+1.
+All eleven slower valid-comparison cases recover atd8. The394 valid-comparison
+games are net0; this is neutral, not an improvement. Gi40 itself recoversT4 via
+a different legal line atd8, but its recorded old Defense win is invalid.
+Gi10 has a LEGAL oldT4 Crop/Bird/Chancery/Defense line; it is not waived and
+currentd8 recoversT4. Full exact receipts/traces and assertions in BUILD
+plan-mana23-cg-{d8-review,rules-attribution}.json. No GT or policy adoption.
+
+Using idle small-lane capacity for the actual Triple blocker: native analyzer
+first hard case launched07:54, driver278307/private childsession278310, main7849,
+exact completionobserver2072LIVE. Immutable current23mtg-analyze SHA
+33859c0d24d4c1d9354d90913d03db418f9356ec64241251da1ded597a0a78eb.
+BUILD triple-native-first-case23/ contains exact R6deck copy SHA1700a34d9be653ed9c5d2a7732c29154998aa9686e80602c638b5464cabec9a9,
+receipt and existing PREP_CENSUS4 output. Native analyzer CLIseed2215055 reaches
+scoringgi0seed5215055, the same initial native setup as oldR6gi54. OneCPU/8GiB
+small-lane memory diagnosis beside Hinata's one active thread. Host4GiB floor
+and private-session8GiB cap; stop after first target slow-game completion, no
+whole baseline PASS or profile adoption. This does not reproduce R6worker
+retention/concurrency. All source and actual deck/profile/viewer pins unchanged.
+The unmeasured scratch-lifetime patch remains unapplied.
+
+A general-rule audit also found UpkeepPriority.h still enumerates explicit
+per-source mana faces and any-colour Aura combinations for automatic preparation.
+Triple uses this path. This is separate from Orchard colour assignment and needs
+a solver-owned allocation treatment, not a new colour-pruning heuristic. Backup
+is checking reusable existing infrastructure read-only; no new flag/source edit.
