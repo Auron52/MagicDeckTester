@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Donate K18 isolated preparation — 2026-12-16 12:38 UTC
+
+While the combined PGO build continues, root prepared the authorized fallback
+without starting any engine or timing job. New persistent checkout
+`.claude/worktrees/donate-k18-20261216-codex`, branch
+`wip/donate-k18-20261216-codex`, commit `a37317bae`, starts from the old frozen
+Donate checkpoint `3186a4a9d`. Source remains `82fe9c4c`; its matching PGO engine
+and analyzer hashes were physically verified. The new policy pairs Deluge/Blood
+and Thoughtseize/Lapse. The expected K20 field was removed; native K18 discovery
+is pending. The already measured d1/b1 setting stays unchanged: a bucket-only
+change does not justify repeating its one-time play-policy ranking screen.
+No old K20 cache, probe, table or journal was copied. New checkout handoff:
+`docs/design/donate-k18-handoff-20261216-codex.md`. Root and the existing standby
+cover it under the same active objective/timers. No viewer may run there.
+Next main action is still PGO completion -> combined smoke -> existing recovery
+checks -> standard Triple baseline. Donate discovery/scout/generation waits for
+the priority work to finish or become genuinely blocked, with the box alone.
+
 ## 12:27 status timer serviced — 2026-12-16
 
 Root/standby checks actually serviced12:27–12:28. Frozen DELIVERY source4b9302/
