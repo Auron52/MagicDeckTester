@@ -12,7 +12,7 @@ now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat()
 assert subprocess.check_output(['git', 'rev-parse', 'HEAD:src'], cwd=W, text=True).strip() == source
 assert not subprocess.check_output(['git', 'status', '--porcelain', '--', 'src'], cwd=W, text=True).strip()
 raw = R / 'final-regression-ordinary-idle-repair/raw-per-game-deltas.json'
-build = R / 'plan-owned-build-47f5d05d7dcb-drawx-float-fix/engines-and-units.json'
+build = R / 'plan-owned-build-47f5d05d7dcb-drawx-float-fix-sole-2/engines-and-units.json'
 pg = json.loads(build.read_text())
 assert pg['stage'] == 'DEVELOPMENT_BUILD_COMPLETE_REQUIRES_TESTS' and pg['returncode'] == 0 and pg['source'] == source
 native = build.with_name('native.json')
