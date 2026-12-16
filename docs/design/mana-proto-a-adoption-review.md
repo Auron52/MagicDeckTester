@@ -292,7 +292,7 @@ Mazes End are each +1 summed turn. A is earlier in 26 games and later in
 six, with A/original paired thread CPU **1.09453**. All 13 forecast-
 divergence seeds occur in both arms. A same-binary flags-off replay of the
 six later games reproduces their win turns, digests and units exactly,
-so neither new repair caused these losses. Five of those six later games
+so neither new repair caused these losses. [Five of those six later games](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-recover-five-complete/report.md)
 have exact candidate-source depth-8/unlimited recoveries; Alchemist
 1536753 is still running and cannot be counted as recovered. This is
 fresh evidence of useful gains and low *incremental* churn from the two

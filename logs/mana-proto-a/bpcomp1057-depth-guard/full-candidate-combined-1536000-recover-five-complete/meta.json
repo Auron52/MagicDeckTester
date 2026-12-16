@@ -1,0 +1,44 @@
+{
+  "status": "COMPLETE",
+  "archived_utc": "2026-12-16T08:46:10.724011+00:00",
+  "source_commit": "c02173b86716f8343e0e7b59f659302363bc1c9d",
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "replays": [
+    {
+      "job": "trial__AccomplishedAlchemist_1536734_d8b0",
+      "seed": 1536734,
+      "win_turn": 4,
+      "digest": "7cd89af826a3cb45",
+      "units": 51323
+    },
+    {
+      "job": "trial__AccomplishedAlchemist_1536866_d8b0",
+      "seed": 1536866,
+      "win_turn": 7,
+      "digest": "a799e5ac1e8f0b3d",
+      "units": 2400840
+    },
+    {
+      "job": "trial__AccomplishedAlchemist_1536988_d8b0",
+      "seed": 1536988,
+      "win_turn": 5,
+      "digest": "3eb7cc204a14aad0",
+      "units": 391561
+    },
+    {
+      "job": "trial__Hinata_1536506_d8b0",
+      "seed": 1536506,
+      "win_turn": 6,
+      "digest": "8c36f407a40405d7",
+      "units": 21866919
+    },
+    {
+      "job": "trial__MazesEnd_1536040_d8b0",
+      "seed": 1536040,
+      "win_turn": 4,
+      "digest": "42cef026a79d79b9",
+      "units": 32995
+    }
+  ],
+  "remaining": "AccomplishedAlchemist 1536753 exact d8/b0 active; no win row or verdict yet"
+}
