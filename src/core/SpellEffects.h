@@ -34135,6 +34135,23 @@ inline void SpawnOpponentSpirit(GameState& state)
     CreateToken(state, 1 - state.active_player_index, 1, 1, std::vector<std::string>{"Spirit"});
 }
 
+// COMMITTED-PAYMENT ORCHARD SCOPES (OrchardPaymentTriggerScope, ManaPayment.h). A payment that taps sources through
+// a payer with no trigger hook of its own (the joint line prepay's backtracker, for one) still taps a real Orchard for
+// mana, so the scope resolves the trigger for every Orchard it saw go from untapped to tapped. A site that resolves the
+// trigger itself (a float tap, a manual tap) records the Orchard here, so the scope's diff never counts it twice.
+// One entry per GameState with an outermost scope open; empty outside every payment.
+struct OrchardPayScopeEntry { const GameState* state; std::vector<int>* triggered; };
+inline thread_local std::vector<OrchardPayScopeEntry> g_orchard_pay_scopes;
+// One Orchard tapped for mana: resolve its trigger now. `orchard_number` is that Orchard's card number.
+inline void OrchardTapTrigger(GameState& state, int orchard_number)
+{
+    for (const OrchardPayScopeEntry& e : g_orchard_pay_scopes)
+    {
+        if (e.state == &state) { e.triggered->push_back(orchard_number); break; }
+    }
+    SpawnOpponentSpirit(state);
+}
+
 // FORBIDDEN ORCHARD, LAST-PRIORITY TAP (MTG_ORCHARD_LAST_PRIORITY_TAP, DEFAULT ON: a sound fold + a missing legal timing).
 // An Orchard still untapped when the turn cycle ends can be tapped for mana at the last priority before our untap
 // step (the opponent's end step; our own end step before an extra turn). The mana empties unused, the Orchard untaps
@@ -41663,7 +41680,7 @@ inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefi
     // before a Karoo bounce, and tapping ahead of an untap ability. Orchard's
     // nonmana trigger fires on each such tap unless Blood Sun removes it.
     if (d.params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
-    { SpawnOpponentSpirit(state); }
+    { OrchardTapTrigger(state, perm != nullptr ? perm->card.m_number : -1); }
 }
 
 // REPLAY OF A PRE-CORRECTION ORCHARD REFERENCE (--legacy-orchard-turn-tap; see g_play_legacy_orchard_turn_tap in
@@ -41869,7 +41886,7 @@ inline bool RitualTapAheadIntoFloat(GameState& state, int chosen_x,
             state.floating_mana.Add(color, 1);
             if (realized != nullptr) { realized->push_back({number, color}); }
             if (d->params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
-            { SpawnOpponentSpirit(state); }
+            { OrchardTapTrigger(state, number); }
         }
         else
         {

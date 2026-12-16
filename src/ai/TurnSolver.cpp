@@ -77307,6 +77307,9 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     static const bool s_oracle_batch_float = EnvOn("MTG_ORACLE_BATCH_FLOAT", true); // DEFAULT ON; =0 disables
     static const bool s_oracle_wf_storage_batch = EnvOn("MTG_ORACLE_WF_STORAGE_BATCH_FLOAT", true);
     if (!s_enabled) { return false; }
+    // The prepay taps real sources for the phase's mana BEFORE its casts (legal: mana abilities, the float lasts the
+    // phase), through the backtracker, which has no trigger hook: resolve every Orchard it taps (ManaPayment.h).
+    OrchardPaymentTriggerScope orchard_trigger(state);
     // An ENGINE step (the rollback census) makes the joint prepay as an unhooked apply does: the hook
     // stands down for the span, and a declined prepay decided nothing, so it hands its step back.
     if (manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
@@ -82079,6 +82082,7 @@ inline void Bump(std::atomic<long long>& c) { if (On()) { c.fetch_add(1, std::me
 }   // namespace owedjointstats
 bool TurnSolver::OwedActsJointPrepay(GameState& state, const std::vector<Action>& acts)
 {
+    OrchardPaymentTriggerScope orchard_trigger(state);   // its joint solve commits taps too (ManaPayment.h)
     if (!OwedActsJointPayOn() || HumanPlayActive()) { return false; }
     static const bool s_trace = EnvOn("MTG_OWED_ACTS_JOINT_PAY_TRACE");   // diagnostic only
     auto why = [](const char* w) { if (s_trace) { std::fprintf(stderr, "[owed-joint] decline: %s\n", w); } return false; };

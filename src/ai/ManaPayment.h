@@ -29,6 +29,31 @@
 #include <utility>
 #include <vector>
 
+// FORBIDDEN ORCHARD'S TRIGGER ON A COMMITTED PAYMENT. "Whenever you tap Forbidden Orchard for mana, target opponent
+// creates a 1/1 Spirit" -- whichever payer did the tapping. Open one around any call that COMMITS mana taps to `state`
+// (a spell's payment, the joint line prepay that floats a whole main phase's mana before its casts, an owed-activation
+// joint prepay): on close it resolves the trigger once for every active-player Orchard that was untapped when it opened
+// and is tapped now. Nested scopes on the same state defer to the outermost, a failed payment calls Dismiss() (its
+// taps were rolled back), and a site that resolved the trigger itself (OrchardTapTrigger) is not counted twice.
+// Before 2026-12-13 only TapForCostShared resolved it, so the joint prepay (BatchPrepayMainCasts, which pays through
+// the backtracker directly) tapped Orchards for every multi-cast main phase and made no Spirit at all: Hinata s2002
+// gi70 T2 paid Gamble's {R} from the Orchard with no Spirit, and 94 of 2,382 traced phases showed the same loss.
+class OrchardPaymentTriggerScope
+{
+public:
+    explicit OrchardPaymentTriggerScope(GameState& state);
+    ~OrchardPaymentTriggerScope();
+    void Dismiss() { m_dismissed = true; }
+    OrchardPaymentTriggerScope(const OrchardPaymentTriggerScope&) = delete;
+    OrchardPaymentTriggerScope& operator=(const OrchardPaymentTriggerScope&) = delete;
+private:
+    GameState&       m_state;
+    bool             m_outer = false;
+    bool             m_dismissed = false;
+    std::vector<int> m_untapped;    // Orchards untapped at open (outermost scope only)
+    std::vector<int> m_triggered;   // Orchards whose trigger a direct site already resolved
+};
+
 bool TapForCostSharedOnce(GameState& state, const ManaCost& cost_in, bool for_creature,
                           std::uint64_t reserved_mask, ManaPool* available,
                           bool honor_legacy_cco);
