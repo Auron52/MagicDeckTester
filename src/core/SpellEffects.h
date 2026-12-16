@@ -29441,25 +29441,58 @@ inline void ApplyAttackSelfPumps(GameState& state, int controller,
 // "attacking creatures" and receive the pump (CR 603.3b lets the player order simultaneous attack
 // triggers, and putting the tokens in first is strictly dominant against an opponent that never
 // blocks). Duration is free: temp_power_bonus is already zeroed by the CR 514.2 cleanup.
+struct AttackBattleCryTrigger
+{
+    Card source;
+    int controller = 0;
+    int power = 0;
+};
+
+inline std::vector<AttackBattleCryTrigger> CaptureAttackBattleCryTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackBattleCryTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& src = state.battlefield[static_cast<std::size_t>(idx)];
+        if (src.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+        if (d && d->params.battle_cry_power > 0)
+        { out.push_back({src.card, controller, d->params.battle_cry_power}); }
+    }
+    return out;
+}
+
 inline void ApplyBattleCry(GameState& state, int controller,
-                           const std::vector<int>& attacker_indices, int declared_n = -1)
+                           const std::vector<int>& attacker_indices, int declared_n = -1,
+                           const std::vector<AttackBattleCryTrigger>* captured = nullptr)
 {
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
 
     // Pass 1: total battle cry among the controller's ATTACKING creatures. Early-out keeps every
     // non-battle-cry deck at one cheap scan of the attacker list. SOURCES: the DECLARED prefix only.
-    int bc_total = 0;
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // battle cry triggers on DECLARATION
-    for (int k = 0; k < nsrc; ++k)
+    int bc_total = 0;
+    if (captured != nullptr)
     {
-        const int idx = attacker_indices[static_cast<std::size_t>(k)];
-        if (idx < 0 || idx >= bf_size) { continue; }
-        const Permanent& src = state.battlefield[idx];
-        if (src.controller_index != controller) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
-        if (!d) { continue; }
-        bc_total += d->params.battle_cry_power;
+        for (const AttackBattleCryTrigger& trigger : *captured)
+        { if (trigger.controller == controller) { bc_total += trigger.power; } }
+    }
+    else
+    {
+        for (int k = 0; k < nsrc; ++k)
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(k)];
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& src = state.battlefield[idx];
+            if (src.controller_index != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+            if (!d) { continue; }
+            bc_total += d->params.battle_cry_power;
+        }
     }
     if (bc_total <= 0) { return; }
 
@@ -29473,7 +29506,18 @@ inline void ApplyBattleCry(GameState& state, int controller,
         if (a.controller_index != controller) { continue; }
         int own = 0;
         const bool declared = k < nsrc;
-        if (const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card))
+        if (captured != nullptr)
+        {
+            if (declared)
+            {
+                for (const AttackBattleCryTrigger& trigger : *captured)
+                {
+                    if (trigger.controller == controller && trigger.source.m_number == a.card.m_number)
+                    { own += trigger.power; }
+                }
+            }
+        }
+        else if (const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card))
         { own = declared ? d->params.battle_cry_power : 0; }
         a.temp_power_bonus += bc_total - own;
     }

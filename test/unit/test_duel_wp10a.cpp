@@ -1041,3 +1041,35 @@ TEST_CASE("Duel S1: Jorn's snow untap trigger survives its attacker leaving")
     CHECK_FALSE(AttackUntapSnowFires(s, 0, declared));
     CHECK(AttackUntapSnowFires(s, 0, declared, 1, &triggered));
 }
+
+TEST_CASE("Duel S1: battle cry keeps removed sources and excludes the surviving source")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* paladin = CardDatabase::Instance().Lookup("Accorder Paladin");
+    REQUIRE(paladin != nullptr);
+    for (int number : {10, 11})
+    {
+        Permanent p;
+        p.card = paladin->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    Body(s, "Other Attacker", 20, 2, 2);
+    const std::vector<int> declared{Find(s, 10), Find(s, 11), Find(s, 20)};
+    const auto triggered = CaptureAttackBattleCryTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 2);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[1].source.m_number == 11);
+    Erase(s, 10);
+    const std::vector<int> remaining{Find(s, 11), Find(s, 20)};
+    GameState live_scan = s;
+    ApplyBattleCry(live_scan, 0, remaining, 2);
+    CHECK(live_scan.battlefield[static_cast<std::size_t>(Find(live_scan, 11))].temp_power_bonus == 0);
+    CHECK(live_scan.battlefield[static_cast<std::size_t>(Find(live_scan, 20))].temp_power_bonus == 1);
+    ApplyBattleCry(s, 0, remaining, 2, &triggered);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 11))].temp_power_bonus == 1);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 20))].temp_power_bonus == 2);
+}

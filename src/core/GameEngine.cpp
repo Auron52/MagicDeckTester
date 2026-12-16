@@ -1484,6 +1484,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackOneOrMoreTokenTrigger> one_or_more_triggers;
     std::vector<AttackGoblinGuideTrigger> guide_triggers;
     std::vector<AttackUntapSnowTrigger> untap_snow_triggers;
+    std::vector<AttackBattleCryTrigger> battle_cry_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1499,6 +1500,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         one_or_more_triggers = CaptureAttackOneOrMoreTokenTriggers(state, state.active_player_index, atk_idx);
         guide_triggers = CaptureAttackGoblinGuideTriggers(state, state.active_player_index, atk_idx);
         untap_snow_triggers = CaptureAttackUntapSnowTriggers(state, state.active_player_index, atk_idx);
+        battle_cry_triggers = CaptureAttackBattleCryTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1591,7 +1593,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // per attacking battle-cry source. AFTER the token block above, so Hero's own Soldiers and
     // Adeline's Human are pumped too (CR 603.3b -- the player orders simultaneous attack triggers,
     // and tokens-first is strictly dominant here). Mirrors TurnSolver::SimulateCombat. Gated inert.
-    ApplyBattleCry(state, state.active_player_index, atk_idx, declared_n);
+    ApplyBattleCry(state, state.active_player_index, atk_idx, declared_n,
+                   duelhook::t_priority != nullptr ? &battle_cry_triggers : nullptr);
     // Annihilator (Emrakul, Ulamog the Infinite Gyre): the defending player sacrifices N permanents.
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Deck-gated inert.
     // DUEL (R2-7 / R2-8): the defender's window and choice run inside (duelhook::t_annihilator); its choice is not the
