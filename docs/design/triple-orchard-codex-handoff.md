@@ -19,7 +19,9 @@ whole14GiB/host4/swap10/disk4 guards, one BIG lock, no wall timeout/automatic
 retry. Wrapper now pins entire TEST as well as SRC for this combined build.
 Output PRIMARY/build/scratch/claude-orchard/current-recovery-20261216/
 plan-owned-build-3fef79ab971f/. Root will record actual PID/waiter immediately
-on launch. This only builds executables; no unit/scenario/smoke result claimed.
+on launch. Actual launch10:15:45: driver332701/private332794/start7865529,
+exact completion cell2409/main36174 LIVE. This only builds executables; no
+unit/scenario/smoke result claimed.
 
 
 ## Correctness repair before validation — 2026-12-16 10:06 UTC
