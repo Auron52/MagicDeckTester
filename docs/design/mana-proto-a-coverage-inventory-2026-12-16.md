@@ -42,13 +42,18 @@ The candidate contains that repair. The six-block EDF mirror control also
 preserves the A depth-8 gains in its matching original comparison. Those
 are **closed source examples**, not a count of remaining useful gaps.
 
-The fresh combined-source 69-deck play batch has 13 forecast-divergence
-seeds in both arms and none A-only. Its six A-later play games are search
+The earlier combined-source 69-deck play batch had 13 forecast-divergence
+seeds in both arms and none A-only. Its six A-later play games were search
 quality observations, not by themselves payment coverage gaps; all six
-recover at exact depth 8/unlimited. Dragonstorm, Goblins, fresh Alchemist, Hinata and
-Mazes End remain net-worse
-quality work. The candidate's +9.45% A/original CPU in that fresh block
-is a separate cost issue with partial co-load.
+recovered at exact depth 8/unlimited. That source had Dragonstorm, Goblins,
+fresh Alchemist, Hinata and Mazes End net-worse, and a +9.45% A/original
+CPU premium with partial co-load. These are historical measurements of that
+source. The [latest alpha/Bloom fresh block](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
+is 7 decks better / 61 tied / **Hydras alone worse (+1)**; Goblins ties
+there but remains +1 in the published pool. All five latest A-later games
+recover at exact depth 8/unlimited, and A's fresh CPU premium is 8.36%.
+The selected coverage-family counts above were not rerun on this later
+source, so they remain a bounded inventory rather than a closure claim.
 
 Before an adoption recommendation, test whether any of the 18 shared
 Mirrorwing `ENUM-GAP` lines improves an outcome under a selective fresh-hold
