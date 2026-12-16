@@ -1,5 +1,19 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## One existing Coin case gets isolated search logs — 2026-12-16 16:00 UTC
+
+Tracked449662944 helper `docs/design/coin-existing-2024-isolated-search-20261216-codex.py`
+ACTUALLY launched15:59:29. Driver518799; old6b arm518822/start9927733,
+completionfunctions46/unified77312 VERIFIED LIVE. Unique output R/
+coin-existing-2024-isolated-search-07517454902c. Same physical solo2024/gi22,
+original profile/b20; old6b then current075 SERIAL, each1small-job slot/2GiB,
+MTG_TRACE=search print-only. Separate cwd/source/cards/defaults pinned per arm,
+deck/profile byte equality asserted; preserved old ae7688 and current3b14 images.
+Purpose root-pass completion/cut attribution, not a new cohort/budget or adoption.
+Native15 census510038/510064 continues uninterrupted, peak6,846,824,448bytes/
+current5,612,728,320 at15:59:47; exact13 live. No baseline/profile/source mutation.
+Owner6/7 timers, siblingbackup4 cover both. Reference221 PASS179b82097 retained.
+
 ## Actual reference scan passed — 2026-12-16 15:54 UTC
 
 Persisted repeat scanner510664 ACTUAL rc0/terminal15:52:56; independent physical
