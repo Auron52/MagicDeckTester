@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Corrected fixture incremental build — 2026-12-16 10:30 UTC
+
+Root remains active; fresh validation owner and reciprocal standby acknowledged.
+Actual reviewed changed-TEST build now RUNNING: driver342334, child342424,
+start7951692, exact completion observer functions2438/main46852 LIVE.
+Command: python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py
+--source 3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9 --with-units
+--attempt fixture-bool-fix. SRC3fef / TEST395285341 FROZEN. Two compiler workers,
+common BIG lock, same14GiB/host floors. Original failure receipt immutable.
+New output plan-owned-build-3fef79ab971f-fixture-bool-fix/engines-and-units.*
+under PRIMARY/build/scratch/claude-orchard/current-recovery-20261216/.
+No units/runtime/adoption PASS claimed. Next: inspect actual build completion,
+run fresh smaller native unit executable, focused scenarios and existing normal
+regression/reference checks; then native Triple mana-branch memory repair.
+Root timer3867 and standby6095 still live. Root goal remains unfinished; API's
+old blocked status cannot be transitioned to active via exposed update tool,
+so the same objective is resumed operationally without fabricating completion.
+Inherited reference scanner333332 is now gone; its inaccessible session20282
+provides no collected exit evidence. Final owned scan still required before close.
+Latest user accepts waiting for Triple profile, requests productive work meanwhile.
+
+
 ## Reviewed fixture compile correction — 2026-12-16 10:27 UTC
 
 Corrected source3fef combined build returned1 at10:26:03, no resource stop.
