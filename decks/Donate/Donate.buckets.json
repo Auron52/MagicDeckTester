@@ -1,0 +1,30 @@
+{
+  "keep_apart": [
+    {
+      "cards": ["Toxic Deluge", "Thoughtseize"],
+      "why": "User clarification 2026-12-15 permits grouping Donate's low-impact spells while keeping the cards that can remove our own Abyssal Persecutor separate. Use that two-role option first: Toxic Deluge can remove Persecutor; Thoughtseize cannot."
+    },
+    {
+      "cards": ["Toxic Deluge", "Memory Lapse"],
+      "why": "Preserve the user-proposed distinction between removing our own Abyssal Persecutor and the other low-impact spells when automatic discovery runs again."
+    },
+    {
+      "cards": ["Innocent Blood", "Thoughtseize"],
+      "why": "Preserve the user-proposed distinction between removing our own Abyssal Persecutor and the other low-impact spells when automatic discovery runs again."
+    },
+    {
+      "cards": ["Innocent Blood", "Memory Lapse"],
+      "why": "Preserve the user-proposed distinction between removing our own Abyssal Persecutor and the other low-impact spells when automatic discovery runs again."
+    }
+  ],
+  "merge": [
+    {
+      "cards": ["Toxic Deluge", "Innocent Blood"],
+      "why": "User clarification 2026-12-15 suggests merging these spells as Donate's own-creature removal bucket, distinct from Thoughtseize and Memory Lapse if needed. Both can remove our own Abyssal Persecutor. Their mana, life and sacrifice differences remain modelled during play; sharing a mulligan bucket is an approximation requiring the normal in-game adoption checks."
+    },
+    {
+      "cards": ["Thoughtseize", "Memory Lapse"],
+      "why": "User clarification 2026-12-15 suggests combining these relatively low-impact goldfish spells, separately from Toxic Deluge and Innocent Blood when retaining the Persecutor-removal distinction. Their actual casting costs and effects remain modelled during play; the mulligan approximation still needs the normal in-game adoption checks."
+    }
+  ]
+}

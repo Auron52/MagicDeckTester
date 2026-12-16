@@ -1,0 +1,44 @@
+# Donate K18 preparation
+
+Owner: Codex `/root`; standby: `/root/resume_continuity_backup`. The active
+objective, status timer, two-hour timer and ownership ledger are maintained in
+the `triple-triad-codex` worktree's `docs/design/triple-orchard-codex-handoff.md`.
+This preparation does not start generation or change that priority order.
+
+The user requested autonomous overnight work, prioritizing Coin Flip/Orchard
+and Triple Triad, followed by mulligan profiles. Donate must use the proposed
+17- or 18-bucket grouping. This candidate selects 18: Toxic Deluge with Innocent
+Blood, and Thoughtseize with Memory Lapse. Cross-group constraints preserve the
+ability to remove our own Abyssal Persecutor as a separate mulligan role. Actual
+card costs and effects remain distinct.
+
+This new checkout starts at `3186a4a9dba0d05d330bfa74818c9b6e9f7bef25`, retaining
+the validated Donate source `82fe9c4cabdb79991b4363ecc66f38fd036751fb`, decklist
+and baseline profile. The previously measured d1/b1 generation pair stays in the
+profile. A bucket-policy-only change does not require repeating that play-policy
+ranking screen. The old expected K20 contract is removed; K18 is an expectation
+until native discovery records its actual result. No table, cache or journal
+from the separate K20 checkout is copied or reused.
+
+The matching official PGO images remain in the original frozen checkout,
+`../donate-mulligan-20261215-codex/build/PGO/`:
+
+- `mtg`: `b1dd92c0ff65aec518c5fc89b4334b5552ecbba5dfdaa7fcd7203e90cbe2b16d`
+- `mtg-analyze`: `01eacbfdba5013dede42bb3e1856a98cd807905e823b0aa2b279b543aa78b98e`
+
+Both hashes and its source stamp were physically checked during preparation.
+Do not rebuild or mutate that checkout. When the priority work finishes or is
+genuinely blocked, admit the next Donate phase only with the box alone and the
+shared big-run lock held. Use `mullgen_finalize.py`'s canonical discovery and K
+writer against this new native deck path, preserving the already measured
+generation pair. Verify the printed buckets and new policy fingerprint. Then
+price a compatible `--gen-mulligan recommend` scout before canonical
+`scripts/mullgen.sh run decks/Donate fast`, with its normal validation and
+artifact checks. Keep actual PGO binaries on the build volume and use immutable
+provenance, resource guards, completion waiters and current continuity timers.
+
+Current stage: **PREPARED, NOT LAUNCHED**. No new engine, discovery, timing,
+generation or adoption result is claimed. There is no new process ID. Files
+under other Coin, Orchard, Triple, CMC and original Donate checkouts remain
+with root's coordinating workflow; this candidate owns only its bucket policy,
+the retired K20 contract removal and this handoff. Never run a viewer here.
