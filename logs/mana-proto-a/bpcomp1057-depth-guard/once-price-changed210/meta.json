@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-16",
+  "source_branch": "wip/mana-proto-a-charged-repeat-audit-20261216",
+  "source_commit": "8e2da19ea048a196042f507ac05c572ed479bc38",
+  "source_tree": "ce7e1c0064f11496aa16e4fbaf87c36640945c8c",
+  "pgo_binary_sha256": "c9f834169b203f312dc46c01f4cd80d4274d53444d43c68dca87d27866f61502",
+  "pgo_training": "decks/Goblins",
+  "big_run_lock": "/workspaces/MagicDeckTester/build/scratch/claude_box.lock",
+  "threads": 24,
+  "MTG_RSS_CAP_GB": 30,
+  "older_flags": {
+    "MTG_DUMP_UNITS": "1",
+    "MTG_DUMP_WINS": "1",
+    "MTG_FD_ORACLE": "1"
+  },
+  "combined_extra_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1"
+  },
+  "modes": {
+    "off": {"MTG_BP_REPEAT_PRICE_ONCE": "0"},
+    "once": {"MTG_BP_REPEAT_PRICE_ONCE": "1"},
+    "combined-off": {"MTG_BP_REPEAT_PRICE_ONCE": "0"},
+    "combined-once": {"MTG_BP_REPEAT_PRICE_ONCE": "1"}
+  },
+  "cli": ["./build/PGO/mtg", "--batch", "manifest.json", "--threads", "24"]
+}

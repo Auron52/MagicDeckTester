@@ -289,6 +289,20 @@ charge replay would leave the A T4 quality loss; a search-schedule or
 repricing repair remains necessary. This does not change the December 22
 closure count.
 
+A [deterministic once-per-key pricing probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-once-price-probe/report.md)
+recovers Goblins 1526322 T3 at both normal and 1 KB plan-cache caps,
+with identical win digests and units across caps. It prices a repeated
+exact key once per game while still deriving the list; it does not
+demonstrate CPU savings. The [corrected 210-game changed-win-turn
+screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/once-price-changed210/report.md)
+then rejects the global rule: under the current combined candidate's
+flags, 14 selected A games move earlier but the known EDF 1525080 gain
+moves T7→T8. An [EDF exact-list control](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1525080-once-price-cause/report.md)
+finds all 83 eligible same-key repeats list-identical in the flag-off
+game, so list stability cannot serve as a simple safety condition for
+repricing. This is another gain-displacing finite-budget repair attempt,
+not a deck closure. The December 22 quality and CPU gates remain open.
+
 A [Jumbo 1533316 augmentation ablation and scoped-work trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo1533316-augment-work-attribution/report.md)
 now identifies another finite-budget mechanism. Turning off only core
 augmentation restores the original T4, digest and 5,610 units; A stays T5

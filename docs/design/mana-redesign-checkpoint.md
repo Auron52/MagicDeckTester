@@ -7,6 +7,34 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 12:13 UTC — global once-price rule rejected
+
+The private `MTG_BP_REPEAT_PRICE_ONCE` probe is now rejected as a general
+source repair. The [Goblins local archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-once-price-probe/report.md)
+shows A T4→T3 with exact units and digests across normal and 1 KB plan
+caches. A same-binary PGO+LTO [210-game screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/once-price-changed210/report.md)
+under the **current combined source flags** finds 14 A games earlier
+and one later: EDF 1525080 loses its known T7 gain and wins T8.
+No same-turn digests change. A focused [EDF exact-list
+audit](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf1525080-once-price-cause/report.md)
+finds 83/83 repeat lists identical before repricing; the loss is a
+budget/search-path tradeoff, not a changed repeated list. The global
+price rule also has no demonstrated CPU saving because it still derives
+the lists. Do not run a full held-out population on this rejected rule.
+
+Private source stays `8e2da19ea`; combined candidate stays
+`c02173b86`. The December 22 Dragonstorm/Goblins repair and measured
+CPU path are still open, as are the fresh-block deck deficits. The
+December 29 go/rethink target and January 6 outside limit remain.
+**HOLD** adoption; shared defaults, profiles, ground truth and
+references unchanged.
+
+Next source priority: inspect Dragonstorm 1525413's committed-line
+decision host and Goblins 1526322's projected-turn search schedule for
+a gain-preserving quality repair. Treat plan-list reuse as a separate
+CPU experiment; a global discount on repeated work has failed the
+known-gain screen.
+
 ## Codex continuation 2026-12-16 11:53 UTC — once-per-key price probe in progress
 
 Private default-off source `8e2da19ea` on
