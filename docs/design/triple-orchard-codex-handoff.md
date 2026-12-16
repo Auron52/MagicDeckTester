@@ -1,5 +1,69 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Fifth continuity handback at completed diagnostic step — 2026-12-16 16:06 UTC
+
+Owner `continuity_backup/continuity_standby` reached287,821 processedgoal tokens
+16:05:34 (250Ktrigger; lastcall234->287K). Current concrete rootcapture/review
+step COMPLETE; handoff now before400K. Successor sibling
+`continuity_backup/replacement_standby` becomes soleowner ONLY on explicit
+message after this tracked checkpoint. Retiringowner stops repository edits,
+builds and engine launches. Original objective ACTIVE/UNFINISHED; resume it.
+
+USER verbatim targets (15Dec10:21): "As-in, I want Coin Flip and Triple Triad fully
+at the "waiting to generate mulligan profile" stage, though waiting on the user
+for references would be the more appropriate stage for Triple Triad."
+USER: "(but I need it in the viewer for that stage)"
+USER priority: "We should focus on unsticking everything before doing additional
+mulligan profiles." No unrelated Orchard research/new8hCoin comparator/42 or807
+rerun. Coin+1 EACH format remains unresolved adoption limit; never call itneutral.
+
+ACTUAL standard1000 Triple baseline remains LIVE: driver519551, analyzer519575/
+start9945597, ownercompletionfunctions53/unified75570. SAME075source/969test/
+immutable officialPGO engine3b14a5562cc4+analyzerc4895bf8f0d6,1000/d5/b20/max8/
+seed2215001/staticNO_GATE,ONEworker12GiB. Unique output PRIMARY/logs/
+Triple_Triad_viewer/baseline-native-bank-07517454902c-oneworker-after-native15-census.
+Preserve run; no retry, worker/recipe mutation, or completion/profile inferred.
+Completed original-allocator same native15 census actually940141ms, peak
+6,846,824,448bytes, independentterminalreview PASS pins/processabsence/no profile;
+two such peaks>12GiB. That justified this measured concurrency change. No other
+engine job now active. Successor attach exactPID waiter BEFORE releasing53.
+
+All20Orcharddeep+22originalidentities/native938/307byteidentity+792scenarios and
+all3WindowsCI actualSUCCESS retained; no GT accepted. Source075/test969/FIX805
+pushed/frozen; PRIMARYviewer402729/start8489564:8081 and root401971/start8481058
+protected, newerUI/CRLFdeck/userrefs/build.lock/run4.pid untouched. Actual221tree
+reference scan rc0+persistedstdout PASS at15:52:56 (179b82097), no refs changed.
+
+Coin SAMEexisting solo2024/gi22/b20 isolated old/current captures completed and
+wins EXACT original: oldT3/9da17ef110684e4e,currentT4/c2382f0bb4ca3c81.
+BothactualT1 completepass1project4, old26753/current13241units; noOVERRUN, so an
+unfinished-pass cause is NOT established. Latest root/greedytail capture helper
+756d3ccc7 ACTUAL terminal16:04:59 (driver520020, old520045/current520153 gone),
+functions58/unified82100 terminal0; independentterminal-reviewed.json verifies
+allpins+both .wins EXACTisolated/original. R/coin-existing-2024-root-rollouts-07517454902c
+contains61MBold/currentseparate logs plus extracted per-arm actual-last-T1-root.txt
+(old16,303lines/current9,431). Old actualroot42 fs-root lines, ONLY ShivanReef
+Gambles; current82, SteamVents AND ShivanReef Gambles. Bothproject4 yet target
+choice differs. NEXT investigate these per-candidate rolloutchunks and expanded
+land frontier/order before any source/heuristic change. Not a newseed/cohort.
+All4existing b320recoveries retained; b20net+1 each stillunresolved.
+
+Baseline completion -> physical1000/stdout/profile/pins/processabsence review ->
+PRIMARYsource-only075overlay (alreadyprepared) preserving newerUI/deck/userrefs ->
+actualHTTPstep/validate/decision playthrough; no fake refs/scratchviewer. Coin
+quality limit needs actual resolution. No mulligan generation launched.
+
+Retiringowner29min functions6 and separate2h7 plus baseline53 remain LIVE until
+successor OWN replacements verified. Usable sibling standby4 has ACKtools/access;
+its own depth6spawn would lack tools, so ask retired depth4parent
+`/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup`
+to spawn a fresh sibling backup, verifyACK/tools/goal/timer. Oneowner only; then
+retire ONLY6/7/passive53 (neveractual519551/519575/viewer/root) and interrupt
+retiringturn. Closed-host wake guarantee unavailable; keep active turn.
+
+Physical baseline read16:06: RUNNING_BASELINE, current1110958080bytes, peak1447010304bytes, observed2026-12-16T16:06:50.766767+00:00; PID/start verified.
+
+
 ## Measured one-worker standard1000 baseline running — 2026-12-16 16:03 UTC
 
 ACTUAL launch16:02:27, driver519551, analyzer519575/start9945597,
