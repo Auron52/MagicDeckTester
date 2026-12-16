@@ -1,5 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Development build admission — 2026-12-16 09:56 UTC
+
+Prior integrator reached374977tokens and released source at committed WIP
+c8a6455e89ee3a296c60d32e0a38678365ca5200; src6f3527913971b18242f598b1e0de9bb766c11edf.
+Timer17 terminated and old agent interrupted; fresh same-type Codex
+/root/orchard_plan_owned_continuation assigned narrow static review/TEST-only
+fixtures. Root is reciprocal standby and active source/build owner. SRC/CMake
+stay frozen during the initial DEVELOPMENT engine build, not adoption. SOULFIRE
+default is stillOFF; the coherent intended default1 waits review/fixes before
+final source verification. No runtimes or tests have run on this WIP.
+
+Exact planned build in broad worktree:
+`python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source 6f3527913971b18242f598b1e0de9bb766c11edf`.
+Wrapper calls canonical `bash build.sh release` for mtg+mtg-analyze ONLY;2compiler
+workers justified by measured4.4GiB compiler peaks. One BIG lock; whole14GiB,
+host4GiB/swap10GiB/disk4GiB guards, no wall timeout/retry. Receipt/log in PRIMARY
+build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-6f3527913971/.
+Root will record actualPIDs/observer once launched and inspect completion. Fresh
+reviewer may author TEST-only X fixture while source compiles; no SRC edits or
+other engine/compiler job. Explicit smaller regression unit target is next after
+tests freeze; no377-source rebuild or new held-out comparison. Existing root
+3867/observer129 and standby6095 timers remain active.
+
+Latest user steering: 'I guess I’m fine doing it after it has a profile, though,
+as long as we continue doing productive work in the meantime.' Triple references
+can wait for baseline; no more client visibility changes needed. Root replied:
+finish Orchard, then repair Triple memory blocker BEFORE another attempt.
+
 ## R7 terminal review — 2026-12-16 09:42 UTC
 
 Actual standard Triple baseline FAILED safely at09:36:49: own15052828672bytes
