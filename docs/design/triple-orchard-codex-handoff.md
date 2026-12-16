@@ -1,5 +1,29 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Compiler training complete; final optimized compilation — 2026-12-16 21:10 UTC
+
+Root remains sole active owner. All96 actual official compiler-training games
+completed around21:09UTC:48 Coin and48 Alchemist. Training is not new quality
+evidence. The existing build615100/615163 has advanced to phase3/3 profile-use
+and LTO compilation, with no reported error. No final PGO result or baseline
+has been claimed. Preserve source/test/scripts/training input pins until actual
+terminal review. Next remains actual PGO review then unchanged standard1000.
+
+Prepared the exact future baseline output directory name (it does not exist):
+R/triple-standard-baseline-aaba0cc64f97/. Observer265 jobs.json now has future
+registrations for its driver launchmeta under resumed-root-launches/ and its
+receipt child; actual PID/starttime registration and separate two-hour timers
+must be physically verified after launch. No baseline process exists yet.
+
+PRIMARY documentation now records the actual engine AND analyzer installations,
+commitc9d4fba76 pushed to wip/orchard-coin-viewer-delivery-20261216-codex.
+This is docs-only, sameSRC47/TESTfb52; existing Windowsbc8 CI remains relevant
+and backup-owned. A live API check confirms Coin baseline/10refs and Triple
+hasProfile:false. Original protected files remain pinned. Root recurring29min
+status timer actually fired21:08:52 and its heartbeat was verified21:09:22;
+root checked actual build progress on that fire. Next status21:37:52.
+
+
 ## Viewer delivery verified; Triple build still active — 2026-12-16 20:57 UTC
 
 Root remains the sole active owner; original objective is unfinished. The user
