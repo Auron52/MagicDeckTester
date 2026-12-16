@@ -5075,3 +5075,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   needs a trace attribution; an exact mismatch alone is not evidence of a
   Telepathy regression. The 23 goldfish/control identity check still must
   remain exact.
+
+## 239. Codex continuation (2026-12-16 03:00 UTC)
+
+* A closer non-Telepathy control is queued in the small-job lane under
+  `utvara_tp_integration/run_m1_baseline.sh` (PID **2208738**). It runs the
+  same 21 one-game smoke jobs on the already validated M1+M2 binary at
+  `8b6fd09d2` (`src` tree `9821b878f4d039b98ce8664b5513e6065aec4203`).
+  The script pins the source, binary, manifest and cards fixture; shell
+  syntax passed. `audit_m1_to_combined.py` passed Python compilation and
+  will compare that arm against the combined candidate once both complete.
+  The M1+M2-to-combined source diff consists of Utvara declaration timing,
+  the direct Telepathy reveal export, and split public damage arrays. Thus
+  this control can distinguish an M1 menu change from those later changes;
+  it does not automatically approve any moved game. No 21-game result is
+  claimed yet.
+* The S1 priority-census base arm reached 61/63 jobs; candidate and strict
+  verification remain pending under the existing `BOX.lock`. Combined
+  Windows CI **49701082448** remains in its Release build. The S1
+  annihilator Windows CI **49704545372** remains pending.
