@@ -5900,3 +5900,31 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   split-parity gate scripts are prepared and waiting for the integration's
   full units. They are validation of this partial scaffold, not evidence that
   the remaining trigger categories are implemented.
+
+## 276. Overnight K16 extension and S1 Utvara capture (2026-12-16 23:32 UTC)
+
+* The primary K8 checkout's full Release rebuild completed. The integrated S1
+  WIP at `34b95e2ae` passed its local Release build and full units:
+  **4,752/4,752 cases, 3,735,553 assertions**. Its exact-source Windows CI
+  **49915913600** passed. Its 23-job goldfish/control identity and seed-21/7/43
+  viewer route checks are running from frozen binaries; the seed-21 in-process
+  route has completed, but no identity or route-comparison verdict exists yet.
+* The one-sided K16/K8 versus K8/K8 extension started at 23:19 UTC from the
+  frozen pilot binary and cards. The first batch heartbeat reports **24/24
+  workers busy**. It is 630 interleaved jobs for 315 new matched deals across
+  21 decks; B is K8 in both arms. `k16_extension/run.sh` validates frozen inputs
+  before and after the batch and combines the result with the 105-pair pilot.
+  Keep the full batch running; completion-order subsets are not a verdict.
+* A separate child `wip/duel-s1-utvara-capture` is pushed at `229999150` (source
+  tree `2543f36c382114be3f2f01471491ae1af0b6e704`, test tree
+  `005a6ec3312f2f082c72e81413d9d700b351720d`). It freezes Utvara's source,
+  controller, matching-Dragon count and token specification with the other
+  attack triggers **before any of them resolves**, then creates the tokens in
+  the original first-trigger position. A focused unit checks that source or
+  attacker removal after capture does not erase the token, and a watcher
+  entering later gains no retroactive trigger. This remains a partial S1
+  scaffold: the other seven direct helper groups and cross-helper tests are
+  still required before an attack-trigger priority point opens. Source-pinned
+  Linux gate scripts are in `logs/duel/s1-utvara-capture/`; their build is
+  queued in the small-job lane. Exact-source Windows CI **49932192996** is
+  running. No landing claim follows from this checkpoint.
