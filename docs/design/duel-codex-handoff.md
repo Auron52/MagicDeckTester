@@ -4747,3 +4747,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   remains queued with no `.wins`; corrected Telepathy Linux build is also
   queued. Utvara Windows CI is still building. No source was landed on
   `feature/control-mode`.
+
+## 225. Codex continuation (2026-12-16 00:49 UTC)
+
+* Utvara's exact Windows workflow **49674654170** completed successfully at
+  `007e18db7243ccb1771350590224091f4030a312`, matching its source-pinned
+  Linux Release build, focused test, full 4,697-case unit suite, and strict
+  identity/expected-delta verifier. The validated fix was cherry-picked onto
+  `feature/control-mode` as **`e1ffe7cd6`**. It has not been pushed to the shared
+  branch; the queue is still owned by `bb-exploration`, and the intended landing
+  will batch it with the other ready duel changes.
+* The corrected direct-route Telepathy child remains Windows green at exact
+  `4a04badefe84c9a255dd55a1845d263463514a28`. Its source-pinned Linux
+  Release build is waiting in the two-slot FIFO lane; full units and strict
+  12-route parity remain pending. The broad K probe reached **366/400** arm
+  markers, and EE/Wurm's candidate arm still has no `.wins` while queued in the
+  same lane. No parity or default-K verdict is available yet.
+* S1 attack capture remains a prerequisite scaffold. The next isolated child,
+  from the Goblin Guide snapshot, will capture Jorn's attack-trigger identity
+  and event at declaration; no attack priority point is open. Its persistent
+  worktree checkout is in progress under `.claude/worktrees/`.
