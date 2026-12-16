@@ -245,6 +245,22 @@ specific search-work source for Jumbo's loss, but no line-preserving
 source repair or Jumbo deck closure has been demonstrated. The December
 22 convergence gate therefore remains open.
 
+A [clean source haste-pair split and seven-block PGO screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/haste-split-seven-complete/report.md)
+now repairs two known Jumbo 20 ms losses (1519021 and 1533316) without
+changing any other win turn among 7,000 matched seeds. Its 69-deck,
+1,380-game verification mode reports zero emitted-plan violations; the
+same-seed enabled screen changes only two Jumbo unit rows and no game
+row. This is a real partial source repair: Jumbo's seven-block shipped
+sum moves from +3 to **+1**, with 1520125 still later. The cut adds
+2.07% A thread CPU versus a same-binary A-only control on Jumbo, even
+though it reduces deterministic units 2.59%. A comparison-only 24 ms
+budget ties all seven Jumbo blocks but costs 24.6% more A CPU than the
+matching original arm. That budget already tied the known witness without
+the source cut, so it is a profile-budget alternative, not a source-level
+deck closure. The December 22 requirement to close at least one net-worse
+deck mechanism remains unmet; the fresh 69-deck shipped-budget run is in
+progress.
+
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm
 1525413, and 2.119/2.236 s for Goblins 1526322. The first A-later game uses
