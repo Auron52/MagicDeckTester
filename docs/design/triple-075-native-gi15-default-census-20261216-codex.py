@@ -12,6 +12,11 @@ now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat()
 old=json.loads((prior/'receipt.json').read_text())
 review=json.loads((prior/'terminal-reviewed.json').read_text())
 assert old['guard_fired'] and review['result']=='ACTUAL_OWN_RESOURCE_GUARD_NO_PROFILE'
+heap_prior=R/'triple-075-native-gi15-memory'
+heap_receipt=heap_prior/'receipt.json'
+assert json.loads(heap_receipt.read_text())['stage']=='DIAGNOSTIC_TERMINAL_REQUIRES_REVIEW'
+heap_review=heap_prior/'terminal-reviewed.json'
+assert heap_review.is_file(), 'Review the completed heap probe before another diagnostic'
 assert old['source']=='07517454902c77932a6e17e1bad31b72e413ded3'
 assert subprocess.check_output(['git','rev-parse','HEAD:src'],cwd=W,text=True).strip()==old['source']
 assert not subprocess.check_output(['git','status','--porcelain','--','src'],cwd=W,text=True).strip()
@@ -25,7 +30,7 @@ assert not O.exists(), 'Preserve attempts; no automatic retry'
 O.mkdir();inputs=O/'inputs';inputs.mkdir()
 for name in ('Triple Triad.cod','cards.json','heuristic_defaults.env'):
     (inputs/name).write_bytes((prior/'inputs'/name).read_bytes())
-pins={str(p):sha(p) for p in (Path(__file__),prior/'receipt.json',prior/'terminal-reviewed.json',image,allocator,H,*inputs.iterdir())}
+pins={str(p):sha(p) for p in (Path(__file__),prior/'receipt.json',prior/'terminal-reviewed.json',heap_receipt,heap_review,image,allocator,H,*inputs.iterdir())}
 env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS')}
 env.update(MTG_RSS_CAP_GB='12',MTG_HEURISTIC_DEFAULTS_FILE=str(inputs/'heuristic_defaults.env'),
            MTG_PREP_CENSUS='4',MTG_AXES_MEM_TRACE='1')
