@@ -5121,3 +5121,9 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   or modified reference is protected on origin or the autosave branch.
   The priority-census base arm completed 63/63 with `base/DONE=rc=0`, and
   the candidate arm has begun under the same `BOX.lock`.
+* The annihilator child has **two** Windows runs on the same exact commit:
+  push-triggered **49704521062** is in progress, and manually dispatched
+  **49704545372** is pending behind it under the workflow's per-branch
+  concurrency group. Its existing watcher pins the second run. This is a
+  queued duplicate, not evidence that the child source failed; leave both
+  source-pinned gates undisturbed and use the first run as an early signal.
