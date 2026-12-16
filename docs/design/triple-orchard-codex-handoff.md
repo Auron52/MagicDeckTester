@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Status check and completed compiler training — 2026-12-16 12:57 UTC
+
+Root's 12:56:57 physical check and standby's 12:56 check confirm one active owner,
+exact PGO driver 405852/child 405915/start 8557672, both recurring timers alive,
+frozen source4b9302/testefad56/scripts clean, PRIMARY viewer HTTP200 and references
+clean, and unchanged installed6b/ae7688 engine. Evidence:
+`build/scratch/claude-triple-fold/rb/resumed-owner-check-1256-20261216.json`.
+All four compiler-training jobs have now completed (192 games total), and the
+official profile-use rebuild is compiling 12/31 targets. This is not yet PGO
+completion or quality evidence. Observer functions45 remains live. Next status
+checks are approximately 13:25; the separate two-hour check is due13:58.
+
+Landing preparation found PRIMARY2faffade is not an ancestor of DELIVERYa38:
+PRIMARY retains newer pending-profile viewer controls and Coin closure/rule
+commits. Do not overwrite it with DELIVERY's older viewer HTML or merge/rebase
+pushed history. An exact src/test-only overlay was generated and apply-checked
+successfully against PRIMARY, without changing it:
+`P/primary-overlay-4b93020531b5.{patch,json}`, patch SHA256
+`0dd88bfe29f60ffcdb3d67265c6ebd1c27c25d50cb2110e92264ab02cd04d65f`.
+After the outstanding quality/profile checks, use a linear commit above PRIMARY
+carrying this tested source/test tree and the real profile, preserving its UI,
+deck bytes, references and protected runtime files. No landing has occurred.
+
 ## Reference safety and fallback preservation — 2026-12-16 12:53 UTC
 
 Read-only all-tree reference scan completed at 12:52:40 UTC with exit 0:
