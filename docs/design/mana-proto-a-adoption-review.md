@@ -162,6 +162,12 @@ that can coexist, so this simple lossless tightening does not repair the
 search displacement. The probe remains isolated and default-off. It is a
 failed candidate, not another closure.
 
+A [provider-owned Garruk/fetch order probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras-garruk-fetch-order-probe/report.md)
+also fails the focused witness: off and on both win T7 with the same per-game
+digest and 77,389 units. It changes neither the first turn-six plan sequence
+nor the finite-budget outcome. The transient source rule was removed; this
+does not count as a Hydras closure or a lower-churn repair.
+
 The fresh block's per-deck CPU receipts localize **2,887,802 of the
 5,759,429 ms** A-minus-original premium (50.1%) to six decks: EDF,
 Unpredictable Cyclone, Gods, Snow, Accomplished Alchemist and Blood Sun.
