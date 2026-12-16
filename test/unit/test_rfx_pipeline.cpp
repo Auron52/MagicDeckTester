@@ -5143,6 +5143,7 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     for (const char* reader : {"Massacre Wurm", "Crop Rotation", "Azorius Chancery", "Sylvan Scrying"})
     {
         GameState x = s; HandRfx(x, reader, 22402);
+        for (int i = 0; i < 5; ++i) { PutRfx(x, "Forest", 22403 + i); }
         CHECK(provider.CollectedActionAllowed(x, tap, false));
     }
     GameState foreign = s; Card bolt = DefRfx("Lightning Bolt").card;
@@ -5154,40 +5155,46 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     CHECK(provider.CollectedActionAllowed(s, tap, false));
 }
 
-TEST_CASE("Creature Giving searched Orchard fold retains selected readers and necessary prefix life")
+TEST_CASE("Creature Giving searched Orchard collection retains every reachable native reader")
 {
     EnsureCardsRfx();
     const auto saved = heurarm::t_arm;
     struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
     heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 1;
     const CreatureGivingProvider provider;
-    GameState base; base.m_provider = &provider; base.active_player_index = 0;
-    base.phase = Phase::PreCombatMain;
+    GameState base; base.m_provider = &provider; base.phase = Phase::PreCombatMain;
+    base.players[0].lands_played_this_turn = 1;
     PutRfx(base, "Forbidden Orchard", 22450);
-    HandRfx(base, "Crop Rotation", 22451);
-    const auto cast = [](const char* name)
-    { Action a; a.kind = Action::Kind::CastFromHand; a.def = &DefRfx(name); a.card_name = a.def->card.m_name; return a; };
-    const std::vector<Action> cands{OrchardTapRfx(22450, 'G'), cast("Defense of the Heart"), cast("Crop Rotation")};
-    const std::vector<int> no_reader{0, 1}, reader{0, 2};
-    CHECK(provider.RestrictsSelectedPrefixActions());
-    CHECK(provider.CollectedActionAllowed(base, cands[0], true));
-    GameState prefix = base;
-    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(prefix, cands, &no_reader));
-    CHECK_FALSE(provider.SelectedPrefixActionsAllowed(prefix, cands, no_reader, true));
-    CHECK(provider.SelectedPrefixActionsAllowed(prefix, cands, reader, true));
-    CHECK_FALSE(provider.CollectedOrchardTailAllowed(prefix, {cands[1]}, true));
-    CHECK(provider.CollectedOrchardTailAllowed(prefix, {cands[2]}, true));
-    for (int life : {3, 4})
+    const Action tap = OrchardTapRfx(22450, 'G');
+    for (const char* name : {"Massacre Wurm", "Sylvan Scrying", "Azorius Chancery"})
     {
-        GameState x = base; x.players[0].life = life;
-        PutRfx(x, "Soul Warden", 22452);
-        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(x, cands, &no_reader));
-        CHECK(x.players[0].life == life + 1);
-        CHECK(provider.SelectedPrefixActionsAllowed(x, cands, no_reader, true) == (life == 3));
+        GameState x = base; HandRfx(x, name, 22451);
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, true));
     }
+    GameState crop = base; HandRfx(crop, "Crop Rotation", 22451);
+    CHECK(provider.CollectedActionAllowed(crop, tap, true));
+    GameState scry = base; HandRfx(scry, "Sylvan Scrying", 22451);
+    scry.players[0].bonus_land_drops_this_turn = 1;
+    CHECK(provider.CollectedActionAllowed(scry, tap, true));
+    GameState bounce = base; HandRfx(bounce, "Azorius Chancery", 22451);
+    bounce.players[0].bonus_land_drops_this_turn = 1;
+    CHECK(provider.CollectedActionAllowed(bounce, tap, true));
+    GameState wurm = base; HandRfx(wurm, "Massacre Wurm", 22451);
+    wurm.floating_mana.black = 4;
+    CHECK_FALSE(provider.CollectedActionAllowed(wurm, tap, true));
+    wurm.floating_mana.black = 5;
+    CHECK(provider.CollectedActionAllowed(wurm, tap, true));
+    wurm.floating_mana = ManaPool{};
+    PutRfx(wurm, "Azorius Chancery", 22452);
+    for (int i = 0; i < 3; ++i) { PutRfx(wurm, "Forest", 22453 + i); }
+    CHECK(provider.CollectedActionAllowed(wurm, tap, true));
+    for (Permanent& p : wurm.battlefield)
+    { if (p.card.m_number == 22452) { p.tapped = true; } }
+    CHECK_FALSE(provider.CollectedActionAllowed(wurm, tap, true));
+    wurm.players[0].hand.back().m_is_staged = true;
+    CHECK(provider.CollectedActionAllowed(wurm, tap, true));
     heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 0;
-    CHECK_FALSE(provider.RestrictsSelectedPrefixActions());
-    CHECK(provider.SelectedPrefixActionsAllowed(prefix, cands, no_reader, true));
+    CHECK(provider.CollectedActionAllowed(base, tap, true));
 }
 
 TEST_CASE("Orchard last priority credits a Priest kill to the completed turn in both worlds")
