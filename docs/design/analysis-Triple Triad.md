@@ -1,6 +1,6 @@
 # Triple Triad active analysis handoff
 
-## Latest stage — 2026-12-16 18:28 UTC
+## Latest stage — 2026-12-16 18:41 UTC
 
 The ONE-worker standard1000 source075 baseline FAILED its own12GiB guard at
 16:59:33, peak14,050,660,352bytes, in-flightgi48. Analyzer519575 and guardian522118
@@ -13,11 +13,14 @@ inputs, source/test, immutable images and PGO stamps were independently reviewed
 The existing316job smoke/Coin quality queue ACTUALLY completed rc0 at18:25:12:
 95,532games, no coverage gaps and all frozen pins reviewed. Coin searched net
 ZERO vs committedGT in BOTH formats; no new searched slowdown vs40db. Both
-571273/571509 are absent. Focused changed-game/current-source recovery review
-remains before adoption; no canonical-harness or GT acceptance is claimed.
+571273/571509 are absent. Focused changed-game review and both current-source d8/b0 recoveries now PASS;
+no canonical-harness or GT acceptance is claimed.
 
-MEMORY sourceef4aa4f52d48/test16d6e1dfc851 is built and its fresh native tests
-actually pass942/942cases,3,402,473assertions,0skipped. A focused fixture proved the preceding prototype materialized a lazy
+MEMORY source21d55dd8cf77/test9cbc277547e1 is built and its fresh native tests
+actually pass943/943cases,3,402,769assertions,0skipped, including eager order/
+remap/partial-selection/hint/cache-price oracles. Its official PGO ACTUALLY
+launched18:38:45, one-worker four-game Triple compiler training,12GiB cap;
+577608/577669 are live. No PGO outcome or memory improvement inferred. A focused fixture proved the preceding prototype materialized a lazy
 landstring with capacity30 vs eager16, changing ApproxPlanBytes. Both stored-list
 materializers now copy-construct land-search variants; scratch readers retain
 prior behavior. Materialized price and idle oracles now pass. Exact evidence and

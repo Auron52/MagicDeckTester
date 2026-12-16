@@ -1,5 +1,83 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Explicit handback to resumed root — 2026-12-16 18:41 UTC
+
+Original Orchard/Coin convergence + Triple readiness objective ACTIVE/UNFINISHED.
+Eleventh owner `continuity_backup/tenth_backup` reached cumulative254,097 at
+18:40: owner168,141 +fulfilled standby85,956 processed tokens. Finite verification
+step is complete. ROOT RESUMED at18:40 after host error and explicitly requested
+handback at250K. After this tracked checkpoint is PUSHED and explicit message is
+sent, `/root` becomes SOLE active owner; tenth_backup stops repository/source/
+engine actions and retires only its passives after verified root replacements.
+The planned eleventh_backup takeover was NOT sent; it remains READ ONLY backup.
+
+Fresh standby `/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/fresh_continuity_coordinator/eleventh_backup`
+ACKed temporary coverage for resumed root: ACTIVEgoal, verified recurring29min4
+next18:53:54UTC. It owns current6efa Windows observer576203/start10851842 for run
+49872853916, exact15/unified8188 +separate2h16, still pending lastseen. Its standby
+usage51,433 at18:38 must count on any future takeover. Root can arrange a fresh
+shallow backup directly; never revive the old373K depth4 coordinator. Fresh
+coordinator is INTERRUPTED and only needed for sibling spawning at the old depth.
+Closed-host wake unavailable; current owner turn must remain active.
+
+MEMORY6efa0fe9cf8d78412faadc22db81348135a6bce9 PUSHED CLEAN,
+SRC21d55dd8cf77e1c8c6aeeaee24f8f44a3c85b8d1, TEST9cbc277547e1100d864944262019ce99252c358d.
+Development build ACTUALrc0; all frozen pins/images/physical absence reviewed.
+Fresh native18:36:34–18:36:46 ACTUALrc0:943/943cases,3,402,769assertions,0skipped.
+Independent B/native-terminal-reviewed.json; immutable testSHAea6be4b0c66143dbb53f29173f36ca4e639cdb76df6f5343c2e040856ec6e477.
+New test-only hook compares eager stable order/base remap, partial continuation
+selection, hint rotation and full cache prices, including idle/non-SSO strings.
+No runtime lever identity, continuation-pipeline or measured memory claim yet.
+
+B=R/plan-owned-build-21d55dd8cf77-lazy-order-remap1. Official PGO ACTUALLY launched
+18:38:45 DETACHED577608/start10883392 +child577669/start10883758, stage
+RUNNING_OFFICIAL_PGO. B/pgo-launch.json has exactargv/owner/backup/helperSHA.
+Command from BROAD: `python3 -u docs/design/orchard-triple-combined-pgo-20261216-codex.py
+--build-receipt B/engines-and-units.json --deck 'decks/Triple Triad' --games4
+--training-workers1 --training-reason <recorded measured-memory exception>`.
+ONE big lock,12GiB cap,2compiler workers,1training worker because native15 prior
+peak6.846GB would exceed12GiB twice and original native48 already exceeded it
+alone. Last18:40peak6,351,560,704bytes; source/test frozen. Own exact69/unified30947
+VERIFIED LIVE; preserve actual detached jobs on handoff. No PGO result inferred.
+Next ACTUALrc0 +physical absence -> independent allpin/image/source/stamp review
+-> bounded lever0/1 runtime/work/cache/continuation checks and original native15
++guard-failing48 memory measurements BEFORE any new1000 standard baseline.
+Reuse existing native census helper contract: original gi15 shiftedCLI2215016,
+gi48 shiftedCLI2215049, actual native seeds5215016/5215049; ordinary batch adds
+opponent spawns and is not an interchangeable native fixture. Original allocator,
+NO LD_PRELOAD/MALLOC_CONF, same12GiB/host/swap guards. Adapt helper to currentPGO;
+old source075 helpers are not silently current. No unchanged1000 retry or lower
+recipe. Subsequent changed source may require appropriate smoke, never42/807.
+
+SOURCE47 EXISTING quality and focused review are NOW COMPLETE:316jobs/95,532games,
+allcoverage/pins verified, Coin searched netZERO vs committedGT BOTHformats,
+no new searched slower vs40db. Current-source d8/b0 recovers1040turn4 and3015turn3.
+Focused10games replay exact old40db/current316outcomes+digests; two d0 examples
+choose newly legal BraingeyserX1 before Stitch, changing draw/coin streams.
+Alchemist1058 and Coin2006 equal-turn changes reviewed. Focused reviewSHA
+78f8ab912a9031e686a03c485a580330a9c7811b3e75729512df224e05798149 at
+R/drawx-existing-focused-review-47f5d05d7dcb/terminal-reviewed.json. Both pools and
+576524/576573/576574 ABSENT; own57 complete. Original aggregate/recovery limit
+cleared on this existing sample; NO source/profile/GT adoption or newcanonical
+scenario/reference verification. Details in drawx-existing-quality-verdict doc.
+
+Fresh all-worktree reference scan ACTUALLY launched18:39:52, detached578283/
+start10890047 +child578284/start10890051. R/tenth-owner-reference-scan/launch.json
+embeds exact driver code/argv; actual command `python3 scripts/check_references_safe.py`
+from PRIMARY. Own exact72/unified3117 VERIFIED LIVE; await actualrc/safety result.
+Previous223tree scan SAFE17:40 preserved. No refs changed by this owner.
+
+Own recurring29min24/separate2h23/exactPGO69/oldCI19/exactscan72 VERIFIED;
+oldCI554372/start10494516 remains LIVE, outputR/ninth-successor-ci (source47actual
+WindowsPASS; old3daactualcancelled; initial264pending lastseen). Current85473was
+actually queued/cancelled/jobs[], driver571714 absent, independent review retained.
+Root must verify own replacements for24/23/69/19/72 and retain backup currentCI15
+before tenth_backup retires ONLY passives. NEVER signal actual PGO/CI/scan jobs.
+Protected PRIMARY402729/start8489564 +401971/start8481058, newerUI/userrefs/CRLFdeck/
+build.lock/run4.pid preserved. Current interface8081 stays6b. Original075baseline
+failed own12GiB at48, NOprofile; original all20deep/22identity/807/1102refs/307smoke/
+792scenarios/HTTP evidence retained. Mulligans remain after relevant work exhausted.
+
 ## Eleventh focused review checkpoint — 2026-12-16 18:35 UTC
 
 Bounded EXISTING focused helper6a003eb78 COMMITTED/PUSHED, ACTUALLY launched
