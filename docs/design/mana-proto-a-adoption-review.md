@@ -170,15 +170,16 @@ same-seed screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balance
 is **7 better / 62 tied / 0 worse**: Hydras alone improves, all known A
 gains remain, no game becomes later, and there is no A-only forecast
 divergence. This meets the December 19 early quality readout on the
-published seeds, but the new fresh paired block and CPU measurement are
-still pending. No CPU reduction is claimed; **HOLD** adoption.
+published seeds, but the [new fresh paired block](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-fresh1542000-complete/report.md)
+finds Storage Lands +2 caused by the reserve and a 10.44% A CPU premium.
+No CPU reduction is claimed; **HOLD** adoption.
 The [narrower integration review](mana-proto-a-integration-rethink-2026-12-16.md)
 sets out the fallback boundary and its December gates, including preservation
 of genuinely useful A-only payment lines.
 
 Count convergence by *closed mechanisms*, not by how many probes or seed
-replays ran. From today's baseline (Hydras +1 fresh, Goblins +1 published,
-8.36% fresh A CPU premium, and selected coverage counts flat), a repair
+replays ran. From the latest baseline (Storage Lands +2 fresh, Goblins +1
+published, 10.44% fresh A CPU premium, and selected coverage counts flat), a repair
 counts only if the fixed witness improves, the known A gains stay, and a
 fresh held-out block finds no replacement net-worse deck. Record the number
 of source revisions and newly broken seeds for each closure; a string of
@@ -187,9 +188,10 @@ current block ties. For the CPU case, require a same-cohort A/original
 measurement that reduces the premium without losing useful lines, plus
 an explanation of where the remaining premium is spent. For coverage,
 classify the selected gaps by whether they hide an earlier obtainable win;
-a lower raw report count alone is not a quality result. If those curves are
-flat or repairs keep reopening prior gains at the December 22 gate, narrow
-or replace the integration design rather than extending the calendar.
+a lower raw report count alone is not a quality result. The reserve has
+already reopened a fresh deck loss, so the narrower boundary review
+starts now. Use the December 22 gate to compare its first bounded
+prototype against useful gains and a measured CPU path.
 
 The [combined seven-block Dragonstorm screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-bloom-seven-complete/report.md)
 now gives an early convergence signal: adding the 1.26 lookahead start gate
