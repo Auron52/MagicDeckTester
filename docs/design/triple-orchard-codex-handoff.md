@@ -1,5 +1,29 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual baseline SIGSEGV; direct crash reproduction prepared — 2026-12-16 13:47 UTC
+
+The baseline exited with signal11 at13:43:51.936348 (returncode-11), NOT its memory
+limit. Own peak7,559,577,600 bytes, combined9,609,326,592; no guard fired. All
+frozen pins still match, no baseline session survives, and no profile exists.
+`baseline-native-bank-lane-4b93020531b5/terminal-reviewed.json` records this actual
+terminal. Observer158 is finished. Final completed slow messages include gi24;
+the exact crashing game is not established. Core pattern is `core` but inherited
+ulimit-c was0, so no crash dump exists. Do not call this another memory stop.
+
+Root prepared `docs/design/triple-native-crash-reproduction-20261216-codex.py`:
+the SAME frozen PGO analyzer/source/1000-game/d5/b20/seed2215001/staticdefault
+recipe and two-worker affinity under GDB. It captures all thread stacks/registers
+and a core on failure. This directly reproduces an observed crash, not a quality
+comparison, and changes no source. It runs through the two-slot small lane with
+the same own8GiB/combined12GiB limits, independent host floors and no arbitrary
+timeout. New output PRIMARY/logs/Triple_Triad_viewer/
+baseline-native-bank-crash-4b93020531b5; no old attempt is overwritten. Root will
+record actual launch PIDs/completion observer immediately. Backup notified.
+
+Existing recovery445745 is still active with19/20 passing; onlyHinata1047 remains.
+Root continues the same objective and timers (status13:54, two-hour13:58). No
+Donate scout or generation is running, and no profile/engine has been adopted.
+
 ## Recovery 19/20; baseline advancing — 2026-12-16 13:43 UTC
 
 Hinata seed 3113 recovered its earlier T7 win at d8/b0 (442048 ms), bringing
