@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 7c5cde9c5  date 2026-12-15
+# Regression ground truth -- commit 67ce08171  date 2026-12-16
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -896,6 +896,15 @@ donate_overnight_d5_s4004=5.3667/9a37481d09ad4cdb
 donate_overnight_d5_s5005=5.3400/d76d1d0ab04118e8
 donate_overnight_d5_s6006=5.3567/09c8d393711721c8
 donate_overnight_d5_s7007=5.3633/b52e007a66b93c7e
+coinflip_overnight_d0_s4004=5.8500/2272a6d5ff28d78b
+coinflip_overnight_d0_s6006=5.8870/44819496f9408c40
+coinflip_overnight_d0_s8008=5.8830/d7c7837fdd6b87c5
+coinflip_overnight_d0_s10010=5.8545/e2f565ad2dff2ebd
+coinflip_overnight_d3_s4004=4.1200/aff41d8d39dadf86
+coinflip_overnight_d5_s4004=4.2800/1ce762ce83141345
+coinflip_overnight_d5_s5005=4.3233/d63be5507a0e4db4
+coinflip_overnight_d5_s6006=4.3933/400d2d0a74e921d3
+coinflip_overnight_d5_s7007=4.3300/20b59ea95c33060a
 elves_overnight_d0_s4004=4.8025/0823dad920a150a5
 elves_overnight_d0_s6006=4.8025/b8ab7e419812551b
 elves_overnight_d0_s8008=4.8120/38d6525d4e7d04c9
@@ -935,6 +944,10 @@ keepmana_overnight_d3_s30201=6.0000/55ccb40b98749c46
 keepmana_overnight_d5_s30201=6.0000/55ccb40b98749c46
 keepmana_overnight_d3_s30181=6.0000/10f58d67ecbbca25
 keepmana_overnight_d5_s30181=5.0000/fef20a7ecebee41b
+coinflip_overnight_d3_s30381=4.3333/19e21ee67fafba83
+coinflip_overnight_d5_s30381=4.3333/19e21ee67fafba83
+coinflip_overnight_d3_s30101=3.3333/9c6a49db3a289f65
+coinflip_overnight_d5_s30101=3.3333/9c6a49db3a289f65
 mazesend_overnight_d3_s30341=4.0000/d29d38e3a21c344e
 mazesend_overnight_d5_s30341=4.0000/d29d38e3a21c344e
 mazesend_overnight_d3_s30441=4.0000/1df1a6cc668d067d
