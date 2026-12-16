@@ -2,6 +2,14 @@
 
 ## R2 scheduled check — 2026-12-16 01:46 UTC
 
+02:00 preparation follow-up: standby independently verified the complete bounded
+overlap/provenance check PASS (all2846 matching records, all6 archives, fixed R2
+prefix). New `coin-tiebreak-terminal-fragment-recovery-20261216-codex.md` proposes
+a future missing-games-only native `skip_games` recovery IF a reviewed terminal
+memory stop occurs. No engine/code implementation, reuse approval or automatic
+retry; healthy R2 continues unchanged. Conceptual review requested.8e6e513ae
+push returned zero. Latest01:58:32:6285/24000, whole12.76GiB/peak12.93, no guard.
+
 01:53 read-only sanity follow-up: actual archived R1 and live R2 manifests are
 byte-identical (SHA b08ab19f7bf9b8b512348477505fccea749c8eb66c3a79d706c26fc6db4287ad).
 All2846 completed R1 records appear among6063 completed R2 snapshot records,
