@@ -5028,3 +5028,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   coverage, and indexes set4 first in the existing viewer. This reuses the
   same deals as set3 for a direct visual comparison; no new replay is
   published until the engine and parity gates pass.
+
+## 237. Codex continuation (2026-12-16 02:41 UTC)
+
+* The primary combined-tree landing validation is prepared at
+  `build/scratch/duel/combined_landing/{validate,under_lock}.sh`; both
+  scripts passed `bash -n` and are **not launched**. It requires all four
+  combined gates green and exact primary `src`/`test` trees
+  `a4d396ce72a28a1f0b6eaa08ffa944defe6ba238` /
+  `21d89bb0b23cb9dc4c73cb68e4cea3ea69b97ee8`, then checks references,
+  takes the free `BOX.lock`, builds primary Release, runs full units and
+  Release-pinned smoke, and checks ground-truth log consistency. It is for
+  execution under a bounded push-queue `hold` after the integration commits
+  are cherry-picked. A read-only `git merge-tree --write-tree` of current
+  primary and corrected Telepathy tip `4a04badef` exited 0; its `src` and
+  `test` subtrees match those pinned hashes and `git diff --check` passed.
+  This is preparation, not a landing verdict.
