@@ -1,0 +1,62 @@
+# Orchard validation continuation, 2026-12-16
+
+Objective ACTIVE: support the same narrow plan-owned Forbidden Orchard/Soulfire
+integration objective from `orchard-plan-owned-continuation-20261216-codex.md`.
+This is a DEVELOPMENT candidate; no runtime validation or adoption is claimed.
+
+Owner `/root/orchard_validation_continuation`; reciprocal same-type Codex standby
+`/root`, acknowledged in the assignment. Tool and repository access verified
+2026-12-16 10:18:57 UTC. Concrete Codex goal created at 10:19 UTC. Owner's recurring
+30-minute status timer is verified running `functions.exec` cell 3; it notifies
+the active conversation to check ownership/progress. Parent owns its separate
+build completion waiter and runtime/status timers. No timer or standby can
+guarantee continuation after the host conversation closes; current work stays
+active until completion or coherent takeover.
+
+Worktree: `/workspaces/MagicDeckTester/.claude/worktrees/triple-orchard-delivery-20261216-codex`.
+Entry HEAD `b3a06ccb1465c3ef992d7ce7c319f70765ba5183`, coherent source checkpoint
+`46cb58da6bef74ee3ed52e76e6eea47162a37d99`. Frozen SRC
+`3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9`, entire TEST
+`a4d90355fe569b6b9d6b9c8021ac5ead86613b60`; verified on entry.
+SRC/TEST/CMake are FROZEN until root explicitly releases an actual compile/test
+defect. This owner may write only this distinct handoff during the freeze.
+
+Parent-owned official combined Release build started 10:15:45 UTC: driver332701,
+private child332794/start7865529; completion cell2409/main session36174. Targets
+`mtg`, `mtg-analyze`, `mtg-regression-test` in one invocation, two compiler workers,
+BIG14GiB and host4/swap10/disk4 guards. Exact wrapper command and runtime receipt
+belong to parent. Output under PRIMARY:
+`build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-3fef79ab971f/engines-and-units.{json,log}`.
+No build, engine, PID poll or duplicate completion waiter is launched here.
+Parent owns admission, runtime tests, smoke/scenarios/references, PRIMARY/viewer,
+integration and push. Other agents' handoffs and source/test files remain theirs.
+
+Current stage: read primary CLAUDE.md and authoritative coding-conventions,
+mtg-ai and mtg-rules guidance; bounded static review of final context mapping.
+Previous owner already found no further confirmed native-Hinata defect after
+repairing the full-known-suffix allocator bug; do not broaden the audit or gate.
+
+Preserve one existing spell-choice traversal. First reveal chooses the admitted
+original/prepared evaluation context; full known selected suffix/payment bills
+remain, including Ponder plus known Soulfire. No reveal-last pruning, mana-colour
+branches or duplicate whole-plan traversal. Mapping identity retains physical
+source, face, X, declared targets, own-target count and every other decision
+field; only derived cost/evaluation/fold metadata differs, and all metadata must
+come from admitted authoritative candidates. Exact payer handles colours.
+Soulfire default1 is already user-approved and present in the development source.
+
+User rulings VERBATIM:
+
+- "in general, my rule is that we should not be branching on mana. Handling any complexity this brings is the mana solver’s job."
+- "For most of the decks it is quite straightforward because we already know what is in the plan. Just make that work."
+- "Okay, that sounds reasonable. We shouldn’t be adding any unnecessary work, though I am aware that the new approach may add a little. (though not because of additional branches)"
+- "whatever the parent agent is should spawn the same type of agents to do the play sweep"
+- "we shouldn't handoff at 150K or the context will run out too quickly. It's even okay if we end up a bit above 250K, but the idea is to ensure we generally end somewhere in the 250-350 range and never go above 400K. That is why I chose 250K."
+
+Next action: finish bounded static mapping verification and notify root of any
+concrete defect; otherwise remain read-only until parent releases a real defect.
+Root completes focused native/scenario/reference checks and appropriate normal
+smoke; no additional broad A/B/acceptance experiment, retired Coin comparison,
+or Triple profile/memory work belongs here. Keep goal active through verification.
+At ~250K context, finish a coherent step, record exact state and hashes, retire
+own timer and hand to a fresh Codex owner; never reactivate the retired predecessor.
