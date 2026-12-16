@@ -85,7 +85,10 @@ complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-pro
 changes only 1533316 T5→T4 among 6,000 A games and moves Jumbo's published
 sum from +1 to 0, with no new later game. A separate fresh full 69-deck
 block still has three net-worse decks, and the published pooled Dragonstorm
-and Goblins deficits remain. The
+and Goblins deficits remain. The [coverage inventory](mana-proto-a-coverage-inventory-2026-12-16.md)
+lists the latest selected reports by deck and the heavy/capped unknowns;
+its broad census predates the combined source, so usefulness disposition
+remains open. The
 mirror's PGO-to-published-Release CPU ratio does not measure its source
 cost; the earlier same-binary EDF comparison found no reliable CPU
 saving. There is still no measured CPU reduction; the fresh combined-source

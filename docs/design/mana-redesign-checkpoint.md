@@ -47,6 +47,10 @@ The older Alchemist 1523401 unlimited tail is also unresolved in prior
 archives. Remaining published net-worse decks are Dragonstorm and Goblins;
 fresh Hinata and Mazes End are additional quality issues. The CPU path
 and heavy/capped coverage inventory still need disposition before adoption.
+The per-deck selected-report and heavy-family inventory is now in
+`docs/design/mana-proto-a-coverage-inventory-2026-12-16.md`; its broad
+census predates this combined source, so a current-source refresh and
+usefulness classification remain required.
 
 ## Codex continuation 2026-12-15 04:02 UTC — focused cost reconciliation
 
