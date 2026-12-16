@@ -130,3 +130,72 @@ mtg, mtg-analyze and mtg-regression-test in one invocation, 2 compiler workers,
 BIG14GiB with host4/swap10/disk4 guards. Root owns the command/process/runtime
 receipt; this owner must not poll it or write SRC/TEST/CMake during the freeze.
 Runtime evidence remains absent pending parent-owned completion and checks.
+
+## Fresh continuation handoff at the 250K trigger
+
+Objective remains ACTIVE and unchanged. `get_goal` at 10:16 UTC reported
+255427 tokensUsed /1200seconds. This owner has finished a coherent source/test
+step and hands back to root; DO NOT resume `/root/orchard_plan_owned_continuation`.
+Root `/root` is the acknowledged same-type reciprocal standby, already active
+with its own verified status/overnight timers and build completion waiter. Root
+must appoint a NEW Codex agent to continue verification/fixes from this section.
+The fresh owner must create/resume the same concrete objective, arm its own
+30-minute timer, arrange root or a new same-type standby, and acknowledge that no
+closed-host continuation guarantee is available. Own active-host timer cell3 is
+retired at handoff. Do not mark the objective complete until root's required
+validation and integration are actually complete.
+
+Worktree `/workspaces/MagicDeckTester/.claude/worktrees/triple-orchard-delivery-20261216-codex`,
+branch `wip/triple-orchard-delivery-20261216-codex`. Coherent repair commit
+`46cb58da6bef74ee3ed52e76e6eea47162a37d99`; doc-only build receipt commit
+`cdeb35a08`. Frozen SRC `3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9` and entire
+TEST `a4d90355fe569b6b9d6b9c8021ac5ead86613b60`. No uncommitted code expected.
+SRC/TEST/CMake FROZEN. Parent owns official combined Release build, all engines,
+runtime/unit tests/smoke, resource admission, PRIMARY/viewer/refs, integration and
+push queue. This source owner launched NO build, engine or runtime. Never start
+another compile or engine while parent owns the lane; never run viewer from a
+worktree. Current build PIDs/session/waiter are recorded immediately above.
+
+What changed: one admitted union of original/prepared source groups, mapping
+choice identity to exact per-context candidates; one existing grouped walker,
+predicate builders rebuilt against union ordinals, cheaper scalar bound then
+unchanged exact full-set payer. Context chosen at first reveal: Soulfire first
+uses prepared board, earlier Ponder uses original board. Full known suffix and
+its payment obligations remain. No mana-colour branches or duplicate whole-plan
+walk. Default1 shipped in source/env/description under already recorded approval.
+
+Static evidence only: `git diff --check` passed, root reviewed source and found
+no further confirmed native-Hinata defect before launching the official build.
+Five plan-owned focused fixtures are authored: deterministic colourless recipe
+and both-flags legacy hook; ritual-funded Soulfire exactly once with rollout/
+actual/greedy checks; earlier Ponder + known Soulfire stays original with original
+cost while lone Soulfire uses prepared targets/cost; prepared-dependent Crackle
+X2/X3 before reader via an isolated test provider (X3 generic7 ->6, exact14mana);
+and seven Orchards + two Opus full suffix preserving two blue, contrasting lone
+Soulfire's one-blue held-hand fallback. Existing scarce-blue and selected-land
+fixtures remain. These are NOT runtime passes yet. Root's initial development
+build was intentionally stopped for the confirmed suffix identity defect; -15
+is not a compiler result, and no tests/PASS came from it.
+
+Next actions, in order:
+
+1. Let root finish its frozen official build and read the compiler/focused unit
+   result. Do not poll its PID or duplicate its waiter; parent owns completion.
+2. If root releases a compile/test defect, fix only that coherent step and report
+   committed SRC/TEST hashes before the next freeze. In particular check authored
+   exact-once / X2,X3 / full two-Opus / Ponder+known-Soulfire expectations against
+   actual output, not assumptions. Root runs the new binary and focused unit target.
+3. Preserve selection mapping: only admitted candidates, every real decision
+   field retained. No original-only X/face/target metadata may be transplanted to
+   prepared or vice versa. Never restore syntactic reveal-last prefix pruning.
+4. Root completes existing smoke/scenarios/viewer/reference/integration checks;
+   no additional broad A/B or acceptance gate. Do not restart retired Coin8hour
+   comparison. Do not work on Triple profile memory in this source task.
+5. Keep goal active through handoff/verification. Parent's broad current ledger
+   is in its triple-triad worktree TOP sections; old source handoff subsections
+   in triple-orchard-codex-handoff.md are superseded by this section.
+
+All directly supplied USER rulings are copied verbatim in the opening section
+of this file, including the no-mana-branch rule, already-known-plan instruction,
+approval for corrected integration, same-type sweep rule and 250–350K handoff
+range. No further approval is needed for this corrected implementation.
