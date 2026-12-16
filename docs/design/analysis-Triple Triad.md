@@ -7,16 +7,24 @@ DELIVERY now integrates Orchard's selected-plan solver with the tested native
 payment-owned land bank: commit a38f10a78, SRC4b93020531b56763985a82357cb0073c3b286bbc.
 Native development source e2f699/fc5c1d passed 920/920 cases. The combined
 official Release build then completed, and its freshly built native target passed
-937/937 cases and 3,401,073 assertions at 12:10 UTC. Combined source remains frozen
-while the official PGO build runs; compiler training is not quality evidence.
+937/937 cases and 3,401,073 assertions at 12:10 UTC. Combined source remains frozen. Official PGO completed13:04 with engine
+SHAda763625... and analyzerff359729...; canonical fresh smoke matches all307
+prior40db files and792scenariosPASS. Existing recovery is19/20complete, allrecover,
+with onlyHinata1047 pending; original22/22matches and scoped21/21trace reviewdone.
+Standard baseline now runs alongside that replay tail via the permittedtwo-slot
+smalllane, own8GiB/combined12GiB guard: source/1000/d5/b20/seed2215001/staticdefault/
+NO_GATE areunchanged. Output PRIMARY/logs/Triple_Triad_viewer/
+baseline-native-bank-lane-4b93020531b5; exactPIDs/waiter areincoordinatinghandoff.
+Earlyphysicalevidence: gi2completed174939ms. The priorR7 ran08:40:11→09:36:49
+and stillhadgi2inflightwhenits14GiBguardfired. This is usefulcaseprogress,
+notacompleteprofileorformalwallA/B; neitherpartialreuse noradoptionhasoccurred.
 Automatic untap/destruction windows
 bank supported real land taps with their exact colour masks and fixed Aura output;
 human choices stay explicit, unsupported taps retain their legal existing route.
 No game-search mana-colour branches or separate Soulfire prefix traversal added.
 Prior standard profile R7 hit its14GiB guard and produced no profile. Structural
-native mana permutations are now removed; next is combined native/PGO verification
-and the SAME standard1000/d5/b20 profile recipe, not partial reuse or a hand-written
-fallback. Coin's independent source6b generation-readiness gate is closed. User
+native mana permutations are now removed; the SAME standard1000/d5/b20 profile
+recipe is running, not partial reuse or a hand-written fallback. Coin's independent source6b generation-readiness gate is closed. User
 renewed overnight priorities: Orchard/Coin and Triple first, then authorized
 mulligan profiles with Donate K17/18 (root chooses paired K18). PRIMARY viewer
 is restored on8081 with prior engine; no new profile/engine adoption yet.
