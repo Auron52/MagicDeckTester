@@ -5477,3 +5477,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   build/focused/full units and its own exact Windows CI is still live.
   The corrected combined Telepathy/Utvara build and K8 runtime-equivalence
   check remain queued in the shared lane.
+
+## 256. Codex continuation (2026-12-16 08:24 UTC)
+
+* The direct-export Telepathy candidate's source-pinned Linux Release build
+  and full units passed (`tp_inproc_reveal/units.DONE=rc=0`):
+  **4,732/4,732 test cases** and **3,735,304/3,735,304 assertions**. Its
+  exact Windows CI was already green. Its 12-route strict Telepathy parity
+  batch is now queued in the small-job lane; no route verdict is claimed.
+* The corrected Telepathy/Utvara integration build was finally admitted to
+  the small-job lane at exact source
+  `a4d396ce72a28a1f0b6eaa08ffa944defe6ba238` and test
+  `c64b3113f1322854cde3322f0120ec5d85149458`; its pinned build is live
+  at `utvara_tp_ci_fix/build.log` (12/521 targets at this checkpoint).
+  The restored route, viewer and identity watchers remain live and await the
+  build or units. The closer 21/21 M1+M2 baseline is green, ready for
+  candidate-smoke attribution. The K8 default runtime check and set4/K16
+  game batches still await their gates.
