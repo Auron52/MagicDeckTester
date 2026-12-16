@@ -1,5 +1,35 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual focused failure repaired — 2026-12-16 10:35 UTC
+
+Build3fef/TEST395 passed10:30:45, immutableimages saved with hashes. Native928
+cases:927passed, one exact board comparison failed on manual Spirit token cache
+null->NotInDb sentinel initialization. TEST-only correction1b73d3f21 retains full
+BoardsEqual, requiring and normalizing ONLY that checked cache transition.
+TEST73cd9abcc3198e927f6ffef537f6c4ff690b1780.
+
+Actual eight focused scenarios:sevenPASS; ordinary-tie Hinata scenario FAILED
+(win8 became no casts/opp17). Currentflag0/prior23flag1bothwin8. Existing
+projection diagnostic proved new explicit empty evaluation promoted implicit
+idle-1 to rank0/mask0, beating neutral Hinata0. Fresh owner da6077751 fixes only
+the greedy context evaluator's empty-selection rescoring; implicit idle remains,
+nonempty automatic-only evaluated, searched idle and known suffix unchanged.
+No new mana/colour branches or duplicated plan traversal.
+
+New coherent SRC40db42fa9982112b3a91913403643177e103833b; entireTEST73cd FROZEN.
+Official combinedbuild RUNNING10:35:46 driver344460/child344558/start7985602,
+exact observerfunctions2465/main71707 LIVE. Canonical command:
+python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py
+--source 40db42fa9982112b3a91913403643177e103833b --with-units.
+Output plan-owned-build-40db42fa9982/engines-and-units.* under existingPRIMARY
+scratchOrchard path. Two compiler workers/commonBIG/14GiB guards unchanged.
+Next root freshnative+8focused; ifPASS, ordinary smoke+regression --both inONE
+full-nproc shared queue. Prepared orchard-final-regression-20261216-codex.py
+pins reviewedbuild/SRC/TEST/referencehashes, guardswhole14GiB, has noaccept,
+newcohort, automaticretry or walltimeout. No validation/adoptionPASSyet.
+Root and reciprocal standby active; timer129 stillverifiedLIVE10:35.
+
+
 ## Corrected fixture incremental build — 2026-12-16 10:30 UTC
 
 Root remains active; fresh validation owner and reciprocal standby acknowledged.
