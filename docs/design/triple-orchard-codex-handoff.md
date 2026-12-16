@@ -1,5 +1,80 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Compact storage units PASS; binary indexing building — 2026-12-16 20:07UTC
+
+Root sole ACTIVE owner, original objective unfinished. First2fa build actually
+finished20:02:51 rc0, driver601090/child601224 ABSENT; immutable images copied
+and allSRC/TEST/binary pins independently reviewed. Fresh units ACTUALLY passed
+944cases/3,402,773assertions,0skipped20:03:48, driver603918/child603923 ABSENT.
+R/plan-owned-build-2fa60ba90dda-tutor-runs1/{development-terminal-reviewed,native-terminal-reviewed}.json.
+
+Only AFTER those jobs terminated, required lazy-block indexing followup committed
+5f91724b2, SRCaaba0cc64f97f0e4d9219aca2d1add76d391763d TESTdd60 unchanged.
+Locate/FullOf binary lookup replaces linear scans; oracle compares old linear
+lookup for every logical/real entry across1,024interleaved families. No game
+candidate/order/price/mana change. Incremental build ACTUALLY launched20:05:05,
+driver604283/start11401419 child604418/start11401828; exactargv/helperSHA in
+R/resumed-root-launches/tutor-runs2-build.json. Frozen source, sole biglock,
+2memory-bounded compiler workers, observed nproc32. Exact observer265 registered
+both; inspect heartbeat. Output R/plan-owned-build-aaba0cc64f97-tutor-runs2/.
+Next actualbuild review ->fresh944units -> prepared development-native48 helper
+now pinsaaba immutable reviewed image, original allocator/same12GiB cap. No PGO/
+standardprofile until actual memory repair. No new large quality cohort.
+
+Separately, root is preparing stable47 Coin/Orchard delivery independently of
+Triple memory work. Stable47 already has316jobs/95,532games quality + focused
+recoveries +actual WindowsCI success. Source/test-only patch PRIMARY preflight
+PASS; protected newer UI/server/CRLFTriple/runtimefile hashes pinned. Patch
+R/primary-overlay-47f5d05d7dcb.patch is currently UNAPPLIED. Source47 strict40human
+reference replay ACTUALLY launched20:06:36 driver604901/start11410482, one2GiB
+small lane, explicit immutable47PGO; R/current-40-refs-47f5d05d7dcb/driver.py.
+Observer265 registered viajobs.json. On pass, source/test overlay preservesUI,
+commit/push personalPRIMARY branch, atomic verified engine install preserving
+active game's existing pin; no viewer restart needed. No GT/profile acceptance.
+DonateK18 idle. Eleventh backup remains read-only/CI owner, root globaltimer212
+and dynamicobserver265 physically live. No guarantee that a closed host conversation
+is woken; keep active and advance every actual completion.
+
+
+## Tutor-storage repair building — 2026-12-16 19:54 UTC
+
+Root sole ACTIVE owner. Mmap trace ACTUALLY stopped at own12GiB guard19:44:45;
+all257stacks reviewed, largest2,765,586,432byte Plan vector range insert in
+MainPreparationPlans emit_end. Both598810/598882 ABSENT and allpins reviewed:
+R/lazy-native-48-large-mmap-stack-21d55dd8cf77/terminal-reviewed.json.
+
+NEW root-owned source checkout `.claude/worktrees/triple-tutor-storage-20261216-codex`
+branch`wip/triple-tutor-storage-20261216-codex`, based6efa, commit41239a7f5.
+SRC2fa60ba90dda5d04e48de761cdd6facdc98f0266 TESTdd60d1a53190e90b1d28542fb484c6460d554c28.
+Old21d tree/images remain frozen. Candidate compacts already-enumerated FINAL
+contiguous tutor clones AFTER axes/twins into existing lazy-layout machinery.
+Keeps each run's first clone real, existing fan bases/row offsets and ALL logical
+entries/order; declines any incompatible copied heap price. No extra plans or
+mana branches. New oracle covers reconstruction/full price, existing row-fan
+bases, concat, ordering/remap, selections, rotation, excess-capacity refusal.
+UNVALIDATED; no actual quality/memory success claim.
+
+ACTUAL guarded Release build launched19:51:54 driver601090/start11322328,
+child601224/start11322741; original frozen-source generic build helper args in
+R/resumed-root-launches/tutor-runs1-build.json. Output
+R/plan-owned-build-2fa60ba90dda-tutor-runs1/{engines-and-units.json,engines-and-units.log}.
+Build.sh auto-relocated objects to PRIMARY/build/wt/triple-tutor-storage-20261216-codex.
+Two measured-memory compiler workers, actualnproc32; sole biglock. Observer265
+tracks exact driver through launchmeta and child through actual build receipt,
+each separate2h timer. Heartbeat ACTUALLY verified19:53:05: driver registered
+19:51:55/child19:52:00. Standby29min22 actually fired19:52:46; backup ownership/
+progress check19:54 confirms root active and current6efaCI stillrunning.
+Next actual build review ->fresh regression units. BEFORE heavy native48,
+replace lazy-block Locate/FullOf linear scans with binary lookup and extend the
+representation oracle against the old linear walk: final tutor runs can create
+many interleaved blocks, so retaining linear lookup would add quadratic indexing
+work. Do not mutate frozen source until the current build actually terminates.
+Then incremental build/fresh units -> Release exactnative48 DIAGNOSTIC (prepared triple-tutor-native-memory-development
+helper, not launched), before expensive officialPGO. Prior21d30/arm +40humanrefs
+remain PASS but do not validate new2fa. No full quality cohort/PRIMARY adoption/
+profile/Donate job launched. Eleventh backup was notified and stays read-only.
+
+
 ## Allocation trace active — 2026-12-16 19:43 UTC
 
 Root remains sole ACTIVE owner. Failed native48 preserved and independently
