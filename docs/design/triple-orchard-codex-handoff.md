@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R2 two-hour check — 2026-12-16 01:12 UTC
+
+Root TWO actually fired01:09:38.064215. Full ownership/input audit6399 returned
+zero: BUILD `rb/postcompact-owner-check-two-0110-20261216.stdout.json`, started
+01:09:52.601154/read01:10:40.795354. All phase/input pins, source trees, PRIMARY
+protection, reference gate and timers pass. Sole live BIG remains R2; whole
+10.9088GiB/peak10.9799GiB, no guard. Root129 and completion1039 independently
+remain live; main17373 untouched. Notifier1098 ended for TWO with4400/24000
+records. New1117 runs through the next STATUS01:14:40/terminal/guard. Next root
+STATUS01:14:38, TWO03:09:38. Selected-arm preparation f99d59d55 pushed normally;
+actual manifest preparation and recovery runs remain unrun.
+
+Standby TWO actual01:11:01.465458/postfire01:11:45.400480: BUILD
+`rb/standby-postcompact-20261216-two-hour-0111.json`. Exact root/R2/waiter and
+both timer identities live, no guard. Prior STATUS actual00:58:01.489375/
+postfire00:58:49.675139, BUILD `rb/standby-postcompact-20261216-status-0058.json`.
+Next standby STATUS01:23:01.488830/TWO03:11:01.464913; observer15 remains active.
+Root remains sole owner. No companion engine/build, source/GT/profile change,
+partial reuse, quality approval or artifact generation occurred. Watch full R2,
+then apply the physical/production/selected-arm recovery bar before GT and Triple.
+
 00:54 preparation follow-up: the recovery gate must follow the arm selected
 by the production metric. The original worse-pair builder covers retaining ON
 only; if opting OUT, OFF-worse-versus-previous-ON games also need recovery.
