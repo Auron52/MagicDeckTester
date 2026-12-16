@@ -221,3 +221,71 @@ net-1 turn across that row. Current timing diagnostics: solo s2002gi22
 the changed action. Actual changed cast or mana timing is explicitly UNKNOWN
 from these existing files; attributing it to one shared hunk would be speculation.
 Root owns remaining tier review and any necessary bounded game investigation.
+
+## Fresh continuation handoff at the 250K trigger
+
+2026-12-16 11:17 UTC: objective remains ACTIVE. `get_goal` reported257661tokens
+and3476seconds. This owner completed a coherent narrow review; DO NOT reactivate
+`/root/orchard_validation_continuation`. Root `/root` remains the acknowledged
+same-type reciprocal standby, active sole source/runtime/integration owner, and
+has its own verified timers and exact run waiter. This owner's 30-minute active-
+host notification cell3 is retired at this handoff. No closed-host continuation
+guarantee exists. A fresh continuation owner must create/resume the same concrete
+goal, verify its own30minute timer and arrange a same-type standby before work.
+Do not mark the goal complete before required verification/integration finishes.
+
+DELIVERY worktree and branch remain
+`/workspaces/MagicDeckTester/.claude/worktrees/triple-orchard-delivery-20261216-codex`,
+`wip/triple-orchard-delivery-20261216-codex`. Entry to this handoff HEAD
+`57d4514da7a28d622ac35f58c615839939f47941`; SRC
+`40db42fa9982112b3a91913403643177e103833b`, entire TEST
+`73cd9abcc3198e927f6ffef537f6c4ff690b1780`, clean and verified at11:17UTC.
+SRC/entire TEST/CMake are FROZEN while root's canonical `--both` runs. Exact run
+IDs/command/output path are in the parent runtime milestone above; root owns
+completion and process/resource receipt. Never poll it or duplicate its waiter.
+Root owns PRIMARY/viewer/reference safety/push/integration. No engine/build was
+launched by this owner at any stage.
+
+Completed source/test work: TEST explicit-bool compile correction
+`cab88b8fa`; TEST narrow token null->NotInDb cache-only equality normalization
+`1b73d3f21`; SRC greedy implicit-idle value repair `da6077751`. One existing
+spell-choice walk and the complete selected suffix/payer obligations remain.
+Current exact40db/73cd official build succeeded; full native928/928cases and
+3,404,070/3,404,070assertions plus eight focused scenarios passed, including
+ordinary-tie win8. Normal smoke+regression remains root-owned/in progress; no
+adoption or integration is claimed here. Coin completed-row GT transfer and
+existing-output findings are recorded in the two preceding sections. No retired
+Coin8hour experiment or new broad cohort was restarted.
+
+Latest bounded parent-requested read-only task, completed: inspect only BROAD's
+native bank/control-transport and pool-domain dominance corrections before its
+next official build. BROAD is root-owned
+`/workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex`, separate from
+frozen DELIVERY. Root already committed `424742e71` preserving control through
+`ApplyMainPreparation` and rollout declaration replay; at review root was fixing
+the same loss in actual `AIEngine` main restart/upkeep/cleanup rebinds and
+`GameEngine` declaration response reconstruction. No edits to BROAD by this
+owner. Static review independently confirmed those same seams, no further
+confirmed loss beyond root's identified sites.
+
+Current BROAD uncommitted reviewed pool fix wraps subset annotations plus full
+memberwise `GameState::PrepayWildTrue` in `PoolNotes`; dominance checks equal notes
+for both endpoint and root comparisons before considering scalar pool dominance.
+`pool_free_key` zeroes pools on a COPY, so its clamping no longer discards the
+separately owned masks/funding/held counts/total/stamp. The authored GU1 versus
+GW+GG3 endpoint fixture covers blue reach despite smaller total. Native bank
+bridge preserves old masks and literal Aura output, checks packed capacity,
+roundtrips stored restricted units before committing the copied state. Materialise
+and DFS step scripts already retain PaymentOwned; executor reconstructions are
+the root-owned corrections still underway. These are static observations only;
+root explicitly reported no native PASS from stopped development builds.
+
+Next actions belong to root/fresh owner: finish canonical tier review without new
+cohort, retain exact current evidence, fix only concrete released defects; finish
+root's BROAD control/bank corrections and official verification under separate
+pins; complete intended Orchard/Triple overnight priority before unrelated
+mulligan work (parent relayed user's renewed priority). No new approval is
+needed for the approved integration/default1. All verbatim directly supplied
+user rulings remain in the opening section. Keep known suffixes incl Ponder plus
+Soulfire, source/face/X/target identity, admitted context metadata, exact payer,
+no mana-colour branching, no duplicate whole traversal, and searched idle.
