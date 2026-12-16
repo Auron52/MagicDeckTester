@@ -94595,12 +94595,15 @@ static void SimulateOneCombatAfterDeclaration(GameState& state, int active, std:
             {
                 for (;;)
                 {
-                    const auto menu = CollectUpkeepResponses(state);
+                    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
+                    const auto menu = CollectUpkeepResponses(state, control);
                     const int rank = ResolveProvider(state).DefaultUpkeepResponse(state,menu);
                     if (rank < 0 || static_cast<std::size_t>(rank) >= menu.size())
                     { throw std::logic_error("invalid forecast declaration policy"); }
                     const MainPreparationContextScope neutral;
-                    const auto result = ApplyUpkeepResponsePrefix(state,game,UpkeepResponseScript{{menu[static_cast<std::size_t>(rank)]}});
+                    UpkeepResponseScript one{{menu[static_cast<std::size_t>(rank)]}};
+                    one.control = control;
+                    const auto result = ApplyUpkeepResponsePrefix(state,game,one);
                     if (result == UpkeepResponseResult::Invalid)
                     { throw std::logic_error("stale forecast declaration policy"); }
                     if (result == UpkeepResponseResult::Complete) { break; }
@@ -125437,6 +125440,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     }
     const auto priority_key = [&](const GameState& board)
     { MainPreparationContextScope context; return BuildBreakpointKey(board, pre); };
+    constexpr auto control = UpkeepResponseScript::Control::PaymentOwned;
     const auto root_key = priority_key(state);
     // UNSPENT-TAP DOMINANCE (sound fold, default ON; MTG_PREP_UNSPENT_TAP_FOLD=0 disables). A Mana
     // choice puts a source's mana in the pool and leaves the source tapped. Preparation spells and
@@ -125483,7 +125487,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     const auto materialise = [&](const std::shared_ptr<const ScriptLink>& tail)
     {
         UpkeepResponseScript out;
-        out.root_h1 = root_key.h1; out.root_h2 = root_key.h2;
+        out.root_h1 = root_key.h1; out.root_h2 = root_key.h2; out.control = control;
         out.choices.resize(tail ? tail->length : 0);
         for (const ScriptLink* link = tail.get(); link; link = link->parent.get())
         { out.choices[link->length - 1] = link->choice; }
@@ -125626,11 +125630,20 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         return PoolVec{f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild,
                        c.white, c.blue, c.black, c.red, c.green, c.colorless, c.wild};
     };
+    struct PoolNotes
+    {
+        std::array<int, 8> subsets;
+        GameState::PrepayWildTrue domains;
+        bool operator==(const PoolNotes&) const = default;
+    };
     const auto pool_notes = [](const GameState& b)
     {
         const ManaPool& f = b.floating_mana; const ManaPool& c = b.floating_creature_mana;
-        return std::array<int, 8>{f.wild_c, f.wild_phantom, f.wild_conv, f.snow_units,
-                                  c.wild_c, c.wild_phantom, c.wild_conv, c.snow_units};
+        // Zeroing the pools below makes PrepayWildTrueKey clamp its domains
+        // away. Compare the complete owned annotations before any dominance:
+        // more {G}/{W} supply cannot replace a smaller bank that can make {U}.
+        return PoolNotes{{f.wild_c, f.wild_phantom, f.wild_conv, f.snow_units,
+                           c.wild_c, c.wild_phantom, c.wild_conv, c.snow_units}, b.prepay_wild_true};
     };
     const auto pool_free_key = [&](const GameState& b)
     {
@@ -125640,7 +125653,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     struct Deferred
     {
         std::shared_ptr<const ScriptLink> tail; TranspositionTable::Key key, free_key;
-        PoolVec pool; std::array<int, 8> notes;
+        PoolVec pool; PoolNotes notes;
     };
     std::vector<Deferred> deferred;
     // One completed endpoint's tails: a terminal plan for a decided game, else the base enumeration of its board.
@@ -125680,7 +125693,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         Node node = std::move(pending.back()); pending.pop_back();
         ++census.nodes;
         const auto menu = [&]
-        { MainPreparationContextScope context; return CollectUpkeepResponses(node.state); }();
+        { MainPreparationContextScope context; return CollectUpkeepResponses(node.state, control); }();
         // Put the deterministic pass/decline/fail-find path first. A finite
         // budget can cut the frontier, never fabricate a completed candidate.
         std::vector<int> plain_sources;   // memo of plain_mana_source on this node's board
@@ -125711,7 +125724,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 if (entry.board.lock() != node.run_start)
                 {
                     const auto start_menu = [&]
-                    { MainPreparationContextScope context; return CollectUpkeepResponses(*node.run_start); }();
+                    { MainPreparationContextScope context; return CollectUpkeepResponses(*node.run_start, control); }();
                     entry = {node.run_start, tutor_slice(start_menu)};
                 }
                 tutor_match = entry.slice == tutor_slice(menu) ? 1 : 0;
@@ -125775,7 +125788,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             // *it comes from the menu of node.state and child is an exact copy, so the prefix runner's
             // re-collect-and-compare validation is the same menu; apply the step directly.
             const auto result = [&]
-            { MainPreparationContextScope context; return ApplyUpkeepResponseStep(child, game, *it, true); }();
+            { MainPreparationContextScope context; return ApplyUpkeepResponseStep(child, game, *it, true, control); }();
             const std::size_t length = (node.tail ? node.tail->length : 0) + 1;
             const int census_kind = static_cast<int>(it->kind);
             ++census.children; ++census.by_kind[census_kind];
@@ -125816,19 +125829,19 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                     for (std::size_t j = 0; j != node.run_taps.size() && ok; ++j)
                     {
                         if (j == skip) { continue; }
-                        ok = ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[j], false)
+                        ok = ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[j], false, control)
                             == UpkeepResponseResult::NeedChoice;
                     }
                     // X must be on the menu of the alternative board itself (any rank): the step applying is
                     // not proof that the window offers it there.
                     if (ok)
                     {
-                        const auto alt_menu = CollectUpkeepResponses(alt);
+                        const auto alt_menu = CollectUpkeepResponses(alt, control);
                         ok = std::any_of(alt_menu.begin(), alt_menu.end(), [&](const UpkeepResponseChoice& c)
                         { UpkeepResponseChoice x = *it; x.menu_rank = c.menu_rank; return c == x; });
                     }
-                    if (!ok || ApplyUpkeepResponseStep(alt, alt_game, *it, false) != UpkeepResponseResult::NeedChoice
-                        || ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[skip], false)
+                    if (!ok || ApplyUpkeepResponseStep(alt, alt_game, *it, false, control) != UpkeepResponseResult::NeedChoice
+                        || ApplyUpkeepResponseStep(alt, alt_game, node.run_taps[skip], false, control)
                             != UpkeepResponseResult::NeedChoice)
                     { continue; }
                     postponable = priority_key(alt) == target;
@@ -126005,7 +126018,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 AIEngine replay_ai(MulliganProfile::DefaultProfile(), 1);
                 GameEngine replay_game(replay_ai);
                 MainPreparationContextScope context;
-                r = ApplyUpkeepResponseStep(child, replay_game, choice, true);
+                r = ApplyUpkeepResponseStep(child, replay_game, choice, true, control);
                 if (r != UpkeepResponseResult::NeedChoice) { break; }
             }
             if (r != UpkeepResponseResult::Complete || !(priority_key(child) == deferred[i].key))
@@ -126053,7 +126066,7 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
     // Real execution only commits the current legal owned choice. Its next menu
     // is searched again on the actual board, after any new private information.
     const auto& selected = script.choices.front();
-    const auto menu = CollectUpkeepResponses(state);
+    const auto menu = CollectUpkeepResponses(state, script.control);
     if (selected.menu_rank < 0 || static_cast<std::size_t>(selected.menu_rank) >= menu.size()
         || menu[static_cast<std::size_t>(selected.menu_rank)] != selected) { return false; }
     if (current_choice_only && state.stack.empty() && selected.kind == UpkeepResponseChoice::Kind::Pass)
@@ -126062,7 +126075,8 @@ bool TurnSolver::ApplyMainPreparation(GameState& state, const Plan& plan, bool p
     GameEngine game(response_ai);
     if (current_choice_only)
     {
-        const UpkeepResponseScript one{{selected}};
+        UpkeepResponseScript one{{selected}};
+        one.control = script.control;
         return ApplyUpkeepResponsePrefix(state, game, one) != UpkeepResponseResult::Invalid;
     }
     return ApplyUpkeepResponsePrefix(state, game, script) == UpkeepResponseResult::Complete;
@@ -134729,6 +134743,7 @@ public:
             upkeep_ = true;
             const auto key = BuildBreakpointKey(pre, true);
             upkeep_current_.root_h1 = key.h1; upkeep_current_.root_h2 = key.h2;
+            upkeep_current_.control = UpkeepResponseScript::Control::PaymentOwned;
             return;
         }
         if (cl_only) { cl_ = CrossingLandUncoveredPending(pre); return; }
@@ -134781,6 +134796,7 @@ public:
             upkeep_ = true;
             const auto key = BuildBreakpointKey(pre, true);
             upkeep_current_.root_h1 = key.h1; upkeep_current_.root_h2 = key.h2;
+            upkeep_current_.control = UpkeepResponseScript::Control::PaymentOwned;
         }
         // The menu is learned at upkeep, after untap and all upkeep triggers. A tutor
         // already pinned by main 1 is covered and must not be decided again in main 2.
@@ -136301,6 +136317,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
         struct Node { GameState state; UpkeepResponseScript script; };
         UpkeepResponseScript initial;
         initial.root_h1 = root_key.h1; initial.root_h2 = root_key.h2;
+        initial.control = UpkeepResponseScript::Control::PaymentOwned;
         std::vector<Node> pending{{state,std::move(initial)}};
         std::unordered_set<TranspositionTable::Key,TranspositionTable::KeyHash> visited,completed;
         visited.insert(root_key);
@@ -136311,7 +136328,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
         {
             auto node = std::move(pending.back()); pending.pop_back();
             const auto menu = [&]
-            { MainPreparationContextScope neutral; return CollectUpkeepResponses(node.state); }();
+            { MainPreparationContextScope neutral; return CollectUpkeepResponses(node.state, node.script.control); }();
             for (auto it = menu.rbegin(); it != menu.rend() && !cut; ++it)
             {
                 GameState child = node.state;
@@ -136320,7 +136337,8 @@ UpkeepResponseScriptRef TurnSolver::ChooseDeclaredAttackResponses(const GameStat
                 const auto result = [&]
                 {
                     MainPreparationContextScope neutral;
-                    return ApplyUpkeepResponsePrefix(child,game,UpkeepResponseScript{{*it}});
+                    UpkeepResponseScript one{{*it}}; one.control = node.script.control;
+                    return ApplyUpkeepResponsePrefix(child,game,one);
                 }();
                 ConsumeAt(budget,unitsite::kDeadCross);
                 cut = incomplete();
@@ -136543,6 +136561,7 @@ UpkeepResponseScriptRef TurnSolver::ChooseRealUpkeepResponses(const GameState& s
         if (sub > 0 && budget && (budget->Exhausted() || budget->Overrun())) { break; }
         CrossingPassCeiling ceiling(budget, sub);
         UpkeepResponseScript initial; initial.root_h1 = key.h1; initial.root_h2 = key.h2;
+        initial.control = UpkeepResponseScript::Control::PaymentOwned;
         std::vector<UpkeepResponseScript> pending{std::move(initial)};
         UpkeepResponseScriptRef best;
         int best_turn = max_turns + 2;
@@ -163426,7 +163445,7 @@ std::vector<Action> TurnSolver::CollectPrioritySpellActions(const GameState& sta
 }
 
 bool UpkeepResponseScriptsEqual(const UpkeepResponseScript& a, const UpkeepResponseScript& b)
-{ return a.root_h1 == b.root_h1 && a.root_h2 == b.root_h2 && a.choices == b.choices; }
+{ return a.root_h1 == b.root_h1 && a.root_h2 == b.root_h2 && a.control == b.control && a.choices == b.choices; }
 
 std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript& script)
 {
@@ -163436,6 +163455,8 @@ std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript& script)
     std::uint64_t key = 1469598103934665603ull;
     auto fold = [&](std::uint64_t value) { key = (key ^ value) * 1099511628211ull; };
     fold(script.root_h1); fold(script.root_h2); fold(script.choices.size());
+    if (script.control != UpkeepResponseScript::Control::Explicit)
+    { fold(0x5041594d454e54ull); fold(static_cast<std::uint64_t>(script.control)); }
     for (const auto& choice : script.choices)
     {
         fold(static_cast<std::uint64_t>(choice.kind)); fold(choice.menu_rank);

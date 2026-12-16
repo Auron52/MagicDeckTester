@@ -1694,6 +1694,12 @@ struct LandManaModeCatalog
 LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
                                            const Permanent& land);
 
+// Native preparation banks only a free land activation with one independent
+// base pip and fixed Aura output. Its base colour remains the payer's decision;
+// human pre-taps keep their concrete face. Refusal leaves the state untouched.
+bool CanBankNativePreparationLand(const GameState& state, int source_number);
+bool BankNativePreparationLand(GameState& state, int source_number);
+
 
 // Intrinsic host modes for a physical targeted land untapper. This is an owned
 // choice catalog for pre-cast priority preparation, never a mana-payment activation.

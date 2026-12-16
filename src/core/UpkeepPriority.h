@@ -32,8 +32,10 @@ struct UpkeepResponseChoice
 };
 struct UpkeepResponseScript
 {
+    enum class Control { Explicit, PaymentOwned };
     std::vector<UpkeepResponseChoice> choices;
     std::uint64_t root_h1 = 0, root_h2 = 0;
+    Control control = Control::Explicit;
 };
 
 inline std::vector<UpkeepResponseChoice> RankedUpkeepResponses(std::vector<UpkeepResponseChoice> choices)
@@ -42,7 +44,8 @@ inline std::vector<UpkeepResponseChoice> RankedUpkeepResponses(std::vector<Upkee
     return choices;
 }
 
-inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState& state)
+inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState& state,
+    UpkeepResponseScript::Control control = UpkeepResponseScript::Control::Explicit)
 {
     if (!GameEngine::OwnedResponseWindow(state)) { return {}; }
     using Choice = UpkeepResponseChoice;
@@ -108,6 +111,11 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
     for (const Permanent& source : state.battlefield)
     {
         if (source.controller_index != state.active_player_index || source.card.m_number <= 0) { continue; }
+        // Numerical supply belongs to the payer. Native free land taps bank
+        // automatically at the selected untap/destruction window, never as
+        // source/colour permutations. Unsupported effects keep their old menu.
+        if (control == UpkeepResponseScript::Control::PaymentOwned
+            && CanBankNativePreparationLand(state, source.card.m_number)) { continue; }
         const auto offer = HumanPreTapOfferFor(state, source);
         if (offer.route == HumanPreTapOffer::Route::None) { continue; }
         std::vector<std::string> faces = offer.fed_faces;
@@ -152,7 +160,8 @@ enum class UpkeepResponseResult { NeedChoice, Complete, Invalid };
 // prefix runner below validates against a freshly collected menu; the main-preparation search
 // applies a choice drawn from the menu of an identical board.
 inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine& game,
-    const UpkeepResponseChoice& choice, bool last)
+    const UpkeepResponseChoice& choice, bool last,
+    UpkeepResponseScript::Control control = UpkeepResponseScript::Control::Explicit)
 {
     using Kind = UpkeepResponseChoice::Kind;
     bool ok = false;
@@ -170,6 +179,24 @@ inline UpkeepResponseResult ApplyUpkeepResponseStep(GameState& state, GameEngine
         case Kind::Pass:
             if (state.stack.empty())
             { return last ? UpkeepResponseResult::Complete : UpkeepResponseResult::Invalid; }
+            if (control == UpkeepResponseScript::Control::PaymentOwned)
+            {
+                const auto& top = state.stack.back();
+                if (top.type == StackEntry::EntryType::Activated
+                    && top.activation_kind == StackEntry::ActivationKind::UntapLand)
+                {
+                    const auto* def = CardDatabase::Instance().LookupCached(top.source);
+                    const auto target = std::find_if(state.battlefield.begin(), state.battlefield.end(),
+                        [&](const Permanent& p) { return p.card.m_number == top.activation_target_number; });
+                    // Recheck at resolution; a changed subtype can make the
+                    // selected untap fizzle, in which case banking is not free.
+                    if (def && target != state.battlefield.end()
+                        && LiteralUntapLandTargetLegal(state, *target, top.controller_index, *def)
+                        && CanBankNativePreparationLand(state, top.activation_target_number)
+                        && !BankNativePreparationLand(state, top.activation_target_number))
+                    { return UpkeepResponseResult::Invalid; }
+                }
+            }
             ok = game.PassUpkeepPriority(state); break;
         case Kind::Spell: ok = game.AnnounceUpkeepSpell(state, choice.action); break;
         case Kind::Activation: ok = game.ActivateUpkeepResponse(state, choice.action); break;
@@ -199,7 +226,7 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
     for (std::size_t i = cursor ? *cursor : 0; i < script.choices.size(); ++i)
     {
         const auto& choice = script.choices[i];
-        const auto menu = CollectUpkeepResponses(state);
+        const auto menu = CollectUpkeepResponses(state, script.control);
         if (choice.menu_rank < 0 || static_cast<std::size_t>(choice.menu_rank) >= menu.size()
             || menu[static_cast<std::size_t>(choice.menu_rank)] != choice)
         { return UpkeepResponseResult::Invalid; }
@@ -209,10 +236,10 @@ inline UpkeepResponseResult ApplyUpkeepResponsePrefix(GameState& state, GameEngi
         // requires the last choice.
         const bool pass_closes = segment_complete && choice.kind == UpkeepResponseChoice::Kind::Pass
             && state.stack.empty();
-        const auto step = ApplyUpkeepResponseStep(state, game, choice, last || pass_closes);
+        const auto step = ApplyUpkeepResponseStep(state, game, choice, last || pass_closes, script.control);
         if (step != UpkeepResponseResult::NeedChoice) { return step; }
     }
-    if (next) { *next = CollectUpkeepResponses(state); }
+    if (next) { *next = CollectUpkeepResponses(state, script.control); }
     return UpkeepResponseResult::NeedChoice;
 }
 
@@ -264,6 +291,9 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
                                bool preserve_crossing_suffix = false)
 {
     UpkeepResponseScript empty;
+    if (allow_provider_default) { empty.control = UpkeepResponseScript::Control::PaymentOwned; }
+    const auto control = state.scripted_upkeep_responses
+        ? state.scripted_upkeep_responses->control : empty.control;
     std::vector<UpkeepResponseChoice> offer;
     const auto result = ApplyUpkeepResponsePrefix(state, game,
         state.scripted_upkeep_responses ? *state.scripted_upkeep_responses : empty,
@@ -287,7 +317,8 @@ inline bool RunUpkeepResponses(GameState& state, GameEngine& game, bool allow_pr
                 ? (*g_play_upkeep_response_chooser)(state, offer)
                 : ResolveProvider(state).DefaultUpkeepResponse(state, offer);
             if (rank < 0 || static_cast<std::size_t>(rank) >= offer.size()) { return false; }
-            const UpkeepResponseScript one{{offer[static_cast<std::size_t>(rank)]}};
+            UpkeepResponseScript one{{offer[static_cast<std::size_t>(rank)]}};
+            one.control = control;
             const auto step = ApplyUpkeepResponsePrefix(state,game,one,&offer);
             if (step == UpkeepResponseResult::Invalid) { return false; }
             if (step == UpkeepResponseResult::Complete) { break; }
