@@ -27,7 +27,20 @@ assert trees=={'src':'6b63bd916d387fd7efb42ac3a848d19021efab8b',
 assert not git(R,'status','--porcelain','--','src','test','scripts','references')
 assert not git(P,'status','--porcelain','--','src','test','scripts','references')
 primary_trees={k:git(P,'rev-parse','HEAD:'+k) for k in trees}
-assert primary_trees==trees,primary_trees
+manual_delivery_path=B/'primary-manual-reference-access-20261216/after.json'
+manual_delivery=None
+if manual_delivery_path.exists():
+    manual_delivery=json.loads(manual_delivery_path.read_text())
+    assert manual_delivery['stage']=='MANUAL_REFERENCE_ACCESS_DELIVERED_PROFILE_PENDING'
+    assert manual_delivery['head']=='2faffade4246cdd45c0ea5e015860e9a5d2a2cc9'
+    assert primary_trees==dict(src=trees['src'],test='fc2c135fe83d27a431c3e32c4586bef12b32e525',scripts=trees['scripts'])
+    assert git(P,'rev-parse','HEAD:tools/play')==git(P,'rev-parse','2faffade4:tools/play')
+    assert manual_delivery['viewer_unchanged'] and manual_delivery['all_reference_hashes_preserved']
+    assert manual_delivery['manual_client']['returncode']==0
+    assert manual_delivery['reference_files_unchanged']==1125
+    for path,digest in manual_delivery['protected'].items(): assert sha(P/path)==digest,path
+else:
+    assert primary_trees==trees,primary_trees
 landing=json.loads((B/'primary-viewer-landing-20261216/after.json').read_text())
 assert landing['protected_bytes_preserved'] and landing['tracked_runtime_and_references_clean']
 for name,digest in landing['protected'].items(): assert sha(P/name)==digest,name
@@ -191,8 +204,10 @@ audit={'observed':now.isoformat(),'owner':'/root','backup':'/root/postcompact_co
        'trees':trees,'primary_trees':primary_trees,'pins_verified':len(d['pins']),'baseline_stage':d['stage'],
        'baseline_pid':d['pid'],'child_pid':d.get('child_pid'),
        'baseline_peak_bytes':d['peak_committed_bytes'],'timer_heartbeats':heartbeats,
-       'prior_full_reference_gate':review,'viewer_stage':'PRIMARY_COIN_AVAILABLE_TRIPLE_PROFILE_PENDING',
+       'prior_full_reference_gate':review,'viewer_stage':('PRIMARY_COIN_AVAILABLE_TRIPLE_MANUAL_REFERENCES_AVAILABLE_PROFILE_PENDING'
+           if manual_delivery else 'PRIMARY_COIN_AVAILABLE_TRIPLE_PROFILE_PENDING'),
        'viewer':viewer,
+       'manual_reference_delivery':manual_delivery,
        'closed_host_wakeup_verified':False,
        'donate_fallback':{k:v for k,v in donate.items() if k!='pins'} if donate else None,
        'prepared_phase_ownership':prepared_phases,'live_big_owners':live_owners,

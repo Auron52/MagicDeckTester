@@ -1,5 +1,48 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Material continuation — 2026-12-16 09:27 UTC
+
+PRIMARY manual-reference access DELIVERED: fast-forward09127 to pushed2faffade4,
+same source6b/scripts/actual binary/viewer PID179591/start4953273 on8081. Test
+treefc2c135fe83 now includes accepted Coin overnight rows. All1125 reference
+files and build.lock/run4.pid/TripleCRLF input preserved byte-for-byte. Owner
+audit0924 normal0, now explicitly checks this intentional transition. PRIMARY
+GT consistency normal0:1785consistent,0stale,0missing. No engine replacement or
+server restart. Reload viewer, Options -> Allow decks awaiting a profile ->
+Triple Triad. Pending-profile badge; no synthetic profile. Existing picker and
+maturity JS checks plus opt-in DOM exercise PASS. Actual unsaved Triple1 client
+check normal0,19rest points/exactUndo/panels clean, including fixed GUI suite;
+three old-prefix branches explicitly skipped. One-slot/0.25GiB engine exception
+was recorded before launch; observer2275 drained. Private test binary path now
+points to bit-identical protected PRIMARY image on ext4; old9p copy preserved.
+Before/after receipts BUILD rb/primary-manual-reference-access-20261216/.
+Client push WindowsCI49762480179 watcher2285 LIVE, passive. Coin exact6b milestone
+still WAITING_TO_GENERATE_MULLIGAN_PROFILE; no artifact/scout/extra comparison.
+
+User conditional adoption: no added search. Orchard917dfc340 (pushed) adopts
+Stuffy scry-plan ordering and CG greedy hold scoring only. Soulfire flag OFF.
+User queried why any new plans: actual spell sequences existed; separate
+prepared-board pass duplicates/overlaps representations, and bypasses Hinata's
+default bank prune. Latest user accepts small prep/payer work WITHOUT additional
+branches. Root committed to integrating taps into existing selected-plan path,
+not adopting the duplicate collection. Narrow Codex source integrator
+/root/orchard_single_plan_preparation owns delivery worktree SRC + targeted TEST
+changes now; own active goal/timer cell3, root reciprocal standby. Repository/tool
+access acknowledged. No source writes by root in that tree, builds/engines or
+new broad gates until resource admission. Worktree
+.claude/worktrees/triple-orchard-delivery-20261216-codex, pushed5de867ddd,
+source3f53f14e0e2f7cfc2e1bc65fb0b65a314f8062d9 before agent edits. It combines
+Orchard23, nine-line lifetime cleanup and Coin GT/docs; NOT yet built/validated.
+Its concise handoff supersedes the imported6800-line historical document.
+
+Actual R7 still driver296312/private296343/main92920/observer2167, immutable
+4030 source. At09:27,50/1000 marker; current6.88GiB/peak8.50GiB, host12.1GiB.
+No result or isolated lifetime gain claimed. Continue exact completion waiter,
+resource guards, root/standby timers. Root09:09 TWO checked; next STATUS09:27.
+No lease or shared landing queued; no large companion/build. Orchid old source23
+static reviewer found no concrete defect; delivery docs include exact frozen
+review verdict. Do not transfer Coin readiness to changed integrated source.
+
 ## Active continuation — 2026-12-16 08:40 UTC
 
 08:55 material update: Coin Flip is WAITING_TO_GENERATE_MULLIGAN_PROFILE on
