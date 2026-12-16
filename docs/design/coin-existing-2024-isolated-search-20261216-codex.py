@@ -33,6 +33,11 @@ def save():
     tmp=O/'receipt.tmp'; tmp.write_text(json.dumps(r, indent=2)+'\n'); tmp.replace(O/'receipt.json')
 save()
 for label, tree, image in (('old6b', OLD, previous), ('current075', W, current)):
+    expected_source = '6b63bd916d387fd7efb42ac3a848d19021efab8b' if label == 'old6b' else b['source']
+    assert subprocess.check_output(['git','rev-parse','HEAD:src'],cwd=tree,text=True).strip() == expected_source
+    assert not subprocess.check_output(['git','status','--porcelain','--','src'],cwd=tree,text=True).strip()
+    for path in (tree/'src/cards/data/cards.json',tree/'src/ai/data/heuristic_defaults.env'):
+        pins[str(path)] = sha(path)
     assert all(sha(Path(p)) == v for p, v in pins.items())
     arm = O/label; arm.mkdir()
     job = dict(row['job'])
@@ -46,6 +51,7 @@ for label, tree, image in (('old6b', OLD, previous), ('current075', W, current))
     env = {k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_'))
            and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS')}
     env['MTG_TRACE'] = 'search'
+    env['MTG_HEURISTIC_DEFAULTS_FILE'] = str(tree/'src/ai/data/heuristic_defaults.env')
     command = ['bash',str(P/'scripts/box_lane.sh'),'--slots','1','--cap-gb','2','--',
                str(image),'--batch',str(manifest),'--threads','1',
                '--game-log-dir',str(arm/'wins'),'--game-trace-dir',str(arm/'traces')]
