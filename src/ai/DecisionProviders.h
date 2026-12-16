@@ -2465,6 +2465,8 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Goblins"; }
+    bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
+                           const std::vector<int>& sel, bool projected_lethal) const override;
     bool DeferSacOutletPreCombat(const GameState&, const Permanent&, bool) const override;
     // Goblin Matron tutors for "a Goblin card" out of ~16 distinct Goblin names. The axis searches
     // EVERY name TutorCandidates returns (the tutor width was deleted 2026-11-22; this deck shipped 6,

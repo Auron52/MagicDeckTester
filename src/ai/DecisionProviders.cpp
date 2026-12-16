@@ -18196,6 +18196,20 @@ std::vector<int> BurnProvider::CleanupDiscardCandidates(
     return CleanupDiscardRankingCounted(s, required_pieces, shed);
 }
 
+bool GoblinsProvider::PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
+                                        const std::vector<int>& sel, bool projected_lethal) const
+{
+    static const bool on = EnvOn("MTG_GOBLINS_T2_PASHALIK_BACK");   // comparison only, DEFAULT OFF
+    if (!on || projected_lethal || s.turn_number != 2 || s.phase != Phase::PostCombatMain
+        || DecisionUnpruned(UnprunedGate::SearchOrder)) { return false; }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Pashalik Mons") { return true; }
+    }
+    return false;
+}
+
 std::string GoblinsProvider::ForcedEarlyLandName(const GameState& s, int controller) const
 {
     // How many opening turns to force (MTG_FORCED_EARLY_LAND_TURNS, default 1).
