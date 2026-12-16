@@ -1489,6 +1489,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackLifegainTeamPumpTrigger> lifegain_team_triggers;
     std::vector<AttackSacFlingTrigger> sac_fling_triggers;
     std::vector<AttackPutFromHandTrigger> put_from_hand_triggers;
+    std::vector<AttackReanimateTrigger> reanimate_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1513,6 +1514,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         sac_fling_triggers = CaptureAttackSacFlingTriggers(state, state.active_player_index, atk_idx);
         put_from_hand_triggers = CaptureAttackPutFromHandTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
+        reanimate_triggers = CaptureAttackReanimateTriggers(state, state.active_player_index, atk_idx);
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
@@ -1584,7 +1586,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Thunderkin Awakener: each DECLARED copy returns a graveyard card tapped and attacking (searched pick,
     // GameState::scripted_attack_reanimate; repairs atk_idx). Mirrors TurnSolver's SimulateOneCombatAfterTitan
     // (lockstep, ONE shared helper). Deck-gated inert.
-    FireAttackReanimate(state, state.active_player_index, atk_idx, /*live=*/true);
+    FireAttackReanimate(state, state.active_player_index, atk_idx, /*live=*/true,
+                        duelhook::t_priority != nullptr ? &reanimate_triggers : nullptr);
     // Attack triggers that create tapped-and-attacking tokens (Adeline). Fire only when at
     // least one creature is attacking; the new tokens deal damage this combat too.
     // Geist of Saint Traft's Angel: "exile that token at end of combat" -- the numbers collected here are
