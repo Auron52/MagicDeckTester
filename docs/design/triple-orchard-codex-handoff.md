@@ -34,6 +34,15 @@ goal118,739tokens below250K. It is the only standby, read-only until takeover.
 Host still has no create/resume goal operation or durable automation creation;
 keep current turn active, do not promise closed-conversation continuation.
 
+Prepared (not yet run) the independent terminal review command:
+`python3 docs/design/triple-standard-baseline-review-20261216-codex.py`
+from BROAD. It refuses a running/nonterminal attempt, verifies exact PID/start
+absence, frozen source/test/input pins, standard recipe, resource cap, completed
+1000 progress, byte-identical copied profile/result card scores and recursively
+finite values. It writes O/terminal-reviewed.json only after all assertions.
+Syntax parsed successfully; no new game or acceptance gate is introduced.
+Run only after observer reports both driver and child gone, then install.
+
 Next remains full baseline terminal review, then scoped PRIMARY source/test,
 real profile and verified binaries integration while preserving UI/server/CRLF
 input/runtime/references; confirm /api/decks Triple hasProfile:true and hand
