@@ -2,6 +2,30 @@
 
 ## Sixth continuity owner — 2026-12-16 16:09 UTC
 
+Reference scanner63 ACTUALterminal16:29:02rc0;221trees SAFE,stderr empty.
+Persistent receipt SHAe399bae8086e6471c6c132ee99e4343e87b5c355d421856f3f9cd41aec7880d8,
+stdout8a1b7c34e8e2e869ff1581b85af3b3b34828ae1ced526ffc604a3983d830ebcf.
+Receipt/stdout/stderr copied to HOST summary archive. No references changed.
+
+Prepared8bb644394 and ACTUALLY launched current075 manual pending-profile HTTP
+walk16:30 from PRIMARY-only isolated loopback listener8082 (EXISTING8081untouched).
+Own server SID531789/start10109642; actualnode531802/start10109646, PRIMARYcwd,
+one small-job slot2GiB, MTG_BIN immutable075PGO3b14a5, PLAY_PIN_BIN=0,
+PLAY_AUTO_BENCH=0, PLAY_SEARCH_DEFAULTS=1, persistent reference backupdir.
+Root R/primary-isolated-http-075-pending-profile/server-receipt.json.
+Walk command `node docs/design/triple-primary-http-075-pending-profile-20261216-codex.js
+--run --port=8082 --pid=531802 --start=10109646 --seed=1
+--out=R/primary-isolated-http-075-pending-profile/walk-s1` from BROAD;
+exact launch completionfunctions79/unified35003 VERIFIED LIVE. No /api/save or
+save-reference route allowed, no synthetic profile/reference. This checks CURRENT
+candidate against actualPRIMARYHTTP/modernUI while full baseline continues.
+The user already has an opt-in manual profile-pending picker in existing8081
+(Options->Allow decks awaiting a profile), delivered09:27 on6b; defaultAPI tier
+unplayable is not proof that manual access was unavailable. No current075 adoption
+or completed normal-profile readiness inferred. On actual walk terminal inspect
+coverage/result and end ONLY own isolated531789session via exact session_guard.
+Never signal protected402729/401971 or baseline519575/guardian522118.
+
 Completion coverage now follows detached guardian: functions60/unified9615
 verified exact522118/start10005973. Old purely passive analyzer observer9 retired;
 both actual519575 and guardian522118 independently verified live afterwards.
