@@ -182,3 +182,10 @@ OfficialPGO memoryexception unchanged: nproc32, compilerpeaks4.4/3GiB andhistori
 
 
 OfficialPGO launched05:44:08.075177, receiptpid239342/child239446, main56285/exactobserver1775. Official command build.sh pgo with namedHinata/Stuffy/CG directories,48traininggames/deck(defaultgenparameters),2compile/3training. Available17GiB atlaunch,nproc32. Longruncompletionwaiter andsharedroot30m/two-hourtimer exist; rootcurrentturnactive. No verifiedclosedhostwakepromised. Final978run NOT launchedyet; nohiddenautomaticbypassonPGOfailure. ReferencechecksforCoinandOrcharddecks willfollowchosenfinalbinary; PRIMARY viewer remainsold6b untilactualsharedlanding.
+
+
+## Dependent verification is armed, engines remain serialized — 05:51 UTC
+
+PGO stillmain56285/observer1775, pid239342/child239446. Strictfinalsearchedwaiter main53927/python240323/observer1779 LIVE, stageWAIT_PGO in final-searched-run-receipt.json. ItverifiesPGOSHA/sourceclean,8scenario/native921/6000byteparity and11jobs978games/nounitscaps, thenacquiressharedbiglock andruns3workers/16GiB. ExplicitPGOfailureabortsdependentbatch; nohiddenretry. Afterfullnormal0itwrites975per-gamecomparison andactualslowerd8manifest; cost3completedresultsremainincombinedlog.
+
+Strictreferencewaiter main22980/python241111/observer1786 LIVE, stageWAIT_SEARCHED_BATCH in final-reference-check-receipt.json. ItwaitsREVIEW_READY thenundercommonbiglock runs canonical viewer_protocol_check.py --strict --threads2 --onlyCoin_Flip,Hinata,Stuffy_Doll,Creature_Giving (40actualsavedrefs) againstimmutablePGO, then canonicalref_bench.py Coin_Flip10refs with2workers. Bothareexistingrequiredhumanworkpreservation/readinesschecks afterglobalpayment/cyclechanges, notthe retiredoptionalCoin tiebreakcomparison. Recordsandasserts40refhashes; NEVER startsviewer ormodifiesreferences. NoenginecompanionwhilePGO/978runs. All3completionobserversverifiedlive; root30m3867/backup6095/twohourtimersunchanged. Nextownerreviewactualresults/recoversearchedslowers; noGT/adoptionclaim.
