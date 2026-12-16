@@ -233,6 +233,18 @@ rejects free-hit pricing as cache-residency-dependent and cost replay
 as overcharging warm hits; the one-game ablation is a direction signal,
 not an adoption candidate.
 
+A [Jumbo 1533316 augmentation ablation and scoped-work trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo1533316-augment-work-attribution/report.md)
+now identifies another finite-budget mechanism. Turning off only core
+augmentation restores the original T4, digest and 5,610 units; A stays T5
+with 19,520 units. On the same T1 decision, A's depth-4 pass costs 17,783
+versus 5,375 units, of which enumeration charge is 17,530 versus 5,036.
+Matching projected-state candidate lists expand from 128 to 2,104 visits
+at one T3 state and from 411 to 1,199 at one T4 state. The existing
+added-behind ordering lever leaves this witness unchanged. This is a
+specific search-work source for Jumbo's loss, but no line-preserving
+source repair or Jumbo deck closure has been demonstrated. The December
+22 convergence gate therefore remains open.
+
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm
 1525413, and 2.119/2.236 s for Goblins 1526322. The first A-later game uses
