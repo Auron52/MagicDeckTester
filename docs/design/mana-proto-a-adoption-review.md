@@ -1,4 +1,4 @@
-# Mana prototype A: adoption review (provisional, 2026-12-15)
+# Mana prototype A: adoption review (provisional, 2026-12-16)
 
 **Recommendation: hold adoption of the current composite candidate.** The
 user's rule requires every deck to be net no worse on a large held-out sample;
@@ -8,7 +8,8 @@ at depth 8/unlimited, independently failing the per-game recovery rule.
 An isolated mirror source now repairs that game in the verified 69-deck
 same-seed screen below. A combined branch based on the fixed candidate
 also reproduces that repair and the two targeted Jumbo repairs in focused
-controls; deck-wide quality of the combined source is still being measured.
+controls. Its fresh 69-deck population is complete and still has three
+net-worse decks; one new depth-8 tail remains unresolved.
 Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
 comparison-only. No shared default, ground truth, clean-deck ledger or reference
 has changed.
@@ -277,8 +278,22 @@ known losses. Flags-on changes exactly three win turns, all A improvements:
 Jumbo 1519021 and 1533316 T5→T4 and EDF 1534977 T4→T3. The 1,380-game
 69-deck verification/enable comparison changes no win turn or digest and
 reports zero emitted-plan violations. The combined source still needs a
-complete fresh population and a matching six-block Jumbo replay before
+matching six-block Jumbo replay before
 the December 22 deck-closure item can be marked complete.
+
+The [fresh complete 1536000–1536999 population on that combined source](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-complete/report.md)
+passes independent reconciliation of all 13,800 jobs and 138,000 raw game
+rows. It has **5 better / 61 tied / 3 worse** decks: Alchemist, Hinata and
+Mazes End are each +1 summed turn. A is earlier in 26 games and later in
+six, with A/original paired thread CPU **1.09453**. All 13 forecast-
+divergence seeds occur in both arms. A same-binary flags-off replay of the
+six later games reproduces their win turns, digests and units exactly,
+so neither new repair caused these losses. Five of those six later games
+have exact candidate-source depth-8/unlimited recoveries; Alchemist
+1536753 is still running and cannot be counted as recovered. This is
+fresh evidence of useful gains and low *incremental* churn from the two
+repairs, but it is not a lower failure count for the complete design.
+The December 29 at-most-one-net-worse-deck checkpoint remains at risk.
 
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm

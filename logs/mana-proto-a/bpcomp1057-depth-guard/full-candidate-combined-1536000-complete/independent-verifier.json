@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "verified_utc": "2026-12-16T08:35:37.153334+00:00",
+  "jobs": 13800,
+  "games": 138000,
+  "decks": 69,
+  "counts": {
+    "tie": 61,
+    "worse": 3,
+    "better": 5
+  },
+  "game_changes": {
+    "earlier": 26,
+    "later": 6
+  },
+  "input_hashes": "match",
+  "forecast_divergence_records": 26
+}
