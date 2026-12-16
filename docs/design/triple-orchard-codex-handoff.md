@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Successor ownership verified — 2026-12-16 14:26 UTC
+
+Explicit handback accepted: sole owner is now
+`/root/resume_continuity_backup/takeover_continuity_backup`. The same unfinished
+Orchard/Triple objective is ACTIVE; predecessor and root must obtain explicit
+handback before writes. FIX HEAD f7d92b5e0 / source07517454902c / testba7a1eb579
+physically verified clean, no live engine/build inherited. Owner timer463800/
+start9366184/unified22579/functions11 is verified, ownership interval29minutes
+(next14:54:54) plus separate two-hour status(next16:25:54). Replacement same-type
+`continuity_standby` acknowledges repository/tools and read-only assignment;
+its own yielded29-minute timerfunctions5 first due14:55:15 is verified LIVE.
+No closed-host wake guarantee exists; owner keeps the current turn active.
+
+CI observer463930/unified42588/functions14 watches49807255382 and49807247279
+without cancelling either. Physical process receipt:
+`build/scratch/claude-triple-fold/rb/takeover-owner-check-20261216.json`.
+Current stage remains investigate the actual postcombat test contract, then
+fresh native verification. Do not launch PGO/profile before a real native pass.
+All20 Orchard deep recoveries and22 original identities already passed; retain
+them without another42-job/807-case run or new Coin cohort. PRIMARY viewer,
+references, source and installed engine remain protected.
+
 ## Explicit continuity handback — 2026-12-16 14:27 UTC
 
 Ownership transfers from /root/resume_continuity_backup to its standby
