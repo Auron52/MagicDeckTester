@@ -5089,7 +5089,8 @@ bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::ve
 }
 
 int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag,
-                            int credited_mana_bound)
+                            int credited_mana_bound,
+                            const std::vector<std::vector<int>>* exclusive_groups)
 {
     if (tag == 0 || tag != t_augpre.tag || t_augpre.c.size() != acts.size())
     { AugBuild(st, acts, false, pre_combat, t_augpre); t_augpre.tag = tag; }
@@ -5106,8 +5107,70 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
         grant = grant || o.grant; dork = dork || o.hasteable_dork;
     }
     if (grant && dork && HasteGrantsOn()) { return std::numeric_limits<int>::max(); }
+    // The ordinary bound above assumes every candidate can appear together. Search plans choose at most
+    // one action per group. Maximise each group's contribution separately, while leaving independent and
+    // forced actions additive. These are upper bounds on every actual selection's K, A and yield.
+    std::vector<unsigned char> grouped;
+    if (exclusive_groups != nullptr && !exclusive_groups->empty())
+    {
+        grouped.assign(acts.size(), 0);
+        bool valid = true;
+        long long group_K = 1 + P.b.untappers, group_A = 0;
+        for (const std::vector<int>& group : *exclusive_groups)
+        {
+            long long k_max = 0, a_max = 0;
+            for (int j : group)
+            {
+                if (j < 0 || static_cast<std::size_t>(j) >= acts.size() || grouped[static_cast<std::size_t>(j)] != 0)
+                { valid = false; break; }
+                grouped[static_cast<std::size_t>(j)] = 1;
+                const AugCand& o = P.c[static_cast<std::size_t>(j)];
+                if (o.news < 0 || o.bonus < 0 || o.untap_n < 0 || o.retap_n < 0 || o.retap_cap < 0)
+                { valid = false; break; }
+                k_max = std::max(k_max, o.untap_n + o.retap_n);
+                a_max = std::max(a_max, o.bonus);
+            }
+            if (!valid) { break; }
+            group_K += k_max; group_A += a_max;
+        }
+        if (valid)
+        {
+            for (std::size_t j = 0; j < acts.size(); ++j)
+            {
+                if (grouped[j] != 0) { continue; }
+                const AugCand& o = P.c[j];
+                if (o.news < 0 || o.bonus < 0 || o.untap_n < 0 || o.retap_n < 0 || o.retap_cap < 0)
+                { valid = false; break; }
+                group_K += o.untap_n + o.retap_n; group_A += o.bonus;
+            }
+        }
+        if (valid) { K = group_K; A = group_A; }
+        else { grouped.clear(); }
+    }
     long long extra = 0;
-    for (std::size_t j = 0; j < acts.size(); ++j)
+    if (!grouped.empty())
+    {
+        for (const std::vector<int>& group : *exclusive_groups)
+        {
+            long long largest = 0;
+            for (int j : group)
+            {
+                const AugCand& o = P.c[static_cast<std::size_t>(j)];
+                const long long e = AugYieldBound(o, K, A, P.lmax)
+                    + std::max(0LL, static_cast<long long>(acts[static_cast<std::size_t>(j)].cost.ManaValue()) - o.bill);
+                largest = std::max(largest, e);
+            }
+            extra += largest;
+        }
+        for (std::size_t j = 0; j < acts.size(); ++j)
+        {
+            if (grouped[j] != 0) { continue; }
+            const AugCand& o = P.c[j];
+            extra += AugYieldBound(o, K, A, P.lmax)
+                + std::max(0LL, static_cast<long long>(acts[j].cost.ManaValue()) - o.bill);
+        }
+    }
+    else for (std::size_t j = 0; j < acts.size(); ++j)
     {
         const AugCand& o = P.c[j];
         extra += AugYieldBound(o, K, A, P.lmax);

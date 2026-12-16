@@ -98926,8 +98926,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     }
     // A cannot recover a subset the odometer never emits. Reuse its resource summaries for additional
     // optimistic capacity; the normal gate still decides every subset and A still only augments refusals.
+    // MTG_AUGMENT_GROUP_BOUND (experimental, DEFAULT OFF): a plan chooses at most one action
+    // from each group, so A's optimistic walk capacity may use the largest group member.
+    static const bool s_augment_group_bound = EnvOn("MTG_AUGMENT_GROUP_BOUND");
     const int augment_extra = base_mana_bound == std::numeric_limits<int>::max() || augment_bound_nonbinding
-        ? 0 : manasolve::play::AugmentWalkExtra(state, cands, base_mana_bound);
+        ? 0 : manasolve::play::AugmentWalkExtra(state, cands, base_mana_bound,
+                                               s_augment_group_bound ? &groups : nullptr);
     const int mana_bound = static_cast<int>(std::min<long long>(std::numeric_limits<int>::max(),
         static_cast<long long>(base_mana_bound) + augment_extra));
     const bool augment_walk_widened = mana_bound > base_mana_bound;
