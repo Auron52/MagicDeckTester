@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Reference safety and fallback preservation — 2026-12-16 12:53 UTC
+
+Read-only all-tree reference scan completed at 12:52:40 UTC with exit 0:
+220 checkouts/worktrees scanned; every modified or untracked reference is on
+origin or the autosave branch. Evidence:
+`P/reference-safety-20261216-1246.{json,log}`. Driver 413147/child 413148 and
+completion observer functions103 have finished. No cleanup or reference move.
+
+Prepared Donate K18 branch is pushed through `666d8b761`; its matching official
+PGO images were copied/rehashed onto the build volume and its canonical harness
+resolves them successfully. Receipt:
+`build/offmount/worktrees/donate-k18-20261216-codex/preparation.json`.
+No new engine, discovery, scout or generation run. No CI workflow was triggered
+by this preparation-only push. The main combined PGO remains active, with three
+Coin compiler-training games left at its latest heartbeat. No guard has fired;
+the completion observer, root timer and standby still cover it. Next stages
+remain smoke identity, the existing slower cases, and the standard Triple profile.
+
 ## Donate K18 isolated preparation — 2026-12-16 12:38 UTC
 
 While the combined PGO build continues, root prepared the authorized fallback
