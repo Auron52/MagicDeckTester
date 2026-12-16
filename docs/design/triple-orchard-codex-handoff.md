@@ -1,5 +1,26 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Tenth continuity ownership accepted — 2026-12-16 17:38 UTC
+
+Explicit PUSHED298783cfd handback accepted by `continuity_backup/ninth_backup`,
+now SOLE active owner of the SAME original ACTIVE/UNFINISHED Orchard/Coin
+convergence + Triple readiness objective. Standby assignment fulfilled at25,768
+processed tokens; this amount remains part of cumulative250K handoff accounting.
+Own recurring29min functions3, separate2h8, exact PGO9 and CI10 observers are
+VERIFIED LIVE; own reference safety observer6/unified80390 remains live for
+554211/start10493381. Actual PGO548833/start10372224 +548895/start10372601 and
+CI554372/start10494516 physically MATCH; no actual job was signaled or restarted.
+Read-only parent `continuity_backup` temporarily covers continuity with ACTIVE
+goal and verified29min89; fresh sibling spawn hit thread limit and will retry
+after retired eighth owner passive replacement/retirement and interruption.
+Closed-host wake guarantee remains unavailable; current owner turn stays active.
+
+Preserve frozen source47 PGO and unbuilt/unrun MEMORY3da347f1b prototype, all
+prior completed evidence and protected PRIMARY viewer/root/UI/references/deck.
+Current stage, exact commands and next finite stages are the transfer below.
+No source/build/game/profile/GT or PRIMARY mutation occurred during takeover.
+
+
 ## Tenth continuity transfer checkpoint — 2026-12-16 17:35 UTC
 
 Original Orchard/Coin convergence + Triple readiness objective ACTIVE/UNFINISHED.
