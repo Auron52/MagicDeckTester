@@ -1,5 +1,40 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Active recovery checkpoint — 2026-12-16 07:21 UTC
+
+Root is still the sole active owner; backup postcompact_continuity_backup is
+read-only with a verified timer. Actual Orchard implementation is in persistent
+worktree `.claude/worktrees/orchard-finish-20261216-codex`, private branch
+`wip/orchard-finish-20261216-codex`. Its tracked
+`docs/design/orchard-finish-20261216-codex.md` is the detailed current ledger.
+
+The user explicitly prohibits game-search branching on mana allocation. Automatic
+Orchard colours are now assigned by the ordinary mana payer against the chosen
+plan, with selected-land projection and scarce-colour retention across breakpoints.
+Source b84fe3ce5b9cbc221037dceedb6517fc2a1d598c, tests
+7545c957670e469ad396a8766a40642bb13649b9 remain frozen. Native923/3403601,
+eight focused scenarios, all20known games and40saved references PASS. Three
+Hinata allocation examples recover their original win turns. Original3uncapped
+costs retainT4/T4/T5 with38–73% fewer units than the rejected colour-fan candidate.
+Existing fast2000/deck checks directly against originalMAIN: Hinata net-2turns,
+Stuffy-8; CGhold1000 identical to previous validated candidate. No GT/flag adoption.
+
+Official PGO23 is running (driver268418/build268461, exactobserver1996): compiler2
+for measured memory, d1training all actual32cores,16GiB guard/commonbiglock.
+Existing975searched sample waiter269168/observer2002 is verified WAIT_PGO; it
+will run only after PGO success/hash validation and then emit actual slower-d8
+cases for owner review. No new cohort and no repeated original3cost games.
+Strict40reference replay23 completednormal0 with every file hash unchanged.
+Windows23run49742176341 watch2000 uses60sinterval; pending behind an older build,
+not a landing blocker unless red. Root0702STATUS/0709TWO handled, audits0702/0710
+normal0. PRIMARY viewer179591 remains protected on8081 and source6b.
+
+Next: finish actual Orchard searched/slower validation and shared landing, then
+resume Triple's real play-profile memory blocker so it can enter the viewer.
+Coin's optional eight-hour comparison remains retired; do not restart it or
+manufacture a replacement. No mulligan/value-leaf generation is running.
+
+
 ## Actual user priority correction and delivery — 2026-12-16 02:18 UTC
 
 Owner /root remains active; same existing goal/objective resumed by user despite
