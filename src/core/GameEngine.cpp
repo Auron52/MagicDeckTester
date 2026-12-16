@@ -1488,6 +1488,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackAnnihilatorTrigger> annihilator_triggers;
     std::vector<AttackLifegainTeamPumpTrigger> lifegain_team_triggers;
     std::vector<AttackSacFlingTrigger> sac_fling_triggers;
+    std::vector<AttackPutFromHandTrigger> put_from_hand_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1509,6 +1510,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         annihilator_triggers = CaptureAttackAnnihilatorTriggers(state, state.active_player_index, atk_idx);
         lifegain_team_triggers = CaptureAttackLifegainTeamPumpTriggers(state, state.active_player_index, atk_idx);
         sac_fling_triggers = CaptureAttackSacFlingTriggers(state, state.active_player_index, atk_idx);
+        put_from_hand_triggers = CaptureAttackPutFromHandTriggers(
+            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
@@ -1569,7 +1572,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Ilharg, the Raze-Boar's attack put (Boars I5a): after the declared count, before anything reads power, so a
     // put End-Raze's ETB pump lands before damage. Mirrors SimulateOneCombatAfterTitan (lockstep, ONE shared
     // helper). Param-gated inert (one scan of the declared attackers).
-    FireAttackPutFromHand(state, state.active_player_index, atk_idx, declared_n);
+    FireAttackPutFromHand(state, state.active_player_index, atk_idx, declared_n, /*live=*/true,
+                          duelhook::t_priority != nullptr ? &put_from_hand_triggers : nullptr);
     // Thunderkin Awakener: each DECLARED copy returns a graveyard card tapped and attacking (searched pick,
     // GameState::scripted_attack_reanimate; repairs atk_idx). Mirrors TurnSolver's SimulateOneCombatAfterTitan
     // (lockstep, ONE shared helper). Deck-gated inert.

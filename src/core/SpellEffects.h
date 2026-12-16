@@ -35347,8 +35347,37 @@ inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector
 //     left), then the put body appended as an undeclared attacker.
 // `live` = false (the projection's scratch copy): no chooser, no reveal, no play event.
 inline std::atomic<long long> g_attack_put_pin_miss{0};
+// An attack trigger survives its source leaving after declaration (CR 113.7a).
+// The creature choice and its ETB still happen at resolution; the source's
+// identity and return-at-end-step instruction belong to the triggered object.
+struct AttackPutFromHandTrigger
+{
+    Card source;
+    int controller = 0;
+    bool return_at_end_step = false;
+};
+
+inline std::vector<AttackPutFromHandTrigger> CaptureAttackPutFromHandTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
+{
+    std::vector<AttackPutFromHandTrigger> out;
+    const int nd = std::min(declared_n, static_cast<int>(atk_idx.size()));
+    for (int k = 0; k < nd; ++k)
+    {
+        const int i = atk_idx[static_cast<std::size_t>(k)];
+        if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.attack_put_creature_from_hand)
+        { out.push_back({ p.card, controller, d->params.attack_put_return_at_end_step }); }
+    }
+    return out;
+}
+
 inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<int>& atk_idx, int& declared_n,
-                                  bool live = true)
+                                  bool live = true,
+                                  const std::vector<AttackPutFromHandTrigger>* captured = nullptr)
 {
     int pin = state.scripted_attack_put;
     state.scripted_attack_put = -1;
@@ -35364,21 +35393,18 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
         pin_keep = (pin & kAttackPutKeepNewBit) ? 2 : 1;
         pin &= ~(kAttackPutTuckBit | kAttackPutKeepNewBit);
     }
-    const int nd = std::min(declared_n, static_cast<int>(atk_idx.size()));
-    std::vector<std::pair<int, const CardDefinition*>> srcs;   // (m_number, def) -- identified before any put
-    for (int k = 0; k < nd; ++k)
+    std::vector<AttackPutFromHandTrigger> live_scan;
+    if (captured == nullptr)
     {
-        const int i = atk_idx[static_cast<std::size_t>(k)];
-        if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
-        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
-        if (p.controller_index != controller || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && d->params.attack_put_creature_from_hand) { srcs.emplace_back(p.card.m_number, d); }
+        live_scan = CaptureAttackPutFromHandTriggers(state, controller, atk_idx, declared_n);
+        captured = &live_scan;
     }
-    if (srcs.empty()) { return; }
+    if (captured->empty()) { return; }
     bool first = true;
-    for (const auto& [src_num, sd] : srcs)
+    for (const AttackPutFromHandTrigger& trigger : *captured)
     {
+        if (trigger.controller != controller) { continue; }
+        const std::string source_name = trigger.source.m_name.str();
         const int want = first ? pin : -1;
         const int want_tuck = first ? pin_tuck : 0;
         const int want_keep = first ? pin_keep : 0;
@@ -35406,7 +35432,7 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
         if (pick < 0) { pick = ResolveProvider(state).AttackPutDefault(state, controller, cards); }
         if (live && g_play_lackey_chooser && !g_tap_speculating)
         {
-            const int r = (*g_play_lackey_chooser)(state, controller, sd->card.m_name.str() + " (attack)", cards, pick);
+            const int r = (*g_play_lackey_chooser)(state, controller, source_name + " (attack)", cards, pick);
             if (r == -1) { continue; }   // the human declined
             if (r >= 0 && r < static_cast<int>(cards.size())) { pick = r; }
         }
@@ -35437,20 +35463,20 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
         perm.owner_index        = controller;
         perm.entered_this_turn  = true;
         perm.tapped             = true;
-        perm.return_at_end_step = sd->params.attack_put_return_at_end_step;
+        perm.return_at_end_step = trigger.return_at_end_step;
         state.battlefield.push_back(perm);
         int slot = static_cast<int>(state.battlefield.size()) - 1;
         if (live) { NotePlayCombatAttackingNum(state, raw.m_number); }   // display-only (PlayCombatDisplay)
         if (live && RevealVisible())
         {
-            EmitReveal(state.turn_number, sd->card.m_name.str() + " (put attacking)",
+            EmitReveal(state.turn_number, source_name + " (put attacking)",
                        { raw.m_number }, { raw.m_name.str() }, { raw.m_number }, {},
                        /*dispositions*/ { "\xE2\x86\x92 battlefield tapped and attacking (from hand)" });
         }
         if (live && g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger",
-                          sd->card.m_name.str() + " attacked -- put " + raw.m_name.str()
+                          source_name + " attacked -- put " + raw.m_name.str()
                           + " onto the battlefield tapped and attacking");
         }
         {

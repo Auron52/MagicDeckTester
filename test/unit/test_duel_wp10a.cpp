@@ -1290,3 +1290,45 @@ TEST_CASE("Duel S1: Flinger's attack trigger sacrifices after its source leaves"
     CHECK(Find(s, 11) < 0);
     CHECK(remaining.empty());
 }
+
+TEST_CASE("Duel S1: Ilharg's attack put survives its source leaving")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* ilharg = CardDatabase::Instance().Lookup("Ilharg, the Raze-Boar");
+    const CardDefinition* hierarch = CardDatabase::Instance().Lookup("Ignoble Hierarch");
+    REQUIRE(ilharg != nullptr);
+    REQUIRE(hierarch != nullptr);
+    Permanent p;
+    p.card = ilharg->card;
+    p.card.m_number = 10;
+    p.controller_index = p.owner_index = 0;
+    s.battlefield.push_back(p);
+    Card hand = hierarch->card;
+    hand.m_number = 20;
+    s.players[0].hand.push_back(hand);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackPutFromHandTriggers(s, 0, declared, 1);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].controller == 0);
+    CHECK(triggered[0].return_at_end_step);
+
+    Erase(s, 10); // a response removes Ilharg after the attack trigger exists
+    s.scripted_attack_put = 20;
+    std::vector<int> attackers;
+    int declared_n = 0;
+    GameState live_scan = s;
+    FireAttackPutFromHand(live_scan, 0, attackers, declared_n);
+    CHECK(Find(live_scan, 20) < 0);
+    CHECK(live_scan.players[0].hand.size() == 1);
+
+    FireAttackPutFromHand(s, 0, attackers, declared_n, /*live=*/true, &triggered);
+    const int at = Find(s, 20);
+    REQUIRE(at >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(at)].tapped);
+    CHECK(s.battlefield[static_cast<std::size_t>(at)].return_at_end_step);
+    CHECK(s.players[0].hand.empty());
+    CHECK(attackers.size() == 1);
+    CHECK(declared_n == 0); // the put creature attacks but was not declared
+}
