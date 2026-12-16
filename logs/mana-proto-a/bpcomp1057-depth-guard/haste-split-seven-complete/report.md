@@ -1,12 +1,15 @@
 # Haste-pair augmentation split: seven-block Jumbo screen
 
-The isolated source candidate at `b578c2b0aa8fd2511e2212d8212c57dfdbf5d5b9`
+The isolated source branch at `b578c2b0aa8fd2511e2212d8212c57dfdbf5d5b9`
 adds default-off `MTG_AUGMENT_HASTE_SPLIT=1` to the A enumerator. It bounds
 selections omitting a haste grant or a mana dork separately, while retaining
 unbounded exploration for selections that contain the pair. The paired runs
 used the same candidate PGO+LTO binary (`SHA256
 5981d590ed3b3339911a6e3cc939913d49ed6061116629afb0671875a3f7fc9b`),
 32 workers, and seven 1,000-seed Jumbo blocks: 1519–1523, 1533, 1534.
+This branch descends from review commit `c1de990b1` and uses its simplified
+hard composite scope, not the published fixed candidate at `841e0598e`.
+Its quality totals must not be pooled with the published candidate.
 All jobs exited 0. No run emitted forecast divergence or a haste-split
 verification violation. `runs.tar.gz` contains the manifests, full engine
 streams, per-game win/digest/unit rows, and job summaries.
