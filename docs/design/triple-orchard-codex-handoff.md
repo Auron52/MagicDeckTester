@@ -1,5 +1,28 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Combined native PASS; host-aware PGO admission — 2026-12-16 12:10 UTC
+
+Combined official build returned0 at12:09:33.954760, peak7,617,441,792bytes.
+Fresh native run12:09:54–12:10:05 returned0:937/937cases and3,401,073assertions
+PASS. Exact source4b9302/testefad56 remained frozen. Build observer8/unified40010
+and nativeobserver41/unified17503 completed; actual receipts native.{json,log}
+and engines-and-units.{json,log} retained under combined build directory.
+Engine6d7eada71d3ab50ee13ee5617105f68e98e7af1abdfc2c51749f58c1ec5cd75a;
+analyzerfe95381e428de25868aed10b5229907f6ef146564a764de3bdd1c1c1b2fe8393;
+nativedee573dcab4e2755c7f927aaa68a6c56ae924d0532e3ef74aec853630235c365.
+Native logSHAb31e1543228aa6c62f9a668726562830ae40f14d59fdfa3f695f2a1f2b83e1d5.
+
+Host afterIDE reload has17.69GiB available, including Pylance2.1GiB; old18GiB
+initial admission cannot safely be assumed. Tighten next own-session cap to12GiB,
+initial16GiB, retain host4GiB/swap10GiB/disk4GiB floors. Two compiler workers
+(prior build peak7.09GiB; historical PGO8.18GB), training actual nproc32.
+Prepared original/deep witness queue usesTWO workers (prior3 approached14GiB),
+standard baseline THREE workers (prior4hit14GiB). Recipes/seeds/depth/budget
+unchanged, no partial reuse or automatic retries. Earlier prepared14GiB/3/4
+worker notes are superseded. Official training preflight: four pooled jobs192
+samples; Coin d5/b20, Hinata/Stuffy/CG d1/b3,48each. Compiler training is not
+quality evidence. Next launch officialPGO then smoke/recovery/profile stages.
+
 ## Exact slower-case review retained — 2026-12-16 12:09 UTC
 
 Skill-prescribed read-only reviewer /root/ordinary_slower_rules_review completed

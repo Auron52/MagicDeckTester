@@ -30,7 +30,7 @@ for name,item in build['binaries'].items():
     assert image.resolve().is_relative_to(P/'build')
     pins[str(image)]=sha(image)
 env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS')}
-env['MTG_RSS_CAP_GB']='14'
+env['MTG_RSS_CAP_GB']='12'
 recipe={}
 if a.mode=='smoke':
     raw=R/'final-regression-ordinary-idle-repair/raw-per-game-deltas.json'
@@ -78,11 +78,11 @@ elif a.mode=='recovery':
     manifest=O/'manifest.json';manifest.write_text(json.dumps(dict(jobs=jobs),indent=2)+'\n')
     pins[str(manifest)]=sha(manifest)
     (O/'case-map.json').write_text(json.dumps(dict(aliases=aliases,excluded=excluded,original_rows=rows),indent=2)+'\n')
-    command=[build['binaries']['mtg']['path'],'--batch',str(manifest),'--threads','3',
+    command=[build['binaries']['mtg']['path'],'--batch',str(manifest),'--threads','2',
              '--game-log-dir',str(O/'wins'),'--game-trace-dir',str(O/'traces')]
-    workers=3
+    workers=2
     recipe=dict(current_original_cases=22,deep_unique_cases=20,new_cohort=False,
-                concurrency_exception='Prior unlimited Hinata/Stuffy runs approached14GiB with three workers; retain measured memory exception for this d8b0 queue.')
+                concurrency_exception='Prior unlimited Hinata/Stuffy runs approached14GiB with three workers; two workers under12GiB retain4GiB headroom after IDE reload leaves17.7GiB available.')
 else:
     inputs=O/'inputs';inputs.mkdir()
     for source,name in ((W/'src/cards/data/cards.json','cards.json'),
@@ -92,13 +92,13 @@ else:
     for source in (P/'build.lock',P/'run4.pid',P/'decks/Triple Triad/Triple Triad.cod'):
         pins[str(source)]=sha(source)
     env['MTG_HEURISTIC_DEFAULTS_FILE']=str(inputs/'heuristic_defaults.env')
-    cpus=sorted(os.sched_getaffinity(0))[:4];assert len(cpus)==4
+    cpus=sorted(os.sched_getaffinity(0))[:3];assert len(cpus)==3
     command=['taskset','--cpu-list',','.join(map(str,cpus)),build['binaries']['mtg-analyze']['path'],
              str(inputs/'Triple Triad.cod'),'--cards-json',str(inputs/'cards.json'),'--seed','2215001']
-    workers=4
+    workers=3
     recipe=dict(games=1000,depth=5,budget_ms=20,max_turns=8,seed=2215001,
                 keep='static_default',hand_score_gate='NO_GATE',exhaustive_mulligan=False,
-                concurrency_exception='Prior standard native32/16-worker and four-worker runs hit measured memory guards; four workers retained for changed native bank source, same standard recipe.')
+                concurrency_exception='Prior standard native32/16-worker and four-worker runs hit measured memory guards; three workers under12GiB after IDE reload leaves17.7GiB available; same standard recipe.')
 GIB=1024**3
 def frozen():
     assert all(sha(Path(x))==v for x,v in pins.items())
@@ -106,7 +106,7 @@ def mem():
     return {k.rstrip(':'):int(v)*1024 for k,v,*_ in (s.split() for s in Path('/proc/meminfo').read_text().splitlines())}
 r=dict(owner='/root',backup='/root/resume_continuity_backup',pid=os.getpid(),started=now(),
        source=build['source'],mode=a.mode,stage='WAIT_BIG',pins=pins,recipe=recipe,
-       workers=workers,machine_nproc=int(subprocess.check_output(['nproc'],text=True)),peak_bytes=0,adopted=False)
+       whole_cap_gib=12,workers=workers,machine_nproc=int(subprocess.check_output(['nproc'],text=True)),peak_bytes=0,adopted=False)
 def save():
     t=O/'receipt.tmp';t.write_text(json.dumps(r,indent=2)+'\n');t.replace(O/'receipt.json')
 child=None;start=None;done=False
@@ -121,7 +121,7 @@ frozen();save()
 with (P/'build/scratch/claude_box.lock').open('a') as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
     frozen();m=mem()
-    assert m['MemAvailable']>=18*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=5*GIB
+    assert m['MemAvailable']>=16*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=5*GIB
     with (O/'run.stdout').open('w') as out,(O/'run.stderr').open('w') as err:
         child=subprocess.Popen(command,cwd=W,env=env,stdout=out,stderr=err,start_new_session=True)
         start=Path(f'/proc/{child.pid}/stat').read_text().split(') ',1)[1].split()[19]
@@ -129,7 +129,7 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
         while child.poll() is None:
             m=mem();used=sum(x['rss_bytes']+x['swap_bytes'] for x in guard.session_members(child.pid))
             r.update(observed=now(),bytes=used,host_available_bytes=m['MemAvailable']);r['peak_bytes']=max(used,r['peak_bytes']);save()
-            if used>14*GIB or m['MemAvailable']<4*GIB or m['SwapFree']<10*GIB or shutil.disk_usage(P).free<4*GIB:
+            if used>12*GIB or m['MemAvailable']<4*GIB or m['SwapFree']<10*GIB or shutil.disk_usage(P).free<4*GIB:
                 r['guard_fired']=now();save();raise RuntimeError('Own-session resource stop; review required')
             time.sleep(1)
         rc=child.wait()

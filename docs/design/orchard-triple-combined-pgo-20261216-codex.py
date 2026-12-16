@@ -39,7 +39,7 @@ def mem():
 r=dict(owner='/root',backup='/root/resume_continuity_backup',pid=os.getpid(),started=now(),
        source=trees['src'],trees=trees,pins=pins,stage='WAIT_BIG',peak_bytes=0,adopted=False,
        trained_decks=decks,training='Official named-deck default48 per deck; one pooled queue. Compiler training only, not quality evidence. Untrained native code optimized normally with partial-training.',
-       compiler_workers=2,compiler_exception='Measured compiler peaks require bounded parallelism; training uses actual nproc.')
+       whole_cap_gib=12,compiler_workers=2,compiler_exception='Measured compiler peaks require bounded parallelism; training uses actual nproc.')
 def save():
     t=O/'receipt.tmp';t.write_text(json.dumps(r,indent=2)+'\n');t.replace(O/'receipt.json')
 child=None;start=None;done=False
@@ -54,10 +54,10 @@ frozen();save()
 with (P/'build/scratch/claude_box.lock').open('a') as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
     frozen();m=mem()
-    assert m['MemAvailable']>=18*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
+    assert m['MemAvailable']>=16*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
     workers=int(subprocess.check_output(['nproc'],text=True))
     env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS')}
-    env.update(MTG_RSS_CAP_GB='14',MTG_BUILD_JOBS='2',PGO_COMPILE_JOBS='2',PGO_THREADS=str(workers))
+    env.update(MTG_RSS_CAP_GB='12',MTG_BUILD_JOBS='2',PGO_COMPILE_JOBS='2',PGO_THREADS=str(workers))
     command=['bash','build.sh','pgo',*decks]
     with (O/'build.log').open('w') as log:
         child=subprocess.Popen(command,cwd=W,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
@@ -66,7 +66,7 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
         while child.poll() is None:
             m=mem();used=sum(x['rss_bytes']+x['swap_bytes'] for x in guard.session_members(child.pid))
             r.update(observed=now(),bytes=used,host_available_bytes=m['MemAvailable']);r['peak_bytes']=max(used,r['peak_bytes']);save()
-            if used>14*GIB or m['MemAvailable']<4*GIB or m['SwapFree']<10*GIB or shutil.disk_usage(P).free<4*GIB:
+            if used>12*GIB or m['MemAvailable']<4*GIB or m['SwapFree']<10*GIB or shutil.disk_usage(P).free<4*GIB:
                 r['guard_fired']=now();save();raise RuntimeError('Own-session resource stop; review required')
             time.sleep(1)
         rc=child.wait()
