@@ -103,3 +103,27 @@ TEST-only correction commit `cab88b8fa0b26cda7c2bdf4db780eac2301df56a`.
 Current SRC still `3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9`; corrected entire
 TEST `39528534177186940fb33314c3ebba693eca96e7` supersedes the entry test pin.
 Both hashes sent to parent for the next frozen build. Owner is read-only again.
+
+Parent runtime milestone: corrected combined build returned0 at 10:30:45 UTC,
+peak1.53GB. Parent copied/hashchecked immutable engine/native `.run` images under
+`plan-owned-build-3fef79ab971f-fixture-bool-fix/`. Parent then ran the full fresh
+native suite: 928cases, 927passed, onefailed; 3,404,057assertions, onefailed.
+Only failure: this timing fixture's complete original-board identity check,
+`test_rfx_pipeline.cpp:5567`. Mechanics assertions passed; no suite PASS claimed.
+
+Root narrowly released SRC/TEST to diagnose that concrete failure. Diagnosis:
+`BoardIdentity.h` intentionally compares cache pointers too, and `TokenRfx`
+creates Spirit cards with `Card::m_def=nullptr`. `LookupCached(const Card&)`
+legitimately mutates that cache to `CardDatabase::NotInDb()` for tokens. Database
+prototype cards were already primed at load. This is lazy definition-cache fill,
+not changed game resources/targets. Root agreed with the specific correction.
+
+TEST-only correction preserves complete state comparison. Clone the before
+snapshot, require equal battlefield size, and for each changed definition cache
+require token status plus the exact null-to-NotInDb transition before normalizing
+that expected cache pointer. Then compare the entire expected GameState with
+`BoardsEqual`; any other field change still fails. This both verifies the precise
+cache-only diagnosis on the fresh run and keeps the intended state-leak guard.
+No SRC/CMake changes or builds/engines/runtimes launched by this owner.
+Root owns the official incremental native-only build and fresh full928case run;
+the exact-SRC immutable engine snapshot remains valid for focused scenarios.

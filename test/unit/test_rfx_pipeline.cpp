@@ -5564,7 +5564,22 @@ TEST_CASE("Hinata plan-owned Orchard timing leaves earlier reveals on the origin
         CHECK(prepared.next_token_number == s.next_token_number + 1);
     }
     CHECK(ponder); CHECK(soulfire); CHECK(known_soulfire_after_ponder);
-    CHECK(boardid::BoardsEqual(before, s));
+    // Complete identity includes Card::m_def. Manually built tokens start with
+    // an unresolved cache; const LookupCached legitimately fills NotInDb().
+    // Permit only that exact cache transition and compare every other field.
+    GameState expected = before;
+    REQUIRE(expected.battlefield.size() == s.battlefield.size());
+    for (std::size_t i = 0; i < expected.battlefield.size(); ++i)
+    {
+        Card& prior = expected.battlefield[i].card;
+        const Permanent& actual = s.battlefield[i];
+        if (prior.m_def == actual.card.m_def) { continue; }
+        REQUIRE(actual.is_token);
+        REQUIRE(prior.m_def == nullptr);
+        REQUIRE(actual.card.m_def == CardDatabase::NotInDb());
+        prior.m_def = actual.card.m_def;
+    }
+    CHECK(boardid::BoardsEqual(expected, s));
     // The existing reveal breakpoint recollects the reader with current mana
     // and targets; it does not inherit an optimistic tap from the earlier menu.
     GameState after = s;
