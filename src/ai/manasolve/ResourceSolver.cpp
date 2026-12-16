@@ -4740,6 +4740,8 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
 void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::size_t j, AugPre& P)
 {
     AugCand& o = P.c[j];
+    static const int s_inf_trace_turn = EnvInt("MTG_AUGMENT_WALK_INF_TRACE", 0);   // print-only, DEFAULT OFF
+    const bool trace_skirk = s_inf_trace_turn == st.turn_number && acts[j].card_name == "Skirk Prospector";
     // The one-step query's keeps / controller against the empty line's: BuildLineQuery sets no keeps, and both take the
     // active player as controller.
     const bool same_part = P.q0.keep_untapped.empty() && P.q0.controller == st.active_player_index;
@@ -4778,7 +4780,9 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     o.state = 2;
     TurnSolver::Plan p1; p1.land_decided = true; p1.searched_order = true; p1.actions.push_back(acts[j]);
     const LineQuery q1 = LineQueryFromPlan(st, p1, P.pre);
-    if (q1.steps.size() != 1 || q1.has_continuation) { return; }
+    if (q1.steps.size() != 1 || q1.has_continuation)
+    { if (trace_skirk) { std::fprintf(stderr, "[aug-cand-unsafe] t%d card=Skirk Prospector why=query-shape steps=%zu continuation=%d\n",
+                                      st.turn_number, q1.steps.size(), q1.has_continuation ? 1 : 0); } return; }
     std::vector<char> let;
     LineFacts(q1, let);
     ++t_aug_cand_builds;
@@ -4806,7 +4810,9 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     };
     // The board part: the empty line's unless the one-step query keeps other sources up.
     BoardModel b1 = same_part ? BoardPart(P.q0) : BuildBoard(q1);
-    if (!b1.hard.empty()) { finish(); return; }
+    if (!b1.hard.empty())
+    { if (trace_skirk) { std::fprintf(stderr, "[aug-cand-unsafe] t%d card=Skirk Prospector why=board-hard %s\n",
+                                      st.turn_number, b1.hard.c_str()); } finish(); return; }
     b1.land_enters_tapped = let;
     const std::vector<int> ord{ 0 };
     LineQuery bounded = q1;
@@ -4818,7 +4824,13 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     if (!m.hard_unmodeled.empty() || m.soft_unmodeled.size() != m.omitted_supply_notes
         || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty()
                                   || st1.def->params.reduces_graveyard_cast_generic > 0)))
-    { finish(); return; }
+    {
+        if (trace_skirk)
+        { std::fprintf(stderr, "[aug-cand-unsafe] t%d card=Skirk Prospector why=model hard=%s soft=%zu omitted=%zu first-soft=%s\n",
+                       st.turn_number, m.hard_unmodeled.c_str(), m.soft_unmodeled.size(), m.omitted_supply_notes,
+                       m.soft_unmodeled.empty() ? "-" : m.soft_unmodeled.front().c_str()); }
+        finish(); return;
+    }
     for (const Demand& d : m.demands)
     {
         if (d.pos != 0) { continue; }
@@ -4872,6 +4884,7 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
         o.walk_finite = true;
         if (m.soft_unmodeled.empty()) { o.state = 1; }
     }
+    else if (trace_skirk) { std::fprintf(stderr, "[aug-cand-unsafe] t%d card=Skirk Prospector why=hasted-scaled\n", st.turn_number); }
     finish();
 }
 
@@ -5095,18 +5108,28 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
     if (tag == 0 || tag != t_augpre.tag || t_augpre.c.size() != acts.size())
     { AugBuild(st, acts, false, pre_combat, t_augpre); t_augpre.tag = tag; }
     AugPre& P = t_augpre;
-    if (P.b.unsafe || P.scaled) { return std::numeric_limits<int>::max(); }
+    static const int s_inf_trace_turn = EnvInt("MTG_AUGMENT_WALK_INF_TRACE", 0);   // print-only, DEFAULT OFF
+    auto trace_inf = [&](const char* why, std::size_t j = static_cast<std::size_t>(-1))
+    {
+        if (s_inf_trace_turn != st.turn_number) { return; }
+        std::fprintf(stderr, "[aug-walk-inf] t%d why=%s n=%zu j=%zd card=%s\n", st.turn_number,
+                     why, acts.size(), j == static_cast<std::size_t>(-1) ? -1 : static_cast<std::ptrdiff_t>(j),
+                     j == static_cast<std::size_t>(-1) ? "-" : acts[j].card_name.str().c_str());
+    };
+    if (P.b.unsafe || P.scaled)
+    { trace_inf(P.b.unsafe ? "board-unsafe" : "scaled"); return std::numeric_limits<int>::max(); }
     long long K = 1 + P.b.untappers, A = 0;
     bool grant = false, dork = false;
     for (std::size_t j = 0; j < acts.size(); ++j)
     {
         if (P.c[j].state == 0) { AugBuildCand(st, acts, j, P); }
         const AugCand& o = P.c[j];
-        if (!o.walk_finite) { return std::numeric_limits<int>::max(); }
+        if (!o.walk_finite) { trace_inf("candidate-unsafe", j); return std::numeric_limits<int>::max(); }
         K += o.untap_n + o.retap_n; A += o.bonus;
         grant = grant || o.grant; dork = dork || o.hasteable_dork;
     }
-    if (grant && dork && HasteGrantsOn()) { return std::numeric_limits<int>::max(); }
+    if (grant && dork && HasteGrantsOn())
+    { trace_inf("grant-and-dork"); return std::numeric_limits<int>::max(); }
     // The ordinary bound above assumes every candidate can appear together. Search plans choose at most
     // one action per group. Maximise each group's contribution separately, while leaving independent and
     // forced actions additive. These are upper bounds on every actual selection's K, A and yield.
