@@ -294,3 +294,12 @@ were unconditionally excluded from trailing dispatch. Corrected both hosts to
 exclude exact owned prefix actions or automatic flat precasts only. Root flat
 post-land timing unchanged. No new branch/flag or guessed missing-owner fallback.
 Official incremental build20 follows, then native/scenarios/existing20 checks.
+
+Build20 launched official small-lane2/cap5 (large C++ memory exception),
+main session90383 / shell255691 / ninja255819; completion observer1900 LIVE.
+Source08511f71d1b702367c5f3ca55e9f173755c66aa1 and test6eea0e9c5cd6b2e00e7d87b3737bff1a445f3c82 FROZEN.
+Dependent exact waiter driver255975/session50224/observer1904 LIVE,
+run_plan_mana20.py: build success/source-clean check -> immutable20 -> native ->
+eight scenarios -> same20 known. Receipt plan-mana20-receipt.json. No unit caps
+or timeouts; logs build20.log/unit20.log/plan-mana-known-r20.log. Root remains
+sole owner; no closed-host continuation guarantee.
