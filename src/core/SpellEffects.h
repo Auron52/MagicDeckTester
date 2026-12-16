@@ -17121,7 +17121,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                         if (!q.tapped && q.card.IsLand())
                         {
                             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
-                            if (qd && qd->tmpl == CardTemplate::BasicLand && qd->params.produces.size() == 1)
+                            if (qd && qd->tmpl == CardTemplate::BasicLand
+                                && (qd->params.produces.size() == 1
+                                    || (state.triad_rules_observable && !HumanPlayActive())))
                             { doomed.push_back(q.card.m_number); }
                         }
                     }

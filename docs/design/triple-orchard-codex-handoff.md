@@ -1,5 +1,39 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Orchard normal tier and native Triple implementation — 2026-12-16 10:48 UTC
+
+Orchard SRC40db42fa / TEST73cd9abc official combined build0 at10:39:32.
+Fresh native928/928cases,3404070/3404070assertionsPASS; all8focusedscenariosPASS,
+including recoveredordinaryHinata win8. Observer2480/main6502 completed0/drained.
+Normal canonical --both (ONEpooledsmoke+regression plus ordinarysidechecks) now
+RUNNING fullnproc32, driver345904/child345974/start8014044, observer2482/main48176.
+CommonBIG/whole14GiB+hostfloors, no additionalcohort/adoption. OutputPRIMARY
+build/scratch/claude-orchard/current-recovery-20261216/final-regression-ordinary-idle-repair/.
+Sourceagentreadonly, DELIVERY40db/73cd FROZEN. PRIMARYviewer179591 untouched;
+referencesgitstatusclean. Previous23WindowsCI49742176341 nowSUCCESS; UI49762480179
+stillrunning, nevercancelled. No passclaimedforcurrentnormal tier yet.
+
+ROOT started separate BROAD-native Triple SRCimplementation while tier runs.
+ROOT owns src/ai/ManaPayment.{h,cpp},src/core/UpkeepPriority.h,
+src/ai/TurnSolver.cpp,src/core/SpellEffects.h in BROAD ONLY. This is UNCOMPILED,
+NOTVALIDATED, NOTENABLED in PRIMARY/DELIVERY and not a profile retry.
+Initial bridge describes complete free plain BasicLand recipes, one independent
+basepip plusfixedAuraextras; real tap then base-only restrictedmask in existing
+exactPWTtracker, checkedpacking/roundtrip/nooverflow, rejecttypedpoolreaders and
+nonmanaconsequences. New script Control distinguishes explicit/human payloads
+fromPaymentOwned automaticcollection/replay and is folded intoequal/hash.
+Automaticcollector omits bankable plain taps; exact selected UntapLand pass
+revalidatesCURRENTtarget/subtype then banks onlythatland beforeordinaryresolve.
+AutomaticTerastodon freezesits existingvictims and banks supported doomedduals
+witholdAuraoutput beforedeparture. Nativeuntappersyntheticexclusions untouched.
+Unsupported foreigneffects retainexistingexplicitmenu; no newmana axis isadded.
+Need focusedfixtures BEFOREofficialbuild/profileattempt, especially mixedcolour
+bills,fixedAura,paymentrollback,staleuntaptarget,humanrawmenu,domainkey/replay,
+doomeddual/victimorder,capacity16units andactualenumeratorofferingpayablecast.
+Rootstandby notified beforetheseedits; rootgoal/timers remainunfinishedactive
+operationally. Current sourceimplementation is workingcopyWIP, nottest evidence.
+
+
 ## Actual focused failure repaired — 2026-12-16 10:35 UTC
 
 Build3fef/TEST395 passed10:30:45, immutableimages saved with hashes. Native928
