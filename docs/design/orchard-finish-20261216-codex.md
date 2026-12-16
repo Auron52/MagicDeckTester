@@ -1,21 +1,21 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 06:58 UTC: source20 official Release normal0,
-native922/3403574 and all8 scenarios PASS; all20known normal0, observer1904 drained.
-Original3 uncapped costs: gi12d3 T4/2685608units, gi12d5 T4/1701922,
-gi5d5 T5/1828328 (old16 4487010/2719782/6452553). No cap/timeouts.
-Existing6000 fast replay: Stuffy2000 same turns; CGhold1000 byte-identical,
-CGbase1000 net-6; Hinata2000 opt-in trial net+10 vs16, NOT ACCEPTED.
-This review normalizes raw non-win -1 to horizon+1=9 (initial scratch parser
-incorrectly treated -1 numerically; replaced review, no rerun). Three exact
-Hinata pairs show same Soulfire then missing immediate Spasm, no other early
-play drift. T5 prepay trace126 floats RRR; selected Mountain had not entered
-the allocation board. Candidate21 reuses existing WithPlanLandDrop for allocation
-before binding owned taps, respecting deferred lands. No game-search mana branch.
-Build21 official2worker, session1024/ninja263613, source9774a521173e1c31ba1aee9c7d2b36d32ab16cc0,
-test5333e2a354b4d7acdd2d1a3cb0ea2cc8c0b560fa FROZEN. New native selected-land/
-filter/UU fixture. Next native/eight/exact3/known20; no broad new cohort or PGO yet.
-Root/standby timers live; PRIMARY protected. All217 reference trees safe normal0.
+Current stage 2026-12-16 07:09 UTC: source22 officialbuild normal0,
+native923/3403599 PASS after correcting an overly exact fixture colour count:
+three U is legal when one feeds Cascade Bluffs, leaving two U after RRR. Original
+failed unit22.log preserved; unit22-fixture.log passes. No engine change for that
+fixture. Exact126 recoversT5 and442T7;469 stillT7 vsold6. Existing6000 source22:
+Stuffy2000 same turns; CGhold1000 identical/base1000 net-4; Hinata2000 net+6
+vs16 (not accepted). Source23 adds one spare-capacity guard: do not reserve RRR
+for Feat from two spare units instead of UU for Spasm. Not a game-search prune;
+it only chooses literal surplus float. Added Feat to selected-land/UU regression.
+Officialbuild23 session96706/ninja266486, sourceb84fe3ce5b9cbc221037dceedb6517fc2a1d598c,
+test7545c957670e469ad396a8766a40642bb13649b9 FROZEN. Next freshnative/eight/exact3/
+same20known, existing6000 replay. No PGO or broad searched rerun launched yet.
+Root0702STATUS checked/ownerauditnormal0, backup read-only; all217 reference trees
+safe. PRIMARY viewer untouched. Source22 cost replay not launched because native
+pipeline first stopped on fixture overassertion; source20 completed cost proof
+remains latest (37–72% fewer units vs16, win turns unchanged).
 
 
 Current stage 2026-12-16 06:06 UTC: OFFICIALPGOnormal0 (21m40s total), frozen sourcebdf8408bc4e61ea1b38ce4b5e8287a2c1bac79a6; immutable mtg-orchard-final-pgo SHA2f2a23ace837ef51bc34e39d247f7be8b7143c7ebbdaff1461444cd8aa9956ba. PGOmain56285/observer1775 DRAINED. FINAL978RUNNING main53927/python240323/engine245723 undercommonbiglock,3workers/16GiB(memoryexception), exactobserver1779LIVE. BUILD current-recovery-20261216/{final-searched-run-receipt.json,final-existing-searched-heldout.log,final-existing-searched-plus-cost.json}. Threeoriginaluncappedcostcasesweightedfirst,975existingsearchedvalidationgames; no qualityclaimuntilallcomplete. All16functional/native921/6000fastparity/5knownPASSevidenceunchanged. Strict40reference+Coin10benchwaiter main22980/python241111/observer1786 waitsREVIEW_READY, noenginecompanion. Windowscurrent16 CI49728318682 pending; main91606/observer1797LIVE saveswindows-source16-result.json. Source/testFROZEN. Rootstatus06:04:37checked/owneraudit0604normal0 (protected15pins). ExistinggoalAPIstillobsoleteblockedlabel; explicituserresumptionworkcontinues. NoGT/policyadoption. PRIMARYprotected.
@@ -337,3 +337,14 @@ Build22 official small-lane2/cap5, session73850/ninja264781. Source
 Exact completion plus native/eight/exact3/known20 waiter follows. All original20
 source20 completed; initial obsolete fast-parser scratch fixed without rerunning
 completed games. PRIMARY217-worktree reference scan normal0; no reference touched.
+
+
+## Feasible spare-colour reserve23
+
+Source22 successful post-bill accounting passes all native tests. T6 exact469
+prepay has R1 + wild1 and misses the known Spasm follow-up. Remaining hand has
+Feat RRR; reservation chose that larger pip demand even though only two spare
+units exist. Ignore an unselected hand spell's coloured lower bound when above
+current spare capacity (only after successful dry payment). This cannot remove
+a legal plan; mana still literal, future breakpoints still recollect all plays.
+Build23 and dependent checks armed, no extra random cohort.
