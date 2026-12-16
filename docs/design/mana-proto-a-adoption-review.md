@@ -143,6 +143,21 @@ the remaining churn: fixing a known false gate refusal can still displace
 useful finite-budget search, so equality between arms is not convergence.
 The published Dragonstorm deficit and adoption hold remain open.
 
+An isolated [lookahead start-gate alpha probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-alpha-four-complete/report.md)
+permits a deeper complete lookahead pass at alpha 1.26. It repairs the
+known A loss at Dragonstorm 1534904 to the original T7 digest while
+preserving the other three changed Dragonstorm seed rows in both arms.
+A [same-binary PGO screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-alpha-changed210-complete/report.md)
+then reproduces the current combined-candidate baseline on all 210
+published changed A games at default alpha 1.10. At 1.26, only that
+Dragonstorm loss improves; no known A win gets later, no same-turn
+digest changes, and no forecast divergence appears. Bruna 1525724
+keeps its T6 digest but spends 8,353 more deterministic units. This is
+the first gain-preserving known-witness repair of a remaining
+Dragonstorm mechanism, but it has not yet closed the deck on pooled
+seeds or shown a CPU saving. A matched pooled Dragonstorm comparison,
+including the previously tested Bloom ordering, is the next gate.
+
 ## Quality evidence
 
 | Population | Play setting | Decks better / tie / worse | A earlier / later / recovered / lost | Failing deck |

@@ -1,0 +1,2141 @@
+{
+  "source_tree": "611e3d8f859c8ad13cded74672fc009a8b79adf3",
+  "binary_sha256": "80851d4d3b6e3da382ecc88ff18d85994ddfa13b765004ac60640eba8cbc58b6",
+  "workers": 32,
+  "controls": {
+    "110": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_RSS_CAP_GB": "30",
+        "MTG_LA_START_ALPHA_PCT": "110"
+      },
+      "rows": {
+        "a_default__AccomplishedAlchemist_1524012": [
+          6,
+          "5315d2a61b53933b",
+          62348
+        ],
+        "a_default__AccomplishedAlchemist_1524063": [
+          6,
+          "473c5f7fa3fb268d",
+          106500
+        ],
+        "a_default__AccomplishedAlchemist_1524113": [
+          3,
+          "22209d2df34bb066",
+          28673
+        ],
+        "a_default__AccomplishedAlchemist_1524479": [
+          6,
+          "4cc362d5c1725365",
+          74231
+        ],
+        "a_default__AccomplishedAlchemist_1524567": [
+          4,
+          "6846c83a44fb38a2",
+          156
+        ],
+        "a_default__AccomplishedAlchemist_1524795": [
+          4,
+          "c3268bc995fd4943",
+          328
+        ],
+        "a_default__AccomplishedAlchemist_1524804": [
+          5,
+          "f1d8c1ee0fbb5232",
+          37811
+        ],
+        "a_default__AccomplishedAlchemist_1524878": [
+          5,
+          "60febbc837e92799",
+          1652
+        ],
+        "a_default__AccomplishedAlchemist_1524885": [
+          5,
+          "5bbcb95146bd3d8f",
+          57024
+        ],
+        "a_default__AccomplishedAlchemist_1524970": [
+          4,
+          "4687346cc98bb937",
+          762
+        ],
+        "a_default__Bruna_1524497": [
+          7,
+          "00e3fb6efb60512c",
+          15833
+        ],
+        "a_default__Bruna_1524572": [
+          6,
+          "3c3359304d7abd6d",
+          61201
+        ],
+        "a_default__Bruna_1524863": [
+          7,
+          "4b618eb3d5c70c4f",
+          32653
+        ],
+        "a_default__EldraziDisplacerFlicker_1524334": [
+          5,
+          "a94d67060005c235",
+          74073
+        ],
+        "a_default__EldraziDisplacerFlicker_1524336": [
+          4,
+          "4361b9371126a6f2",
+          5448
+        ],
+        "a_default__EldraziDisplacerFlicker_1524375": [
+          3,
+          "9cc48af9214b03db",
+          202
+        ],
+        "a_default__EldraziDisplacerFlicker_1524554": [
+          4,
+          "e415f6858b653385",
+          1541
+        ],
+        "a_default__EldraziDisplacerFlicker_1524584": [
+          3,
+          "f87492410cc6b90f",
+          52
+        ],
+        "a_default__EldraziDisplacerFlicker_1524741": [
+          4,
+          "5fcccb4b76e8f205",
+          8666
+        ],
+        "a_default__EldraziDisplacerFlicker_1524755": [
+          4,
+          "dd8065d76a7cf0aa",
+          9754
+        ],
+        "a_default__EldraziDisplacerFlicker_1524791": [
+          3,
+          "abf074c227b78cfa",
+          720
+        ],
+        "a_default__EldraziDisplacerFlicker_1524845": [
+          4,
+          "c447ef42bf029e63",
+          19681
+        ],
+        "a_default__EldraziDisplacerFlicker_1524848": [
+          5,
+          "b762e9ed686622eb",
+          910
+        ],
+        "a_default__Elves_1524003": [
+          4,
+          "8c88da377ea4bc2c",
+          327
+        ],
+        "a_default__Elves_1524043": [
+          3,
+          "dae2616df9b1e46e",
+          53
+        ],
+        "a_default__Elves_1524116": [
+          4,
+          "36b16be59a10d2ac",
+          329
+        ],
+        "a_default__Elves_1524152": [
+          3,
+          "621b726e98b5602d",
+          101
+        ],
+        "a_default__Elves_1524246": [
+          3,
+          "4bd2b2e9c192f293",
+          82
+        ],
+        "a_default__Elves_1524340": [
+          3,
+          "cf4d26751985eeaa",
+          374
+        ],
+        "a_default__Elves_1524344": [
+          7,
+          "713f77be655dde5a",
+          2609
+        ],
+        "a_default__Elves_1524353": [
+          3,
+          "9e4dfe4517367f8a",
+          132
+        ],
+        "a_default__Elves_1524519": [
+          3,
+          "3cc3226d70595608",
+          59
+        ],
+        "a_default__Elves_1524523": [
+          3,
+          "5b67ecf840984917",
+          297
+        ],
+        "a_default__Elves_1524587": [
+          3,
+          "e1e6c22be644b6a2",
+          470
+        ],
+        "a_default__Elves_1524593": [
+          3,
+          "2942c6f851cb6dd7",
+          359
+        ],
+        "a_default__Elves_1524607": [
+          3,
+          "a9331489eba912ea",
+          41
+        ],
+        "a_default__Elves_1524704": [
+          3,
+          "dbd232125d2dc261",
+          313
+        ],
+        "a_default__Elves_1524967": [
+          3,
+          "9da78ae7cc050f97",
+          60
+        ],
+        "a_default__Elves_1524985": [
+          4,
+          "d768a85b7d0dceaf",
+          194
+        ],
+        "a_default__NivMizzetCombo_1524028": [
+          5,
+          "d5eed55edf6438e0",
+          77849
+        ],
+        "a_default__NivMizzetCombo_1524215": [
+          4,
+          "d546344d4702b54f",
+          51313
+        ],
+        "a_default__UnpredictableCyclone_1524587": [
+          5,
+          "317cec30391ab8ff",
+          76740
+        ],
+        "a_default__AccomplishedAlchemist_1525005": [
+          4,
+          "14499c131d90622a",
+          4187
+        ],
+        "a_default__AccomplishedAlchemist_1525006": [
+          5,
+          "82565348450b8cff",
+          74811
+        ],
+        "a_default__AccomplishedAlchemist_1525155": [
+          5,
+          "dc579eaa8f1be85f",
+          31566
+        ],
+        "a_default__AccomplishedAlchemist_1525162": [
+          7,
+          "86178e3ac20ddb44",
+          67630
+        ],
+        "a_default__AccomplishedAlchemist_1525190": [
+          8,
+          "d54f1fa4313a8c4a",
+          110968
+        ],
+        "a_default__AccomplishedAlchemist_1525205": [
+          5,
+          "c14655fa2609e0a1",
+          3617
+        ],
+        "a_default__AccomplishedAlchemist_1525208": [
+          6,
+          "955573a78fd58c6d",
+          84507
+        ],
+        "a_default__AccomplishedAlchemist_1525219": [
+          5,
+          "83c3bc83c6d4108d",
+          36981
+        ],
+        "a_default__AccomplishedAlchemist_1525363": [
+          4,
+          "7f770205e96d0774",
+          6234
+        ],
+        "a_default__AccomplishedAlchemist_1525464": [
+          6,
+          "26f2c03e1bc0fea1",
+          57463
+        ],
+        "a_default__AccomplishedAlchemist_1525506": [
+          5,
+          "87b26aaebdac4aae",
+          46877
+        ],
+        "a_default__AccomplishedAlchemist_1525670": [
+          4,
+          "6a9f5079523724a9",
+          1487
+        ],
+        "a_default__AccomplishedAlchemist_1525813": [
+          4,
+          "29e26df2874789e3",
+          28555
+        ],
+        "a_default__AccomplishedAlchemist_1525875": [
+          4,
+          "9bd27ae9d34ec1d4",
+          18002
+        ],
+        "a_default__Bruna_1525724": [
+          6,
+          "2557458e9b8c6a28",
+          43516
+        ],
+        "a_default__Dragonstorm_1525305": [
+          5,
+          "617abd1977ed82ef",
+          36212
+        ],
+        "a_default__Dragonstorm_1525413": [
+          5,
+          "0d8c92ca96709aba",
+          58705
+        ],
+        "a_default__EldraziDisplacerFlicker_1525080": [
+          7,
+          "c53974dde4d17632",
+          82950
+        ],
+        "a_default__EldraziDisplacerFlicker_1525273": [
+          5,
+          "211aadf3e366c86c",
+          14207
+        ],
+        "a_default__EldraziDisplacerFlicker_1525690": [
+          3,
+          "cfbd7e969d4e1aa9",
+          111
+        ],
+        "a_default__EldraziDisplacerFlicker_1525738": [
+          3,
+          "67043beab652935c",
+          39
+        ],
+        "a_default__Elves_1525128": [
+          3,
+          "04a6124c1310e96c",
+          3249
+        ],
+        "a_default__Elves_1525146": [
+          3,
+          "293b2f0018ea3482",
+          107
+        ],
+        "a_default__Elves_1525179": [
+          3,
+          "1dc8d89acca26b3c",
+          57
+        ],
+        "a_default__Elves_1525252": [
+          3,
+          "71d3e0187d11d434",
+          128
+        ],
+        "a_default__Elves_1525268": [
+          3,
+          "db8ef30ffcf09e17",
+          34
+        ],
+        "a_default__Elves_1525285": [
+          3,
+          "507a09e892d0baeb",
+          274
+        ],
+        "a_default__Elves_1525286": [
+          3,
+          "fca81862662dab4c",
+          144
+        ],
+        "a_default__Elves_1525321": [
+          3,
+          "d393036bded0b4d4",
+          65
+        ],
+        "a_default__Elves_1525405": [
+          3,
+          "3ac30a0a8e86f4b8",
+          56
+        ],
+        "a_default__Elves_1525436": [
+          3,
+          "f6733f62276474a7",
+          78
+        ],
+        "a_default__Elves_1525474": [
+          3,
+          "72dce6d070811872",
+          54
+        ],
+        "a_default__Elves_1525577": [
+          3,
+          "1fbcc793e109d709",
+          153
+        ],
+        "a_default__Elves_1525627": [
+          3,
+          "f3d445785b24fa42",
+          100
+        ],
+        "a_default__Elves_1525657": [
+          3,
+          "aa42ba51ebf04a5e",
+          140
+        ],
+        "a_default__Elves_1525658": [
+          3,
+          "1a0695703aa2007c",
+          113
+        ],
+        "a_default__Elves_1525679": [
+          3,
+          "56038bceedc1cfcf",
+          45
+        ],
+        "a_default__Elves_1525731": [
+          3,
+          "cc4f017597d1b58e",
+          355
+        ],
+        "a_default__Elves_1525784": [
+          3,
+          "b0e032addf45dc99",
+          43
+        ],
+        "a_default__Elves_1525856": [
+          3,
+          "0aaa786dcc40fa0c",
+          374
+        ],
+        "a_default__Elves_1525865": [
+          3,
+          "fe1701960ee720a7",
+          49
+        ],
+        "a_default__Elves_1525871": [
+          3,
+          "99eb1cb2be50e1c7",
+          63
+        ],
+        "a_default__Elves_1525932": [
+          3,
+          "1a6e71de7fd2af24",
+          63
+        ],
+        "a_default__NivMizzetCombo_1525577": [
+          3,
+          "32625582567916a5",
+          15782
+        ],
+        "a_default__NivMizzetCombo_1525603": [
+          6,
+          "d93d592189452c26",
+          172409
+        ],
+        "a_default__UnpredictableCyclone_1525042": [
+          4,
+          "e08e36af4a92f795",
+          55343
+        ],
+        "a_default__UnpredictableCyclone_1525752": [
+          5,
+          "f59fcb64e7db3f7f",
+          18007
+        ],
+        "a_default__AccomplishedAlchemist_1526558": [
+          5,
+          "b47fff6d0a7ee2ba",
+          44341
+        ],
+        "a_default__AccomplishedAlchemist_1526678": [
+          6,
+          "3278db7bdbe12a71",
+          64348
+        ],
+        "a_default__AccomplishedAlchemist_1526728": [
+          5,
+          "510e1a4add1f169f",
+          17884
+        ],
+        "a_default__AccomplishedAlchemist_1526772": [
+          6,
+          "55b6086d5334b4b6",
+          112210
+        ],
+        "a_default__AccomplishedAlchemist_1526811": [
+          4,
+          "1486dfc5c77128ef",
+          4011
+        ],
+        "a_default__AccomplishedAlchemist_1526971": [
+          4,
+          "deee25640ee9e06c",
+          3365
+        ],
+        "a_default__EldraziDisplacerFlicker_1526554": [
+          4,
+          "e2770909c20fd311",
+          437
+        ],
+        "a_default__EldraziDisplacerFlicker_1526635": [
+          4,
+          "c1c98f2fe7ad8545",
+          37173
+        ],
+        "a_default__EldraziDisplacerFlicker_1526921": [
+          4,
+          "0627cbb2e246da8e",
+          27809
+        ],
+        "a_default__Elves_1526044": [
+          3,
+          "af5027c7782bc69b",
+          48
+        ],
+        "a_default__Elves_1526048": [
+          3,
+          "374bc79646c9aee0",
+          321
+        ],
+        "a_default__Elves_1526109": [
+          3,
+          "6cf957496fda15b9",
+          786
+        ],
+        "a_default__Elves_1526199": [
+          3,
+          "633b577db5424856",
+          100
+        ],
+        "a_default__Elves_1526369": [
+          4,
+          "cdeb35e26374ea09",
+          139
+        ],
+        "a_default__Elves_1526375": [
+          3,
+          "3dfb604d18a15029",
+          332
+        ],
+        "a_default__Elves_1526487": [
+          3,
+          "c89840bb2a00071c",
+          115
+        ],
+        "a_default__Elves_1526523": [
+          3,
+          "b6c5c4290f9ab3a3",
+          108
+        ],
+        "a_default__Elves_1526961": [
+          3,
+          "ceed082bfd7282d8",
+          915
+        ],
+        "a_default__Goblins_1526322": [
+          4,
+          "123984371a199488",
+          109782
+        ],
+        "a_default__NivMizzetCombo_1526385": [
+          5,
+          "883395114989eb2a",
+          132376
+        ],
+        "a_default__AccomplishedAlchemist_1532092": [
+          5,
+          "5a90b2939efefa26",
+          883
+        ],
+        "a_default__AccomplishedAlchemist_1532472": [
+          4,
+          "e39bb763975cff36",
+          2906
+        ],
+        "a_default__AccomplishedAlchemist_1532571": [
+          4,
+          "adeac14e59ef097f",
+          63539
+        ],
+        "a_default__AccomplishedAlchemist_1532608": [
+          5,
+          "4eb9516bab26b367",
+          13681
+        ],
+        "a_default__AccomplishedAlchemist_1532680": [
+          4,
+          "cb6b58dd1e4ab027",
+          23808
+        ],
+        "a_default__AccomplishedAlchemist_1532750": [
+          6,
+          "768edd5faa32e9fc",
+          93270
+        ],
+        "a_default__AccomplishedAlchemist_1532759": [
+          5,
+          "a90eb4119b2786c9",
+          30717
+        ],
+        "a_default__AccomplishedAlchemist_1532948": [
+          4,
+          "a5abed862eb6d36b",
+          430
+        ],
+        "a_default__Bruna_1532597": [
+          8,
+          "058362cc04087729",
+          32278
+        ],
+        "a_default__Bruna_1532684": [
+          7,
+          "2fded7bb8fbf30b3",
+          94558
+        ],
+        "a_default__EldraziDisplacerFlicker_1532728": [
+          6,
+          "fe65e35184d5b277",
+          34515
+        ],
+        "a_default__EldraziDisplacerFlicker_1532988": [
+          3,
+          "3c3e9996217c51ac",
+          153
+        ],
+        "a_default__Elves_1532156": [
+          3,
+          "bc1ffa3a94208b40",
+          347
+        ],
+        "a_default__Elves_1532168": [
+          3,
+          "0dc561a6ff52efcf",
+          1806
+        ],
+        "a_default__Elves_1532183": [
+          3,
+          "7a57728a6b0f9175",
+          1925
+        ],
+        "a_default__Elves_1532196": [
+          3,
+          "25c71fe4750b0e95",
+          39
+        ],
+        "a_default__Elves_1532197": [
+          3,
+          "a2286b67201f3337",
+          649
+        ],
+        "a_default__Elves_1532427": [
+          3,
+          "a80f3154b8a61210",
+          59
+        ],
+        "a_default__Elves_1532513": [
+          3,
+          "d6bebafc893d034f",
+          118
+        ],
+        "a_default__Elves_1532515": [
+          3,
+          "f2e05bea07bdddd0",
+          111
+        ],
+        "a_default__Elves_1532517": [
+          3,
+          "3e98cce95e235a17",
+          122
+        ],
+        "a_default__Elves_1532523": [
+          3,
+          "cd990800a093366b",
+          75
+        ],
+        "a_default__Elves_1532552": [
+          3,
+          "842bf56047abbbbc",
+          84
+        ],
+        "a_default__Elves_1532623": [
+          3,
+          "73bc329a2b4f691c",
+          356
+        ],
+        "a_default__Elves_1532737": [
+          3,
+          "5f65d311ba505b1a",
+          9840
+        ],
+        "a_default__Elves_1532761": [
+          3,
+          "90fe32ce973c5e8b",
+          201
+        ],
+        "a_default__Elves_1532857": [
+          3,
+          "01a9af2342bfea48",
+          80
+        ],
+        "a_default__Elves_1532906": [
+          3,
+          "b708a9716bfa5469",
+          39
+        ],
+        "a_default__Fungus_1532821": [
+          3,
+          "719d928702bc8736",
+          2898
+        ],
+        "a_default__TreasureHunt_1532833": [
+          4,
+          "ec4cb7b1bb179e54",
+          4879
+        ],
+        "a_default__AccomplishedAlchemist_1533026": [
+          4,
+          "10d03e70052b243a",
+          5266
+        ],
+        "a_default__AccomplishedAlchemist_1533137": [
+          4,
+          "0a7f9b60da413724",
+          26622
+        ],
+        "a_default__AccomplishedAlchemist_1533153": [
+          5,
+          "62bd9b83a8a051fe",
+          18000
+        ],
+        "a_default__AccomplishedAlchemist_1533165": [
+          6,
+          "8aa67f8858317f19",
+          58823
+        ],
+        "a_default__AccomplishedAlchemist_1533249": [
+          4,
+          "0ebbb59a565efcbd",
+          11866
+        ],
+        "a_default__AccomplishedAlchemist_1533316": [
+          6,
+          "59ee5ec8d34d628a",
+          11954
+        ],
+        "a_default__AccomplishedAlchemist_1533463": [
+          7,
+          "1e94127e6100d0ed",
+          144929
+        ],
+        "a_default__AccomplishedAlchemist_1533526": [
+          6,
+          "4a63f4ff5055226d",
+          157865
+        ],
+        "a_default__AccomplishedAlchemist_1533538": [
+          6,
+          "904c25a357ed3d0f",
+          58638
+        ],
+        "a_default__AccomplishedAlchemist_1533541": [
+          4,
+          "9c978369bbb8486d",
+          2139
+        ],
+        "a_default__AccomplishedAlchemist_1533546": [
+          5,
+          "1843f8dba56c1ba8",
+          27377
+        ],
+        "a_default__AccomplishedAlchemist_1533637": [
+          4,
+          "15c30cc46eafc4b3",
+          1014
+        ],
+        "a_default__AccomplishedAlchemist_1533689": [
+          5,
+          "fca384d06d30b68e",
+          18000
+        ],
+        "a_default__AccomplishedAlchemist_1533838": [
+          6,
+          "9d693d61482e4ac1",
+          121505
+        ],
+        "a_default__EldraziDisplacerFlicker_1533037": [
+          3,
+          "5dcd56f2df9e6421",
+          413
+        ],
+        "a_default__EldraziDisplacerFlicker_1533437": [
+          3,
+          "7de90410c51f3489",
+          1139
+        ],
+        "a_default__EldraziDisplacerFlicker_1533548": [
+          3,
+          "26c7fafd1d287f34",
+          539
+        ],
+        "a_default__EldraziDisplacerFlicker_1533865": [
+          -1,
+          "e9c83ff9e32f6a25",
+          202667
+        ],
+        "a_default__EldraziDisplacerFlicker_1533883": [
+          5,
+          "af0e21b21ce5c499",
+          41471
+        ],
+        "a_default__Elves_1533021": [
+          4,
+          "805fcb46c731ba4c",
+          698
+        ],
+        "a_default__Elves_1533031": [
+          3,
+          "d2b85ec6a3741c38",
+          91
+        ],
+        "a_default__Elves_1533041": [
+          3,
+          "98ce9ffc159af114",
+          76
+        ],
+        "a_default__Elves_1533149": [
+          3,
+          "8ac35942cc531459",
+          6346
+        ],
+        "a_default__Elves_1533260": [
+          3,
+          "87bc3b72f967f5f9",
+          266
+        ],
+        "a_default__Elves_1533277": [
+          3,
+          "f293fea137133a08",
+          60
+        ],
+        "a_default__Elves_1533295": [
+          3,
+          "73cc553d202ea38a",
+          76
+        ],
+        "a_default__Elves_1533336": [
+          3,
+          "73240d5b25385695",
+          45
+        ],
+        "a_default__Elves_1533463": [
+          3,
+          "8607fc5f91ac4ea5",
+          93
+        ],
+        "a_default__Elves_1533539": [
+          6,
+          "6508e04974dcb4d8",
+          211
+        ],
+        "a_default__Elves_1533567": [
+          3,
+          "27023a9b9725bb98",
+          44
+        ],
+        "a_default__Elves_1533588": [
+          3,
+          "409ca1d672405a6a",
+          117
+        ],
+        "a_default__Elves_1533608": [
+          3,
+          "f8ed73a60cbb1ceb",
+          564
+        ],
+        "a_default__Elves_1533726": [
+          3,
+          "3a6f530e7110d10d",
+          292
+        ],
+        "a_default__Elves_1533865": [
+          3,
+          "e6e9c50eb7bf6567",
+          46
+        ],
+        "a_default__Elves_1533888": [
+          3,
+          "dd463bcef1600d5d",
+          124
+        ],
+        "a_default__Elves_1533931": [
+          3,
+          "3a8026a65bdd03fc",
+          77
+        ],
+        "a_default__Fungus_1533524": [
+          4,
+          "bda0becbb1dcea15",
+          900
+        ],
+        "a_default__JumboCactuar_1533316": [
+          4,
+          "e86970e6e7cc2183",
+          12446
+        ],
+        "a_default__AccomplishedAlchemist_1534061": [
+          5,
+          "80bfe026565335cb",
+          18000
+        ],
+        "a_default__AccomplishedAlchemist_1534103": [
+          4,
+          "891697e10e091768",
+          1229
+        ],
+        "a_default__AccomplishedAlchemist_1534292": [
+          6,
+          "8ec9629d6b8f3495",
+          5674
+        ],
+        "a_default__AccomplishedAlchemist_1534339": [
+          4,
+          "66b9622c4f34b792",
+          1200
+        ],
+        "a_default__AccomplishedAlchemist_1534368": [
+          4,
+          "fc0d316f9fba5a34",
+          302
+        ],
+        "a_default__AccomplishedAlchemist_1534424": [
+          4,
+          "200b6c51bb927fc8",
+          60786
+        ],
+        "a_default__AccomplishedAlchemist_1534430": [
+          5,
+          "88ac8da85f41cca1",
+          341
+        ],
+        "a_default__AccomplishedAlchemist_1534487": [
+          5,
+          "61ed08e9b701c7a7",
+          26300
+        ],
+        "a_default__AccomplishedAlchemist_1534573": [
+          5,
+          "7f8755e22cab953e",
+          23149
+        ],
+        "a_default__AccomplishedAlchemist_1534865": [
+          5,
+          "79fd03f7e92f72c7",
+          37504
+        ],
+        "a_default__Bruna_1534126": [
+          7,
+          "c98fc4370877a2b9",
+          63692
+        ],
+        "a_default__Dragonstorm_1534607": [
+          4,
+          "0ece83f46b34a5b2",
+          549
+        ],
+        "a_default__Dragonstorm_1534904": [
+          -1,
+          "9c02c8132daa2c40",
+          36908
+        ],
+        "a_default__EldraziDisplacerFlicker_1534093": [
+          4,
+          "b2fb952e69f874ce",
+          18172
+        ],
+        "a_default__EldraziDisplacerFlicker_1534356": [
+          6,
+          "9be565f432e23464",
+          75805
+        ],
+        "a_default__EldraziDisplacerFlicker_1534357": [
+          5,
+          "b5aa2259dea8ad07",
+          22314
+        ],
+        "a_default__EldraziDisplacerFlicker_1534621": [
+          5,
+          "bd0783773797fabc",
+          10975
+        ],
+        "a_default__EldraziDisplacerFlicker_1534694": [
+          5,
+          "27872d3de0cf55b4",
+          29992
+        ],
+        "a_default__EldraziDisplacerFlicker_1534798": [
+          5,
+          "39e0f6d2979f8f3f",
+          39139
+        ],
+        "a_default__EldraziDisplacerFlicker_1534854": [
+          4,
+          "6084feccf71b2258",
+          6469
+        ],
+        "a_default__EldraziDisplacerFlicker_1534909": [
+          4,
+          "37fd423bbdef1355",
+          1013
+        ],
+        "a_default__EldraziDisplacerFlicker_1534977": [
+          3,
+          "69b7d8d4406565e5",
+          145
+        ],
+        "a_default__Elves_1534249": [
+          3,
+          "b73c052366aca963",
+          1149
+        ],
+        "a_default__Elves_1534314": [
+          3,
+          "4bcda596aacf2309",
+          203
+        ],
+        "a_default__Elves_1534327": [
+          3,
+          "4516fd8e98a9d5da",
+          111
+        ],
+        "a_default__Elves_1534439": [
+          3,
+          "69a620e574b6bc9d",
+          166
+        ],
+        "a_default__Elves_1534509": [
+          3,
+          "60a1c46d3020f157",
+          1426
+        ],
+        "a_default__Elves_1534711": [
+          3,
+          "0bea7ecd08e97f9b",
+          197
+        ],
+        "a_default__Elves_1534886": [
+          3,
+          "6b4387e093899c99",
+          9031
+        ],
+        "a_default__Elves_1534920": [
+          3,
+          "a14a64697ce2bdbf",
+          236
+        ],
+        "a_default__Elves_1534961": [
+          3,
+          "a8a43e462398c873",
+          99
+        ],
+        "a_default__Fungus_1534823": [
+          3,
+          "889e69759ea4b400",
+          7550
+        ],
+        "a_default__MerfolkTurns_1534487": [
+          5,
+          "be0137cc5bb5993d",
+          8586
+        ]
+      },
+      "fd_count": 0
+    },
+    "126": {
+      "exit": 0,
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_RSS_CAP_GB": "30",
+        "MTG_LA_START_ALPHA_PCT": "126"
+      },
+      "rows": {
+        "a_default__AccomplishedAlchemist_1524012": [
+          6,
+          "5315d2a61b53933b",
+          62348
+        ],
+        "a_default__AccomplishedAlchemist_1524063": [
+          6,
+          "473c5f7fa3fb268d",
+          106500
+        ],
+        "a_default__AccomplishedAlchemist_1524113": [
+          3,
+          "22209d2df34bb066",
+          28673
+        ],
+        "a_default__AccomplishedAlchemist_1524479": [
+          6,
+          "4cc362d5c1725365",
+          74231
+        ],
+        "a_default__AccomplishedAlchemist_1524567": [
+          4,
+          "6846c83a44fb38a2",
+          156
+        ],
+        "a_default__AccomplishedAlchemist_1524795": [
+          4,
+          "c3268bc995fd4943",
+          328
+        ],
+        "a_default__AccomplishedAlchemist_1524804": [
+          5,
+          "f1d8c1ee0fbb5232",
+          37811
+        ],
+        "a_default__AccomplishedAlchemist_1524878": [
+          5,
+          "60febbc837e92799",
+          1652
+        ],
+        "a_default__AccomplishedAlchemist_1524885": [
+          5,
+          "5bbcb95146bd3d8f",
+          57024
+        ],
+        "a_default__AccomplishedAlchemist_1524970": [
+          4,
+          "4687346cc98bb937",
+          762
+        ],
+        "a_default__Bruna_1524497": [
+          7,
+          "00e3fb6efb60512c",
+          15833
+        ],
+        "a_default__Bruna_1524572": [
+          6,
+          "3c3359304d7abd6d",
+          61201
+        ],
+        "a_default__Bruna_1524863": [
+          7,
+          "4b618eb3d5c70c4f",
+          32653
+        ],
+        "a_default__EldraziDisplacerFlicker_1524334": [
+          5,
+          "a94d67060005c235",
+          74073
+        ],
+        "a_default__EldraziDisplacerFlicker_1524336": [
+          4,
+          "4361b9371126a6f2",
+          5448
+        ],
+        "a_default__EldraziDisplacerFlicker_1524375": [
+          3,
+          "9cc48af9214b03db",
+          202
+        ],
+        "a_default__EldraziDisplacerFlicker_1524554": [
+          4,
+          "e415f6858b653385",
+          1541
+        ],
+        "a_default__EldraziDisplacerFlicker_1524584": [
+          3,
+          "f87492410cc6b90f",
+          52
+        ],
+        "a_default__EldraziDisplacerFlicker_1524741": [
+          4,
+          "5fcccb4b76e8f205",
+          8666
+        ],
+        "a_default__EldraziDisplacerFlicker_1524755": [
+          4,
+          "dd8065d76a7cf0aa",
+          9754
+        ],
+        "a_default__EldraziDisplacerFlicker_1524791": [
+          3,
+          "abf074c227b78cfa",
+          720
+        ],
+        "a_default__EldraziDisplacerFlicker_1524845": [
+          4,
+          "c447ef42bf029e63",
+          19681
+        ],
+        "a_default__EldraziDisplacerFlicker_1524848": [
+          5,
+          "b762e9ed686622eb",
+          910
+        ],
+        "a_default__Elves_1524003": [
+          4,
+          "8c88da377ea4bc2c",
+          327
+        ],
+        "a_default__Elves_1524043": [
+          3,
+          "dae2616df9b1e46e",
+          53
+        ],
+        "a_default__Elves_1524116": [
+          4,
+          "36b16be59a10d2ac",
+          329
+        ],
+        "a_default__Elves_1524152": [
+          3,
+          "621b726e98b5602d",
+          101
+        ],
+        "a_default__Elves_1524246": [
+          3,
+          "4bd2b2e9c192f293",
+          82
+        ],
+        "a_default__Elves_1524340": [
+          3,
+          "cf4d26751985eeaa",
+          374
+        ],
+        "a_default__Elves_1524344": [
+          7,
+          "713f77be655dde5a",
+          2609
+        ],
+        "a_default__Elves_1524353": [
+          3,
+          "9e4dfe4517367f8a",
+          132
+        ],
+        "a_default__Elves_1524519": [
+          3,
+          "3cc3226d70595608",
+          59
+        ],
+        "a_default__Elves_1524523": [
+          3,
+          "5b67ecf840984917",
+          297
+        ],
+        "a_default__Elves_1524587": [
+          3,
+          "e1e6c22be644b6a2",
+          470
+        ],
+        "a_default__Elves_1524593": [
+          3,
+          "2942c6f851cb6dd7",
+          359
+        ],
+        "a_default__Elves_1524607": [
+          3,
+          "a9331489eba912ea",
+          41
+        ],
+        "a_default__Elves_1524704": [
+          3,
+          "dbd232125d2dc261",
+          313
+        ],
+        "a_default__Elves_1524967": [
+          3,
+          "9da78ae7cc050f97",
+          60
+        ],
+        "a_default__Elves_1524985": [
+          4,
+          "d768a85b7d0dceaf",
+          194
+        ],
+        "a_default__NivMizzetCombo_1524028": [
+          5,
+          "d5eed55edf6438e0",
+          77849
+        ],
+        "a_default__NivMizzetCombo_1524215": [
+          4,
+          "d546344d4702b54f",
+          51313
+        ],
+        "a_default__UnpredictableCyclone_1524587": [
+          5,
+          "317cec30391ab8ff",
+          76740
+        ],
+        "a_default__AccomplishedAlchemist_1525005": [
+          4,
+          "14499c131d90622a",
+          4187
+        ],
+        "a_default__AccomplishedAlchemist_1525006": [
+          5,
+          "82565348450b8cff",
+          74811
+        ],
+        "a_default__AccomplishedAlchemist_1525155": [
+          5,
+          "dc579eaa8f1be85f",
+          31566
+        ],
+        "a_default__AccomplishedAlchemist_1525162": [
+          7,
+          "86178e3ac20ddb44",
+          67630
+        ],
+        "a_default__AccomplishedAlchemist_1525190": [
+          8,
+          "d54f1fa4313a8c4a",
+          110968
+        ],
+        "a_default__AccomplishedAlchemist_1525205": [
+          5,
+          "c14655fa2609e0a1",
+          3617
+        ],
+        "a_default__AccomplishedAlchemist_1525208": [
+          6,
+          "955573a78fd58c6d",
+          84507
+        ],
+        "a_default__AccomplishedAlchemist_1525219": [
+          5,
+          "83c3bc83c6d4108d",
+          36981
+        ],
+        "a_default__AccomplishedAlchemist_1525363": [
+          4,
+          "7f770205e96d0774",
+          6234
+        ],
+        "a_default__AccomplishedAlchemist_1525464": [
+          6,
+          "26f2c03e1bc0fea1",
+          57463
+        ],
+        "a_default__AccomplishedAlchemist_1525506": [
+          5,
+          "87b26aaebdac4aae",
+          46877
+        ],
+        "a_default__AccomplishedAlchemist_1525670": [
+          4,
+          "6a9f5079523724a9",
+          1487
+        ],
+        "a_default__AccomplishedAlchemist_1525813": [
+          4,
+          "29e26df2874789e3",
+          28555
+        ],
+        "a_default__AccomplishedAlchemist_1525875": [
+          4,
+          "9bd27ae9d34ec1d4",
+          18002
+        ],
+        "a_default__Bruna_1525724": [
+          6,
+          "2557458e9b8c6a28",
+          51869
+        ],
+        "a_default__Dragonstorm_1525305": [
+          5,
+          "617abd1977ed82ef",
+          36212
+        ],
+        "a_default__Dragonstorm_1525413": [
+          5,
+          "0d8c92ca96709aba",
+          58705
+        ],
+        "a_default__EldraziDisplacerFlicker_1525080": [
+          7,
+          "c53974dde4d17632",
+          82950
+        ],
+        "a_default__EldraziDisplacerFlicker_1525273": [
+          5,
+          "211aadf3e366c86c",
+          14207
+        ],
+        "a_default__EldraziDisplacerFlicker_1525690": [
+          3,
+          "cfbd7e969d4e1aa9",
+          111
+        ],
+        "a_default__EldraziDisplacerFlicker_1525738": [
+          3,
+          "67043beab652935c",
+          39
+        ],
+        "a_default__Elves_1525128": [
+          3,
+          "04a6124c1310e96c",
+          3249
+        ],
+        "a_default__Elves_1525146": [
+          3,
+          "293b2f0018ea3482",
+          107
+        ],
+        "a_default__Elves_1525179": [
+          3,
+          "1dc8d89acca26b3c",
+          57
+        ],
+        "a_default__Elves_1525252": [
+          3,
+          "71d3e0187d11d434",
+          128
+        ],
+        "a_default__Elves_1525268": [
+          3,
+          "db8ef30ffcf09e17",
+          34
+        ],
+        "a_default__Elves_1525285": [
+          3,
+          "507a09e892d0baeb",
+          274
+        ],
+        "a_default__Elves_1525286": [
+          3,
+          "fca81862662dab4c",
+          144
+        ],
+        "a_default__Elves_1525321": [
+          3,
+          "d393036bded0b4d4",
+          65
+        ],
+        "a_default__Elves_1525405": [
+          3,
+          "3ac30a0a8e86f4b8",
+          56
+        ],
+        "a_default__Elves_1525436": [
+          3,
+          "f6733f62276474a7",
+          78
+        ],
+        "a_default__Elves_1525474": [
+          3,
+          "72dce6d070811872",
+          54
+        ],
+        "a_default__Elves_1525577": [
+          3,
+          "1fbcc793e109d709",
+          153
+        ],
+        "a_default__Elves_1525627": [
+          3,
+          "f3d445785b24fa42",
+          100
+        ],
+        "a_default__Elves_1525657": [
+          3,
+          "aa42ba51ebf04a5e",
+          140
+        ],
+        "a_default__Elves_1525658": [
+          3,
+          "1a0695703aa2007c",
+          113
+        ],
+        "a_default__Elves_1525679": [
+          3,
+          "56038bceedc1cfcf",
+          45
+        ],
+        "a_default__Elves_1525731": [
+          3,
+          "cc4f017597d1b58e",
+          355
+        ],
+        "a_default__Elves_1525784": [
+          3,
+          "b0e032addf45dc99",
+          43
+        ],
+        "a_default__Elves_1525856": [
+          3,
+          "0aaa786dcc40fa0c",
+          374
+        ],
+        "a_default__Elves_1525865": [
+          3,
+          "fe1701960ee720a7",
+          49
+        ],
+        "a_default__Elves_1525871": [
+          3,
+          "99eb1cb2be50e1c7",
+          63
+        ],
+        "a_default__Elves_1525932": [
+          3,
+          "1a6e71de7fd2af24",
+          63
+        ],
+        "a_default__NivMizzetCombo_1525577": [
+          3,
+          "32625582567916a5",
+          15782
+        ],
+        "a_default__NivMizzetCombo_1525603": [
+          6,
+          "d93d592189452c26",
+          172409
+        ],
+        "a_default__UnpredictableCyclone_1525042": [
+          4,
+          "e08e36af4a92f795",
+          55343
+        ],
+        "a_default__UnpredictableCyclone_1525752": [
+          5,
+          "f59fcb64e7db3f7f",
+          18007
+        ],
+        "a_default__AccomplishedAlchemist_1526558": [
+          5,
+          "b47fff6d0a7ee2ba",
+          44341
+        ],
+        "a_default__AccomplishedAlchemist_1526678": [
+          6,
+          "3278db7bdbe12a71",
+          64348
+        ],
+        "a_default__AccomplishedAlchemist_1526728": [
+          5,
+          "510e1a4add1f169f",
+          17884
+        ],
+        "a_default__AccomplishedAlchemist_1526772": [
+          6,
+          "55b6086d5334b4b6",
+          112210
+        ],
+        "a_default__AccomplishedAlchemist_1526811": [
+          4,
+          "1486dfc5c77128ef",
+          4011
+        ],
+        "a_default__AccomplishedAlchemist_1526971": [
+          4,
+          "deee25640ee9e06c",
+          3365
+        ],
+        "a_default__EldraziDisplacerFlicker_1526554": [
+          4,
+          "e2770909c20fd311",
+          437
+        ],
+        "a_default__EldraziDisplacerFlicker_1526635": [
+          4,
+          "c1c98f2fe7ad8545",
+          37173
+        ],
+        "a_default__EldraziDisplacerFlicker_1526921": [
+          4,
+          "0627cbb2e246da8e",
+          27809
+        ],
+        "a_default__Elves_1526044": [
+          3,
+          "af5027c7782bc69b",
+          48
+        ],
+        "a_default__Elves_1526048": [
+          3,
+          "374bc79646c9aee0",
+          321
+        ],
+        "a_default__Elves_1526109": [
+          3,
+          "6cf957496fda15b9",
+          786
+        ],
+        "a_default__Elves_1526199": [
+          3,
+          "633b577db5424856",
+          100
+        ],
+        "a_default__Elves_1526369": [
+          4,
+          "cdeb35e26374ea09",
+          139
+        ],
+        "a_default__Elves_1526375": [
+          3,
+          "3dfb604d18a15029",
+          332
+        ],
+        "a_default__Elves_1526487": [
+          3,
+          "c89840bb2a00071c",
+          115
+        ],
+        "a_default__Elves_1526523": [
+          3,
+          "b6c5c4290f9ab3a3",
+          108
+        ],
+        "a_default__Elves_1526961": [
+          3,
+          "ceed082bfd7282d8",
+          915
+        ],
+        "a_default__Goblins_1526322": [
+          4,
+          "123984371a199488",
+          109782
+        ],
+        "a_default__NivMizzetCombo_1526385": [
+          5,
+          "883395114989eb2a",
+          132376
+        ],
+        "a_default__AccomplishedAlchemist_1532092": [
+          5,
+          "5a90b2939efefa26",
+          883
+        ],
+        "a_default__AccomplishedAlchemist_1532472": [
+          4,
+          "e39bb763975cff36",
+          2906
+        ],
+        "a_default__AccomplishedAlchemist_1532571": [
+          4,
+          "adeac14e59ef097f",
+          63539
+        ],
+        "a_default__AccomplishedAlchemist_1532608": [
+          5,
+          "4eb9516bab26b367",
+          13681
+        ],
+        "a_default__AccomplishedAlchemist_1532680": [
+          4,
+          "cb6b58dd1e4ab027",
+          23808
+        ],
+        "a_default__AccomplishedAlchemist_1532750": [
+          6,
+          "768edd5faa32e9fc",
+          93270
+        ],
+        "a_default__AccomplishedAlchemist_1532759": [
+          5,
+          "a90eb4119b2786c9",
+          30717
+        ],
+        "a_default__AccomplishedAlchemist_1532948": [
+          4,
+          "a5abed862eb6d36b",
+          430
+        ],
+        "a_default__Bruna_1532597": [
+          8,
+          "058362cc04087729",
+          32278
+        ],
+        "a_default__Bruna_1532684": [
+          7,
+          "2fded7bb8fbf30b3",
+          94558
+        ],
+        "a_default__EldraziDisplacerFlicker_1532728": [
+          6,
+          "fe65e35184d5b277",
+          34515
+        ],
+        "a_default__EldraziDisplacerFlicker_1532988": [
+          3,
+          "3c3e9996217c51ac",
+          153
+        ],
+        "a_default__Elves_1532156": [
+          3,
+          "bc1ffa3a94208b40",
+          347
+        ],
+        "a_default__Elves_1532168": [
+          3,
+          "0dc561a6ff52efcf",
+          1806
+        ],
+        "a_default__Elves_1532183": [
+          3,
+          "7a57728a6b0f9175",
+          1925
+        ],
+        "a_default__Elves_1532196": [
+          3,
+          "25c71fe4750b0e95",
+          39
+        ],
+        "a_default__Elves_1532197": [
+          3,
+          "a2286b67201f3337",
+          649
+        ],
+        "a_default__Elves_1532427": [
+          3,
+          "a80f3154b8a61210",
+          59
+        ],
+        "a_default__Elves_1532513": [
+          3,
+          "d6bebafc893d034f",
+          118
+        ],
+        "a_default__Elves_1532515": [
+          3,
+          "f2e05bea07bdddd0",
+          111
+        ],
+        "a_default__Elves_1532517": [
+          3,
+          "3e98cce95e235a17",
+          122
+        ],
+        "a_default__Elves_1532523": [
+          3,
+          "cd990800a093366b",
+          75
+        ],
+        "a_default__Elves_1532552": [
+          3,
+          "842bf56047abbbbc",
+          84
+        ],
+        "a_default__Elves_1532623": [
+          3,
+          "73bc329a2b4f691c",
+          356
+        ],
+        "a_default__Elves_1532737": [
+          3,
+          "5f65d311ba505b1a",
+          9840
+        ],
+        "a_default__Elves_1532761": [
+          3,
+          "90fe32ce973c5e8b",
+          201
+        ],
+        "a_default__Elves_1532857": [
+          3,
+          "01a9af2342bfea48",
+          80
+        ],
+        "a_default__Elves_1532906": [
+          3,
+          "b708a9716bfa5469",
+          39
+        ],
+        "a_default__Fungus_1532821": [
+          3,
+          "719d928702bc8736",
+          2898
+        ],
+        "a_default__TreasureHunt_1532833": [
+          4,
+          "ec4cb7b1bb179e54",
+          4879
+        ],
+        "a_default__AccomplishedAlchemist_1533026": [
+          4,
+          "10d03e70052b243a",
+          5266
+        ],
+        "a_default__AccomplishedAlchemist_1533137": [
+          4,
+          "0a7f9b60da413724",
+          26622
+        ],
+        "a_default__AccomplishedAlchemist_1533153": [
+          5,
+          "62bd9b83a8a051fe",
+          18000
+        ],
+        "a_default__AccomplishedAlchemist_1533165": [
+          6,
+          "8aa67f8858317f19",
+          58823
+        ],
+        "a_default__AccomplishedAlchemist_1533249": [
+          4,
+          "0ebbb59a565efcbd",
+          11866
+        ],
+        "a_default__AccomplishedAlchemist_1533316": [
+          6,
+          "59ee5ec8d34d628a",
+          11954
+        ],
+        "a_default__AccomplishedAlchemist_1533463": [
+          7,
+          "1e94127e6100d0ed",
+          144929
+        ],
+        "a_default__AccomplishedAlchemist_1533526": [
+          6,
+          "4a63f4ff5055226d",
+          157865
+        ],
+        "a_default__AccomplishedAlchemist_1533538": [
+          6,
+          "904c25a357ed3d0f",
+          58638
+        ],
+        "a_default__AccomplishedAlchemist_1533541": [
+          4,
+          "9c978369bbb8486d",
+          2139
+        ],
+        "a_default__AccomplishedAlchemist_1533546": [
+          5,
+          "1843f8dba56c1ba8",
+          27377
+        ],
+        "a_default__AccomplishedAlchemist_1533637": [
+          4,
+          "15c30cc46eafc4b3",
+          1014
+        ],
+        "a_default__AccomplishedAlchemist_1533689": [
+          5,
+          "fca384d06d30b68e",
+          18000
+        ],
+        "a_default__AccomplishedAlchemist_1533838": [
+          6,
+          "9d693d61482e4ac1",
+          121505
+        ],
+        "a_default__EldraziDisplacerFlicker_1533037": [
+          3,
+          "5dcd56f2df9e6421",
+          413
+        ],
+        "a_default__EldraziDisplacerFlicker_1533437": [
+          3,
+          "7de90410c51f3489",
+          1139
+        ],
+        "a_default__EldraziDisplacerFlicker_1533548": [
+          3,
+          "26c7fafd1d287f34",
+          539
+        ],
+        "a_default__EldraziDisplacerFlicker_1533865": [
+          -1,
+          "e9c83ff9e32f6a25",
+          202667
+        ],
+        "a_default__EldraziDisplacerFlicker_1533883": [
+          5,
+          "af0e21b21ce5c499",
+          41471
+        ],
+        "a_default__Elves_1533021": [
+          4,
+          "805fcb46c731ba4c",
+          698
+        ],
+        "a_default__Elves_1533031": [
+          3,
+          "d2b85ec6a3741c38",
+          91
+        ],
+        "a_default__Elves_1533041": [
+          3,
+          "98ce9ffc159af114",
+          76
+        ],
+        "a_default__Elves_1533149": [
+          3,
+          "8ac35942cc531459",
+          6346
+        ],
+        "a_default__Elves_1533260": [
+          3,
+          "87bc3b72f967f5f9",
+          266
+        ],
+        "a_default__Elves_1533277": [
+          3,
+          "f293fea137133a08",
+          60
+        ],
+        "a_default__Elves_1533295": [
+          3,
+          "73cc553d202ea38a",
+          76
+        ],
+        "a_default__Elves_1533336": [
+          3,
+          "73240d5b25385695",
+          45
+        ],
+        "a_default__Elves_1533463": [
+          3,
+          "8607fc5f91ac4ea5",
+          93
+        ],
+        "a_default__Elves_1533539": [
+          6,
+          "6508e04974dcb4d8",
+          211
+        ],
+        "a_default__Elves_1533567": [
+          3,
+          "27023a9b9725bb98",
+          44
+        ],
+        "a_default__Elves_1533588": [
+          3,
+          "409ca1d672405a6a",
+          117
+        ],
+        "a_default__Elves_1533608": [
+          3,
+          "f8ed73a60cbb1ceb",
+          564
+        ],
+        "a_default__Elves_1533726": [
+          3,
+          "3a6f530e7110d10d",
+          292
+        ],
+        "a_default__Elves_1533865": [
+          3,
+          "e6e9c50eb7bf6567",
+          46
+        ],
+        "a_default__Elves_1533888": [
+          3,
+          "dd463bcef1600d5d",
+          124
+        ],
+        "a_default__Elves_1533931": [
+          3,
+          "3a8026a65bdd03fc",
+          77
+        ],
+        "a_default__Fungus_1533524": [
+          4,
+          "bda0becbb1dcea15",
+          900
+        ],
+        "a_default__JumboCactuar_1533316": [
+          4,
+          "e86970e6e7cc2183",
+          12446
+        ],
+        "a_default__AccomplishedAlchemist_1534061": [
+          5,
+          "80bfe026565335cb",
+          18000
+        ],
+        "a_default__AccomplishedAlchemist_1534103": [
+          4,
+          "891697e10e091768",
+          1229
+        ],
+        "a_default__AccomplishedAlchemist_1534292": [
+          6,
+          "8ec9629d6b8f3495",
+          5674
+        ],
+        "a_default__AccomplishedAlchemist_1534339": [
+          4,
+          "66b9622c4f34b792",
+          1200
+        ],
+        "a_default__AccomplishedAlchemist_1534368": [
+          4,
+          "fc0d316f9fba5a34",
+          302
+        ],
+        "a_default__AccomplishedAlchemist_1534424": [
+          4,
+          "200b6c51bb927fc8",
+          60786
+        ],
+        "a_default__AccomplishedAlchemist_1534430": [
+          5,
+          "88ac8da85f41cca1",
+          341
+        ],
+        "a_default__AccomplishedAlchemist_1534487": [
+          5,
+          "61ed08e9b701c7a7",
+          26300
+        ],
+        "a_default__AccomplishedAlchemist_1534573": [
+          5,
+          "7f8755e22cab953e",
+          23149
+        ],
+        "a_default__AccomplishedAlchemist_1534865": [
+          5,
+          "79fd03f7e92f72c7",
+          37504
+        ],
+        "a_default__Bruna_1534126": [
+          7,
+          "c98fc4370877a2b9",
+          63692
+        ],
+        "a_default__Dragonstorm_1534607": [
+          4,
+          "0ece83f46b34a5b2",
+          549
+        ],
+        "a_default__Dragonstorm_1534904": [
+          7,
+          "65e7f85dfebdb38d",
+          50556
+        ],
+        "a_default__EldraziDisplacerFlicker_1534093": [
+          4,
+          "b2fb952e69f874ce",
+          18172
+        ],
+        "a_default__EldraziDisplacerFlicker_1534356": [
+          6,
+          "9be565f432e23464",
+          75805
+        ],
+        "a_default__EldraziDisplacerFlicker_1534357": [
+          5,
+          "b5aa2259dea8ad07",
+          22314
+        ],
+        "a_default__EldraziDisplacerFlicker_1534621": [
+          5,
+          "bd0783773797fabc",
+          10975
+        ],
+        "a_default__EldraziDisplacerFlicker_1534694": [
+          5,
+          "27872d3de0cf55b4",
+          29992
+        ],
+        "a_default__EldraziDisplacerFlicker_1534798": [
+          5,
+          "39e0f6d2979f8f3f",
+          39139
+        ],
+        "a_default__EldraziDisplacerFlicker_1534854": [
+          4,
+          "6084feccf71b2258",
+          6469
+        ],
+        "a_default__EldraziDisplacerFlicker_1534909": [
+          4,
+          "37fd423bbdef1355",
+          1013
+        ],
+        "a_default__EldraziDisplacerFlicker_1534977": [
+          3,
+          "69b7d8d4406565e5",
+          145
+        ],
+        "a_default__Elves_1534249": [
+          3,
+          "b73c052366aca963",
+          1149
+        ],
+        "a_default__Elves_1534314": [
+          3,
+          "4bcda596aacf2309",
+          203
+        ],
+        "a_default__Elves_1534327": [
+          3,
+          "4516fd8e98a9d5da",
+          111
+        ],
+        "a_default__Elves_1534439": [
+          3,
+          "69a620e574b6bc9d",
+          166
+        ],
+        "a_default__Elves_1534509": [
+          3,
+          "60a1c46d3020f157",
+          1426
+        ],
+        "a_default__Elves_1534711": [
+          3,
+          "0bea7ecd08e97f9b",
+          197
+        ],
+        "a_default__Elves_1534886": [
+          3,
+          "6b4387e093899c99",
+          9031
+        ],
+        "a_default__Elves_1534920": [
+          3,
+          "a14a64697ce2bdbf",
+          236
+        ],
+        "a_default__Elves_1534961": [
+          3,
+          "a8a43e462398c873",
+          99
+        ],
+        "a_default__Fungus_1534823": [
+          3,
+          "889e69759ea4b400",
+          7550
+        ],
+        "a_default__MerfolkTurns_1534487": [
+          5,
+          "be0137cc5bb5993d",
+          8586
+        ]
+      },
+      "fd_count": 0
+    }
+  },
+  "source_commit": "5c27fd44b3011ada1ccc21ea78619890fb650087",
+  "archived_combined_baseline_sha256": "f0eeef75c98b35220a607ec4986c3187564d49973397479d3b20486a82f546b5"
+}

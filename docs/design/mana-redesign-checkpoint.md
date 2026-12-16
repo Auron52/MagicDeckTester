@@ -7,6 +7,20 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 13:18 UTC — alpha 1.26 preserves known gains
+
+The PGO+LTO [210-game same-binary screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-alpha-changed210-complete/report.md)
+of all published changed A games is complete. Alpha 1.10 exactly
+reproduces the prior combined-candidate control on every turn, digest
+and unit row. Alpha 1.26 changes only Dragonstorm 1534904 loss→T7;
+no known A game gets later or changes same-turn digest, and no forecast
+divergence appears. Bruna 1525724 keeps its T6 digest but spends 8,353
+more units. This is one gain-preserving **known-witness** quality repair,
+not a CPU saving or deck closure. Next: combine it with the previously
+screened Bloom ordering and run a matched pooled Dragonstorm population.
+The private source branch remains default-off; the fixed candidate and
+**HOLD** remain unchanged.
+
 ## Codex continuation 2026-12-16 13:05 UTC — Dragonstorm start-gate alpha local repair
 
 An isolated default-off [lookahead start-gate probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-alpha-four-complete/report.md)
