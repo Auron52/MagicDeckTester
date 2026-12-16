@@ -5110,3 +5110,43 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 0;
     CHECK(provider.CollectedActionAllowed(s, tap, false));
 }
+
+TEST_CASE("Orchard float before leaving triggers once for pinned and ordinary mana")
+{
+    EnsureCardsRfx();
+    const auto saved_pin = t_sac_victim_float_pin;
+    struct Restore { SacVictimFloatPin saved; ~Restore() { t_sac_victim_float_pin = saved; } } restore{saved_pin};
+    const auto spirits = [](const GameState& s)
+    { return std::count_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.controller_index == 1 && p.is_token && p.card.m_name == "1/1 Spirit Token"; }); };
+    for (bool pinned : {false, true})
+    { for (bool blood_sun : {false, true})
+        {
+            CAPTURE(pinned, blood_sun);
+            GameState s; s.active_player_index = 0;
+            PutRfx(s, "Forbidden Orchard", 22500);
+            if (blood_sun) { PutRfx(s, "Blood Sun", 22501); }
+            // Appending the Spirit must not leave the helper reading a stale source reference.
+            std::vector<Permanent>(s.battlefield).swap(s.battlefield);
+            t_sac_victim_float_pin = {pinned ? static_cast<int>(Color::Green) : -1, false};
+            {
+                OrchardPaymentTriggerScope payment(s);
+                REQUIRE(FloatLandBeforeSacrifice(s, 0, 0, "before leaving"));
+                CHECK(t_sac_victim_float_pin.applied == pinned);
+                CHECK(Find(s, 22500)->tapped);
+                CHECK(s.floating_mana.Total() == 1);
+                if (pinned) { CHECK(s.floating_mana.green == 1); CHECK(s.floating_mana.wild == 0); }
+                CHECK(spirits(s) == (blood_sun ? 0 : 1));
+                CHECK_FALSE(FloatLandBeforeSacrifice(s, 0, 0, "already tapped"));
+                CHECK(s.floating_mana.Total() == 1);
+                // The trigger already resolved while its source still existed.
+                s.battlefield.erase(s.battlefield.begin());
+            }
+            CHECK(spirits(s) == (blood_sun ? 0 : 1));
+        } }
+    GameState forest; forest.active_player_index = 0; PutRfx(forest, "Forest", 22502);
+    t_sac_victim_float_pin = {};
+    CHECK(FloatLandBeforeSacrifice(forest, 0, 0, "ordinary land"));
+    CHECK(forest.floating_mana.green == 1); CHECK(spirits(forest) == 0);
+    CHECK_FALSE(FloatLandBeforeSacrifice(forest, 0, 8, "missing land"));
+}

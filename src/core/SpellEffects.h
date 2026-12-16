@@ -41613,7 +41613,7 @@ inline void RitualUntapSources(GameState& state, int count)
 // it is NOT evidence that a real already-floated unit may change color later.
 // Partial-choice callers retain their existing need-aware policy below.
 inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefinition& d,
-                                    const Permanent* perm)
+                                    const Permanent* perm, bool notify_orchard = true)
 {
     const int amt = ManaProducedPerTap(d);
     const std::vector<Color>& prod = (perm != nullptr)
@@ -41679,7 +41679,7 @@ inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefi
     // This is a real committed mana tap, including ritual tap-ahead, tapping
     // before a Karoo bounce, and tapping ahead of an untap ability. Orchard's
     // nonmana trigger fires on each such tap unless Blood Sun removes it.
-    if (d.params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
+    if (notify_orchard && d.params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
     { OrchardTapTrigger(state, perm != nullptr ? perm->card.m_number : -1); }
 }
 
@@ -62456,6 +62456,7 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     if (plain_c && pinned && pin != static_cast<int>(Color::Colorless)) { pinned = false; }
     t_sac_victim_float_pin.applied = pinned;
     p.tapped = true;
+    const int source_number = p.card.m_number;
     const ManaPool before = state.floating_mana;
     // A painland (not a creature-only one: its colour would launder the restriction) whose colour the rest of the
     // line still owes takes the coloured mode and its damage (MTG_KAROO_FLOAT_PAINLAND_OWED); otherwise the free {C}.
@@ -62469,7 +62470,7 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     }
     else if (plain_c) { state.floating_mana.Add(Color::Colorless, 1); }
     else if (!FloatLineOwedColour(state, controller, *d, p))
-    { FloatSourceTapCommitted(state, controller, *d, &p); }
+    { FloatSourceTapCommitted(state, controller, *d, &p, false); }
     if (LandAuraBonus(state, p) > 0) { LandAuraAddToPool(state.floating_mana, state, p); }
     if (g_play_event_sink)   // nulled by RevealLogPause for search/rollout -> real play only
     {
@@ -62485,6 +62486,11 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
                       + " " + why + " (floating until the phase ends)"
                       + (pain_paid > 0 ? " -- " + std::to_string(pain_paid) + " damage to you" : std::string()));
     }
+    // Every successful branch taps for mana, including a pinned face. Resolve once,
+    // before the caller removes the land, and after the last use of p: the Spirit
+    // can reallocate battlefield. The default float helper deferred its notification.
+    if (d->params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
+    { OrchardTapTrigger(state, source_number); }
     return true;
 }
 
