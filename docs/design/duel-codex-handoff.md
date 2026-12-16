@@ -5266,3 +5266,39 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   made yet. The older Telepathy direct-export build and corrected combined
   gate remain active in the small-job lane; Utvara's primary Windows CI is
   still running.
+
+## 247. Codex continuation (2026-12-16 06:05 UTC)
+
+* The USER selected **K8 for the first review set and eventual default** after
+  the completed K4/K8/K16/K32 choice probe. They also requested an actual
+  higher-K win-rate comparison with **only one side's K varied** and indicated
+  that cost may make K above 8 unattractive. The comparison therefore holds
+  the opponent at K8 and varies Enchanted Evening from K8 to K16 on the same
+  105 deals as the first review set; K32 is conditional on the K16 outcome
+  and measured cost, not a launched full-game arm.
+* The **unlaunched** set4 manifest now explicitly sets both sides to K8 for
+  all 105 games, with only those two K fields changed from the prepared K4
+  manifest. Its new SHA-256 is
+  `451c64eb9944f2d1ba97ae41c2a0966a14132d1796d6cd195b6ee9dd61ee6bf0`;
+  both set4 launch scripts pin it. The run script labels the set accurately
+  and snapshots the exact primary binary used, so the one-sided K16 arm can
+  reuse it even if the primary binary later changes. Set4 remains gated on
+  the corrected combined integration and has **not** run.
+* The source-pinned K16 pilot under `build/scratch/duel/k16_review/` has a
+  105-job manifest (SHA-256
+  `beffcbe6ceccf47c0f3cb6c29b53776ff7e885d1539327b95e4d80a5d8a57053`):
+  A uses K16 and B uses K8; all other game fields and deals match set4.
+  Its runner waits for set4's verified result and exact binary snapshot,
+  then uses `BOX.lock`. Its strict reporter checks each `.wins` against the
+  corresponding `[duel]` digest and compares paired win rate and CPU per
+  deck. The parser was exercised against all 105 existing set3 duel rows
+  and `.wins` files. The pilot is **prepared, not launched**.
+* The isolated K8-default source change is pushed at
+  `wip/duel-k8-default`, exact **`c8962d884b7e34d08ca0f87efe227914d30bbd5b`**
+  (`src` tree `4cfbcab9331d2ad54e1b368a9a769360076d32ba`, unchanged
+  `test` tree `5896fbb64c55a3b1f5c813b39de9d1d84fc00765`). The single
+  shared `duel::kDefaultNcK` now equals 8; batch, split and live viewer
+  routes inherit it where no explicit K is supplied. `git diff --check`
+  passed. Exact Windows CI **49731372427** is running with a watcher.
+  This branch is not landed; the new worktree's reference scan is running
+  and no Linux K8-default verdict has been claimed.
