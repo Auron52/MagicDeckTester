@@ -11439,6 +11439,57 @@ static const bool* WidenHaveWithSubsetRocks(const bool have[5], bool scratch[5],
     return widened ? scratch : have;
 }
 
+// ---- UNTAP-RITUAL COLOUR PRESENCE (MTG_UNTAP_RITUAL_COLOR, DEFAULT ON; a completeness fix) ----------------
+// The colour-PRESENCE gate (SubsetPayable over ComputeAvailableColors) asks "does some UNTAPPED source make
+// each colour this subset demands?". That is a NECESSARY condition only while no cast in the subset brings a
+// tapped source back. Reality Spasm ("untap X target permanents") does exactly that: after it resolves, every
+// tapped land it untaps makes its colours again, and the flat gate already credits the untap's mana (as a wild
+// ritual float) -- only the presence gate stayed blind to it. Measured (Hinata smoke d0 s1001 gi350, T5, and
+// held-out d0 s7007 gi696 / gi764, s9009 gi276): an Orchard tapped for {R} before Soulfire Eruption, then the
+// Mountain feeding Cascade Bluffs, leaves only the two Islands untapped (the Islands pay Spasm's {U}{U}); the
+// re-solve after Soulfire then rejected the lethal Spasm, Spasm, Crackle with Power line as "no untapped source
+// makes {R}" and cast Preordain + Ornithopter instead (T6). Pre-Coin found the kill only because its Orchard
+// was never tapped before Soulfire (an untapped five-colour source made the gate pass). So the gate is
+// re-asked, when it rejects a subset that casts an untap ritual, with the colours of every own source as if
+// untapped -- a looser NECESSARY condition (it can only keep lines, never invent mana; the count gates and the
+// real payer still price the subset). Rescue-only: a subset the gate accepted is untouched, and a subset with
+// no untap ritual is never re-asked, so every deck without Reality Spasm is byte-identical.
+static bool UntapRitualColorOn()
+{
+    static const bool on = EnvOn("MTG_UNTAP_RITUAL_COLOR", true);
+    return heurarm::Flag(heurarm::UNTAP_RITUAL_COLOR, on);
+}
+static bool IsUntapManaRitualCast(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && d->params.untap_x_mana_sources && a.chosen_x > 0;
+}
+static bool SubsetCastsUntapRitual(const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    for (int j : sel) { if (IsUntapManaRitualCast(cands[static_cast<std::size_t>(j)])) { return true; } }
+    return false;
+}
+// Lazily-built "every own source untapped" colour table for the re-ask (once per walk, and only when a
+// subset holding an untap ritual failed the presence gate). `have` is the table the gate rejected with.
+struct UntapRitualColors
+{
+    bool ready = false;
+    bool cols[5] = { false, false, false, false, false };
+    const bool* Widen(const GameState& state, const bool* have, bool scratch[5])
+    {
+        if (!ready)
+        {
+            GameState cp = state;
+            for (Permanent& p : cp.battlefield) { if (p.controller_index == cp.active_player_index) { p.tapped = false; } }
+            ComputeAvailableColors(cp, cols);
+            ready = true;
+        }
+        for (int ci = 0; ci < 5; ++ci) { scratch[ci] = have[ci] || cols[ci]; }
+        return scratch;
+    }
+};
+
 // ---- SAC-FOR-MANA FODDER ON THE PLAN MENU (MTG_SAC_FODDER_MENU) ----------------------------------------
 // The §2b payer (TapForCostSharedImpl's fodder-last block) eats a legal body through a LIVE sac-for-mana
 // outlet (Skirk Prospector "Sacrifice a Goblin: Add {R}", Utopia Mycon "Sacrifice a Saproling: Add one mana
@@ -72215,6 +72266,10 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
 
     bool have_colors[5];    // untapped-source colors -- state-only, computed once for all subsets
     ComputeAvailableColors(state, have_colors);
+    // MTG_UNTAP_RITUAL_COLOR: the presence gate's re-ask for a subset casting Reality Spasm (see UntapRitualColors).
+    const bool any_untap_ritual = UntapRitualColorOn()
+        && std::any_of(cands.begin(), cands.end(), [](const Action& ra) { return IsUntapManaRitualCast(ra); });
+    UntapRitualColors untap_colors;
     // Colour-EXACT affordability. Same state-only, build-once shape as the presence gate above; see
     // ManaPayment.h. TWO pools, because the flat check is two tests: the whole subset against every
     // source, and the NONCREATURE casts against the pool that drops creature-only sources.
@@ -73152,7 +73207,12 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             const bool* have_eff_c = WidenHaveWithSubsetRocks(have_colors, have_rock_c, cands, sel,
                                                               /*credited_mint=*/simul_mint_credit > 0 && MintCreditExactOn(),
                                                               /*any_rock_cand=*/any_rock, /*any_sac_cand=*/any_sac_float);
-            if (!SubsetPayable(have_eff_c, cands, sel, &colour_demand)) { mc_store_reject(); return; }
+            // An untap ritual in the subset returns tapped sources' colours (UntapRitualColors).
+            bool have_untap_c[5];
+            if (!SubsetPayable(have_eff_c, cands, sel, &colour_demand)
+                && !(any_untap_ritual && SubsetCastsUntapRitual(cands, sel)
+                     && SubsetPayable(untap_colors.Widen(state, have_eff_c, have_untap_c), cands, sel, &colour_demand)))
+            { mc_store_reject(); return; }
         }
         if (es_on_c) { enumstats::g_c_color.fetch_add(1, std::memory_order_relaxed); }   // passed SubsetPayable
         // ... and the COUNT the gate above deliberately does not model: two white pips off one white
@@ -99029,6 +99089,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
 
     bool have_colors[5];   // untapped-source colors -- state-only, computed once for all subsets
     ComputeAvailableColors(state, have_colors);
+    // MTG_UNTAP_RITUAL_COLOR (lockstep twin of Solve::consider's): see UntapRitualColors.
+    const bool any_untap_ritual = UntapRitualColorOn()
+        && std::any_of(cands.begin(), cands.end(), [](const Action& ra) { return IsUntapManaRitualCast(ra); });
+    UntapRitualColors untap_colors;
     // MTG_MINT_CREDIT_EXACT: may a subset payable ONLY with its own magnetless mint be admitted as
     // the fresh-spend (released-hold) variant? Exactly the world the post-dedup fan-out below
     // (SEARCHED FRESH-MINT RELEASE) emits variants for, so the same host gate: FSLineWin's
@@ -101117,8 +101181,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             for (int ci = 0; ci < 5; ++ci) { have_haste[ci] = have_eff[ci] || ((haste_cols >> ci) & 1); }
             have_eff = have_haste;
         }
+        bool have_untap[5];
         if (!sel_col_reducer && !fresh_filter_uncertain
-            && !SubsetPayable(have_eff, cands, sel, &colour_demand))
+            && !SubsetPayable(have_eff, cands, sel, &colour_demand)
+            && !(any_untap_ritual && SubsetCastsUntapRitual(cands, sel)
+                 && SubsetPayable(untap_colors.Widen(state, have_eff, have_untap), cands, sel, &colour_demand)))
         {
             _ct.label = "colour-exists";                    // ef-* labels overwrite on a failed rescue
             if (!exec_feas_rescues() && !manaoracle::t_gate_observe) { return; }
