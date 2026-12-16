@@ -1,5 +1,66 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Tenth continuity transfer checkpoint — 2026-12-16 17:35 UTC
+
+Original Orchard/Coin convergence + Triple readiness objective ACTIVE/UNFINISHED.
+Ninth owner `continuity_backup/eighth_backup` reached cumulative250K trigger at
+17:32: completed standby goal206104 + owner goal47265 =253369 processed tokens.
+Resetting the standby assignment to the owner objective does NOT reset context.
+After this checkpoint is pushed and explicit collaboration handback is sent,
+`continuity_backup/ninth_backup` becomes SOLE active owner. Keep one writer.
+Fresh sibling ACKed repo/tool access, ACTIVE standby goal and verified29min3.
+Depth4 parent temporarily revived only to spawn it, retired88 and was explicitly
+interrupted. On takeover arrange another usable same-type sibling through that
+retired parent; depth6 children lack tool access. Keep the original goal ACTIVE.
+Closed-host wake unavailable: active turn and observers are required.
+
+Source47 PGO548833/start10372224 +548895/start10372601 remain detached and LIVE;
+at17:31:47 receipt RUNNING_OFFICIAL_PGO, current1.26GB, peak8,316,026,880bytes.
+Compiler-training Alchemist48 completed; Coin training was still in flight, with
+all32workers admitted and ordinary slow-game completions. No PGO result inferred.
+Preserve these actual jobs, frozen source47f5/testfb52 tree and all prior evidence.
+Own exact PGO observer28/unified24485, recurring29min30 and separate2h27 VERIFIED.
+Next ACTUALrc0 -> independent receipt/allpin/source/image/PGOstamp review ->
+prepared316-job helper c7f89322a documented immediately below. No full build or
+new game launched during ninth ownership. Last MemAvailable17.2GiB/swap23.66GiB;
+do not infer a safe extra full build from low current PGO RSS: peak was8.3GB.
+
+Memory tree latest3da347f1becc99a2ebafaf437cd79303a9c6f3db COMMITTED/PUSHED clean,
+SRCd34d7ec9e84bf4bdf6f7882813ce93b7ff8028f3,
+TESTb5a42000e80fd2e00c92b96de1a08082ee4db709. Still UNBUILT/UNRUN.
+Review fixed first-row prototype construction: `proto=p` copy-assignment into a
+default Plan can give a non-SSO string extra capacity vs eager copy-construction,
+moving ApproxPlanBytes/cache pricing. `optional.emplace(p)` now copy-constructs
+exactly; existing representation/heap oracle fixture now includes non-SSO land
+and fetch strings. No measured memory reduction/quality claim. Previous264de9a23
+tests, view-fold/Prophets integration and remaining obligations are unchanged.
+Build later via official guarded helper with frozen current source/test and
+reviewed concurrency; then native fixtures, lever0/1 identity/work accounting,
+original native15 and guard-failinggi48 measurements before another1000 baseline.
+
+Windows CI observer helper195fe6319 launched17:33:56 DETACHEDdriver554372/
+start10494516. Exact command: `python3 -u docs/design/ninth-successor-ci-watch-20261216-codex.py`
+from BROAD. R/ninth-successor-ci-launch/receipt.json records argv/identity;
+R/ninth-successor-ci holds per-run logs and terminal JSON only on actual results.
+Watches --interval60 for DrawX49852334860(head ae57f73e7), initial prototype
+49859231694(head264de9a23), latest49860163930(head3da347f1b). All were pending/
+in-progress when admitted; NO Windows PASS inferred. Own passive43/unified55697
+VERIFIED LIVE. Review each actual conclusion and pivot on failure. Preserve actual
+read-only CI driver across handoff; do not cancel GitHub jobs.
+
+Fresh ALL-worktree reference safety scan ACTUALLY launched by read-only successor
+17:33:44: `python3 scripts/check_references_safe.py` from PRIMARY, exact554211/
+start10493381, unified80390, successor completionfunctions6 VERIFIED LIVE. No
+reference mutation; await actual terminal verdict. It includes new memory tree.
+Successor already owns this read-only observer and preserves it across takeover.
+Protected PRIMARY402729/start8489564 +401971/start8481058, newer UI, references,
+CRLF deck/build.lock/run4.pid remain untouched. No source/profile/GT adoption.
+
+Successor must verify own29min/2h/exactPGO/CI observers, record takeover and arrange
+fresh backup before substantive work. Then ninth owner retires ONLY passive
+30/27/28/43, verifies actual detached PGO/CI/scan and protected PRIMARY IDs, and
+is interrupted to avoid needless context growth. Never signal actual jobs.
+
 ## Ninth continuity ownership accepted — 2026-12-16 17:29 UTC
 
 Explicit pushed b2aa982f0 handback accepted by `continuity_backup/eighth_backup`,
