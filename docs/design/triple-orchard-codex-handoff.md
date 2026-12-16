@@ -1,5 +1,22 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Existing Coin finite-budget ladder admitted — 2026-12-16 15:20 UTC
+
+Tracked helper `docs/design/coin-existing-budget-ladder-20261216-codex.py`
+committed14715e7f7 launches ONLY the four already identified slower Coin cases
+at b80/b320 in ONE8job pool; no new cohort or adoption. Original b20 and d8/b0
+evidence retained. Current075 PGO/input hashes pinned, MTG_TRACE=search,
+same profile-driven depth and original global indices/formats. Small lane uses
+2slots/2GiB per slot (4GiB engine cap), admission requires6GiB free beside
+existing3worker Triple baseline. Actual launch15:20:25, driver498759,
+child498785/start9693322, completionfunctions22/unified20510 VERIFIED LIVE.
+Output P/coin-existing-budget-ladder-07517454902c/{receipt.json,manifest.json,
+run.stdout,run.stderr,wins/,traces/}. Wait actual8job terminal then compare
+each budget with original b20/old6b/deep witnesses; no source change planned.
+Own29min10/twohour11/baseline13/CI14 remain active; fresh standby read-only.
+Predecessor cleanup acknowledged: retired ONLY its16/14/35/20 observers,
+baseline process identities reverified alive, retiredturn interrupted.
+
 ## Third successor ownership verified — 2026-12-16 15:20 UTC
 
 Sole owner is now `/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup`
