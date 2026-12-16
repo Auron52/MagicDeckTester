@@ -30,10 +30,22 @@ No human reference changed. Evidence root:
 `drawx-existing-focused-review-47f5d05d7dcb`,
 `current-40-refs-47f5d05d7dcb`. Each contains independently reviewed receipts.
 
-The tested PGO executable can be atomically installed at the existing viewer's
-engine path; active games retain their own existing binary pin. Deployment
-receipt records old/new image hashes, actual source identity, protected files and
-HTTP verification. The server stays in PRIMARY on8081. No GT acceptance, mulligan
-profile or value leaf is claimed by this delivery. Coin Flip remains ready for
-mulligan generation; Triple Triad still needs a memory-safe standard baseline
-before becoming normally visible for human references.
+The tested PGO engine was atomically installed at the existing viewer's engine
+path at20:08:22UTC, followed by the matching analyzer at20:36:42UTC. Both previous
+images are preserved. Active games retain their existing binary pin. Actual
+receipts are in `primary-viewer-source47-deployment/receipt.json` and
+`primary-viewer-source47-deployment/analyzer-install.json` under the evidence
+root above. The server remains in PRIMARY on8081 without a restart. Its process
+environment has no engine override, and a21:00UTC live API check confirmed Coin
+has its baseline and all10 references. The source47 engine SHA256 is
+`5667381e6ad536ef77bdb5a2836d13265aab18103463f461dfc66153907fe0f1`;
+matching analyzer SHA256 is
+`266ce5c9e0272f31c9fd52e55f24dbda73f42bbff9648c8792fc0fc145b5a1b9`.
+
+Coin Flip is waiting for mulligan generation. No GT acceptance, completed
+mulligan profile or value leaf is claimed by this delivery. Triple's separate
+compact-storage candidate now completes its previously failing native48 game
+within the unchanged12GiB guard. Its optimized build and full standard baseline
+are still pending; no Triple profile is installed, and the live API correctly
+reports `hasProfile:false`. A real completed baseline is required before its
+normal viewer entry and human-reference handoff.
