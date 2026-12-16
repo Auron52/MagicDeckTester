@@ -2940,6 +2940,36 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     if (ycfg.turn_budget_ms >= 0 || ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
     { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
     DeterminiseSample(st, 0, seed, sample);   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
+    if (EnvOn("MTG_NCK_FC_TRACE"))
+    {
+        wire::json j = { { "game_seed", st.game_seed }, { "turn", st.turn_number },
+                         { "phase", static_cast<int>(st.phase) }, { "step", static_cast<int>(st.step) },
+                         { "search_count", st.search_count },
+                         { "shuffle_salt", st.shuffle_salt }, { "shuffle_salt_search", st.shuffle_salt_search },
+                         { "view", wire::ViewToJson(Snapshot(st)) } };
+        wire::json players = wire::json::array();
+        for (const Player& p : st.players)
+        {
+            std::vector<int> hand, known, library;
+            for (const Card& c : p.hand)
+            {
+                hand.push_back(c.m_number);
+                known.push_back((c.m_public_known ? 1 : 0) | (c.m_is_staged ? 2 : 0));
+            }
+            for (std::size_t i = 0; i < p.library.size(); ++i)
+            { library.push_back(p.library.RawAt(i).m_number); }
+            players.push_back({ { "life", p.life }, { "hand", std::move(hand) },
+                                { "hand_known", std::move(known) }, { "library", std::move(library) },
+                                { "top_mask", p.library.KnownTopMask() },
+                                { "bottom_placed", p.library.BottomPlaced() },
+                                { "bottom_known", p.library.KnownBottom() } });
+        }
+        j["players"] = std::move(players);
+        const std::string data = j.dump();
+        std::fprintf(stderr, "[fc-input] model_seed=%llu det_seed=%llu sample=%d data=%s\n",
+                     static_cast<unsigned long long>(ycfg.seed), static_cast<unsigned long long>(seed),
+                     sample, data.c_str());
+    }
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
     if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); ClearPrivatePins(st); }
