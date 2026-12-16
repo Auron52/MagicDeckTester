@@ -5001,3 +5001,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   review. The K4/K8 choice can follow the user's game feedback; no K
   default or primary viewer server has changed. The later stack-priority
   completeness claim still depends on its separate S1 gates.
+
+## 236. Codex continuation (2026-12-16 02:35 UTC)
+
+* The combined candidate now has a separate, source-pinned identity and
+  non-Telepathy smoke gate at
+  `build/scratch/duel/utvara_tp_integration/identity_smoke_after_units.sh`
+  (watcher PID **2193320**). It waits for the combined full-unit marker,
+  then compares 23 goldfish/control `.wins` against the already-validated
+  Utvara identity set and runs both exact binary arms on the 21 established
+  non-Telepathy duels. Its strict verifier requires complete job and
+  `[duel]` row coverage and byte-identical outcomes, digests and
+  deterministic duel fields. Both binaries, trees, manifests and cards
+  fixture are pinned. The script passed syntax, verifier compile and initial
+  source checks; it is waiting for the combined CI/build/unit gate. No
+  identity or non-Telepathy verdict is claimed yet.
