@@ -52,7 +52,11 @@ for mode in ('smoke', 'regression'):
         old = D / ('test/logs/' + mode + '/wins/' + job['name'] + '.wins')
         assert sha(old) == raw['input_sha256'][str(old)]
         pins[str(old)] = sha(old)
-        baseline[job['name']] = dict(mode=mode, path=str(old), sha256=sha(old))
+        gt = D / ('test/gt_logs/' + job['name'] + '.wins')
+        assert sha(gt) == raw['input_sha256'][str(gt)]
+        pins[str(gt)] = sha(gt)
+        baseline[job['name']] = dict(mode=mode, path=str(old), sha256=sha(old),
+                                    ground_truth=str(gt), ground_truth_sha256=sha(gt))
         for key in ('deck', 'profile'):
             if key in job:
                 path = W / job[key]
