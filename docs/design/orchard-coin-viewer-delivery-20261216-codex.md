@@ -1,0 +1,39 @@
+# Orchard and Coin Flip: primary viewer delivery
+
+The primary checkout adopts the validated source47 repairs independently of the
+remaining Triple Triad memory optimization. Engine source tree:
+`47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2`; test tree:
+`fb523885a442d0824b1aa781fb018e2c9a4b9e39`. The source/test-only overlay preserves
+the primary viewer UI/server, original CRLF Triple Triad deck and runtime files.
+
+Orchard taps use the selected plan's mana solver allocation, with correct Spirit
+timing. Soulfire preparation collects the already-existing spell choices in one
+traversal; it introduces no mana-colour branches. Existing empty idle plans and
+collected-float DrawX sizing are corrected. Provider adoption follows the user's
+December16 approval. Triple Triad's permission/fold crash repair is included,
+but its analyzer memory problem is still open and no baseline profile is installed.
+
+Actual validation reused, without a new large cohort:939 fresh native unit cases,
+316 existing smoke/Coin-regression jobs (95,532 games), focused recovery of the
+two remaining Coin searched slowdowns at d8/b0, and Windows CI49852334860 success.
+Coin's searched aggregate is neutral in both formats versus committed ground
+truth. Depth0 adds0.015turn/game, disclosed and investigated. Earlier canonical
+scenario/reference and Orchard deep-recovery evidence remains preserved.
+
+An explicit final replay with this exact immutable source47 PGO engine passed
+all40 human Coin/Hinata/Stuffy/Creature-Giving references at20:06:59UTC:
+2ok/38repaired,0play-drift/contract failures,1,224steps/0stateless fallbacks.
+No human reference changed. Evidence root:
+`build/scratch/claude-orchard/current-recovery-20261216/`; relevant directories:
+`plan-owned-build-47f5d05d7dcb-drawx-float-fix-sole-2`,
+`drawx-existing-smoke-coin-quality-47f5d05d7dcb`,
+`drawx-existing-focused-review-47f5d05d7dcb`,
+`current-40-refs-47f5d05d7dcb`. Each contains independently reviewed receipts.
+
+The tested PGO executable can be atomically installed at the existing viewer's
+engine path; active games retain their own existing binary pin. Deployment
+receipt records old/new image hashes, actual source identity, protected files and
+HTTP verification. The server stays in PRIMARY on8081. No GT acceptance, mulligan
+profile or value leaf is claimed by this delivery. Coin Flip remains ready for
+mulligan generation; Triple Triad still needs a memory-safe standard baseline
+before becoming normally visible for human references.

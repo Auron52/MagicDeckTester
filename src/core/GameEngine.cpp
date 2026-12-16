@@ -274,6 +274,13 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         }
         reach_hand_at_start = freeturn::ReachAuditHandAtTurnStart(state);   // after the opponent's turn-0 drop
         AIEngine::LandDrawCensusBeginTurn();   // MTG_LANDDRAW_CENSUS (diagnostic only; no-op unless set)
+        // A resumed between-turn frame may not have run the preceding cycle's
+        // last-priority window. Real completed cycles have already tapped these
+        // sources, so this fallback cannot bank or trigger them a second time.
+        // Resolve it before advancing, while an off-turn kill still belongs to N.
+        PerformPreUntapBank(state, m_logger);
+        PerformOrchardLastPriorityTaps(state);
+        if (CheckWinCondition(state)) { return; }
         // ++turn_number, or (a pending extra turn) ++extra_turns_taken with the round unchanged.
         // Lockstep twin: SimulateEndAndStartNextTurn. Identical to ++turn_number for every other deck.
         state.AdvanceTurnCounter();
@@ -436,6 +443,11 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     // Heap Gate's last-chance Treasure (Maze's End P5, MTG_MAZE_HEAP_STRICT; a no-op unless the lever is on): the
     // last point before our untap step, after every off-main activation. Rollout twin, same position.
     PerformLastChanceTreasure(state);
+    // Still the preceding turn cycle: these taps resolve at the last priority
+    // before untap, and a Priest kill belongs to this turn even at the game cap.
+    // Bank retained mana first, preserving the existing order of the two folds.
+    PerformPreUntapBank(state, m_logger);
+    PerformOrchardLastPriorityTaps(state);
     state.scripted_eot_face_up = -1;   // a pin no opponent end step consumed (an extra turn of ours) expires here
     state.scripted_crossing_lands = -1;   // Manabond / Burgeoning pin (I3): consumed by this crossing, expires here
     state.ephara_creature_entered_last_turn = state.ephara_creature_entered_this_turn;
@@ -462,10 +474,8 @@ void GameEngine::UntapStep(GameState& state)
     state.ripple_script = RippleScript{};    // the ripple chain script is turn-scoped (lockstep twin: SimulateEndAndStartNextTurn)
     state.noncombat_damage_received_this_turn = {};
     state.pending_incinerator_damage.clear();
-    // KEEP MANA: the bank fold just before our untap step (USER: "Just before any untaps"), ahead of the boundary
-    // that converts / keeps what it banks. Lockstep twin before the rollout's turn-start CrossManaBoundary.
-    PerformPreUntapBank(state, m_logger);
-    PerformOrchardLastPriorityTaps(state);   // Orchard tapped at the last priority before our untap (lockstep twin)
+    // The preceding cycle's last-priority bank runs before the counter advances;
+    // now convert or retain that mana at the untap boundary, as in the rollout.
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
     state.yusri_free_cast_this_turn = false;
@@ -1708,7 +1718,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
         {
             for (;;)
             {
-                const auto menu = CollectUpkeepResponses(state);
+                const auto control = g_play_upkeep_response_chooser || HumanPlayActive()
+                    ? UpkeepResponseScript::Control::Explicit : UpkeepResponseScript::Control::PaymentOwned;
+                const auto menu = CollectUpkeepResponses(state,control);
                 if (menu.empty()) { throw std::logic_error("empty declaration priority menu"); }
                 UpkeepResponseChoice selected;
                 if (g_play_upkeep_response_chooser)
@@ -1730,7 +1742,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
                     if (gamework::Abandoned()) { return; }
                     throw std::logic_error("no complete declaration priority response");
                 }
-                const UpkeepResponseScript one{{selected}};
+                UpkeepResponseScript one{{selected}};
+                one.control = control;
                 const auto result = ApplyUpkeepResponsePrefix(state,*this,one);
                 if (result == UpkeepResponseResult::Invalid)
                 { throw std::logic_error("stale declaration priority response"); }

@@ -1022,6 +1022,12 @@ enum Slot : int
     ORCHARD_PREFIX_STATE_FOLD, // MTG_ORCHARD_PREFIX_STATE_FOLD: exact board + used-source + prefix-value transpositions. DEFAULT ON; =0 restores the unfurled walk.
     HINATA_ORCHARD_JOINT_EVAL, // Temporary provider A/B: bare bank -1; twice actual Soulfire generic saved by its prefix. DEFAULT OFF.
     STUFFY_ORCHARD_HOLD_EVAL, // Stuffy bare Orchard tap ties the greedy idle sentinel (-1). DEFAULT ON; =0 restores tap value 2.
+    CG_ORCHARD_NO_READER_FOLD, // DEFAULT ON; defer native reader-free taps until payment or last priority.
+    CG_ORCHARD_HOLD_EVAL, // DEFAULT OFF; greedy-only bare Orchard taps tie idle instead of displacing casts.
+    STUFFY_ORCHARD_READER_FOLD, // DEFAULT ON; Orchard pre-cast taps need a selected sweeper or opponent-target Escape.
+    STUFFY_ORCHARD_CHAIN_CREDIT, // DEFAULT ON; greedy prefix credit for creatures added before Chain Reaction.
+    ORCHARD_HOLD_EVAL_GREEDY_ONLY, // DEFAULT ON; restore ordinary searched order, hold taps only in greedy play.
+    HINATA_SOULFIRE_ORCHARD_PREP, // DEFAULT ON; selected Soulfire owns Orchard timing; its full line's payer assigns colours.
     STUFFY_LETHAL_ORCHARD_LEGACY,// MTG_STUFFY_LETHAL_ORCHARD_LEGACY  MEASUREMENT arm for the Stuffy Doll split-lethal projection: count one extra creature (Chain Reaction's X) and one extra Shaman pull target per UNTAPPED Forbidden Orchard. Spirits now appear on committed mana taps, so this is an upper bound when the spell does not use every Orchard. DEFAULT OFF; =1 restores the old over-count (with MTG_RFX_FAN_CHARGE=0 too: the f53235400 play)
     STUFFY_ESCAPE_SCRY_PRUNE, // MTG_STUFFY_ESCAPE_SCRY_PRUNE  Stuffy Doll arm P (2026-11-19, USER 11-17 ~21:35 "perhaps even not castable. It is essentially a Scry 1" / 11-19 ~06:20 "the purpose of that card in the deck is primarily for indestructible and the combo, not for incidental scry 1"): StuffyDollProvider::CollectedActionAllowed refuses a Loran's Escape cast whose grant cannot matter this turn (StuffyEscapeCastIsScryOnly: not our creature, already indestructible, or no damage source this turn). LOSSY (the scry-only line becomes unfindable), DEFAULT OFF, A/B arm only
     STUFFY_ESCAPE_SCRY_LAST,  // MTG_STUFFY_ESCAPE_SCRY_LAST  Stuffy Doll arm W (2026-11-19): the same scry-only Loran's Escape plans stay on the menu but are MOVE-ORDERED LAST among their wins tier (StuffyDollProvider::PlanMoveOrderBack, MoveOrderLess's provider tier = -1). ORDER only: nothing refused at any budget; a budget reaches real lines first; a scry line wins only when strictly better. Inert at d0 (the runner never move-orders). DEFAULT OFF, A/B arm
@@ -1270,6 +1276,9 @@ enum Slot : int
     BUYBACK_CONVOKE_FREE_FIRST, // MTG_BUYBACK_CONVOKE_FREE_FIRST  Buyback perf part 5 (USER proposal under measurement, analysis-Buyback.md): a noncreature convoke cast (Sprout Swarm) is offered only with every FREE body tapped that the bill can take (free = cannot attack this turn: summoning-sick, power 0, or any body after combat); taps beyond them that cost an attacker stay searched. DEFAULT ON (USER 2026-12-14: "your rule in 1 is fine"); =0 -> every convoke arm searched
     BUYBACK_EXPLORATION_NEEDS_LAND, // MTG_BUYBACK_EXPLORATION_NEEDS_LAND  Buyback perf part 5 (USER proposal under measurement): Exploration is not cast while the hand holds no land. DEFAULT OFF pending the USER; =1 -> on
     BUYBACK_KAROO_RULE,       // MTG_BUYBACK_KAROO_RULE  Buyback perf part 5 (USER proposal under measurement): Simic Growth Chamber's return is not searched; it returns the front of the bounce order (BounceLandCandidates: never a Karoo or the Sprawl host, a spent land first, one that re-enters untapped, the USER bounce rule's pick first). DEFAULT ON (USER 2026-12-14: "I would probably turn on 4"); =0 -> the return is searched
+    UNTAP_RITUAL_COLOR,       // MTG_UNTAP_RITUAL_COLOR  the colour-PRESENCE gate re-asks a subset casting an untap ritual (Reality Spasm) with every own source untapped: the colours its untap returns (a looser necessary condition; Solve::consider + EnumeratePlans). DEFAULT ON (a completeness fix)
+    SOULFIRE_COUNT_SIG,       // MTG_SOULFIRE_COUNT_SIG  the autonomous powerset dedup keys Soulfire Eruption's own-target count (#OT<k>): without it every count collapsed to the first-ranked variant (a pick inside the search window). DEFAULT ON (a completeness fix)
+    GREEDY_ORCHARD_FLAT_FOLD, // DEFAULT ON; collect greedy Orchard banks once, on their real post-trigger board.
     COUNT
 };
 
@@ -2236,6 +2245,12 @@ inline const char* Name(int slot)
         "MTG_ORCHARD_PREFIX_STATE_FOLD",
         "MTG_HINATA_ORCHARD_JOINT_EVAL",
         "MTG_STUFFY_ORCHARD_HOLD_EVAL",
+        "MTG_CG_ORCHARD_NO_READER_FOLD",
+        "MTG_CG_ORCHARD_HOLD_EVAL",
+        "MTG_STUFFY_ORCHARD_READER_FOLD",
+        "MTG_STUFFY_ORCHARD_CHAIN_CREDIT",
+        "MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY",
+        "MTG_HINATA_SOULFIRE_ORCHARD_PREP",
         "MTG_STUFFY_LETHAL_ORCHARD_LEGACY",
         "MTG_STUFFY_ESCAPE_SCRY_PRUNE",
         "MTG_STUFFY_ESCAPE_SCRY_LAST",
@@ -2484,6 +2499,9 @@ inline const char* Name(int slot)
         "MTG_BUYBACK_CONVOKE_FREE_FIRST",
         "MTG_BUYBACK_EXPLORATION_NEEDS_LAND",
         "MTG_BUYBACK_KAROO_RULE",
+        "MTG_UNTAP_RITUAL_COLOR",
+        "MTG_SOULFIRE_COUNT_SIG",
+        "MTG_GREEDY_ORCHARD_FLAT_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

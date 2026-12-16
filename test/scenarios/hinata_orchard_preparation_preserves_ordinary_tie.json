@@ -1,0 +1,94 @@
+{
+  "deck": "decks/Hinata/Hinata.cod",
+  "profile": "decks/Hinata/Hinata.profile.json",
+  "turn": 8,
+  "resume_at": "main1",
+  "max_turns": 8,
+  "depth": 0,
+  "budget_ms": 0,
+  "active_life": 20,
+  "opponent_life": 17,
+  "battlefield": [
+    {
+      "name": "Reflecting Pool",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Island",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Cascade Bluffs",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Island",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Ornithopter of Paradise",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mystic Monastery",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1
+    }
+  ],
+  "hand": [
+    "Crackle with Power",
+    "Reality Spasm",
+    "Reality Spasm",
+    "Irencrag Feat",
+    "Hinata, Dawn-Crowned",
+    "Distorting Wake",
+    "Forbidden Orchard",
+    "Soulfire Eruption"
+  ],
+  "library_top": [
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain"
+  ],
+  "library_size": 30,
+  "library_filler": "Mountain",
+  "env": {
+    "MTG_HINATA_SOULFIRE_ORCHARD_PREP": "1"
+  },
+  "expect_win_turn": 8,
+  "_comment": "Fixed actual Hinata seed7201 gi194 T8 board: a neutral Soulfire preparation must not displace the equally scored ordinary Hinata setup solely due to visitation order. Trial enabled to cover the alternate prepared menu."
+}

@@ -3595,7 +3595,7 @@ bool AIEngine::DecideUpkeepResponses(GameState& state)
     // A real node commits only its CURRENT choice. A reveal may expose a
     // different future from the blind forecast; the next uncovered node then
     // searches that actual state rather than executing a forecast-only action.
-    const auto menu = CollectUpkeepResponses(state);
+    const auto menu = CollectUpkeepResponses(state, selected->control);
     const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
     {
         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
@@ -3603,6 +3603,7 @@ bool AIEngine::DecideUpkeepResponses(GameState& state)
     });
     if (found == menu.end()) { return false; }
     UpkeepResponseScript current{{*found}};
+    current.control = selected->control;
     current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
     state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
     state.upkeep_response_cursor = 0;
@@ -3621,7 +3622,7 @@ bool AIEngine::DecideCleanupResponses(GameState& state)
     const auto selected = TurnSolver::ChooseRealCleanupResponses(view, m_lookahead_depth, m_max_turns,
                                                                 &budget, m_search_post_combat);
     if (!selected || selected->choices.empty()) { return false; }
-    const auto menu = CollectUpkeepResponses(state);
+    const auto menu = CollectUpkeepResponses(state, selected->control);
     const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
     {
         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
@@ -3631,6 +3632,7 @@ bool AIEngine::DecideCleanupResponses(GameState& state)
     // Replace the whole forecast crossing after a fresh actual choice. Keeping
     // an old cursor/suffix here would replay cleanup choices at the next upkeep.
     UpkeepResponseScript current{{*found}};
+    current.control = selected->control;
     current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
     state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
     state.upkeep_response_cursor = 0;
@@ -3650,7 +3652,7 @@ bool AIEngine::DecideDeclaredAttackResponse(GameState& state, CombatContinuation
     const auto selected = TurnSolver::ChooseDeclaredAttackResponses(view,position,{},m_lookahead_depth,
         m_max_turns,&budget,m_search_post_combat);
     if (!selected || selected->choices.empty()) { return false; }
-    const auto menu = CollectUpkeepResponses(state);
+    const auto menu = CollectUpkeepResponses(state, selected->control);
     const auto found = std::find_if(menu.begin(),menu.end(),[&](const auto& candidate)
     {
         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
@@ -6965,9 +6967,16 @@ try
     // END of main 1). After that pass they apply at once.
     std::vector<Action> pending_cont_acts;
     bool                main_trailing_done = false;
-    auto exec_collected_orchard_prefix = [&](TurnSolver::Plan& cp)
+    auto exec_collected_orchard_prefix = [&](TurnSolver::Plan& cp, bool include_flat = true)
     {
-        if (!cp.orchard_collection_prefix) { return; }
+        if (!cp.orchard_collection_prefix && (!include_flat || HumanPlayActive())) { return; }
+        TurnSolver::AssignOrchardFloatColors(state, cp.actions);
+        if (!cp.orchard_collection_prefix)
+        {
+            for (const Action& tap : cp.actions)
+            { if (TurnSolver::IsOrchardPreCastTap(tap)) { exec_trailing_activations(std::vector<Action>{tap}); } }
+            return;
+        }
         for (const Action& tap : cp.orchard_collection_prefix->taps)
         { exec_trailing_activations(std::vector<Action>{tap}); }
         TurnSolver::RebindCollectedOrchardHand(state, cp);
@@ -6980,15 +6989,14 @@ try
     };
     auto exec_continuation_trailing = [&](const TurnSolver::Plan& cp, bool inline_now)
     {
-        if (!cp.orchard_collection_prefix)
-        {
-            if (inline_now) { exec_trailing_activations(cp.actions); }
-            else { exec_continuation_activations(cp.actions); }
-            return;
-        }
         std::vector<Action> remaining;
         for (const Action& a : cp.actions)
-        { if (!TurnSolver::IsCollectedOrchardPrefixAction(cp, a)) { remaining.push_back(a); } }
+        {
+            const bool preapplied = cp.orchard_collection_prefix
+                ? TurnSolver::IsCollectedOrchardPrefixAction(cp, a)
+                : !HumanPlayActive() && TurnSolver::IsOrchardPreCastTap(a);
+            if (!preapplied) { remaining.push_back(a); }
+        }
         if (inline_now) { exec_trailing_activations(remaining); }
         else { exec_continuation_activations(remaining); }
     };
@@ -8703,7 +8711,7 @@ try
         else if (a.kind == Action::Kind::BankManaTap)
         {
             if (ApplyKruphixBankTap(state, a.sac_source_id,
-                                    a.chosen_float_color.str().empty() ? 'C' : a.chosen_float_color.str()[0])
+                                    TurnSolver::OrchardFloatColorFor(state, plan.actions, a).c_str()[0])
                 && m_logger)
             { m_logger->LogAbility(a.sac_source_id, a.card_name.str(),
                 a.card_name == "Forbidden Orchard" ? "tap for mana; create opponent Spirit" : "bank mana with Kruphix"); }
@@ -9924,7 +9932,7 @@ try
                 TurnSolver::LandSearchActsMasked(plan.actions, required & ~exec_ls_act_first_mask, true), m_logger);
             exec_ls_act_first_mask |= required;
         }
-        exec_collected_orchard_prefix(plan);
+        exec_collected_orchard_prefix(plan, false);
     }
     for (const Action& a : plan.actions)
     {
@@ -10019,6 +10027,7 @@ try
     // their previous pre-cast tap position.
     if (exec_orchard_pre && !plan.orchard_collection_prefix)
     {
+        TurnSolver::AssignOrchardFloatColors(state, plan.actions);
         for (const Action& a : plan.actions)
         { if (TurnSolver::IsOrchardPreCastTap(a)) { exec_trailing_activations({a}); } }
     }
@@ -11176,7 +11185,7 @@ catch (const MainPreparationRestart& restart)
         // Rebind the owned current payload after the old plan scopes unwind.
         // Its ordinal belongs to that forecast menu; all semantic fields must
         // still match a freshly offered actual choice.
-        const auto menu = CollectUpkeepResponses(state);
+        const auto menu = CollectUpkeepResponses(state, restart.script->control);
         const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
         {
             auto comparable = restart.script->choices.front();
@@ -11185,7 +11194,8 @@ catch (const MainPreparationRestart& restart)
         });
         if (found == menu.end())
         { throw std::logic_error("unavailable current main preparation choice"); }
-        const UpkeepResponseScript one{{*found}};
+        UpkeepResponseScript one{{*found}};
+        one.control = restart.script->control;
         GameEngine game(*this); game.SetLogger(m_logger);
         if (ApplyUpkeepResponsePrefix(state, game, one) == UpkeepResponseResult::Invalid)
         { throw std::logic_error("invalid current main preparation choice"); }
@@ -12887,6 +12897,18 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // GENERATOR SERVANT: a creature SPELL spends one haste-tagged {C} on its own bill first --
         // the executor twin of apply_one's take (TakeHasteFloatForCreatureSpell). `effective` stays
         // the full bill for the line-hold accounting below. A bestowed cast is an Aura spell.
+        // FORBIDDEN ORCHARD BEFORE A CREATURE-COUNT COST (rollout twin: apply_one): an Orchard this payment would
+        // tap is tapped BEFORE the cast instead, so its Spirit lowers Blasphemous Act's cost (CR 601.2f). A fold,
+        // see OrchardPreTapForCreatureCost. Printed-cost route only.
+        if (!riders.miracle && gy_cast_src < 0 && !evoke && !em_cast && !riders.awaken && riders.face_down == 0)
+        {
+            const int orchard_cut = OrchardPreTapForCreatureCost(state, *def, effective, def->card.IsCreature());
+            if (orchard_cut > 0)
+            {
+                cast_mana_spent = std::max(0, cast_mana_spent - orchard_cut);
+                available = AvailableManaPool(state);
+            }
+        }
         ManaCost pay_bill = effective;
         NoteLineHasteTakerCast(*def, bestow, effective);   // MTG_SERVANT_HASTE_KEEP (rollout twin: apply_one)
         NoteLineNoncreatureCast(*def);   // MTG_LINE_NC_LEFT (rollout twin: apply_one)

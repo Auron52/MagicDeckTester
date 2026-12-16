@@ -90,6 +90,59 @@ TEST_CASE("Triad permission: own land is playable and foreign land is not strict
     CHECK(ExilePermissionFor(s, 0, 100004) == nullptr);
 }
 
+TEST_CASE("Triad permission: a foreign spectacle draw enumerates without a hand slot")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true, false})
+    for (const bool spectacle_active : {false, true})
+    {
+        INFO("pre=", pre, " spectacle=", spectacle_active);
+        GameState initial;
+        initial.turn_number = 2;
+        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        initial.triad_rules_observable = true;
+        initial.opponent_lost_life_this_turn = spectacle_active;
+        Card granted = TriadCard("Light Up the Stage", 100007);
+        granted.m_origin_head = Card::OriginHead::Player1;
+        initial.exile.push_back(granted);
+        initial.exile_play_permissions.push_back({100007, 0, initial.TurnSeq(), true});
+        initial.players[0].library.push_back(TriadCard("Forest", 11));
+        initial.players[0].library.push_back(TriadCard("Forest", 12));
+        REQUIRE(initial.players[0].hand.empty());
+        REQUIRE(initial.floating_mana.Total() == 0);
+        const auto actions = TurnSolver::CollectActionsForTest(initial, pre);
+        const auto cast = std::find_if(actions.begin(), actions.end(), [](const Action& a)
+        { return a.exile_cast_source_number == 100007; });
+        REQUIRE(cast != actions.end());
+        CHECK(cast->hand_index == -1);
+        CHECK(cast->is_draw); CHECK(cast->has_spectacle);
+        // Exile permissions waive mana through their physical source; free_cast
+        // names the separate banked-free-cast mechanism and stays false here.
+        CHECK(cast->cost.ManaValue() == 0);
+        REQUIRE(cast->def != nullptr);
+
+        const auto plans = TurnSolver::EnumerateMainPlans(initial, pre);
+        const auto selected = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& plan)
+        { return std::any_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.card_name == "Light Up the Stage" && a.exile_cast_source_number == 100007
+                && a.hand_index == -1 && a.cost.ManaValue() == 0; }); });
+        REQUIRE(selected != plans.end());
+        GameState actual = initial;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+        // A committed fixture plan does not enable the autonomous second main.
+        // Open that executor phase explicitly, as the production runner does.
+        if (!pre) { ai.SetSearchPostCombat(true); actual.uses_second_main = true; }
+        GameEngine game(ai);
+        MtgTestSeam::CommitPhasePlan(ai, *selected, pre);
+        ai.TakeTurn(actual, pre, [&](GameState& state) { MtgTestSeam::GeResolveStack(game, state); });
+        CHECK_FALSE(SelfHasLost(actual));
+        CHECK(actual.spells_cast_this_turn >= 1);
+        CHECK(ExilePermissionFor(actual, 0, 100007) == nullptr);
+        CHECK(std::any_of(actual.players[1].graveyard.begin(), actual.players[1].graveyard.end(),
+            [](const Card& card) { return card.m_number == 100007; }));
+    }
+}
+
 TEST_CASE("Triad permission: empty own library still exiles both opponents without permissions")
 {
     GameState s;
@@ -1410,8 +1463,10 @@ TEST_CASE("native main preparation: the mana-run fold keeps every completed boar
         state.turn_number = 3; state.triad_rules_observable = true;
         state.battlefield.push_back(UpkeepPermanent("Arbor Elf", 1));
         state.battlefield.push_back(UpkeepPermanent("Voyaging Satyr", 2));
-        state.battlefield.push_back(UpkeepPermanent("Forest", 3));
-        state.battlefield.push_back(UpkeepPermanent("Forest", 4));
+        // Snow sources stay explicit: these fixtures exercise the legacy tap
+        // folds after ordinary native land taps move into the payer.
+        state.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest", 3));
+        state.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest", 4));
         state.battlefield.push_back(UpkeepPermanent("Temple Garden", 5));
         state.players[0].hand.push_back(TriadCard("Worldly Tutor", 10));
         state.players[0].library.push_back(TriadCard("Terastodon", 20));
@@ -3127,9 +3182,11 @@ GameState CommutingNativeBoundary()
     state.turn_number = 1; state.phase = Phase::PostCombatMain;
     state.triad_rules_observable = true;
     state.battlefield.push_back(UpkeepPermanent("Triple Triad",41));
-    state.battlefield.push_back(UpkeepPermanent("Forest",21));
-    state.battlefield.push_back(UpkeepPermanent("Forest",22));
-    state.battlefield.push_back(UpkeepPermanent("Island",23));
+    // Keep commuting explicit mana choices in this fold-specific fixture.
+    // Plain native lands are now payment-owned and have no tap permutations.
+    state.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest",21));
+    state.battlefield.push_back(UpkeepPermanent("Snow-Covered Forest",22));
+    state.battlefield.push_back(UpkeepPermanent("Snow-Covered Island",23));
     state.players[0].hand.push_back(TriadCard("Worldly Tutor",31));
     for (const auto& item : std::vector<std::pair<const char*,int>>{
         {"Forest",11},{"Arbor Elf",12},{"Terastodon",13}})
@@ -3139,7 +3196,7 @@ GameState CommutingNativeBoundary()
     // Use the production deck stamp: an unstamped state conservatively claims
     // dredge, which opens a legacy fan and correctly disables the native fold.
     Decklist deck;
-    for (const auto* name : {"Triple Triad", "Forest", "Forest", "Island",
+    for (const auto* name : {"Triple Triad", "Snow-Covered Forest", "Snow-Covered Forest", "Snow-Covered Island",
                              "Worldly Tutor", "Forest", "Arbor Elf", "Terastodon"})
     { deck.mainboard.push_back(CardDatabase::Instance().Lookup(name)->card); }
     GoldFishRunner::StampDeckTraits(state,deck);
@@ -3276,4 +3333,285 @@ TEST_CASE("native boundary priority: an outer line hold disables the identity fo
     const auto folded = run(true,&new_crossings,&new_folds);
     CheckSameBoundarySet(old,folded);
     CHECK(old_crossings == new_crossings); CHECK(old_folds == 0); CHECK(new_folds == 0);
+}
+
+TEST_CASE("native mana preparation: flexible base keeps fixed Sprawl and Overgrowth output")
+{
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    s.battlefield.push_back(UpkeepPermanent("Breeding Pool",1));
+    auto sprawl = UpkeepPermanent("Utopia Sprawl",2);
+    sprawl.aura_attached_to = 1; sprawl.chosen_color = static_cast<int>(Color::White);
+    s.battlefield.push_back(sprawl);
+    auto growth = UpkeepPermanent("Overgrowth",3); growth.aura_attached_to = 1;
+    s.battlefield.push_back(growth);
+    REQUIRE(CanBankNativePreparationLand(s,1));
+    REQUIRE(BankNativePreparationLand(s,1));
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.white == 1); CHECK(s.floating_mana.green == 2);
+    CHECK(s.floating_mana.wild == 1); CHECK(s.floating_mana.Total() == 4);
+    WildTrueRec units; REQUIRE(PrepayWildTrueLoad(s,0,units));
+    REQUIRE(units.n == 1);
+    CHECK(units.m[0] == ((1u << static_cast<unsigned>(Color::Blue)) | (1u << static_cast<unsigned>(Color::Green))));
+    const auto before = s;
+    ManaCost bad; bad.red = 1; bad.generic = 3;
+    CHECK_FALSE(PayCostFromFloat(s,bad));
+    CHECK(boardid::BoardsEqual(before,s));
+    ManaCost good; good.blue = 1; good.white = 1; good.green = 2;
+    CHECK(PayCostFromFloat(s,good)); CHECK(s.floating_mana.Total() == 0);
+}
+
+TEST_CASE("native mana preparation: generic reassignment cannot borrow a later activation")
+{
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    s.battlefield.push_back(UpkeepPermanent("Breeding Pool",1));
+    s.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
+    REQUIRE(BankNativePreparationLand(s,1));
+    ManaCost generic; generic.generic = 1;
+    REQUIRE(PayCostFromFloat(s,generic));
+    REQUIRE(BankNativePreparationLand(s,2));
+    const auto before = s;
+    ManaCost blue; blue.blue = 1;
+    CHECK_FALSE(PayCostFromFloat(s,blue));
+    CHECK(boardid::BoardsEqual(before,s));
+    ManaCost white; white.white = 1;
+    CHECK(PayCostFromFloat(s,white));
+}
+
+TEST_CASE("native mana preparation: automatic pass banks once while explicit pass and mana faces stay human")
+{
+    HumanPlaySuppress autonomous;
+    GameState initial; initial.triad_rules_observable = true; initial.phase = Phase::PreCombatMain;
+    initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+    initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
+    auto growth = UpkeepPermanent("Wild Growth",3); growth.aura_attached_to = 2;
+    initial.battlefield.push_back(growth);
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    const auto acts = GameEngine::UpkeepActivationOptions(initial);
+    const auto untap = std::find_if(acts.begin(),acts.end(),[](const Action& a)
+    { return a.sac_source_id == 1 && a.sac_victim_id == 2; });
+    REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(initial,*untap));
+    const auto raw = CollectUpkeepResponses(initial);
+    const auto automatic = CollectUpkeepResponses(initial,UpkeepResponseScript::Control::PaymentOwned);
+    CHECK(std::count_if(raw.begin(),raw.end(),[](const auto& c)
+        { return c.kind == UpkeepResponseChoice::Kind::Mana && c.mana.num == 2; }) == 2);
+    CHECK(std::none_of(automatic.begin(),automatic.end(),[](const auto& c)
+        { return c.kind == UpkeepResponseChoice::Kind::Mana; }));
+    const auto pass = std::find_if(automatic.begin(),automatic.end(),[](const auto& c)
+        { return c.kind == UpkeepResponseChoice::Kind::Pass; });
+    REQUIRE(pass != automatic.end());
+    UpkeepResponseScript explicit_script{{*pass}}, owned = explicit_script;
+    owned.control = UpkeepResponseScript::Control::PaymentOwned;
+    CHECK_FALSE(UpkeepResponseScriptsEqual(explicit_script,owned));
+    CHECK(UpkeepResponseScriptKeyOf(explicit_script) != UpkeepResponseScriptKeyOf(owned));
+    auto human = initial, engine = initial, replay = initial;
+    REQUIRE(ApplyUpkeepResponsePrefix(human,game,explicit_script) == UpkeepResponseResult::NeedChoice);
+    CHECK(human.floating_mana.Total() == 0); CHECK_FALSE(human.battlefield[1].tapped);
+    REQUIRE(ApplyUpkeepResponsePrefix(engine,game,owned) == UpkeepResponseResult::NeedChoice);
+    CHECK(engine.floating_mana.Total() == 2); CHECK_FALSE(engine.battlefield[1].tapped);
+    REQUIRE(ApplyUpkeepResponsePrefix(replay,game,owned) == UpkeepResponseResult::NeedChoice);
+    CHECK(boardid::BoardsEqual(engine,replay));
+    REQUIRE(BankNativePreparationLand(engine,2));
+    ManaCost bill; bill.white = 2; bill.green = 2;
+    CHECK(PayCostFromFloat(engine,bill)); CHECK(engine.battlefield[0].tapped);
+    CHECK(GameEngine::UpkeepActivationOptions(engine).empty());
+}
+
+TEST_CASE("native mana preparation: the executor preserves payment ownership for a current choice and full replay")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true,false})
+    {
+        GameState initial; initial.triad_rules_observable = true; initial.turn_number = 2;
+        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+        initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
+        auto growth = UpkeepPermanent("Wild Growth",3); growth.aura_attached_to = 2;
+        initial.battlefield.push_back(growth);
+        AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+        const auto acts = GameEngine::UpkeepActivationOptions(initial);
+        const auto untap = std::find_if(acts.begin(),acts.end(),[](const Action& a)
+        { return a.sac_source_id == 1 && a.sac_victim_id == 2; });
+        REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(initial,*untap));
+        auto script = std::make_shared<UpkeepResponseScript>();
+        script->control = UpkeepResponseScript::Control::PaymentOwned;
+        const auto first = CollectUpkeepResponses(initial,script->control);
+        REQUIRE_FALSE(first.empty()); REQUIRE(first[0].kind == UpkeepResponseChoice::Kind::Pass);
+        script->choices.push_back(first[0]);
+        auto expected = initial;
+        REQUIRE(ApplyUpkeepResponsePrefix(expected,game,*script) == UpkeepResponseResult::NeedChoice);
+        REQUIRE(expected.floating_mana.Total() == 2);
+        const auto terminal = CollectUpkeepResponses(expected,script->control);
+        REQUIRE_FALSE(terminal.empty()); REQUIRE(terminal[0].kind == UpkeepResponseChoice::Kind::Pass);
+        script->choices.push_back(terminal[0]);
+        TurnSolver::Plan plan; plan.main_preparation = std::shared_ptr<const UpkeepResponseScript>(script);
+        auto current = initial, complete = initial;
+        REQUIRE(TurnSolver::ApplyMainPreparation(current,plan,pre,true));
+        REQUIRE(TurnSolver::ApplyMainPreparation(complete,plan,pre,false));
+        CHECK(boardid::BoardsEqual(expected,current));
+        CHECK(boardid::BoardsEqual(expected,complete));
+        CHECK(current.battlefield[0].tapped); CHECK_FALSE(current.battlefield[1].tapped);
+        for (const int depth : {0,1})
+        {
+            AIEngine real_ai(MulliganProfile::DefaultProfile(),depth,20);
+            auto actual = initial;
+            if (!pre) { real_ai.SetSearchPostCombat(true); actual.uses_second_main = true; }
+            MtgTestSeam::CommitPhasePlan(real_ai,plan,pre);
+            real_ai.TakeTurn(actual,pre,ResolvePreparationStack);
+            CHECK(actual.floating_mana == expected.floating_mana);
+            CHECK(actual.prepay_wild_true == expected.prepay_wild_true);
+            CHECK(actual.battlefield[0].tapped); CHECK_FALSE(actual.battlefield[1].tapped);
+            CHECK(actual.stack.empty());
+        }
+        auto human = initial;
+        auto explicit_script = std::make_shared<UpkeepResponseScript>(*script);
+        explicit_script->control = UpkeepResponseScript::Control::Explicit;
+        plan.main_preparation = std::shared_ptr<const UpkeepResponseScript>(explicit_script);
+        REQUIRE(TurnSolver::ApplyMainPreparation(human,plan,pre,true));
+        CHECK(human.floating_mana.Total() == 0); CHECK_FALSE(human.battlefield[1].tapped);
+    }
+}
+
+TEST_CASE("native mana preparation: an untap whose Forest target changed does not bank before fizzling")
+{
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    s.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+    s.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    const auto acts = GameEngine::UpkeepActivationOptions(s);
+    const auto untap = std::find_if(acts.begin(),acts.end(),[](const Action& a)
+    { return a.sac_source_id == 1 && a.sac_victim_id == 2; });
+    REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(s,*untap));
+    s.battlefield[1] = UpkeepPermanent("Sacred Foundry",2);
+    const auto menu = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+    const auto pass = std::find_if(menu.begin(),menu.end(),[](const auto& c)
+    { return c.kind == UpkeepResponseChoice::Kind::Pass; });
+    REQUIRE(pass != menu.end());
+    UpkeepResponseScript script{{*pass}}; script.control = UpkeepResponseScript::Control::PaymentOwned;
+    REQUIRE(ApplyUpkeepResponsePrefix(s,game,script) == UpkeepResponseResult::NeedChoice);
+    CHECK(s.floating_mana.Total() == 0); CHECK_FALSE(s.battlefield[1].tapped); CHECK(s.stack.empty());
+}
+
+TEST_CASE("native mana preparation: all sixteen native flexible activations pack and pay exactly")
+{
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    const char* lands[] = {"Temple Garden","Breeding Pool","Breeding Pool","Stomping Ground",
+        "Stomping Ground","Stomping Ground","Sacred Foundry","Jetmir's Garden"};
+    for (int i = 0; i < 8; ++i) { s.battlefield.push_back(UpkeepPermanent(lands[i],10+i)); }
+    for (int i = 0; i < 8; ++i)
+    { s.battlefield.push_back(UpkeepPermanent(i < 4 ? "Arbor Elf" : "Voyaging Satyr",30+i)); }
+    auto growth = UpkeepPermanent("Overgrowth",50); growth.aura_attached_to = 13;
+    s.battlefield.push_back(growth);
+    for (int i = 0; i < 8; ++i) { REQUIRE(BankNativePreparationLand(s,10+i)); }
+    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+    for (int i = 0; i < 8; ++i)
+    {
+        const auto acts = GameEngine::UpkeepActivationOptions(s);
+        const auto untap = std::find_if(acts.begin(),acts.end(),[&](const Action& a)
+        { return a.sac_source_id == 30+i && a.sac_victim_id == 13; });
+        REQUIRE(untap != acts.end()); REQUIRE(game.ActivateUpkeepResponse(s,*untap));
+        const auto menu = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+        const auto pass = std::find_if(menu.begin(),menu.end(),[](const auto& c)
+        { return c.kind == UpkeepResponseChoice::Kind::Pass; });
+        REQUIRE(pass != menu.end());
+        UpkeepResponseScript script{{*pass}}; script.control = UpkeepResponseScript::Control::PaymentOwned;
+        REQUIRE(ApplyUpkeepResponsePrefix(s,game,script) == UpkeepResponseResult::NeedChoice);
+        REQUIRE(BankNativePreparationLand(s,13));
+    }
+    WildTrueRec units; REQUIRE(PrepayWildTrueLoad(s,0,units));
+    CHECK(units.n == 16); CHECK(s.floating_mana.Total() == 34);
+    const auto before = s;
+    ManaCost bad; bad.black = 1; bad.generic = 33;
+    CHECK_FALSE(PayCostFromFloat(s,bad)); CHECK(boardid::BoardsEqual(before,s));
+    ManaCost bill; bill.white = 1; bill.green = 33;
+    CHECK(PayCostFromFloat(s,bill)); CHECK(s.floating_mana.Total() == 0);
+    CHECK(GameEngine::UpkeepActivationOptions(s).empty());
+}
+
+TEST_CASE("native mana preparation: a larger green bank cannot prune a smaller blue-capable endpoint")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    for (const bool pre : {true,false})
+    {
+        GameState initial; initial.triad_rules_observable = true; initial.turn_number = 2;
+        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+        initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
+        initial.battlefield.push_back(UpkeepPermanent("Breeding Pool",3));
+        auto growth = UpkeepPermanent("Overgrowth",4); growth.aura_attached_to = 2;
+        initial.battlefield.push_back(growth);
+        const auto plans = TurnSolver::EnumerateMainPreparationForTest(initial,pre,nullptr);
+        bool blue_endpoint = false, green_endpoint = false;
+        for (const auto& plan : plans)
+        {
+            if (!plan.main_preparation) { continue; }
+            GameState replay = initial;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
+            if (!replay.battlefield[0].tapped || replay.battlefield[1].tapped
+                || replay.battlefield[2].tapped || !replay.stack.empty()) { continue; }
+            WildTrueRec units; PrepayWildTrueLoad(replay,0,units);
+            if (units.n != 1) { continue; }
+            const unsigned gu = (1u << static_cast<unsigned>(Color::Green))
+                | (1u << static_cast<unsigned>(Color::Blue));
+            const unsigned gw = (1u << static_cast<unsigned>(Color::Green))
+                | (1u << static_cast<unsigned>(Color::White));
+            if (units.m[0] == gu && replay.floating_mana.Total() == 1)
+            { ManaCost blue; blue.blue = 1; CHECK(PayCostFromFloat(replay,blue)); blue_endpoint = true; }
+            if (units.m[0] == gw && replay.floating_mana.Total() == 3)
+            { ManaCost blue; blue.blue = 1; CHECK_FALSE(PayCostFromFloat(replay,blue)); green_endpoint = true; }
+        }
+        CHECK(blue_endpoint); CHECK(green_endpoint);
+    }
+}
+
+TEST_CASE("native mana preparation: doomed duals retain their old fixed Aura output and victim order")
+{
+    HumanPlaySuppress autonomous;
+    struct TwoVictims : GenericProvider
+    { int EtbDestroyK(const GameState&,int,const CardDefinition&) const override { return 2; } } provider;
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = 1;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain; s.m_provider = &provider;
+    s.battlefield.push_back(UpkeepPermanent("Temple Garden",1));
+    s.battlefield.push_back(UpkeepPermanent("Sacred Foundry",2));
+    auto growth = UpkeepPermanent("Overgrowth",3); growth.aura_attached_to = 1;
+    s.battlefield.push_back(growth);
+    s.battlefield.push_back(UpkeepPermanent("Terastodon",4));
+    FireOwnEtbTriggers(s,0,3,std::string(),kEtbKxHeuristic);
+    REQUIRE(s.players[0].graveyard.size() >= 2);
+    CHECK(s.players[0].graveyard[0].m_number == 1);
+    CHECK(s.players[0].graveyard[1].m_number == 2);
+    CHECK(std::none_of(s.battlefield.begin(),s.battlefield.end(),[](const Permanent& p)
+    { return p.card.m_number == 1 || p.card.m_number == 2; }));
+    CHECK(s.floating_mana.Total() == 4); CHECK(s.floating_mana.green == 2);
+    ManaCost bill; bill.white = 1; bill.red = 1; bill.green = 2;
+    CHECK(PayCostFromFloat(s,bill)); CHECK(s.floating_mana.Total() == 0);
+}
+
+TEST_CASE("native mana preparation: unsafe or coupled tap recipes remain explicit and refuse atomically")
+{
+    HumanPlaySuppress autonomous;
+    for (const char* land : {"Forbidden Orchard","Ancient Tomb","Cascade Bluffs","Snow-Covered Forest"})
+    {
+        CAPTURE(land);
+        GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+        s.battlefield.push_back(UpkeepPermanent(land,1));
+        const auto before = s;
+        CHECK_FALSE(CanBankNativePreparationLand(s,1));
+        CHECK_FALSE(BankNativePreparationLand(s,1));
+        CHECK(boardid::BoardsEqual(before,s));
+    }
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    s.battlefield.push_back(UpkeepPermanent("Temple Garden",1));
+    auto aura = UpkeepPermanent("Fertile Ground",2); aura.aura_attached_to = 1;
+    s.battlefield.push_back(aura);
+    const auto before = s;
+    CHECK_FALSE(BankNativePreparationLand(s,1)); CHECK(boardid::BoardsEqual(before,s));
+    const auto menu = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+    CHECK(std::any_of(menu.begin(),menu.end(),[](const auto& c)
+    { return c.kind == UpkeepResponseChoice::Kind::Mana && c.mana.num == 1; }));
 }
