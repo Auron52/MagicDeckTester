@@ -1,5 +1,46 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual baseline memory stop; original gi15 heap diagnostic — 2026-12-16 15:30 UTC
+
+Standard1000 baseline ACTUALLY stopped at its own12GiB guard15:25:14;
+peak12,990,554,112bytes. Receipt FAILED_PRESERVED_REQUIRES_REVIEW; driver496633
+and child496660 are terminal. Independent terminal-reviewed.json verifies all
+frozen input/image pins unchanged, no remaining process and NO profile in
+output/inputs. Own observer13/unified18241 completed0 as observer only. This
+is NOT a profile/baseline PASS. Never retry the unchanged1000 run automatically.
+The9.09GiB report had33games dispatched, in-flight15/31/32;15 stayed live
+through the14minute run, while31 later completed210845ms. FSL0/0, plan19/234M
+of300M cannot alone explain9GiB RSS; exact allocation cause still UNKNOWN.
+
+Tracked helper7ce5898cf `triple-075-native-gi15-memory-20261216-codex.py`
+now isolates original15 through native analyzer gi0/CLIseed2215016 (actual
+seed5215016), one CPU, same075 PGO/defaults/cards/deck,12GiB guard, heap-sampling
+jemalloc preload pinned567efa52. Source inspection establishes shifted native
+state equivalence here: SetupGame's index only affects legacy passive lands,
+which are OFF; analyzer never calls PopulateOpponentSpawns. This is a
+NONADOPTABLE diagnostic, not a smaller profile recipe. Stop only this owned
+experiment when nativegi0 completes or its resource guard fires; no wall cap.
+Actual launch15:30:28 driver501048 child501071/start9753675,
+completionfunctions52/unified39836 VERIFIED LIVE. Output
+P/triple-075-native-gi15-memory/{receipt.json,run.stdout,run.stderr,heap*}.
+Next inspect actual heap samples with jeprof and fix the measured cause before
+another standard baseline. No engine source has changed or profile been adopted.
+
+Coin eightjob ladder ACTUAL rc0 terminal15:26:39; all four existing slower cases
+recover at b320 and NONE at b80. Old/b20/b80/b320 respectively: solo1040
+4/5/5/4, solo2024 3/4/4/3, solo3015 4/5/5/3,2HG2024 3/4/4/3. Physical independent
+terminal-reviewed.json pins inputs and8wins under P/coin-existing-budget-ladder-07517454902c.
+Finite-budget recovery is proven; interleaved MTG_TRACE=search does not identify
+the exact selection cause. Existing b20 net+1 EACH format remains positive;
+no Coin policy/GT/source-adoption sign-off and no new cohort. All807 ordinary
+.wins still exactly match their recorded input hashes; results.env has307/500
+rows. No GT accepted. CMC notes remain binding.
+
+Own29min10/twohour11/CI14 and read-only standby remain active. CI49807247279
+now ACTUAL SUCCESS15:25:46 (Release/units/viewer/ref-safety);49807255382 already
+SUCCESS;49820956190 still observed. PRIMARY viewer402729 and root401971
+protected, PRIMARY source/UI/deck/build.lock/run4.pid/userrefs untouched.
+
 ## Existing Coin finite-budget ladder admitted — 2026-12-16 15:20 UTC
 
 Tracked helper `docs/design/coin-existing-budget-ladder-20261216-codex.py`
