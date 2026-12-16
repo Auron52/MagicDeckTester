@@ -5707,3 +5707,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and `R.DONE=rc=0`. Its K16/K8 arm has started under the same `BOX.lock` and
   had 18/105 `.wins` at this checkpoint. No paired win-rate or CPU result is
   claimed yet.
+
+## 268. Codex continuation (2026-12-16 15:20 UTC)
+
+* The horizon correction in `wip/duel-forecast-horizon-fix` has **not** fixed
+  the seed-21 split-viewer discrepancy. A source-pinned, 11-frame K8 split
+  probe at `ponder_horizon_fix_probe/` reached the first B decision: its root
+  still proposed three plans with `extra_units=284949`, and Ponder still
+  scored keep/shuffle `16,7` and shuffled. Those are the same values as the
+  unfixed split route; in-process proposed four plans and scored Ponder `5,5`.
+  The short probe and full two-route gate remain live at this checkpoint, so
+  this is an early trace finding, not a completed gate verdict. Do not land
+  the horizon branch as the parity fix.
+* The next diagnostic target is the remaining `GameState` fields and model
+  engine settings at each `PlayForecast` call. The prior `[fc-input]` trace
+  matched every logged sampled hand/library and public input for the first
+  eight A forecast samples, but it did not log the scalar patch or the engine's
+  effective settings. The one-sided K16/K8 batch remains live under `BOX.lock`;
+  no paired result is available yet.
