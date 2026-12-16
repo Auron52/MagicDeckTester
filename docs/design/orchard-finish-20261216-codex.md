@@ -1,6 +1,32 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 08:21 UTC: actual source23 recovery checks COMPLETE.
+Current ownership update 2026-12-16 09:00 UTC: source23 recovery checks remain
+COMPLETE, source/test unchanged. Three-setting adoption question remains open;
+defaults OFF, no GT/shared landing. Final narrow same-type read-only code review
+checks the user's mana-allocation rule; no new engine run or comparison.
+Root remains active, backup read-only. Root0858status checked;0858owner-audit0.
+
+Coin has reached WAITING_TO_GENERATE_MULLIGAN_PROFILE on exactPRIMARY6b:
+private checkpoint wip/coin-generation-ready-20261216-codex, b43e757ea,
+source6b/testfc2c135fe83d27a431c3e32c4586bef12b32e525. Actual reviewed6b
+overnight13rows canonically accepted; all priorGTvalues unchanged;978logs
+consistent; fresh exact6b staticPASS and independent2247+9237 physical review.
+See its new readiness report/JSON. No retired tie-break/scout/generation added.
+
+Triple actual ordinary viewer profile is RUNNING from08:40: driver296312/
+start7291707/private296343/start7291872, observer2167. Immutable testedPGO4030
+analyzerSHAabaaa37ea5910151df9c86faea734018026d8034cef4fdcc0d7593efb41a26b4.
+Whole14GiB/four measured-memory workers/host4GiBfloor. Peak~8.5GiB so far;
+no memory-recovery PASS or profile yet. Runtime inputs copied/pinned; log
+PRIMARY logs/Triple_Triad_viewer/baseline-lifetime-r7-20261216. This candidate's
+parent source is EEB, NOT6b; no lifetime-only causal comparison versus oldR6.
+Broader source/correctness adoption remains subject to final result review.
+Old one-case diagnosis281568/281571 deliberately ended08:37 with written
+intent; incomplete/noPASS. PGO282633 finished0/2117 drained. PRIMARY viewer
+remains untouched8081. Windows23watch2000 and lifetimewatch2154 still active.
+Exact current ownership is in BROAD tracked handoff e2137908c.
+
+Previous checkpoint 2026-12-16 08:21 UTC: actual source23 recovery checks COMPLETE.
 Root stays active on the broader Triple/Coin objective; same standby/timers.
 The concrete provider settings proposal awaits explicit user approval, collected
 through an async question per heuristic-optimization.md138. Current defaults
