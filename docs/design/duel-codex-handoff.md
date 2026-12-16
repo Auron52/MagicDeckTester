@@ -4700,3 +4700,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Their source-pinned local chain remains queued. The broad K probe
   reached 357/400 markers. The EE/Wurm parent arm completed 60/60; its
   candidate arm remains queued for two lane slots with no `.wins` yet.
+
+## 223. Codex continuation (2026-12-16 00:23 UTC)
+
+* A further isolated S1 watcher-capture child is pushed as
+  `wip/duel-s1-attack-mavren-snapshot` at exact
+  **`f5f9464af651ccc0ce1dc508cb0a3532999b5eda`** (`src` tree
+  `ffe1774ee7a9a712a65e0aa8fc0d2ee5cb554feb`, `test` tree
+  `3695aa61eb7e8b0af9cdaeed5788bfacbbfe9efb`). It captures
+  Mavren Fein's nonattacking watcher trigger at declaration, including
+  the one-or-more nontoken Vampire predicate and token specification.
+  Its duel-hook resolver still makes the 1/1 Vampire token if Mavren
+  leaves before the later helper; the null-hook resolver retains its
+  existing live scan. The focused test removes Mavren after capture and
+  checks the created token. `git diff --check` passed. Exact-commit
+  Windows CI **49682246884** is watched by PID **2092501**; pinned Linux
+  gate PID **2092544** waits for it and the Ulamog parent gate, then
+  builds, runs ten focused cases and full units. The attack priority
+  point is still closed pending all §3.3 capture categories and digests.
+* The required post-worktree scan passed **155** checkouts/worktrees;
+  every untracked or modified reference is protected. The broad K probe
+  reached 360/400 markers. The EE/Wurm candidate remains queued with no
+  `.wins`; Utvara Windows CI is still building. No source was landed on
+  the primary branch.
