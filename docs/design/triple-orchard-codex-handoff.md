@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Actual baseline SIGSEGV; direct crash reproduction prepared — 2026-12-16 13:47 UTC
+## Actual baseline SIGSEGV; direct crash reproduction prepared — 2026-12-16 13:46 UTC
 
 The baseline exited with signal11 at13:43:51.936348 (returncode-11), NOT its memory
 limit. Own peak7,559,577,600 bytes, combined9,609,326,592; no guard fired. All
@@ -17,8 +17,10 @@ and a core on failure. This directly reproduces an observed crash, not a quality
 comparison, and changes no source. It runs through the two-slot small lane with
 the same own8GiB/combined12GiB limits, independent host floors and no arbitrary
 timeout. New output PRIMARY/logs/Triple_Triad_viewer/
-baseline-native-bank-crash-4b93020531b5; no old attempt is overwritten. Root will
-record actual launch PIDs/completion observer immediately. Backup notified.
+baseline-native-bank-crash-4b93020531b5; no old attempt is overwritten. Actual launch13:46:30 UTC: driver452284, GDB452308/start9131142.
+Completion observer functions199/unified88975 is verified LIVE. Fresh-child GDB
+tracing works and the analyzer is actively computing card scores; the earlier
+live-attach restriction does not block this direct reproduction. Backup notified.
 
 Existing recovery445745 is still active with19/20 passing; onlyHinata1047 remains.
 Root continues the same objective and timers (status13:54, two-hour13:58). No
