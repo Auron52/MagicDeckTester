@@ -1,21 +1,24 @@
 # Mana prototype A: adoption review (provisional, 2026-12-16)
 
-**Recommendation: hold adoption of the current composite candidate.** The
-user's rule requires every deck to be net no worse on a large held-out sample;
-`+1` is not neutral. The current alpha-1.26/Bloom comparison source reaches
-pooled Dragonstorm neutrality, but a [fresh 69-deck block](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
-is **7 better / 61 tied / 1 worse**, with Hydras +1. Goblins remains +1
-on the published pool. All five fresh A-later games recover at exact
-depth 8/unlimited, but A uses 8.36% more thread CPU in this fresh block.
-The older sixth population exposed an A-later EDF game that did not recover
-at depth 8/unlimited in that source. The combined branch repairs it and
-the two targeted Jumbo games in focused controls. Its fresh 69-deck
-population is complete and still has three net-worse decks. All six
-fresh A-later games now recover at exact depth 8/unlimited in the
-combined source; the finite-budget deck deficits remain.
-Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
-comparison-only. No shared default, ground truth, clean-deck ledger or reference
-has changed.
+**Recommendation: hold adoption and rethink the current search integration
+boundary now.** The user's rule requires every deck to be net no worse on
+a large held-out sample; `+1` is not neutral. The corrected reserve source's
+[new 69-deck block](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-fresh1542000-complete/report.md)
+is **6 better / 62 tied / 1 worse**, with Storage Lands +2. A uses 10.44%
+more thread CPU for 0.07% more search units. The [same-binary
+ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-storage-ablation-complete/report.md)
+proves the guard itself causes both new Storage Lands T6→T7 losses.
+Nine A-later exact depth-8/unlimited recoveries are in progress. The
+separate published Goblins +1 remains. Keep the prototype and all levers
+comparison-only. No shared default, profile, ground truth, clean-deck
+ledger or reference has changed.
+
+The preceding [alpha-1.26/Bloom fresh block](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
+was 7 better / 61 tied / 1 worse, with Hydras +1 and A CPU +8.36%.
+The combined branch before it repaired an EDF unlimited recovery miss
+and two targeted Jumbo games in focused controls; its fresh block still
+had three net-worse decks. These are different sources and seed blocks,
+not a causal CPU trend.
 
 A [corrected A-only reserve source](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-all69-1541000-complete/report.md)
 now makes that same fresh-seed block **7 better / 62 tied / 0 worse** in a
@@ -26,7 +29,9 @@ rows still require a new paired held-out block and same-source CPU check.
 The [same-binary PGO control](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-hydras1541284-pgo-complete/report.md)
 reproduces the T6 Hydras repair. A [published Goblins control](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-goblins1526322-complete/report.md)
 still gives original T3 versus A T4 with exact published digests and units.
-Published Goblins +1, CPU cost and coverage usefulness remain open. **HOLD** adoption.
+The new paired block keeps Hydras neutral but exposes the reserve-caused
+Storage Lands +2. Published Goblins +1, CPU cost and coverage usefulness
+remain open. **HOLD** adoption.
 
 ## Churn and convergence
 
@@ -86,19 +91,20 @@ but there is still no demonstrated CPU reduction below the candidate's
 6.90% pooled premium.
 
 Use these dated checks to decide whether the design is converging. They
-are decision gates, not forecasts from measured throughput. The last fully
-paired baseline has **two net-worse deck mechanisms** (fresh Hydras and
-published Goblins), **+8.36% A CPU** on the fresh block, and selected
-coverage counts that have not fallen. EDF recovery, Jumbo and Dragonstorm
-are verified source-level closures. The corrected reserve closes the known
-Hydras block in a full A-arm replay and PGO witness, while the published
-Goblins deficit remains exact. A new paired held-out block is running to
-test whether Hydras stays closed on new seeds and to measure CPU.
+are decision gates, not forecasts from measured throughput. The latest
+paired block has **Storage Lands +2**, **+10.44% A CPU**, and no selected
+coverage-count reduction. The known Hydras deficit closes on its seed
+block and stays neutral on the new block, but its scheduling repair
+causes both new Storage Lands losses. Published Goblins remains +1.
+EDF recovery, Jumbo and Dragonstorm are verified source-level closures;
+they do not erase this new finite-budget regression. This is a measured
+failure of shared scheduling convergence, so the narrower boundary
+review starts now instead of waiting for another patch cycle.
 
 | Checkpoint | Evidence of progress required | Reconsider the design if |
 |---|---|---|
-| 2026-12-19 | Early readout: either a gain-preserving Hydras/Goblins repair or a measured, line-preserving CPU reduction is visible; remaining work has a named mechanism and a focused test | Both quality and cost evidence are flat: prepare a narrower integration alternative before the December 22 gate |
-| 2026-12-22 | The EDF mirror, Jumbo and Dragonstorm closures remain verified; a source repair for the fresh Hydras budget displacement or published Goblins deficit preserves known A gains; a useful/no-gain/unknown call on the selected coverage families; a measured CPU reduction path | Hydras and Goblins remain flat, coverage usefulness is still unclassified, or each repair trades away useful lines: begin a design rethink now |
+| 2026-12-19 | Finish the nine exact recoveries; inventory useful A-only lines and selected coverage gaps the narrower boundary must retain; name its first priced-candidate comparison | The reserve has already moved the loss to Storage Lands, so the narrower review starts now |
+| 2026-12-22 | Compare a bounded narrower prototype with known gains and losses, or show a different gain-preserving current-boundary repair with a measured CPU path | Another shared search repair moves the loss or cost remains flat: continue the narrower prototype |
 | Around 2026-12-29 | Decision-ready evidence: no net-worse deck on pooled published seeds or a fresh 69-deck held-out block; every A-later game recovers at exact depth 8/unlimited; CPU cost and useful coverage are measured, with a credible path for any small residual | The adoption bar or cost case still needs open-ended patching: choose a narrower or replacement integration design |
 | By 2027-01-06 | Outside limit for the go/rethink decision, only if December 29 leaves a concrete, small residual list with a measured resolution path | The residual list is not small and bounded: stop extending prototype A in its current form |
 
@@ -106,9 +112,9 @@ The working target is a go/rethink decision around 2026-12-29, roughly
 two weeks from this checkpoint. **2027-01-06 is the hard outside limit,
 three weeks from this checkpoint; do not extend the prototype-A decision
 window past it.** The user wants a credible signal sooner: December 19
-is an early readout and December 22 is the first decisive gate. A miss on
-December 22 starts a narrower integration design review then, while the
-remaining tests continue. Completing integration can follow a positive
+is an early readout and December 22 is the first decisive gate. The fresh
+Storage Lands attribution has already started the narrower design review.
+Completing integration can follow a positive
 decision, but the decision itself requires evidence that the remaining
 work is bounded. A positive decision is not adoption; adoption still
 requires the full per-deck and unlimited-recovery bar.
