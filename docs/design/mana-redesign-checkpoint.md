@@ -3343,3 +3343,29 @@ CPU saving or a recovery verdict.
   diagnostic is default-off on isolated branch `12efb9d91`; no CPU saving,
   deck closure or adoption change is claimed. The December 22 cost gate
   and **HOLD** remain.
+
+- **Corrected reserve fails a new held-out deck; narrower boundary review
+  started (2026-12-16):** The [full same-seed A-arm
+  screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-all69-1541000-complete/report.md)
+  on private source `adeeac97f` closes Hydras 1541284 T7→T6 across
+  69,000 known A games without losing a known gain; a same-binary PGO
+  control reproduces that T6. The [new paired 69-deck, 1,000-seed
+  block](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-fresh1542000-complete/report.md)
+  instead has **6 better / 62 tied / 1 worse**, with Storage Lands +2
+  from two T6→T7 games, 34 A-earlier / 9 A-later games, no A-only
+  forecast divergence, **+10.44% A thread CPU** and **+0.07% search
+  units**. [All nine later games](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-fresh1542000-recover-complete/report.md)
+  recover or improve at exact depth 8/budget 0 (eight same, one earlier).
+  A [same-binary reserve-off
+  ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-storage-ablation-complete/report.md)
+  restores both Storage Lands T6 rows with exact original digests and
+  units; the guard itself caused the new loss. The published Goblins
+  +1 remains exact on this source. This is a measured shared-scheduling
+  churn event, not a durable quality closure or CPU path. The
+  [adoption review](mana-proto-a-adoption-review.md) remains **HOLD**;
+  the [narrower integration review](mana-proto-a-integration-rethink-2026-12-16.md)
+  starts now, ahead of the December 22 gate. The working go/rethink
+  date is December 29, with January 6 the hard outside limit. The
+  corrected guard and all other levers remain comparison-only; no
+  shared default, profile, ground truth, clean-deck ledger or reference
+  changed.

@@ -26,7 +26,8 @@ now makes that same fresh-seed block **7 better / 62 tied / 0 worse** in a
 full A-arm replay. Hydras 1541284 is the sole changed win turn/digest,
 improving T7→T6; no known gain is lost and no A-only forecast divergence
 appears. This is a same-seed quality closure, but its 454 changed unit
-rows still require a new paired held-out block and same-source CPU check.
+rows required a new paired held-out block and same-source CPU check; the
+new block below failed the per-deck bar and measured a 10.44% CPU premium.
 The [same-binary PGO control](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-hydras1541284-pgo-complete/report.md)
 reproduces the T6 Hydras repair. A [published Goblins control](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-goblins1526322-complete/report.md)
 still gives original T3 versus A T4 with exact published digests and units.
@@ -131,9 +132,9 @@ has overcharged warm hits elsewhere. The earlier once-per-key price probe
 also lost an EDF gain despite 83/83 repeated lists matching exactly. A
 budget-safe split of reusable plan construction from the charged search
 could still help, but it is an unproven refactor, not a demonstrated short
-repair path. By December 22, require a gain-preserving source repair for
-Hydras or Goblins and a measured cost path; otherwise start the narrower
-integration design review on that date.
+repair path. The reserve-caused fresh Storage Lands loss has already
+started the narrower integration review. The December 22 comparison
+must preserve useful gains while measuring a credible CPU path.
 
 A [default-off within-enumeration staging probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-walk-stage-rejected/report.md)
 also leaves Hydras 1541284 at the same T7, digest and 77,389 units. It
