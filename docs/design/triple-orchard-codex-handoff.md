@@ -1,6 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+## Brief live CPU sample; baseline unchanged — 2026-12-16 23:35 UTC
+
+Root sole ACTIVE owner. Current baseline626727/626800 remains computing with
+unchanged8,699,301,888byte current /11,562,094,592byte peak memory, no guard or
+terminal/profile, latest total checkpoint50/1000 and slow completions through
+gi57. Exact live game is not exposed by these completion logs. Root status212
+actually fired23:33:52, heartbeat23:34:07 and actual run23:34:52 checked; next
+00:02:52Dec17. Baseline separate2h next01:19:31; backup ownership23:44:46.
+
+Collected a10second49Hz software CPU sample of the EXISTING analyzer, using one
+small-lane slot/cap1GiB. No new games, source/input/allocator changes, GDB attach,
+restart or cancellation. Actual perf rc0,487samples/0lost:
+R/baseline-live-cpu-sample-aaba-20261216-2331-bash/terminal-reviewed.json
+binds receipt/data/report hashes. Snapshot23:30:58-23:31:08:23.82%PlainOdometerDfs,
+10.47%its plan callback,8.42%CollectActions,4.72%BuildSimKeyBase, with smaller
+allocation/mana/state-copy costs. This locates active work in play-plan
+combination enumeration, not a specific defect or a whole-run ETA. Do not turn
+this observation into an extra performance/quality gate or new cohort. Continue
+the actual baseline. Initial direct lane-script launch was nonexecutable and
+started no sample; its failed-attempt receipt is preserved separately, then
+explicit bash invocation succeeded. All sampler/report processes are terminal.
+
+Current source/binaries already delivered to PRIMARY; only real baseline
+profile installation and normal viewer exposure remain, then user references.
+Keep Coin mulligan-ready, DonateK18 prepared/unstarted until the box is free.
+
+
 ## Actual two-hour baseline check — 2026-12-16 23:21 UTC
 
 Root remains sole ACTIVE owner; objective unfinished. Standard1000 exact driver
