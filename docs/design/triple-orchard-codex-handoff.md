@@ -1,5 +1,107 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Bounded storage equivalence PASS — 2026-12-16 20:21UTC
+
+Root sole ACTIVE owner; native48aaba still RUNNING in turn7, no casePASSyet.
+Actualpeak12,337,819,648bytes (~11.49GiB) below unchanged12GiBguard; continued
+search withreleased/reusedmemory. KeepWsource/test andnativehelperfrozen.
+Both currentaaba development storagelever arms ACTUALLY terminalrc0, all609766/
+609882/secondarmprocesses ABSENT andallpins independently verified. Same30existing
+games/arm, allwins/digests exact, jobunits matchbotharms AND priorreviewed21d,
+251nonwallcensusrows exact/uncontended; planpoolhiwater/computation/charging/hit/
+refusal accounting exact. Peaks1,070,338,048 and1,109,716,992bytes. Review:
+R/tutor-development-runtime-pair-aaba0cc64f97/terminal-reviewed.json,
+SHA25694e7ca538c580f36708742c9993f86528d4cf411dec756f38ee40a662611af72. No newqualitycohort.
+Do NOT rerunthispairafterPGO. Existingunit944PASS +thisruntimeproof validate
+representation/order/accounting; actualnative48stillmustfinish. Source47production
+Orcharddelivery remainscomplete independentofmemoryfix; allthreeWindowswatches
+backupownedandlive. Fresh224tree refsafetyscanPASSactual20:16:06/review20:17.
+
+Onactualnative48terminal, verifyactualrc/GDBstart+complete/RunForRecords caller,
+allinputpins/profilesabsent/processabsence; writeits terminal-reviewed.json with
+case_completed/source/receipt_sha256. IfPASS, launchofficialPGO usingexisting
+orchard-triple-combined-pgo helper with --build-receipt
+R/plan-owned-build-aaba0cc64f97-tutor-runs2/engines-and-units.json
+--deck 'decks/Coin Flip' --deck 'decks/Accomplished Alchemist' andactualeleventh
+backup. Thisiscompilertraining, notnewqualitywork;32workers/twomemorybounded
+compilers via build.sh. Registerdriverlaunchmeta+childreceipt in observer265
+beforelaunch, verifyexactidentities/separate2h timers. ThenreviewPGO actualrc/
+source/test/stamps/binaries, runprepared triple-tutor-standard-baseline helper
+withPGO receipt; original1000/d5/b20/max8/NO_GATE/native2215001 recipe/oneworker
+measuredmemoryexception/12GiBwholeguard. It rechecks15within1000; no redundant
+standalone15. Baselinevalidity+profileintegration+realPRIMARYTripleexposure remain
+required. DonateK18unstarted. Keepactive; no closedconversationwakeguarantee.
+
+
+## Active witness and equivalence pair — 2026-12-16 20:17UTC
+
+Root sole ACTIVE owner. Native48aaba still RUNNING; largest observedpeak now
+12,337,819,648bytes (~11.49GiB), below unchanged12GiBguard, laterreleased to~1GiB.
+No completed/memorysafeclaim; keep source/test/helperfrozen. Exact606151/606225
+observer265 registered and physicallylive; originalsource47productiondelivery
+remainsindependent/complete. Currentdiagnostic still usesoriginalallocator.
+Bounded development equivalence pair actuallylaunched20:13:10 driver609766/
+start11449925, arm0child609882/start11450436, one2GiBsmalllane/CPU1 beside native.
+R/tutor-development-runtime-pair-aaba0cc64f97/, exactcommand/helperSHA
+R/resumed-root-launches/tutor-development-runtime-pair.json. The SAME previous
+30existinggames/arm, onlytutorstoragelever0/1, Releasequickdevelopmentcycle;
+no additionalqualitycohort/PGOrebuildforthischeck. Arm0actuallyterminalrc0,
+peak1,070,338,048bytes; arm1nowrunning. SevencompletednonTriple rows independently
+verified exactavg/digest/units versus prior reviewed21d pair. Onbothterminal,
+verifyall30wins/digests, allnonwallcensus/work/cachecounts beforeadoption.
+Preparednewunlaunchedtriple-tutor-standard-baseline helperpinscurrentnative48 +
+pair actualreviews andofficialPGO; standard1000itselfrechecks15, no redundant
+standalone14minute15rerun. Current48nearcapmeansretain1memoryboundedworker.
+Fresh all-tree referencesafety scan ACTUALLY PASS20:16:06,224trees/rc0,
+606346/606347 ABSENT, stdout/stderr/receipt independently reviewed20:17:07.
+Evidence R/resumed-root-2010-reference-scan/terminal-reviewed.json. No reference
+removed/moved. BackupnowverifiedthirdWindowswatch607041/start11437704 for
+49893548743, completion31/unified38892 +separate2h33;6efa/deliverywatchespreserved.
+Next actual48terminal ->review ->officialPGO ifmemoryrepairpasses; pairedcheck
+canfinishalongsidePGO; then guardedunchangedstandardbaseline. DonateK18idle.
+
+
+## Orchard delivered; Triple exact memory witness active — 2026-12-16 20:12UTC
+
+Root sole ACTIVE owner; original objective unfinished. Orchard/Coin stable47 is
+ACTUALLY delivered in PRIMARY commitbc8dda6dec3251a53c1cd69c397bf43ca5fcfab4:
+SRC47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2 TESTfb523885a442d0824b1aa781fb018e2c9a4b9e39.
+Newer UI/server, originalCRLFTriple and runtimefiles preserved. Final exact47
+strict40human references actuallyPASS20:06:59,2ok38repaired,0drift/contractfail,
+1224steps0fallbacks; no ref changed. R/current-40-refs-47f5d05d7dcb/terminal-reviewed.json.
+Actual316existingjobs/95,532games quality,939freshunits, focused47recoveries and
+successful47WindowsCI reused, no newcohort. Immutable47PGO SHA5667381e6ad536ef77bdb5a2836d13265aab18103463f461dfc66153907fe0f1
+atomically installed PRIMARY/build/Release/mtg20:08:22; oldimage preserved in
+R/primary-viewer-source47-deployment/. HTTP200/api/decksverified. ExistingPRIMARY
+viewer402729/start8489564 preserved; no restart, activegame keepsoldbinarypin.
+NoGT/profile adoption. Oldnamedprimary remote divergent; nonffpushrejected and
+remote preserved. bc8 safelypushed NEW wip/orchard-coin-viewer-delivery-20261216-codex.
+WindowsCI49893281889 ACTIVE; backupverifiedexactwatch606086/start11431636,
+completion27/unified58083 +separate2h28. Coin mulligan-ready; Orchard delivered.
+
+Tripleaaba incrementalbuild actuallyrc0,604283/604418 ABSENT; images/pinsreviewed
+20:09:40. Fresh944cases/3,402,773assertions/0skipped actuallyPASS20:09:50,
+605933/605962 ABSENT; evidence R/plan-owned-build-aaba0cc64f97-tutor-runs2/
+{development-terminal-reviewed,native-terminal-reviewed}.json. Pushed5f91724b2
+on wip/triple-tutor-storage-20261216-codex. WindowsCI49893548743 ACTIVE; backup
+askedtoownwatch. Source/testfrozen. Existing2fa944pass preserved separately.
+Native48 development diagnosis actuallylaunched20:10:15, driver606151/start11432440,
+GDB606225/start11432801. Original analyzer1000/d5/b20/max8/NO_GATE seedmapping,
+originalallocator/same12GiBwholeguard, firstactualRunGameonly, no profile.
+R/resumed-root-launches/tutor-native-48-development.json pinshelper/argv;
+R/tutor-native-48-development-aaba0cc64f97/receipt.json andrun.stdout/run.stderr.
+Exactobserver265 registeredboth20:10:20, separate2h each. Still RUNNING; no
+memorysuccessclaim. Next actualterminalreview; iffixed officialPGO +bounded
+existingruntime/work equivalence then standard1000baseline and PRIMARYTriple
+profile/exposure. No redundantnative15/full807/42/newlargequalitycohort.
+DonateK18idle. Fresh all-worktree safety scanner606346/start11434580 actually
+launched20:10:36, R/resumed-root-2010-reference-scan/, observer265registered;
+reviewactualrc beforeclosing. Global29min212 timer actuallyfired20:10:52 while
+rootphysicallycheckedprogress20:11:28. Backupread-only acknowledged/active.
+Host goalUI remains historicalBLOCKED/noresumeAPI; operationalobjective ACTIVE/
+UNFINISHED. TimersonlywakeanACTIVEturn; no closedconversationwakeguarantee.
+
+
 ## Compact storage units PASS; binary indexing building — 2026-12-16 20:07UTC
 
 Root sole ACTIVE owner, original objective unfinished. First2fa build actually
