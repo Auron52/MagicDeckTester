@@ -4767,3 +4767,57 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   from the Goblin Guide snapshot, will capture Jorn's attack-trigger identity
   and event at declaration; no attack priority point is open. Its persistent
   worktree checkout is in progress under `.claude/worktrees/`.
+
+## 226. Codex continuation (2026-12-16 00:54 UTC)
+
+* The next isolated S1 attack-capture child is pushed as
+  `wip/duel-s1-attack-jorn-snapshot` at exact
+  **`1c3de3b458f26dd22ba53d58175475c510ea48e4`** (`src` tree
+  `c461d544aed6346e4dcafcbb9b5f8a43c26331a5`, `test` tree
+  `f69acd017004d8a9192c899f17873875f8a94e3c`). It records every
+  declared Jorn trigger before other attack helpers run; the later snow-untap
+  check uses that batch even if Jorn leaves. The null-hook path and rollout
+  keep the existing live scan. The focused test removes Jorn after capture and
+  checks that the saved trigger still fires. `git diff --check` passed. Exact
+  Windows CI **49687438640** is watched by PID **2113821**. Source-pinned Linux
+  gate PID **2113862** waits for that CI and the Goblin Guide parent gate, then
+  builds, runs twelve focused cases and full units. No attack priority point is
+  open; the remaining §3.3 categories and digest audit are still required.
+* The required post-worktree scan passed **157** checkouts/worktrees: every
+  untracked or modified reference was protected on origin or the autosave
+  branch.
+
+## 227. Codex continuation (2026-12-16 01:02 UTC)
+
+* Exact Windows CI **49679898614** for Ulamog source
+  `a0b860a78e7d0cdbbca6e80ea38f7c36c054e9bb` failed compiling the
+  focused test: `test_duel_wp10a.cpp:933` calls `Library::clear()`, which that
+  type does not provide. The later Goblin Guide test has the same call. The
+  repository's unit tests reset libraries with `Library{}` assignment. The
+  Ulamog gate wrote `STOPPED`; downstream Mavren, Guide and Jorn gates cannot
+  validate against that parent. A corrected combined child from the Jorn tip
+  is being prepared with both test resets, then will receive a new exact
+  Windows CI and Linux gate. Earlier failed source-pinned WIP branches remain
+  untouched. This is a test portability correction; no engine rule conclusion
+  is inferred from the failed build.
+
+## 228. Codex continuation (2026-12-16 01:06 UTC)
+
+* The corrected combined S1 child is pushed as
+  `wip/duel-s1-attack-combined-ci-fix` at exact
+  **`e34b0d0aa93c23829379cddbf38b89932a994338`** (`src` tree unchanged
+  from Jorn, `c461d544aed6346e4dcafcbb9b5f8a43c26331a5`; `test` tree
+  `b2b2d61e7f8ee093975ac007199f00830ad6c56c`). It changes only the
+  Ulamog and Goblin Guide test library resets from invalid `clear()` calls to
+  the established `Library{}` assignment. `git diff --check` passed. Exact
+  Windows CI **49689207921** is watched by PID **2123136**. Its independent
+  source-pinned Linux gate PID **2123168** waits for CI, then builds, runs the
+  twelve S1 focused cases and full units; it does not depend on the failed
+  Ulamog parent gate. The persistent worktree is
+  `.claude/worktrees/duel-s1-attack-ci-fix`.
+* The broad K probe reached 369/400 markers. Telepathy's exact Linux build
+  and EE/Wurm candidate batch remain queued in the small-job lane. The
+  post-worktree reference scan **passed 158** checkouts/worktrees: every
+  untracked or modified reference is protected on origin or the autosave
+  branch. At 01:09 UTC the broad probe had reached 370/400 markers; the
+  Telepathy build and EE/Wurm candidate batch were still queued.
