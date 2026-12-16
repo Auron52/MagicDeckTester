@@ -2465,6 +2465,8 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Goblins"; }
+    bool PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
+                            const std::vector<int>& sel, bool projected_lethal) const override;
     bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
                            const std::vector<int>& sel, bool projected_lethal) const override;
     bool DeferSacOutletPreCombat(const GameState&, const Permanent&, bool) const override;

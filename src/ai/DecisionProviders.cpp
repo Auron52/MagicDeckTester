@@ -18196,6 +18196,20 @@ std::vector<int> BurnProvider::CleanupDiscardCandidates(
     return CleanupDiscardRankingCounted(s, required_pieces, shed);
 }
 
+bool GoblinsProvider::PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel, bool) const
+{
+    static const bool on = EnvOn("MTG_GOBLINS_T2_SKIRK_FRONT");   // comparison only, DEFAULT OFF
+    if (!on || s.turn_number != 2 || s.phase != Phase::PostCombatMain
+        || DecisionUnpruned(UnprunedGate::SearchOrder)) { return false; }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Skirk Prospector") { return true; }
+    }
+    return false;
+}
+
 bool GoblinsProvider::PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
                                         const std::vector<int>& sel, bool projected_lethal) const
 {
