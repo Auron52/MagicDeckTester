@@ -1,5 +1,40 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual crash localized; minimal non-hand spectacle fix — 2026-12-16 14:11 UTC
+
+GDB reproduction finished14:01:19 with ACTUAL SIGSEGV, saved7,724,801,720-byte
+core and no profile. Debugger exit0 is NOT an analyzer/test PASS. No resource
+guard fired. Physical terminal review retained in
+`logs/Triple_Triad_viewer/baseline-native-bank-crash-4b93020531b5/terminal-reviewed.json`.
+Core confirms valid Action is foreign `Light Up the Stage`, hand_index=-1,
+is_draw/has_spectacle=true. Plan-B spectacle enumeration wrongly calls
+LookupCached(ap.hand[-1]); the bogus cached definition points into a plan-signature
+string, causing GenericProvider::ShouldStageSpectacleDraw to crash. This is a
+source-zone lookup defect, not allocator poisoning or missing mana. Triple
+legally exposes the opponent's spectacle spell through its exile permission.
+
+Dedicated persistent worktree/branch
+`.claude/worktrees/triple-native-spectacle-fix-20261216-codex` /
+`wip/triple-native-spectacle-fix-20261216-codex`, based on DELIVERYa38, preserves
+DELIVERY's ongoing recovery freeze. Minimal fix uses `draw.def`, the candidate's
+immutable definition, for every cast source; no action is dropped or new search
+branch added. Regression fixture enumerates and actually casts foreign Light Up
+from an empty hand/free exile in both mains, with spectacle active/inactive.
+Commit9da75b324f46ba774a5677e3b81a19b96e60bf13, frozen
+SRC07517454902c77932a6e17e1bad31b72e413ded3 /
+TESTddbfd0a8a82d53b6cd40d48c00dc2c1ab11f615e. Official Release engines+native
+build launched via existing guarded build wrapper, --with-units --lane2
+--lane-cap-gb6 --attempt spectacle-nonhand. Receipt directory
+`P/plan-owned-build-07517454902c-spectacle-nonhand/`; exact process/observer to
+be recorded after admission. New owner retains all source/runtime ownership;
+standby notified causal finding. Next fresh native run, fix actual failures,
+then current-source PGO and standard profile. No automatic full-profile retry.
+
+Old Windows49783098586 actual failed log reviewed: exactly two mutable
+shared_ptr fixture compile errors already corrected in f193 and current combined
+937-case build/pass. Latest two fixed-source CI runs remain in progress and are
+observed in new owner functions21/unified62518/PID455234; never cancelled.
+
 ## Required continuity takeover — 2026-12-16 13:55 UTC
 
 Owner is now `/root/resume_continuity_backup`, continuing the SAME unfinished
