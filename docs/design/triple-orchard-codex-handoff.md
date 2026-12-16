@@ -23,6 +23,18 @@ being rearmed in this owner's active turn. No closed-host wake guarantee exists.
 Owner owns the ledger, source, runtime and profile stages; completed review docs
 remain historical evidence. PRIMARY viewer/source/references remain unchanged.
 
+Replacement standby acknowledged repo/tools/assignment and verified its own
+29min timer454330/start9186232, unified46315/functions4, next14:24:54UTC;
+receipt `build/scratch/claude-triple-fold/rb/takeover-standby-status-20261216.json`.
+New owner exact-driver completion observer454462/unified98510/functions13 LIVE,
+tracking recovery445718/start8964362 and crash452284/start9131052. These are
+driver starttimes; original child starttimes remain8964478/9131142.
+13:57 physical check: both runs live, frozen SOURCE/TEST exact, PRIMARY viewer
+402729 HTTP200/references clean, host10GiB available/swap23GiB free, workspace
+211GiB/build634GiB free. No guard triggered, source edit, duplicate launch or
+profile adoption. This also services the inherited owner's imminent13:58
+two-hour check; replacement owner timer remains15:55.
+
 ## Actual baseline SIGSEGV; direct crash reproduction prepared — 2026-12-16 13:46 UTC
 
 The baseline exited with signal11 at13:43:51.936348 (returncode-11), NOT its memory
