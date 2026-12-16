@@ -1,5 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Live heap attributed to preparation plan lists — 2026-12-16 15:34 UTC
+
+Nativegi15 diagnostic still RUNNING501048/501071, source unchanged. Actual mapped
+jemalloc verified; prof interval34 writes small live heap samples. i7 sample
+`heap.501071.7.i7.heap` SHA d684569ed70d0b259d55566ac69e78e40e381fef9a98865f9581cbbad2c6a4a7
+estimates7,193,792,235 live bytes; MainPreparationPlans cumulative98.6%,
+AppendSubdecisionAxes flat37.6%/cumulative47.3%, vector outer allocation37.4%.
+These cumulative stacks overlap and MUST NOT be summed. jeprof text and pointer
+are persisted beside sample as `.summary.txt` and latest-heap-review.json.
+Actual process peak so far7,082,950,656bytes, current~6GiB, CPU~99%; no target
+completion/result inferred. This attributes large LIVE list storage; it does
+not prove a leak or allocator-retention problem. Existing MainPreparationPlans
+collects root base plus each surviving endpoint's base tails; nested main2
+continuation lists can coexist. AppendSubdecisionAxes fans some axes eagerly.
+Its default lazy fans do not imply every axis is lazy. Further exact axis/count
+attribution may use existing MTG_PREP_CENSUS=4 on a subsequent controlled probe;
+it was not armed in this heap probe, so no per-axis counts are claimed here.
+Next actual target completion or resource stop -> terminal review, inspect last
+heap and address the demonstrated list expansion before unchanged baseline retry.
+
 ## Actual baseline memory stop; original gi15 heap diagnostic — 2026-12-16 15:30 UTC
 
 Standard1000 baseline ACTUALLY stopped at its own12GiB guard15:25:14;

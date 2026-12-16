@@ -2,7 +2,7 @@
 
 ## Current Codex continuation — 2026-12-16
 
-Latest verified stage at15:12UTC: all20 Orchard deep recoveries and22 original
+Latest verified stage at15:34UTC: all20 Orchard deep recoveries and22 original
 identities passed. The native baseline then actually crashed in spectacle
 planning for a stolen Light Up the Stage (hand_index=-1), not at a memory guard.
 The minimal source repair reads the candidate's immutable card definition.
@@ -14,8 +14,18 @@ fixture failures were setup errors; every original assertion remains intact.
 ONE official current-source PGO completed normally, named Triple4compiler-traininggames
 with2workers for measured memory. All307 smoke files match40db exactly and all792
 scenarios pass. The unchanged1000/d5/b20/seed2215001/staticdefault/NO_GATE baseline
-is now running with measured3workers/12GiB: driver496633/child496660, output
-PRIMARY/logs/Triple_Triad_viewer/baseline-native-bank-07517454902c. No profile or adoption yet.
+actually stopped at its own12GiB memory guard15:25:14, peak12,990,554,112bytes.
+Output PRIMARY/logs/Triple_Triad_viewer/baseline-native-bank-07517454902c is preserved
+with independent terminal-reviewed.json; inputs unchanged and no profile exists.
+Native originalgi15 isolation now runs as diagnostic-only gi0/shiftedCLI2215016
+(actualseed5215016), one worker with pinned jemalloc heap sampling and12GiB cap.
+Its live i7 sample estimates7,193,792,235bytes allocated,98.6% cumulative beneath
+MainPreparationPlans; AppendSubdecisionAxes alone is37.6% flat/47.3% cumulative.
+Cumulative stack totals overlap. The isolated process has peaked7,082,950,656bytes
+so far; no completed target result or memory repair is claimed. Investigate live
+plan lists/axis expansion rather than assuming allocator retention or plan-cache
+size. No full baseline retry or profile/source adoption yet. Evidence lives in
+BUILD scratch/claude-orchard/current-recovery-20261216/triple-075-native-gi15-memory.
 Exact live ownership/timers/PIDs and failed attempt evidence are in the coordinating
 handoff; the following4b checkpoint is historical, not a running baseline.
 
