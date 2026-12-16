@@ -1,5 +1,24 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Census live list measured; reference capture repaired — 2026-12-16 15:48 UTC
+
+Native15 original-allocator census still running510038/510064, functions13 live.
+Actual peak6,431,641,600bytes/current5,499,777,024 at15:47:47; CPU97%, no terminal.
+Turn6 SolveWithLookahead list228,610 real/0lazy included137,904tutor variants.
+Turn7 FSLineWin list1,530,130 real/0lazy contains1,224,104 preparation plans
+from4owned scripts and719,800 land-search-pin plans (categories overlap).
+Depth1, budgetpresent, soft_suspended0, exhausted0 at that list's entry. This is
+measured list retention, not proof of completed single-game peak or a leak.
+
+Old scanner502882 terminal but retired wrapper72 lost actual rc/stdout; NO PASS
+claimed. New read-only scanner with explicit persistedstdout/stderr/receipt:
+driver510663, scanner510664/start9856173, functions23/unified13146 VERIFIED;
+R/fourth-successor-reference-scan, command `python3 scripts/check_references_safe.py`
+cwdPRIMARY. Predecessor fully retired/interrupted after transfer; its10/11/72
+finished, no old engine job remains. Owner6/7, backup sibling4 active.
+No source/profile/GT/PRIMARY mutation. Next actual census terminal review, then
+choose measured memory repair or justified baseline concurrency; no blind retry.
+
 ## Original-allocator native15 census running — 2026-12-16 15:45 UTC
 
 Prepared census ACTUALLY launched15:44:59: driver510038, analyzer510064/
