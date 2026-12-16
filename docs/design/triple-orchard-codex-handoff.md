@@ -1,5 +1,29 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Correctness repair before validation — 2026-12-16 10:06 UTC
+
+Initial development build of6f352 stopped intentionally at10:01:33 after fresh
+review confirmed a real payment-obligation defect: discarding selected known
+casts after Soulfire can reserve only the maximum per-card blue cost rather than
+the cumulative two-Opus blue bill. Full selected obligations must remain; simple
+syntactic-prefix deletion is not a lossless payment transform. No new mana
+branches or duplicated traversal is authorized. Fresh source owner
+/root/orchard_plan_owned_continuation owns SRC/TEST repair, first-reveal-only
+prepared-context guard, intended default1 and focused fixtures. Source freeze
+RELEASED after exact session cleanup. No engines/builds run by the source agent.
+
+Own build driver327649/private327697 returned child-15; observer2362 DONE and
+drained. Exact private session empty; peak7609081856bytes. Stop intent was
+recorded BEFORE signalling; immutable engines.json remains failed. Separate
+owner-reviewed.json records OWNER_STOPPED_KNOWN_DEFECT_NOT_VALIDATED. Output:
+PRIMARY/build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-6f3527913971/.
+No test/PASS/adoption, no automatic retry. Completed objects preserved for the
+next coherent-source official incremental build. Root all resource admission.
+Agent TEST/doc checkpoint d70cd1868 authored meaningful pre-Soulfire Crackle X
+and cumulative Opus allocator fixtures, unrun. Root/standby timers remain active.
+Actual Triple R7 failure still reviewed, no repeated baseline or artifact job.
+
+
 ## Development build admission — 2026-12-16 09:56 UTC
 
 Prior integrator reached374977tokens and released source at committed WIP
