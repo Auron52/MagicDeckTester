@@ -1,10 +1,10 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Triple baseline admitted beside two-case tail — 2026-12-16 13:31 UTC
+## Triple baseline admitted beside two-case tail — 2026-12-16 13:29 UTC
 
 Current original review COMPLETE21/21, committedc6aae5de2; root exactidentity22/22. Eighteen of20unique deepcases recover; only Hinata1047/3113 remain. Recovery uses two workers and about2GiB. To comply with the user instruction to progress while d8 tails run, root is launching the SAME standard1000/d5/b20/seed2215001/staticdefault/NO_GATE Triple baseline through `scripts/box_lane.sh --slots 2 --cap-gb 4`, not another full-core process. Two-worker affinity is enforced; an own8GiB AND combined recovery+baseline12GiB guard plus independent host floors protects the box. This replaces the planned serialthree-worker launch, changes no game recipe or source, and does not waive pending recovery/adoption review.
 
-Runner `docs/design/triple-native-baseline-lane-20261216-codex.py`; output PRIMARY/logs/Triple_Triad_viewer/baseline-native-bank-lane-4b93020531b5. The existing pinned combined runner is untouched. Beforelaunch syntaxchecked; currentPGO/source/inputs/protectedPRIMARY files are pinned. Root/backup/status+two-hourtimers continue; attach an exact completionobserver immediatelyafterlaunch andrecordactualPIDs. No Donate scout/generation overlaps.
+Runner `docs/design/triple-native-baseline-lane-20261216-codex.py`; output PRIMARY/logs/Triple_Triad_viewer/baseline-native-bank-lane-4b93020531b5. The existing pinned combined runner is untouched. Beforelaunch syntaxchecked; currentPGO/source/inputs/protectedPRIMARY files are pinned. Root/backup/status+two-hourtimers continue; attach an exact completionobserver immediatelyafterlaunch andrecordactualPIDs. No Donate scout/generation overlaps. Actual launch13:29:26.941578 UTC: runner448229, analyzer448253/start9027456, completionfunctions158/unified36403 verified LIVE. Initialown1.35GB/combined3.40GB, receiptRUNNING_BASELINE. Standby notified and root retains soleownership.
 
 ## 13:25 status serviced; originals match and private checkpoints pushed
 
