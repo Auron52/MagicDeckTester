@@ -5189,6 +5189,7 @@ TEST_CASE("Hinata Soulfire preparation retains literal blue and mixed allocation
                 [](const Action& a) { return a.chosen_float_color == "U"; }));
             CHECK(paid.floating_mana.blue == blue);
         }
-        CHECK(allocations == std::set<std::pair<int, int>>{{2, 0}, {1, 1}, {0, 2}});
+        const std::set<std::pair<int, int>> expected{{2, 0}, {1, 1}, {0, 2}};
+        CHECK(allocations == expected);
     }
 }
