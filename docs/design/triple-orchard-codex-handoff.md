@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual current PGO complete; existing smoke active — 2026-12-16 15:00 UTC
+
+Official current-source PGO completed rc0, source07517454902c/test96913c438a82,
+peak8,338,382,848 bytes; actual immutable engine SHA3b14a5562cc4/analyzer
+c4895bf8f0d6 verified against receipt. Physical pgo/terminal-reviewed.json is
+saved under P/plan-owned-build-07517454902c-spectacle-main2-contract. Four named
+Triple training games completed; this is compiler evidence only, no profile.
+
+Existing307 smoke is now RUNNING: driver473993/child474018/start9566474,
+started14:59:16, whole12GiB guard, nproc32 workers, no new cohort. Completion
+waiterfunctions68/unified67697 is LIVE. Receipt P/combined-smoke-07517454902c/receipt.json.
+After actual307 byte identity and scenarios0failed/0error, launch unchanged
+standard1000 Triple baseline using same combined helper --mode baseline.
+No Orchard42/807 rerun, no8h Coin comparator, no source/default/GT adoption yet.
+
+Ownership14:54 timer physically serviced14:58: owner ACTIVE, timer463800 exact,
+backup verified read-only14:55, viewer402729 HTTP200, refs clean, FIX clean
+075/969; MemAvailable19.4GB and SwapFree25.4GB. Own goal ACTIVE227,776 tokens,
+so prepare context handoff around250K after this concrete verification step.
+Next timer15:23:54, separate two-hour16:25:54; no closed-host guarantee.
+
+
 ## Current-source official PGO admitted — 2026-12-16 14:33 UTC
 
 Actual PGO driver465763/child465826/start9399256, started14:31:21, receipt
