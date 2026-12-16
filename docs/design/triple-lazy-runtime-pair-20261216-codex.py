@@ -52,6 +52,7 @@ r=dict(owner='/root',pid=os.getpid(),started=now(),source=b['source'],stage='WAI
        machine_nproc=int(subprocess.check_output(['nproc'],text=True)),whole_cap_gib=12,
        concurrency_exception='Single-worker paired census isolates candidate order/work/cache effects without contended global counters.',
        new_cohort=False,adopted=False,arms={})
+r['driver_starttime']=Path(f'/proc/{os.getpid()}/stat').read_text().split(') ',1)[1].split()[19]
 def save():
     t=O/'receipt.tmp';t.write_text(json.dumps(r,indent=2)+'\n');t.replace(O/'receipt.json')
 def frozen():

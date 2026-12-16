@@ -67,6 +67,7 @@ r = dict(owner='/root', pid=os.getpid(), started=now(), stage='WAIT_BIG', source
          concurrency_exception='Measure one native working set after old native15 reached6.846GB and native48 exceeded12GiB alone.',
          mapping='Unmodified analyzer1000/d5/b20/max8/staticDefault/NO_GATE. Seed shifted by original index; SetupGame gi affects only inactive legacy land mode. No ordinary batch spawns. GDB finish ends after its first actual RunGame; no profile produced.',
          environment={k:v for k,v in env.items() if k.startswith('MTG_')})
+r['driver_starttime']=Path(f'/proc/{os.getpid()}/stat').read_text().split(') ',1)[1].split()[19]
 def save():
     t=O/'receipt.tmp'; t.write_text(json.dumps(r,indent=2)+'\n'); t.replace(O/'receipt.json')
 def mem():
