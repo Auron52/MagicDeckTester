@@ -5084,7 +5084,7 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     GameState s; s.m_provider = &provider; s.active_player_index = 0;
     s.phase = Phase::PreCombatMain;
     PutRfx(s, "Forbidden Orchard", 22400);
-    const Action tap = OrchardTapRfx(22400, 'G');
+    const Action tap = OrchardTapRfx(22400, 'W');
     CHECK_FALSE(provider.CollectedActionAllowed(s, tap, true));
     s.phase = Phase::PostCombatMain;
     CHECK_FALSE(provider.CollectedActionAllowed(s, tap, false));
@@ -5144,7 +5144,7 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     {
         GameState x = s; HandRfx(x, reader, 22402);
         for (int i = 0; i < 5; ++i) { PutRfx(x, "Forest", 22403 + i); }
-        CHECK(provider.CollectedActionAllowed(x, tap, false));
+        CHECK(provider.CollectedActionAllowed(x, OrchardTapRfx(22400, reader == std::string("Massacre Wurm") ? 'B' : 'G'), false));
     }
     GameState foreign = s; Card bolt = DefRfx("Lightning Bolt").card;
     foreign.players[0].library.push_back(bolt);
@@ -5181,20 +5181,55 @@ TEST_CASE("Creature Giving searched Orchard collection retains every reachable n
     CHECK(provider.CollectedActionAllowed(bounce, tap, true));
     GameState wurm = base; HandRfx(wurm, "Massacre Wurm", 22451);
     wurm.floating_mana.black = 4;
-    CHECK_FALSE(provider.CollectedActionAllowed(wurm, tap, true));
+    CHECK_FALSE(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
     wurm.floating_mana.black = 5;
-    CHECK(provider.CollectedActionAllowed(wurm, tap, true));
+    CHECK(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
     wurm.floating_mana = ManaPool{};
     PutRfx(wurm, "Azorius Chancery", 22452);
     for (int i = 0; i < 3; ++i) { PutRfx(wurm, "Forest", 22453 + i); }
-    CHECK(provider.CollectedActionAllowed(wurm, tap, true));
+    CHECK(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
     for (Permanent& p : wurm.battlefield)
     { if (p.card.m_number == 22452) { p.tapped = true; } }
-    CHECK_FALSE(provider.CollectedActionAllowed(wurm, tap, true));
+    CHECK_FALSE(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
     wurm.players[0].hand.back().m_is_staged = true;
-    CHECK(provider.CollectedActionAllowed(wurm, tap, true));
+    CHECK(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
     heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 0;
     CHECK(provider.CollectedActionAllowed(base, tap, true));
+}
+
+TEST_CASE("Creature Giving searched Orchard faces retain every current phase colour")
+{
+    EnsureCardsRfx();
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 1;
+    const CreatureGivingProvider provider;
+    GameState s; s.m_provider = &provider; s.phase = Phase::PreCombatMain;
+    PutRfx(s, "Forbidden Orchard", 22480);
+    HandRfx(s, "Crop Rotation", 22481);
+    const auto offered = [&](char face) { return provider.CollectedActionAllowed(s, OrchardTapRfx(22480, face), true); };
+    CHECK(offered('G'));
+    for (char face : std::string("WUBR")) { CHECK_FALSE(offered(face)); }
+    // Preserve colours of ALL hand spells, even one the current mana cannot cast.
+    HandRfx(s, "Massacre Wurm", 22482); CHECK(offered('B'));
+    HandRfx(s, "Hunted Phantasm", 22483); CHECK(offered('U'));
+    HandRfx(s, "Varchild's War-Riders", 22484); CHECK(offered('R'));
+    HandRfx(s, "Suture Priest", 22485); CHECK(offered('W'));
+    s.players[0].hand.clear(); HandRfx(s, "Azorius Chancery", 22486);
+    CHECK(offered('G'));
+    for (char face : std::string("WUBR")) { CHECK_FALSE(offered(face)); }
+    s.players[0].hand.clear(); HandRfx(s, "Crop Rotation", 22481);
+    HandRfx(s, "Enlightened Tutor", 22487); CHECK(offered('W'));
+    s.players[0].hand.pop_back(); HandRfx(s, "Sylvan Scrying", 22488);
+    CHECK(offered('G')); CHECK_FALSE(offered('W'));
+    s.players[0].hand.clear();
+    PutRfx(s, "Suture Priest", 22489); s.players[1].life = 1;
+    CHECK(offered('G')); CHECK_FALSE(offered('W'));
+    // Foreign pools and the existing full-menu lever retain every literal face.
+    HandRfx(s, "Lightning Bolt", 22487); CHECK(offered('W'));
+    s.players[0].hand.pop_back();
+    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 0;
+    CHECK(offered('W'));
 }
 
 TEST_CASE("Orchard last priority credits a Priest kill to the completed turn in both worlds")

@@ -26145,6 +26145,34 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
     };
     if (!native_zone(ap.hand) || !native_zone(ap.library) || !native_zone(ap.graveyard)) { return true; }
     const bool searched = !TurnSolverInGreedySolve();
+    const auto useful_face = [&]()
+    {
+        if (!searched || a.chosen_float_color.size() != 1) { return true; }
+        const std::string colours = "WUBRG";
+        const std::size_t face = colours.find(a.chosen_float_color.c_str()[0]);
+        if (face == std::string::npos) { return true; }
+        std::array<bool, 5> demanded{};
+        for (const Card& c : ap.hand)
+        {
+            if (c.m_is_staged) { return true; }
+            if (c.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr) { return true; }
+            const ManaCost& cost = d->card.m_mana_cost;
+            if (cost.hybrid_count || cost.phyrexian_count || cost.twobrid_count) { return true; }
+            const std::array<int, 5> pips{cost.white, cost.blue, cost.black, cost.red, cost.green};
+            for (std::size_t j = 0; j < pips.size(); ++j) { demanded[j] = demanded[j] || pips[j] > 0; }
+        }
+        // This closed native pool has no draw-into-casts, graveyard casts,
+        // coloured activation costs or mana retention. Every phase bill is
+        // therefore a spell already in hand. Keep ALL of its printed colours,
+        // including currently unpayable spells. Any other Orchard face can
+        // only pay generic; a kept colour pays that same bill and can also pay
+        // its own pip. With no coloured bills, one green face suffices. The
+        // source, number of taps and trigger timing are otherwise unchanged.
+        const bool any = std::any_of(demanded.begin(), demanded.end(), [](bool v) { return v; });
+        return demanded[face] || (!any && colours[face] == 'G');
+    };
     const int open_drops = std::max(0, ap.LandDropsAvailable() - ap.lands_played_this_turn);
     int phase_mana_bound = s.floating_mana.Total() + s.floating_creature_mana.Total()
         + s.floating_bigspell_mana.Total() + open_drops;
@@ -26170,19 +26198,19 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
     // them until payment or last priority preserves the drain, and casting
     // another Priest first can only increase it. Removal and new-land timing
     // readers remain guarded below, as does necessary Warden life gain.
-    if (priests > 0 && s.players[1].life <= priests * ready_orchards) { return true; }
+    if (priests > 0 && s.players[1].life <= priests * ready_orchards) { return useful_face(); }
     // In this native pool nothing untaps a source: each ready City costs at
     // most one life, each fetch plus shock at most three, and each remaining
     // land drop at most three. Strictly surviving ALL those payments proves
     // that delaying Warden gains cannot remove a payable continuation. Unknown
     // cards/boards and Orchard-removal spells are excluded separately.
-    if (warden && ap.life <= payment_life_bound) { return true; }
+    if (warden && ap.life <= payment_life_bound) { return useful_face(); }
     for (const Card& c : ap.hand)
     {
         // Chancery (direct or Scrying-tutored) can return this Orchard only
         // with a land drop left. Keep the measured greedy policy unchanged.
         if (c.m_name == "Azorius Chancery")
-        { if (!searched || open_drops > 0) { return true; } continue; }
+        { if (!searched || open_drops > 0) { return useful_face(); } continue; }
         if (c.m_name != "Massacre Wurm" && c.m_name != "Crop Rotation" && c.m_name != "Sylvan Scrying")
         { continue; }
         if (!searched || c.m_is_staged) { return true; }
@@ -26196,7 +26224,7 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
         // Neither can lift that ceiling. An unreachable reader cannot justify
         // any pre-cast Spirit; all ordinary plans and payable readers remain.
         const CardDefinition* reader = CardDatabase::Instance().LookupCached(c);
-        if (reader == nullptr || EffectiveSpellCost(*reader, s).ManaValue() <= phase_mana_bound) { return true; }
+        if (reader == nullptr || EffectiveSpellCost(*reader, s).ManaValue() <= phase_mana_bound) { return useful_face(); }
     }
     // No lethal drain, necessary life gain or same-phase sweep reads the early Spirit, and no native
     // remaining action can remove its Orchard. Ordinary payments still create Spirits;
