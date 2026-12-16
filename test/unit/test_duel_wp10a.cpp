@@ -387,9 +387,10 @@ TEST_CASE("Utvara's attack tokens exist before the after-attackers window and su
     };
     bool saw_window = false;
     g_real = &st;
-    duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+    duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
     {
-        if (&s != g_real || site.window != duelhook::Window::AfterAttackers) { return false; }
+        if (&s != g_real || site.kind != duelhook::PrioritySite::Kind::Window
+            || site.window != duelhook::Window::AfterAttackers) { return false; }
         bool utvara_attacked = false, karrthus_attacked = false;
         for (int i : *site.atk_idx)
         {
@@ -406,7 +407,7 @@ TEST_CASE("Utvara's attack tokens exist before the after-attackers window and su
         return true;
     };
     eng.RunDuelTurn(st);
-    duelhook::t_window = nullptr;
+    duelhook::t_priority = nullptr;
     g_real = nullptr;
     saw_window = Find(st, 98101) < 0;
     CHECK(saw_window);
