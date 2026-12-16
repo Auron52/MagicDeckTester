@@ -1,5 +1,67 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+
+## Explicit sixth-owner handback — 2026-12-16 16:34 UTC
+
+Original objective ACTIVE/unfinished. Following this tracked handback, the SOLE
+owner is Codex sibling `fresh_standby` under parent
+`/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup`.
+Retiring `replacement_standby` reached the 250K trigger (271,062 goal tokens at
+16:33 after the current finite HTTP step completed). No further source/engine
+launches by retiring owner. Successor must independently verify live pins, arm
+its own 29min/2h timers and exact completion observer, and arrange a same-type
+replacement via retired depth4 parent (depth6 children have no tools). Parent
+can provide continuity-only transition coverage; do not promise closed-host wake.
+Retire ONLY old passive functions4/7/60 after successor confirms replacements.
+NEVER stop actual analyzer519575/start9945597 or DETACHED guardian522118/
+start10005973. Both and protected viewer402729/start8489564/root401971/start8481058
+physically LIVE at16:33. Existing075/969/FIX805 immutable; no GT/profile/source
+adoption and no PRIMARY UI/deck/reference mutation. Preserve every prior result.
+
+Current finite HTTP step ACTUALFAILED rc1 after27 captured requests at T3:
+R/primary-isolated-http-075-pending-profile/walk-s1/00026.json main_phase reports
+`dropped_casts:["Triple Triad"]`. No HTTP PASS/upkeep-priority coverage claimed.
+T1 line-build /api/validate had passed `land=Misty Rainforest`, pick34. T3 plan0
+in frame00011 proposed Wooded Foothills fetch, Congregation at Dawn, Triple Triad,
+then Arbor Elf untap Jetmir's Garden; 12 sac_tutor decisions follow before failure.
+The script chose heuristic_default at secondary decisions, which MAY diverge
+from the forecast. Cause remains UNRESOLVED; do not assert an engine bug before
+reading exact candidate actions, tutor/fetch choices and payment order. Next
+concrete work: inspect these captured frames and failure-review.json, especially
+frame00011 and00012..00026, before any narrowly justified source fix/replay.
+No reason to launch more Coin probes or repeat completed42/807/8h cohorts.
+
+Only OWN isolated PRIMARY listener8082 session531789/start10109642 was stopped
+16:31 after capture. Own531789/531802/531940 all physically ABSENT16:33. Existing
+PRIMARY8081 untouched. Server receipt stage OWN_HTTP_PROBE_ENDED_AFTER_CAPTURED_DROPPED_CAST.
+Full numbered frames stay BUILD R; small failure-review/server-receipt/walk-receipt
+copied to persistent logs/Triple_Triad_viewer/075-memory-and-coin-review-20261216/
+with prefix sixth-http-. No save/save-reference route used. User already has
+manual profile-pending access in8081: Options -> Allow decks awaiting a profile
+-> Triple Triad, on existing6b. Current075 is not adopted. Coin existing6b stays
+WAITING_TO_GENERATE_MULLIGAN_PROFILE; current075 searched +1 eachformat is still
+an adoption limit. Forced-old-hand current075 also wins4 in both formats, so a
+bottom-only budget fix is NOT established. See Coin attribution doc below.
+
+Original1000/d5/b20/max8/seed2215001/staticNO_GATE ONEworker12GiB baseline still
+runs unchanged from16:02:27; no restart/retry. O is PRIMARY logs/Triple_Triad_viewer/
+baseline-native-bank-07517454902c-oneworker-after-native15-census. Original
+519551 driver disappeared and original receipt froze16:08:47; authoritative live
+resource receipt O/recovery-guardian/receipt.json. Original analyzer exit status
+is UNCAPTURABLE by nonparent, no rc0 inference. Guard keeps big-run lock and same
+12GiB/host4GiB/swap10GiB/disk4GiB limits. Passive60/unified9615 only observes
+exact guardian. On actual BOTH process absence, run tracked terminal reviewer
+`docs/design/triple-075-existing-baseline-terminal-review-20261216-codex.py`;
+requires actual1000 completion/footer, stdout/profile identity and pins; records
+exit-status capture gap explicitly. Do not fabricate profile or adopt automatically.
+Original frozen native15 actualcomplete940141ms peak6,846,824,448bytes; memory
+exception for one worker measured. Exact launch/earlier evidence below retained.
+
+Fresh reference scan ACTUALrc0/221treesSAFE16:29:02, all3CI successful. No new
+reference changes. Source-only overlay075 prepared R/primary-overlay-07517454902c.patch,
+UNAPPLIED; protected PRIMARY newer UI/refs/31CRLFdeck/binary/build.lock/run4.pid stay
+owned by user/other work. R=/workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216.
+
 ## Sixth continuity owner — 2026-12-16 16:09 UTC
 
 Reference scanner63 ACTUALterminal16:29:02rc0;221trees SAFE,stderr empty.
