@@ -23,7 +23,25 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
     - It re-runs the identical command only on a NEW rss-cap abort. The journal resumes; logs are
       archived as `*-rsscap-<ts>.log`; at most 12 restarts.
     - Any other exit stops it.
-  - A code-reading agent is diagnosing the ratchet (no builds or games while the gen runs).
+  - ROOT CAUSE (agent, ~20:50 UTC): build/PGO is NOT linked against jemalloc. GCC's default
+    `--as-needed`, under `-flto`, dropped `libjemalloc.so`, so every PGO binary runs on glibc malloc.
+    - `readelf -d` shows no jemalloc in PGO; Release has it.
+    - 7.87 of 8.28 GB resident sits in glibc per-thread arena heaps, 99.6% resident: each arena keeps
+      its peak, and heavy rollouts reach ~1.1 GB.
+    - Fix 4ba5ad258 (unbuilt): link jemalloc `--no-as-needed`; `build_pgo.sh` refuses a glibc-malloc
+      PGO binary.
+  - Supervisor v2 (`logs/shades/mullgen_supervise2.sh`, same log and markers) relaunches with
+    `LD_PRELOAD=.../libjemalloc.so.2`.
+    - The allocator changes only where memory lives. The startup play-digest battery refuses a
+      mismatch and keeps the journal.
+    - v1 was stopped at 20:54 UTC; the generator was not touched.
+  - NEXT, after mullgen finishes and BEFORE the value leaf:
+    - `MTG_BUILD_JOBS=4 ./build.sh pgo --resume-use` (relink with jemalloc; no retrain, src unchanged).
+    - Verify with `readelf -d build/PGO/mtg | grep jemalloc`.
+  - Wider impact, reported to the user:
+    - Every past long PGO run used glibc malloc.
+    - The "PGO ~1.3x" figure compared PGO on glibc against Release on jemalloc, so it should be
+      re-measured.
 - 2026-12-16 ~15:00 UTC (coordinator): MULLGEN RELAUNCHED from scratch on 43b0a1ab9.
   - The perf fixes (Stage 5f part 7) moved the d1/b1 play digest 93e3... -> db89..., so the old journal was moved to
     `logs/shades/journal-backup/digest-93e317229b3f6393/`.
