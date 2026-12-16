@@ -200,3 +200,24 @@ Orchards and Cascade Bluffs. Soulfire/Reality-Spasm-specific gates and Stuffy/CG
 provider defaults do not apply to its card pool/provider. These static facts
 establish real code differences, not causal attribution to one hunk; parent
 owns game evidence and tier interpretation. No Coin8hour comparison restarted.
+
+Parent requested one additional bounded review of already complete Coin tier
+outputs. No engine/cohort launched. `test/logs/combined/manifest.json` confirms
+these d5 cases use budget20; `wins/*.wins` carries game index/win turn/digest,
+and `batch.err` carries provider/settings and timing diagnostics. It contains
+no actual cast/decision/mana event trace for the slower games. Exact changes:
+
+| Case | gi / actual seed | accepted -> current turn | accepted -> current digest |
+| --- | --- | --- | --- |
+| coinflip_smoke_d5_s1001 | 39 /1040 | 4 ->5 | e67cb9767be6dbf1 ->e115631c865e04d7 |
+| coinflip_regression_d5_s2002 | 22 /2024 | 3 ->4 | 9da17ef110684e4e ->c2382f0bb4ca3c81 |
+| coinflip2hg_regression_d5_s2002 | 22 /2024 | 3 ->4 | 2cff863b96181b6c ->c2382f0bb4ca3c81 |
+| coinflip_regression_d5_s3003 | 12 /3015 | 4 ->5 | 2d81db89ba8e97ba ->e6b6f3943f918f89 |
+
+The s3003 row also improves gi9/seed3012 from5->4 and gi42/seed3045 from4->3,
+net-1 turn across that row. Current timing diagnostics: solo s2002gi22
+77.601s/794618units; 2HG s2002gi22 79.115s/795383units; s3003gi12
+238.957s/1619138units. Digest-only changes also exist, but a digest cannot name
+the changed action. Actual changed cast or mana timing is explicitly UNKNOWN
+from these existing files; attributing it to one shared hunk would be speculation.
+Root owns remaining tier review and any necessary bounded game investigation.
