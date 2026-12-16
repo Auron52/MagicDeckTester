@@ -1073,3 +1073,53 @@ TEST_CASE("Duel S1: battle cry keeps removed sources and excludes the surviving 
     CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 11))].temp_power_bonus == 1);
     CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 20))].temp_power_bonus == 2);
 }
+
+TEST_CASE("Duel S1: attack draws survive Hellkite and delayed Saga attackers leaving")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* hellkite = CardDatabase::Instance().Lookup("Two-Headed Hellkite");
+    const CardDefinition* merfolk = CardDatabase::Instance().Lookup("Tidal Warrior");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(hellkite != nullptr);
+    REQUIRE(merfolk != nullptr);
+    REQUIRE(forest != nullptr);
+    auto put = [&](const CardDefinition* definition, int number)
+    {
+        Permanent p;
+        p.card = definition->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    put(hellkite, 10);
+    put(merfolk, 11);
+    s.eot_attack_draw_n = 2;
+    s.players[0].library = Library{};
+    for (int i = 0; i < 5; ++i)
+    {
+        Card c = forest->card;
+        c.m_number = 100 + i;
+        s.players[0].library.push_back(c);
+    }
+    const std::vector<int> declared{Find(s, 10), Find(s, 11)};
+    const auto triggered = CaptureAttackDrawTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 3);
+    CHECK(triggered[0].attacker.m_number == 10);
+    CHECK(triggered[0].cards == 2);
+    CHECK_FALSE(triggered[0].delayed);
+    CHECK(triggered[1].attacker.m_number == 11);
+    CHECK(triggered[1].delayed);
+    CHECK(triggered[2].delayed);
+    Erase(s, 10);
+    Erase(s, 11);
+    GameState live_scan = s;
+    ApplyAttackDrawTriggers(live_scan, 0, declared, 2);
+    CHECK(live_scan.players[0].cards_drawn_this_turn == 0);
+    ApplyAttackDrawTriggers(s, 0, declared, 2, &triggered);
+    CHECK(s.players[0].cards_drawn_this_turn == 4);
+    CHECK(s.players[0].hand.size() == 4);
+    CHECK(s.players[0].library.size() == 1);
+    CHECK_FALSE(s.player_lost_on_draw);
+}

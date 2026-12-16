@@ -29716,10 +29716,70 @@ inline const std::vector<std::string>& EotAttackDrawFilter()
     return s_filter;
 }
 
+struct AttackDrawTrigger
+{
+    Card attacker;
+    int controller = 0;
+    int cards = 0;
+    bool delayed = false;   // Summon: Leviathan's until-end-of-turn instance, not the attacker itself
+};
+
+inline std::vector<AttackDrawTrigger> CaptureAttackDrawTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackDrawTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    // Preserve the old helper's order: each attacker's own draw first, then all delayed Saga draws.
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& att = state.battlefield[static_cast<std::size_t>(idx)];
+        if (att.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(att.card);
+        if (d && d->params.attack_draw_cards > 0)
+        { out.push_back({att.card, controller, d->params.attack_draw_cards, false}); }
+    }
+    if (state.eot_attack_draw_n > 0)
+    {
+        const std::vector<std::string>& subs = EotAttackDrawFilter();
+        for (int idx : declared_attacker_indices)
+        {
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& att = state.battlefield[static_cast<std::size_t>(idx)];
+            if (att.controller_index != controller) { continue; }
+            bool sea = att.AnimatedAllTypes();
+            for (std::size_t si = 0; !sea && si < subs.size(); ++si)
+            { sea = CardHasSubtype(att.card, subs[si]); }
+            if (!sea) { continue; }
+            for (int r = 0; r < state.eot_attack_draw_n; ++r)
+            { out.push_back({att.card, controller, 1, true}); }
+        }
+    }
+    return out;
+}
+
 inline void ApplyAttackDrawTriggers(GameState& state, int controller,
-                                    const std::vector<int>& attacker_indices, int declared_n = -1)
+                                    const std::vector<int>& attacker_indices, int declared_n = -1,
+                                    const std::vector<AttackDrawTrigger>* captured = nullptr)
 {
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
+    if (captured != nullptr)
+    {
+        Player& pl = state.players[controller];
+        for (const AttackDrawTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            for (int r = 0; r < trigger.cards; ++r)
+            {
+                const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
+                if (!draw.satisfied) { state.player_lost_on_draw = true; return; }
+                pl.cards_drawn_this_turn += draw.drawn_count;
+                if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
+                    { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }); }
+            }
+        }
+        return;
+    }
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     Player& pl = state.players[controller];

@@ -1485,6 +1485,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackGoblinGuideTrigger> guide_triggers;
     std::vector<AttackUntapSnowTrigger> untap_snow_triggers;
     std::vector<AttackBattleCryTrigger> battle_cry_triggers;
+    std::vector<AttackDrawTrigger> draw_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1501,6 +1502,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         guide_triggers = CaptureAttackGoblinGuideTriggers(state, state.active_player_index, atk_idx);
         untap_snow_triggers = CaptureAttackUntapSnowTriggers(state, state.active_player_index, atk_idx);
         battle_cry_triggers = CaptureAttackBattleCryTriggers(state, state.active_player_index, atk_idx);
+        draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1606,7 +1608,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
 
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,
     // so the cards are in hand for the post-combat main. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackDrawTriggers(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackDrawTriggers(state, state.active_player_index, atk_idx, declared_n,
+                            duelhook::t_priority != nullptr ? &draw_triggers : nullptr);
     ApplyGoblinGuideAttackTriggers(state, state.active_player_index, atk_idx, declared_n,
                                    duelhook::t_priority != nullptr ? &guide_triggers : nullptr);
 
