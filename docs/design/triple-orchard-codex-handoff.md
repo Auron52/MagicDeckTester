@@ -1,5 +1,29 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Official combined PGO running; old CI failures accounted — 2026-12-16 12:12 UTC
+
+Actual PGO driver405852, child405915/start8557672,
+started2026-12-16T12:11:06.034961+00:00, observerfunctions45/unified80453 LIVE. Exact receipt/log
+P/plan-owned-build-4b93020531b5-native-orchard-combined/pgo/receipt.json/build.log.
+Source4b9302/testefad56 frozen, official build.sh only,2compilers/training32,
+12GiB owncap plus independent host4/swap10/disk4 floors. Next collectPGO then
+canonical smokeidentity vs40db,42existing original/deep witness pool, baseline.
+
+Windows49780069082 completedRED at older15fbb62015ee0fe0b851a1374f70217a273b9067.
+Root fetched/read actual failed log:4nativecases/19assertions. Two executor
+current-choice/re-arm failures are the already corrected control-transport seam
+(commit9af1d25a4); two old optimization-activity fixture failures are the Snow
+fallback fixture correction a50fed3fe. ALLfour tests are in current combined
+fresh937-case PASS. No new unexplained failure, no CI cancelled. Windows current
+fixed source not yet pushed; next scoped source checkpoint after combinedsmoke
+will obtain freshCI. Evidence P/windows-native-49780069082-failed.log and
+resumed-windows-49780069082.json. Other old queued49783098586 observer15 remains.
+
+Goal create/resume attempted again on explicit user continuation; host rejects
+with unfinished existing objective and exposes no active/resume update. Do NOT
+mark unfinished objective complete to clear that UI state. Operational ownership
+is resumed here, root active with verified timers and backup.
+
 ## Combined native PASS; host-aware PGO admission — 2026-12-16 12:10 UTC
 
 Combined official build returned0 at12:09:33.954760, peak7,617,441,792bytes.
