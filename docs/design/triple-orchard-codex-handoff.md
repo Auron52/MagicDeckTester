@@ -1,5 +1,44 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Memory witness ACTUALLY completes; official PGO active — 2026-12-16 20:26UTC
+
+Root sole ACTIVE owner; original objective unfinished. Currentaaba native48
+ACTUALLY completedrc0 before20:24:57, oneactualRunGame/RunForRecords caller,
+win_turn=-1 (unwonin8turns; memoryproof, notgamequalitywin). Peak12,337,819,648bytes
+(~11.49GiB) belowunchanged12GiBguard. Both606151/606225 ABSENT, source/testclean,
+allpinsverified, no partialprofile. Review R/tutor-native-48-development-aaba0cc64f97/
+terminal-reviewed.json SHA/source/actualcaller/outcome; reviewed20:25:13. Current
+944unitPASS and30/arm exactwork/order/cache/censusPAIRPASSremain valid. No need
+newruntimecohort, anothernative15standalone, or another807/42.
+
+OfficialPGO ACTUALLY launched20:25:36 driver615100/start11524573,
+child615163/start11524963, actualsourceaaba0cc64f97f0e4d9219aca2d1add76d391763d,
+worktree triple-tutor-storage-20261216-codex HEAD5f91724b2. Samegenericofficial
+buildhelper --build-receipt R/plan-owned-build-aaba0cc64f97-tutor-runs2/engines-and-units.json
+--deck 'decks/Coin Flip' --deck 'decks/Accomplished Alchemist',48compilertraining
+games/deck, actualnproc32/workers32,2memoryboundedcompilerworkers, solebiglock/
+12GiBwholeguard. Exactargv/helperSHA R/resumed-root-launches/tutor-official-pgo.json.
+Output R/plan-owned-build-aaba0cc64f97-tutor-runs2/pgo/{receipt.json,build.log}.
+Observer265 ACTUALLY registeredbothidentities20:25:40, separate2h each; heartbeat
+verified20:26:05. Source/test/scripts/CMake/namedtraininginputs FROZEN; no edits.
+Next actualPGOreview ->prepared triple-tutor-standard-baseline helper withPGO
+receipt/outputnewdirectory, observer+2h beforelaunch. Unchanged1000/d5/b20/max8/
+staticDefault/NO_GATE2215001/nativecardscore,1measuredmemoryboundedworker,
+12GiBwholeguard. Itrechecks15within1000. Profileintegration/realPRIMARYTriple
+exposure andhumanreferencehandoff remainrequired; no profileclaimyet.
+
+Orchard/Coin source47 ACTUALLY deliveredPRIMARYbc8; newerUI/server/CRLFTriple
+preserved, liveviewer402729/start8489564 environmentverified20:21:55 resolves
+installedbuild/Release/mtg (no MTG_BINoverride), HTTP200. Coinmulliganready.
+NoGT/profileadoption bydelivery. CurrentWindowsdelivery/tutorCIstillbackupowned.
+Previous6efaWindowsCI49872853916 ACTUALLYPASSallsteps, independentbackupreview
+20:22:27;576203ABSENT/passive2htimer16retired. Thisdoesnotclaimcurrent5fCIpass.
+Fresh224tree referencesafetyscanPASS20:16:06; no refsdeleted/moved. DonateK18idle.
+Global29min212 fired20:10:52; next20:39:52; separate2h20:43:52. Eleventhbackup
+29min22 actuallyfired20:21:46, readrootRUNNING/currenthandoff; next20:50:46.
+GoalUIhistoricalBLOCKED/noresumeAPI; operationalobjectiveACTIVE, keepturnactive.
+
+
 ## Bounded storage equivalence PASS — 2026-12-16 20:21UTC
 
 Root sole ACTIVE owner; native48aaba still RUNNING in turn7, no casePASSyet.
