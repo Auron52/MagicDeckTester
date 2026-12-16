@@ -95,6 +95,29 @@ not an exact unbounded recipe ledger. Do not put a new bridge through its lossy
 overflow path. Use owned unbounded records (or proved lossless packed runs) and
 fail unsupported explicitly; never release restrictions on overflow.
 
+Root native-capacity follow-up, 2026-12-16: the general unbounded warning must
+not force a new ledger for the fixed current list without checking its bound.
+It has eight nonbasic mana lands (one Temple Garden, two Breeding Pool, three
+Stomping Ground, one Sacred Foundry, one Jetmir's Garden), one Forest, and eight
+literal once-per-turn untappers (four Arbor Elf/four Voyaging Satyr). No native
+haste, creature-untap, blink or land animation resets those activations within
+a phase. Therefore at most16 flexible base units can be produced in a phase,
+over at most five distinct base masks; a Forest's base is literalG. The existing
+DEFAULT-ON literal tracker packs up to eight units of one mask per slot. Six
+slots suffice for16 units spread over five masks, below its eight-slot limit;
+the working32-unit buffer also suffices. Fixed Aura extras remain literal and
+do not consume mask slots. Its existing masked-pip drain already uses maximum
+bipartite matching, rather than choosing the first compatible colour.
+
+Investigate reusing that existing exact masked-float path for a CHECKED native
+bridge before building an unbounded subsystem. Require TRUE/LITERAL tracking,
+complete free single-base-unit recipes with fixed independent Aura outputs,
+and verify append/pack round-trip without any dropped unit. Prove the bounds
+and payment/replay/rollback in focused native fixtures before adoption. Foreign
+objects, extra untap effects, typed pool readers or disabled tracking are outside
+this native proof. This is a scoped implementation route, not a delivered fix;
+no overflow fallback, fabricated wild colour or new mana search is authorized.
+
 ## Where to wire the current operation
 
 * Keep human `CollectUpkeepResponses`, mana faces, ranks and manual
