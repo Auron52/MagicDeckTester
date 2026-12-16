@@ -7,6 +7,26 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 09:07 UTC — current-source coverage census
+
+The [current-source `conv896` rerun](../../logs/mana-proto-a/bpcomp1057-depth-guard/current-source-coverage-conv896-complete/report.md)
+completed 140/140 jobs and 1,126/1,126 games on combined candidate
+`c02173b86`, with original and A payer arms, oracle mode 2 and the same
+seed/deck cohort as §149. The older enumeration, apply and oracle gap counts
+are exactly unchanged in both arms. `CAPPED` rises 14→21 in both arms,
+entirely seven repeats of one Blood Sun T4 decision that hits the oracle's
+768 MiB board cap. The number of decks with no selected observation goes
+54/66→53/66. The coverage inventory and adoption review now include this
+current-source result. It shows no broad coverage-list shrinkage yet and
+does not classify usefulness of the selected reports.
+
+Alchemist 1536753 depth-8/budget-0 recovery is still running in PID
+1351541 at 09:07 UTC, approximately 46 minutes thread CPU, below its
+8 GiB RSS cap, with no win row. Its completion does not automatically
+wake an agent; inspect the scratch path in the next section and archive
+the result after terminal exit. No default, ground truth, profile or
+reference changes were made.
+
 ## Codex continuation 2026-12-16 08:48 UTC — fixed-source combined repairs
 
 Private candidate branch `wip/mana-proto-a-candidate-combined-20261216`
@@ -48,9 +68,9 @@ archives. Remaining published net-worse decks are Dragonstorm and Goblins;
 fresh Hinata and Mazes End are additional quality issues. The CPU path
 and heavy/capped coverage inventory still need disposition before adoption.
 The per-deck selected-report and heavy-family inventory is now in
-`docs/design/mana-proto-a-coverage-inventory-2026-12-16.md`; its broad
-census predates this combined source, so a current-source refresh and
-usefulness classification remain required.
+`docs/design/mana-proto-a-coverage-inventory-2026-12-16.md`. Its
+current-source refresh is documented in the newer section above;
+usefulness classification remains required.
 
 ## Codex continuation 2026-12-15 04:02 UTC — focused cost reconciliation
 

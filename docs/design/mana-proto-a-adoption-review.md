@@ -44,7 +44,12 @@ miss in the proposed source while preserving the known gains in a full
 multiple focused probes plus broad replay to validate. At that stage no
 net-worse deck had been repaired. The later fixed-source Jumbo replay below
 closes one published deck deficit, but the remaining list and fresh
-failures still prevent a lower-churn verdict for the complete design.
+failures still prevent a lower-churn verdict for the complete design. A
+[current-source coverage rerun](../../logs/mana-proto-a/bpcomp1057-depth-guard/current-source-coverage-conv896-complete/report.md)
+finds the older selected enumeration/apply/oracle gap counts flat on the
+same 66-deck cohort, with one newly capped Blood Sun decision in both
+arms. Source-level play quality is moving; broad payment coverage has
+not yet shown comparable convergence.
 
 ### Convergence check and time horizon (updated 2026-12-16)
 
@@ -86,9 +91,11 @@ changes only 1533316 T5→T4 among 6,000 A games and moves Jumbo's published
 sum from +1 to 0, with no new later game. A separate fresh full 69-deck
 block still has three net-worse decks, and the published pooled Dragonstorm
 and Goblins deficits remain. The [coverage inventory](mana-proto-a-coverage-inventory-2026-12-16.md)
-lists the latest selected reports by deck and the heavy/capped unknowns;
-its broad census predates the combined source, so usefulness disposition
-remains open. The
+lists the selected reports by deck and the heavy/capped unknowns. The
+current-source rerun completed the same 66-deck cohort: all prior
+non-cap selected counts are unchanged, and repeated Blood Sun reports
+raise `CAPPED` from 14 to 21 per arm. The observed coverage list has not
+shrunk, and usefulness disposition remains open. The
 mirror's PGO-to-published-Release CPU ratio does not measure its source
 cost; the earlier same-binary EDF comparison found no reliable CPU
 saving. There is still no measured CPU reduction; the fresh combined-source

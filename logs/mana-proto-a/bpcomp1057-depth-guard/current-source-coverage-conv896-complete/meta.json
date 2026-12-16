@@ -1,0 +1,23 @@
+{
+  "started_utc": "2026-12-16T09:01:22.212610+00:00",
+  "source": "c02173b86716f8343e0e7b59f659302363bc1c9d",
+  "source_tree": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "old_archive": "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/logs/mana-proto-a/diagnostics885-901/evidence.tar.gz",
+  "workers": 32,
+  "rss_cap_gb": 28,
+  "jobs": 140,
+  "games": 1126,
+  "env": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_MANA_ORACLE": "2",
+    "MTG_RESOURCE_BOARD_CHECK": "1",
+    "MTG_RSS_CAP_GB": "28"
+  },
+  "engine_pid": 1364819,
+  "engine_exit": 0,
+  "completed_utc": "2026-12-16T09:04:48.813447+00:00"
+}
