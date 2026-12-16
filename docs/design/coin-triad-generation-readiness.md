@@ -1,5 +1,26 @@
 # Coin Flip and Triple Triad generation readiness
 
+## Current status — 2026-12-16 12:17 UTC
+
+The historical December15 runs below are retained evidence, not live instructions.
+In particular, the user retired the eight-hour Coin tie-break comparison. It must
+not be relaunched or replaced as a prerequisite for this waiting stage.
+
+| Deck / task | Current state | Next action |
+| --- | --- | --- |
+| Coin Flip | WAITING_TO_GENERATE_MULLIGAN_PROFILE on verified source6b; private published checkpoint `wip/coin-generation-ready-20261216-codex` includes accepted missing overnight rows and exact readiness document. Ten saved references available. No keep table or value leaf generated. | Assess the actual later engine chosen for generation; do not silently transfer6b evidence to another source. |
+| Orchard | Completed ordinary807configuration run on40db,1102 strict refs pass, GT unaccepted. Twenty-one relevant slower entries remain under exact rules/recovery review; old ExtraTurns discrepancy is pre-existing. | Combined source4b9302 officialPGO running; one canonical smokeidentity, then existing original-setting/deep recovery cases. No new cohort or mana-colour branches. |
+| Triple Triad | Combined source4b9302/testefad56 fresh937native cases pass. Earlier R7 produced no baseline after its14GiB stop. PRIMARY8081 viewer has manual opt-in access already; user accepts waiting for real baseline. | Same standard1000/d5/b20 basic profile on combinedPGO after checks; preserve PRIMARY deck bytes, land reviewed engine/profile and exercise actual HTTP decisions, then WAITING_FOR_USER_REFERENCES. Full artifact-generation admission remains separate. |
+| Donate | Original K20/R1 scout complete in7h8m13s; no full profile generated. User renewed authorization for K17 orK18. | After priority work, root chooses K18: ToxicDeluge+InnocentBlood, Thoughtseize+MemoryLapse, fetchland group retained. Fresh canonical bucket discovery/scout required; oldK20 probe not compatible. |
+
+Root is active; exact processes, timers, source pins and ownership are in
+`triple-orchard-codex-handoff.md`. Current12GiB whole-process cap preserves host
+headroom after IDE reload. No background process is claimed to resume a closed
+conversation. Earlier16-/32-worker Coin comparison and R6 status below are
+superseded; those old jobs are not running.
+
+## Historical evidence
+
 Checked 2026-12-15 after user-confirmed virtualdisk compaction. The current
 integrated candidate is `wip/triple-viewer-readiness-codex` at `09127fbdd`, source
 `6b63bd916d387fd7efb42ac3a848d19021efab8b`. PRIMARY is still the older landed82
