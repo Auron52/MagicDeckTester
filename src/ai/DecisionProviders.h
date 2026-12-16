@@ -2593,6 +2593,10 @@ public:
     int BankManaTapEval(const GameState&, const Permanent&, const CardDefinition*, bool) const override;
     bool RestrictsCollectedActions() const override { return true; }
     bool CollectedActionAllowed(const GameState&, const Action&, bool) const override;
+    bool RestrictsSelectedPrefixActions() const override;
+    bool SelectedPrefixActionsAllowed(const GameState&, const std::vector<Action>&,
+        const std::vector<int>&, bool) const override;
+    bool CollectedOrchardTailAllowed(const GameState&, const std::vector<Action>&, bool) const override;
     std::vector<std::string> TutorCandidates(const GameState&, int, const CardParams&) const override;
     // The USER's cleanup-discard buckets (2026-10-09, docs/design/creature-giving-discard-policy-
     // proposal.md "Creature Giving: SETTLED"): MANA 5 sources / Suture Priest / Birds / Defense /
