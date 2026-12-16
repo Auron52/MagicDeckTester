@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "feature/control-mode",
-   "head_since": "2026-12-16T04:04:57Z",
-   "heartbeat": "2026-12-16T05:01:00Z",
-   "host": "67d5329561c0",
-   "id": "67d5329561c0:feature/control-mode",
-   "joined": "2026-12-16T04:04:57Z",
-   "note": ""
-  },
-  {
    "branch": "nirkana-pump",
+   "head_since": "2026-12-16T05:01:15Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:nirkana-pump",
    "joined": "2026-12-16T04:42:53Z",
