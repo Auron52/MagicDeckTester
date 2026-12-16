@@ -5915,16 +5915,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   21 decks; B is K8 in both arms. `k16_extension/run.sh` validates frozen inputs
   before and after the batch and combines the result with the 105-pair pilot.
   Keep the full batch running; completion-order subsets are not a verdict.
-* A separate child `wip/duel-s1-utvara-capture` is pushed at `229999150` (source
-  tree `2543f36c382114be3f2f01471491ae1af0b6e704`, test tree
-  `005a6ec3312f2f082c72e81413d9d700b351720d`). It freezes Utvara's source,
-  controller, matching-Dragon count and token specification with the other
+* A separate child `wip/duel-s1-utvara-capture` is pushed at `dabdebaa1` (source
+  tree `6be1abedf5c3db38d8b4614ea58f3c6db1664dec`, test tree
+  `4138495c4969c929e94febe1c73a5ddea9f31804`). It freezes one Utvara
+  trigger per attacking Dragon, with stable source and attacker numbers,
+  controller and token specification alongside the other
   attack triggers **before any of them resolves**, then creates the tokens in
   the original first-trigger position. A focused unit checks that source or
-  attacker removal after capture does not erase the token, and a watcher
-  entering later gains no retroactive trigger. This remains a partial S1
+  attacker removal after capture does not erase the token, two Dragon attacks
+  make separate trigger records, and a watcher entering later gains no
+  retroactive trigger. This remains a partial S1
   scaffold: the other seven direct helper groups and cross-helper tests are
   still required before an attack-trigger priority point opens. Source-pinned
   Linux gate scripts are in `logs/duel/s1-utvara-capture/`; their build is
-  queued in the small-job lane. Exact-source Windows CI **49932192996** is
-  running. No landing claim follows from this checkpoint.
+  queued in the small-job lane. The first child Windows CI **49932192996** is
+  running; exact-final-source run **49933523210** is pending behind it. No
+  landing claim follows from this checkpoint.

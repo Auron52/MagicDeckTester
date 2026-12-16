@@ -3,9 +3,9 @@ set -u
 R=/workspaces/MagicDeckTester
 W=$R/build/scratch/duel/s1_utvara_capture_wt
 O=$R/build/scratch/duel/s1_utvara_capture_gate
-PIN=2299991503e3c2d44f98da8aee023877bc28272c
-SRC=2543f36c382114be3f2f01471491ae1af0b6e704
-TEST=005a6ec3312f2f082c72e81413d9d700b351720d
+PIN=dabdebaa1a6b8dababf2dc8a7d6c3513c2e4785c
+SRC=6be1abedf5c3db38d8b4614ea58f3c6db1664dec
+TEST=4138495c4969c929e94febe1c73a5ddea9f31804
 mkdir -p "$O"
 mkdir -p "$R/build/wt/duel-s1-utvara-capture"
 fail() { printf '%s\n' "$1" > "$O/STOPPED"; exit 1; }
