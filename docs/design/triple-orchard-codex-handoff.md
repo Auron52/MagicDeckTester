@@ -40,6 +40,32 @@ VERIFIED LIVE; no compile/test PASS or memory improvement inferred. Next ACTUAL
 buildrc0 -> review allimages/pins -> native fixtures, then lever0/1 identity and
 work/cache-accounting checks; PGO completion still advances prepared316queue.
 
+
+Material18:03: MEMORYd34d development build ACTUALrc0 at18:01, independent
+build-terminal-reviewed.json verifies allimages/frozenSRCd34d/TESTb5a4, actual
+561605/561739 absent, peak4,745,347,072bytes. Fresh native ACTUALLY ran18:02:22
+through18:02:33rc0,942/942cases +3,401,631assertions,0skipped. Independent
+R/plan-owned-build-d34d7ec9e84b-lazy-landsearch-dev1/native-terminal-reviewed.json
+verifies fresh images/log/pins/physical567047+567081 absence. Completion25 and53
+finished. This is an initial candidate-order/price-prototype pass; no measured
+memory improvement or adoption. Source47 WindowsCI49852334860 ACTUALSUCCESS;
+all Release/unit/viewerline/reference-safety steps reviewed, receipt in
+R/ninth-successor-ci/49852334860.reviewed.json. Other2 Windows runs still pending.
+
+Owner found a possible MATERIALIZATION capacity gap: both Synth readers assign
+prototypes, while eager clones copy-construct; reified non-SSO strings may grow
+past eager capacity and change ApproxPlanBytes. Test-only MEMORY195370c97 is
+locally committed (not yet pushed): capacity assertions for all3 land strings
+and an idle-input boundary case. SRC remainsd34d, TEST now
+16d6e1dfc851bb960a58202b1f7b8ade4af0aff1. Frozen official test-target-only rebuild
+ACTUALLY launched18:03:33 DETACHED567628/start10672218, exact completion57
+VERIFIED LIVE. R/plan-owned-build-d34d7ec9e84b-lazy-capacity-witness1/launch.json
+has argv; --units --lane1 --lane-cap-gb4. Next actualbuildrc0 -> one focused
+3-case witness with abort-after1, preserve actual failure/pass, then repair only
+new land-fan materialization if demonstrated. Do not edit frozen source/test
+until this build ends. Source47 PGO actual548833/548895 and CI554372 preserved;
+own17/8/9/10 active. No source/profile/GT/PRIMARY adoption.
+
 ## Tenth continuity transfer checkpoint — 2026-12-16 17:35 UTC
 
 Original Orchard/Coin convergence + Triple readiness objective ACTIVE/UNFINISHED.
