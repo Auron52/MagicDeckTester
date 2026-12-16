@@ -7564,10 +7564,19 @@ function queueOptStore(){ try { return JSON.parse(localStorage.getItem('mdt_queu
 function queueOptEnabled(k){ const s=queueOptStore(); return (k in s) ? !!s[k] : !!QUEUE_OPT_DEFAULT[k]; }
 function setQueueOpt(k, on){ const s=queueOptStore(); s[k]=!!on; try { localStorage.setItem('mdt_queue', JSON.stringify(s)); } catch(e){} }
 function clueFuseEnabled(){ return queueOptEnabled('clue_fuse'); }
+// The engine can run a human game with its built-in defaults before the analyzer
+// has written a profile. Opt in explicitly; this does not certify its apparatus.
+function unprofiledDecksEnabled(){
+  try { return localStorage.getItem('mdt_unprofiled_decks')==='true'; } catch(e){ return false; }
+}
+function selectableDeck(d){ return d.hasProfile || unprofiledDecksEnabled(); }
 function toggleOptMenu(){ const m=$('optmenu'); if (m.style.display==='block'){ m.style.display='none'; return; } renderOptMenu(); m.style.display='block'; }
 function renderOptMenu(){
   const m=$('optmenu');
-  let h=`<h3>Decisions to surface</h3>`+
+  let h=`<h3>Deck availability</h3>`+
+    `<label class="optrow"><input id="allowunprofiled" type="checkbox" ${unprofiledDecksEnabled()?'checked':''}/>`+
+    `<span>Allow decks awaiting a profile<br/><small style="opacity:.7">Play manually and save references. Suggestions use default settings until the profile is ready.</small></span></label>`+
+    `<h3 style="margin-top:16px">Decisions to surface</h3>`+
     `<div class="sub">Checked = ask me (show the modal). Unchecked = let the AI decide with its heuristic default, no prompt. The engine still evaluates every decision either way — this only hides the prompt for repetitive choices.</div>`;
   Object.keys(AUTO_RESOLVABLE).forEach(t=>{
     h+=`<label class="optrow"><input type="checkbox" data-t="${t}" ${surfaceEnabled(t)?'checked':''}/><span>${esc(AUTO_RESOLVABLE[t])}</span></label>`;
@@ -7583,6 +7592,10 @@ function renderOptMenu(){
   });
   h+=`<div class="pbtns" style="margin-top:12px"><span class="spacer"></span><button id="optclose" class="ghost">Close</button></div>`;
   m.innerHTML=h;
+  m.querySelector('#allowunprofiled').onchange=async e=>{
+    try { localStorage.setItem('mdt_unprofiled_decks', String(e.target.checked)); } catch(err){}
+    await loadDecks();
+  };
   m.querySelectorAll('input[data-t]').forEach(cb=>cb.onchange=()=>setSurface(cb.dataset.t, cb.checked));
   // Re-render the board on change: the ⟳ badge and the click behaviour both read this pref, so an
   // un-rendered board would keep offering the old gesture until something else happened to redraw.
@@ -7994,10 +8007,10 @@ function fillVersions(){
     // "Current" rather than the deck name: the label sits under a control already titled Version,
     // and repeating the deck name is exactly the noise this split removed from the deck list.
     const lbl=d.version ? d.version : 'Current';
-    return `<option value="${esc(id)}"${d.hasProfile?'':' disabled'}>${esc(lbl)}${betaTag(d)}</option>`;
+    return `<option value="${esc(id)}"${selectableDeck(d)?'':' disabled'}>${esc(lbl)}${betaTag(d)}</option>`;
   }).join('');
-  const keep=list.find(d=>d.version===want && d.hasProfile);
-  const pick=keep || list.find(d=>!d.version && d.hasProfile) || list.find(d=>d.hasProfile) || list[0];
+  const keep=list.find(d=>d.version===want && selectableDeck(d));
+  const pick=keep || list.find(d=>!d.version && selectableDeck(d)) || list.find(selectableDeck) || list[0];
   if(pick) sel.value=pick.id||pick.deck;
   wrap.style.display = list.length>1 ? '' : 'none';
 }
@@ -8013,6 +8026,11 @@ function betaTag(d){ return TIER_TAG[d.tier] !== undefined ? TIER_TAG[d.tier] : 
 function showBetaNote(){
   const el=$('betanote'); if(!el) return;
   const d=DECK_META[selEntryId()];
+  if(d && !d.hasProfile && unprofiledDecksEnabled()){
+    el.style.display=''; el.classList.add('alpha'); el.textContent='profile pending';
+    el.title='You can play manually and save references. Suggestions use default settings until the profile is ready.';
+    return;
+  }
   const reasons=(d && d.tierReasons) || [];
   if(!d || (d.tier!=='alpha' && d.tier!=='beta') || !reasons.length){
     el.style.display='none'; el.textContent=''; el.title=''; el.classList.remove('alpha'); return;
@@ -8037,6 +8055,7 @@ function showBetaNote(){
         : '');
 }
 async function loadDecks() {
+  const selected=$('deck').value;
   const j=await (await fetch('/api/decks')).json();
   j.decks.forEach(d=>{ DECK_META[d.id||d.deck]=d; });
   // value is the entry ID, not the FILENAME: an archived list lives at
@@ -8053,12 +8072,14 @@ async function loadDecks() {
   const names=Object.keys(DECKS_BY_NAME).sort((a,b)=>
       (DECKS_BY_NAME[b].some(x=>x.hasProfile) - DECKS_BY_NAME[a].some(x=>x.hasProfile)) || a.localeCompare(b));
   $('deck').innerHTML=names.map(n=>{
-    const l=DECKS_BY_NAME[n], ship=l.find(d=>!d.version)||l[0], playable=l.some(d=>d.hasProfile);
+    const l=DECKS_BY_NAME[n], ship=l.find(d=>!d.version)||l[0], playable=l.some(selectableDeck);
     // The tag describes the SHIPPING list (what you get by picking the deck and nothing else); each
     // archived list carries its own tag on its own option below.
     return `<option value="${esc(n)}"${playable?'':' disabled'}>${esc(n)}${betaTag(ship)}`
          + `${l.length>1?` · ${l.length} lists`:''}</option>`;
   }).join('');
+  const previous=Array.from($('deck').options).find(o=>o.value===selected && !o.disabled);
+  if(previous) $('deck').value=selected;
   fillVersions();
   if(!j.binExists) showError('Simulator binary not found — build it first:\n  Linux/macOS:  ./build.sh\n  Windows:      build.cmd\n\nOr start the viewer with ./play.sh (play.cmd on Windows), which builds it for you.');
   checkServerFresh(j);
