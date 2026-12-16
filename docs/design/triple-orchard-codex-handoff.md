@@ -2,6 +2,34 @@
 
 ## Sixth continuity owner — 2026-12-16 16:09 UTC
 
+IMPORTANT actual driver capture gap and restoration16:12:31: original519551
+disappeared with receipt frozen16:08:47 during retirement; analyzer519575/
+start9945597 survived independently (PPID1) and was NEVER restarted/signalled.
+Detached replacement guardian522118/start10005973, tracked9def43421, now holds
+the existing big-run lock (verified /proc/locks) and reinstates identical12GiB/
+host4GiB/swap10GiB/disk4GiB guards around that exact existing analyzer. It writes
+O/recovery-guardian/receipt.json; original receipt preserved. Last16:13 active,
+peak1,515,446,272bytes, baseline gi4 completed288342ms. Original analyzer exit
+status is no longer capturable by a nonparent: record this gap explicitly; actual
+1000/stdout/profile/pins/process review is still required and no rc0 inferred.
+Own observer9 still observes exact analyzer; do not terminate the guardian during
+future handoff. It was launched detached with closed stdin and persisted output
+R/sixth-baseline-guardian-launch.log, avoiding actual-driver/tool-cell coupling.
+
+Coin bottom capture521661 ACTUALterminal16:11:46 botharmsrc0, observer25 complete.
+Independent terminal-reviewed.json verifies allpins and BOTH .wins EXACT prior
+originals (old3/9da17ef110684e4e,current4/c2382f0bb4ca3c81). Actualmask3 (bottom
+Muddle40+Vents47, keepStitch50) old trial wins3, current fails to win by stop3;
+preferredmask33 (bottomMuddle40+Stitch50) wins4 in both. Samehand mask3 T1root:
+oldKrark tutor candidate projects4, currentKrark9/Gamble4. Currentmask3 T1cost
+136868 versus old26753; pass1 reports complete, no overrun flag, which does NOT
+prove every nested finite-budget route was fully evaluated. Existing raw root
+simulation logs matched against the42-line mask3 signature, extracted under
+R/coin-existing-2024-bottom-trials-07517454902c/{old6b,current075}/
+bottom-mask3-root-sim.txt and bottom-mask3-candidate15.txt (sameKrarkhand).
+Current29735 lines versus old5423; this is actual nested search divergence, not
+an identical-state land-frontier change inferred from different kept hands.
+
 Fresh tool-capable sibling `continuity_backup/fresh_standby` ACKs repository
 access, ACTIVE standby goal and verified29min functions2. Old owner and retired
 depth4 parent interrupted after handoff; one writer remains. Takeover5039abd67
