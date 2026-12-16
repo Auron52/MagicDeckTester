@@ -24,6 +24,7 @@ build=json.loads(a.pgo_receipt.read_text())
 W=Path(build.get('worktree',legacy_worktree))
 assert W.resolve().is_relative_to(P/'.claude/worktrees') and (W/'CLAUDE.md').is_file()
 assert build['stage']=='COMPLETE_CURRENT_SOURCE_PGO' and build['returncode']==0
+assert build['source']==review['source'], 'Reviewed source must match resumed baseline'
 sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat()
 git=lambda *x:subprocess.check_output(['git',*x],cwd=W,text=True).strip()
