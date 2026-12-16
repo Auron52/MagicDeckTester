@@ -5201,3 +5201,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   consistent replays and the primary viewer serves HTTP 200; the planned
   105-game set4 remains gated on combined integration and closer smoke
   attribution before it is indexed for gameplay review.
+
+## 244. Codex continuation (2026-12-16 04:55 UTC)
+
+* The primary Utvara landing Release build passed with binary provenance
+  `src_tree=03319f3dcba7d7163b77460e5f81115287d18569`; the full suite
+  passed **4,697/4,697 test cases and 3,733,862/3,733,862 assertions**.
+  The required 255-job smoke regression is running under the same
+  `BOX.lock` and queue heartbeat. Ground-truth log checking and the queue
+  push still wait on its terminal verdict.
+* Corrected combined Windows CI **49710679957 passed** on exact commit
+  `84ba6862d4f85a969e33604a24c406d3da3d80e4`; its exact-run watcher
+  recorded `ci_watch.DONE=rc=0`. The first Linux gate stopped before build
+  because its scratch-script host-drive guard required 3 GiB but the host
+  had 2.6 GiB. The stopped marker was preserved as `STOPPED.disk_guard`.
+  `build.sh` sends linked-worktree compile output to the separate ext4 build
+  volume (over 200 GiB free), so the guard was revised to retain a 2 GiB
+  host margin. The unchanged source/test/input-pinned gate was syntax-checked
+  and restarted; it is queued in the small-job lane. No integrated Linux,
+  route, viewer or smoke verdict is claimed yet.
