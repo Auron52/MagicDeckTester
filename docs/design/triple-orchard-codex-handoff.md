@@ -1,5 +1,17 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual reference scan passed — 2026-12-16 15:54 UTC
+
+Persisted repeat scanner510664 ACTUAL rc0/terminal15:52:56; independent physical
+stdout review:221checkouts/worktrees, every untracked/modified reference on origin
+or autosave. stderr empty. R/fourth-successor-reference-scan receipt SHA
+a72e4c8aa08a1cd241582c06a13f24135a6c38bb29a4991eacae19e034149332,
+stdout8a1b7c34e8e2e869ff1581b85af3b3b34828ae1ced526ffc604a3983d830ebcf.
+Own observer23 terminal; old8 was only prior PIDterminal evidence. No reference
+file changed. Census510038/510064 stilllive, current5.61GB/peak6.43GB at15:53:30,
+no profile/case completion inferred. Prepared one-worker helperc85a017af lineage
+remains UNLAUNCHED. Owner6/7 and usable siblingbackup4 stillcover live task.
+
 ## Conditional continuation prepared; Coin trace inspection — 2026-12-16 15:54 UTC
 
 Tracked051f2cb63/4df379a8f add independent actual-terminal reviewer
