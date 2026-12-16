@@ -120,3 +120,13 @@ build and runtime checks. SRC, the entire TEST tree and CMake are FROZEN after
 the checkpoint commit until root reports completion or releases another fix.
 Goal remains ACTIVE through root validation. Owner 30-minute cell3 still running;
 root reciprocal standby acknowledged tool access. No closed-host guarantee.
+
+Frozen repair commit `46cb58da6bef74ee3ed52e76e6eea47162a37d99`, SRC
+`3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9`, entire TEST
+`a4d90355fe569b6b9d6b9c8021ac5ead86613b60`. Root acknowledged clean pins and
+launched the official combined Release build at 10:15:45 UTC: driver332701,
+private child332794/start7865529; completion cell2409/main session36174. Targets
+mtg, mtg-analyze and mtg-regression-test in one invocation, 2 compiler workers,
+BIG14GiB with host4/swap10/disk4 guards. Root owns the command/process/runtime
+receipt; this owner must not poll it or write SRC/TEST/CMake during the freeze.
+Runtime evidence remains absent pending parent-owned completion and checks.
