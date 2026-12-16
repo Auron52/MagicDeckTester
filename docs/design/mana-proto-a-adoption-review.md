@@ -79,7 +79,7 @@ are targets, not forecasts from measured throughput:
 
 | Checkpoint | Evidence of progress required | Reconsider the design if |
 |---|---|---|
-| 2026-12-22 | The EDF mirror and Jumbo closure remain verified; at least one of the remaining Dragonstorm/Goblins mechanisms has a source repair that preserves known A gains; a useful/no-gain/unknown call on the selected coverage families; a measured CPU reduction path | Both remaining deck deficits are flat, coverage usefulness is still unclassified, or each repair trades away useful lines: begin a design rethink now |
+| 2026-12-22 | The EDF mirror, Jumbo and Dragonstorm closures remain verified; a source repair for the fresh Hydras budget displacement or published Goblins deficit preserves known A gains; a useful/no-gain/unknown call on the selected coverage families; a measured CPU reduction path | Hydras and Goblins remain flat, coverage usefulness is still unclassified, or each repair trades away useful lines: begin a design rethink now |
 | Around 2026-12-29 | Decision-ready evidence: no net-worse deck on pooled published seeds or a fresh 69-deck held-out block; every A-later game recovers at exact depth 8/unlimited; CPU cost and useful coverage are measured, with a credible path for any small residual | The adoption bar or cost case still needs open-ended patching: choose a narrower or replacement integration design |
 | By 2027-01-06 | Outside limit for the go/rethink decision, only if December 29 leaves a concrete, small residual list with a measured resolution path | The residual list is not small and bounded: stop extending prototype A in its current form |
 
@@ -122,15 +122,19 @@ December 22 check. Repeatedly finding a new +1 deck in fresh blocks
 would argue for rethinking the search integration sooner.
 
 A [focused Hydras action and search trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-decision-host-complete/report.md)
-now locates the fresh +1 game's first committed difference. Both arms
-play identically through Garruk's turn-six draw; original then casts
-Nissa, animates a Forest and attacks for lethal, while A casts two ramp
-spells and leaves the opponent at 3 life. Their isolated turn-six search
-trace rows are identical until original alone records a winning Nissa
-breakpoint-wave continuation. The trace does not distinguish a
-budget-exhausted A wave from a missing A continuation. That distinction,
-and a gain-preserving source repair, remain open; this is diagnosis, not
-another issue closure.
+locates the fresh +1 game's first committed difference. Both arms play
+identically through Garruk's turn-six draw; original then casts Nissa,
+animates a Forest and attacks for lethal, while A casts two ramp spells
+and leaves the opponent at 3 life. Their isolated turn-six search traces
+are identical until original alone records a winning Nissa breakpoint
+wave. A [same-binary budget and decision census](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-wave-budget-probe/report.md)
+now identifies finite-budget displacement: turns 1–5 use identical units,
+but A's turn-six enumeration charge is **8,324 units higher**, leaving
+209 fewer breakpoint-wave units before the 20 ms stop. At 40 ms A finds
+the original T6 line and exact digest; at 80 ms the two arms' wave counts
+match. This shows the line is reachable, but doubling a deck's budget is
+not a cost reduction or a gain-preserving source repair. Hydras remains
+open and the CPU case remains unproven.
 
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)

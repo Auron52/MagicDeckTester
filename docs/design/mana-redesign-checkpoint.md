@@ -7,6 +7,21 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 — Hydras budget displacement measured
+
+The [same-binary 20/40/80 ms replay and turn census](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-wave-budget-probe/report.md)
+verifies that A's Hydras 1541284 T6 Nissa line is reachable at 40 ms with
+the original T6 digest. At the shipped 20 ms, turns 1–5 charge identical
+units; A's turn-six enumeration charge is +8,324 units and it scores 209
+fewer breakpoint-wave units before its budget stops. A's extra widened
+odometer work displaces the winning continuation at the finite budget.
+This is a root-cause category, **not a source repair**: doubling Hydras'
+budget would increase cost. The December 22 check now asks for a
+gain-preserving Hydras or Goblins source repair plus a measured CPU path;
+December 29 remains the go/rethink target, January 6 the bounded outside
+limit. Adoption **HOLD**; no shared defaults, GT, profiles or references
+changed.
+
 ## Codex continuation 2026-12-16 15:40 UTC — Hydras first split pinned
 
 The verified [Hydras 1541284 action and isolated search trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-decision-host-complete/report.md)

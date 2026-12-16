@@ -1,0 +1,16 @@
+box_lane: 15:45 running on 1 slot(s), MTG_RSS_CAP_GB=6: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-la-alpha/build/PGO/mtg --batch logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-wave-budget-probe/trial40.json --threads 1
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trial__Hydras_1541284_b40 depth=5 budget=40ms source=cli provider=Hydras
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__Hydras_1541284_b40 gi=0 seed=1541284 lever=2 binds=83 reads=477353 game_ns=1882450077 ggi=1541284 wt=6 fp=10233686326684872946 gate=106575/0/106575/0/43649/66599851 rgate=0/1280/0/0/0/1193/0/60453/0 tgate=0/11923486/0/0/0/20844108/0/3789473/30042784 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=106575/60453/6734/1936 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=15080/15080/15080 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/43M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=1 nowin_stores=79 widened=19 full_refusals=0
+[game-line-cache] win_hits=19 nowin_hits=405 stores=114 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=48 cur_hits=16 prev_hits=6
+[rollout-game-cache] lookups=192 hits=86 win_hits=13 stores=267 full_refusals=0
+[enum-memo] hits=10 misses=3355 clears=0
+[bp-waves] nodes=626 no-slots=2622 slots=2309 scored=13011 rolled=6568 retired=583 dupstate=5860(self=255 cross=2374 w0=3231) improved=1 budget-stopped=0 max-rank=70 nested-slots=22 nested-scored=187 max-at=2 | slots barren=46/213 applies barren=127 fertile=1934 stillborn=3098(dup=2146 first-empty=952) nskip=2816(nomemo=3057 miss=0 live=1708) nobp=448 | pre-plans dup=88/1276 | lookahead-share scored=10676 rolled=5447 retired=517 dupstate=4712 | dup_cross sameb=0 diffb=1738 prefix-snaps=363 state-dup=1 | node plans total=8327 distinct=8327 src-blind-distinct=8327 sac-blind=8327 hand-blind=8327
+[solve-memo] hits=301 misses=1198 clears=0
+[m2-search-memo] hits=258 misses=4126 clears=0
+[leaf-eval] published=290 ties=160 flips=16 life-equal-ties=69

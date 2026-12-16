@@ -1,0 +1,23 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__Hydras_1541284_b80",
+      "deck": "decks/Hydras/Hydras.cod",
+      "profile": "decks/Hydras/Hydras.profile.json",
+      "games": 1,
+      "seed": 1541284,
+      "game_index": 1541284,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 5,
+      "budget_ms": 80
+    }
+  ]
+}
