@@ -5606,3 +5606,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   volume. Its planned diagnostic replays stop after frame 10. The initial
   detached K8 watcher PID 2473087 exited before work began; the verified
   foreground session PID **2473404** produced the K8 result above.
+
+## 264. Codex continuation (2026-12-16 12:20 UTC)
+
+* The corrected combined candidate's four-suite route watcher passed:
+  `utvara_tp_ci_fix/routes.ALL.DONE=rc=0`, including exact Telepathy, wire,
+  Morph and known-card route verifiers and required coverage checks. The
+  matched 23-job goldfish/control identity batch and the 21-game baseline
+  non-Telepathy batch passed execution; candidate smoke and attribution
+  remain live. The viewer seed-21 parity gate is still red at both K4 and K8.
+* To answer the user's one-sided K16 question without waiting on the
+  independent viewer parity fix, a separate **batch-only** 105-deal K8/K8
+  baseline versus K16/K8 arm started under `BOX.lock` at
+  `build/scratch/duel/k16_independent/` (runner PID **2506411**). The two
+  manifests have the same 21 opponents and five matched deals per opponent;
+  their only gameplay field change is A's K from 8 to 16. The source-pinned
+  exact combined binary was snapshotted and checked against source tree
+  `a4d396ce72a28a1f0b6eaa08ffa944defe6ba238`, both arms use Release,
+  full `nproc` workers and the same cards fixture. The strict copied report
+  will verify all `.wins` and `[duel]` rows, paired A-win delta with a 95%
+  interval, and A/total CPU ratios. This pilot does not publish viewer logs;
+  the original set4 watcher remains gated on viewer parity and primary
+  validation. No K16 result is claimed yet.
