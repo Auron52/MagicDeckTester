@@ -5093,6 +5093,25 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     HandRfx(s, "Suture Priest", 22401);
     CHECK_FALSE(provider.CollectedActionAllowed(s, tap, false));
     GameState priest = s; PutRfx(priest, "Suture Priest", 22402);
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 1;
+    CHECK(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 2;
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    PutRfx(priest, "Suture Priest", 22403);
+    CHECK(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 3;
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    PutRfx(priest, "Forbidden Orchard", 22404);
+    priest.players[1].life = 4;
+    CHECK(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 5;
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    for (Permanent& source : priest.battlefield)
+    { if (source.card.m_number == 22404) { source.tapped = true; } }
+    priest.players[1].life = 3;
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 2;
     CHECK(provider.CollectedActionAllowed(priest, tap, false));
     for (const char* watcher : {"Soul Warden", "Essence Warden"})
     {
