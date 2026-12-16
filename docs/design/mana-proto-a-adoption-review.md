@@ -215,6 +215,19 @@ witness; it has no proven pooled CPU benefit. No source repair or Goblins
 deck closure has been demonstrated, and the December 22 checkpoint
 remains open.
 
+A [per-enumeration attribution](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-projected-enum-attribution/report.md)
+then locates the remaining 7,064 billed-visit gap in projected turn-three
+continuations: original bills 44,054; A generates 81,854 raw visits,
+credits 30,736 no-plan visits, and bills 51,118. Turn-two-state
+canon-wave enumerations bill 31 in each arm. The capped searches reach
+different projected states, so this is not a pool of known duplicate
+work. Exact continuation keys repeat within each arm, but the existing
+whole-game re-enumeration census classifies most repeats as budget-read
+and unstorable, with zero cache clears. This makes budget-safe
+continuation reuse or search scheduling the next design question. It
+also strengthens the case for the December 22 convergence gate: the
+remaining Goblins issue has not reduced to a cheap local bound fix.
+
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm
 1525413, and 2.119/2.236 s for Goblins 1526322. The first A-later game uses

@@ -2882,3 +2882,21 @@ CPU saving or a recovery verdict.
   bound does not repair the budgeted Goblins deficit; it has no proven
   pooled CPU effect. Three net-worse decks and the December 22 source
   closure remain open. The fixed candidate and **HOLD** are unchanged.
+
+- **Goblins projected-turn budget gap attributed (2026-12-16):** The
+  [verified per-enumeration and cache-census archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-projected-enum-attribution/report.md)
+  shows the decisive turn-two decision bills 31 turn-two-state
+  enumeration visits in each arm. The entire 7,064-visit final-pass gap
+  comes from projected turn-three continuations: original bills 44,054;
+  A generates 81,854 raw visits, credits 30,736 no-plan visits and bills
+  51,118. Grouped by broader state identity, A's path reaches 107
+  identities absent in original's capped path, while original reaches
+  189 absent in A's; shared identities cost 22,623 fewer billed visits
+  under A. These path differences are not proven redundant. Exact
+  continuation keys recur within each arm, but whole-game re-enum
+  census says most repeats read budget state and are unstorable
+  (`why=0x230`), with zero breakpoint-cache clears. A cache change
+  must separate budget-dependent verdicts from state-dependent plans;
+  reusing the current result directly is unsafe. No source repair,
+  net-worse deck closure or pooled CPU reduction yet. The December 22
+  checkpoint and **HOLD** remain open.
