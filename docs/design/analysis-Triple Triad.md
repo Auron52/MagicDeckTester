@@ -1,6 +1,6 @@
 # Triple Triad active analysis handoff
 
-## Latest stage — 2026-12-16 18:19 UTC
+## Latest stage — 2026-12-16 18:28 UTC
 
 The ONE-worker standard1000 source075 baseline FAILED its own12GiB guard at
 16:59:33, peak14,050,660,352bytes, in-flightgi48. Analyzer519575 and guardian522118
@@ -10,9 +10,11 @@ gap. Single-game plan-memory repair remains required before another baseline.
 The isolated DrawX source47 repair passed939 fresh native cases, four original
 Coin witnesses and WindowsCI. Its officialPGO ACTUALrc0 at18:06:23; all frozen
 inputs, source/test, immutable images and PGO stamps were independently reviewed.
-The existing316job smoke/Coin quality queue is ACTUALLY RUNNING with32workers,
-driver571273/child571509 and preserved settings; no quality or GT acceptance
-follows from compiler training or an in-flight queue.
+The existing316job smoke/Coin quality queue ACTUALLY completed rc0 at18:25:12:
+95,532games, no coverage gaps and all frozen pins reviewed. Coin searched net
+ZERO vs committedGT in BOTH formats; no new searched slowdown vs40db. Both
+571273/571509 are absent. Focused changed-game/current-source recovery review
+remains before adoption; no canonical-harness or GT acceptance is claimed.
 
 MEMORY sourceef4aa4f52d48/test16d6e1dfc851 is built and its fresh native tests
 actually pass942/942cases,3,402,473assertions,0skipped. A focused fixture proved the preceding prototype materialized a lazy

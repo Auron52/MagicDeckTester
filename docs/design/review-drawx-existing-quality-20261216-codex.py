@@ -63,9 +63,14 @@ for label, field, hash_field in (('preserved40db', 'path', 'sha256'),
                                  new_count=len(new), new_indices=sorted(new.keys() - old.keys()),
                                  missing_indices=sorted(old.keys() - new.keys()),
                                  abandon_units=j.get('abandon_units')))
-        deck, mode, *_ = name.rsplit('_', 3)
+        deck, mode, depth_key, _ = name.rsplit('_', 3)
         assert mode in ('smoke', 'regression')
-        lane = 'searched' if j['depth'] > 0 else 'd0'
+        row_depth = int(depth_key.removeprefix('d'))
+        # Play rows deliberately omit depth so the attached profile selects it.
+        # The key retains their nominal d5 row; all such rows are searched.
+        assert j.get('depth', row_depth) == row_depth
+        assert 'depth' in j or row_depth == 5
+        lane = 'searched' if row_depth > 0 else 'd0'
         stats = by_deck[deck + ':' + lane]
         loss = j.get('max_turns', 8) + 1
         for gi in sorted(old.keys() & new.keys()):
@@ -79,7 +84,7 @@ for label, field, hash_field in (('preserved40db', 'path', 'sha256'),
             stats['equal_turn_digest_changes'] += delta == 0 and digest_changed
             if ot != nt or digest_changed:
                 changed.append(dict(key=name, game_index=gi, seed=j['seed'] + gi,
-                                    depth=j['depth'], budget_ms=j.get('budget_ms'),
+                                    depth=row_depth, budget_ms=j.get('budget_ms'),
                                     old_turn=ot, new_turn=nt, delta=delta,
                                     old_digest=od, new_digest=nd))
     comparisons[label] = dict(identical_wins_files=identical_files,

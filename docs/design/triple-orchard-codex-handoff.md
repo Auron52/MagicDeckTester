@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Eleventh owner material checkpoint — 2026-12-16 18:28 UTC
+
+Fresh tool-capable standby is now `continuity_standby/fresh_continuity_coordinator/eleventh_backup`,
+ACKed repo/tools/ACTIVEgoal and verified29min4, armed18:24:54,next18:53:54UTC.
+Fresh depth4 coordinator retired ONLY bridge3 after ACK and was INTERRUPTED;
+resume that fresh coordinator only to spawn future sibling backups. Old depth4
+373K coordinator and retired depth3 parent MUST NOT be revived for that purpose.
+Own29min24/separate2h23/currentCI13/oldCI19 remain active; quality18 completed.
+
+SOURCE47 existing316quality ACTUALrc0 at18:25:12,95,532games, peak12,628,062,208bytes,
+all316 full-coverage outputs/pins/source/test/images independently reviewed; actual
+571273/571509 ABSENT. O/terminal-reviewed.json SHA8ba81cdb1ef87030e3a4cc2effb0baebd3e6acc4440e3b2fec5e64f6dc04ddf1.
+Against40db309files byte-identical, no slower searched game; Coin searched gains
+one total turn each format. Against committedGT Coin searched netZERO BOTHformats;
+remaining1040/3015 slowdowns unchanged from075, old deep evidence preserved.
+Coin d0+30turns/2000games=+0.015turn/game. Focused changed-game/current-source
+recovery review remains before adoption. Detail in drawx-existing-quality-verdict-20261216-codex.md.
+Reviewer fixed omitted manifestdepth on profile-driven play rows; actual reviewrc0.
+NO GT/source/profile adoption, no canonical/scenario/reference stage claim.
+
+MEMORY test-only6efa0fe9c adds independent eager stable-sort/base-remap, partial
+continuation selection, hint rotation and full cache-price oracles, with idle and
+non-SSO strings in both mains. COMMITTED, UNBUILT/UNRUN at this checkpoint.
+No runtime behavior changed. Next guarded frozen development build/native tests,
+then bounded lever0/1 runtime/work/cache checks and currentPGO/native15/48 memory.
+No unchanged1000 baseline retry. All ACTUAL CI/protected PRIMARY jobs preserved.
+
 ## Eleventh continuity ownership accepted — 2026-12-16 18:21 UTC
 
 Explicit PUSHED5100e4aeb handback accepted by `continuity_backup/tenth_backup`,
