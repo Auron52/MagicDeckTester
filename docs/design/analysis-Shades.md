@@ -14,10 +14,20 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-16 ~06:10 UTC (coordinator): Stage 6 report given to the USER. The firebreathing toughness defect was fixed
+  upstream (abe4e6e9b); our patch was dropped and the sweep record now has 0 unresolved flags. I left the push queue at
+  my turn rather than hold the slow-box lease ~2 h for a full smoke over two play-neutral label fixes: 115b60770 and the
+  ledger ride along with the keep-table adoption landing. wip/shades-analysis rebased onto 28951079b.
+  USER (2026-12-16): "You are free to finish up anything else you have listed for shades and then move on to the
+  mulligan profile and value-leaf." NEXT, strictly serial: Release build + `regression.sh --smoke --deck=shades,shades2hg`
+  (confirm upstream moved no Shades play; DONE marker logs/shades/pregen.DONE) -> verify_deck --write-ledger ->
+  `mullgen.sh run decks/Shades fast` -> `valueleaf.sh run decks/Shades`. Then land via the push queue (smoke/regression
+  GT re-accept for the adopted keep table).
+  OPEN for the USER: discard buckets (default: generic ranking).
 - 2026-12-16 ~05:30 UTC (Stage 5 agent): STAGE 5 DONE. See "Stage 5: verification", "Claude-play sweep" and "Stage 6 report (draft)" below.
   - Commit 7299cf87e (claude-play label fixes; play-neutral, no GT change). Not yet on the shared branch.
-  - verify_deck exits 1, on claude_sweep only: the 1 unresolved flag is the shared firebreathing-toughness defect,
-    whose fix awaits the USER.
+  - verify_deck exited 1, on claude_sweep only: the 1 unresolved flag was the shared firebreathing-toughness defect
+    (since fixed upstream, abe4e6e9b).
   - Three USER questions are listed in the Stage 6 draft.
   - No Shades GT change is owed.
 
@@ -472,7 +482,7 @@ under `build/scratch/shades/stage5/`, summaries under `logs/shades/stage5/`.
 | 5b multi-depth | PASS with one outlier | GT: d0 6.88-6.99 > d3 5.67-5.84 >= d5 5.52-5.80; per game d5 never slower than d0; d5 slower than d3 once (s4004 gi 42) |
 | 5c budget starvation | see below | 14 of 14 unwon d5 games stay unwon at b200 (10x); root searched depth 1-2 at T3-T6 at b20 AND b200 |
 | 5c2 leaf_tiebreak_check | KEEP THE DEFAULT (ON) | 8 blocks x 150 at d5 b20: net -13 turns (9 worse / 18 better of 1,200), both halves negative |
-| 5d claude-play sweep | 1 unresolved flag (shared firebreathing toughness defect, outcome-neutral); 2 label fixes landed | 18 games; Claude 3 faster, 15 equal, 0 slower; AI 5.72 vs Claude 5.39 |
+| 5d claude-play sweep | 0 unresolved (the firebreathing toughness defect was fixed upstream in abe4e6e9b); 2 label fixes committed (115b60770) | 18 games; Claude 3 faster, 15 equal, 0 slower; AI 5.72 vs Claude 5.39 |
 | 5e UNPRUNED oracle | PASS (partial: 66 of 150, RSS-cap abort of the unpruned arm) | 4 changed, all SLOWER unpruned; no game where a prune lost a turn |
 | 5f runtime pruning | done in Stage 5f parts 1-6 | USER prunes + sound folds default ON; budget-0 still heavy (17/60 backstop blocks abandon at 2M units) |
 | 5g earliest-win miner | NOT RUN | needs a full unbudgeted search per candidate; Shades unbudgeted play abandons games at 2M units (~450-500 s); 5e + the sweep stand in |
@@ -485,7 +495,7 @@ under `build/scratch/shades/stage5/`, summaries under `logs/shades/stage5/`.
 - seeds: 61001-61018 (one game per seed; disjoint from every suite seed) games: 18
 - driver: 18 Claude (Opus) player agents, one per seed, `--claude-play --max-turns 8 --reveal 6`; AI benchmark = the
   shipped d5 b20 single game per seed (`build/scratch/shades/stage5/bench/`)
-- flags: 1 unresolved (combat firebreathing adds no toughness: a confirmed SHARED engine defect, outcome-neutral in goldfish, fix awaiting the USER)
+- flags: 0 unresolved (the one confirmed defect, combat firebreathing adding no toughness, was FIXED upstream in abe4e6e9b "Nirkana Revenant combat pump +1/+1 (was +1/+0)", 2026-12-16)
 
 | seed | AI | Claude | note |
 |---|---|---|---|
@@ -518,7 +528,7 @@ offered EVERY distinct library name -- human play is unpruned; Myriad / Bauble /
 
 ### Sweep flags, each checked against `src/cards/data/cards.json` and the code
 
-1. **Combat firebreathing adds power but no toughness. CONFIRMED and UNRESOLVED; shared engine code.** Flagged on
+1. **Combat firebreathing adds power but no toughness. CONFIRMED; FIXED upstream in abe4e6e9b (another session, 2026-12-16), the same one-line change as the saved patch.** Flagged on
    61006, 61010 and 61018.
    - Where: `src/core/SpellEffects.h` `ApplyFirebreathing`, the `best_kind == 1` self-pump branch (~line 32361). It adds
      `temp_power_bonus += firebreathing_power` and never adds `temp_tough_bonus += firebreathing_tough`. The team-pump
@@ -732,10 +742,7 @@ Default until the USER rules: keep the generic ranking.
 
 ### Questions for the USER (Stage 5; none blocks the work)
 
-1. **Firebreathing toughness fix.** The fix is in shared engine code: one line in `ApplyFirebreathing`, saved at
-   `logs/shades/stage5/firebreathing_tough.patch`. It also touches Resplendent Angel and Migloz, and no goldfish game is
-   expected to move. **Default: commit it with a full smoke at the next shared landing.** That would also clear
-   verify_deck's only failing gate.
+1. **Firebreathing toughness fix.** RESOLVED: fixed upstream in abe4e6e9b by another session (the same one-line change).
 2. **Discard buckets (5i).** Approve, amend or reject the proposed bucket policy. It is worth at most 0.02 t/game.
    **Default: keep the generic ranking.**
 3. **Keep policy.** min_lands 1 kept a 2-lander on sweep seed 61010; it drew no land in 7 draws, and the game went
