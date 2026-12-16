@@ -3,7 +3,7 @@
 ## Fresh native pass; current PGO next — 2026-12-16 14:30 UTC
 
 Fixture805aec5a1/source0751745/test96913c438a82 now passes the REAL fresh native
-target at14:29:57, rc0. All938 cases and3,401,152 assertions pass, including
+target at14:29:57, rc0. All938 cases and3,401,149 assertions pass, including
 foreign spectacle enumeration and committed actual casts in both mains with
 spectacle active/inactive. Actual build464814/464949/start9385718 completed
 14:29:40 rc0, peak1,390,780,416 bytes. Native465263/465309/start9389432 is terminal;
