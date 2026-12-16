@@ -16,8 +16,9 @@ streams, per-game win/digest/unit rows, and job summaries.
 | Shipped 20 ms, cut enabled | 7,000 | 0 / 1 | **+1** | 1.266 |
 | Comparison-only 24 ms, cut enabled | 7,000 | 0 / 0 | **0** | 1.246 |
 
-At shipped 20 ms, seed 1520125 remains original T3 / A T4; it previously
-recovered at depth 8/unlimited. The source-off A-only control on the same
+At shipped 20 ms, seed 1520125 remains original T3 / A T4. An exact
+new-source depth-8/unlimited replay gives T3 in both arms with the same
+digest and no forecast divergence. The source-off A-only control on the same
 7,000 seeds confirms the cut's direct effect: it repairs 1519021 and 1533316
 from A T5 to T4, with two further digest-only changes and no new A-later
 turn. Relative to source-off A, the enabled cut reduces deterministic search
