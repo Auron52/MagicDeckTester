@@ -178,8 +178,16 @@ TEST_CASE("Duel S1: Utvara attack tokens survive source or attacker removal afte
     const auto captured = CaptureUtvaraAttackTriggers(declared, 0, attackers);
     REQUIRE(captured.size() == 1);
     CHECK(captured[0].source_number == 11);
+    CHECK(captured[0].attacker_number == 12);
     CHECK(captured[0].controller == 0);
     CHECK(captured[0].token_count == 1);
+
+    GameState two_attacks = declared;
+    put(two_attacks, *dragon, 13);
+    const auto two_triggers = CaptureUtvaraAttackTriggers(two_attacks, 0, { 1, 2 });
+    REQUIRE(two_triggers.size() == 2);  // one stack object per attacking Dragon
+    CHECK(two_triggers[0].attacker_number == 12);
+    CHECK(two_triggers[1].attacker_number == 13);
 
     for (int removed : { 11, 12 })
     {
