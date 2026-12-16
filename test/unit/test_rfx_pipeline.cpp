@@ -5015,3 +5015,33 @@ TEST_CASE("DotH upkeep response: Priest lethal stops before sacrifice or search"
     CHECK(s.floating_mana.blue == 1);
     CHECK(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
 }
+
+TEST_CASE("Stuffy Orchard reader fold: a sweeper or Loran's Escape keeps the tap, anything else drops it")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::STUFFY_ORCHARD_READER_FOLD] = 1;
+    GameState s = ArmedState(); s.m_provider = &StuffyP(); s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Forbidden Orchard", 20301);
+    const auto cast = [](const char* name)
+    {
+        Action a; a.kind = Action::Kind::CastFromHand; a.def = &DefRfx(name); a.card_name = a.def->card.m_name;
+        return a;
+    };
+    const Action tap = OrchardTapRfx(20301, 'R');
+    const std::vector<Action> cands{tap, cast("Mind Stone"), cast("Loran's Escape"), cast("Blasphemous Act")};
+    CHECK(StuffyP().RestrictsSelectedPrefixActions());
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0}, false));
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 1}, false));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 2}, false));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 3}, false));
+    CHECK_FALSE(StuffyP().CollectedOrchardTailAllowed(s, {cands[1]}, false));
+    CHECK(StuffyP().CollectedOrchardTailAllowed(s, {cands[2]}, false));
+    CHECK(StuffyP().CollectedOrchardTailAllowed(s, {cands[3]}, false));
+    // Collection: an Escape in hand admits the tap in either main; nothing that reads the Spirit admits none.
+    HandRfx(s, "Mind Stone", 20302);
+    CHECK_FALSE(StuffyP().CollectedActionAllowed(s, tap, false));
+    HandRfx(s, "Loran's Escape", 20303);
+    CHECK(StuffyP().CollectedActionAllowed(s, tap, false));
+    CHECK(StuffyP().CollectedActionAllowed(s, tap, true));
+}

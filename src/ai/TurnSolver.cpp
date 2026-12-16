@@ -4335,6 +4335,7 @@ static thread_local SearchBudget* g_greedy_charge_budget = nullptr;
 // replicate count fan) is NOT offered to it: greedy would pick among the variants by the ordering
 // hint, which measured worse than resolution's line-hold max (slivers d0 +36 turns / 1000 games).
 static thread_local int g_greedy_solve_nest = 0;
+bool TurnSolverInGreedySolve() { return g_greedy_solve_nest > 0; }
 // THE REPLICATE COUNT IS SEARCHED (2026-10-14, docs/design/slivers-replicate-searched.md). Two defects
 // kept the count a pick inside the search window, one lever each so a pooled A/B can attribute them:
 //   MTG_REPLICATE_SIG     the autonomous powerset dedup keys a pinned count (#R<k>); without the key
@@ -71627,6 +71628,8 @@ static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
 
 TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
+    // Prefix collection belongs to this same permitted greedy decision.
+    struct GreedyNest { GreedyNest() { ++g_greedy_solve_nest; } ~GreedyNest() { --g_greedy_solve_nest; } } _gn;
     if (is_pre_combat && ProviderMain2Only(state))
     {
         Plan idle;
