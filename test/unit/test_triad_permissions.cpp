@@ -3650,7 +3650,13 @@ void CheckLazyLandSearchList(const GameState& s, bool pre, const std::vector<Tur
     std::size_t lazy_n = 0;
     const auto lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, pre, plans, lazy_n);
     REQUIRE(lazy.size() == eager.size());
-    for (std::size_t i = 0; i < eager.size(); ++i) { CHECK_MESSAGE(lazy[i] == eager[i], "position ", i); }
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        CHECK_MESSAGE(lazy[i] == eager[i], "position ", i);
+        CHECK_MESSAGE(lazy[i].land_to_play.capacity() == eager[i].land_to_play.capacity(), "land capacity at position ", i);
+        CHECK_MESSAGE(lazy[i].fetch_target.capacity() == eager[i].fetch_target.capacity(), "fetch capacity at position ", i);
+        CHECK_MESSAGE(lazy[i].land_face.capacity() == eager[i].land_face.capacity(), "face capacity at position ", i);
+    }
     if (expect_lazy && EnvOn("MTG_PB_LAZY_LANDSEARCH", true)) { CHECK(lazy_n > 0); }
     CHECK(TurnSolver::LazySubdecisionStorageMatchesForTest(s, pre, plans));
 }
@@ -3658,7 +3664,7 @@ void CheckLazyLandSearchList(const GameState& s, bool pre, const std::vector<Tur
 TEST_CASE("Triad lazy land search: exact product boundary, additive order and preparation append")
 {
     const GameState s = LazyLandSearchBoard();
-    for (int casts : {1, 2, 6, 7})
+    for (int casts : {0, 1, 2, 6, 7})
     {
         INFO("casts ", casts);
         TurnSolver::Plan p;
@@ -3673,8 +3679,8 @@ TEST_CASE("Triad lazy land search: exact product boundary, additive order and pr
         for (const auto& q : eager) { pinned += !q.land_search_pins.empty(); }
         CHECK(pinned == static_cast<std::size_t>(casts == 7 ? 7 : (1 << casts) - 1));
         TurnSolver::Plan singleton = p;
-        singleton.actions.resize(1);
-        CheckLazyLandSearchList(s, false, {singleton, p, singleton, p}, true);
+        singleton.actions.resize(std::min<std::size_t>(1, singleton.actions.size()));
+        CheckLazyLandSearchList(s, false, {singleton, p, singleton, p}, casts > 0);
     }
 }
 TEST_CASE("Triad lazy land search: activation order and optional Karoo pins survive the view")
