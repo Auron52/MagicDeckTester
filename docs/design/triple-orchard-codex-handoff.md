@@ -17,7 +17,9 @@ Wrapper calls canonical `bash build.sh release` for mtg+mtg-analyze ONLY;2compil
 workers justified by measured4.4GiB compiler peaks. One BIG lock; whole14GiB,
 host4GiB/swap10GiB/disk4GiB guards, no wall timeout/retry. Receipt/log in PRIMARY
 build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-6f3527913971/.
-Root will record actualPIDs/observer once launched and inspect completion. Fresh
+Actual driver327649, child327697/start7754559, completion observer2362 LIVE.
+Root09:56STATUS checked actual resources/ownership; all219-tree reference safety
+scan normal0. Root will inspect build completion before runtime evidence. Fresh
 reviewer may author TEST-only X fixture while source compiles; no SRC edits or
 other engine/compiler job. Explicit smaller regression unit target is next after
 tests freeze; no377-source rebuild or new held-out comparison. Existing root
