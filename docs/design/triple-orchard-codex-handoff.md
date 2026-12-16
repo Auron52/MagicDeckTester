@@ -1,5 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Fresh smoke identity passed; existing-case recovery running — 2026-12-16 13:19 UTC
+
+Combined smoke finished13:17:13: actual279PASS/28priorGTchanges/0new, all792
+scenarios PASS, and all307 fresh win files byte-identical to completed40db.
+Exact fresh engine snapshot SHA da763625... matches the current-source PGO.
+No resource guard; peak11,916,271,616bytes under12GiB. Harness exit1 is the known
+unaccepted GT, not an all-green tier. Root physically reviewed the terminal and
+wrote `P/combined-smoke-4b93020531b5/terminal-reviewed.json`; receipt SHA256
+`d32d03d38580ea48d620dbffbbfa7eb6d35ebd0193d698c0e9d47037aa834db6`.
+Observer126/unified59301 is finished. No full807 rerun or new cohort.
+
+Existing-case recovery started13:18:57.263282: driver445718, exact child445745/
+start8964478. Command is the same combined runner with `--mode recovery` and
+the completed combined PGO receipt. ONE42job pool:22 original-setting witnesses
+first,20 unique relevant d8/b0 jobs; two workers for measured memory,12GiB whole
+cap and independent host floors. Receipt/manifest/map/stdout/traces/wins are in
+`P/combined-recovery-4b93020531b5/`; driver log is its sibling `...-driver.log`.
+Completion observer functions140/unified80731 is verified LIVE. Six CG original
+traces had already finished13:19; root will compare all22 to the ordinary run.
+
+Skill-prescribed Stage-5 reviewer `/root/ordinary_slower_rules_review` reactivated
+for ONLY the21 relevant exact current-vs-old original-setting trace verdicts;
+root covers same-type backup while active. Reviewer alone owns new BROAD file
+`docs/design/orchard-current-slower-verdicts-20261216-codex.md`; no engine runs,
+source edits, cohorts or independent adoption gate. Root retains deep-result,
+source, ledger and profile ownership. Keep its scope separate from pre-existing
+ExtraTurns. Next after actual recovery review is the standard Triple baseline.
+
 ## Combined PGO complete; fresh smoke running — 2026-12-16 13:05 UTC
 
 The official PGO build returned0 at13:04:12.640009, source4b9302/testefad56
