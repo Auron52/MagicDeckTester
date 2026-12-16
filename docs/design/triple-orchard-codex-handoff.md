@@ -43,17 +43,25 @@ active, exact per-run2h23:19:31. Eleventh backup ownership22 next22:46:46.
 New actual integration push0f6bd455e may launch its own Windows run; backup was
 assigned that exact-head watch with completion and separate2h timer, preserving
 all existing terminalPASS reviews. No duplicate/cancel of healthy CI allowed.
-Its acknowledgment/run identity must be recorded when available.
+Backup acknowledged and physically verified22:44: actual run49923746737,
+exact head0f6bd455e7c096d4aedbbda9ebf7ad7f2981038c, Windows153868964914
+Configure active. Read-only observer641408/start12354630, exact completion
+functions46/unified98288 and separate2h47 are verified live. Evidence directory
+R/eleventh-backup-integrated-delivery-ci-0f6bd455e. Do not duplicate this watch.
 
 NEXT: continue real1000 to actual terminal. Run the prepared independent review
 `python3 docs/design/triple-standard-baseline-review-20261216-codex.py` from BROAD
 only after both exact processes are absent. Then install/commit/push the REAL
 profile and confirm normal API/viewer hasProfile:true. SOURCE PATCH IS ALREADY
 APPLIED: do not apply it twice or reinstall older source47 images. Binaries/stamps
-are already current; reverify hashes, no rebuild needed. Scoped original BROAD
-branch source delivery still needs care: its older native-bank source and
-unrelated GT/UI must not be overwritten wholesale. Root source47 quality proof
-remains reusable. Coin mulligan-ready; DonateK18 prepared/unstarted.
+are already current; reverify hashes, no rebuild needed. The actual validated
+implementation is delivered on wip/orchard-coin-viewer-delivery-20261216-codex
+and wip/triple-tutor-storage-20261216-codex. BROAD retains the requested tracked
+continuity ledger and its older native-bank experiment: do not manufacture an
+extra gate by forcing that older source/GT/UI tree to match. Install the real
+profile with current matching implementation in PRIMARY (and frozen tutor
+branch if needed), recording its exact provenance here. Root source47 quality
+proof remains reusable. Coin mulligan-ready; DonateK18 prepared/unstarted.
 
 
 ## First50 real baseline complete; native48 survives — 2026-12-16 22:32 UTC
