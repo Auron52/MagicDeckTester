@@ -5127,3 +5127,34 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   concurrency group. Its existing watcher pins the second run. This is a
   queued duplicate, not evidence that the child source failed; leave both
   source-pinned gates undisturbed and use the first run as an early signal.
+
+## 241. Codex continuation (2026-12-16 03:34 UTC)
+
+* The combined Utvara/Telepathy Windows CI **49701082448 failed in Release
+  build**. The only compiler diagnostics were in the newly integrated
+  Utvara test at `test_duel_wp10a.cpp:390,409`: it still used
+  `duelhook::t_window` and `WindowSite` after the S1 priority-hook rename.
+  The old source-pinned gate recorded `ci_watch.DONE=rc=1` and `STOPPED`;
+  its route, viewer and identity watchers recorded their own STOPPED markers.
+  No combined Linux or landing verdict was claimed.
+* A test-only correction is pushed on `wip/duel-utvara-telepathy-ci-fix` at
+  exact **`84ba6862d4f85a969e33604a24c406d3da3d80e4`**. The callback
+  now uses `t_priority`/`PrioritySite`, checks that the site is a window,
+  and clears `t_priority` after the turn. Its `src` tree is unchanged at
+  `a4d396ce72a28a1f0b6eaa08ffa944defe6ba238`; its `test` tree is
+  `c64b3113f1322854cde3322f0120ec5d85149458`. Search found no
+  remaining `duelhook::t_window` or `duelhook::WindowSite` references in
+  that child's `src`/`test`; `git diff --check` passed. Push-triggered
+  Windows CI **49710679957** is in progress with an exact-run watcher.
+* Fresh source-pinned Linux, twelve-job Telepathy, wire/Morph/known-route,
+  seed-21 offline viewer, 23-job identity and 21-game non-Telepathy smoke
+  watchers are live under `build/scratch/duel/utvara_tp_ci_fix/`. Their
+  scripts passed shell syntax checks and verifier compilation. The M1+M2
+  baseline started before the CI failure is still queued; the corrected
+  all-change reporter waits for it and the new candidate smoke. None of
+  those verdicts has run yet. The post-worktree reference scan is live;
+  no safety verdict is claimed until its terminal marker appears.
+* The S1 priority-census candidate has reached 54/63 games under the
+  existing `BOX.lock`. The prepared combined landing and set4 replay
+  scripts still pin the failed integration gate and must be updated only
+  after the corrected gates and smoke attribution settle.
