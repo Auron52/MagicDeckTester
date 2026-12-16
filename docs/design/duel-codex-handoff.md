@@ -5044,3 +5044,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   primary and corrected Telepathy tip `4a04badef` exited 0; its `src` and
   `test` subtrees match those pinned hashes and `git diff --check` passed.
   This is preparation, not a landing verdict.
+
+## 238. Codex continuation (2026-12-16 02:49 UTC)
+
+* A further isolated S1 attack-capture child is pushed as
+  `wip/duel-s1-attack-annihilator-snapshot` at exact
+  **`43ae9dfeb7f1a6730d947639d5d0ff99e6a26960`** (`src` tree
+  `a1a5f32412e1511036fb0499d380a239a7501016`, `test` tree
+  `eddb16f854fb1f4fadecbc90fbf53bb1d98ec1ec`). Its persistent worktree
+  is `.claude/worktrees/duel-s1-attack-annihilator`. At attacker declaration
+  it captures each annihilator source and amount; the existing defender
+  choice and sacrifice resolution consumes the captured total even if an
+  earlier response removes the attacker. The null-hook and TurnSolver paths
+  retain the old live scan. A focused case removes Ulamog after capture and
+  requires its annihilator 4 to sacrifice four of five defender lands.
+  `git diff --check` passed. Exact Windows CI **49704545372** is watched by
+  PID **2198982**; source-pinned Linux gate PID **2199009** waits for that CI
+  and the land-choice parent gate, then builds, runs seventeen focused cases
+  and full units. No attack-trigger priority point is opened. The mandatory
+  post-worktree reference scan is running; no S1 landing verdict is claimed.
