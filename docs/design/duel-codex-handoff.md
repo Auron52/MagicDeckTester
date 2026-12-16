@@ -5766,3 +5766,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `ponder_child_human_probe/trace.sh` and starts after the build. The independent
   K16/K8 batch remains under `BOX.lock`, with about 53/105 high-arm `.wins`
   at this checkpoint; no paired result yet.
+
+## 271. Codex continuation (2026-12-16 16:33 UTC)
+
+* The isolated child human-scope branch built its Release `mtg` successfully
+  from exact source tree `e3b50e953bc907acc9fb207b546f8efcf718544f`.
+  Its 11-frame source-pinned split-viewer probe completed
+  `ponder_child_human_probe/ALL.DONE=rc=0` with a stable binary hash. The
+  first B K8 root now **exactly matches** in-process: four proposed plans,
+  five candidates, `extra_units=495722`, same chosen plan. Ponder now keeps,
+  scoring keep/shuffle **`5,5`** instead of the old split `16,7` shuffle.
+  This validates the first divergence, not yet the full game.
+* The full exact-source viewer gate `ponder_child_human_full/gate.sh` is now
+  running, replaying both in-process and split routes and comparing every
+  frame, trace and final result. Windows CI 49833092749 remained in its
+  Release build step at this checkpoint. The one-sided K16/K8 arm had 71/105
+  `.wins`; the strict paired win-rate/CPU report remains pending.
