@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Third successor ownership verified — 2026-12-16 15:20 UTC
+
+Sole owner is now `/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup`
+after explicit handback. Original Orchard/Triple objective resumed as ACTIVE;
+finish actual Orchard regressions and Triple readiness before mulligan work.
+BROAD/FIX and PRIMARY references physically clean on takeover. No source,
+profile, GT or viewer mutation; existing baseline remains uninterrupted.
+
+Own recurring29min timer functions10 VERIFIED LIVE, next~15:46UTC; separate
+two-hour functions11 VERIFIED LIVE, next~17:17UTC. Own exact completion
+observer functions13/unified18241 VERIFIED LIVE watches driver496633/start9640833
+and analyzer496660/start9640920. Actual command still combined helper --mode
+baseline, original1000/d5/b20/max8/seed2215001/staticNO_GATE/3workers12GiB.
+Receipt/output PRIMARY/logs/Triple_Triad_viewer/baseline-native-bank-07517454902c.
+No retry, profile, terminal inference or new cohort. Native938/3,401,149,
+official075PGO and307byteidentity+792scenarios evidence retained unchanged.
+
+Own CI observer functions14/unified43249 driver498113 VERIFIED LIVE watches
+49807255382,49807247279,49820956190 using --interval60. Receipts in
+BUILD scratch/claude-orchard/current-recovery-20261216/third-successor-ci-20261216.
+Fresh same-type `/continuity_standby` ACKs repository/tools, ACTIVE standby
+goal, read-only assignment and verified29min timer functions3. Retiring owner
+may stop ONLY its own16/14/35/20 observers after this replacement ACK. Own old
+standby timer3 retired; protected baseline/viewer402729/root401971/CI untouched.
+No closed-host wake guarantee; keep current turn active through next stages.
+
+Next actual baseline terminal -> inspect1000 output -> real profile -> source-only
+PRIMARY075overlay preserving newer UI, CRLF deck, protected build.lock/run4.pid
+and references. Coin searchednet+1 EACH format remains an unresolved adoption
+limit under per-decknet<=0; no blanket GT acceptance or new8h comparator.
+Existing four-case budget ladder remains an unlaunched investigation idea.
+
 ## Explicit third continuity handback — 2026-12-16 15:15 UTC
 
 Sole ownership transfers on explicit message from
