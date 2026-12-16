@@ -124585,11 +124585,20 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         return PoolVec{f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild,
                        c.white, c.blue, c.black, c.red, c.green, c.colorless, c.wild};
     };
+    struct PoolNotes
+    {
+        std::array<int, 8> subsets;
+        GameState::PrepayWildTrue domains;
+        bool operator==(const PoolNotes&) const = default;
+    };
     const auto pool_notes = [](const GameState& b)
     {
         const ManaPool& f = b.floating_mana; const ManaPool& c = b.floating_creature_mana;
-        return std::array<int, 8>{f.wild_c, f.wild_phantom, f.wild_conv, f.snow_units,
-                                  c.wild_c, c.wild_phantom, c.wild_conv, c.snow_units};
+        // Zeroing the pools below makes PrepayWildTrueKey clamp its domains
+        // away. Compare the complete owned annotations before any dominance:
+        // more {G}/{W} supply cannot replace a smaller bank that can make {U}.
+        return PoolNotes{{f.wild_c, f.wild_phantom, f.wild_conv, f.snow_units,
+                           c.wild_c, c.wild_phantom, c.wild_conv, c.snow_units}, b.prepay_wild_true};
     };
     const auto pool_free_key = [&](const GameState& b)
     {
@@ -124599,7 +124608,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     struct Deferred
     {
         std::shared_ptr<const ScriptLink> tail; TranspositionTable::Key key, free_key;
-        PoolVec pool; std::array<int, 8> notes;
+        PoolVec pool; PoolNotes notes;
     };
     std::vector<Deferred> deferred;
     // One completed endpoint's tails: a terminal plan for a decided game, else the base enumeration of its board.

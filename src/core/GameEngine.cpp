@@ -1707,7 +1707,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
         {
             for (;;)
             {
-                const auto menu = CollectUpkeepResponses(state);
+                const auto control = g_play_upkeep_response_chooser || HumanPlayActive()
+                    ? UpkeepResponseScript::Control::Explicit : UpkeepResponseScript::Control::PaymentOwned;
+                const auto menu = CollectUpkeepResponses(state,control);
                 if (menu.empty()) { throw std::logic_error("empty declaration priority menu"); }
                 UpkeepResponseChoice selected;
                 if (g_play_upkeep_response_chooser)
@@ -1729,7 +1731,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
                     if (gamework::Abandoned()) { return; }
                     throw std::logic_error("no complete declaration priority response");
                 }
-                const UpkeepResponseScript one{{selected}};
+                UpkeepResponseScript one{{selected}};
+                one.control = control;
                 const auto result = ApplyUpkeepResponsePrefix(state,*this,one);
                 if (result == UpkeepResponseResult::Invalid)
                 { throw std::logic_error("stale declaration priority response"); }

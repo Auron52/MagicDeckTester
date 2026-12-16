@@ -1,5 +1,41 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Native integration review completed before next build — 2026-12-16 11:20 UTC
+
+Second own development candidate c089 stopped11:13:52 after a concrete pool
+dominance defect was found: pool_free_key zeroes pools before live restricted
+domains are loaded, and the old pool_notes omitted those domains. Exact session
+370600 is empty; observer2553 returned143. Original receipt/log and stop intent
+are immutable, owner-reviewed.json records the cause. No compile/test PASS.
+Root acknowledged restarting compilation before completing this seam review.
+
+Current correction makes PoolNotes compare complete memberwise owned
+GameState::PrepayWildTrue plus existing subset notes before endpoint or root
+dominance. A larger GW+GG bank cannot discard GU1. Ninth focused fixture uses
+the real endpoint enumerator in both mains and requires both physical endpoints.
+No game-search mana branch or new toggle; restriction differences conservatively
+prevent an invalid existing fold.
+
+Remaining transport review found the same Explicit reconstruction in real
+AIEngine main restart/upkeep/cleanup, plus real declaration priority. Those
+hosts now carry the selected control into their actual menu and one-choice
+script. Declaration host explicitly keeps human/raw control while autonomous
+hosts match the rollout's PaymentOwned control. Eighth fixture now also drives
+actual TakeTurn at depth0/1 in both mains, checking exact bank/tap state. Native
+default-response human guards were checked at actual GameEngine callers; viewer
+main.cpp raw menu stays Explicit. Current edits remain UNCOMPILED/UNTESTED.
+
+Independent same-type source reviewer confirmed these seams and PoolNotes'
+conservative exactness, finding no additional confirmed loss in bank/store,
+DFS/replay, upkeep/cleanup or declaration transport. Reviewer retired at the
+250K trigger in DELIVERY doc-only940ba9103; root explicitly took over remaining
+verification/integration objective and interrupted that owner. Do not reactivate
+it. Root source/runtime ownership and live postcompact backup remain unchanged.
+Orchard ordinary tier still active40db/73cd;490 rows observed11:18, peak9.56GiB,
+no acceptance. Next commit/freeze this complete correction then official build,
+fresh native unit run, normal per-game review and source integration. No new
+artifact generation or unchanged baseline retry.
+
 ## Corrected native build active — 2026-12-16 11:12 UTC
 
 Root correction424742e7142bebe94883f187d7a3aa436982376d committed.

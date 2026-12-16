@@ -3555,7 +3555,7 @@ bool AIEngine::DecideUpkeepResponses(GameState& state)
     // A real node commits only its CURRENT choice. A reveal may expose a
     // different future from the blind forecast; the next uncovered node then
     // searches that actual state rather than executing a forecast-only action.
-    const auto menu = CollectUpkeepResponses(state);
+    const auto menu = CollectUpkeepResponses(state, selected->control);
     const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
     {
         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
@@ -3563,6 +3563,7 @@ bool AIEngine::DecideUpkeepResponses(GameState& state)
     });
     if (found == menu.end()) { return false; }
     UpkeepResponseScript current{{*found}};
+    current.control = selected->control;
     current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
     state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
     state.upkeep_response_cursor = 0;
@@ -3581,7 +3582,7 @@ bool AIEngine::DecideCleanupResponses(GameState& state)
     const auto selected = TurnSolver::ChooseRealCleanupResponses(view, m_lookahead_depth, m_max_turns,
                                                                 &budget, m_search_post_combat);
     if (!selected || selected->choices.empty()) { return false; }
-    const auto menu = CollectUpkeepResponses(state);
+    const auto menu = CollectUpkeepResponses(state, selected->control);
     const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
     {
         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
@@ -3591,6 +3592,7 @@ bool AIEngine::DecideCleanupResponses(GameState& state)
     // Replace the whole forecast crossing after a fresh actual choice. Keeping
     // an old cursor/suffix here would replay cleanup choices at the next upkeep.
     UpkeepResponseScript current{{*found}};
+    current.control = selected->control;
     current.root_h1 = selected->root_h1; current.root_h2 = selected->root_h2;
     state.scripted_upkeep_responses = std::make_shared<const UpkeepResponseScript>(std::move(current));
     state.upkeep_response_cursor = 0;
@@ -3610,7 +3612,7 @@ bool AIEngine::DecideDeclaredAttackResponse(GameState& state, CombatContinuation
     const auto selected = TurnSolver::ChooseDeclaredAttackResponses(view,position,{},m_lookahead_depth,
         m_max_turns,&budget,m_search_post_combat);
     if (!selected || selected->choices.empty()) { return false; }
-    const auto menu = CollectUpkeepResponses(state);
+    const auto menu = CollectUpkeepResponses(state, selected->control);
     const auto found = std::find_if(menu.begin(),menu.end(),[&](const auto& candidate)
     {
         auto comparable = selected->choices.front(); comparable.menu_rank = candidate.menu_rank;
@@ -11127,7 +11129,7 @@ catch (const MainPreparationRestart& restart)
         // Rebind the owned current payload after the old plan scopes unwind.
         // Its ordinal belongs to that forecast menu; all semantic fields must
         // still match a freshly offered actual choice.
-        const auto menu = CollectUpkeepResponses(state);
+        const auto menu = CollectUpkeepResponses(state, restart.script->control);
         const auto found = std::find_if(menu.begin(), menu.end(), [&](const auto& candidate)
         {
             auto comparable = restart.script->choices.front();
@@ -11136,7 +11138,8 @@ catch (const MainPreparationRestart& restart)
         });
         if (found == menu.end())
         { throw std::logic_error("unavailable current main preparation choice"); }
-        const UpkeepResponseScript one{{*found}};
+        UpkeepResponseScript one{{*found}};
+        one.control = restart.script->control;
         GameEngine game(*this); game.SetLogger(m_logger);
         if (ApplyUpkeepResponsePrefix(state, game, one) == UpkeepResponseResult::Invalid)
         { throw std::logic_error("invalid current main preparation choice"); }

@@ -3366,7 +3366,7 @@ TEST_CASE("native mana preparation: the executor preserves payment ownership for
     HumanPlaySuppress autonomous;
     for (const bool pre : {true,false})
     {
-        GameState initial; initial.triad_rules_observable = true;
+        GameState initial; initial.triad_rules_observable = true; initial.turn_number = 2;
         initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
         initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
         initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
@@ -3395,6 +3395,18 @@ TEST_CASE("native mana preparation: the executor preserves payment ownership for
         CHECK(boardid::BoardsEqual(expected,current));
         CHECK(boardid::BoardsEqual(expected,complete));
         CHECK(current.battlefield[0].tapped); CHECK_FALSE(current.battlefield[1].tapped);
+        for (const int depth : {0,1})
+        {
+            AIEngine real_ai(MulliganProfile::DefaultProfile(),depth,20);
+            auto actual = initial;
+            if (!pre) { real_ai.SetSearchPostCombat(true); actual.uses_second_main = true; }
+            MtgTestSeam::CommitPhasePlan(real_ai,plan,pre);
+            real_ai.TakeTurn(actual,pre,ResolvePreparationStack);
+            CHECK(actual.floating_mana == expected.floating_mana);
+            CHECK(actual.prepay_wild_true == expected.prepay_wild_true);
+            CHECK(actual.battlefield[0].tapped); CHECK_FALSE(actual.battlefield[1].tapped);
+            CHECK(actual.stack.empty());
+        }
         auto human = initial;
         auto explicit_script = std::make_shared<UpkeepResponseScript>(*script);
         explicit_script->control = UpkeepResponseScript::Control::Explicit;
@@ -3460,6 +3472,42 @@ TEST_CASE("native mana preparation: all sixteen native flexible activations pack
     ManaCost bill; bill.white = 1; bill.green = 33;
     CHECK(PayCostFromFloat(s,bill)); CHECK(s.floating_mana.Total() == 0);
     CHECK(GameEngine::UpkeepActivationOptions(s).empty());
+}
+
+TEST_CASE("native mana preparation: a larger green bank cannot prune a smaller blue-capable endpoint")
+{
+    HumanPlaySuppress autonomous; PrioritySearchScope searched;
+    for (const bool pre : {true,false})
+    {
+        GameState initial; initial.triad_rules_observable = true; initial.turn_number = 2;
+        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
+        initial.battlefield.push_back(UpkeepPermanent("Temple Garden",2));
+        initial.battlefield.push_back(UpkeepPermanent("Breeding Pool",3));
+        auto growth = UpkeepPermanent("Overgrowth",4); growth.aura_attached_to = 2;
+        initial.battlefield.push_back(growth);
+        const auto plans = TurnSolver::EnumerateMainPreparationForTest(initial,pre,nullptr);
+        bool blue_endpoint = false, green_endpoint = false;
+        for (const auto& plan : plans)
+        {
+            if (!plan.main_preparation) { continue; }
+            GameState replay = initial;
+            REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
+            if (!replay.battlefield[0].tapped || replay.battlefield[1].tapped
+                || replay.battlefield[2].tapped || !replay.stack.empty()) { continue; }
+            WildTrueRec units; PrepayWildTrueLoad(replay,0,units);
+            if (units.n != 1) { continue; }
+            const unsigned gu = (1u << static_cast<unsigned>(Color::Green))
+                | (1u << static_cast<unsigned>(Color::Blue));
+            const unsigned gw = (1u << static_cast<unsigned>(Color::Green))
+                | (1u << static_cast<unsigned>(Color::White));
+            if (units.m[0] == gu && replay.floating_mana.Total() == 1)
+            { ManaCost blue; blue.blue = 1; CHECK(PayCostFromFloat(replay,blue)); blue_endpoint = true; }
+            if (units.m[0] == gw && replay.floating_mana.Total() == 3)
+            { ManaCost blue; blue.blue = 1; CHECK_FALSE(PayCostFromFloat(replay,blue)); green_endpoint = true; }
+        }
+        CHECK(blue_endpoint); CHECK(green_endpoint);
+    }
 }
 
 TEST_CASE("native mana preparation: doomed duals retain their old fixed Aura output and victim order")
