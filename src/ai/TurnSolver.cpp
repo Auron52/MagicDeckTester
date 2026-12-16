@@ -133808,9 +133808,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         if (gdom_width > 0 && static_cast<int>(scanned) >= gdom_width) { break; }
         // A reservation should not abandon a wide base queue to score a
         // handful of waves. Exchange at most one unscanned base choice for
-        // each breakpoint slot already discovered at this node.
+        // each breakpoint slot already discovered at this node. Once the
+        // budget is exhausted, there is nothing left to reserve; a cut there
+        // can skip a useful base that needs no further charged work.
         if (bp_wave_reserve > 0 && scanned > 0 && !bp_known_n.empty()
             && pre_n - scanned <= bp_known_n.size()
+            && budget->Remaining() > 0
             && budget->Remaining() <= bp_wave_reserve)
         {
             ++g_fs_trunc_events;
