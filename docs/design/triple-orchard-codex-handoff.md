@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Resumed after host interruption; combined source ready to freeze — 2026-12-16 11:59 UTC
+
+Owner /root resumes the SAME unfinished objective on explicit user request.
+Actual native evidence reviewed: source e2f699/test fc5c1d, fresh run 11:50:22–
+11:50:33 rc0, 920/920 cases and 3,400,128/3,400,128 assertions pass. Immutable
+receipt/log in P/plan-owned-build-e2f699eace6a-explicit-fold-fixtures/native.*.
+Exact tested eight-file diff through a50fed3fe applied to DELIVERY after clean
+apply-check: 550 insertions/39 deletions; no other source copied. Patch SHA256
+9bf02d424a5d363752fa1a5b4f7015b387b74cc8a29d5d3e165dd8c3cfe6bcc1.
+Next commit/freeze combined source, official Release engines+native build, fresh
+native test, then ONE official PGO for remaining Orchard recovery and Triple
+basic-profile work. No duplicate old-source baseline or retired comparison.
+
+Interruption ended prior process observers, timers, backup and viewer (old PIDs
+absent). New root recurring status/2-hour timer PID401971/start8481058,
+unified49273/functions4, receipt build/scratch/claude-triple-fold/rb/
+resumed-root-status-20261216.json. Status due12:27, two-hour13:58. Backup
+/root/resume_continuity_backup acknowledged repo/tools and read-only ownership;
+its timer PID401959/unified1588/functions3, first check12:27. These provide active
+conversation monitoring, NOT closed-host wake. Root owns all eight DELIVERY
+changes and BROAD docs/scripts; no other active source owner. Historical goal
+API still says blocked and offers no active/resume operation; objective is
+explicitly resumed operationally, not complete. Normal Orchard807configs and
+1102 strict refs complete but changed GT/recovery remain unaccepted; no artifact
+adoption or PRIMARY engine change. Windows49780069082 in progress and49783098586
+pending at11:58; nevercancel. Viewer recovery uses PRIMARY only and preserves refs.
+
 ## Fresh native run reviewed; retain meaningful fold fixtures — 2026-12-16 11:48 UTC
 
 Incremental official build0 at11:43:41, SRCe2f699/TEST7294, immutable images
