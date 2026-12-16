@@ -1,5 +1,35 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Active baseline and reusable viewer evidence — 2026-12-16 21:39 UTC
+
+Root remains sole active owner. Real standard1000 driver626727/start11847580
+and analyzer626800/start11847930 remain active. Live process check confirmed
+one simulation worker plus main/RSS watcher (3 threads), ~one full CPU; the
+analyzer uses affinity-aware HardwareThreads(). Original unchanged recipe,
+allocator, guard and all frozen inputs remain in force. First10 games completed
+by21:33; no first50 checkpoint or reliable ETA yet. Individual logged slow games
+0/2/4/6/9 took107/168/320/91/92seconds respectively. Current21:38 peak has grown
+to4,532,924,416bytes (~4.22GiB), still below unchanged12GiB guard. No whole1000
+memory-safety/profile-success claim. Root status212 actually fired21:37:52 and
+root physically checked the actual process/receipt on that fire. Next22:06:52;
+separate baseline two-hour observer deadline23:19:31 remains armed.
+
+Reviewed prior pure DOM evidence without rerunning a cohort or touching UI:
+R/tutor-primary-integration-preflight/viewer-existing-evidence-reviewed.json.
+Historical actual DOM R2 passed9 exact options, priority/source/untap/shock/mana/
+miracle/cleanup/attack/defender handlers. Current priority test bytes are identical;
+full old-to-current index diff contains only unprofiled-deck opt-in, selection
+and pending labeling. All those decision handlers are unchanged. The existing
+DOM evidence is reusable for those handlers; this does NOT claim a new current
+engine protocol run or live PRIMARY HTTP playthrough. CurrentUI d7de28 remains
+protected and will be preserved during actual profile integration.
+
+PRIMARY references were clean21:30. Both current Windows watches remain backup
+owned; do not duplicate or cancel them. Source/profile integration remains
+pending actual baseline completion. Coin/Orchard delivered; DonateK18 prepared
+and unstarted. Keep current turn active and follow the21:21 next-stage recipe.
+
+
 ## Real standard Triple baseline running — 2026-12-16 21:21 UTC
 
 Root remains sole active owner; original objective is unfinished. Official
