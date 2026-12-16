@@ -5144,7 +5144,7 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     {
         GameState x = s; HandRfx(x, reader, 22402);
         for (int i = 0; i < 5; ++i) { PutRfx(x, "Forest", 22403 + i); }
-        CHECK(provider.CollectedActionAllowed(x, OrchardTapRfx(22400, reader == std::string("Massacre Wurm") ? 'B' : 'G'), false));
+        CHECK(provider.CollectedActionAllowed(x, OrchardTapRfx(22400, reader == std::string("Massacre Wurm") ? 'B' : reader == std::string("Azorius Chancery") ? 'W' : 'G'), false));
     }
     GameState foreign = s; Card bolt = DefRfx("Lightning Bolt").card;
     foreign.players[0].library.push_back(bolt);
