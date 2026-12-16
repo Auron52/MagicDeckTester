@@ -5741,7 +5741,9 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   The in-process viewer sets `g_human_play_one_thread=true`, which makes
   `HumanPlayActive()` false on its opponent and forecast threads. The newly
   executed child starts with that global false, so it treats its autonomous
-  threads as human-play threads. A narrow POSIX child-entry correction sets
+  threads as human-play threads. A read-only `/proc` check of the live split
+  child (PID 2565066) confirmed `MTG_HUMAN_PLAY=1` in its environment. A narrow
+  POSIX child-entry correction sets
   the global true before creating server threads in pushed branch
   `wip/duel-opponent-human-scope` commit **`6817272e6868d11e74eae5664f455aaf19486264`**
   (source tree `e3b50e953bc907acc9fb207b546f8efcf718544f`). Its Release
