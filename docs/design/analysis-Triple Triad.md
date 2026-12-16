@@ -1,25 +1,38 @@
 # Triple Triad active analysis handoff
 
-## Latest terminal result — 2026-12-16 17:04 UTC
+## Latest stage — 2026-12-16 18:11 UTC
 
 The ONE-worker standard1000 source075 baseline FAILED its own12GiB guard at
-16:59:33, peak14,050,660,352bytes,49games dispatched/in-flightgi48. Analyzer519575
-and guardian522118 are both absent; NO generated profile. Independent terminal
-review preserves all pins and explicit returncode=null capture gap. No unchanged
-retry is authorized by this evidence: single-game plan-memory repair is required.
-Current source47 DrawX build is a separate detached development build; unit and
-quality validation remain owed. Exact commands, process pins, next steps and
-active ownership are in triple-orchard-codex-handoff.md. Reviewed075 actual PRIMARY
-HTTP turn5 victory remains valid evidence, with PRIMARY8081 unchanged on6b.
+16:59:33, peak14,050,660,352bytes, in-flightgi48. Analyzer519575 and guardian522118
+are absent; NO profile. Preserve the reviewed pins and returncode=null capture
+gap. Single-game plan-memory repair remains required before another baseline.
 
-## Current Codex continuation — 2026-12-16
+The isolated DrawX source47 repair passed939 fresh native cases, four original
+Coin witnesses and WindowsCI. Its officialPGO ACTUALrc0 at18:06:23; all frozen
+inputs, source/test, immutable images and PGO stamps were independently reviewed.
+The existing316job smoke/Coin quality queue is prepared; no quality or GT
+acceptance follows from compiler training.
+
+MEMORY sourceef4aa4f52d48/test16d6e1dfc851 is built and its fresh native tests are
+running. A focused fixture proved the preceding prototype materialized a lazy
+landstring with capacity30 vs eager16, changing ApproxPlanBytes. Both stored-list
+materializers now copy-construct land-search variants; scratch readers retain
+prior behavior. Exact evidence and pending checks are in
+`triple-lazy-landsearch-capacity-20261216-codex.md`. No repaired test pass, memory
+improvement or source/profile adoption is claimed. Current process IDs, frozen
+pins and continuation coverage are in `triple-orchard-codex-handoff.md`.
+
+Reviewed source075 PRIMARY HTTP turn5 victory remains preserved. Protected
+PRIMARY8081 remains on6b, with newer UI, deck bytes and references untouched.
+
+## Historical Codex continuation — 2026-12-16 16:42 UTC (jobs terminal)
 
 Latest verified stage16:42UTC: source075/test969, native938, officialPGO,
 307 smoke byte identities/792scenarios and all3WindowsCI successes retained.
 Same native15 completed940141ms at6,846,824,448bytes under original allocator;
 two such peaks exceed12GiB, justifying ONE worker for the standard1000/d5/b20/
 max8/seed2215001/staticdefault/NO_GATE baseline launched16:02. Analyzer519575/
-start9945597 remains LIVE, never restarted. Original driver519551 disappeared
+start9945597 was LIVE at16:42, never restarted. Original driver519551 disappeared
 and its receipt froze16:08:47. Detached replacement guardian522118/start10005973
 restored the SAME resource guards and big-run lock16:12:31 without signalling
 the analyzer. Its O/recovery-guardian/receipt.json is authoritative for live
