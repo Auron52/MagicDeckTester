@@ -5508,3 +5508,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   split-viewer and identity/smoke watchers are live, with no verdict yet.
   The direct-export Telepathy route batch and K8 default-equivalence check
   remain queued in the shared lane.
+
+## 258. Codex continuation (2026-12-16 08:45 UTC)
+
+* The K8-default branch's source-pinned eight-job runtime gate passed:
+  `default_batch.DONE=rc=0`, `default_verify.DONE=rc=0`, and
+  `default.ALL.DONE=rc=0`. Its verifier checked four matched duels and found
+  byte-identical `.wins` and deterministic `[duel]` fields for unset K
+  versus explicit K8, with **8/8** output files present. Binary provenance
+  pins commit `c8962d884b7e34d08ca0f87efe227914d30bbd5b` and source
+  tree `4cfbcab9331d2ad54e1b368a9a769360076d32ba`. Linux Release/full
+  units and exact Windows CI were already green. The K8 default is ready
+  for integration **after** the corrected combined set4 reviewer games are
+  generated, because set4 pins that combined source tree and exact binary.
+  During the primary cherry-pick, fix the stale `INTERIM 4` comment beside
+  `kDefaultNcK` in `src/duel/DuelRunner.h`, then validate the new primary
+  source/test tree and watch the push-triggered CI. No default landing has
+  occurred yet.
+* The corrected Telepathy/Utvara build is still running in the small-job
+  lane (195/521 targets at this checkpoint), while the direct-export
+  Telepathy strict route batch remains queued. No K16 full-game arm has
+  started.
