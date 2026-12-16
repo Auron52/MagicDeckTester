@@ -1,16 +1,14 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 06:37 UTC: root active, source18 3bab82bc9 frozen
-through official Release build (main24231/ninja251794, observer1867LIVE),
-BUILD current-recovery-20261216/build18.log. Source17 all8 scenariosPASS but
-native917/921 (old fan expectations + real scarcity failure; fixed18). Native18,
-eight scenarios and conditional existing20known games waiter main88734,
-observer1871LIVE. Potential TEST correction only after build ends: flat Mogg1R
-assertion may legally spend U on its generic cost; replace with pure-R Bolt to
-isolate bind-once. No post18 quality claim yet. Root0633STATUS checked:
-owner audit0633 normal0,15 protected PRIMARY pins. Existing root3867/backup6095
-timers live; standby read-only. No GT/adoption, no viewer/source/reference edits
-in PRIMARY, source16 validation preserved as historical evidence.
+Current stage 2026-12-16 06:39 UTC: source18 84e7b40bee31ae9b11c7ba10f1ce13fd72bf6f39
+fully built; native922/922 and3403574 assertions PASS after pure-R flat fixture
+correction (unit18-fixture.log), all8focusedPASS18. Engine unchanged by test fix.
+Immutable mtg-recovery-r18-release SHA cfc3df8f6631588754faa38d29121282aac8f5b4bb53eda8066f9bcbd62ee48c.
+Known20 running main60439, exact observer1878LIVE,2small-lane slots/8GiB guard;
+BUILD current-recovery-20261216/plan-mana-known-r18.{json,log}, -w/ and -g/.
+Includes the original3 uncapped cost games; no quality claim before completion.
+Source/test clean, HEADdebd55022 before this docs-only checkpoint. Root active,
+root0633STATUS checked/ownerauditnormal0, backup read-only, PRIMARY protected.
 
 
 Current stage 2026-12-16 06:06 UTC: OFFICIALPGOnormal0 (21m40s total), frozen sourcebdf8408bc4e61ea1b38ce4b5e8287a2c1bac79a6; immutable mtg-orchard-final-pgo SHA2f2a23ace837ef51bc34e39d247f7be8b7143c7ebbdaff1461444cd8aa9956ba. PGOmain56285/observer1775 DRAINED. FINAL978RUNNING main53927/python240323/engine245723 undercommonbiglock,3workers/16GiB(memoryexception), exactobserver1779LIVE. BUILD current-recovery-20261216/{final-searched-run-receipt.json,final-existing-searched-heldout.log,final-existing-searched-plus-cost.json}. Threeoriginaluncappedcostcasesweightedfirst,975existingsearchedvalidationgames; no qualityclaimuntilallcomplete. All16functional/native921/6000fastparity/5knownPASSevidenceunchanged. Strict40reference+Coin10benchwaiter main22980/python241111/observer1786 waitsREVIEW_READY, noenginecompanion. Windowscurrent16 CI49728318682 pending; main91606/observer1797LIVE saveswindows-source16-result.json. Source/testFROZEN. Rootstatus06:04:37checked/owneraudit0604normal0 (protected15pins). ExistinggoalAPIstillobsoleteblockedlabel; explicituserresumptionworkcontinues. NoGT/policyadoption. PRIMARYprotected.
