@@ -4970,3 +4970,32 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   ground-truth consistency check. The queue was empty and origin unchanged
   at this checkpoint; the Utvara exact-commit Windows run and local gate
   remain green.
+
+## 235. Codex continuation (2026-12-16 02:28 UTC)
+
+* A clean, combined Utvara + corrected Telepathy candidate is pushed as
+  `wip/duel-utvara-telepathy-integration` at exact
+  **`dc993540453d06e4392757949700609f45e3c58f`**. The integration
+  worktree `.claude/worktrees/duel-utvara-telepathy-integration` was made
+  from primary `c122996e1` and cherry-picked the corrected Telepathy chain
+  through `4a04badef` without conflicts. Its full tree matches the
+  independently computed `git merge-tree` result
+  `421d743d85029a51571a0abf4351920275f61a1a`; `src` is
+  `a4d396ce72a28a1f0b6eaa08ffa944defe6ba238` and `test` is
+  `21d89bb0b23cb9dc4c73cb68e4cea3ea69b97ee8`. `git diff --check`
+  passed. Windows CI **49701082448** is running on this exact commit.
+* Source-pinned integration gates are under
+  `build/scratch/duel/utvara_tp_integration/`. `ci_watch.sh` watches the
+  exact Windows run; `gate.sh` waits for it, then builds the combined Linux
+  Release binary, runs full units and the strict twelve-job Telepathy
+  direct/peer-fallback/split route verifier. Two further watchers wait for
+  that same build: `routes_after_build.sh` runs the Telepathy, wire, Morph
+  and known-card route batches, and `viewer_s21_after_build.sh` replays the
+  offline seed-21 Enchanted Evening/Cyclone viewer game in both routes and
+  compares their frames, choices, result and trace. All three scripts pin
+  the combined source tree and their input hashes. None of these integration
+  verdicts is claimed yet. The post-worktree reference scan is running.
+* This is the remaining direct evidence for a first curated log-viewer
+  review. The K4/K8 choice can follow the user's game feedback; no K
+  default or primary viewer server has changed. The later stack-priority
+  completeness claim still depends on its separate S1 gates.
