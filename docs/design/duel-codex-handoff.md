@@ -5562,3 +5562,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The combined candidate's Linux build remains green. Its full units,
   four route suites, viewer seed-21 and identity/smoke checks remain live;
   no combined landing or set4/K16 win-rate result is claimed yet.
+
+## 261. Codex continuation (2026-12-16 10:35 UTC)
+
+* The corrected combined Telepathy/Utvara candidate's source-pinned full
+  Linux unit suite passed: `utvara_tp_ci_fix/units.DONE=rc=0`, with
+  **4,733/4,733 test cases** and **3,735,311/3,735,311 assertions**.
+  Exact Windows CI and Release build had already passed.
+* The combined offline viewer's in-process seed-21 route passed
+  (`viewer_s21/inproc/run.DONE=rc=0`); its split route and comparison are
+  still live. The route watcher completed its Telepathy batch and verifier
+  (`tp/DONE=rc=0`, `tp/verify.DONE=rc=0`): 12/12 exact jobs and four
+  peer-fallback/split forecast pairs passed with zero split gaps. The
+  source gate independently runs the same Telepathy manifest with a
+  stricter direct/peer-fallback/split verifier; its job remains queued, so
+  `ALL.DONE` is not yet claimed. The wire, morph, known-route and matched
+  identity/smoke gates are still live. Set4 and one-sided K16 remain unrun.
