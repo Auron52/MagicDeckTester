@@ -3740,6 +3740,7 @@ public:
                                                             std::vector<Plan> plans, std::size_t& lazy_entries);
     // Exact representation oracle: full order, fold base/deviation positions, per-entry heap price,
     // and concatenation of two independent lazy preparation lists against their eager forms.
+    static bool LazyTutorRunStorageMatchesForTest(int variant);
     static bool LazySubdecisionStorageMatchesForTest(const GameState& state, bool is_pre_combat,
                                                       const std::vector<Plan>& plans);
 

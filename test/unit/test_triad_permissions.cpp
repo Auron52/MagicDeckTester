@@ -3744,3 +3744,12 @@ TEST_CASE("Triad lazy land search: ordered continuation selections preserve rema
         }
     }
 }
+
+TEST_CASE("Triad tutor runs: final storage preserves entries, row offsets, ordering and prices")
+{
+    for (int variant = 0; variant < 4; ++variant)
+    {
+        INFO("variant ", variant);
+        REQUIRE(TurnSolver::LazyTutorRunStorageMatchesForTest(variant));
+    }
+}
