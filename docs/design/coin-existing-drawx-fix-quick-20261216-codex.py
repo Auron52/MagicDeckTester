@@ -50,10 +50,10 @@ pins[env['MTG_HEURISTIC_DEFAULTS_FILE']] = sha(Path(env['MTG_HEURISTIC_DEFAULTS_
 command = ['bash', str(P / 'scripts/box_lane.sh'), '--slots', '2', '--cap-gb', '2', '--',
            str(binary), '--batch', str(manifest), '--threads', '2',
            '--game-log-dir', str(O / 'wins'), '--game-trace-dir', str(O / 'traces')]
-receipt = dict(owner='/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup/fresh_standby',
+receipt = dict(owner='/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup/next_standby',
                pid=os.getpid(), source=source, stage='STARTING', started=now(), pins=pins,
                command=command, original_cases=rows, jobs=4, new_cohort=False, adopted=False, diagnostic_flag={}, release_quick_cycle=True,
-               concurrency_exception='Two-slot small-job lane beside preserved one-worker Triple baseline; fourGiB cap. Same four original cases, b20, actual default flags; quick Release correctness rehearsal after native PASS. Long quality evaluation requires official PGO; no profile/budget adoption.')
+               concurrency_exception='Two-slot small-job lane, fourGiB cap, exactly four existing witnesses after the Triple baseline actually stopped at its resource guard. Same four original cases, b20, actual default flags; quick Release correctness rehearsal after native PASS. Long quality evaluation requires official PGO; no profile/budget adoption.')
 def save():
     p = O / 'receipt.tmp'; p.write_text(json.dumps(receipt, indent=2) + '\n'); p.replace(O / 'receipt.json')
 save()
