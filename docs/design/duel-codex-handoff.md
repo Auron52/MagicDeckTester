@@ -5384,3 +5384,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   (1.67x). This removes that batch from the small-job lane; the corrected
   Telepathy/Utvara combined build and K8 default-equivalence check are still
   queued behind earlier lane jobs.
+
+## 251. Codex continuation (2026-12-16 07:19 UTC)
+
+* The corrected Ilharg child `a3f5320692d715fb4af6d4a635ce4c1d64bc0d75`
+  passed its source-pinned Linux Release build, binary provenance, focused
+  source-removal case (**16/16 assertions**), and full units
+  (`s1attack_put_fix/ALL.DONE=rc=0`): **4,728/4,728 test cases** and
+  **3,734,268/3,734,268 assertions**. Its new worktree's mandatory
+  reference scan passed over **170** checkouts/worktrees. Exact Windows CI
+  **49738548183** and the Flinger-parent-gated 23-game identity/21-game duel
+  audits remain live. The first child stays preserved with its failed
+  compile marker. No shared-branch landing is claimed.
+* Set4 and the one-sided K16 pilot now have guarded follow-on watchers in
+  `build/scratch/duel/replays/set4/run_when_validated.sh` and
+  `build/scratch/duel/k16_review/run_when_set4_ready.sh`. Set4 waits for
+  the corrected combined candidate's **primary** validation marker and
+  rechecks exact source/test, manifest, cards and binary provenance before
+  taking the big-job lock. K16 waits for verified set4 completion, reuses
+  its binary, and takes that lock next. Both are idle: no review games or
+  K16 comparison games have run yet. The K8 default-equivalence and
+  corrected combined gates remain queued in the shared small-job lane.
