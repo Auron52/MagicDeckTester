@@ -30009,46 +30009,66 @@ inline void ApplyBorosCharm(GameState& state, int controller, int mode, int targ
 // faithfully though likewise inert in effect, because it costs nothing and a future opponent model
 // would need it.
 // Gated: an attacker leaving both params at 0/false is untouched -> other decks byte-identical.
-inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
-                                        const std::vector<int>& attacker_indices, int declared_n = -1)
+struct AttackLifegainTeamPumpTrigger
 {
-    if (attacker_indices.empty()) { return; }
-    const int bf_size = static_cast<int>(state.battlefield.size());
-    const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
-    for (int k = 0; k < nsrc; ++k)
+    Card source;
+    int controller = 0;
+    int life_gain = 0;
+    bool team_pump = false;
+    std::uint16_t evasion = 0;
+};
+
+inline std::vector<AttackLifegainTeamPumpTrigger> CaptureAttackLifegainTeamPumpTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackLifegainTeamPumpTrigger> out;
+    for (int idx : declared_attacker_indices)
     {
-        const int idx = attacker_indices[static_cast<std::size_t>(k)];
-        if (idx < 0 || idx >= bf_size) { continue; }
-        if (state.battlefield[idx].controller_index != controller) { continue; }
-        const CardDefinition* d =
-            CardDatabase::Instance().LookupCached(state.battlefield[idx].card);
-        if (!d) { continue; }
+        if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& attacker = state.battlefield[static_cast<std::size_t>(idx)];
+        if (attacker.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(attacker.card);
+        if (d == nullptr) { continue; }
         const CardParams& p = d->params;
         if (p.attack_trigger_lifegain <= 0 && !p.attack_team_pump_per_life_gained) { continue; }
+        out.push_back({attacker.card, controller, p.attack_trigger_lifegain,
+                       p.attack_team_pump_per_life_gained, p.attack_team_pump_grants_evasion});
+    }
+    return out;
+}
+
+inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
+                                        const std::vector<int>& attacker_indices, int declared_n = -1,
+                                        const std::vector<AttackLifegainTeamPumpTrigger>* captured = nullptr)
+{
+    // The untargeted trigger survives its source leaving after declaration. Recipients and the
+    // amount of life gained this turn are still read when the trigger resolves.
+    const auto resolve = [&](const Card& source, int life_gain, bool team_pump, std::uint16_t evasion)
+    {
         // Name copied out BEFORE GainLife, and the permanent is RE-INDEXED rather than held by
         // reference across it: FireLifegainWatchers documents "never add/remove a permanent"
         // precisely because callers hold references into the battlefield across it, and a future
         // watcher that made a token would turn a held Permanent& here into a use-after-free.
         // Do not "simplify" this back to a reference.
-        const std::string src_name = state.battlefield[idx].card.m_name.str();
+        const std::string src_name = source.m_name.str();
 
-        if (p.attack_trigger_lifegain > 0)
+        if (life_gain > 0)
         {
-            GainLife(state, controller, p.attack_trigger_lifegain);   // bumps life_gained_this_turn
+            GainLife(state, controller, life_gain);   // bumps life_gained_this_turn
                                                                      // AND fires the watchers
             if (g_play_event_sink != nullptr)   // nulled by RevealLogPause -> autonomous identity
             {
                 EmitPlayEvent(state.turn_number, "lifegain",
                               "\xE2\x9D\xA4\xEF\xB8\x8F " + src_name + " attack trigger: gain "
-                              + std::to_string(p.attack_trigger_lifegain) + " life");
+                              + std::to_string(life_gain) + " life");
             }
         }
-        if (!p.attack_team_pump_per_life_gained) { continue; }
+        if (!team_pump) { return; }
         // X read AFTER this instance's own gain ("Then" = oracle order, the Fortifying Draught read
         // order), so it counts the turn's OTHER gains too -- Feed the Clan, Verdant Sun's Avatar's
         // enter trigger, Wellwisher's tap, the gain-lands -- and not just this card's 2.
         const int x = state.players[controller].life_gained_this_turn;
-        if (x <= 0) { continue; }
+        if (x <= 0) { return; }
         // Craterhoof's recipient gate and loop: every creature you control, NOT attackers only --
         // the set is read at resolution, so untapped mana dorks are legitimately pumped too.
         for (Permanent& q : state.battlefield)
@@ -30057,7 +30077,7 @@ inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
             if (!(q.card.IsCreature() || q.is_animated)) { continue; }
             q.temp_power_bonus += x;
             q.temp_tough_bonus += x;
-            GrantTempEvasion(state, q, p.attack_team_pump_grants_evasion);   // "gain trample": ctrl_block only
+            GrantTempEvasion(state, q, evasion);   // "gain trample": ctrl_block only
         }
         if (g_play_event_sink != nullptr)
         {
@@ -30065,6 +30085,30 @@ inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
                           "\xE2\x9A\xA1 " + src_name + ": creatures you control get +"
                           + std::to_string(x) + "/+" + std::to_string(x) + " (life gained)");
         }
+    };
+    if (captured != nullptr)
+    {
+        for (const AttackLifegainTeamPumpTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            resolve(trigger.source, trigger.life_gain, trigger.team_pump, trigger.evasion);
+        }
+        return;
+    }
+    if (attacker_indices.empty()) { return; }
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
+    for (int k = 0; k < nsrc; ++k)
+    {
+        const int idx = attacker_indices[static_cast<std::size_t>(k)];
+        if (idx < 0 || idx >= bf_size) { continue; }
+        if (state.battlefield[idx].controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[idx].card);
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        if (p.attack_trigger_lifegain <= 0 && !p.attack_team_pump_per_life_gained) { continue; }
+        resolve(state.battlefield[idx].card, p.attack_trigger_lifegain,
+                p.attack_team_pump_per_life_gained, p.attack_team_pump_grants_evasion);
     }
 }
 

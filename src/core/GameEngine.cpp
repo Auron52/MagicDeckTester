@@ -1486,6 +1486,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackUntapSnowTrigger> untap_snow_triggers;
     std::vector<AttackBattleCryTrigger> battle_cry_triggers;
     std::vector<AttackAnnihilatorTrigger> annihilator_triggers;
+    std::vector<AttackLifegainTeamPumpTrigger> lifegain_team_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1505,6 +1506,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         untap_snow_triggers = CaptureAttackUntapSnowTriggers(state, state.active_player_index, atk_idx);
         battle_cry_triggers = CaptureAttackBattleCryTriggers(state, state.active_player_index, atk_idx);
         annihilator_triggers = CaptureAttackAnnihilatorTriggers(state, state.active_player_index, atk_idx);
+        lifegain_team_triggers = CaptureAttackLifegainTeamPumpTriggers(state, state.active_player_index, atk_idx);
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
@@ -1638,7 +1640,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // an opponent that never blocks -- the ApplyBattleCry precedent), and BEFORE the damage loop
     // reads power, so the counters the gain triggers grow this very swing. Mirrors
     // TurnSolver::SimulateCombat (lockstep -- ONE shared helper). Gated inert.
-    ApplyAttackLifegainTeamPump(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackLifegainTeamPump(state, state.active_player_index, atk_idx, declared_n,
+                                duelhook::t_priority != nullptr ? &lifegain_team_triggers : nullptr);
     // Harbin, Vanguard Aviator: "whenever you attack with five or more Soldiers" -- counted over the
     // DECLARED attackers (declared_n, captured before the token block), pump applied after it.
     // Mirrors TurnSolver::SimulateCombat (lockstep -- ONE shared helper). Gated inert.

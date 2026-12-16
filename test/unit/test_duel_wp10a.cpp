@@ -990,6 +990,53 @@ TEST_CASE("Duel S1: annihilator keeps its declaration amount after the attacker 
     CHECK(s.players[1].graveyard.size() == 4);
 }
 
+TEST_CASE("Duel S1: Bogbeast's attack trigger survives its source and reads life gained at resolution")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* bogbeast = CardDatabase::Instance().Lookup("Blossoming Bogbeast");
+    const CardDefinition* warrior = CardDatabase::Instance().Lookup("Tidal Warrior");
+    REQUIRE(bogbeast != nullptr);
+    REQUIRE(warrior != nullptr);
+    auto put = [&](const CardDefinition* definition, int number, int controller)
+    {
+        Permanent p;
+        p.card = definition->card;
+        p.card.m_number = number;
+        p.controller_index = controller;
+        p.owner_index = controller;
+        s.battlefield.push_back(p);
+    };
+    put(bogbeast, 10, 0);
+    put(warrior, 11, 0);
+    put(warrior, 12, 1);
+    std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackLifegainTeamPumpTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].life_gain == 2);
+    CHECK(triggered[0].team_pump);
+    CHECK(triggered[0].evasion == CardParams::kEvTrample);
+
+    Erase(s, 10);
+    declared.clear();
+    s.players[0].life_gained_this_turn = 3;
+    GameState uncaptured = s;
+    ApplyAttackLifegainTeamPump(uncaptured, 0, declared, 0);
+    CHECK(uncaptured.players[0].life == 20);
+    REQUIRE(Find(uncaptured, 11) >= 0);
+    CHECK(uncaptured.battlefield[static_cast<std::size_t>(Find(uncaptured, 11))].temp_power_bonus == 0);
+
+    ApplyAttackLifegainTeamPump(s, 0, declared, 0, &triggered);
+    CHECK(s.players[0].life == 22);
+    CHECK(s.players[0].life_gained_this_turn == 5);
+    REQUIRE(Find(s, 11) >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 11))].temp_power_bonus == 5);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 11))].temp_tough_bonus == 5);
+    REQUIRE(Find(s, 12) >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 12))].temp_power_bonus == 0);
+}
+
 TEST_CASE("Duel S1: Mavren's one-or-more Vampire trigger survives its watcher leaving")
 {
     Load();
