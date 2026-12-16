@@ -769,6 +769,41 @@ TEST_CASE("Thunderkin Awakener: targets an Elemental CREATURE CARD in the gravey
     (void)nova;
 }
 
+TEST_CASE("Duel S1 Thunderkin: attack trigger keeps declaration targets when its source leaves")
+{
+    GameState declared = BoardRe();
+    const int awakener = AwakenerAttacking(declared);
+    const int spark = GyTk(declared, "Spark Elemental");
+    const std::vector<int> attackers{ BfNum(declared, awakener) };
+    const auto captured = CaptureAttackReanimateTriggers(declared, 0, attackers);
+    REQUIRE(captured.size() == 1);
+    CHECK(captured[0].source.m_number == awakener);
+    CHECK(captured[0].controller == 0);
+    CHECK(captured[0].source_toughness == 2);
+    CHECK(captured[0].legal_targets == std::vector<int>{ spark });
+
+    GameState source_gone = declared;
+    source_gone.battlefield.erase(source_gone.battlefield.begin() + BfNum(source_gone, awakener));
+    std::vector<int> stale_attackers = attackers;
+    FireAttackReanimate(source_gone, 0, stale_attackers, /*live=*/true, &captured);
+    CHECK(BfNum(source_gone, spark) >= 0);
+    REQUIRE(stale_attackers.size() == 1);
+    CHECK(source_gone.battlefield[static_cast<std::size_t>(stale_attackers[0])].card.m_number == spark);
+
+    GameState late_target = declared;
+    GyTk(late_target, "Hellspark Elemental");  // entered graveyard after this trigger was created
+    std::vector<int> late_attackers = attackers;
+    FireAttackReanimate(late_target, 0, late_attackers, /*live=*/true, &captured);
+    CHECK(BfNum(late_target, spark) >= 0);
+    CHECK(CountRe(late_target.players[0].graveyard, "Hellspark Elemental") == 1);
+
+    GameState target_gone = declared;
+    target_gone.players[0].graveyard.clear();  // target left before resolution: the trigger fizzles
+    std::vector<int> target_attackers = attackers;
+    FireAttackReanimate(target_gone, 0, target_attackers, /*live=*/true, &captured);
+    CHECK(BfNum(target_gone, spark) < 0);
+}
+
 TEST_CASE("Thunderkin Awakener: the card returns TAPPED and ATTACKING, doomed, not unearthed; no trigger of its own")
 {
     GameState s = BoardRe();

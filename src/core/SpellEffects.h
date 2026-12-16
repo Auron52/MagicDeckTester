@@ -43092,13 +43092,21 @@ inline int ReturnGraveyardCardAttacking(GameState& state, int controller, const 
     return back.m_number;
 }
 
-inline void FireAttackReanimate(GameState& state, int controller, std::vector<int>& atk_idx, bool live)
+// Capture Thunderkin's source toughness and its legal graveyard cards before
+// any attack trigger resolves. The source may leave later; its trigger remains.
+struct AttackReanimateTrigger
 {
-    const int pin = state.scripted_attack_reanimate;
-    state.scripted_attack_reanimate = -1;   // consumed by this combat whatever happens below
-    if (!state.deck_has_attack_reanimate || atk_idx.empty()) { return; }
-    struct Trig { int src; const CardDefinition* d; int bound; std::vector<int> legal; std::string name; };
-    std::vector<Trig> trigs;
+    Card source;
+    int controller = 0;
+    int source_toughness = 0;
+    std::vector<int> legal_targets;
+};
+
+inline std::vector<AttackReanimateTrigger> CaptureAttackReanimateTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx)
+{
+    std::vector<AttackReanimateTrigger> triggers;
+    if (!state.deck_has_attack_reanimate) { return triggers; }
     for (int i : atk_idx)
     {
         if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
@@ -43106,29 +43114,48 @@ inline void FireAttackReanimate(GameState& state, int controller, std::vector<in
         if (p.controller_index != controller || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr || !d->params.attack_trigger_reanimate) { continue; }
-        Trig t{p.card.m_number, d, LethalToughness(p, state), {}, p.card.m_name.str()};
-        t.legal = GyReanimateCandidates(state, controller, AttackReanimateFilter(d->params, t.bound));
-        trigs.push_back(std::move(t));
+        AttackReanimateTrigger t{ p.card, controller, LethalToughness(p, state), {} };
+        t.legal_targets = GyReanimateCandidates(
+            state, controller, AttackReanimateFilter(d->params, t.source_toughness));
+        triggers.push_back(std::move(t));
     }
-    if (trigs.empty()) { return; }
+    return triggers;
+}
+
+inline void FireAttackReanimate(GameState& state, int controller, std::vector<int>& atk_idx, bool live,
+                                const std::vector<AttackReanimateTrigger>* captured = nullptr)
+{
+    const int pin = state.scripted_attack_reanimate;
+    state.scripted_attack_reanimate = -1;   // consumed by this combat whatever happens below
+    std::vector<AttackReanimateTrigger> live_scan;
+    if (captured == nullptr)
+    {
+        live_scan = CaptureAttackReanimateTriggers(state, controller, atk_idx);
+        captured = &live_scan;
+    }
+    if (captured->empty()) { return; }
     std::vector<int> nums;
     for (int i : atk_idx)
     {
         nums.push_back(i >= 0 && i < static_cast<int>(state.battlefield.size())
                            ? state.battlefield[static_cast<std::size_t>(i)].card.m_number : -1);
     }
-    for (std::size_t j = 0; j < trigs.size(); ++j)
+    for (std::size_t j = 0; j < captured->size(); ++j)
     {
-        const Trig& t = trigs[j];
-        if (t.legal.empty()) { continue; }   // no legal target as it triggered: removed (CR 603.3d)
-        int cur = t.bound;                    // last known information when the source has left
+        const AttackReanimateTrigger& t = (*captured)[j];
+        if (t.controller != controller || t.legal_targets.empty()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(t.source);
+        if (d == nullptr) { continue; }
+        const std::string source_name = t.source.m_name.str();
+        int cur = t.source_toughness;          // last known information when the source has left
         for (const Permanent& q : state.battlefield)
-        { if (q.card.m_number == t.src) { cur = LethalToughness(q, state); break; } }
-        const std::vector<AttackReanimateOpt> opts = AttackReanimateOptions(state, controller, t.d->params, cur, &t.legal);
+        { if (q.card.m_number == t.source.m_number) { cur = LethalToughness(q, state); break; } }
+        const std::vector<AttackReanimateOpt> opts = AttackReanimateOptions(
+            state, controller, d->params, cur, &t.legal_targets);
         if (opts.empty())
         {
             if (live && g_play_event_sink && !g_tap_speculating)
-            { EmitPlayEvent(state.turn_number, "trigger", t.name + " (attack): its target is gone -- nothing returns"); }
+            { EmitPlayEvent(state.turn_number, "trigger", source_name + " (attack): its target is gone -- nothing returns"); }
             continue;
         }
         int k = 0;
@@ -43140,7 +43167,7 @@ inline void FireAttackReanimate(GameState& state, int controller, std::vector<in
         if (live && g_play_gy_return_one_chooser != nullptr && !g_tap_speculating)
         {
             const std::vector<int> per_copy = GyReanimateCandidates(
-                state, controller, AttackReanimateFilter(t.d->params, cur), &t.legal);
+                state, controller, AttackReanimateFilter(d->params, cur), &t.legal_targets);
             const std::vector<Card>& gy = state.players[static_cast<std::size_t>(controller)].graveyard;
             std::vector<Card> cards;
             InternedName want;
@@ -43159,7 +43186,7 @@ inline void FireAttackReanimate(GameState& state, int controller, std::vector<in
             if (def == 0) { def = 1; }
             if (!cards.empty())
             {
-                int r = (*g_play_gy_return_one_chooser)(state, controller, t.name + " (attack)", std::string(), cards, def);
+                int r = (*g_play_gy_return_one_chooser)(state, controller, source_name + " (attack)", std::string(), cards, def);
                 if (r < 1 || r > static_cast<int>(per_copy.size())) { r = def; }
                 opt.card     = per_copy[static_cast<std::size_t>(r - 1)];
                 opt.champion = 0;   // a returned champion asks through its own `dig` prompt
@@ -43171,11 +43198,11 @@ inline void FireAttackReanimate(GameState& state, int controller, std::vector<in
             for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
             { if (c.m_number == opt.card) { nm = c.m_name.str(); break; } }
             EmitPlayEvent(state.turn_number, "trigger",
-                          t.name + " (attack): returns " + nm + " tapped and attacking"
-                          + (t.d->params.attack_trigger_reanimate_sac_end_step ? " (sacrificed at the next end step)" : ""));
+                          source_name + " (attack): returns " + nm + " tapped and attacking"
+                          + (d->params.attack_trigger_reanimate_sac_end_step ? " (sacrificed at the next end step)" : ""));
         }
-        const int back = ReturnGraveyardCardAttacking(state, controller, opt, t.name + " (attack)",
-                                                      t.d->params.attack_trigger_reanimate_sac_end_step);
+        const int back = ReturnGraveyardCardAttacking(state, controller, opt, source_name + " (attack)",
+                                                      d->params.attack_trigger_reanimate_sac_end_step);
         if (back > 0) { nums.push_back(back); }
     }
     // Repair by number: the returned bodies attack; anything that left (a champion's exile) or stopped
