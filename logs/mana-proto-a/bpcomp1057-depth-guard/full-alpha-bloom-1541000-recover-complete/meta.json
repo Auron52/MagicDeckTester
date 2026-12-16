@@ -1,0 +1,35 @@
+{
+  "source_commit": "6385e446becd8dfa24af8f2266355c8d00fdb6f3",
+  "source_tree": "db5b06c86ba40786de0cadf1bd2b15f2a6492774",
+  "binary_sha256": "83a3cfa12ac0b1be0d77e1e06829033dd8d0be4a0a9e4e253de229f8f1343e39",
+  "fresh_manifest_sha256": "94100feee27cf3d47818da28cc50aa3c618d8601105c73caff3d3a442a89de2d",
+  "replays": [
+    "AccomplishedAlchemist-1541077",
+    "AccomplishedAlchemist-1541749",
+    "EldraziDisplacerFlicker-1541798",
+    "Elves-1541515",
+    "Hydras-1541284"
+  ],
+  "replay_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "8"
+  },
+  "hydras_control_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "110",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "8"
+  }
+}

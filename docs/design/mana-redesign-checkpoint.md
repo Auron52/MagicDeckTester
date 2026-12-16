@@ -7,6 +7,25 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 15:32 UTC — fresh all-deck block verifies Hydras +1
+
+The new [alpha-1.26/Bloom 69-deck held-out population](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
+finished at 15:25 UTC on 1,000 paired fresh seeds per deck. All 13,800
+jobs and 138,000 raw game rows verify. The result is **7 better / 61 tied /
+1 worse**: Hydras +1, from seed 1541284 T6 original/T7 A. Dragonstorm
+is −2 in this new block; Goblins ties. A has 33 earlier and five later
+games, with 13 forecast-divergence seeds in each arm and none A-only.
+The [five exact current-source replays](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-recover-complete/report.md)
+all recover the original win turn at depth 8/budget 0. Hydras 1541284's
+original and A play turns, digests and units are identical at alpha 1.10
+and 1.26 on the same binary, so the new alpha setting did not cause its
+finite-budget deficit. Full-block A/original thread CPU is **1.08360**
+(+8.36%), with deterministic units **1.00119** (+0.12%). This is quality
+convergence on Dragonstorm, but a new fresh deck failure and no CPU
+saving. Published Goblins +1, fresh Hydras +1, coverage usefulness and
+CPU reduction remain open. **HOLD**; December 29 go/rethink target is
+unchanged, with December 22 as the early residual/cost check.
+
 ## Codex continuation 2026-12-16 14:07 UTC — fresh alpha/Bloom all-deck screen active
 
 The private combined alpha-1.26/Bloom PGO source `6385e446b` is running a

@@ -50,19 +50,33 @@ def main():
     assert len(archived) == 69
     cost = defaultdict(lambda: {'old': {'units': 0, 'cpu_ms': 0},
                                 'trial': {'units': 0, 'cpu_ms': 0}})
-    with tarfile.open(HERE / 'wins.tar.gz') as files:
-        members = {member.name.lstrip('./'): member for member in files if member.isfile()}
-        assert len(members) == 27600
-        for job in jobs:
-            name = job['name']
+    job_by_name = {job['name']: job for job in jobs}
+    pending = {}
+    processed = set()
+    seen_files = set()
+    # Stream once: random extraction from a gzip tar seeks and decompresses
+    # from its beginning for each of 27,600 members.
+    with tarfile.open(HERE / 'wins.tar.gz', 'r|gz') as files:
+        for member in files:
+            assert member.isfile()
+            basename = Path(member.name).name
+            assert basename not in seen_files
+            seen_files.add(basename)
+            name, extension = basename.rsplit('.', 1)
+            assert name in job_by_name and extension in ('wins', 'units')
+            item = pending.setdefault(name, {})
+            assert extension not in item
+            item[extension] = files.extractfile(member).read()
+            if len(item) != 2:
+                continue
+            job = job_by_name[name]
             arm, rest = name.split('__', 1)
             deck, chunk_text = rest.rsplit('_alpha_bloom_c', 1)
             chunk = int(chunk_text)
             assert arm in ('old', 'trial') and 0 <= chunk < 100
             assert job['seed'] == job['game_index'] == FIRST + 10 * chunk
             assert job['games'] == printed[name][0] == 10
-            win_bytes = files.extractfile(members[f'wins/{name}.wins']).read()
-            unit_bytes = files.extractfile(members[f'wins/{name}.units']).read()
+            win_bytes, unit_bytes = item['wins'], item['units']
             assert sha256(win_bytes) == result['job_checksums'][name]['wins']
             assert sha256(unit_bytes) == result['job_checksums'][name]['units']
             wins, units = win_bytes.decode().splitlines(), unit_bytes.decode().splitlines()
@@ -78,6 +92,10 @@ def main():
             assert count_sum == printed[name][1]
             cost[deck][arm]['units'] += count_sum
             cost[deck][arm]['cpu_ms'] += printed[name][2]
+            processed.add(name)
+            del pending[name]
+    assert len(seen_files) == 27600 and not pending
+    assert processed == set(job_by_name)
     assert set(archived) == set(cost) == set(result['deck_summary'])
     expected = {str(seed) for seed in range(FIRST, FIRST + 1000)}
     changes = []

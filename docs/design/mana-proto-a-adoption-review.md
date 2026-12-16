@@ -2,9 +2,11 @@
 
 **Recommendation: hold adoption of the current composite candidate.** The
 user's rule requires every deck to be net no worse on a large held-out sample;
-`+1` is not neutral. The current comparison source now reaches pooled
-Dragonstorm neutrality, but Goblins remains net worse on the published pool
-and the combined source has not had a fresh all-deck screen.
+`+1` is not neutral. The current alpha-1.26/Bloom comparison source reaches
+pooled Dragonstorm neutrality, but a [fresh 69-deck block](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
+is **7 better / 61 tied / 1 worse**, with Hydras +1. Goblins remains +1
+on the published pool. All five fresh A-later games recover at exact
+depth 8/unlimited, but A uses 8.36% more thread CPU in this fresh block.
 The older sixth population exposed an A-later EDF game that did not recover
 at depth 8/unlimited in that source. The combined branch repairs it and
 the two targeted Jumbo games in focused controls. Its fresh 69-deck
@@ -98,9 +100,26 @@ at exact depth 8/unlimited, and introduces no forecast divergence. This
 is a second source-level deck closure after Jumbo, conditional on other
 decks staying unchanged under both levers. The matched Dragonstorm
 A/original CPU premium is 17.05% at alpha 1.26 versus 12.75% at 1.10;
-this is not a measured CPU reduction. The December 22 quality check is
-ahead of schedule, while CPU, Goblins and coverage remain open. The
-December 29 go/rethink date remains a decision target.
+this is not a measured CPU reduction. Dragonstorm's source repair is ahead
+of the December 22 check, while CPU, Goblins and coverage remain open.
+The December 29 go/rethink date remains a decision target.
+
+The subsequent [fresh all-deck held-out block](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
+provides the necessary broader check on that source: seven decks improve,
+61 tie, and **Hydras is +1** over 1,000 paired seeds per deck. Dragonstorm
+improves by two summed turns in this new block, while Goblins ties. All
+five A-later games recover in [exact current-source replays](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-recover-complete/report.md),
+with no A-only forecast divergence. A same-binary alpha-1.10 control
+reproduces Hydras 1541284's slower A result and both arms' digests and
+units exactly; the new alpha setting did not create this deficit. This
+is a real new held-out **failure of the literal all-deck bar**, despite
+the improving Dragonstorm and Jumbo witnesses. It adds Hydras to the
+finite-budget residual list alongside published Goblins. Its A/original
+CPU ratio is 1.08360 (+8.36%) and search units are +0.12%; no measured
+CPU saving exists. To keep the December 29 decision credible, the
+Hydras/Goblins residual and a cost path must become bounded by the
+December 22 check. Repeatedly finding a new +1 deck in fresh blocks
+would argue for rethinking the search integration sooner.
 
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
@@ -177,10 +196,11 @@ is now complete on one PGO+LTO binary. The alpha-1.10 control exactly
 reproduces the previous Bloom archive across all 14,000 game rows.
 Alpha 1.26 changes only one win turn among 14,000 game rows and moves
 Dragonstorm's published pooled A-minus-original sum from +2 to 0.
-The fresh Dragonstorm block stays tied. The one remaining A-later game
-recovers at depth 8/budget 0. This is deck-level convergence on a
-targeted same-seed comparison, with higher search cost and no fresh
-69-deck adoption screen yet.
+The seventh Dragonstorm block stays tied. The one remaining A-later game
+recovers at depth 8/budget 0. A later [new full 69-deck block](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
+shows Dragonstorm −2 and Goblins 0, but Hydras +1. Thus the targeted
+Dragonstorm repair survives fresh sampling; the overall candidate still
+fails the all-deck gate and has higher CPU cost.
 
 ## Quality evidence
 

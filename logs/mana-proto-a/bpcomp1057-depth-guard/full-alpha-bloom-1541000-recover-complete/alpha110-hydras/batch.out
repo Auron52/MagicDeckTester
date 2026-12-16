@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Hydras_alpha_bloom_c28_alpha110_1541284: played=1 avg=6.0000 digest=9b50e3cf1d1c2bdc ms=3634 units=69279 cpu=3148
+trial__Hydras_alpha_bloom_c28_alpha110_1541284: played=1 avg=7.0000 digest=5fd39a5667e61cd5 ms=4441 units=77389 cpu=3807
+=== BATCH done (2 jobs, 2 games) ===
