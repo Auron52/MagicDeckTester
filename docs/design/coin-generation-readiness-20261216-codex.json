@@ -1,0 +1,160 @@
+{
+  "checked": "2026-12-16T08:54:48.088533+00:00",
+  "status": "WAITING_TO_GENERATE_MULLIGAN_PROFILE",
+  "generation_ready": true,
+  "source": "6b63bd916d387fd7efb42ac3a848d19021efab8b",
+  "test": "fc2c135fe83d27a431c3e32c4586bef12b32e525",
+  "checkpoint": "wip/coin-generation-ready-20261216-codex",
+  "gt_commit": "679d52147",
+  "official_pgo_sha256": "ae7688ef18f3c1d31bde32c19192a4c4151531194a76c3f2952e58e9de839b5e",
+  "independent_review": {
+    "path": "/workspaces/MagicDeckTester/build/scratch/coin-readiness-closeout-20261216/review.json",
+    "sha256": "cea83d7e714b252cfb354cb549fd6fcbb2e2e6157d35569a0b90f97f9289dd1e",
+    "evidence": {
+      "both": {
+        "review_path": "/workspaces/MagicDeckTester/logs/Coin_Flip_generation/combined-reviews-20261215/both/terminal-reviewed.json",
+        "review_sha256": "6f1b309611296ffd27a0e97a67e71f03e1eafe1a4fed6b408405c6ac90535097",
+        "independently_rehashed_archive_files": 36,
+        "physical_games_independently_recomputed": 2247,
+        "source": "6b63bd916d387fd7efb42ac3a848d19021efab8b",
+        "changed_games": 0,
+        "searched_slower": 0,
+        "detector_flags": 0,
+        "new_gt_rows": 0
+      },
+      "overnight": {
+        "review_path": "/workspaces/MagicDeckTester/logs/Coin_Flip_generation/combined-reviews-20261215/overnight/terminal-reviewed.json",
+        "review_sha256": "dc9e5cccdce1ad070a148fdd1aada4b93b76a79969cf25361d942758d79c8de6",
+        "independently_rehashed_archive_files": 29,
+        "physical_games_independently_recomputed": 9237,
+        "source": "6b63bd916d387fd7efb42ac3a848d19021efab8b",
+        "changed_games": 0,
+        "searched_slower": 0,
+        "detector_flags": 0,
+        "new_gt_rows": 13
+      }
+    },
+    "default8": {
+      "path": "logs/Coin_Flip_generation/combined-default-eight-20261215/strict-reviewed.json",
+      "complete_games": 8,
+      "decisions": 1778,
+      "independent_raw_prefix_checks": 24,
+      "raw_protocol_gzip_sha_verified": true
+    }
+  },
+  "static_verification": {
+    "deck": "Coin Flip",
+    "pass": true,
+    "gates": [
+      {
+        "name": "coverage",
+        "status": "PASS",
+        "blocking": true,
+        "summary": "all 19 cards full (missing=0, partial=0)",
+        "findings": []
+      },
+      {
+        "name": "card_costs",
+        "status": "SKIP",
+        "blocking": true,
+        "summary": "skipped (--no-network)",
+        "findings": []
+      },
+      {
+        "name": "card_fields",
+        "status": "PASS",
+        "blocking": true,
+        "summary": "1057 cards match snapshot (cost/PT/types/keywords); 23 allowlisted divergence(s)",
+        "findings": []
+      },
+      {
+        "name": "clause_ledger",
+        "status": "SKIP",
+        "blocking": false,
+        "summary": "covered by coverage+bracket-notes+oracle-diff",
+        "findings": []
+      },
+      {
+        "name": "regression_tiers",
+        "status": "PASS",
+        "blocking": true,
+        "summary": "in all 3 suite tiers with GT (coinflip)",
+        "findings": []
+      },
+      {
+        "name": "viewer",
+        "status": "PASS",
+        "blocking": true,
+        "summary": "self-guard + surface (static, --no-sweep) clean",
+        "findings": []
+      },
+      {
+        "name": "viewer_wiring",
+        "status": "PASS",
+        "blocking": true,
+        "summary": "5 type(s) wired (emitter + GUI): dig, land_entry, legend_keep, target, x_value",
+        "findings": []
+      },
+      {
+        "name": "mismatch",
+        "status": "SKIP",
+        "blocking": true,
+        "summary": "skipped (--no-sweep)",
+        "findings": []
+      },
+      {
+        "name": "play_invariants",
+        "status": "SKIP",
+        "blocking": true,
+        "summary": "skipped (--no-sweep)",
+        "findings": []
+      },
+      {
+        "name": "claude_sweep",
+        "status": "PASS",
+        "blocking": true,
+        "summary": "Codex-play sweep recorded, 0 unresolved flags",
+        "findings": []
+      },
+      {
+        "name": "suite",
+        "status": "PASS",
+        "blocking": true,
+        "summary": "suite gate: Coin Flip is regression key `coinflip`",
+        "findings": []
+      },
+      {
+        "name": "provider_policy",
+        "status": "PASS",
+        "blocking": true,
+        "summary": "every expected provider policy is implemented (or none applies)",
+        "findings": []
+      }
+    ]
+  },
+  "static_output_sha256": "94620c5bc5f66e42f81320f5cbfb60fd70e1fa4061236cfc9316b740bc773c5d",
+  "acceptance": {
+    "original_commit": "57d26af6c",
+    "command": "MTG_BIN=<reviewed6b mtg.run> bash test/regression.sh --overnight --accept --deck=coinflip,coinflip2hg",
+    "new_rows": 13,
+    "old_values_changed": 0,
+    "consistent_gt_logs": 978,
+    "accept_log_sha256": "b77ccc51b4b329deffaa3f564af7bc1cc497a89cd0d7ddfd0e3a9984ef1095fb"
+  },
+  "references": {
+    "references/Coin_Flip/claude_s10_gi9.json": "ee75cb95110b79f36a1f618fc8653ddf8b46be475699f1cc278c8ccd20ee31ee",
+    "references/Coin_Flip/claude_s1_gi0.json": "174a62341003e8f8ef693305bc37e3c8ee80159a58d4b1539a888b9887bdfd4e",
+    "references/Coin_Flip/claude_s2_gi1.json": "6b67b5e492f6aeba35a09cae9ab1cc0d070e8a56fa243bfb232a8eb7af108e4d",
+    "references/Coin_Flip/claude_s3_gi2.json": "c0322f93107a1a93d3c40c310ed7dfeb40881e9fad4537b975d142e9a7dc57e4",
+    "references/Coin_Flip/claude_s4_gi3.json": "31b389049aa0196c8659b7ed8572c84b2fe3d78d7c642b5837c6aeb769b284cc",
+    "references/Coin_Flip/claude_s5_gi4.json": "cc47744765073d9391e6e9df3bbd514121907e64722794fb41c78d6dad98b0b3",
+    "references/Coin_Flip/claude_s6_gi5.json": "14fef62a38801b1b3c81cd97a4b8a3c90f6bc5c70ed38ff43917d2b5bc4efc76",
+    "references/Coin_Flip/claude_s7_gi6.json": "c447ef8072fb776f7b126e0e6dd5548d7486b73c13b19098b214a068c1fe99bc",
+    "references/Coin_Flip/claude_s8_gi7.json": "616299e9b5c0a5c8e3be1c7ebfb9f44a417b0ba2ffa48a16059651ab8a7b89f4",
+    "references/Coin_Flip/claude_s9_gi8.json": "5ad24a0dd1a83d2c89159531d6872f1718c82f3dea3ea0c0b96645c970575179"
+  },
+  "mulligan_generated": false,
+  "value_leaf_generated": false,
+  "retired_tiebreak_is_prerequisite": false,
+  "scope_limit": "Exact6b only; not Orchard23 or lifetime4030. Private GT/readiness checkpoint, not yet combined shared landing."
+}
