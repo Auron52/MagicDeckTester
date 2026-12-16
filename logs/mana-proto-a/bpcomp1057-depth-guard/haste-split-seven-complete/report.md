@@ -22,8 +22,9 @@ digest and no forecast divergence. The source-off A-only control on the same
 7,000 seeds confirms the cut's direct effect: it repairs 1519021 and 1533316
 from A T5 to T4, with two further digest-only changes and no new A-later
 turn. Relative to source-off A, the enabled cut reduces deterministic search
-units 2.59% (55,026,133 to 53,601,954) and raises thread CPU 2.07%
-(1,686,529 to 1,721,373 ms). Without the cut, A's paired Jumbo turn sum is
+units 2.59% (55,026,133 to 53,601,954) and has 2.07% more observed thread CPU
+(1,686,529 to 1,721,373 ms). These sequential full-core passes were not
+ABBA-repeated, so this small source-on/off CPU difference can include drift. Without the cut, A's paired Jumbo turn sum is
 +3; with the cut it is +1. Thus it is a partial source repair, not deck closure.
 
 The 24 ms comparison ties all seven blocks, but the known focused 24 ms
