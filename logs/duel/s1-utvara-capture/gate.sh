@@ -7,6 +7,7 @@ PIN=2299991503e3c2d44f98da8aee023877bc28272c
 SRC=2543f36c382114be3f2f01471491ae1af0b6e704
 TEST=005a6ec3312f2f082c72e81413d9d700b351720d
 mkdir -p "$O"
+mkdir -p "$R/build/wt/duel-s1-utvara-capture"
 fail() { printf '%s\n' "$1" > "$O/STOPPED"; exit 1; }
 check() {
     [ "$(git -C "$W" rev-parse HEAD)" = "$PIN" ] &&
