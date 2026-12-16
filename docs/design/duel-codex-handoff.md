@@ -5063,3 +5063,12 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and the land-choice parent gate, then builds, runs seventeen focused cases
   and full units. No attack-trigger priority point is opened. The mandatory
   post-worktree reference scan is running; no S1 landing verdict is claimed.
+* The combined 21-duel smoke comparison has a deliberate interpretation
+  limit: the integrated M1 Wave menu can change EE games against Cyclone's
+  Emrakul and Hydras' Kalonian Hydra even without Telepathy. The original
+  exact verifier remains a diagnostic, and
+  `utvara_tp_integration/audit_non_tp.py` is prepared to report **all** moved
+  outcomes and deterministic fields if it goes red. Each moved game then
+  needs a trace attribution; an exact mismatch alone is not evidence of a
+  Telepathy regression. The 23 goldfish/control identity check still must
+  remain exact.
