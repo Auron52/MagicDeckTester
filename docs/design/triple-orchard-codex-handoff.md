@@ -1,5 +1,34 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## All watched Windows CI passed; census preparation — 2026-12-16 15:38 UTC
+
+CurrentFIX805aec5a1 CI49820956190 ACTUALSUCCESS15:36:04, Release/units/viewer
+line-build/reference-safety allPASS. Together with49807255382/49807247279,
+all3watched runs are completeSUCCESS; ownCIobserver14/unified43249 completed0.
+Terminal receipts BUILD P/third-successor-ci-20261216/. No CI watcher remains
+necessary for these commits. This does not resolve native profile memory.
+
+Prepared ONLY: `docs/design/triple-075-native-gi15-default-census-20261216-codex.py`
+atcb52d8e3b, syntaxchecked, NOTLAUNCHED. It refuses to start until current heap
+diagnostic receipt is terminal AND its terminal-reviewed.json exists. It then
+isolates SAME originalnative15 with the ORIGINAL allocator (no LD_PRELOAD or
+MALLOC_CONF), one worker,12GiB; existing MTG_PREP_CENSUS=4/MTG_AXES_MEM_TRACE=1
+are print-only observability, no new engine lever. Unique output
+P/triple-075-native-gi15-default-census. Purpose: exact axis/count attribution
+and original-allocator single-game peak before choosing a justified next baseline
+worker count. It is not an automatic full1000retry or adopted profile. Preserve
+the current heap probe unchanged through its terminal review.
+
+Live gdb attach to owned probe was unavailable (ptrace: Inappropriate ioctl for
+device); no attachment/state change occurred. No permission/retry workaround.
+Symbol+disassembly independently identify sampled0x583950 as allocator<Plan>,
+with stride0x370=880bytes per Plan shell on this build. Thus outer plan arrays
+alone can be multiple GiB; no exact list count claimed before census. Existing
+in-place compaction comments atTurnSolver.cpp5904 explain why preserving priced
+vector capacities and move-construction is necessary for byte-identical memory
+repairs. MainPreparationPlans125428/emit_end125659 and eager axes are the current
+inspection targets. Source075/test969 remain frozen and PRIMARY untouched.
+
 ## Live heap attributed to preparation plan lists — 2026-12-16 15:34 UTC
 
 Nativegi15 diagnostic still RUNNING501048/501071, source unchanged. Actual mapped
