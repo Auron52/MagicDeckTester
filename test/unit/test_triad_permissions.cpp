@@ -115,14 +115,17 @@ TEST_CASE("Triad permission: a foreign spectacle draw enumerates without a hand 
         { return a.exile_cast_source_number == 100007; });
         REQUIRE(cast != actions.end());
         CHECK(cast->hand_index == -1);
-        CHECK(cast->is_draw); CHECK(cast->has_spectacle); CHECK(cast->free_cast);
+        CHECK(cast->is_draw); CHECK(cast->has_spectacle);
+        // Exile permissions waive mana through their physical source; free_cast
+        // names the separate banked-free-cast mechanism and stays false here.
+        CHECK(cast->cost.ManaValue() == 0);
         REQUIRE(cast->def != nullptr);
 
         const auto plans = TurnSolver::EnumerateMainPlans(initial, pre);
         const auto selected = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& plan)
         { return std::any_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
             { return a.card_name == "Light Up the Stage" && a.exile_cast_source_number == 100007
-                && a.hand_index == -1 && a.free_cast; }); });
+                && a.hand_index == -1 && a.cost.ManaValue() == 0; }); });
         REQUIRE(selected != plans.end());
         GameState actual = initial;
         AIEngine ai(MulliganProfile::DefaultProfile(), 0);
