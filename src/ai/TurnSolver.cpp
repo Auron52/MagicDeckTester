@@ -93494,8 +93494,28 @@ struct EnumChargeScope
 {
     long long visits = 0;
     long long no_plan_extra_visits = 0;   // price credit only; never subtracted from raw visits or cap polls
+    // Print-only attribution for one selected turn. Build the key with work charging muted at the caller.
+    bool trace = false;
+    int trace_turn = 0;
+    int trace_phase = 0;
+    int trace_depth = 0;
+    std::uint64_t trace_key = 0;
+    bool trace_bp_keyed = false;
+    std::uint64_t trace_bp_h1 = 0, trace_bp_h2 = 0;
+    std::string trace_cands;
     ~EnumChargeScope()
     {
+        if (trace)
+        {
+            const long long cw = g_cw_bill_budget != nullptr ? CanonWaveBillWeight() : 0;
+            std::fprintf(stderr,
+                         "[gob-enum-scope] t%d phase=%d depth=%d key=%016llx bp=%d:%016llx%016llx visits=%lld no_plan=%lld cw=%lld cands=[%s]\n",
+                         trace_turn, trace_phase, trace_depth,
+                         static_cast<unsigned long long>(trace_key), trace_bp_keyed ? 1 : 0,
+                         static_cast<unsigned long long>(trace_bp_h1),
+                         static_cast<unsigned long long>(trace_bp_h2), visits, no_plan_extra_visits,
+                         cw, trace_cands.c_str());
+        }
         if (visits <= 0) { return; }
         workctr::Inc(workctr::kOdoVisit, visits);
         const long long priced_visits = std::max(0LL, visits - no_plan_extra_visits);
@@ -94609,6 +94629,21 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
 {
     routetape::Suspend _rts;       // an enumeration's trial applies are not a route link's own resolutions
     EnumChargeScope enum_charge;   // MTG_ENUM_CHARGE (default off): bills this walk at exit
+    static const int s_gob_enum_scope_turn = EnvInt("MTG_GOB_ENUM_SCOPE_TRACE", 0);
+    enum_charge.trace = s_gob_enum_scope_turn == state.turn_number;
+    if (enum_charge.trace)
+    {
+        enum_charge.trace_turn = state.turn_number;
+        enum_charge.trace_phase = static_cast<int>(state.phase);
+        enum_charge.trace_depth = g_bp_enum_depth;
+        ++workctr::t_mute;
+        enum_charge.trace_key = TurnSolver::DedupKeyOf(state);
+        TranspositionTable::Key bk;
+        enum_charge.trace_bp_keyed = BpEnumBuildKey(state, is_pre_combat, &bk);
+        if (enum_charge.trace_bp_keyed)
+        { enum_charge.trace_bp_h1 = bk.h1; enum_charge.trace_bp_h2 = bk.h2; }
+        --workctr::t_mute;
+    }
     // Enumeration SCORES candidate plans by applying them on copies (ApplyPlanDirect resolves their
     // scry/dig/cantrips), which is hypothetical, not real resolution. Pause the human-play choosers
     // and reveal logging for the whole scoring pass so claude-play does NOT ask the player to resolve
@@ -94651,6 +94686,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // hand holds both an Aura and a creature -> byte-identical for every other deck/state.
     AppendCreatureTargetAuraCandidates(state, cands);
     DropUnreachableSurgicalCandidates(state, cands);
+    if (enum_charge.trace)
+    {
+        for (const Action& a : cands)
+        {
+            if (!enum_charge.trace_cands.empty()) { enum_charge.trace_cands += '|'; }
+            enum_charge.trace_cands += a.card_name.str();
+        }
+    }
     // MTG_PAY_PROBE_MEMO: this enumeration's payability questions about (state, cands) -- see paymemo.
     // Opened only once `cands` is final in size (the two appends above may reallocate it).
     paymemo::Scope _pay_memo(state, cands);
