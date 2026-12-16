@@ -5785,6 +5785,13 @@ public:
     //   (G) MTG_SHADES_GAUNTLET_BLACK (DEFAULT ON, a sound fold): Gauntlet of Power's colour axis restricted to BLACK while
     //       the list's own cards prove no other colour can matter (definition in DecisionProviders.cpp).
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller, const CardDefinition& def) const override;
+    //   (D) MTG_SHADES_ALWAYS_LAND (DEFAULT ON, a sound fold): pre-combat with the drop open, the no-land plans are
+    //       dropped unless a better land can still arrive this turn (Liliana's +1, a tutor that can reach a land).
+    bool OffersLandDeferral(const GameState& s) const override;
+    //   (M) MTG_SHADES_MYRIAD_MAX (DEFAULT ON, a prune): a Swamp-only land search keeps only its maximal picks.
+    int LandSearchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                            bool share_land_type, std::uint16_t subtype,
+                            const std::vector<std::vector<std::string>>& picks) const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).

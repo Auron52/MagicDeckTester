@@ -28661,8 +28661,12 @@ bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 // mana for 1 drain, X's own rate, and a payment's {W/B} pays X's generic. Sound for this list: no other cast trigger,
 // spell-count, opponent-life-loss-event or graveyard reader (Exsanguinate has no flashback). Applied only when the
 // dominating plan IS in the list (same land, same other actions in the same order, the same plan fields) -- so an X
-// the enumeration did not offer never costs a line -- and never when a self loss could reach our life this turn
-// (Thoughtseize, conservatively 3 per action). Restricts only.
+// the enumeration did not offer never costs a line -- and never when a self loss could reach our life this turn.
+// That bound is the plan's OWN life costs, exactly: each action's on-resolve loss (Thoughtseize's 2) and Phyrexian
+// payment. Nothing else in this pool loses life inside our turn (no life-payment cost, no painland; Phyrexian Arena's
+// loss is at upkeep; the passive opponent deals nothing on our turn), and the dominating plan only GAINS more. It was
+// "3 per action" (2026-12-15), which on a 7-action plan exceeds a 20 life total: the fold then skipped EVERY double
+// of the large lists (key_hits=0 on a 326K-plan list, 2026-12-16; Stage 5f part 7). Restricts only.
 void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const
 {
     if (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2)
@@ -28734,7 +28738,7 @@ void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanVie
                 int loss = 0;
                 for (const Action& a : acts)
                 {
-                    loss += 3 + std::max(0, a.phyrexian_life);
+                    loss += std::max(0, a.phyrexian_life);
                     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                     if (d != nullptr) { loss += std::max(0, d->params.lose_life_on_resolve); }
                 }
@@ -28874,6 +28878,102 @@ static bool ShadesIsLilianaDarkRealms(const CardDefinition* d, int* plus_one = n
     }
     if (plus_one != nullptr) { *plus_one = p1; }
     return pump && p1 >= 0;
+}
+// (D) THE LAND DROP IS NEVER HELD (MTG_SHADES_ALWAYS_LAND, DEFAULT ON, a sound fold; =0 offers every no-land plan;
+// 2026-12-16, docs/design/analysis-Shades.md Stage 5f part 7). Pre-combat, with the drop open and a land in hand, the
+// plans that play NO land are dropped; every land plan stays (land first AND land after the activations), and the
+// searched hosts append the idle pass whenever the list lacks it (IdlePassMissing), so "do nothing" is still offered.
+// SOUND for this list: a land in HAND is read by nothing in the pool (no hand-size, land-in-hand or discard-a-land
+// payoff; the self-discard fold only ever bins a flashback card, and a land held is only cleanup-discard exposure),
+// and a land on the battlefield is never worse than the same land held: every land here is a Swamp (mana, a doubler's
+// extra {B}, Liliana's -3 count, Gauntlet's basic bonus) or Myriad Landscape (enters tapped either way; its crack
+// needs it on the battlefield). The ONE reason to hold the drop is a BETTER land arriving later this turn, so the
+// deferral stays offered while that can happen:
+//   * Liliana of the Dark Realms in hand or on our battlefield -- her +1 puts a Swamp into hand (an untapped land the
+//     held Myriad is not);
+//   * a tutor (Diabolic Tutor, Increasing Ambition from hand or by flashback) whose search can reach a land: the
+//     tutor prune is off, or the library holds fewer than two of its restricted targets (TutorCandidates' fallback).
+// Wayfarer's Bauble and Myriad's crack put lands onto the battlefield without the drop. Autonomous play only (the
+// engine's gate: human play keeps every plan).
+static bool ShadesAlwaysLandOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_ALWAYS_LAND", true);   // DEFAULT ON; =0 offers every no-land plan
+    return on;
+}
+bool ShadesProvider::OffersLandDeferral(const GameState& s) const
+{
+    if (!ShadesAlwaysLandOn()) { return true; }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    bool tutor = false;
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (ShadesIsLilianaDarkRealms(d)) { return true; }
+        if (d->params.tutor_to_hand) { tutor = true; }
+    }
+    for (const Card& c : ap.graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.tutor_to_hand && d->params.flashback_cost.has_value()) { tutor = true; }
+    }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        if (ShadesIsLilianaDarkRealms(CardDatabase::Instance().LookupCached(q.card))) { return true; }
+    }
+    if (tutor)
+    {
+        if (!ShadesTutorPruneLive()) { return true; }
+        int copies = 0;
+        for (const Card& c : ap.library)
+        { if (ShadesTutorRank(CardDatabase::Instance().LookupCached(c)) >= 0) { ++copies; } }
+        if (copies < 2) { return true; }
+    }
+    return false;
+}
+// (M) MYRIAD LANDSCAPE FETCHES THE MOST IT CAN (MTG_SHADES_MYRIAD_MAX, DEFAULT ON; =0 keeps the partial picks; a
+// provider PRUNE, USER 2026-12-15: "Please work to prune things for shades"; 2026-12-16, Stage 5f part 7). Myriad's
+// "up to two" keeps the 0- and 1-Swamp picks for decks where thinning the library can hurt (card data,
+// land_search_allow_partial). Here every basic is a Swamp, so the picks differ only in how many Swamps go from the
+// library onto the battlefield tapped, and a Swamp on the battlefield is never worse than the same Swamp left in the
+// library: it taps for {B} (doubled by Ghast / Nirkana / Gauntlet, counted by Liliana's -3) from next turn, while in
+// the library it is at best a later draw or a Liliana +1 hit, i.e. a land drop -- and the list has 21 Swamps, no
+// mill, no deck-out within the turn cap, and no payoff for a land in the library. What the partial picks could buy is
+// only a different post-shuffle draw: clairvoyance (USER on Liliana: "would rely on clairvoyance"). Lossy in the
+// strict per-seed sense, so it is a prune, measured (Stage 5f part 7 wide A/B). The width keeps the LEADING picks of
+// the maximal size; LandSearchPickOrder's base rule puts more lands first, and a list not in that shape keeps the
+// full fan. Never consulted in human play or under MTG_UNPRUNE=landpick (the engine's gate).
+static bool ShadesMyriadMaxOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_MYRIAD_MAX", true);   // DEFAULT ON; =0 keeps the 0/1-land picks
+    return on;
+}
+int ShadesProvider::LandSearchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                        bool share_land_type, std::uint16_t subtype,
+                                        const std::vector<std::vector<std::string>>& picks) const
+{
+    (void)s; (void)controller; (void)count; (void)subtype;
+    const int all = static_cast<int>(picks.size());
+    if (!ShadesMyriadMaxOn() || !basic_only || to_hand != 0 || all < 2) { return all; }
+    std::size_t most = 0;
+    for (const auto& p : picks) { most = std::max(most, p.size()); }
+    int lead = 0;
+    while (lead < all && picks[static_cast<std::size_t>(lead)].size() == most) { ++lead; }
+    for (int k = lead; k < all; ++k)
+    { if (picks[static_cast<std::size_t>(k)].size() == most) { return all; } }   // not in the expected shape
+    for (const auto& p : picks)
+    {
+        for (const std::string& nm : p)
+        {
+            static const std::uint16_t s_swamp = SubtypeRegistry::Instance().Id("Swamp");
+            const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+            if (d == nullptr || !d->card.m_subtypes.HasId(s_swamp)) { return all; }   // a non-Swamp pick: keep the fan
+        }
+    }
+    (void)share_land_type;
+    return lead;
 }
 // (L) THE ENTRY-TURN +1 (MTG_SHADES_LILIANA_PLUS1, DEFAULT ON; =0 offers the -3 on her entry turn). USER: "Liliana should
 // always +1 on the first turn unless -3 is lethal." On the turn she entered, the -3 (+X/+X or -X/-X on a creature) is

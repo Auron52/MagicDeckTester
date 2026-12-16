@@ -1076,3 +1076,83 @@ TEST_CASE("Shades opponent-discard fold: Thoughtseize / Hymn at the opponent onl
         CHECK(prov.OffersDiscardSpellTarget(s, ts, true));
     }
 }
+
+TEST_CASE("Shades single-Exsanguinate fold: the life guard counts the plan's own life costs, not 3 per action")
+{
+    // At 3 life with own death live, the old "3 per action" bound (two casts: 6 >= 3) skipped every two-copy plan.
+    // Neither cast costs life, so each double is dominated by its X = a + b + 2 single (2026-12-16, Stage 5f part 7).
+    const ShadesProvider prov;
+    GameState s = ShBase(8);
+    s.m_provider = &prov;
+    s.own_death_live = true;
+    s.players[0].life = 3;
+    s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
+    s.players[0].hand.push_back(ShCard("Exsanguinate", 401));
+    ShLibrary(s, {"Swamp", "Swamp"});
+    bool single = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        int n = 0;
+        for (const Action& a : p.actions) { if (a.card_name.str() == "Exsanguinate") { ++n; } }
+        CHECK(n <= 1);
+        if (n == 1) { single = true; }
+    }
+    CHECK(single);
+}
+
+TEST_CASE("Shades always-land: pre-combat with the drop open every non-idle plan plays the land, unless Liliana or a tutor can bring a better one")
+{
+    const ShadesProvider prov;
+    auto plans_without_land = [](GameState& s)
+    {
+        int n = 0, all = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            ++all;
+            if (p.land_to_play.empty() && !p.actions.empty()) { ++n; }
+        }
+        CHECK(all > 0);
+        return n;
+    };
+    auto base = [&](bool targets_left = true)
+    {
+        GameState s = ShBase(3);
+        s.m_provider = &prov;
+        s.players[0].lands_played_this_turn = 0;
+        s.players[0].hand.push_back(ShCard("Myriad Landscape", 400));
+        s.players[0].hand.push_back(ShCard("Dark Ritual", 401));
+        s.players[0].hand.push_back(ShCard("Crypt Ghast", 402));
+        if (targets_left) { ShLibrary(s, {"Swamp", "Swamp", "Exsanguinate", "Crypt Ghast"}); }
+        else { ShLibrary(s, {"Swamp", "Swamp", "Swamp"}); }   // no restricted tutor target left
+        return s;
+    };
+    {
+        GameState s = base();
+        CHECK(plans_without_land(s) == 0);
+    }
+    {
+        GameState s = base();
+        s.players[0].hand.push_back(ShCard("Liliana of the Dark Realms", 403));   // her +1 can bring an untapped Swamp
+        CHECK(plans_without_land(s) > 0);
+    }
+    {
+        GameState s = base(false);
+        s.players[0].hand.push_back(ShCard("Diabolic Tutor", 403));
+        CHECK(plans_without_land(s) > 0);
+    }
+}
+
+TEST_CASE("Shades Myriad max: a Swamp-only land search keeps its leading maximal picks; any other shape keeps the fan")
+{
+    const ShadesProvider prov;
+    GameState s = ShBase(3);
+    s.m_provider = &prov;
+    ShDef("Swamp");
+    const std::vector<std::vector<std::string>> sorted = { {"Swamp", "Swamp"}, {"Swamp"}, {} };
+    CHECK(prov.LandSearchPickWidth(s, 0, 2, 0, true, true, 0, sorted) == 1);
+    const std::vector<std::vector<std::string>> unsorted = { {"Swamp"}, {"Swamp", "Swamp"}, {} };
+    CHECK(prov.LandSearchPickWidth(s, 0, 2, 0, true, true, 0, unsorted) == 3);
+    const std::vector<std::vector<std::string>> one = { {"Swamp"} };
+    CHECK(prov.LandSearchPickWidth(s, 0, 1, 0, true, false, 0, one) == 1);
+    CHECK(prov.LandSearchPickWidth(s, 0, 2, 1, true, true, 0, sorted) == 3);   // a to-hand pick: untouched
+}
