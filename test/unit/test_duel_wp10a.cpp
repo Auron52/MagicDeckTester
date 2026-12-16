@@ -930,7 +930,7 @@ TEST_CASE("Duel S1: Ulamog's library exile survives its attacker leaving")
     p.controller_index = 0;
     p.owner_index = 0;
     s.battlefield.push_back(p);
-    s.players[1].library.clear();
+    s.players[1].library = Library{};
     for (int i = 0; i < 21; ++i)
     {
         Card c = forest->card;
@@ -1000,7 +1000,7 @@ TEST_CASE("Duel S1: Goblin Guide's attack reveal survives its attacker leaving")
     p.controller_index = 0;
     p.owner_index = 0;
     s.battlefield.push_back(p);
-    s.players[1].library.clear();
+    s.players[1].library = Library{};
     s.players[1].hand.clear();
     Card top = forest->card;
     top.m_number = 100;
