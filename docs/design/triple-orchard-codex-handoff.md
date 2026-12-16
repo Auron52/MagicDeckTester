@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Recovery 19/20; baseline advancing — 2026-12-16 13:43 UTC
+
+Hinata seed 3113 recovered its earlier T7 win at d8/b0 (442048 ms), bringing
+unique recovery to 19/20, all passing. Only Hinata seed 1047 remains. The actual
+42-job pool is still active; no completion or adoption is inferred from 41 files.
+The exact original-setting trace review is complete (21/21), committed c6aae5de2.
+It found no confirmed illegal payment/target or missing legal action and preserves
+specific choice-quality flags with UNKNOWN selection causes. Root has not waived
+those findings or called Coin's measured +1 searched net neutral.
+
+Triple's standard baseline is advancing through its opening games. At 13:42:52,
+its own memory was 6,766,018,560 bytes, peak 7,559,577,600; combined with recovery
+8,815,771,648, below the own8GiB/combined12GiB limits. No guard fired. Completed
+slow-game messages include gi0,2,4,6,9,17,21,22. No 50-game checkpoint or profile
+yet. In particular gi2 finished174939ms; R7 still had that case in flight after
+56 minutes when its guard stopped the old attempt. This is case progress, not a
+formal timing A/B. GDB live attach was denied; a small-lane perf sample failed
+with Bad address. Both diagnostics are preserved under the baseline output and
+neither changed/stopped an engine. Read-only smaps was captured there as
+`memory-mappings-1340.json`; no allocation cause is established by mappings alone.
+
+Both current completion observers remain live: recovery140/unified80731 and
+baseline158/unified36403. Root owns source, docs and runtime; standby has exact
+PIDs and source pins. Next scheduled ownership check13:54, two-hour check13:58.
+Continue actual job review and standard viewer landing; Donate remains prepared
+with the paired K18 policy and is not running beside these jobs.
+
 ## Triple baseline admitted beside two-case tail — 2026-12-16 13:29 UTC
 
 Current original review COMPLETE21/21, committedc6aae5de2; root exactidentity22/22. Eighteen of20unique deepcases recover; only Hinata1047/3113 remain. Recovery uses two workers and about2GiB. To comply with the user instruction to progress while d8 tails run, root is launching the SAME standard1000/d5/b20/seed2215001/staticdefault/NO_GATE Triple baseline through `scripts/box_lane.sh --slots 2 --cap-gb 4`, not another full-core process. Two-worker affinity is enforced; an own8GiB AND combined recovery+baseline12GiB guard plus independent host floors protects the box. This replaces the planned serialthree-worker launch, changes no game recipe or source, and does not waive pending recovery/adoption review.
