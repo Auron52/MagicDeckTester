@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Combined PGO complete; fresh smoke running — 2026-12-16 13:05 UTC
+
+The official PGO build returned0 at13:04:12.640009, source4b9302/testefad56
+unchanged, peak8,316,006,400bytes under12GiB. Both immutable build-volume images
+were physically rehashed: engine
+`da7636254761c92447dd5072819adbf297f8c9fbf4e37e68baecc3c938c29bc3`, analyzer
+`ff3597299696b350027e2e82afba6612734d3dfe50df563eaec4b838ecad1b2a`.
+Actual receipt `P/plan-owned-build-4b93020531b5-native-orchard-combined/pgo/receipt.json`
+is `COMPLETE_CURRENT_SOURCE_PGO`; completion observer45 is finished.
+
+Canonical combined smoke started13:05:13.423499: driver423838, exact child423876/
+start8882084, actual nproc32/workers32, whole12GiB and independent host floors.
+Command from BROAD: `python3 -u docs/design/orchard-triple-combined-run-20261216-codex.py
+--pgo-receipt P/plan-owned-build-4b93020531b5-native-orchard-combined/pgo/receipt.json
+--mode smoke`. Receipt/logs `P/combined-smoke-4b93020531b5/`; driver output
+`P/combined-smoke-4b93020531b5-driver.log`. Completion observer functions126/
+unified59301 is verified LIVE. All307 prior40db win files were hash-checked and
+preserved before the run. Completion must prove fresh307-job batch, zero scenario
+errors and exact307-file equality to40db; prior changed GT is still unaccepted.
+Next review actual terminal, then the existing42-case recovery queue, then the
+standard Triple profile. Root/standby timers remain live, next13:25/two-hour13:58.
+
 ## Status check and completed compiler training — 2026-12-16 12:57 UTC
 
 Root's 12:56:57 physical check and standby's 12:56 check confirm one active owner,
