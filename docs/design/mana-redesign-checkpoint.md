@@ -7,6 +7,27 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 19:23 UTC — Hydras wave reservation passes selected screen
+
+A [private depth-one wave-reservation probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-reserve-changed248/report.md)
+now repairs Hydras 1541284 at shipped 20 ms: A reaches the exact original
+T6 Nissa line at 17,254 of 18,000 decision units with a 10% reserve.
+The flag-off control remains exact T7. A same-binary PGO+LTO screen of
+all 248 previously changed A games from seven published populations
+finds only two row changes: Hydras T7→T6; Niv-Mizzet Combo 1525603
+keeps T6 and its digest with fewer units. No selected A gain is lost;
+both arms log zero forecast divergences. This is **not yet a full-deck
+closure** because previously unchanged games were not screened.
+
+The initial probe source `f1f6e1657` also applies the schedule to the
+original arm and logs every reserve hit, so its selected CPU totals
+are not a cost comparison. A follow-up private source `fda797e18`
+gates the trace and applies reservation only with mana augmentation.
+It is building PGO for same-source controls and a full all-deck screen.
+Keep the main prototype comparison source and shared defaults unchanged;
+adoption remains **HOLD**. The December 22 gate still needs full-deck
+quality and a measured cost path, as well as the coverage classification.
+
 ## Codex continuation 2026-12-16 18:39 UTC — early walk cut is not a general repair
 
 The [isolated model-refusal cut probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/walk-cut-20261216-probe/report.md)

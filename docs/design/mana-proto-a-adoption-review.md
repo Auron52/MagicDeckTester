@@ -130,6 +130,16 @@ slower for Blood Sun. It remains isolated and default-off: a local cost
 signal does not establish a same-cohort PGO population saving or close
 the finite-budget deficit. The December 22 gate is still open.
 
+A [depth-one breakpoint-wave reserve probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-reserve-changed248/report.md)
+does recover Hydras 1541284's exact original T6 line at the shipped
+budget. A 248-game same-binary PGO selected-change screen preserves every
+known A gain; only Hydras improves in win turn, while Niv-Mizzet Combo
+1525603 keeps its T6/digest at lower units. This is a **provisional
+quality lead**, not the per-deck closure bar: previously unchanged games
+and the original comparison arm still need full same-source checks. A
+follow-up private source gates the probe's trace and makes the schedule
+A-only. No CPU reduction is claimed; **HOLD** adoption.
+
 Count convergence by *closed mechanisms*, not by how many probes or seed
 replays ran. From today's baseline (Hydras +1 fresh, Goblins +1 published,
 8.36% fresh A CPU premium, and selected coverage counts flat), a repair
