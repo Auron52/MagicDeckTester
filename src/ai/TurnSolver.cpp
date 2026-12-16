@@ -71768,11 +71768,16 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         static const bool flat_fold_env = EnvOn("MTG_GREEDY_ORCHARD_FLAT_FOLD", true);
         const bool flat_fold = heurarm::Flag(heurarm::GREEDY_ORCHARD_FLAT_FOLD, flat_fold_env) && !HumanPlayActive();
         Plan tail = SolveUncachedBody(state, is_pre_combat, permit, /*include_orchard_banks=*/!flat_fold);
-        // Retain the ordinary policy on an equal score. Adding a preparation
-        // must earn a better rank rather than win solely by being visited first
-        // (e.g. zero-value Soulfire must not displace zero-value Hinata on T8).
+        // Keep the ordinary cast choice on an equal score. If BOTH streams
+        // choose the same casts, keep their prepared variant: its reader was
+        // deliberately collected after the trigger (e.g. Feat + Soulfire's
+        // extra target). A different neutral cast must not win merely because
+        // its preparation was visited first (e.g. Soulfire over Hinata on T8).
+        const bool ordinary_tie = prepared_best && tail.value == best.value
+            && PlanCastNames(tail.actions) != PlanCastNames(best.actions);
         if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
-            || (tail.wins_this_turn == best.wins_this_turn && tail.value >= best.value)) { best = std::move(tail); }
+            || (tail.wins_this_turn == best.wins_this_turn
+                && (tail.value > best.value || ordinary_tie))) { best = std::move(tail); }
     }
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
