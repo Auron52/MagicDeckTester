@@ -53,7 +53,7 @@ not yet shown comparable convergence.
 ### Convergence check and time horizon (updated 2026-12-16)
 
 The list is moving, but **the current closure rate does not yet justify a
-one-month completion forecast**. The EDF 1534977 recovery miss is now
+two-to-three-week decision forecast**. The EDF 1534977 recovery miss is now
 closed in a comparison-only source: a [verified 69-deck same-seed screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-all69-1534000-complete/report.md)
 changes only that EDF win turn (T4→T3) among 69,000 A games, with no new
 forecast divergence or non-EDF game-row change. A [six-block matching
@@ -75,16 +75,17 @@ are targets, not forecasts from measured throughput:
 
 | Checkpoint | Evidence of progress required | Reconsider the design if |
 |---|---|---|
-| 2026-12-22 | Full 69-deck check of the EDF mirror; at least one of the three net-worse deck mechanisms closed by a source change that preserves the known A gains; explicit inventory of remaining useful coverage gaps | No net-worse mechanism closes, or every repair still trades away useful lines |
-| 2026-12-29 | At most one net-worse deck on the published paired seeds; no unresolved current-candidate depth-8 miss in the proposed source; a measured CPU path that does not remove useful lines | The failure count is flat or new unrecoverable losses appear |
-| By 2027-01-12 | An adoption-ready candidate passes fresh 69-deck held-out quality and every-later-game depth-8 recovery checks, with CPU measured and the coverage list dispositioned | The remaining work cannot plausibly fit before 2027-01-14 |
+| 2026-12-22 | The EDF mirror and Jumbo closure remain verified; at least one of the remaining Dragonstorm/Goblins mechanisms has a source repair that preserves known A gains; a useful/no-gain/unknown call on the selected coverage families; a measured CPU reduction path | Both remaining deck deficits are flat, coverage usefulness is still unclassified, or each repair trades away useful lines: begin a design rethink now |
+| Around 2026-12-29 | Decision-ready evidence: no net-worse deck on pooled published seeds or a fresh 69-deck held-out block; every A-later game recovers at exact depth 8/unlimited; CPU cost and useful coverage are measured, with a credible path for any small residual | The adoption bar or cost case still needs open-ended patching: choose a narrower or replacement integration design |
+| By 2027-01-06 | Outside limit for the go/rethink decision, only if December 29 leaves a concrete, small residual list with a measured resolution path | The residual list is not small and bounded: stop extending prototype A in its current form |
 
-The working target is a decision-ready design by 2027-01-12, under one
-month from this checkpoint. If these checks fail, narrow or replace the
-integration design rather than extending the same gate/continuation
-patch cycle. A short overrun would require a concrete small residual
-list and a new evidence-based estimate; the current data does not
-support assuming one.
+The working target is a go/rethink decision around 2026-12-29, with
+2027-01-06 as the outside limit, two to three weeks from this checkpoint.
+The user wants a credible convergence signal sooner. A December 22 miss
+on the remaining deck and coverage mechanisms is enough to begin
+reconsidering the design; do not wait for the outside date to notice a
+flat list. Completing integration can follow a positive decision, but
+the decision itself requires evidence that the remaining work is bounded.
 
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
