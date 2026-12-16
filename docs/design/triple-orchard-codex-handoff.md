@@ -1,5 +1,34 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Incremental native test build active — 2026-12-16 11:44 UTC
+
+TEST-only immutable handle correction committedf193d0a645b27e119c830bd23bbbedc9568c0d6b.
+SRCe2f699eace6a4fca5b3a476eac63a3e7ae3d317c unchanged,
+TEST7294f086a45bb31a7903ebf8c05b6fe727e1e5b8,
+CMake9099d10e704d4ed88ff2be315ca1ce9b19b85f3e FROZEN. Official incremental
+combined build RUNNING11:41:50, driver395561/child395720/start8382135,
+exactobserver2620/unified54964 independently verified LIVE, completion notifies
+active turn. Command same build wrapper --source e2f699... --worktree BROAD
+--with-units --lane 2 --lane-cap-gb 6 --attempt fixture-owned-handle. Two workers
+now safe after ordinary game/old-witness BIG queues completed; no source rebuild
+or unchanged profile retry. Output P/plan-owned-build-e2f699eace6a-fixture-owned-handle/.
+Next inspect terminal, copy/hash fresh binaries, run fresh native target once in
+small lane, fix actual failures. No unit PASS before actual execution.
+
+Refreshed UNAPPLIED eight-file integration patch throughf193 (only the two TEST
+const-handle lines differ from earlier patch); dry git apply --check against
+DELIVERY40db/73cd PASS. Old patch content remains in1bfd7f1a0 git history. Root
+will use the refreshed current patch only after native tests pass. Backup notified
+current identity/pins/next action, root remains sole owner.
+
+Old22 normal slower witnesses complete and physically read:21exactGT win+digest;
+ExtraTurns s3003 gi41's old6b T6/digest86c9d509e5e18267 equals current40db T6/
+same digest exactly, so it is a pre-existing GT discrepancy, not an Orchard
+regression. Current/old Coin and CG lines can involve different early casts and
+shuffle/discard histories; no specific causal explanation or legal-recovery
+verdict is inferred from aggregate counts alone. Continue exact rules/recovery
+review. Normal rc1 is for changed GT requiring review, never overall PASS.
+
 ## Native test compile repair / exact old witnesses — 2026-12-16 11:40 UTC
 
 Native e2f699/c323 official combined build returned1 at11:37:52. Engine and

@@ -633,7 +633,7 @@ index 287f50055..3f0851a7a 100644
              if (step == UpkeepResponseResult::Invalid) { return false; }
              if (step == UpkeepResponseResult::Complete) { break; }
 diff --git a/test/unit/test_triad_permissions.cpp b/test/unit/test_triad_permissions.cpp
-index 2c996cbba..bae9d1da6 100644
+index 2c996cbba..e6daf636e 100644
 --- a/test/unit/test_triad_permissions.cpp
 +++ b/test/unit/test_triad_permissions.cpp
 @@ -3277,3 +3277,284 @@ TEST_CASE("native boundary priority: an outer line hold disables the identity fo
@@ -751,7 +751,7 @@ index 2c996cbba..bae9d1da6 100644
 +        const auto terminal = CollectUpkeepResponses(expected,script->control);
 +        REQUIRE_FALSE(terminal.empty()); REQUIRE(terminal[0].kind == UpkeepResponseChoice::Kind::Pass);
 +        script->choices.push_back(terminal[0]);
-+        TurnSolver::Plan plan; plan.main_preparation = script;
++        TurnSolver::Plan plan; plan.main_preparation = std::shared_ptr<const UpkeepResponseScript>(script);
 +        auto current = initial, complete = initial;
 +        REQUIRE(TurnSolver::ApplyMainPreparation(current,plan,pre,true));
 +        REQUIRE(TurnSolver::ApplyMainPreparation(complete,plan,pre,false));
@@ -773,7 +773,7 @@ index 2c996cbba..bae9d1da6 100644
 +        auto human = initial;
 +        auto explicit_script = std::make_shared<UpkeepResponseScript>(*script);
 +        explicit_script->control = UpkeepResponseScript::Control::Explicit;
-+        plan.main_preparation = explicit_script;
++        plan.main_preparation = std::shared_ptr<const UpkeepResponseScript>(explicit_script);
 +        REQUIRE(TurnSolver::ApplyMainPreparation(human,plan,pre,true));
 +        CHECK(human.floating_mana.Total() == 0); CHECK_FALSE(human.battlefield[1].tapped);
 +    }
