@@ -4656,3 +4656,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   reached 58/60 `.wins`. Both workers are live. Utvara and corrected
   Telepathy Windows builds remain in progress, so their integration gates
   have not advanced to a landing decision.
+
+## 221. Codex continuation (2026-12-16 00:05 UTC)
+
+* A further isolated S1 prerequisite is pushed as
+  `wip/duel-s1-attack-exile-snapshot` at exact
+  **`a0b860a78e7d0cdbbca6e80ea38f7c36c054e9bb`** (`src` tree
+  `0fe06b4e98902d9dff61e0b7aa685ca62535ecfd`, `test` tree
+  `0a02c0d3d6b21dcec80706c94495e289fc18cfb7`). It captures Ulamog,
+  the Ceaseless Hunger's declared library-exile trigger (source,
+  controller and count) before earlier helpers run. The duel-hook resolver
+  uses the captured record after the attacker leaves; the null-hook helper
+  retains its live scan. A new focused test removes Ulamog and requires
+  twenty cards to leave a 21-card defending library. `git diff --check`
+  passed. Exact-commit Windows CI **49679898614** is watched by PID
+  **2081594**; local pinned gate PID **2081629** waits for CI and the Hydra
+  parent gate, then builds and runs nine focused cases and full units.
+  No attack priority point is opened and no S1 capture is landing-ready
+  without the remaining §3.3 categories and duel-digest audit.
+* The EE/Wurm parent arm completed its 60-game batch at
+  `ee_wurm/ab/parent/batch.DONE=rc=0`. Its candidate arm is queued in
+  `box_lane` (no `.wins` yet); the paired verifier has not run. The broad
+  K probe remains live at 355/400 arm markers. Corrected Telepathy and
+  Utvara Windows workflows are still in their Release build steps.
