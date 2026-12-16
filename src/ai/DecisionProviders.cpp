@@ -26109,6 +26109,44 @@ bool CgResponseForeignContext(const GameState& s)
 }
 }
 
+bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool) const
+{
+    if (!TurnSolver::IsOrchardPreCastTap(a)) { return true; }
+    static const bool on = EnvOn("MTG_CG_ORCHARD_NO_READER_FOLD", true); // DEFAULT ON; =0 retains early taps.
+    static const bool last_priority = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
+    if (!heurarm::Flag(heurarm::CG_ORCHARD_NO_READER_FOLD, on) || !last_priority
+        || s.active_player_index != 0 || CgResponseForeignContext(s) || !CgResponseNativeBoard(s))
+    { return true; }
+    const Player& ap = s.ActivePlayer();
+    if (!ap.staged_cards.empty() || !ap.suspended_cards.empty() || !ap.sideboard.empty()) { return true; }
+    static const std::vector<std::string> native_names{
+        "Forbidden Orchard", "Reflecting Pool", "City of Brass", "Windswept Heath", "Temple Garden",
+        "Breeding Pool", "Azorius Chancery", "Stomping Ground", "Tree of Tales", "Forest",
+        "Misty Rainforest", "Overgrown Tomb", "Defense of the Heart", "Hunted Phantasm", "Suture Priest",
+        "Massacre Wurm", "Soul Warden", "Essence Warden", "Varchild's War-Riders", "Birds of Paradise",
+        "Crop Rotation", "Enlightened Tutor", "Sylvan Scrying"};
+    for (const auto* zone : {&ap.hand, &ap.library, &ap.graveyard})
+    { for (const Card& c : *zone)
+        { if (std::find(native_names.begin(), native_names.end(), c.m_name.str()) == native_names.end())
+            { return true; } } }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == 0 && (p.card.m_name == "Suture Priest"
+            || p.card.m_name == "Soul Warden" || p.card.m_name == "Essence Warden")) { return true; } }
+    for (const Card& c : ap.hand)
+    {
+        // Crop can sacrifice this Orchard; Chancery can return it; Scrying can find Chancery.
+        // Preserve those timing choices even when their present mana bill is unaffordable.
+        if (c.m_name == "Massacre Wurm" || c.m_name == "Crop Rotation"
+            || c.m_name == "Azorius Chancery" || c.m_name == "Sylvan Scrying") { return true; }
+    }
+    // No current enter watcher or same-phase sweep reads the early Spirit, and no native
+    // remaining action can remove its Orchard. Ordinary payments still create Spirits;
+    // an unused Orchard creates one at last priority before Defense's next upkeep check.
+    // Casting a watcher first can only improve that delayed entry. No mana colour is lost:
+    // the ordinary payer can still tap this source in any colour when it needs it.
+    return false;
+}
+
 bool CreatureGivingProvider::CanRespondToSacTutor(const GameState& s,
     const GameState::UpkeepSacTutorTrigger& trigger) const
 {

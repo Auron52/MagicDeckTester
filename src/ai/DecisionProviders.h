@@ -2590,6 +2590,8 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "CreatureGiving"; }
+    bool RestrictsCollectedActions() const override { return true; }
+    bool CollectedActionAllowed(const GameState&, const Action&, bool) const override;
     std::vector<std::string> TutorCandidates(const GameState&, int, const CardParams&) const override;
     // The USER's cleanup-discard buckets (2026-10-09, docs/design/creature-giving-discard-policy-
     // proposal.md "Creature Giving: SETTLED"): MANA 5 sources / Suture Priest / Birds / Defense /

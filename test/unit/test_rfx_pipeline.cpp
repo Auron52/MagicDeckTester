@@ -5073,3 +5073,40 @@ TEST_CASE("Stuffy Orchard reader fold: a sweeper or Loran's Escape keeps the tap
     CHECK(StuffyP().CollectedActionAllowed(s, tap, false));
     CHECK(StuffyP().CollectedActionAllowed(s, tap, true));
 }
+
+TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit reader")
+{
+    EnsureCardsRfx();
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 1;
+    const CreatureGivingProvider provider;
+    GameState s; s.m_provider = &provider; s.active_player_index = 0;
+    s.phase = Phase::PreCombatMain;
+    PutRfx(s, "Forbidden Orchard", 22400);
+    const Action tap = OrchardTapRfx(22400, 'G');
+    CHECK_FALSE(provider.CollectedActionAllowed(s, tap, true));
+    s.phase = Phase::PostCombatMain;
+    CHECK_FALSE(provider.CollectedActionAllowed(s, tap, false));
+    Action cast; cast.kind = Action::Kind::CastFromHand; cast.def = &DefRfx("Suture Priest");
+    CHECK(provider.CollectedActionAllowed(s, cast, false));
+    HandRfx(s, "Suture Priest", 22401);
+    CHECK_FALSE(provider.CollectedActionAllowed(s, tap, false));
+    for (const char* watcher : {"Suture Priest", "Soul Warden", "Essence Warden"})
+    {
+        GameState x = s; PutRfx(x, watcher, 22402);
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+    }
+    for (const char* reader : {"Massacre Wurm", "Crop Rotation", "Azorius Chancery", "Sylvan Scrying"})
+    {
+        GameState x = s; HandRfx(x, reader, 22402);
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+    }
+    GameState foreign = s; Card bolt = DefRfx("Lightning Bolt").card;
+    foreign.players[0].library.push_back(bolt);
+    CHECK(provider.CollectedActionAllowed(foreign, tap, false));
+    foreign = s; PutRfx(foreign, "Krark's Thumb", 22402);
+    CHECK(provider.CollectedActionAllowed(foreign, tap, false));
+    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 0;
+    CHECK(provider.CollectedActionAllowed(s, tap, false));
+}

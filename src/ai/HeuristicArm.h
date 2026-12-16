@@ -1022,6 +1022,7 @@ enum Slot : int
     ORCHARD_PREFIX_STATE_FOLD, // MTG_ORCHARD_PREFIX_STATE_FOLD: exact board + used-source + prefix-value transpositions. DEFAULT ON; =0 restores the unfurled walk.
     HINATA_ORCHARD_JOINT_EVAL, // Temporary provider A/B: bare bank -1; twice actual Soulfire generic saved by its prefix. DEFAULT OFF.
     STUFFY_ORCHARD_HOLD_EVAL, // Stuffy bare Orchard tap ties the greedy idle sentinel (-1). DEFAULT ON; =0 restores tap value 2.
+    CG_ORCHARD_NO_READER_FOLD, // DEFAULT ON; defer native reader-free taps until payment or last priority.
     STUFFY_ORCHARD_READER_FOLD, // DEFAULT ON; Orchard pre-cast taps need a selected sweeper or opponent-target Escape.
     STUFFY_ORCHARD_CHAIN_CREDIT, // DEFAULT ON; greedy prefix credit for creatures added before Chain Reaction.
     ORCHARD_HOLD_EVAL_GREEDY_ONLY, // DEFAULT ON; restore ordinary searched order, hold taps only in greedy play.
@@ -2243,6 +2244,7 @@ inline const char* Name(int slot)
         "MTG_ORCHARD_PREFIX_STATE_FOLD",
         "MTG_HINATA_ORCHARD_JOINT_EVAL",
         "MTG_STUFFY_ORCHARD_HOLD_EVAL",
+        "MTG_CG_ORCHARD_NO_READER_FOLD",
         "MTG_STUFFY_ORCHARD_READER_FOLD",
         "MTG_STUFFY_ORCHARD_CHAIN_CREDIT",
         "MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY",
