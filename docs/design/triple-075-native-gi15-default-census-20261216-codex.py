@@ -37,7 +37,7 @@ env.update(MTG_RSS_CAP_GB='12',MTG_HEURISTIC_DEFAULTS_FILE=str(inputs/'heuristic
 cpu=min(os.sched_getaffinity(0))
 command=['taskset','--cpu-list',str(cpu),str(image),str(inputs/'Triple Triad.cod'),
          '--cards-json',str(inputs/'cards.json'),'--seed','2215016']
-r=dict(owner='/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup',pid=os.getpid(),
+r=dict(owner='/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/continuity_backup/continuity_standby',pid=os.getpid(),
        started=now(),stage='WAIT_BIG',source=old['source'],command=command,pins=pins,environment={k:v for k,v in env.items() if k.startswith('MTG_') or k in ('LD_PRELOAD','MALLOC_CONF')},
        target_original_gi=15,target_native_gi=0,target_actual_seed=5215016,workers=1,
        concurrency_exception='Isolate the same native originalgi15 with the original allocator and existing print-only census; compare one live working set, not throughput.',
