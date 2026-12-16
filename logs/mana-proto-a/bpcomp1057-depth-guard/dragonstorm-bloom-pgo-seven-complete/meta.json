@@ -1,0 +1,17 @@
+{
+  "source_branch": "wip/mana-proto-a-bloom-order-20261216",
+  "source_commit": "0a6b9372b2371c28c30c3f677edcad7a0ab05bbe",
+  "source_tree": "ba2209e4d61790b4f4ca259781cbf50ca12ef0b5",
+  "pgo_src_tree": "ba2209e4d61790b4f4ca259781cbf50ca12ef0b5",
+  "pgo_trained_on": "suite",
+  "binary_sha256": "6f43175d7af1f30a2ae1920722e9773d2eda8376106276df4a6efcfee26a1be6",
+  "global_flags": {
+    "MTG_RSS_CAP_GB": "20",
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_DUMP_WINS": "1",
+    "MTG_DUMP_UNITS": "1"
+  },
+  "threads": 32
+}

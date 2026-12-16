@@ -82,6 +82,17 @@ mirror's PGO-to-published-Release CPU ratio does not measure its source
 cost; the earlier same-binary EDF comparison found no reliable CPU
 saving. The 6.90% candidate CPU premium remains an open issue.
 
+A [matched seven-block Dragonstorm PGO screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-bloom-pgo-seven-complete/report.md)
+tests an isolated, provider-only turn-one Bloom ordering change in both
+arms. It repairs one A-later game and preserves the known A earlier game;
+both remaining A deficits recover at depth 8/unlimited. The fresh block
+ties, but across the six published blocks A is still **+2 summed turns**
+versus the matching original arm. Its Dragonstorm CPU is +12.9% over
+those blocks. This is a useful witness repair, but it has not closed
+Dragonstorm as a net-worse deck, reduced the three-deck failure count,
+or established a lower-churn repair process. The December 22 source
+closure checkpoint remains open.
+
 ## Quality evidence
 
 | Population | Play setting | Decks better / tie / worse | A earlier / later / recovered / lost | Failing deck |

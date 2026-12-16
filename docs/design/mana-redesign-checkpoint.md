@@ -2828,3 +2828,19 @@ CPU saving or a recovery verdict.
   net-worse decks, the older AA 1523401 cap-exit verdict, CPU and
   heavy/capped coverage remain open; the fixed candidate source and
   **HOLD** adoption verdict are unchanged.
+
+- **Dragonstorm Bloom ordering matched PGO screen (2026-12-16):** The
+  [verified seven-block archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-bloom-pgo-seven-complete/report.md)
+  replays both arms over all six published Dragonstorm seed blocks plus
+  one fresh 1,000-seed block on the clean, provider-only source
+  `0a6b9372b`. All 14,000 games complete with zero forecast divergences.
+  The ordering repairs A 1525413 T5→T4; it also improves 1526060 T7→T6
+  in both arms and preserves the known A 1534607 T4 gain. Against the
+  matching original-on arm, A still has 1525305 T4→T5 and 1534904
+  T7→loss, offset by 1534607 T5→T4: **+2 summed turns** over the six
+  published blocks. The fresh block ties on win turns. Both remaining
+  A deficits recover at exact depth 8/budget 0 on this source. Matched
+  Dragonstorm CPU is +12.9% over six blocks (+11.1% including fresh);
+  the pooled 69-deck CPU issue remains open. This repairs a seed without
+  closing a net-worse deck, so the December 22 closure condition is not
+  yet met. The fixed composite source and **HOLD** remain unchanged.
