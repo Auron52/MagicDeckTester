@@ -1,5 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Fixture-only correction and continuity checkpoint — 2026-12-16 14:24 UTC
+
+Official focused build completed14:21:03 rc0. Fresh native at14:21:33:
+938 cases, existing937 PASS; only the new case failed2 assertions because its
+fixture incorrectly expected Action.free_cast. That flag means banked free cast;
+physical exile permission instead uses exile_cast_source_number and repriced
+zero mana cost. Original results and terminal-reviewed.json preserved under
+P/plan-owned-build-07517454902c-spectacle-nonhand. Corrected only the test,
+commitf7d92b5e0, SRC07517454902c77932a6e17e1bad31b72e413ded3 unchanged,
+TESTba7a1eb5794490575e790c9bad0e114214e793e4. Actual first failure stops
+remaining loop paths, so no claim all4 paths passed yet.
+
+Incremental official engines+native build started14:23:22, driver462589,
+child462724/start9351408, observerfunctions75/unified75227 LIVE. Receipt:
+P/plan-owned-build-07517454902c-spectacle-fixture/engines-and-units.json.
+Next run fresh native helper against THIS new receipt, inspect actual results,
+then one current-source PGO (command/runner below), smoke, standard1000Triple
+baseline. No PGO or profile relaunched yet. All20 Orchard deep recoveries and
+22original identities remain complete; do not rerun42 jobs or ordinary807.
+
+Owner14:23 physical status: goal ACTIVE; viewer402729 HTTP200, PRIMARYrefs
+clean, MemAvailable18.76GB/SwapFree25.45GB; all timers verified and next owner
+check14:52:20, separate two-hour15:55:18. Standby454330 next14:24:54.
+Goal API reports308,222 tokens, so owner informed replacement standby to prepare
+continuity takeover after this short native verification step, before400K.
+Owner remains sole writer until explicit handback. Do not mark objective complete.
+
+
 ## All existing Orchard recoveries pass — 2026-12-16 14:14 UTC
 
 Existing42-job queue finished14:12:45 rc0, no resource stop, peak2,068,926,464
