@@ -1,15 +1,21 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 06:50 UTC: build19 retry completed normal0,
-observer1891 drained. Source19 fixed the source18 continuation ownership abort;
-no game outcome evidence claimed yet. Narrow final correction20 excludes only
-actually pre-applied continuation taps: exact owned receipt, or automatic flat
-precast. Human flat taps remain in their declared path. Both appliers match.
-NEXT official incremental Release engine/regression build20, immutable stamp,
-native922/eight scenarios and the same20 known cases including original3
-uncapped cost cases. Source18 abort receipt is preserved below. Root active,
-root3867/backup6095 timers live; backup read-only acknowledged06:49.
-PRIMARY viewer and all saved references remain protected.
+Current stage 2026-12-16 06:58 UTC: source20 official Release normal0,
+native922/3403574 and all8 scenarios PASS; all20known normal0, observer1904 drained.
+Original3 uncapped costs: gi12d3 T4/2685608units, gi12d5 T4/1701922,
+gi5d5 T5/1828328 (old16 4487010/2719782/6452553). No cap/timeouts.
+Existing6000 fast replay: Stuffy2000 same turns; CGhold1000 byte-identical,
+CGbase1000 net-6; Hinata2000 opt-in trial net+10 vs16, NOT ACCEPTED.
+This review normalizes raw non-win -1 to horizon+1=9 (initial scratch parser
+incorrectly treated -1 numerically; replaced review, no rerun). Three exact
+Hinata pairs show same Soulfire then missing immediate Spasm, no other early
+play drift. T5 prepay trace126 floats RRR; selected Mountain had not entered
+the allocation board. Candidate21 reuses existing WithPlanLandDrop for allocation
+before binding owned taps, respecting deferred lands. No game-search mana branch.
+Build21 official2worker, session1024/ninja263613, source9774a521173e1c31ba1aee9c7d2b36d32ab16cc0,
+test5333e2a354b4d7acdd2d1a3cb0ea2cc8c0b560fa FROZEN. New native selected-land/
+filter/UU fixture. Next native/eight/exact3/known20; no broad new cohort or PGO yet.
+Root/standby timers live; PRIMARY protected. All217 reference trees safe normal0.
 
 
 Current stage 2026-12-16 06:06 UTC: OFFICIALPGOnormal0 (21m40s total), frozen sourcebdf8408bc4e61ea1b38ce4b5e8287a2c1bac79a6; immutable mtg-orchard-final-pgo SHA2f2a23ace837ef51bc34e39d247f7be8b7143c7ebbdaff1461444cd8aa9956ba. PGOmain56285/observer1775 DRAINED. FINAL978RUNNING main53927/python240323/engine245723 undercommonbiglock,3workers/16GiB(memoryexception), exactobserver1779LIVE. BUILD current-recovery-20261216/{final-searched-run-receipt.json,final-existing-searched-heldout.log,final-existing-searched-plus-cost.json}. Threeoriginaluncappedcostcasesweightedfirst,975existingsearchedvalidationgames; no qualityclaimuntilallcomplete. All16functional/native921/6000fastparity/5knownPASSevidenceunchanged. Strict40reference+Coin10benchwaiter main22980/python241111/observer1786 waitsREVIEW_READY, noenginecompanion. Windowscurrent16 CI49728318682 pending; main91606/observer1797LIVE saveswindows-source16-result.json. Source/testFROZEN. Rootstatus06:04:37checked/owneraudit0604normal0 (protected15pins). ExistinggoalAPIstillobsoleteblockedlabel; explicituserresumptionworkcontinues. NoGT/policyadoption. PRIMARYprotected.
@@ -303,3 +309,12 @@ run_plan_mana20.py: build success/source-clean check -> immutable20 -> native ->
 eight scenarios -> same20 known. Receipt plan-mana20-receipt.json. No unit caps
 or timeouts; logs build20.log/unit20.log/plan-mana-known-r20.log. Root remains
 sole owner; no closed-host continuation guarantee.
+
+
+## Plan-land projection correction21
+
+Bind owned taps using WithPlanLandDrop(entry, tail), the existing normal payment
+projection. Spirit timing stays before the drop; selected untapped mana is
+counted for the ensuing bill. Deferred lands stay deferred. Exact Hinata126
+previously bound RRR because its chosen Mountain was missing, preventing the
+known Spasm continuation. Reproducer pair and prepay trace preserved.
