@@ -5628,3 +5628,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   interval, and A/total CPU ratios. This pilot does not publish viewer logs;
   the original set4 watcher remains gated on viewer parity and primary
   validation. No K16 result is claimed yet.
+
+## 265. Codex continuation (2026-12-16 14:02 UTC)
+
+* The corrected combined candidate's identity/smoke watcher finished green:
+  `utvara_tp_ci_fix/identity_smoke/ALL.DONE=rc=0`. Its strict verifier reports
+  **23/23 exact goldfish/control wins** against the validated Utvara source and
+  **21/21 non-Telepathy duel wins and deterministic fields** against the same
+  baseline. The separate M1 attribution audit passed
+  `audit_m1_v2_report.DONE=rc=0`: all 21 jobs covered, zero changed. This
+  removes the non-Telepathy identity concern; the seed-21 K4/K8 split-viewer
+  Ponder mismatch remains the combined landing blocker.
+* The source-pinned Ponder diagnostic passed its preflight and entered the
+  two-slot small lane at about 13:51 UTC. Its Release `mtg` build is progressing
+  in `ponder_parity_diag/build.log`; it has not produced a decision trace yet.
+  The independent one-sided K16 pilot remained active under `BOX.lock`, with
+  94/105 K8/K8 baseline `.wins` at this checkpoint. No K16 outcome is claimed.
