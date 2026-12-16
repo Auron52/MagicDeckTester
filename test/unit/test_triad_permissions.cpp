@@ -3615,3 +3615,141 @@ TEST_CASE("native mana preparation: unsafe or coupled tap recipes remain explici
     CHECK(std::any_of(menu.begin(),menu.end(),[](const auto& c)
     { return c.kind == UpkeepResponseChoice::Kind::Mana && c.mana.num == 1; }));
 }
+
+
+namespace
+{
+GameState LazyLandSearchBoard()
+{
+    GameState s;
+    s.turn_number = 7;
+    s.deck_has_land_search = true;
+    s.deck_has_dredge = false;
+    s.deck_has_turn_gods = false;
+    s.deck_has_ondemand_sac = false;
+    for (int i = 0; i < 10; ++i)
+    {
+        s.players[0].library.push_back(TriadCard("Forest", 200 + 2 * i));
+        s.players[0].library.push_back(TriadCard("Mountain", 201 + 2 * i));
+    }
+    return s;
+}
+Action LazySearchCast(const char* name)
+{
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.card_name = name;
+    a.def = CardDatabase::Instance().Lookup(name);
+    REQUIRE(a.def != nullptr);
+    return a;
+}
+void CheckLazyLandSearchList(const GameState& s, bool pre, const std::vector<TurnSolver::Plan>& plans,
+                            bool expect_lazy)
+{
+    const auto eager = TurnSolver::SubdecisionAxesForTest(s, pre, plans);
+    std::size_t lazy_n = 0;
+    const auto lazy = TurnSolver::LazySubdecisionAxesViewForTest(s, pre, plans, lazy_n);
+    REQUIRE(lazy.size() == eager.size());
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        CHECK_MESSAGE(lazy[i] == eager[i], "position ", i);
+        CHECK_MESSAGE(lazy[i].land_to_play.capacity() == eager[i].land_to_play.capacity(), "land capacity at position ", i);
+        CHECK_MESSAGE(lazy[i].fetch_target.capacity() == eager[i].fetch_target.capacity(), "fetch capacity at position ", i);
+        CHECK_MESSAGE(lazy[i].land_face.capacity() == eager[i].land_face.capacity(), "face capacity at position ", i);
+    }
+    if (expect_lazy && EnvOn("MTG_PB_LAZY_LANDSEARCH", true)) { CHECK(lazy_n > 0); }
+    CHECK(TurnSolver::LazySubdecisionStorageMatchesForTest(s, pre, plans));
+}
+}
+TEST_CASE("Triad lazy land search: exact product boundary, additive order and preparation append")
+{
+    const GameState s = LazyLandSearchBoard();
+    for (int casts : {0, 1, 2, 6, 7})
+    {
+        INFO("casts ", casts);
+        TurnSolver::Plan p;
+        p.land_decided = true;
+        // Non-SSO land fields exercise the priced difference between a copied clone and
+        // copy-assignment into a default prototype (which may grow a string's capacity).
+        p.land_to_play = "Misty Rainforest";
+        p.fetch_target = "Snow-Covered Forest";
+        p.actions.assign(static_cast<std::size_t>(casts), LazySearchCast("Rampant Growth"));
+        const auto eager = TurnSolver::SubdecisionAxesForTest(s, false, {p});
+        std::size_t pinned = 0;
+        for (const auto& q : eager) { pinned += !q.land_search_pins.empty(); }
+        CHECK(pinned == static_cast<std::size_t>(casts == 7 ? 7 : (1 << casts) - 1));
+        TurnSolver::Plan singleton = p;
+        singleton.actions.resize(std::min<std::size_t>(1, singleton.actions.size()));
+        CheckLazyLandSearchList(s, false, {singleton, p, singleton, p}, casts > 0);
+    }
+}
+TEST_CASE("Triad lazy land search: activation order and optional Karoo pins survive the view")
+{
+    GameState s = LazyLandSearchBoard();
+    s.players[0].library.push_back(TriadCard("Gruul Turf", 300));
+    s.players[0].hand.push_back(TriadCard("Forest", 10));
+    auto forest = UpkeepPermanent("Forest", 1); forest.tapped = true;
+    auto mountain = UpkeepPermanent("Mountain", 2); mountain.tapped = true;
+    s.battlefield = {forest, mountain, UpkeepPermanent("Evolving Wilds", 3)};
+    for (int slot : {-1, 0, 1, -2})
+    {
+        INFO("slot ", slot);
+        TurnSolver::Plan p;
+        p.land_decided = true;
+        p.land_search_act_slot = static_cast<std::int8_t>(slot);
+        p.actions = {LazySearchCast("Primeval Titan")};
+        Action crack;
+        crack.kind = Action::Kind::ActivatePermAbility;
+        crack.card_name = "Evolving Wilds";
+        crack.ability_mode = Action::AbilityMode::SacLandSearch;
+        crack.def = CardDatabase::Instance().Lookup("Evolving Wilds");
+        p.actions.push_back(crack);
+        CheckLazyLandSearchList(s, false, {p}, true);
+    }
+}
+TEST_CASE("Triad lazy land search: Prophets champion retains the pin cross product")
+{
+    GameState s = LazyLandSearchBoard();
+    s.deck_has_prophets = true;
+    s.battlefield = {UpkeepPermanent("Rishadan Dockhand", 1), UpkeepPermanent("Tidal Warrior", 2)};
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.actions = {LazySearchCast("Rampant Growth"), LazySearchCast("Wanderwine Prophets")};
+    const auto eager = TurnSolver::SubdecisionAxesForTest(s, false, {p});
+    bool cross = false;
+    for (const auto& q : eager) { cross |= !q.land_search_pins.empty() && !q.champion_pins.empty(); }
+    REQUIRE(cross);
+    CheckLazyLandSearchList(s, false, {p}, false);
+}
+
+TEST_CASE("Triad lazy land search: ordered continuation selections preserve remaps, idle and cache prices")
+{
+    const GameState s = LazyLandSearchBoard();
+    for (const bool pre : {true, false})
+    {
+        for (const int base : {-1, 0, 1, 999})
+        {
+            INFO("pre ", pre, " base ", base);
+            TurnSolver::Plan idle; idle.land_decided = true;
+            TurnSolver::Plan first;
+            first.land_decided = true;
+            first.land_to_play = "Snow-Covered Forest";
+            first.fetch_target = "Snow-Covered Mountain";
+            first.land_face = "Snow-Covered Forest";
+            first.actions.assign(2, LazySearchCast("Rampant Growth"));
+            first.value = 3; first.move_tier = -1; first.bp_base = base;
+            TurnSolver::Plan second = first;
+            second.actions.resize(1); second.value = 7; second.move_tier = 1;
+            CheckLazyLandSearchList(s, pre, {idle, first, second}, true);
+        }
+    }
+}
+
+TEST_CASE("Triad tutor runs: final storage preserves entries, row offsets, ordering and prices")
+{
+    for (int variant = 0; variant < 4; ++variant)
+    {
+        INFO("variant ", variant);
+        REQUIRE(TurnSolver::LazyTutorRunStorageMatchesForTest(variant));
+    }
+}

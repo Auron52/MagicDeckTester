@@ -1,17 +1,36 @@
 # Orchard and Coin Flip: primary viewer delivery
 
-The primary checkout adopts the validated source47 repairs independently of the
-remaining Triple Triad memory optimization. Engine source tree:
-`47f5d05d7dcb7cb2f8bab50c31ce3bdff473d6e2`; test tree:
-`fb523885a442d0824b1aa781fb018e2c9a4b9e39`. The source/test-only overlay preserves
+The primary checkout now includes the validated Orchard/Coin repairs and Triple
+Triad compact tutor-plan storage. Current engine source tree:
+`aaba0cc64f97f0e4d9219aca2d1add76d391763d`; test tree:
+`dd60d1a53190e90b1d28542fb484c6460d554c28`. The source/test-only overlays preserve
 the primary viewer UI/server, original CRLF Triple Triad deck and runtime files.
+The earlier source47 delivery and its validation are recorded below.
+
+At22:42UTC the three-file compact-storage patch and both matching official
+PGO/LTO executables were installed in PRIMARY. Previous Release and PGO images
+and stamps are preserved. Real source/training stamps were copied from the
+reviewed official build; no rebuild or new game cohort was launched. Existing
+live games keep their pinned binary; new games use the installed image. Evidence:
+`primary-viewer-sourceaaba-deployment/receipt.json` under the evidence root below.
+Current mtg SHA256: `7f5ba0d62531e83b9a1583fdd348bf4192ffbd609c6a8ec4622a3df9dc1ea37c`;
+current analyzer: `e82ac4035a8ff2debd5cf1fbcb8f72100fe49d977fec11d982ba03ae0da69573`.
+
+Compact-storage verification:944 fresh native cases, a bounded30-game-per-arm
+comparison with exact outcomes/digests/work/cache charging, the original
+native48 memory witness under12GiB, and Windows CI49893548743 success at exact
+head5f91724b2c411b6ae3a95551d277b85670891d6c. Storage preserves logical plan
+order, candidate counts, prices and mana assignments. It adds no search branches.
+The real unchanged standard1000 baseline remains running separately; by22:32
+it completed50games including both original native15/48 memory witnesses,
+with a10.77GiB peak below12GiB. No completed baseline profile is claimed yet.
 
 Orchard taps use the selected plan's mana solver allocation, with correct Spirit
 timing. Soulfire preparation collects the already-existing spell choices in one
 traversal; it introduces no mana-colour branches. Existing empty idle plans and
 collected-float DrawX sizing are corrected. Provider adoption follows the user's
 December16 approval. Triple Triad's permission/fold crash repair is included,
-but its analyzer memory problem is still open and no baseline profile is installed.
+and its compact-storage memory repair is now installed. No baseline profile is installed yet.
 
 Actual validation reused, without a new large cohort:939 fresh native unit cases,
 316 existing smoke/Coin-regression jobs (95,532 games), focused recovery of the
@@ -19,8 +38,8 @@ two remaining Coin searched slowdowns at d8/b0, and Windows CI49852334860 succes
 The final PRIMARY delivery also passed Windows CI49893281889 (exact head
 bc8dda6dec3251a53c1cd69c397bf43ca5fcfab4), independently reviewed at21:47:33UTC:
 Release build, unit tests, viewer line-build and reference-safety steps all passed.
-Later delivery commits change only this document and retain the same source/test
-trees. Evidence: `eleventh-backup-delivery-ci-bc8dda6de/terminal-reviewed.json`
+Subsequent documentation-only commits retained those source/test trees; the
+22:42 compact-storage delivery adds the separately verified three-file patch. Evidence: `eleventh-backup-delivery-ci-bc8dda6de/terminal-reviewed.json`
 under the evidence root below.
 Coin's searched aggregate is neutral in both formats versus committed ground
 truth. Depth0 adds0.015turn/game, disclosed and investigated. Earlier canonical
@@ -49,9 +68,9 @@ matching analyzer SHA256 is
 `266ce5c9e0272f31c9fd52e55f24dbda73f42bbff9648c8792fc0fc145b5a1b9`.
 
 Coin Flip is waiting for mulligan generation. No GT acceptance, completed
-mulligan profile or value leaf is claimed by this delivery. Triple's separate
-compact-storage candidate now completes its previously failing native48 game
-within the unchanged12GiB guard. Its optimized build and full standard baseline
-are still pending; no Triple profile is installed, and the live API correctly
-reports `hasProfile:false`. A real completed baseline is required before its
-normal viewer entry and human-reference handoff.
+mulligan profile or value leaf is claimed by this delivery. Triple's optimized
+build and storage repair are installed; its full standard baseline remains
+pending and the live API correctly reports `hasProfile:false`. Its normal viewer
+entry awaits that real profile. Existing Options -> Allow decks awaiting a
+profile permits manual play and reference saving now, using default suggestions.
+No live HTTP playthrough or active user session reset was performed.

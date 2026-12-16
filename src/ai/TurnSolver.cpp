@@ -5628,7 +5628,8 @@ static bool BpPlanMadeACast()
 // THE IDENTITY. Every clone of a FAN is its base with ONE field set per entry, copied when the axis runs:
 //   * put-back (kFanPutBack): putback_choice = k (k = 1..w-1), putback_group = the fan's id;
 //   * Ponder order (kFanPonder): ponder_choice = k (k = 1..m!);
-//   * look-top (kFanLookTop): look_top_pins = the k-th pin row.
+//   * look-top (kFanLookTop): look_top_pins = the k-th pin row;
+//   * land-search (kFanLandSearch): land_search_pins = the k-th pin row.
 // Every later axis skips such a clone (base plans only -- the four that do not are materialised first, see
 // PbLazyMaterialize's callers); the only later writes to it are the end-of-axes bp_wave0 clear and, for a
 // soulbond deck, a decline twin (soulbond_decline = true, bp_wave0 = false) appended in list order. So the
@@ -5690,8 +5691,16 @@ static bool PbLazyPonderOn()
 // "where the first payment falls, and how many of that cast's triggers pay"); entry k carries mihail_pay_choice = a
 // fresh Pin(bound) with bits [off_j, off_j + m) set, (j, m) the k-th (group, count) in the eager loop's order. The
 // group sizes are packed four bits each into fan_pin_off (group 0 lowest), their number in fan_pin_w (see Edit).
+// Land-search pin rows retain the eager ordinal order and encoded optional / Karoo values. A prototype
+// carries its first row so later base-only readers still classify it as an axis variant.
+static bool PbLazyLandSearchOn()
+{
+    static const bool v = EnvOn("MTG_PB_LAZY_LANDSEARCH", true); // DEFAULT ON; =0 stores the land-search fan eagerly
+    return v;
+}
+
 enum : char { kFanPutBack = 0, kFanLookTop = 1, kFanPonder = 2,
-              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6 };
+              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6, kFanLandSearch = 7, kFanTutorRun = 8 };
 
 struct PbLazyLayout
 {
@@ -5742,6 +5751,8 @@ struct PbLazyLayout
         active = P > 0;
     }
     bool LookTopFan(std::size_t f) const { return fan_kind[f] == kFanLookTop; }
+    bool PinRowsFan(std::size_t f) const
+    { return LookTopFan(f) || fan_kind[f] == kFanLandSearch || fan_kind[f] == kFanTutorRun; }
     bool ProphetsFan(std::size_t f) const
     { return fan_kind[f] == kFanProphetsChampion || fan_kind[f] == kFanProphetsSac; }
     // Entry k (1..fan_n[f]) of fan f, from its prototype already copied into `out`: the one field it varies.
@@ -5749,6 +5760,8 @@ struct PbLazyLayout
     {
         switch (fan_kind[f])
         {
+        case kFanTutorRun:
+            out.tutor_choice = pin_flat[fan_pin_off[f] + static_cast<std::size_t>(k - 1)]; return;
         case kFanPutBack: out.putback_choice = k; return;
         case kFanPonder:  out.ponder_choice  = k; return;
         case kFanPayDraw:
@@ -5806,45 +5819,44 @@ struct PbLazyLayout
         }
         const std::size_t w = static_cast<std::size_t>(fan_pin_w[f]);
         const std::size_t at = fan_pin_off[f] + static_cast<std::size_t>(k - 1) * w;
-        out.look_top_pins.assign(pin_flat.begin() + static_cast<std::ptrdiff_t>(at),
-                                 pin_flat.begin() + static_cast<std::ptrdiff_t>(at + w));
+        std::vector<int>& pins = fan_kind[f] == kFanLandSearch ? out.land_search_pins : out.look_top_pins;
+        pins.assign(pin_flat.begin() + static_cast<std::ptrdiff_t>(at),
+                    pin_flat.begin() + static_cast<std::ptrdiff_t>(at + w));
     }
     // Full-list index i -> where it lives: in L (returns false, `li` set) or synthesised (returns true:
     // fan `f`, entry `k`).
     bool Locate(std::size_t i, std::size_t& li, std::size_t& f, int& k) const
     {
-        std::size_t syn = 0;   // synthesised entries before block b
-        for (std::size_t b = 0, nb = blk_at.size(); b < nb; ++b)
+        // Tutor compaction can interleave thousands of blocks. Their full-list
+        // starts are monotone, so indexing must not walk every earlier block.
+        std::size_t lo = 0, hi = blk_at.size();
+        while (lo < hi)
         {
-            const std::size_t start = blk_at[b] + syn;
-            if (i < start) { li = i - syn; return false; }
-            const std::size_t fe = BlockFanEnd(b);
-            const std::size_t syn_end = fe == 0 ? 0 : fan_end[fe - 1];
-            if (i < start + (syn_end - syn))
-            {
-                const std::size_t j = syn + (i - start);
-                const std::size_t fi = static_cast<std::size_t>(
-                    std::upper_bound(fan_end.begin() + static_cast<std::ptrdiff_t>(blk_f0[b]),
-                                     fan_end.begin() + static_cast<std::ptrdiff_t>(fe), j) - fan_end.begin());
-                f = fi;
-                k = static_cast<int>(j - (fi == 0 ? 0 : fan_end[fi - 1]) + 1);
-                return true;
-            }
-            syn = syn_end;
+            const std::size_t mid = lo + (hi - lo) / 2;
+            const std::size_t f0 = blk_f0[mid];
+            const std::size_t syn = f0 == 0 ? 0 : fan_end[f0 - 1];
+            if (blk_at[mid] + syn <= i) { lo = mid + 1; }
+            else { hi = mid; }
         }
-        li = i - syn;
-        return false;
+        if (lo == 0) { li = i; return false; }
+        const std::size_t b = lo - 1, fe = BlockFanEnd(b);
+        const std::size_t syn_end = fe == 0 ? 0 : fan_end[fe - 1];
+        if (i >= blk_at[b] + syn_end) { li = i - syn_end; return false; }
+        const std::size_t j = i - blk_at[b];
+        f = static_cast<std::size_t>(
+            std::upper_bound(fan_end.begin() + static_cast<std::ptrdiff_t>(blk_f0[b]),
+                             fan_end.begin() + static_cast<std::ptrdiff_t>(fe), j) - fan_end.begin());
+        k = static_cast<int>(j - (f == 0 ? 0 : fan_end[f - 1]) + 1);
+        return true;
     }
     // L index li -> its full-list index (every block at or before it shifts it).
     std::size_t FullOf(std::size_t li) const
     {
-        std::size_t syn = 0;
-        for (std::size_t b = 0, nb = blk_at.size(); b < nb && blk_at[b] <= li; ++b)
-        {
-            const std::size_t fe = BlockFanEnd(b);
-            syn = fe == 0 ? 0 : fan_end[fe - 1];
-        }
-        return li + syn;
+        const auto end = std::upper_bound(blk_at.begin(), blk_at.end(), li);
+        if (end == blk_at.begin()) { return li; }
+        const std::size_t b = static_cast<std::size_t>(end - blk_at.begin() - 1);
+        const std::size_t fe = BlockFanEnd(b);
+        return li + (fe == 0 ? 0 : fan_end[fe - 1]);
     }
     // Full-list index i -> fills `out` with the synthesised entry and returns true, or returns false with
     // `li` = its index into L.
@@ -5963,9 +5975,21 @@ static void PbLazyMaterialize(std::vector<TurnSolver::Plan>& all, PbLazyLayout& 
     const std::size_t total = all.size() + lz.P;
     std::vector<TurnSolver::Plan> full;
     full.reserve(total);
+    const bool copy_land = std::any_of(lz.fan_kind.begin(), lz.fan_kind.end(),
+        [](char kind) { return kind == kFanLandSearch || kind == kFanTutorRun; });
     for (std::size_t i = 0; i < total; ++i)
     {
-        std::size_t li = 0;
+        std::size_t li = 0, f = 0;
+        int k = 0;
+        if (copy_land && lz.Locate(i, li, f, k)
+            && (lz.fan_kind[f] == kFanLandSearch || lz.fan_kind[f] == kFanTutorRun))
+        {
+            // Eager land clones are copy-constructed. Assigning into a default Plan can grow its
+            // non-SSO strings (16 -> 30 on libstdc++), changing their later cache charge.
+            full.push_back(lz.protos[f]);
+            lz.Edit(full.back(), f, k);
+            continue;
+        }
         TurnSolver::Plan syn;
         if (lz.Synth(i, li, syn)) { full.push_back(std::move(syn)); }
         else                      { full.push_back(std::move(all[li])); }
@@ -6081,13 +6105,29 @@ public:
     // The whole list, materialised in position order (a by-value consumer).
     std::vector<TurnSolver::Plan> Materialised() const
     {
-        if (Live() == nullptr) { return *m_real; }
+        const PbLazyLayout* lz = Live();
+        if (lz == nullptr) { return *m_real; }
         std::vector<TurnSolver::Plan> full;
         const std::size_t n = size();
         full.reserve(n);
+        const bool copy_land = std::any_of(lz->fan_kind.begin(), lz->fan_kind.end(),
+            [](char kind) { return kind == kFanLandSearch || kind == kFanTutorRun; });
         TurnSolver::Plan syn;
         for (std::size_t i = 0; i < n; ++i)
         {
+            std::size_t li = 0, f = 0;
+            int k = 0;
+            const std::size_t orig = Orig(i);
+            if (copy_land && lz->Locate(orig, li, f, k)
+                && (lz->fan_kind[f] == kFanLandSearch || lz->fan_kind[f] == kFanTutorRun))
+            {
+                // Keep the eager clone's priced capacities when a by-value consumer stores this list.
+                // At() still reuses its scratch buffers for readers that do not materialise.
+                full.push_back(lz->protos[f]);
+                lz->Edit(full.back(), f, k);
+                StampSynth(f, orig, full.back());
+                continue;
+            }
             const TurnSolver::Plan& q = At(i, syn);
             if (&q == &syn) { full.push_back(std::move(syn)); }
             else            { full.push_back(q); }
@@ -6106,12 +6146,16 @@ private:
         if (!lz.Locate(orig, li, f, k)) { return false; }
         out = lz.protos[f];
         lz.Edit(out, f, k);
+        StampSynth(f, orig, out);
+        return true;
+    }
+    void StampSynth(std::size_t f, std::size_t orig, TurnSolver::Plan& out) const
+    {
         if (m_ord != nullptr)
         {
             if (m_ord->stamp_self) { out.bp_self = static_cast<int>(orig); }
             if (f < m_ord->fan_bp_base.size()) { out.bp_base = m_ord->fan_bp_base[f]; }
         }
-        return true;
     }
     static constexpr std::size_t kRing = 8;
     const std::vector<TurnSolver::Plan>* m_real = nullptr;
@@ -36083,64 +36127,52 @@ struct PutBounceFold
     // variant resolving to a recorded one IS that sibling's apply: same post-apply key (already in the
     // post-apply dedup set, which would skip it) and the same breakpoint-counter deltas (ApplyTrace,
     // which the skip replays into the walker's records).
-    // Built over a candidate VIEW (CandSeq: the vector, or a lazy list, optionally ordered), indexed by
-    // POSITION exactly as the materialised list would be -- so a host keeps its lazy block instead of materialising
-    // it for this fold (MTG_PB_LAZY_LOOKTOP). A synthesised entry -- a put-back clone or a look-top pin
-    // variant -- is never a single-deviation entry (both have empty land_search_pins: their bases did) and
-    // never EQUALS one (a deviation entry has putback_choice -1 and no look_top_pins, the synthesised one
-    // does not), so it is inserted into the base map exactly where the vector form would (its MaskedHash is
-    // its prototype's: the hash reads neither varied field) and skipped at the equality. Same arrays, same
-    // matches, same order as building over the materialised list.
+    // Built over candidate positions, including lazy land-search pins. At() uses independent scratch
+    // plans for a variant and its possible base; masking a local copy leaves real entries and prototypes
+    // unchanged. The same hash buckets, insertion order and equality test select the eager list's base.
     template <class View>
-    void BuildInPlanView(std::vector<TurnSolver::Plan>& real, const View& view, bool enabled)
+    void BuildInPlanView(std::vector<TurnSolver::Plan>&, const View& view, bool enabled)
     {
         on = false;
         in_plan = true;
         if (!enabled || !KarooBounceSearchOn()) { return; }
         const std::size_t N = view.size();
-        std::vector<std::size_t> li_of(N, SIZE_MAX);   // position -> index into `real` (SIZE_MAX: synthesised)
+        TurnSolver::Plan scratch;
         bool any = false;
         for (std::size_t i = 0; i < N; ++i)
         {
-            std::size_t li = 0;
-            if (!view.RealIndex(i, li)) { continue; }
-            li_of[i] = li;
+            if (view.Shared(i).land_search_pins.empty()) { continue; }
             int ord = -1, val = 0;
-            if (!any && SingleDeviationInPlan(real[li], ord, val)) { any = true; }
+            if (SingleDeviationInPlan(view.At(i, scratch), ord, val)) { any = true; break; }
         }
         if (!any) { return; }
         Reset(N);
         std::unordered_multimap<std::uint64_t, int> bases;
         for (std::size_t i = 0; i < N; ++i)
         {
-            const TurnSolver::Plan* p = li_of[i] != SIZE_MAX ? &real[li_of[i]] : view.Proto(i);
-            if (p->land_search_pins.empty() && p->bounce_group == 0 && p->bp_choice < 0)
-            { bases.emplace(MaskedHash(*p, false), static_cast<int>(i)); }
+            // Every pin-row prototype is pinned; the other fans vary fields MaskedHash ignores.
+            const TurnSolver::Plan& p = view.Shared(i);
+            if (p.land_search_pins.empty() && p.bounce_group == 0 && p.bp_choice < 0)
+            { bases.emplace(MaskedHash(p, false), static_cast<int>(i)); }
         }
-        std::vector<int> saved_pins;
+        TurnSolver::Plan masked, base_scratch;
         for (std::size_t i = 0; i < N; ++i)
         {
-            if (li_of[i] == SIZE_MAX) { continue; }
-            TurnSolver::Plan& v = real[li_of[i]];
+            if (view.Shared(i).land_search_pins.empty()) { continue; }
+            const TurnSolver::Plan& v = view.At(i, scratch);
             int ord = -1, val = 0;
             if (!SingleDeviationInPlan(v, ord, val)) { continue; }
-            saved_pins.swap(v.land_search_pins);
-            const int vs = v.bp_self;
-            const bool w0 = v.bp_wave0;
+            masked = v;
+            masked.land_search_pins.clear();
             int b = -1;
-            const auto rng = bases.equal_range(MaskedHash(v, false));
+            const auto rng = bases.equal_range(MaskedHash(masked, false));
             for (auto it = rng.first; it != rng.second; ++it)
             {
-                const std::size_t qi = li_of[static_cast<std::size_t>(it->second)];
-                if (qi == SIZE_MAX) { continue; }   // a synthesised entry never equals a deviation entry
-                const TurnSolver::Plan& q = real[qi];
-                v.bp_self  = q.bp_self;
-                v.bp_wave0 = q.bp_wave0;
-                if (q == v) { b = it->second; break; }
+                const TurnSolver::Plan& q = view.At(static_cast<std::size_t>(it->second), base_scratch);
+                masked.bp_self = q.bp_self;
+                masked.bp_wave0 = q.bp_wave0;
+                if (q == masked) { b = it->second; break; }
             }
-            v.land_search_pins.swap(saved_pins);
-            v.bp_self  = vs;
-            v.bp_wave0 = w0;
             if (b < 0) { continue; }
             base_of[i] = b;
             is_base[static_cast<std::size_t>(b)] = 1;
@@ -117981,10 +118013,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         if (state.deck_has_land_search && !BpFrontOnlyHere())
         {
             std::vector<TurnSolver::Plan> extra;
+            const bool lazy = pb_lazy != nullptr && PbLazyLandSearchOn();
+            if (lazy) { pb_lazy->OpenBlock(all.size()); }
             bool gorger_known = false;          // Trench Gorger's pin values: one menu per node (the state is fixed)
             std::vector<int> gorger_vals;
-            for (const TurnSolver::Plan& p : all)
+            for (std::size_t pi = 0; pi < all.size(); ++pi)
             {
+                const TurnSolver::Plan& p = all[pi];
                 if (!base_plan(p)) { continue; }
                 int n_cast = 0, n_act = 0;
                 std::vector<int> v_cast{ 0 }, v_act{ 0 };
@@ -118108,6 +118143,34 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 for (const std::vector<int>* wi : w)
                 { product = std::min<std::size_t>(product * std::max<std::size_t>(wi->size(), 1), 1u << 20); }
                 if (product <= 1) { continue; }
+                std::size_t count = product - 1;
+                if (product > kLandSearchProductCap)
+                {
+                    count = 0;
+                    for (const std::vector<int>* wi : w) { count += wi->size() - 1; }
+                }
+                // Keep the axis in one block: Locate walks blocks, so a block per base would make
+                // candidate access quadratic. Singleton fans retain one prototype and save no shell.
+                const std::size_t pin_off = lazy ? pb_lazy->pin_flat.size() : 0;
+                std::optional<TurnSolver::Plan> proto;
+                auto emit = [&](std::vector<int>&& pins)
+                {
+                    if (!lazy)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.land_search_pins = std::move(pins);
+                        extra.push_back(std::move(v));
+                        return;
+                    }
+                    if (!proto)
+                    {
+                        // The eager clone is copy-constructed. Copy-assignment into an empty Plan
+                        // can grow a string past its copied size, changing the priced heap capacity.
+                        proto.emplace(p);
+                        proto->land_search_pins = pins; // A pinned prototype remains an axis variant to later readers.
+                    }
+                    pb_lazy->pin_flat.insert(pb_lazy->pin_flat.end(), pins.begin(), pins.end());
+                };
                 if (product <= kLandSearchProductCap)
                 {
                     // Full product, minus the all-front combination (== the base plan).
@@ -118123,14 +118186,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                             ++i;
                         }
                         if (i == n) { break; }
-                        TurnSolver::Plan v = p;
-                        v.land_search_pins.resize(static_cast<std::size_t>(n));
+                        std::vector<int> pins(static_cast<std::size_t>(n));
                         for (int k = 0; k < n; ++k)
                         {
-                            v.land_search_pins[static_cast<std::size_t>(k)] =
+                            pins[static_cast<std::size_t>(k)] =
                                 (*w[static_cast<std::size_t>(k)])[static_cast<std::size_t>(digit[static_cast<std::size_t>(k)])];
                         }
-                        extra.push_back(std::move(v));
+                        emit(std::move(pins));
                     }
                 }
                 else
@@ -118140,16 +118202,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         const std::vector<int>& wj = *w[static_cast<std::size_t>(j)];
                         for (std::size_t c = 1; c < wj.size(); ++c)
                         {
-                            TurnSolver::Plan v = p;
-                            v.land_search_pins.assign(static_cast<std::size_t>(n), -1);
-                            v.land_search_pins[static_cast<std::size_t>(j)] = wj[c];
-                            extra.push_back(std::move(v));
+                            std::vector<int> pins(static_cast<std::size_t>(n), -1);
+                            pins[static_cast<std::size_t>(j)] = wj[c];
+                            emit(std::move(pins));
                         }
                     }
+                }
+                if (lazy)
+                {
+                    pb_lazy->AddFan(std::move(*proto), static_cast<int>(count), kFanLandSearch, pi, pin_off, n);
                 }
             }
             all.insert(all.end(), std::make_move_iterator(extra.begin()),
                                   std::make_move_iterator(extra.end()));
+            if (lazy) { pb_lazy->CloseBlock(); }
         }
         // (2) Primeval Titan's attack pin (packed per attacking Titan, battlefield order -- the order
         //     DeclareAttackerIndices / DeclareAttackers list them in).
@@ -118796,6 +118862,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // event gets its own ordinal, so two Prophets may champion different bodies.
     if (state.deck_has_prophets && !HumanPlayActive())
     {
+        // Champion clones land-search variants too; unlike the later base-only axes it needs their
+        // full cross product. Materialise before its snapshot of the input list, not at combat-sac.
+        if (pb_lazy != nullptr && std::find(pb_lazy->fan_kind.begin(), pb_lazy->fan_kind.end(), kFanLandSearch)
+                != pb_lazy->fan_kind.end()) { PbLazyMaterialize(all, *pb_lazy); }
         std::vector<TurnSolver::Plan> extra;
         if (pb_lazy != nullptr) { pb_lazy->OpenBlock(all.size()); }
         const int me = state.active_player_index;
@@ -121033,6 +121103,90 @@ std::vector<TurnSolver::Plan> TurnSolver::LazySubdecisionAxesViewForTest(const G
     return CandSeq(plans, &lz).Materialised();
 }
 
+// Preparation collects many completed boards' whole candidate lists. Native48 allocated a
+// 2.76GB Plan shell array while joining them. Compress only FINAL, contiguous tutor clones:
+// every axis and soulbond twin has already run, so cross products are preserved verbatim.
+// Keep each run's first entry real; the remaining identical plans vary only tutor_choice.
+// Existing fans retain their full-list positions and real bases. No candidate is removed.
+static void PbLazyCompactTutorRuns(std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz)
+{
+    static const bool on = EnvOn("MTG_PB_LAZY_TUTOR_RUNS", true); // DEFAULT ON; =0 retains the eager tutor runs
+    if (!on || all.size() < 3) { return; }
+    const std::size_t n = all.size();
+    std::vector<char> used_as_base(n, 0);
+    for (const std::size_t base : lz.fan_base)
+    { if (base < n) { used_as_base[base] = 1; } }
+    // Discover runs without moving anything. A later fan's base always remains real.
+    struct Run { std::size_t begin, end; };
+    std::vector<Run> runs;
+    std::size_t block = 0;
+    for (std::size_t i = 0; i < n;)
+    {
+        while (block < lz.NumBlocks() && lz.blk_at[block] <= i) { ++block; }
+        const std::size_t limit = block < lz.NumBlocks() ? lz.blk_at[block] : n;
+        if (all[i].tutor_choice == -1) { ++i; continue; }
+        std::size_t j = i + 1;
+        const std::size_t bytes = ApproxPlanBytes(all[i]);
+        for (; j < limit && !used_as_base[j] && all[j].tutor_choice != -1; ++j)
+        {
+            const int code = all[j].tutor_choice;
+            all[j].tutor_choice = all[i].tutor_choice;
+            const bool same = all[j] == all[i] && ApproxPlanBytes(all[j]) == bytes;
+            all[j].tutor_choice = code;
+            if (!same) { break; }
+        }
+        if (j - i >= 3)
+        {
+            // Whole-list materialisers copy-construct fan entries. Do not compact a
+            // run whose spare heap capacity that construction would change.
+            const TurnSolver::Plan clone = all[i];
+            if (ApproxPlanBytes(clone) == bytes) { runs.push_back({i, j}); }
+        }
+        i = j;
+    }
+    if (runs.empty()) { return; }
+    PbLazyLayout out;
+    out.pin_flat = std::move(lz.pin_flat);
+    std::vector<std::size_t> remap(n, SIZE_MAX);
+    std::vector<std::pair<std::size_t, std::size_t>> old_bases;
+    std::size_t r = 0, w = 0, b = 0, ri = 0;
+    while (r <= n)
+    {
+        while (b < lz.NumBlocks() && lz.blk_at[b] == r)
+        {
+            out.OpenBlock(w);
+            for (std::size_t f = lz.blk_f0[b], end = lz.BlockFanEnd(b); f < end; ++f)
+            {
+                old_bases.emplace_back(out.fan_n.size(), lz.fan_base[f]);
+                out.AddFan(std::move(lz.protos[f]), lz.fan_n[f], lz.fan_kind[f],
+                           lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
+            }
+            out.CloseBlock(); ++b;
+        }
+        if (r == n) { break; }
+        remap[r] = w;
+        if (w != r) { PbMoveSlot(all, w, r); }
+        ++w;
+        if (ri == runs.size() || runs[ri].begin != r) { ++r; continue; }
+        const std::size_t end = runs[ri++].end;
+        const std::size_t off = out.pin_flat.size();
+        for (std::size_t k = r + 1; k < end; ++k) { out.pin_flat.push_back(all[k].tutor_choice); }
+        out.OpenBlock(w);
+        out.AddFan(std::move(all[r + 1]), static_cast<int>(end - r - 1), kFanTutorRun, w - 1, off, 1);
+        out.CloseBlock();
+        r = end;
+    }
+    for (const auto& [fan, base] : old_bases)
+    {
+        if (base >= n || remap[base] == SIZE_MAX) { throw std::logic_error("tutor run compacted a live fan base"); }
+        out.fan_base[fan] = remap[base];
+    }
+    all.erase(all.begin() + static_cast<std::ptrdiff_t>(w), all.end());
+    // The stored list is intentionally smaller; its full eager price is still read through the view.
+    PbCapacityTo(all, w);
+    lz = std::move(out);
+}
+
 static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, PbLazyLayout* pb_lazy)
 {
@@ -121043,6 +121197,7 @@ static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
     AppendSubdecisionAxes(state, is_pre_combat, all, /*idle_pass=*/false, pb_lazy);
     const std::size_t after_axes = all.size() + ((pb_lazy != nullptr && pb_lazy->active) ? pb_lazy->P : 0);
     AppendSoulbondDeclineVariants(state, all, pb_lazy);
+    if (pb_lazy != nullptr && MainPreparationLive(state)) { PbLazyCompactTutorRuns(all, *pb_lazy); }
     if (!verify) { return after_axes; }
     const int c1 = t_pb_group_counter;
     t_pb_group_counter = c0;
@@ -125385,7 +125540,7 @@ inline void Merge(const Counts& c)
 }
 } // namespace prepcensus
 // Append list (L2, lz2) after (L, lz) so the full list of the result is full(L, lz) followed by full(L2, lz2).
-// lz2's blocks and fans are re-based onto L's length, lz's fan count and lz's pin rows; only a look-top fan's
+// lz2's blocks and fans are re-based onto L's length, lz's fan count and lz's pin rows; a pin-row fan's
 // fan_pin_off is a pin_flat row (the pay-draw / Prophets kinds pack other data there).
 static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
                          std::vector<TurnSolver::Plan>&& L2, PbLazyLayout&& lz2)
@@ -125407,7 +125562,7 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         { lz.blk_at.push_back(lz2.blk_at[b] + off); lz.blk_f0.push_back(lz2.blk_f0[b] + f0); }
         for (std::size_t f = 0; f != lz2.fan_n.size(); ++f)
         {
-            const bool rows = lz2.fan_kind[f] == kFanLookTop;
+            const bool rows = lz2.PinRowsFan(f);
             lz.AddFan(std::move(lz2.protos[f]), lz2.fan_n[f], lz2.fan_kind[f], lz2.fan_base[f] + off,
                       rows ? lz2.fan_pin_off[f] + pin0 : lz2.fan_pin_off[f], lz2.fan_pin_w[f]);
         }
@@ -125428,6 +125583,219 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         if ((++s_ok & 0x3FF) == 1) { std::fprintf(stderr, "[pb-lazy-append] verified %lld appends\n", s_ok.load()); }
     }
 }
+bool TurnSolver::LazyTutorRunStorageMatchesForTest(int variant)
+{
+    std::vector<Plan> real;
+    for (int family = 0; family < (variant == 1 ? 1024 : 4); ++family)
+    {
+        Plan p;
+        p.land_decided = true; p.land_to_play = "Snow-Covered Forest";
+        p.value = family % 2; p.bp_base = family;
+        p.actions.resize(static_cast<std::size_t>(family % 2 + 1));
+        for (int code : {0, 7, 3, kTutorDeclineChoice, 1})
+        { p.tutor_choice = code; real.push_back(p); }
+    }
+    Plan idle; idle.land_decided = true;
+    real.push_back(idle);
+    PbLazyLayout lz;
+    if (variant & 1)
+    {
+        // An existing row fan splits a tutor run. Its base is inside another run
+        // and must remain a REAL entry after compaction.
+        lz.OpenBlock(7);
+        Plan proto = real[12]; proto.land_search_pins = {1};
+        const std::size_t off = lz.pin_flat.size();
+        lz.pin_flat.insert(lz.pin_flat.end(), {1, 4, 2});
+        lz.AddFan(std::move(proto), 3, kFanLandSearch, 12, off, 1);
+        lz.CloseBlock();
+    }
+    if (variant & 2)
+    {
+        for (Plan& p : real) { if (p.tutor_choice != -1) { p.actions.reserve(17); } }
+        const std::size_t old = real.size();
+        PbLazyCompactTutorRuns(real, lz);
+        return real.size() == old; // copy construction would change these entries' heap charge
+    }
+    const auto eager = CandSeq(real, &lz).Materialised();
+    const std::size_t before = real.size();
+    PbLazyCompactTutorRuns(real, lz);
+    if (real.size() >= before || !(CandSeq(real, &lz).Materialised() == eager)) { return false; }
+    // Compare binary navigation with the old linear definition at every entry,
+    // including the 1,024 interleaved blocks and the existing row fan's boundary.
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        std::size_t li = 0, f = 0; int k = 0;
+        const bool synthetic = lz.Locate(i, li, f, k);
+        std::size_t syn = 0, old_li = 0, old_f = 0; int old_k = 0;
+        bool old_synthetic = false;
+        for (std::size_t b = 0; b < lz.NumBlocks(); ++b)
+        {
+            const std::size_t start = lz.blk_at[b] + syn;
+            if (i < start) { break; }
+            const std::size_t fe = lz.BlockFanEnd(b);
+            const std::size_t syn_end = fe == 0 ? 0 : lz.fan_end[fe - 1];
+            if (i < start + syn_end - syn)
+            {
+                const std::size_t j = syn + i - start;
+                old_f = static_cast<std::size_t>(std::upper_bound(
+                    lz.fan_end.begin() + static_cast<std::ptrdiff_t>(lz.blk_f0[b]),
+                    lz.fan_end.begin() + static_cast<std::ptrdiff_t>(fe), j) - lz.fan_end.begin());
+                old_k = static_cast<int>(j - (old_f == 0 ? 0 : lz.fan_end[old_f - 1]) + 1);
+                old_synthetic = true; break;
+            }
+            syn = syn_end;
+        }
+        old_li = i - syn;
+        if (synthetic != old_synthetic || (synthetic ? f != old_f || k != old_k : li != old_li))
+        { return false; }
+    }
+    for (std::size_t li = 0; li < real.size(); ++li)
+    {
+        std::size_t syn = 0;
+        for (std::size_t b = 0; b < lz.NumBlocks() && lz.blk_at[b] <= li; ++b)
+        { const std::size_t fe = lz.BlockFanEnd(b); syn = fe == 0 ? 0 : lz.fan_end[fe - 1]; }
+        if (lz.FullOf(li) != li + syn) { return false; }
+    }
+    const auto matches = [&](const std::vector<Plan>& r, const PbLazyLayout& z,
+                             const CandOrder* order, const std::vector<Plan>& expected)
+    {
+        const auto got = CandSeq(r, &z, order).Materialised();
+        if (!(got == expected)) { return false; }
+        long long bytes = 0;
+        for (std::size_t i = 0; i < got.size(); ++i)
+        {
+            if (ApproxPlanBytes(got[i]) != ApproxPlanBytes(expected[i])) { return false; }
+            bytes += static_cast<long long>(ApproxPlanBytes(expected[i]));
+        }
+        return BpLazyFullBytes(r, z, order ? *order : CandOrder{}) == bytes;
+    };
+    if (!matches(real, lz, nullptr, eager)) { return false; }
+    auto materialised = real; auto materialised_lz = lz;
+    PbLazyMaterialize(materialised, materialised_lz);
+    if (!(materialised == eager)) { return false; }
+    auto tail = real; auto tail_lz = lz;
+    auto joined = real; auto joined_lz = lz;
+    PbLazyAppend(joined, joined_lz, std::move(tail), std::move(tail_lz));
+    auto twice = eager; twice.insert(twice.end(), eager.begin(), eager.end());
+    if (!matches(joined, joined_lz, nullptr, twice)) { return false; }
+    auto expected = eager;
+    for (std::size_t i = 0; i < expected.size(); ++i) { expected[i].bp_self = static_cast<int>(i); }
+    if (s_move_order) { std::stable_sort(expected.begin(), expected.end(), MoveOrderLess); }
+    std::vector<int> remap(expected.size(), -1);
+    for (std::size_t i = 0; i < expected.size(); ++i)
+    { remap[static_cast<std::size_t>(expected[i].bp_self)] = static_cast<int>(i); }
+    for (Plan& p : expected)
+    { p.bp_base = p.bp_base >= 0 && p.bp_base < static_cast<int>(remap.size())
+            ? remap[static_cast<std::size_t>(p.bp_base)] : -1; }
+    CandOrder order;
+    PbLazyOrderFs(real, lz, order, true);
+    if (!matches(real, lz, &order, expected)) { return false; }
+    CandOrder selected = order; selected.perm.clear();
+    std::vector<Plan> subset;
+    for (std::size_t i = expected.size(); i-- > 0;)
+    { if (i % 3) { selected.perm.push_back(order.perm[i]); subset.push_back(expected[i]); } }
+    if (!matches(real, lz, &selected, subset)) { return false; }
+    const int hint = static_cast<int>(expected.size()/2);
+    PbLazyRotateFs(real, order, hint);
+    std::rotate(expected.begin(), expected.begin()+hint, expected.begin()+hint+1);
+    for (Plan& p : expected)
+    { if (p.bp_base == hint) { p.bp_base = 0; } else if (p.bp_base >= 0 && p.bp_base < hint) { ++p.bp_base; } }
+    return matches(real, lz, &order, expected);
+}
+
+bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bool pre,
+                                                       const std::vector<Plan>& input)
+{
+    std::vector<Plan> eager = input, real = input;
+    PbLazyLayout lz;
+    AppendSubdecisionAxes(state, pre, eager);
+    AppendSubdecisionAxes(state, pre, real, false, &lz);
+    const CandSeq view(real, &lz), eager_view(eager);
+    const auto materialised = view.Materialised();
+    if (!(materialised == eager)) { return false; }
+    auto in_place = real;
+    auto in_place_lz = lz;
+    PbLazyMaterialize(in_place, in_place_lz);
+    if (!(in_place == eager)) { return false; }
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        if (ApproxPlanBytes(materialised[i]) != ApproxPlanBytes(eager[i])
+            || ApproxPlanBytes(in_place[i]) != ApproxPlanBytes(eager[i])) { return false; }
+    }
+    PutBounceFold a, b;
+    a.BuildInPlanView(eager, eager_view, true);
+    b.BuildInPlanView(real, view, true);
+    if (a.on != b.on || a.base_of != b.base_of || a.is_base != b.is_base
+        || a.dev_ord != b.dev_ord || a.dev_val != b.dev_val) { return false; }
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        std::size_t li = 0, f = 0;
+        int k = 0;
+        if (lz.active && lz.Locate(i, li, f, k)
+            && lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(eager[i])) { return false; }
+    }
+    if (lz.active)
+    {
+        // The reference is the eager host's stable sort, positional stamp and base remap.
+        // A fan may then be partly selected by a continuation, or rotated to honour a hint.
+        auto ordered_real = real;
+        CandOrder order;
+        PbLazyOrderFs(ordered_real, lz, order, true);
+        auto expected = eager;
+        for (std::size_t i = 0; i < expected.size(); ++i) { expected[i].bp_self = static_cast<int>(i); }
+        if (s_move_order) { std::stable_sort(expected.begin(), expected.end(), MoveOrderLess); }
+        std::vector<int> remap(expected.size(), -1);
+        for (std::size_t i = 0; i < expected.size(); ++i)
+        { remap[static_cast<std::size_t>(expected[i].bp_self)] = static_cast<int>(i); }
+        for (Plan& p : expected)
+        { p.bp_base = p.bp_base >= 0 && p.bp_base < static_cast<int>(remap.size())
+                ? remap[static_cast<std::size_t>(p.bp_base)] : -1; }
+        const auto matches = [&](const CandOrder& candidate_order, const std::vector<Plan>& reference)
+        {
+            const auto got = CandSeq(ordered_real, &lz, &candidate_order).Materialised();
+            if (!(got == reference)) { return false; }
+            std::size_t bytes = 0;
+            for (std::size_t i = 0; i < got.size(); ++i)
+            {
+                if (ApproxPlanBytes(got[i]) != ApproxPlanBytes(reference[i])) { return false; }
+                bytes += ApproxPlanBytes(reference[i]);
+            }
+            return BpLazyFullBytes(ordered_real, lz, candidate_order) == static_cast<long long>(bytes);
+        };
+        if (!matches(order, expected)) { return false; }
+        CandOrder selected_order = order;
+        selected_order.perm.clear();
+        std::vector<Plan> selected;
+        for (std::size_t i = expected.size(); i-- > 0;)
+        {
+            if (i % 3 == 1) { continue; }
+            selected_order.perm.push_back(order.perm[i]);
+            selected.push_back(expected[i]);
+        }
+        if (!matches(selected_order, selected)) { return false; }
+        const int hint = static_cast<int>(expected.size() / 2);
+        PbLazyRotateFs(ordered_real, order, hint);
+        std::rotate(expected.begin(), expected.begin() + hint, expected.begin() + hint + 1);
+        for (Plan& p : expected)
+        { if (p.bp_base == hint) { p.bp_base = 0; } else if (p.bp_base >= 0 && p.bp_base < hint) { ++p.bp_base; } }
+        if (!matches(order, expected)) { return false; }
+    }
+    std::vector<Plan> tail = real;
+    PbLazyLayout tail_lz = lz;
+    // Give the second preparation a distinct script: appending must retain its prototype contents,
+    // while rebasing every block and flattened pin offset onto the first list.
+    auto owned = std::make_shared<UpkeepResponseScript>();
+    owned->root_h1 = 1;
+    const UpkeepResponseScriptRef script(owned);
+    for (Plan& p : tail) { p.main_preparation = script; }
+    for (Plan& p : tail_lz.protos) { p.main_preparation = script; }
+    std::vector<Plan> expected_tail = eager;
+    for (Plan& p : expected_tail) { p.main_preparation = script; }
+    eager.insert(eager.end(), expected_tail.begin(), expected_tail.end());
+    PbLazyAppend(real, lz, std::move(tail), std::move(tail_lz));
+    return CandSeq(real, &lz).Materialised() == eager;
+}
+
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
     PbLazyLayout* lazy)
@@ -155773,7 +156141,7 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
                 {
                     if (!opened) { nl.OpenBlock(wl); opened = true; }
                     std::size_t pin_off = (lz.ProphetsFan(fi) || lz.fan_kind[fi] == kFanPayDraw) ? lz.fan_pin_off[fi] : 0;
-                    if (lz.LookTopFan(fi))
+                    if (lz.PinRowsFan(fi))
                     {
                         pin_off = nl.pin_flat.size();
                         const std::size_t w = static_cast<std::size_t>(lz.fan_pin_w[fi]);
