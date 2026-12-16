@@ -102,6 +102,10 @@ mirror's PGO-to-published-Release CPU ratio does not measure its source
 cost; the earlier same-binary EDF comparison found no reliable CPU
 saving. There is still no measured CPU reduction; the fresh combined-source
 block has a descriptive 9.45% A/original premium under partial co-load.
+An isolated `StepKey` batching probe on the exact Gods slice preserves all
+200 A-side game results but has no reliable CPU saving; its four-pass
+CPU variation exceeds the apparent gain. That hotspot alone does not
+provide the measured CPU reduction path required at the December 22 check.
 
 A [matched seven-block Dragonstorm PGO screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-bloom-pgo-seven-complete/report.md)
 tests an isolated, provider-only turn-one Bloom ordering change in both
@@ -338,6 +342,14 @@ thread CPU and 7.65% more sampled user cycles on that slice. `StepKey` and
 `AugBuildCand` plus their string construction are concrete A-side
 hotspots even though the deck's result barely changes. This is a narrow
 attribution, not a verified source optimization or a 69-deck CPU estimate.
+An [isolated `StepKey` batching probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/gods-stepkey-batch-rejected-complete/report.md)
+replays the same 200 Gods A-side seeds in four alternating PGO passes.
+Every job's win average, digest and units match the published candidate.
+The variant/base mean CPU ratio is 0.99268, but base passes vary by 4.52%.
+Paired retired instructions fall 1.03% while paired user+system CPU rises
+1.97%. This is insufficient evidence of an end-to-end saving and too
+small to resolve the candidate's Gods cost premium. The variant is
+rejected and remains outside the composite candidate; CPU cost is open.
 
 The [matching six-block Jumbo source replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
 compares all 6,000 A game rows to the published fixed candidate and its

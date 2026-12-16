@@ -1,0 +1,68 @@
+{
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "28"
+  },
+  "manifest_sha256": "b0ec935c6bf655217c27c041efe5b61798c13f0c9e70f57598256dca6cc5e865",
+  "source_trees": {
+    "base": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+    "test": "69a34b75a979688b7a9c3a26a75076392d0cf0e8"
+  },
+  "binary_sha256": {
+    "base": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+    "test": "24d9cb36dd0d782489c51c114809e1f359bcd34808b0352682a0542cc99e8a3e"
+  },
+  "workers": 32,
+  "passes": [
+    {
+      "label": "base1",
+      "exit": 0,
+      "completed_utc": "2026-12-16T10:32:40.509362+00:00",
+      "jobs": 20,
+      "games": 200,
+      "cpu_ms": 970621,
+      "units": 9333298,
+      "fd_count": 3,
+      "mismatches": {}
+    },
+    {
+      "label": "test1",
+      "exit": 0,
+      "completed_utc": "2026-12-16T10:33:32.121429+00:00",
+      "jobs": 20,
+      "games": 200,
+      "cpu_ms": 980642,
+      "units": 9333298,
+      "fd_count": 3,
+      "mismatches": {}
+    },
+    {
+      "label": "test2",
+      "exit": 0,
+      "completed_utc": "2026-12-16T10:34:24.446787+00:00",
+      "jobs": 20,
+      "games": 200,
+      "cpu_ms": 989946,
+      "units": 9333298,
+      "fd_count": 3,
+      "mismatches": {}
+    },
+    {
+      "label": "base2",
+      "exit": 0,
+      "completed_utc": "2026-12-16T10:35:18.540873+00:00",
+      "jobs": 20,
+      "games": 200,
+      "cpu_ms": 1014505,
+      "units": 9333298,
+      "fd_count": 3,
+      "mismatches": {}
+    }
+  ],
+  "mean_test_base_ratio": 0.9926765353937231
+}

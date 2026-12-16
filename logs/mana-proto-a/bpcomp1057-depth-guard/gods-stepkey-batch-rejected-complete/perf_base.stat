@@ -1,0 +1,14 @@
+# started on Wed Dec 16 10:35:52 2026
+
+
+ Performance counter stats for '/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-candidate-combined/build/PGO/mtg --batch /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a/logs/mana-proto-a/bpcomp1057-depth-guard/gods-current-cpu-profile-complete/manifest-trial.json --threads 32':
+
+     6091943590642      instructions:u                   #    1.65  insn per cycle            
+     3702554523116      cycles:u                                                              
+
+      56.751155998 seconds time elapsed
+
+     964.490188000 seconds user
+      10.195046000 seconds sys
+
+

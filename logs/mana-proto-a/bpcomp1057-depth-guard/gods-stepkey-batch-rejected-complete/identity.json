@@ -1,0 +1,21 @@
+{
+  "binary_sha256": "259ee58e5a4e0d5cd902a25986df9b4112d01663413be32b2e23b62fa046c0cc",
+  "source_tree": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+  "manifest_sha256": "b0ec935c6bf655217c27c041efe5b61798c13f0c9e70f57598256dca6cc5e865",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "28"
+  },
+  "exit": 0,
+  "jobs": 20,
+  "games": 200,
+  "mismatches": {},
+  "cpu_ms": 1361799,
+  "units": 9333298,
+  "fd_count": 3
+}

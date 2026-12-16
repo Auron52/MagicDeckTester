@@ -1,0 +1,163 @@
+diff --git a/src/ai/manasolve/ResourceSolver.cpp b/src/ai/manasolve/ResourceSolver.cpp
+index 446717eec..ad311104b 100644
+--- a/src/ai/manasolve/ResourceSolver.cpp
++++ b/src/ai/manasolve/ResourceSolver.cpp
+@@ -45,6 +45,7 @@
+ #include <map>
+ #include <numeric>
+ #include <optional>
++#include <string_view>
+ #include <unordered_map>
+ #include <unordered_set>
+ 
+@@ -1913,16 +1914,57 @@ bool PlainFlashback(const Step& st)
+         && st.action.remand_by.empty();
+ }
+ 
++// StepKey is built on every augment candidate cache lookup. Batch its small
++// integer/string writes before appending to the caller's key; preserve the
++// exact byte layout used by existing memo entries.
++class StepKeySink
++{
++public:
++    explicit StepKeySink(std::string& out) : out_(out) {}
++    ~StepKeySink() { Flush(); }
++
++    void Int(long long value) { Write(&value, sizeof value); }
++    void Str(std::string_view value)
++    {
++        Int(static_cast<long long>(value.size()));
++        Write(value.data(), value.size());
++    }
++
++private:
++    void Flush()
++    {
++        if (used_ != 0) { out_.append(bytes_.data(), used_); used_ = 0; }
++    }
++    void Write(const void* data, std::size_t size)
++    {
++        if (size == 0) { return; }
++        if (size > bytes_.size())
++        {
++            Flush();
++            out_.append(static_cast<const char*>(data), size);
++            return;
++        }
++        if (used_ + size > bytes_.size()) { Flush(); }
++        std::memcpy(bytes_.data() + used_, data, size);
++        used_ += size;
++    }
++
++    std::string& out_;
++    std::array<char, 512> bytes_;
++    std::size_t used_ = 0;
++};
++
+ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
+ {
++    StepKeySink sink(k);
+     const Pins& p = st.pins;
+-    KeyInt(k, static_cast<int>(st.kind)); KeyInt(k, static_cast<int>(st.action.kind) | (st.action.is_noncreature << 16));
+-    KeyStr(k, st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
++    sink.Int(static_cast<int>(st.kind)); sink.Int(static_cast<int>(st.action.kind) | (st.action.is_noncreature << 16));
++    sink.Str(st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
+     const ManaCost& c = p.cost;
+-    KeyInt(k, c.generic | (c.white << 8) | (c.blue << 16) | (c.black << 24));
+-    KeyInt(k, c.red | (c.green << 8) | (c.colorless << 16) | (c.snow_pips << 24));
+-    KeyInt(k, c.hybrid_count); for (int h = 0; h < c.hybrid_count; ++h) { KeyInt(k, c.hybrid_pair[h]); }
+-    KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
++    sink.Int(c.generic | (c.white << 8) | (c.blue << 16) | (c.black << 24));
++    sink.Int(c.red | (c.green << 8) | (c.colorless << 16) | (c.snow_pips << 24));
++    sink.Int(c.hybrid_count); for (int h = 0; h < c.hybrid_count; ++h) { sink.Int(c.hybrid_pair[h]); }
++    sink.Int(p.aura_host); sink.Int(p.chosen_colour); sink.Int(p.source_id); sink.Int(static_cast<int>(p.alt));
+     if (st.def != nullptr && st.def->params.land_tap_bonus > 0)
+     {
+         // A later amplifier reads current land types/colour eligibility, even when their present
+@@ -1930,30 +1972,30 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
+         const auto& cp = st.def->params;
+         const int c = cp.etb_choose_color ? p.chosen_colour
+             : (cp.land_tap_bonus_produces.size() == 1 ? static_cast<int>(cp.land_tap_bonus_produces[0]) : -1);
+-        KeyInt(k, c);
++        sink.Int(c);
+         for (const Permanent& land : s.battlefield)
+         {
+             if (land.controller_index != s.active_player_index || !land.card.IsLand()) { continue; }
+             const auto* ld = CardDatabase::Instance().LookupCached(land.card);
+-            KeyInt(k, land.card.m_number);
+-            KeyInt(k, c >= 0 && ld != nullptr && LandTapBonusQualifies(s, cp, static_cast<Color>(c),
++            sink.Int(land.card.m_number);
++            sink.Int(c >= 0 && ld != nullptr && LandTapBonusQualifies(s, cp, static_cast<Color>(c),
+                 s.active_player_index, land.controller_index, *ld, &land));
+         }
+-        KeyInt(k, -13);
++        sink.Int(-13);
+     }
+-    KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, let);
++    sink.Str(p.fetch_target); sink.Str(p.land_face); sink.Int(let);
+     if (st.kind == StepKind::Land && st.def != nullptr && st.def->params.etb_optional_tapped_rad > 0)
+-    { KeyInt(k, p.rad_mode); }
+-    KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
++    { sink.Int(p.rad_mode); }
++    sink.Int(HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
+     if (st.action.kind == Action::Kind::CastFromGraveyard)
+     {
+-        KeyInt(k, st.action.gy_cast_source_id); KeyInt(k, st.action.discard_lands);
++        sink.Int(st.action.gy_cast_source_id); sink.Int(st.action.discard_lands);
+         if (PlainFlashback(st))
+         {
+-            KeyStr(k, GraveyardCastSpellCost(*st.def, s).ToString());
++            sink.Str(GraveyardCastSpellCost(*st.def, s).ToString());
+             for (const Card& card : s.ActivePlayer().graveyard)
+-            { if (card.m_name == st.action.card_name) { KeyInt(k, card.m_number); } }
+-            KeyInt(k, -7);
++            { if (card.m_name == st.action.card_name) { sink.Int(card.m_number); } }
++            sink.Int(-7);
+         }
+     }
+     // Binding a later copy reads every same-named copy and its expiry, not just hand_index. Keep that data in the
+@@ -1967,26 +2009,26 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
+         for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+         {
+             if (card.m_name != st.action.card_name) { continue; }
+-            KeyInt(k, card.m_number); KeyInt(k, card.m_is_staged); KeyInt(k, card.m_staged_expiry);
++            sink.Int(card.m_number); sink.Int(card.m_is_staged); sink.Int(card.m_staged_expiry);
+         }
+-        KeyInt(k, -5);
++        sink.Int(-5);
+     }
+-    KeyInt(k, st.action.player_target);   // an opponent-targeted lifegain grows no life-scaled dork
++    sink.Int(st.action.player_target);   // an opponent-targeted lifegain grows no life-scaled dork
+     // Every other step field the model reads (session 7: the key missed them, so e.g. an untap activation's two targets
+     // -- a mana dork and a non-source creature -- shared one memo entry; MTG_AUGMENT_PREFILTER_CHECK found it on AA).
+-    KeyInt(k, p.victim_id); KeyInt(k, p.activations | (static_cast<long long>(p.land_from_top) << 32));
+-    KeyInt(k, st.action.chosen_x); KeyInt(k, st.action.gy_exile_mode);
++    sink.Int(p.victim_id); sink.Int(p.activations | (static_cast<long long>(p.land_from_top) << 32));
++    sink.Int(st.action.chosen_x); sink.Int(st.action.gy_exile_mode);
+     if (st.action.kind == Action::Kind::DigDraw)
+     {
+-        KeyInt(k, st.action.dig_sacrifice); KeyInt(k, IsCycleSeed(st.action));
+-        KeyInt(k, st.action.ponder_keep); KeyInt(k, st.action.devour_count); KeyInt(k, st.action.seed_pay_split);
++        sink.Int(st.action.dig_sacrifice); sink.Int(IsCycleSeed(st.action));
++        sink.Int(st.action.ponder_keep); sink.Int(st.action.devour_count); sink.Int(st.action.seed_pay_split);
+     }
+-    KeyStr(k, st.action.remand_by.str()); KeyStr(k, st.action.remand_chain_by.str());
++    sink.Str(st.action.remand_by.str()); sink.Str(st.action.remand_chain_by.str());
+     if (st.action.kind == Action::Kind::ActivatePermAbility
+         && st.action.ability_mode == Action::AbilityMode::TapInvestigate)
+     {
+         const auto fused = FusedClueBill(s, st);
+-        KeyStr(k, fused ? fused->ToString() : "no-fused-payment");
++        sink.Str(fused ? fused->ToString() : "no-fused-payment");
+     }
+     // R15: an in-line creature dork's supply reads the board outside the sources (a haste lord or trigger; a scaled
+     // dork's board count), so its step carries what it reads.
+@@ -1994,7 +2036,7 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
+         && (st.def->tmpl == CardTemplate::ManaDork || st.def->params.mana_rock))
+     {
+         const bool h = BoardHastesDork(s, *st.def);
+-        KeyInt(k, (h ? 1 : 0) | (IsScaledManaDork(*st.def) ? (static_cast<long long>(ScaledDorkEntryYield(s, s.active_player_index, *st.def)) << 1) : 0));
++        sink.Int((h ? 1 : 0) | (IsScaledManaDork(*st.def) ? (static_cast<long long>(ScaledDorkEntryYield(s, s.active_player_index, *st.def)) << 1) : 0));
+     }
+ }
+ void LineKeyTail(const LineQuery& q, std::string& k)
