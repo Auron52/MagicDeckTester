@@ -135187,6 +135187,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 }
                 if (OpponentHasLost(s))       // wins THIS turn -> the earliest possible from here
                 {
+                    static const bool s_fsw_units = EnvOn("MTG_FSW_WAVE_WIN_UNITS");   // print-only, DEFAULT OFF
+                    if (s_fsw_units && state.turn_number == EnvInt("MTG_FSW_TURN", 2))
+                    {
+                        std::fprintf(stderr, "[fsw-wave-win-units] T%d d%d used=%lld node=%lld choice=%d at=%d\n",
+                                     state.turn_number, depth,
+                                     budget != nullptr ? budget->Used() : 0LL, OF_UNITS(), v.bp_choice, v.bp_at);
+                    }
                     if (BpWaveProbeOn()) { g_bp_wave_probe.improved.fetch_add(1); }
                     TurnSolver::Plan p_rec = v;
                     p_rec.breakpoint_actions = std::move(bp);
