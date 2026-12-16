@@ -146,6 +146,44 @@ for name,path in (
             except (FileNotFoundError,ProcessLookupError): continue
             assert fields[0]=='Z' or int(fields[3])!=phase['child_pid'],(name,proc)
     prepared_phases[name]={k:v for k,v in phase.items() if k not in ('pins','sibling_pins')}
+actual_profile_path=P/'logs/Triple_Triad_viewer/baseline-lifetime-r7-20261216/receipt.json'
+actual_profile=None
+if actual_profile_path.exists():
+    actual_profile=json.loads(actual_profile_path.read_text())
+    assert actual_profile['source']=='4030ae94203cc511537025efaf89959e366d53dc'
+    assert actual_profile['recipe']==dict(games=1000,depth=5,budget_ms=20,max_turns=8,
+                                        seed=2215001,keep='static_default',hand_score_gate='NO_GATE')
+    assert not actual_profile['exhaustive_mulligan_or_valueleaf_generation']
+    for pinned,digest in actual_profile['pins'].items(): assert sha(Path(pinned))==digest,pinned
+    if actual_profile['stage']=='RUNNING_STANDARD_BASELINE_PROFILE':
+        live_owners.append('triple_actual_profile_r7')
+        assert actual_profile['pid']==296312
+        identity(actual_profile['pid'],'7291707')
+        identity(actual_profile['child_pid'],actual_profile['child_starttime'],actual_profile['child_pid'])
+        assert (now-datetime.datetime.fromisoformat(actual_profile['last_observed'])).total_seconds()<15
+        assert actual_profile['actual_workers']==4 and actual_profile['committed_bytes']<=14*1024**3
+        assert actual_profile['host_available_bytes']>=4*1024**3
+        assert actual_profile['host_swap_free_bytes']>=10*1024**3 and actual_profile['host_disk_free_bytes']>=4*1024**3
+    elif actual_profile['stage']=='COMPLETE_BASELINE_REQUIRES_REVIEW':
+        assert actual_profile['baseline_complete'] and actual_profile['returncode']==0
+        assert sha(actual_profile_path.parent/'Triple Triad.profile.json')==actual_profile['profile_sha256']
+    else:
+        raise AssertionError(('Actual profile requires owner review',actual_profile['stage']))
+coin_checkpoint=P/'.claude/worktrees/coin-generation-ready-20261216-codex'
+coin_ready_path=coin_checkpoint/'docs/design/coin-generation-readiness-20261216-codex.json'
+coin_ready=None
+if coin_ready_path.exists():
+    coin_ready=json.loads(coin_ready_path.read_text())
+    assert coin_ready['status']=='WAITING_TO_GENERATE_MULLIGAN_PROFILE' and coin_ready['generation_ready']
+    assert coin_ready['source']=='6b63bd916d387fd7efb42ac3a848d19021efab8b'
+    assert git(coin_checkpoint,'rev-parse','HEAD:src')==coin_ready['source']
+    assert git(coin_checkpoint,'rev-parse','HEAD:test')==coin_ready['test']
+    assert not git(coin_checkpoint,'status','--porcelain','--','src','test','scripts','references')
+    for path,digest in coin_ready['references'].items():
+        assert sha(coin_checkpoint/path)==digest and sha(P/path)==digest,path
+    assert coin_ready['static_verification']['pass']
+    assert not coin_ready['mulligan_generated'] and not coin_ready['value_leaf_generated']
+    assert not coin_ready['retired_tiebreak_is_prerequisite']
 assert len(live_owners)<=1,live_owners
 audit={'observed':now.isoformat(),'owner':'/root','backup':'/root/postcompact_continuity_backup',
        'user_resume':'Compaction complete; continue autonomously overnight',
@@ -158,6 +196,8 @@ audit={'observed':now.isoformat(),'owner':'/root','backup':'/root/postcompact_co
        'closed_host_wakeup_verified':False,
        'donate_fallback':{k:v for k,v in donate.items() if k!='pins'} if donate else None,
        'prepared_phase_ownership':prepared_phases,'live_big_owners':live_owners,
+       'triple_actual_profile_r7':{k:v for k,v in actual_profile.items() if k not in ('pins','pgo_receipt')} if actual_profile else None,
+       'coin_waiting_checkpoint':str(coin_ready_path) if coin_ready else None,
        'ownership_audit_is_not_phase_quality_approval':True}
 (B/'postcompact-owner-audit-20261215.json').write_text(json.dumps(audit,indent=2)+'\n')
 print(json.dumps(audit))

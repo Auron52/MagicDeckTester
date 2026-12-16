@@ -1,6 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Active continuation — 2026-12-16 08:42 UTC
+## Active continuation — 2026-12-16 08:40 UTC
+
+08:55 material update: Coin Flip is WAITING_TO_GENERATE_MULLIGAN_PROFILE on
+the exact current PRIMARY6b engine. Private committed checkpoint
+`wip/coin-generation-ready-20261216-codex`, tree under same name, cf9b48dc5.
+Source6b/testfc2c135fe83d27a431c3e32c4586bef12b32e525. Root canonically
+accepted exactly13 reviewed overnight rows using the ACTUAL6b image/meta/wins,
+not PRIMARY's stale82 overnight snapshot. Existing GTvalues unchanged;978logs
+consistent. Independent review recomputed all2247BOTH+9237overnight outcomes,
+means/FNV, zero changed/flags/slower. Fresh exact6b static check PASS including
+all3tiers; explicit no-network/no-sweep skips discharged by existing source6b
+evidence. One provider-policy seed1/d1 game embedded in the static verifier
+used1GiB smalllane exception with>10GiB host available, recorded before launch;
+normal0, finished. No compiler/bulk companion and actualR7 guards unchanged.
+New readiness report/JSON are in checkpoint docs/design/coin-generation-
+readiness-20261216-codex.{md,json}. GT also exists in BROAD57d26af6c, but this
+does NOT certify BROAD4030 for Coin. Old frozen readiness source/test untouched.
+No new mulligan, leaf, scout or optional comparison launched. New metadata
+commits remain private pending combined shared landing; PRIMARY viewer unchanged.
+
+PROVENANCE CLARIFICATION: BROAD's pre-lifetime source was
+eeb8221622e8b8b0903d66d4429f55d28f8f027e, not source6b. R7's candidate4030 is
+correctly pinned/tested as recorded, but not a lifetime-only A/B versus R6's6b.
+Other prior Orchard/other-deck/viewer differences remain in this broad branch.
+Do not infer isolated lifetime gains or currentCoin readiness from it. This
+profile's final adoption still needs actual result/source review.
 
 Owner /root active. Official lifetime PGO finished normal0 at08:34:58,
 source4030, immutable analyzerSHAabaaa37ea5910151df9c86faea734018026d8034cef4fdcc0d7593efb41a26b4
@@ -9,7 +34,11 @@ Full5195 native cases/3879838 assertions PASS. Observer2117 drained; source
 freeze is released. Windows lifetime run49749907798 watched at60s by2154;
 Orchard23 separate watch2000 remains active. No CI cancellation.
 
-Actual ordinary viewer-profile R7 is PREPARED in
+Actual ordinary viewer-profile R7 is RUNNING from08:40UTC, driver296312/
+start7291707, child private session296343/start7291872, exact completion
+observer2167 (main session is recorded by the observer). Command:
+`python3 -u docs/design/triple-baseline-lifetime-r7-20261216-codex.py --launch`.
+Helper is
 docs/design/triple-baseline-lifetime-r7-20261216-codex.py. It keeps the original
 1000/d5/b20/max8/seed2215001/static_default/NO_GATE recipe, four workers due
 measured32/16-worker peaks, whole14GiB cap and host4GiB/swap10GiB/disk4GiB
@@ -18,7 +47,8 @@ and healthy host floors. New tested lifetime cleanup plus1.83GiB headroom is a
 reviewed actual-profile recovery, not another comparison. Its memory benefit
 remains unmeasured. All runtime images/cards/deck/defaults are copied and
 pinned; independent later source work cannot alter the scoring inputs.
-Output logs/Triple_Triad_viewer/baseline-lifetime-r7-20261216. No partial reuse,
+Output logs/Triple_Triad_viewer/baseline-lifetime-r7-20261216. All cards/deck/
+defaults hashes exactly match the original R6 inputs. No partial reuse,
 wall cutoff, fake profile or exhaustive mulligan generation. Review before
 profile adoption; PRIMARY protected files/viewer remain untouched.
 
