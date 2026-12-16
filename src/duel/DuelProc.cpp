@@ -3,6 +3,7 @@
 
 #include "../core/GameState.h"
 #include "../core/SpellEffects.h"   // RefreshTypeStatics
+#include "DuelChannel.h"            // SampleFaceDownHiddenCards
 #include "../deck/DeckLoader.h"
 #include "../runner/GoldFishRunner.h"
 
@@ -45,6 +46,23 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
             else { all.push_back(std::move(c)); }
         }
         s.players[0].sideboard = std::move(sb);
+    }
+    std::set<int> face_numbers;
+    for (const Permanent& p : e.perms)
+    {
+        if (p.owner_index == 0 && p.card.m_name.str() == "Face-down creature")
+        { face_numbers.insert(p.card.m_number); }
+    }
+    for (const wire::json& se : e.stack)
+    {
+        if (se.value("controller", -1) == 0 && se.at("source").value("name", std::string()) == "Face-down creature")
+        { face_numbers.insert(se.at("source").at("n").get<int>()); }
+    }
+    std::vector<Card> face_reals;
+    if (!face_numbers.empty())
+    {
+        for (const Card& c : all)
+        { if (face_numbers.erase(c.m_number) != 0) { face_reals.push_back(c); } }
     }
     std::set<int> pub;
     for (const Permanent& p : e.perms) { if (p.owner_index == 0 && !p.is_token) { pub.insert(p.card.m_number); } }
@@ -97,8 +115,24 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     for (; k < hidden.size() && static_cast<int>(me.library.size()) < e.seat[0].library_n; ++k)
     { me.library.push_back(hidden[k]); }
     if (top_known) { me.library.NoteKnownAt(0); }
-    Determinise(s, 0, det_seed);
+    // The battlefield first: Determinise reads it for HandRevealed (Telepathy, duel-nc.md 7.8: a revealed hand is kept
+    // whole, as on the real state in-process); nothing else in it reads the battlefield.
     s.battlefield = e.perms;
+    // A public face-down object is a generic 2/2, but its card is still in the unknown multiset. The setup deck's
+    // number map is used only to restore that multiset before a fresh face identity is sampled; its true assignment
+    // must not decide which Morph names remain in the scratch hand/library.
+    SampleFaceDownHiddenCards(s, 0, det_seed, face_reals);
+    if (t_nc_known && e.seat[0].hand_revealed && !HandRevealed(s, 0) && static_cast<int>(me.hand.size()) == e.seat[0].hand_n)
+    {
+        // The hand is revealed to the importer by a revealer the exported battlefield does not show yet (ExportOf's
+        // `reveal_hand`: the forecaster's own Telepathy before the exporter's first turn). Determinise keeps it whole, as
+        // it does when HandRevealed holds: the hand stays out of the pool and only the library is shuffled.
+        std::vector<Card> hand = std::move(me.hand);
+        me.hand.clear();
+        Determinise(s, 0, det_seed);
+        me.hand = std::move(hand);
+    }
+    else { Determinise(s, 0, det_seed); }
     s.exile = e.exile;
     s.stack.clear();
     for (const wire::json& se : e.stack) { s.stack.push_back(wire::StackEntryFromJson(s, se)); }

@@ -256,3 +256,195 @@ TEST_CASE("Duel wire: a StackEntry round-trips, permanent targets re-found by ca
     const StackEntry d{};
     CHECK(duel::wire::StackEntryFromJson(s, duel::wire::StackEntryToJson(s, d)) == d);
 }
+
+TEST_CASE("Duel wire: public stack descriptors omit resolution choices but keep cast choices")
+{
+    GameState s = RichState();
+    StackEntry e{};
+    e.type = StackEntry::EntryType::Spell;
+    e.source = s.battlefield[0].card;
+    e.controller_index = 0;
+    e.chosen_x = 3;
+    e.splice_count = 1;
+    e.targets.push_back(Target{ Target::Type::Player, 1, -1, -1 });
+    e.devour_count = 2;
+    e.ponder_keep = 1;
+    e.tutor_target = "Island";
+    e.chosen_float_color = "blue";
+    e.land_put_credit.green = 1;
+    e.dies_tuck = 1;
+    e.legend_keep = 2;
+    e.scry_pin = 1;
+    e.browbeat_flip = 1;
+    const json full = duel::wire::StackEntryToJson(s, e);
+    const json public_entry = duel::wire::PublicStackEntryToJson(s, e);
+    for (const char* key : { "devour", "ponder_keep", "tutor_target", "float_color", "land_put_credit",
+                             "dies_tuck", "legend_keep", "scry_pin", "browbeat_flip" })
+    {
+        CHECK(full.contains(key));
+        CHECK_FALSE(public_entry.contains(key));
+    }
+    CHECK(public_entry.at("x") == 3);
+    CHECK(public_entry.at("splice") == 1);
+    CHECK(public_entry.at("targets") == full.at("targets"));
+    s.stack.push_back(e);
+    const auto exported = duel::wire::ExportOf(s, {}, "test");
+    REQUIRE(exported.stack.size() == 1);
+    CHECK(exported.stack[0] == public_entry);
+    CHECK(s.stack[0].tutor_target == "Island");
+
+    // The burn pin carries an announced target. A private prefix on the same
+    // overloaded field must not hide the target from the response menu.
+    const CardDefinition* bolt = CardDatabase::Instance().Lookup("Lightning Bolt");
+    REQUIRE(bolt != nullptr);
+    e.source = bolt->card;
+    e.source.m_number = 12345;
+    e.tutor_target = "private-choice|@burn/12/-2/-1";
+    CHECK(duel::wire::PublicStackEntryToJson(s, e).at("tutor_target") == "@burn/12/-2/-1");
+    const CardDefinition* loam = CardDatabase::Instance().Lookup("Life from the Loam");
+    REQUIRE(loam != nullptr);
+    e.source = loam->card;
+    e.source.m_number = 12346;
+    e.tutor_target = "101,102";
+    CHECK(duel::wire::PublicStackEntryToJson(s, e).at("tutor_target") == "101,102");
+
+    const CardDefinition* alchemist = CardDatabase::Instance().Lookup("Galvanic Alchemist");
+    REQUIRE(alchemist != nullptr);
+    e.source = alchemist->card;
+    e.chosen_x = 77;   // a soulbond partner pin, not an X cost
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("x"));
+    const CardDefinition* chaser = CardDatabase::Instance().Lookup("Nova Chaser");
+    REQUIRE(chaser != nullptr);
+    e.source = chaser->card;
+    e.enchant_target = 88;   // champion exile choice on entering
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("enchant_target"));
+    const CardDefinition* expropriate = CardDatabase::Instance().Lookup("Expropriate");
+    REQUIRE(expropriate != nullptr);
+    e.source = expropriate->card;
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("x"));
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("enchant_target"));
+    const CardDefinition* felidar = CardDatabase::Instance().Lookup("Felidar Guardian");
+    REQUIRE(felidar != nullptr);
+    e.source = felidar->card;
+    e.chosen_x = 0;   // a searched decline must also be hidden
+    e.enchant_target = 77;
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("x"));
+    CHECK_FALSE(duel::wire::PublicStackEntryToJson(s, e).contains("enchant_target"));
+    const CardDefinition* hydra = CardDatabase::Instance().Lookup("Voracious Hydra");
+    REQUIRE(hydra != nullptr);
+    e.source = hydra->card;
+    e.chosen_x = 4;   // this X is announced and paid at cast
+    CHECK(duel::wire::PublicStackEntryToJson(s, e).at("x") == 4);
+    const CardDefinition* scarhide = CardDatabase::Instance().Lookup("Gnarled Scarhide");
+    REQUIRE(scarhide != nullptr);
+    e.source = scarhide->card;
+    e.bestow = true;
+    CHECK(duel::wire::PublicStackEntryToJson(s, e).at("enchant_target") == 77);
+}
+
+TEST_CASE("Duel wire: a face-down identity stays private on public routes")
+{
+    GameState s = RichState();
+    const CardDefinition* face = CardDatabase::Instance().Lookup("Den Protector (Face-down)");
+    REQUIRE(face != nullptr);
+    REQUIRE(CardDatabase::Instance().Lookup("Face-down creature") != nullptr);
+    Permanent p;
+    p.card = face->card;
+    p.card.m_number = 77;
+    p.owner_index = 0;
+    p.controller_index = 0;
+    REQUIRE(CardDatabase::Instance().LookupCached(p.card) == face);
+    Card public_card = p.card;
+    duel::wire::HideFaceDownCardIdentity(public_card);
+    CHECK(CardDatabase::Instance().LookupCached(public_card)
+          == CardDatabase::Instance().Lookup("Face-down creature"));
+    s.battlefield = { p };
+
+    StackEntry spell;
+    spell.type = StackEntry::EntryType::Spell;
+    spell.source = p.card;
+    spell.controller_index = 0;
+    spell.face_up_on_resolve = true;
+    spell.tutor_target = "Island";
+    s.stack = { spell };
+
+    const json full_perm = duel::wire::PermToJson(p);
+    const json full_spell = duel::wire::StackEntryToJson(s, spell);
+    CHECK(full_perm.at("card").at("name") == "Den Protector (Face-down)");
+    CHECK(full_spell.at("source").at("name") == "Den Protector (Face-down)");
+    CHECK(full_spell.at("face_up") == true);
+
+    const json view = duel::wire::ViewToJson(duel::Snapshot(s));
+    CHECK(view.at("perms").at(0).at("card").at("name") == "Face-down creature");
+    const json public_spell = duel::wire::PublicStackEntryToJson(s, spell);
+    CHECK(public_spell.at("source").at("name") == "Face-down creature");
+    CHECK_FALSE(public_spell.contains("face_up"));
+    CHECK_FALSE(public_spell.contains("tutor_target"));
+    duel::Msg msg;
+    msg.kind = duel::MsgKind::Tap;
+    msg.name = "Den Protector (Face-down)";
+    CHECK(duel::wire::MsgToJson(msg).at("name") == "Face-down creature");
+    duel::wire::Edit edit;
+    edit.op = duel::wire::Edit::Op::Perm;
+    edit.perm = p;
+    CHECK(duel::wire::EditToJson(edit).at("perm").at("card").at("name") == "Face-down creature");
+
+    const CardDefinition* den = CardDatabase::Instance().Lookup("Den Protector");
+    REQUIRE(den != nullptr);
+    Card real = den->card;
+    real.m_number = 77;
+    const CardDefinition* firecat = CardDatabase::Instance().Lookup("Blistering Firecat");
+    REQUIRE(firecat != nullptr);
+    const json exp = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
+    CHECK(exp.at("perms").at(0).at("card").at("name") == "Face-down creature");
+    CHECK(exp.at("stack").at(0).at("source").at("name") == "Face-down creature");
+    CHECK(exp.at("unseen") == json::array({ "Blistering Firecat", "Den Protector" }));
+    CHECK(s.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+    CHECK(s.stack[0].source.m_name.str() == "Den Protector (Face-down)");
+    s.battlefield.clear();
+    const json stack_only = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
+    CHECK(stack_only.at("unseen") == exp.at("unseen"));
+    // The unseen counts must be identical whichever of two Morph cards is the hidden face.
+    const CardDefinition* firecat_face = CardDatabase::Instance().Lookup("Blistering Firecat (Face-down)");
+    REQUIRE(firecat_face != nullptr);
+    s.stack[0].source = firecat_face->card;
+    s.stack[0].source.m_number = 77;
+    const json alternate = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
+    CHECK(alternate.at("unseen") == stack_only.at("unseen"));
+}
+
+TEST_CASE("Duel wire: a previously revealed face-down identity stays known")
+{
+    GameState s = RichState();
+    const CardDefinition* face = CardDatabase::Instance().Lookup("Den Protector (Face-down)");
+    const CardDefinition* den = CardDatabase::Instance().Lookup("Den Protector");
+    const CardDefinition* firecat = CardDatabase::Instance().Lookup("Blistering Firecat");
+    REQUIRE(face != nullptr);
+    REQUIRE(den != nullptr);
+    REQUIRE(firecat != nullptr);
+    Permanent p;
+    p.card = face->card;
+    p.card.m_number = 77;
+    p.card.m_public_known = true;
+    p.owner_index = p.controller_index = 0;
+    s.battlefield = { p };
+    StackEntry spell;
+    spell.type = StackEntry::EntryType::Spell;
+    spell.source = p.card;
+    spell.controller_index = 0;
+    s.stack = { spell };
+
+    Card visible = p.card;
+    duel::wire::HideFaceDownCardIdentity(visible);
+    CHECK(visible.m_name.str() == "Den Protector (Face-down)");
+    CHECK(duel::wire::ViewToJson(duel::Snapshot(s)).at("perms").at(0).at("card").at("name")
+          == "Den Protector (Face-down)");
+    CHECK(duel::wire::PublicStackEntryToJson(s, spell).at("source").at("name")
+          == "Den Protector (Face-down)");
+    Card real = den->card;
+    real.m_number = 77;
+    const json exp = duel::wire::ExportToJson(duel::wire::ExportOf(s, { real, firecat->card }, "morph"));
+    CHECK(exp.at("perms").at(0).at("card").at("name") == "Den Protector (Face-down)");
+    CHECK(exp.at("stack").at(0).at("source").at("name") == "Den Protector (Face-down)");
+    CHECK(exp.at("unseen") == json::array({ "Blistering Firecat" }));
+}

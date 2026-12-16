@@ -53,7 +53,7 @@ inline thread_local EndStepRespFn t_end_step_response = nullptr;
 //                    stands for the priority the responder gets while that trigger waits on the stack (CR 603.3,
 //                    117.3d): the engine enters the creature and resolves its trigger inline, so a response is split in
 //                    two -- what it does to the board the creature enters (an option's `resolve`, applied now) and what
-//                    it does to the creature itself (WindowSite::after_resolve, applied as soon as the spell and its
+//                    it does to the creature itself (PrioritySite::after_resolve, applied as soon as the spell and its
 //                    trigger have resolved; the trigger resolves with last-known information, CR 603.10a / 608.2h, so
 //                    removing the creature only after it is the same outcome for every trigger that does not read the
 //                    creature's own presence). A counter is not offered here (the spell is already resolving).
@@ -84,9 +84,13 @@ inline const char* WindowName(Window w)
 }
 // What the engine hands a window (read-only for the window). After a window that changed the board the ENGINE re-finds
 // the attackers by card number (RefindAttackers below) and continues with live indices.
-struct WindowSite
+struct PrioritySite
 {
+    // New S1 points use this discriminator. The existing window bitmask applies only to Window.
+    enum class Kind : std::uint8_t { Window, Upkeep, CombatDamage, CastTrigger, InlineTrigger };
+    Kind kind = Kind::Window;
     Window window = Window::EndStep;
+    bool first_strike_step = false;              // CombatDamage: true after first-strike damage, false after regular
     const std::vector<int>* atk_idx = nullptr;   // AfterAttackers / AfterBlockers: the attackers (battlefield indices)
     int declared_n = 0;                          // ...the first declared_n of them were declared (the rest put attacking)
     int exalted_bonus = 0;                       // ...and the combat's exalted bonus (ResolveCombatDamage's argument)
@@ -94,6 +98,7 @@ struct WindowSite
     // its row, so its attacker remains BLOCKED (CR 509.1h, 506.4); the row of an attacker that left is dropped.
     const std::vector<std::vector<int>>* blocks = nullptr;
     const StackEntry* spell = nullptr;           // AfterCast / EtbTrigger: the spell about to resolve (already popped)
+    const StackEntry* object = nullptr;          // CastTrigger: native; InlineTrigger: virtual descriptor
     bool countered = false;                      // out, AfterCast: the window countered it and moved the card; skip it
     // out, EtbTrigger: the chosen response's part that acts on the entering creature, run on the active state right
     // after the spell (and its inline enters trigger) resolved. Empty = none.
@@ -101,7 +106,7 @@ struct WindowSite
 };
 // THE PENDING AFTER-RESOLVE (WP10e; EtbTrigger): `fn` runs on whatever state resolves the spell `spell_num` next on this
 // thread (GameEngine::ResolveStack, right after EffectHandler::Resolve), then is cleared. Set by the engine from
-// WindowSite::after_resolve for the real game, and by the window scorer's playout thread for its probe. Empty on every
+// PrioritySite::after_resolve for the real game, and by the window scorer's playout thread for its probe. Empty on every
 // goldfish, control, mulligan, search and rollout thread.
 struct AfterResolve
 {
@@ -110,8 +115,8 @@ struct AfterResolve
 };
 inline thread_local AfterResolve t_after_resolve;
 // Returns true iff the active state changed (the executor then drops its committed line, as the windows above do).
-using WindowFn = bool (*)(GameState& s, WindowSite& site);
-inline thread_local WindowFn t_window = nullptr;
+using PriorityFn = bool (*)(GameState& s, PrioritySite& site);
+inline thread_local PriorityFn t_priority = nullptr;
 // THE GAME ENDED IN A WINDOW (CR 704.5a / 704.5b, 104.3): a response left a player at 0 or less life (or otherwise
 // lost), and the state-based-action check that follows it ends the game at once. The window sets this; the engine then
 // plays nothing more of the turn: each window site and each step boundary of the turn returns, and the driver restores

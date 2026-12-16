@@ -109,7 +109,7 @@ void ProjectOwn(Board& b)
     duel::Project(b.act, duel::Snapshot(b.own));
     RefreshTypeStatics(b.act);
 }
-std::vector<duelresp::Option> Menu(const Board& b, const duelhook::WindowSite& site)
+std::vector<duelresp::Option> Menu(const Board& b, const duelhook::PrioritySite& site)
 {
     const EnchantedEveningDuel prov{ duelprov::OpponentProfile{} };
     std::vector<duelresp::Option> out;
@@ -181,7 +181,7 @@ TEST_CASE("Duel WP10e: with the loop live, the sweep is the first option in ever
     for (Window w : { Window::BeginCombat, Window::AfterAttackers, Window::AfterBlockers, Window::AfterCast,
                       Window::EtbTrigger })
     {
-        duelhook::WindowSite site;
+        duelhook::PrioritySite site;
         site.window = w;
         if (w == Window::AfterAttackers || w == Window::AfterBlockers) { site.atk_idx = &atk; site.declared_n = 1; }
         if (w == Window::AfterBlockers) { site.blocks = &blocks; }
@@ -198,7 +198,7 @@ TEST_CASE("Duel WP10e: with the loop live, the sweep is the first option in ever
         CHECK(o->after_resolve.operator bool() == (w == Window::EtbTrigger));
         CheckSwept(b, *o);
     }
-    duelhook::WindowSite end;
+    duelhook::PrioritySite end;
     end.window = Window::EndStep;
     CHECK(Loop(Menu(b, end)) == nullptr);   // WP9's end-step sweep window keeps the end step
 }
@@ -212,10 +212,10 @@ TEST_CASE("Duel WP10e: no loop, no sweep (USER ruling 17) -- and the windows EE 
         Board b = MakeBoard(/*no_opal=*/true);
         Put(b.act, "Goblin Guide", 50, 0);
         ProjectOwn(b);
-        duelhook::WindowSite site;
+        duelhook::PrioritySite site;
         site.window = Window::BeginCombat;
         CHECK(Menu(b, site).empty());
-        CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::BeginCombat)) == 0u);
+        CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::BeginCombat)) != 0u);   // M1 Wave menu, no loop
         CHECK((prov.DuelResponseWindows(b.own) & WindowBit(Window::EtbTrigger)) == 0u);
     }
     {
@@ -231,14 +231,14 @@ TEST_CASE("Duel WP10e: no loop, no sweep (USER ruling 17) -- and the windows EE 
         ProjectOwn(b);
         b.act.battlefield.erase(b.act.battlefield.begin() + Idx(b.act, kP + 1));
         RefreshTypeStatics(b.act);
-        duelhook::WindowSite site;
+        duelhook::PrioritySite site;
         site.window = Window::BeginCombat;
         CHECK(Loop(Menu(b, site)) == nullptr);
     }
     {   // no creature of theirs: nothing to sweep, no option
         Board b = MakeBoard();
         ProjectOwn(b);
-        duelhook::WindowSite site;
+        duelhook::PrioritySite site;
         site.window = Window::BeginCombat;
         CHECK(Loop(Menu(b, site)) == nullptr);
     }
@@ -250,7 +250,7 @@ TEST_CASE("Duel WP10e: a spell whose target the loop exiles does not resolve; on
     Put(b.act, "Goblin Guide", 50, 0);
     Put(b.act, "Llanowar Elves", 51, 0);
     ProjectOwn(b);
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
     const StackEntry pump = Spell("Fists of Flame", 60, { Idx(b.act, 50) });
     site.spell = &pump;
@@ -288,7 +288,7 @@ TEST_CASE("Duel WP10e: the enters-trigger option exiles the entering creature af
     Board b = MakeBoard();
     ProjectOwn(b);
     const StackEntry finks = Spell("Kitchen Finks", 61, {});
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::EtbTrigger;
     site.spell = &finks;
     const std::vector<duelresp::Option> m = Menu(b, site);
@@ -374,7 +374,7 @@ TEST_CASE("Duel WP10e: the engine opens after-cast, then the enters-trigger wind
         life_at_after = 0;
         on_bf_at_after = false;
         absent_at_window = false;
-        duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+        duelhook::t_priority = [](GameState& s, duelhook::PrioritySite& site) -> bool
         {
             seen.push_back(site.window);
             if (site.window != duelhook::Window::EtbTrigger) { return false; }
@@ -388,7 +388,7 @@ TEST_CASE("Duel WP10e: the engine opens after-cast, then the enters-trigger wind
             return false;
         };
         eng.ResolveStackForDuelWindow(st);
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         INFO(name);
         if (with_etb)
         {

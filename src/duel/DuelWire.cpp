@@ -1,6 +1,7 @@
 // The duel wire protocol v1 codecs (DuelWire.h; docs/design/duel-protocol-v1.md).
 #include "DuelWire.h"
 
+#include "../cards/CardDatabase.h"
 #include "../core/GameState.h"
 #include "../core/SubtypeRegistry.h"
 
@@ -114,6 +115,13 @@ std::string SubtypeName(std::uint16_t id)
     return *one.begin();
 }
 }  // namespace
+
+void HideFaceDownCardIdentity(Card& c)
+{
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+    if (def == nullptr || def->params.face_down_real_name.empty() || c.m_public_known) { return; }
+    c.Rename("Face-down creature");
+}
 
 std::string Hex64(std::uint64_t v)
 {
@@ -259,6 +267,18 @@ json PermToJson(const Permanent& p)
     return j;
 }
 
+namespace
+{
+json PublicPermToJson(const Permanent& p)
+{
+    Permanent public_perm = p;
+    HideFaceDownCardIdentity(public_perm.card);
+    if (public_perm.card.m_name.str() != p.card.m_name.str())
+    { public_perm.copy_printed_name = ""; }
+    return PermToJson(public_perm);
+}
+}  // namespace
+
 Permanent PermFromJson(const json& j)
 {
     Permanent p{};
@@ -291,7 +311,7 @@ json ViewToJson(const PublicView& v)
     j["life"] = v.life;
     j["poison"] = v.poison;
     json perms = json::array();
-    for (const PubPerm& pp : v.perms) { perms.push_back(PermToJson(pp.perm)); }
+    for (const PubPerm& pp : v.perms) { perms.push_back(PublicPermToJson(pp.perm)); }
     j["perms"] = std::move(perms);
     if (v.has_library)
     {
@@ -352,10 +372,12 @@ json MsgToJson(const Msg& m)
     j["kind"] = MsgKindWire(m.kind);
     j["number"] = m.number;
     j["amount"] = m.amount;
-    j["name"] = m.name;
+    const CardDefinition* named = CardDatabase::Instance().Lookup(m.name);
+    j["name"] = named != nullptr && !named->params.face_down_real_name.empty()
+        ? "Face-down creature" : m.name;
     if (m.link != 0) { j["link"] = m.link; }
     if (m.src_life != 0) { j["src_life"] = m.src_life; }
-    if (m.kind == MsgKind::Gift) { j["gift"] = PermToJson(m.gift); }
+    if (m.kind == MsgKind::Gift) { j["gift"] = PublicPermToJson(m.gift); }
     if (!m.life_ev.empty())
     {
         json a = json::array();
@@ -444,7 +466,7 @@ ctrlblock::Plan PlanFromJson(const json& j)
 }
 
 PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path,
-                      const std::vector<int>* universe)
+                      const std::vector<int>* universe, bool reveal_hand)
 {
     PublicExport e;
     e.deck = deck_path;
@@ -474,7 +496,11 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         if (i == 0)
         {
             // Public knowledge (DeterminiseSample's `keep` and `top_known`, exactly): exported always, used under t_nc_known.
-            for (const Card& c : pl.hand) { if (c.m_public_known || c.m_is_staged) { st.known_hand.push_back(c); } }
+            // A hand the other side sees (HandRevealed: Telepathy, duel-nc.md 7.8) is known whole, in order.
+            const bool revealed = reveal_hand || HandRevealed(s, 0);
+            st.hand_revealed = revealed;
+            for (const Card& c : pl.hand)
+            { if (revealed || c.m_public_known || c.m_is_staged) { st.known_hand.push_back(c); } }
             if (!pl.library.empty() && pl.library.KnownTopRun() >= 1 && pl.library.RawAt(0).m_public_known)
             { st.known_top.push_back(pl.library.RawAt(0)); }
         }
@@ -491,22 +517,31 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.exile = s.exile;
     e.perms = s.battlefield;
     // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
-    // came from the list).
+    // came from the list). An unseen face-down card stays in the pool: subtracting its real name would reveal its
+    // identity through the remaining counts. A previously revealed face is already known and is subtracted.
     std::map<std::string, int> pool;
     for (const Card& c : mainboard) { ++pool[c.m_name.str()]; }
+    std::set<int> taken;
     auto take = [&](const Card& c)
     {
         if (c.m_number >= kProjBase) { return; }
-        auto it = pool.find(c.m_name.str());
-        if (it != pool.end() && it->second > 0) { --it->second; }
+        if (taken.count(c.m_number) != 0) { return; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+        if (def != nullptr && !def->params.face_down_real_name.empty() && !c.m_public_known) { return; }
+        const std::string name = def != nullptr && !def->params.face_down_real_name.empty()
+                               ? def->params.face_down_real_name : c.m_name.str();
+        auto it = pool.find(name);
+        if (it != pool.end() && it->second > 0) { --it->second; taken.insert(c.m_number); }
     };
     for (const Permanent& p : s.battlefield) { if (p.owner_index == 0 && !p.is_token) { take(p.card); } }
+    for (const StackEntry& se : s.stack)
+    { if (se.type == StackEntry::EntryType::Spell && se.controller_index == 0) { take(se.source); } }
     for (const Card& c : s.players[0].graveyard) { take(c); }
     for (const Card& c : s.exile) { take(c); }
     for (const StagedCard& c : s.players[0].staged_cards) { take(c.card); }
     for (const SuspendedCard& c : s.players[0].suspended_cards) { take(c.card); }
     for (const auto& [n, k] : pool) { for (int i = 0; i < k; ++i) { e.unseen.push_back(n); } }
-    for (const StackEntry& se : s.stack) { e.stack.push_back(StackEntryToJson(s, se)); }
+    for (const StackEntry& se : s.stack) { e.stack.push_back(PublicStackEntryToJson(s, se)); }
     if (universe != nullptr)
     {
         // Every zone the importer rebuilds (the hand and library only by their SIZES: membership is read here to find
@@ -567,6 +602,7 @@ json ExportToJson(const PublicExport& e)
             for (const Card& c : st.known_top) { a.push_back(CardToJson(c)); }
             p["known_top"] = std::move(a);
         }
+        if (st.hand_revealed) { p["hand_revealed"] = true; }
         p["lands_played"] = st.lands_played;
         p["cards_drawn"] = st.cards_drawn;
         p["life_gained"] = st.life_gained;
@@ -591,7 +627,7 @@ json ExportToJson(const PublicExport& e)
     for (const Card& c : e.exile) { ex.push_back(CardToJson(c)); }
     j["exile"] = std::move(ex);
     json perms = json::array();
-    for (const Permanent& p : e.perms) { perms.push_back(PermToJson(p)); }
+    for (const Permanent& p : e.perms) { perms.push_back(PublicPermToJson(p)); }
     j["perms"] = std::move(perms);
     j["unseen"] = e.unseen;
     j["next_token"] = e.next_token_number;
@@ -633,6 +669,7 @@ PublicExport ExportFromJson(const json& j)
         if (p.contains("graveyard")) { for (const json& c : p["graveyard"]) { st.graveyard.push_back(CardFromJson(c)); } }
         if (p.contains("known_hand")) { for (const json& c : p["known_hand"]) { st.known_hand.push_back(CardFromJson(c)); } }
         if (p.contains("known_top")) { for (const json& c : p["known_top"]) { st.known_top.push_back(CardFromJson(c)); } }
+        st.hand_revealed = p.value("hand_revealed", false);
         st.lands_played = p.value("lands_played", 0);
         st.cards_drawn = p.value("cards_drawn", 0);
         st.life_gained = p.value("life_gained", 0);
@@ -805,6 +842,46 @@ json StackEntryToJson(const GameState& s, const StackEntry& e)
     return j;
 }
 
+void ClearPrivateStackRiders(StackEntry& e)
+{
+    // These values are selected by the search for a future resolution. The cast's
+    // announced X, modes, targets, alternative costs and splice count remain public.
+    e.devour_count.reset();
+    e.ponder_keep.reset();
+    e.face_up_on_resolve = false;
+    // tutor_target is overloaded: most values select a card or outcome at
+    // resolution, but these encodings record announced cast targets/costs.
+    // Fixed burn may append its public target to a private prefix.
+    const std::string source = e.source.m_name.str();
+    // A non-X creature's chosen_x is an enter/own-ETB choice, not an announced
+    // X cost (Felidar, Kitesail, Terastodon, Galvanic Alchemist, and the other
+    // FireOwnEtbTriggers consumers). Its target slot is likewise an enter
+    // choice, except for a bestow cast whose Aura target is announced.
+    const bool pending_creature = e.type == StackEntry::EntryType::Spell && e.source.IsCreature()
+                               && !e.source.m_mana_cost.has_x;
+    if (pending_creature || source == "Expropriate") { e.chosen_x.reset(); }
+    if ((pending_creature && !e.bestow) || source == "Expropriate") { e.enchant_target = 0; }
+    if (const std::size_t at = e.tutor_target.find("@burn/"); at != std::string::npos)
+    { e.tutor_target.erase(0, at); }
+    else if (source != "Surgical Extraction" && source != "Life from the Loam"
+             && source != "Force of Vigor" && source != "Walk the Aeons")
+    { e.tutor_target.clear(); }
+    e.chosen_float_color.clear();
+    e.land_put_credit = ManaPool{};
+    e.dies_tuck = 0;
+    e.legend_keep = 0;
+    e.scry_pin = -1;
+    e.browbeat_flip = 0;
+}
+
+json PublicStackEntryToJson(const GameState& s, const StackEntry& e)
+{
+    StackEntry public_entry = e;
+    ClearPrivateStackRiders(public_entry);
+    HideFaceDownCardIdentity(public_entry.source);
+    return StackEntryToJson(s, public_entry);
+}
+
 StackEntry StackEntryFromJson(const GameState& s, const json& j)
 {
     StackEntry e{};
@@ -873,7 +950,7 @@ json EditToJson(const Edit& e)
         case Edit::Op::Life:
             j["seat"] = e.seat; j["delta"] = e.amount; break;
         case Edit::Op::Perm:
-            j["perm"] = PermToJson(e.perm); break;
+            j["perm"] = PublicPermToJson(e.perm); break;
         default:
             j["n"] = e.n; break;
     }

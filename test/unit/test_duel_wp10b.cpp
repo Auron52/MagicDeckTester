@@ -8,6 +8,7 @@
 //   * After a cast that targets only the active side's creatures (a pump): the Wave exiles them; parked linked in ours.
 //   * After blockers: a blocker of ours that its attacker would kill is offered for the Wave.
 //   * After attackers: a non-attacking lord whose leaving shrinks the attack is offered for the Wave.
+//   * Beginning of combat: Emrakul and Kalonian Hydra are offered before their attack triggers exist.
 //   * The windows named before the turn follow our board (a Wave with counters, a Grove).
 #include <doctest/doctest.h>
 
@@ -24,6 +25,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -119,7 +121,7 @@ void ProjectOwn(Board& b)
     RefreshTypeStatics(b.act);
 }
 
-std::vector<duelresp::Option> Menu(const Board& b, const duelhook::WindowSite& site)
+std::vector<duelresp::Option> Menu(const Board& b, const duelhook::PrioritySite& site)
 {
     const EnchantedEveningDuel prov{ duelprov::OpponentProfile{} };
     std::vector<duelresp::Option> out;
@@ -181,7 +183,7 @@ TEST_CASE("Duel WP10b: a burn spell at our Opalescence creature -- the Wave exil
     ProjectOwn(b);
     REQUIRE(At(b.act, kP + 3) != nullptr);
     const StackEntry bolt = Spell("Lightning Bolt", 60, { Idx(b.act, kP + 3) });
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
     site.spell = &bolt;
     const std::vector<duelresp::Option> m = Menu(b, site);
@@ -244,7 +246,7 @@ TEST_CASE("Duel WP10b: Sterling Grove -- its shroud is lifted by exiling it firs
     ProjectOwn(b);
     {
         const StackEntry bolt = Spell("Lightning Bolt", 60, { Idx(b.act, kP + 3) });
-        duelhook::WindowSite site;
+        duelhook::PrioritySite site;
         site.window = duelhook::Window::AfterCast;
         site.spell = &bolt;
         const std::vector<duelresp::Option> m = Menu(b, site);
@@ -259,7 +261,7 @@ TEST_CASE("Duel WP10b: Sterling Grove -- its shroud is lifted by exiling it firs
     }
     {
         const StackEntry bolt = Spell("Lightning Bolt", 60, { Idx(b.act, kP + 5) });
-        duelhook::WindowSite site;
+        duelhook::PrioritySite site;
         site.window = duelhook::Window::AfterCast;
         site.spell = &bolt;
         const std::vector<duelresp::Option> m = Menu(b, site);
@@ -288,7 +290,7 @@ TEST_CASE("Duel WP10b: a sweeper -- only what it would kill is offered for the W
     Board b = MakeBoard(/*grove=*/true);
     ProjectOwn(b);
     const StackEntry clasm = Spell("Pyroclasm", 70, {});
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
     site.spell = &clasm;
     const std::vector<duelresp::Option> m = Menu(b, site);
@@ -322,7 +324,7 @@ TEST_CASE("Duel WP10b: a pump on the active side's creature -- the Wave exiles i
     Put(b.act, "Goblin Guide", 50);
     ProjectOwn(b);
     const StackEntry pump = Spell("Invigorate", 62, { Idx(b.act, 50) });
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
     site.spell = &pump;
     const std::vector<duelresp::Option> m = Menu(b, site);
@@ -347,7 +349,7 @@ TEST_CASE("Duel WP10b: after blockers -- a blocker of ours its attacker would ki
     ProjectOwn(b);
     std::vector<int> atk{ Idx(b.act, 50) };
     std::vector<std::vector<int>> rows{ { kP + 4 } };   // Exploration (1/1) blocks the 2/2
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterBlockers;
     site.atk_idx = &atk;
     site.declared_n = 1;
@@ -373,7 +375,7 @@ TEST_CASE("Duel WP10b: after attackers -- a non-attacking lord that pumps the at
     Put(b.act, "Goblin Guide", 52);   // not pumped by anything: never offered
     ProjectOwn(b);
     std::vector<int> atk{ Idx(b.act, 51) };
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterAttackers;
     site.atk_idx = &atk;
     site.declared_n = 1;
@@ -383,6 +385,36 @@ TEST_CASE("Duel WP10b: after attackers -- a non-attacking lord that pumps the at
     REQUIRE(m.size() == 2);
     CHECK(m[0].label.find("Opalescence loop") != std::string::npos);
     CHECK(m[1].label.find("Lord of Atlantis") != std::string::npos);
+}
+
+TEST_CASE("Duel M1: a Wave can exile Emrakul or Kalonian Hydra before attack triggers")
+{
+    Board b = MakeBoard(false);
+    b.own.battlefield.erase(b.own.battlefield.begin() + Idx(b.own, 1));   // no Opalescence loop
+    RefreshTypeStatics(b.own);
+    Put(b.act, "Emrakul, the Aeons Torn", 50);
+    Put(b.act, "Kalonian Hydra", 51);
+    b.act.battlefield[static_cast<std::size_t>(Idx(b.act, 51))].counters.Add(Counter::Type::PlusOnePlusOne, 4);
+    Put(b.act, "Goblin Guide", 52);
+    ProjectOwn(b);
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::BeginCombat;
+    const std::vector<duelresp::Option> m = Menu(b, site);
+    INFO(Labels(m));
+    REQUIRE(m.size() == 2);
+    for (const auto& [name, number] : std::vector<std::pair<std::string, int>>{
+             { "Emrakul, the Aeons Torn", 50 }, { "Kalonian Hydra", 51 } })
+    {
+        const duelresp::Option* exile = Labelled(m, "exiles " + name + " before attackers", false);
+        REQUIRE(exile != nullptr);
+        GameState a = b.act, o = b.own;
+        exile->resolve(a);
+        exile->pay(o);
+        CHECK(At(a, number) == nullptr);
+        CHECK(InExile(a, number));
+        CHECK(At(o, 2)->fade_counters == 4);
+        CHECK(InExile(o, kP + number));
+    }
 }
 
 TEST_CASE("Duel WP10b: the windows EE names before the opponent's turn follow its board")
@@ -400,7 +432,8 @@ TEST_CASE("Duel WP10b: the windows EE names before the opponent's turn follow it
         o.battlefield.erase(o.battlefield.begin() + Idx(o, 1));
         RefreshTypeStatics(o);
         CHECK(prov.DuelResponseWindows(o)
-              == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::AfterAttackers)));
+              == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::BeginCombat)
+                  | WindowBit(Window::AfterAttackers)));
     }
     GameState g = Fresh10();
     Put(g, "Sterling Grove", 5);
@@ -425,9 +458,9 @@ StackEntry PinnedBurn(const std::string& name, int number, int first, int second
     e.tutor_target = EncodeFixedBurnPin(FixedBurnPin{ first, second, paired });
     return e;
 }
-duelhook::WindowSite AfterCastSite(const StackEntry& e)
+duelhook::PrioritySite AfterCastSite(const StackEntry& e)
 {
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
     site.spell = &e;
     return site;
@@ -446,7 +479,7 @@ TEST_CASE("Duel EE defence (a): a PINNED Lightning Bolt at our Opalescence creat
     ProjectOwn(b);
     const StackEntry bolt = PinnedBurn("Lightning Bolt", 60, kP + 3);
     REQUIRE(bolt.targets.empty());   // the real cast's shape: nothing in StackEntry::targets
-    const duelhook::WindowSite site = AfterCastSite(bolt);
+    const duelhook::PrioritySite site = AfterCastSite(bolt);
     const std::vector<duelresp::Option> m = Menu(b, site);
     INFO(Labels(m));
     const duelresp::Option* save = Labelled(m, "Parallax Wave exiles Enchantress's Presence", false);

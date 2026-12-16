@@ -123,6 +123,7 @@ void SplitBegin(Side& x, int force_play, const DuelConfig& cfg, const TrickList&
         x.engine->SetDuelRealSide(true);
         if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
         PrepareDuelState(x.st);
+        if (!c.start_perms.empty()) { AddStartPermanents(x.st, c.start_perms); }   // the Telepathy test fixture (as RunDuel)
         ArmCrossSide(x.st, other_mainboard);
         x.start_life = x.st.players[0].life;
         if (c.race)
@@ -311,7 +312,7 @@ struct YBrief
     bool respond = false;
     bool inert = true;       // no Force in hand, no Wave counters, no window: every response hook declines
     bool fov = false;        // a Force of Vigor in hand: the response requests carry X's Given (the scorer's input)
-    bool window = false;     // a WP10 window is named (win_mask != 0): t_window is installed
+    bool window = false;     // a WP10 window is named (win_mask != 0): t_priority is installed
     unsigned win_mask = 0;   // ...which windows (RespCtx::win_mask): the others decline without a request
     int devil_removal = 0;
     bool devil_soon = false;
@@ -370,9 +371,12 @@ template <class T> T PatchScalarFromJson(const json& j)
     else { return j.get<T>(); }
 }
 // Plain-data members that are not scalars travel as their raw bytes (hex): arrays of scalars, and the POD structs listed
-// here (no pointers inside, so the bytes mean the same in the other process).
+// here (no pointers inside, so the bytes mean the same in the other process). ManaPool is needed even on an import
+// before a patch: an after-cast tax window must see the active side's floating mana to offer its pay answer.
 template <class T> constexpr bool kPatchRaw =
-    (std::is_array_v<T> && std::is_arithmetic_v<std::remove_all_extents_t<T>>) || std::is_same_v<T, GameState::PrepayWildTrue>;
+    (std::is_array_v<T> && std::is_arithmetic_v<std::remove_all_extents_t<T>>)
+    || std::is_same_v<T, GameState::PrepayWildTrue> || std::is_same_v<T, ManaPool>;
+static_assert(std::is_trivially_copyable_v<ManaPool>);
 std::string RawHex(const void* p, std::size_t n)
 {
     static const char* const kHex = "0123456789abcdef";
@@ -441,6 +445,25 @@ void ApplyStatePatch(GameState& s, const json& p)
 #define MTG_X(m) PatchGet<std::remove_cv_t<decltype(s.m)>>(gs, #m, [&](auto v) { s.m = v; }, [](auto& g) { return &g.m; }, s);
         MTG_FCD_GS(MTG_X)
 #undef MTG_X
+        // These two public damage counters are std::array, which PatchGet's
+        // scalar/C-array dispatch skips. Keep the private combat_hand array
+        // on the separate hand-stamp summary path.
+        if (const auto it = gs.find("player_dealt_damage_this_turn"); it != gs.end())
+        {
+            if (!it->is_array() || it->size() != 2) { throw wire::ProtocolGap("patch: dealt-damage pair shape"); }
+            for (int i = 0; i < 2; ++i)
+            {
+                const int n = it->at(i).get<int>();
+                if (n < 0 || n > 255) { throw wire::ProtocolGap("patch: dealt-damage bits out of range"); }
+                s.player_dealt_damage_this_turn[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(n);
+            }
+        }
+        if (const auto it = gs.find("noncombat_damage_received_this_turn"); it != gs.end())
+        {
+            if (!it->is_array() || it->size() != 2) { throw wire::ProtocolGap("patch: noncombat-damage pair shape"); }
+            for (int i = 0; i < 2; ++i)
+            { s.noncombat_damage_received_this_turn[static_cast<std::size_t>(i)] = it->at(i).get<int>(); }
+        }
     }
     for (int i = 0; i < 2; ++i)
     {
@@ -501,6 +524,10 @@ json StatePatchOf(const GameState& a, const GameState& b, bool hand_known)
 #define MTG_X(m) PatchPut<std::remove_cv_t<decltype(a.m)>>(gs, #m, a.m, b.m);
     MTG_FCD_GS(MTG_X)
 #undef MTG_X
+    if (a.player_dealt_damage_this_turn != b.player_dealt_damage_this_turn)
+    { gs["player_dealt_damage_this_turn"] = json::array({ b.player_dealt_damage_this_turn[0], b.player_dealt_damage_this_turn[1] }); }
+    if (a.noncombat_damage_received_this_turn != b.noncombat_damage_received_this_turn)
+    { gs["noncombat_damage_received_this_turn"] = json::array({ b.noncombat_damage_received_this_turn[0], b.noncombat_damage_received_this_turn[1] }); }
     if (!gs.empty()) { p["gs"] = std::move(gs); }
     for (int i = 0; i < 2; ++i)
     {
@@ -592,6 +619,13 @@ json AllScalarsOf(const GameState& g)
 #define MTG_X(m) PatchPut<std::remove_cv_t<decltype(g.m)>>(gs, #m, g.m, g.m, true);
     MTG_FCD_GS(MTG_X)
 #undef MTG_X
+    gs["player_dealt_damage_this_turn"] = json::array({ g.player_dealt_damage_this_turn[0], g.player_dealt_damage_this_turn[1] });
+    gs["noncombat_damage_received_this_turn"] = json::array({ g.noncombat_damage_received_this_turn[0], g.noncombat_damage_received_this_turn[1] });
+    // Determinise clears the owner's private stacked-top identity for an NC
+    // responder. The exporter cannot assume the responder has the same NC
+    // setting, so never send that identity as a scalar.
+    gs["top_stacked_turn"] = -1;
+    gs["top_stacked_card_number"] = -1;
     p["gs"] = std::move(gs);
     for (int i = 0; i < 2; ++i)
     {
@@ -600,9 +634,160 @@ json AllScalarsOf(const GameState& g)
 #define MTG_X(m) PatchPut<std::remove_cv_t<decltype(x.m)>>(pj, #m, x.m, x.m, true);
         MTG_FCD_PL(MTG_X)
 #undef MTG_X
+        // Only the fact that a first draw happened affects play. Its card number
+        // is private until that card is revealed; do not send it to the peer.
+        pj["first_draw_card_number_this_turn"] = x.first_draw_card_number_this_turn != 0 ? 1 : 0;
         p["p" + std::to_string(i)] = std::move(pj);
     }
     return p;
+}
+// The in-process NC model drops the active side's private plan pins before the
+// responder searches it. A public export must do the same before serialising
+// scalars: copying those pins to the other process leaks choices made from the
+// hidden hand and gives the split responder a different state from NcModelOf.
+json PublicScalarsOfInternal(const GameState& g)
+{
+    GameState public_state = g;
+    ClearPrivatePins(public_state);
+    return AllScalarsOf(public_state);
+}
+// The active side's hand stamps contain private card numbers. Send only the
+// identities already public and the number of hidden entries. This is the same
+// partition used by NcPublicHandStamps when an in-process model is sampled.
+json PublicHandStampsOfInternal(const GameState& s, bool known, bool reveal_hand)
+{
+    json out = json::object();
+    if (s.active_player_index != 0) { return out; }
+    const Player& p = s.players[0];
+    // A viewer's Telepathy can reveal this hand even when its permanent is
+    // absent from the exporter's battlefield. Match ExportOf's knowledge rule.
+    const bool hand_revealed = known && (reveal_hand || HandRevealed(s, 0));
+    std::set<int> hidden;
+    for (const Card& c : p.hand)
+    { if (!known || !(hand_revealed || c.m_public_known || c.m_is_staged)) { hidden.insert(c.m_number); } }
+    const bool top_known = known && !p.library.empty() && p.library.KnownTopRun() >= 1
+                        && p.library.RawAt(0).m_public_known;
+    for (std::size_t i = top_known ? 1 : 0; i < p.library.size(); ++i)
+    { hidden.insert(p.library.RawAt(i).m_number); }
+    const int seq = s.TurnSeq();
+    if (s.m1start_hand_turn == seq)
+    {
+        json pub = json::array();
+        int held_hidden = 0;
+        for (int n = 0; n < 128; ++n)
+        {
+            if (((s.m1start_hand_mask[n >> 6] >> (n & 63)) & 1ULL) == 0) { continue; }
+            if (hidden.count(n) != 0) { ++held_hidden; }
+            else { pub.push_back(n); }
+        }
+        out["held_public"] = std::move(pub);
+        out["held_hidden_n"] = held_hidden;
+    }
+    if (s.m2_stage_turn == seq)
+    {
+        json pub = json::array();
+        int held_hidden = 0;
+        for (int n = 0; n < 128; ++n)
+        {
+            if (((s.m2_prestaged_mask[n >> 6] >> (n & 63)) & 1ULL) == 0) { continue; }
+            if (hidden.count(n) != 0) { ++held_hidden; }
+            else { pub.push_back(n); }
+        }
+        out["m2_public"] = std::move(pub);
+        out["m2_hidden_n"] = held_hidden;
+    }
+    if (s.m1_hand_turn == seq)
+    {
+        json pub = json::array();
+        for (std::uint8_t i = 0; i < s.m1_hand_n && i < GameState::kM1HandCap; ++i)
+        { if (s.m1_hand[i] <= 0 || hidden.count(s.m1_hand[i]) == 0) { pub.push_back(s.m1_hand[i]); } }
+        out["m1_public"] = std::move(pub);
+    }
+    if (s.combat_hand_turn == static_cast<std::int16_t>(seq))
+    {
+        json slots = json::array();
+        for (std::uint8_t n : s.combat_hand)
+        { slots.push_back(n > 0 && hidden.count(n) != 0 ? -1 : static_cast<int>(n)); }
+        out["combat_slots"] = std::move(slots);
+    }
+    return out;
+}
+void ApplyPublicHandStampsInternal(GameState& s, const json& j, bool hand_revealed)
+{
+    if (j.empty()) { return; }
+    const int seq = s.TurnSeq();
+    const std::vector<Card>& hand = s.players[0].hand;
+    std::size_t first_sampled = 0;
+    if (t_nc_known && hand_revealed) { first_sampled = hand.size(); }
+    else if (t_nc_known)
+    { while (first_sampled < hand.size() && (hand[first_sampled].m_public_known || hand[first_sampled].m_is_staged)) { ++first_sampled; } }
+    if (j.contains("held_public"))
+    {
+        if (s.m1start_hand_turn != seq) { throw wire::ProtocolGap("hand stamps: main-1 turn differs"); }
+        s.m1start_hand_mask[0] = s.m1start_hand_mask[1] = 0;
+        for (const json& v : j.at("held_public"))
+        {
+            const int n = v.get<int>();
+            if (n < 0 || n >= 128) { throw wire::ProtocolGap("hand stamps: public card number out of range"); }
+            s.m1start_hand_mask[n >> 6] |= 1ULL << (n & 63);
+        }
+        const int held = j.at("held_hidden_n").get<int>();
+        if (held < 0 || held > 128) { throw wire::ProtocolGap("hand stamps: hidden count out of range"); }
+        for (std::size_t i = first_sampled; i < hand.size() && i < first_sampled + static_cast<std::size_t>(held); ++i)
+        {
+            const int n = hand[i].m_number;
+            if (n >= 0 && n < 128) { s.m1start_hand_mask[n >> 6] |= 1ULL << (n & 63); }
+        }
+    }
+    if (j.contains("m2_public"))
+    {
+        if (s.m2_stage_turn != seq) { throw wire::ProtocolGap("hand stamps: main-2 turn differs"); }
+        s.m2_prestaged_mask[0] = s.m2_prestaged_mask[1] = 0;
+        for (const json& v : j.at("m2_public"))
+        {
+            const int n = v.get<int>();
+            if (n < 0 || n >= 128) { throw wire::ProtocolGap("hand stamps: main-2 public card number out of range"); }
+            s.m2_prestaged_mask[n >> 6] |= 1ULL << (n & 63);
+        }
+        const int held = j.at("m2_hidden_n").get<int>();
+        if (held < 0 || held > 128) { throw wire::ProtocolGap("hand stamps: main-2 hidden count out of range"); }
+        for (std::size_t i = first_sampled; i < hand.size() && i < first_sampled + static_cast<std::size_t>(held); ++i)
+        {
+            const int n = hand[i].m_number;
+            if (n >= 0 && n < 128) { s.m2_prestaged_mask[n >> 6] |= 1ULL << (n & 63); }
+        }
+    }
+    if (j.contains("m1_public"))
+    {
+        if (s.m1_hand_turn != seq) { throw wire::ProtocolGap("hand stamps: condemnation turn differs"); }
+        s.m1_hand.fill(0);
+        s.m1_hand_n = 0;
+        for (const json& v : j.at("m1_public"))
+        {
+            if (s.m1_hand_n >= GameState::kM1HandCap) { throw wire::ProtocolGap("hand stamps: condemnation overflow"); }
+            s.m1_hand[s.m1_hand_n++] = v.get<int>();
+        }
+    }
+    if (j.contains("combat_slots"))
+    {
+        if (s.combat_hand_turn != static_cast<std::int16_t>(seq))
+        { throw wire::ProtocolGap("hand stamps: combat turn differs"); }
+        const json& slots = j.at("combat_slots");
+        if (slots.size() != s.combat_hand.size()) { throw wire::ProtocolGap("hand stamps: combat slot count differs"); }
+        std::size_t from = hand.size();
+        for (std::size_t i = 0; i < s.combat_hand.size(); ++i)
+        {
+            const int n = slots.at(i).get<int>();
+            if (n < -1 || n > 255) { throw wire::ProtocolGap("hand stamps: combat card number out of range"); }
+            if (n >= 0) { s.combat_hand[i] = static_cast<std::uint8_t>(n); continue; }
+            s.combat_hand[i] = 0;
+            while (from > 0)
+            {
+                const int sampled = hand[--from].m_number;
+                if (sampled > 0 && sampled < 256) { s.combat_hand[i] = static_cast<std::uint8_t>(sampled); break; }
+            }
+        }
+    }
 }
 std::string StatePatchText(const GameState& pre, const GameState& post, bool hand_known)
 {
@@ -655,6 +840,13 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         std::vector<std::string> fid;
         tmp.st = proc::ImportScratch(e, *model.deck, model.seed, sgi, fseed ^ 0x464353ull, X.cfg->deck->mainboard,
                                      (diag & 8) ? &fid : nullptr);
+        // Forecasts use the same public turn-state reconstruction as response
+        // scratch imports. Without this, the imported hand was sampled but its
+        // current-turn stamps and other scalar state came from SetupGame.
+        if (exp.contains("scalars")) { ApplyStatePatch(tmp.st, exp["scalars"]); }
+        if (exp.contains("hand_stamps"))
+        { ApplyPublicHandStampsInternal(tmp.st, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
+                                e.seat[0].hand_revealed); }
         for (const std::string& f : fid)
         { std::fprintf(stderr, "[fc-diag] job=%s gi=%d fidelity %s\n", cfg.job, cfg.game_index, f.c_str()); }
         if ((diag & 8) && !fid.empty())
@@ -783,9 +975,10 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         if (diag & 2) { tmp.ai.emplace(*real_y->ai); }
         else
         {
-            tmp.ai.emplace(*model.profile, model.depth, model.budget_ms);
+            tmp.ai.emplace(*model.profile, model.ModelDepth(), model.ModelBudgetMs());
             tmp.ai->SetSearchPostCombat(model.second_main);
-            if (model.turn_budget_ms >= 0) { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
+            if (model.turn_budget_ms >= 0 && model.model_depth < 0 && model.model_budget_ms < 0)
+            { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
         }
     });
     fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
@@ -801,10 +994,26 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
     tmp.thread.Run([&] { tmp.ai.reset(); tmp.st = GameState{}; });
 }
 
-json ExportJsonOf(const Side& s)
+json ExportJsonOf(const Side& s, bool reveal_hand)
 {
-    json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe));
-    j["scalars"] = AllScalarsOf(s.st);   // the turn state (AllScalarsOf), applied by the split's scratch imports
+    // A pending Miracle is normally consumed inside the same engine operation
+    // that drew the card. If an export can occur in that interval, stop instead
+    // of disclosing the unrevealed card number or importing a false target.
+    for (const Player& p : s.st.players)
+    { if (p.pending_miracle_card_number != 0) { throw wire::ProtocolGap("public export during a pending Miracle"); } }
+    json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe, reveal_hand));
+    json scalars = PublicScalarsOfInternal(s.st);
+    // The responder's NC knowledge setting can differ from the active side's.
+    // Both summaries contain only public identities and hidden-entry counts;
+    // the responder selects the variant used by its own determinisation.
+    json stamps = json::object();
+    stamps["known_off"] = PublicHandStampsOfInternal(s.st, false, reveal_hand);
+    stamps["known_on"] = PublicHandStampsOfInternal(s.st, true, reveal_hand);
+    // The raw condemnation count includes declined hidden cards, while the
+    // in-process model retains only entries outside the hidden pool.
+    scalars["gs"]["m1_hand_n"] = 0;
+    j["scalars"] = std::move(scalars);
+    if (!stamps.empty()) { j["hand_stamps"] = std::move(stamps); }
     return j;
 }
 
@@ -898,7 +1107,7 @@ void NoteGap(const char* what)
 }
 // The window site on the wire (protocol 5, `window`): the window by name, the attackers by card number (atk_idx order),
 // declared_n / exalted_bonus, the blocks (already card numbers) and the AfterCast / EtbTrigger spell (StackEntry codec).
-json SiteToJson(const GameState& s, const duelhook::WindowSite& site)
+json SiteToJson(const GameState& s, const duelhook::PrioritySite& site)
 {
     json j;
     j["window"] = duelhook::WindowName(site.window);
@@ -911,7 +1120,7 @@ json SiteToJson(const GameState& s, const duelhook::WindowSite& site)
     j["declared_n"] = site.declared_n;
     j["exalted_bonus"] = site.exalted_bonus;
     if (site.blocks != nullptr) { j["blocks"] = *site.blocks; }
-    if (site.spell != nullptr) { j["spell"] = wire::StackEntryToJson(s, *site.spell); }
+    if (site.spell != nullptr) { j["spell"] = wire::PublicStackEntryToJson(s, *site.spell); }
     return j;
 }
 // A decoded site on the receiver's state `xs` (the attackers re-found by number); `site` points into this object.
@@ -920,7 +1129,7 @@ struct SiteHold
     std::vector<int> atk;
     std::vector<std::vector<int>> blocks;
     std::optional<StackEntry> spell;
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     SiteHold(const json& j, const GameState& xs)
     {
         site.window = wire::WindowFromWire(j.at("window").get<std::string>());
@@ -968,7 +1177,7 @@ bool ApplyWindowReply(GameState& s, const json& r)
 // patch, the spell's countered flag and remapped targets, the after-resolve part (`after_fn(id)` builds X's closure for
 // it), and a game over -- GameOverCheck's effects on X's thread: the turn stops, every other duel hook is uninstalled,
 // and `dead` receives X's state as of now (the spell an after-cast window did not counter back on the stack).
-bool ApplyWindowResult(GameState& s, duelhook::WindowSite& site, const json& r,
+bool ApplyWindowResult(GameState& s, duelhook::PrioritySite& site, const json& r,
                        const std::function<std::function<void(GameState&)>(int)>& after_fn,
                        std::shared_ptr<const GameState>& dead)
 {
@@ -994,7 +1203,7 @@ bool ApplyWindowResult(GameState& s, duelhook::WindowSite& site, const json& r,
     if (r.value("turn_over", false))
     {
         duelhook::t_turn_over = true;
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         duelhook::t_combat_response = nullptr;
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
@@ -1053,8 +1262,10 @@ public:
     // After X's turn, before its Diff (WP10c): what Y's windows put onto X's battlefield joins X's Given, and the damage
     // they dealt a one-way-life X is booked. Local only (a remote window is a counted gap).
     virtual void AfterXTurn(Side& X) = 0;
-    // Y's real state when Y lives in this process (DuelConfig::on_half_turn), else null.
-    virtual const GameState* LocalState() const = 0;
+    // DuelConfig::on_half_turn's view of Y: Y's real state when Y lives in this process, else a PUBLIC MIRROR rebuilt
+    // from Y's export (its hidden zones sized from the open list, never its cards); `digest` = HalfTurnDigest of Y's REAL
+    // state, computed where it lives. Only the human route calls it (the engine-only split sends no `mirror`).
+    virtual const GameState* Mirror(std::string& digest) = 0;
     int gaps = 0;
 };
 
@@ -1185,7 +1396,7 @@ public:
         if (emu_forecast)
         {
             json exp;
-            Y.thread.Run([&] { exp = ExportJsonOf(Y); });
+            Y.thread.Run([&] { exp = ExportJsonOf(Y, ViewRevealsHand(xv)); });
             ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, &Y, fc_diag_, &fck, nk);
             return;
         }
@@ -1220,10 +1431,11 @@ public:
             duelhook::t_end_step_response = &EndStepResponse;
             if (!Y.resp.fov.empty()) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         }
+        // S1 priority points open on every real duel turn; only named legacy windows build menus.
+        duelhook::t_priority = &GenericWindow;
         if (Y.resp.win_mask != 0)
         {
             t_resp = &Y.resp;
-            duelhook::t_window = &GenericWindow;
             if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
         }
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon, &DevilKillChoice, Y.cfg->provider };
@@ -1249,7 +1461,7 @@ public:
                 duelhook::t_end_step_response = &EmuEndStepResponse;
             }
             if (Y.cfg->blocks == Blocks::Searched) { duelhook::t_annihilator = &EmuAnnihilator; }
-            if (Y.resp.win_mask != 0) { duelhook::t_window = &EmuWindow; }
+            duelhook::t_priority = &EmuWindow;
         }
     }
     long long BlockCpu() const override { return Y.block.cpu_us; }
@@ -1267,7 +1479,7 @@ public:
         duelhook::t_combat_response = nullptr;
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         Y.resp.x_ai.reset();
         Y.block.has_preset = false;
         ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
@@ -1279,7 +1491,7 @@ public:
         X.given.perms.insert(X.given.perms.end(), Y.resp.added_perms.begin(), Y.resp.added_perms.end());
         if (X.cfg->life_taken_only) { X.dmg_in += Y.resp.x_window_dmg; }
     }
-    const GameState* LocalState() const override { return &Y.st; }
+    const GameState* Mirror(std::string& digest) override { digest = HalfTurnDigest(Y.st); return &Y.st; }
     bool AfterTurn(const std::vector<Msg>& msgs, int x_life, std::vector<Msg>& reply,
                    std::vector<std::string>* applied) override
     {
@@ -1526,7 +1738,7 @@ public:
         {
             GameState xs = ScratchX(req.at("active"), 0x57494Eull);
             SiteHold h(req.at("site"), xs);
-            duelhook::WindowSite& site = h.site;
+            duelhook::PrioritySite& site = h.site;
             const GameState pristine = xs;
             std::vector<Target> tg0;
             std::string pin0;   // the spell's fixed-burn pin before the window (Option::drop_spell_targets rewrites it)
@@ -1541,7 +1753,7 @@ public:
             std::function<void(GameState&)> saved_hand = std::move(Y.resp.x_hand);
             const bool saved_known = Y.resp.x_hand_known;
             const bool tt0 = duelhook::t_turn_over;
-            const duelhook::WindowFn w0 = duelhook::t_window;
+            const duelhook::PriorityFn w0 = duelhook::t_priority;
             const auto c0 = duelhook::t_combat_response;
             const auto y0 = duelhook::t_cycle_response;
             const auto e0 = duelhook::t_end_step_response;
@@ -1571,7 +1783,7 @@ public:
             Y.resp.x_given = saved_given;
             Y.resp.real = saved_real;
             duelhook::t_turn_over = tt0;   // GameOverCheck's thread-local effects belong to X's thread (the stub's)
-            duelhook::t_window = w0;
+            duelhook::t_priority = w0;
             duelhook::t_combat_response = c0;
             duelhook::t_cycle_response = y0;
             duelhook::t_end_step_response = e0;
@@ -1609,7 +1821,7 @@ public:
         if (xai) { xai_thread_.Run([&] { xai.reset(); }); }   // destroyed on the thread that built it
         return out;
     }
-    // window_after: the after-resolve part of a taken EtbTrigger option (WindowSite::after_resolve, a closure over Y's
+    // window_after: the after-resolve part of a taken EtbTrigger option (PrioritySite::after_resolve, a closure over Y's
     // choice), run when X's spell has resolved: on a scratch import of X's export then, its change sent as a patch.
     json WindowAfter(const json& req)
     {
@@ -1667,10 +1879,10 @@ public:
         });
         return out;
     }
-    json Export()
+    json Export(bool reveal_hand = false)
     {
         json out;
-        Y.thread.Run([&] { out["export"] = ExportJsonOf(Y); });
+        Y.thread.Run([&] { out["export"] = ExportJsonOf(Y, reveal_hand); });
         return out;
     }
     Side& Y;
@@ -1717,8 +1929,9 @@ private:
     // The split's window request, emulated: GenericWindow on a scratch import of X's export in Y's thread (LocalPeer::
     // Window, X's real hand fetched from X's state once Y's choice is fixed), its reply applied to X's real state, so
     // peer_fb == split on every gap-free duel.
-    static bool EmuWindow(GameState& s, duelhook::WindowSite& site)
+    static bool EmuWindow(GameState& s, duelhook::PrioritySite& site)
     {
+        if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
         LocalPeer& p = *t_emu;
         RespCtx* rp = t_resp;
         if (!(rp != nullptr && &s == rp->real && rp->y_menu != nullptr && rp->owner != nullptr && !duelhook::TurnOver()
@@ -1793,9 +2006,10 @@ private:
         {
             const SideConfig& m = *xmodel_;
             InstallThreadSettings(m);
-            auto e = std::make_shared<AIEngine>(*m.profile, m.depth, m.budget_ms);
+            auto e = std::make_shared<AIEngine>(*m.profile, m.ModelDepth(), m.ModelBudgetMs());
             e->SetSearchPostCombat(m.second_main);
-            if (m.turn_budget_ms >= 0) { e->SetSearchSettings(m.depth, m.turn_budget_ms); }
+            if (m.turn_budget_ms >= 0 && m.model_depth < 0 && m.model_budget_ms < 0)
+            { e->SetSearchSettings(m.depth, m.turn_budget_ms); }
             out = std::move(e);
         });
         return out;
@@ -1809,6 +2023,9 @@ private:
                                            Y.resp.seed ^ salt ^ (static_cast<std::uint64_t>(e.turn) << 16),
                                            Y.cfg->deck->mainboard, &fid);
         if (exp.contains("scalars")) { ApplyStatePatch(xs, exp["scalars"]); }   // X's turn state (AllScalarsOf)
+        if (exp.contains("hand_stamps"))
+        { ApplyPublicHandStampsInternal(xs, exp["hand_stamps"].at(t_nc_known ? "known_on" : "known_off"),
+                                e.seat[0].hand_revealed); }
         // DIAGNOSTIC (MTG_DUEL_REAL_HIDDEN=1, the emulating peer only, never the split): X's REAL hand and library in
         // the scratch -- attributes a peer_fb != inproc difference to the hidden zones' sampled order (or not).
         static const bool s_real_hidden = EnvOn("MTG_DUEL_REAL_HIDDEN");
@@ -1841,7 +2058,8 @@ class RemotePeer final : public Peer
 public:
     // `model`: this process's model of the remote side (its full SideConfig in the driver; built from the OtherSpec in
     // the server), used for the forecast's scratch engine.
-    RemotePeer(proc::WireSession& s, const SideConfig& model, const DuelConfig& cfg) : s_(s), model_(model), cfg_(cfg) {}
+    RemotePeer(proc::WireSession& s, const SideConfig& model, const DuelConfig& cfg, const Side* viewer)
+        : s_(s), model_(model), cfg_(cfg), viewer_(viewer) {}
     const SideConfig& Cfg() const override { return model_; }
     PublicView EndView() override
     {
@@ -1855,6 +2073,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, applied);
+        Remirror();
         return r.at("o_lost").get<bool>();
     }
     void Hop(const std::vector<Msg>& in, int from_life, std::vector<Msg>& reply, std::vector<std::string>* lines) override
@@ -1863,6 +2082,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, lines);
+        Remirror();
     }
     YBrief Brief(const XInfo& x, int round, int oi, const DuelConfig&) override
     {
@@ -1893,7 +2113,9 @@ public:
         // Design 3.2 item 4a: the forecaster's own model of Y on a scratch state rebuilt from Y's export (Y's hidden
         // hand and library determinised with the forecast seed), never Y's real state or engine. One export serves
         // every joint sample (K JOINT SAMPLES: Y's state does not change between them).
-        const json r = s_.Call("export", json::object());
+        // TELEPATHY (duel-nc.md 7.8): the forecaster's board as it stands (xv) may reveal Y's hand although Y's state does
+        // not show it yet (Y holds X as of Y's last turn); in-process, MakeForecast projects xv before it determinises.
+        const json r = s_.Call("export", json{ { "reveal_hand", ViewRevealsHand(xv) } });
         ScratchForecast(fc, r.at("export"), model_, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, nullptr, 0,
                         &fck, nk);
     }
@@ -1917,7 +2139,7 @@ public:
             duelhook::t_cycle_response = &RemoteCycleResponse;
             duelhook::t_end_step_response = &RemoteEndStepResponse;
         }
-        if (brief_.window) { duelhook::t_window = &RemoteWindow; }
+        duelhook::t_priority = &RemoteWindow;
         duelhook::t_devil = duelhook::DevilDefender{ &X.st, brief_.devil_removal, brief_.devil_soon, &RemoteDevil, nullptr };
         if (brief_.human) { duelhook::t_devil.human_choice = &RemoteDevil; }   // the human is asked in its own process
     }
@@ -1934,7 +2156,7 @@ public:
         duelhook::t_combat_response = nullptr;
         duelhook::t_cycle_response = nullptr;
         duelhook::t_end_step_response = nullptr;
-        duelhook::t_window = nullptr;
+        duelhook::t_priority = nullptr;
         ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     }
     bool Deviated() const override { return deviated_; }
@@ -1945,6 +2167,7 @@ public:
         Note(r);
         reply = wire::MsgsFromJson(r.at("reply"));
         Lines(r, applied);
+        Remirror();
         return r.at("y_lost").get<bool>();
     }
     int Life() const override { return life_; }
@@ -1955,7 +2178,30 @@ public:
         X.given.perms.insert(X.given.perms.end(), added_.begin(), added_.end());
         if (X.cfg->life_taken_only) { X.dmg_in += x_dmg_; }
     }
-    const GameState* LocalState() const override { return nullptr; }
+    const GameState* Mirror(std::string& digest) override
+    {
+        // A's Telepathy can reveal Y's hand before Y has received A's projection, even at the initial human bind.
+        // The viewer always owns side A (player 0 in its state); player 1 is the opponent whose hand it sees.
+        const bool reveal_hand = viewer_ != nullptr && HandRevealed(viewer_->st, 1);
+        const json r = s_.Call("mirror", json{ { "reveal_hand", reveal_hand } });
+        const wire::PublicExport e = wire::ExportFromJson(r.at("export"));
+        const int sgi = model_.game_index >= 0 ? model_.game_index : cfg_.game_index;
+        const SideConfig& own = (&model_ == &cfg_.b) ? cfg_.a : cfg_.b;   // the importing side's list (ArmCrossSide)
+        // Mirror runs on the driver thread, outside either side's InstallThreadSettings. Preserve every publicly known
+        // card in this display-only import, including a Telepathy-revealed hand and earlier public reveals.
+        struct MirrorKnowledge
+        {
+            bool canon = t_nc_canon, known = t_nc_known;
+            MirrorKnowledge() { t_nc_canon = true; t_nc_known = true; }
+            ~MirrorKnowledge() { t_nc_canon = canon; t_nc_known = known; }
+        } knowledge;
+        mirror_ = proc::ImportScratch(e, *model_.deck, model_.seed, sgi, 0x4D4952524F52ull ^ static_cast<std::uint64_t>(e.turn),
+                                      own.deck->mainboard, nullptr);
+        if (r.at("export").contains("scalars")) { ApplyStatePatch(mirror_, r.at("export")["scalars"]); }
+        digest = r.at("digest").get<std::string>();
+        mirror_live_ = true;
+        return &mirror_;
+    }
     std::vector<std::string> EndHalf() override
     {
         const json r = s_.Call("end_half", json::object());
@@ -2041,8 +2287,9 @@ private:
         return req;
     }
     // GenericWindow's guards, then the window in Y's process (LocalPeer::Window): its reply applied to X's real state.
-    static bool RemoteWindow(GameState& s, duelhook::WindowSite& site)
+    static bool RemoteWindow(GameState& s, duelhook::PrioritySite& site)
     {
+        if (site.kind != duelhook::PrioritySite::Kind::Window) { return false; }
         RemotePeer& p = *t_remote;
         if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (duelhook::TurnOver()) { return false; }
@@ -2066,6 +2313,7 @@ private:
     proc::WireSession& s_;
     const SideConfig& model_;
     const DuelConfig& cfg_;
+    const Side* viewer_ = nullptr;
     YBrief brief_;
     Side* x_ = nullptr;
     bool deviated_ = false;
@@ -2076,6 +2324,18 @@ private:
     std::shared_ptr<const GameState> dead_;
     int life_ = 20, view_life_ = 20;
     bool lost_ = false;
+    GameState mirror_;   // Mirror(): the remote side's public mirror (the human route's frames read it; stable address)
+    // The mirror follows Y's REAL state wherever the active side's half changes it (the batch after X's turn, an end-step
+    // sync, a bounce hop), as the in-process human's live pointer to Y's state does: the human's frames later in the same
+    // half (the own-end sweep) read the opponent as it now stands (viewer e2e s11 frame 27, 2026-12-14: the mirror still
+    // held the Mountains Opalescence had killed at A's end step). Only once the human route has asked for a mirror.
+    bool mirror_live_ = false;
+    void Remirror()
+    {
+        if (!mirror_live_) { return; }
+        std::string d;
+        (void)Mirror(d);
+    }
 };
 
 // Y's state facts every Y-op reply carries (RemotePeer::Note).
@@ -2124,7 +2384,14 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         out["lines"] = lines;
     }
     else if (t == "end_half") { out["lines"] = p.EndHalf(); }
-    else if (t == "export") { return p.Export(); }
+    else if (t == "export") { return p.Export(req.value("reveal_hand", false)); }
+    else if (t == "mirror")
+    {
+        // The human route's public mirror of Y (RemotePeer::Mirror): the export, and the digest of Y's REAL state.
+        json o = p.Export(req.value("reveal_hand", false));
+        p.Y.thread.Run([&] { o["digest"] = HalfTurnDigest(p.Y.st); });
+        return o;
+    }
     else if (t == "blocks") { return p.Blocks(req); }
     else if (t == "combat_response") { return p.CombatResp(req); }
     else if (t == "annihilator") { return p.Annih(req); }
@@ -2154,11 +2421,12 @@ struct HalfOut
     bool abandoned = false;
     int msgs = 0;
     bool extra_next = false;  // X takes an extra turn next
+    bool half_end = false;    // the half reached its DuelConfig::on_half_turn point (the driver calls it for a remote X)
 };
 json HalfToJson(const HalfOut& h)
 {
     return json{ { "over", h.over }, { "draw", h.draw }, { "winner", h.winner }, { "abandoned", h.abandoned },
-                 { "msgs", h.msgs }, { "extra_next", h.extra_next } };
+                 { "msgs", h.msgs }, { "extra_next", h.extra_next }, { "half_end", h.half_end } };
 }
 HalfOut HalfFromJson(const json& j)
 {
@@ -2169,6 +2437,7 @@ HalfOut HalfFromJson(const json& j)
     h.abandoned = j.at("abandoned").get<bool>();
     h.msgs = j.at("msgs").get<int>();
     h.extra_next = j.at("extra_next").get<bool>();
+    h.half_end = j.value("half_end", false);
     return h;
 }
 
@@ -2205,11 +2474,12 @@ bool BounceP(Side& X, Peer& Y, std::vector<Msg>& reply, std::vector<std::string>
 void EndStepSyncP(Side& S, Peer& O, int rnd, const DuelConfig& cfg, int& msgs, const std::function<void()>& body,
                   bool& s_lost, bool& o_lost)
 {
-    const PublicView pv2 = O.EndView();
+    PublicView pv2 = O.EndView();
     std::vector<Msg> m2;
     std::vector<std::string> notes2;
     S.thread.Run([&]
     {
+        if (S.reads_lib) { CarryProjectedLibrary(S.st, pv2); }   // E8: a reader keeps its projected library (end_step_sync)
         const Given g2 = Project(S.st, pv2);
         DuelLifeScope life_rec(S.st);
         body();
@@ -2238,6 +2508,17 @@ void EndStepSyncP(Side& S, Peer& O, int rnd, const DuelConfig& cfg, int& msgs, c
 }
 
 // RunDuel's loop body for one side's turn, X local, Y behind a Peer.
+// TELEPATHY (duel-nc.md 7.8; as RunDuel, where GenericWindow's first lines do it): while X's hand is revealed, every
+// priority point of X's turn marks what X holds on X's REAL state, whatever hook the peer installed (direct, emulated,
+// remote, or none), so the marks are taken in X's own process at the same points as in-process.
+thread_local GameState* t_tp_real = nullptr;
+thread_local duelhook::PriorityFn t_tp_inner = nullptr;
+bool TelepathyWindow(GameState& s, duelhook::PrioritySite& site)
+{
+    if (&s == t_tp_real) { MarkRevealedHand(s, s.active_player_index); }
+    return t_tp_inner != nullptr ? t_tp_inner(s, site) : false;
+}
+
 HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelConfig& cfg)
 {
     HalfOut out;
@@ -2305,6 +2586,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     X.thread.Run([&]
     {
         X.given = Project(X.st, pv);
+        // TELEPATHY (duel-nc.md 7.8; as RunDuel): while Y reveals X's hand, every card in it is seen (and stays known).
+        if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }
         DuelLifeScope life_rec(X.st);
         X.st.ctrl_block = y_blocks == Blocks::None
                         ? std::uint8_t{ 0 }
@@ -2317,6 +2600,13 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         X.ai->DropCommittedLineForCtrlInject();
         const long long u0 = gamework::Used(), c0 = ThisThreadCpuUs(), b0 = Y.BlockCpu();
         Y.Install(X);
+        const bool tp_marks = X.cfg->nc && HandRevealed(X.st, 0);   // TELEPATHY: priority points mark X's hand
+        if (tp_marks)
+        {
+            t_tp_real = &X.st;
+            t_tp_inner = duelhook::t_priority;
+            duelhook::t_priority = &TelepathyWindow;
+        }
         if (fc)
         {
             TurnSolver::ClearPerGameCaches();
@@ -2344,6 +2634,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck::t_k = 1;
         nck::t_sample = nullptr;
         nck::t_sample_ctx = nullptr;
+        if (X.cfg->nc) { MarkRevealedHand(X.st, 0); }   // TELEPATHY: what X drew this turn was seen (as RunDuel)
         duelhook::t_devil = duelhook::DevilDefender{};
         t_human_devil = nullptr;
         if (const GameState* dead = Y.DeadState()) { X.st = *dead; }
@@ -2363,6 +2654,11 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         }
         t_lookahead.forecast = nullptr;
         Y.Uninstall(X);
+        if (tp_marks)
+        {
+            t_tp_real = nullptr;
+            t_tp_inner = nullptr;
+        }
         Side::Bucket& bk = line_live ? X.live : X.fresh;
         const long long du = gamework::Used() - u0, dc = ThisThreadCpuUs() - c0 - (Y.BlockCpu() - b0);
         ++bk.n; bk.units += du; bk.cpu_us += dc;
@@ -2426,12 +2722,14 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         for (const std::string& n : rlines)
         { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, Y.Cfg().name.c_str(), n.c_str()); }
     }
+    out.half_end = true;
     if (cfg.on_half_turn)
     {
         const bool x_is_a = X.cfg == &cfg.a;
-        if (const GameState* ys = Y.LocalState())
-        { cfg.on_half_turn(round, x_is_a, x_is_a ? X.st : *ys, x_is_a ? *ys : X.st); }
-        else { ++Y.gaps; if (cfg.log) { std::fprintf(stderr, "[duel-split] job=%s gi=%d GAP on_half_turn\n", cfg.job, gi); } }
+        std::string yd;
+        const GameState& ys = *Y.Mirror(yd);
+        const std::string xd = HalfTurnDigest(X.st);
+        cfg.on_half_turn(round, x_is_a, x_is_a ? X.st : ys, x_is_a ? ys : X.st, x_is_a ? xd : yd, x_is_a ? yd : xd);
     }
     if (X.abandoned || y_lost || x_won || x_lost)
     {
@@ -2466,10 +2764,11 @@ SplitSide SplitSideFromJson(const json& j)
 }
 json SideToJson(const SideConfig& c, const SplitSide& p)
 {
-    return json{ { "name", c.name }, { "deck", p.deck }, { "profile", p.profile }, { "exh", p.exh },
+    json j{ { "name", c.name }, { "deck", p.deck }, { "profile", p.profile }, { "exh", p.exh },
                  { "exh_bottom", p.exh_bottom }, { "value_profile", p.value_profile },
                  { "provider", c.provider != nullptr ? "duel" : "goldfish" }, { "seed", wire::Hex64(c.seed) },
                  { "game_index", c.game_index }, { "depth", c.depth }, { "budget_ms", c.budget_ms },
+                 { "model_depth", c.model_depth }, { "model_budget_ms", c.model_budget_ms },
                  { "turn_budget_ms", c.turn_budget_ms }, { "second_main", c.second_main },
                  { "blocks", wire::BlocksWire(c.blocks) }, { "channel", static_cast<int>(c.channel) },
                  { "life_taken_only", c.life_taken_only }, { "starting_life", c.starting_life },
@@ -2479,7 +2778,9 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "develop", c.develop }, { "develop_turns", c.develop_turns }, { "develop_alt", c.develop_alt },
                  { "pitch_res", c.pitch_res }, { "fov_turns", c.fov_turns }, { "fov_race_ties", c.fov_race_ties },
                  { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k }, { "nc", c.nc },
-                 { "nc_k", c.nc_k }, { "nc_known", c.nc_known } };
+                 { "nc_k", c.nc_k }, { "nc_known", c.nc_known }, { "human", c.human != nullptr } };
+    if (!c.start_perms.empty()) { j["start_perms"] = c.start_perms; }   // the Telepathy test fixture (duel-nc.md 7.8)
+    return j;
 }
 void SideScalarsFromJson(const json& j, SideConfig& c)
 {
@@ -2488,6 +2789,8 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.game_index = j.at("game_index").get<int>();
     c.depth = j.at("depth").get<int>();
     c.budget_ms = j.at("budget_ms").get<int>();
+    c.model_depth = j.value("model_depth", -1);
+    c.model_budget_ms = j.value("model_budget_ms", -1);
     c.turn_budget_ms = j.at("turn_budget_ms").get<int>();
     c.second_main = j.at("second_main").get<bool>();
     c.blocks = wire::BlocksFromWire(j.at("blocks").get<std::string>());
@@ -2515,6 +2818,7 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.nc = j.at("nc").get<bool>();   // NON-CLAIRVOYANT DUELS (docs/design/duel-nc.md)
     c.nc_k = j.value("nc_k", kDefaultNcK);              // K joint samples per NC decision (NcK.h; duel-nc.md 7)
     c.nc_known = j.value("nc_known", true);   // public card knowledge (duel-nc.md 7.5)
+    if (j.contains("start_perms")) { c.start_perms = j.at("start_perms").get<std::vector<std::string>>(); }
 }
 json DuelSpecToJson(const DuelConfig& c)
 {
@@ -2522,9 +2826,48 @@ json DuelSpecToJson(const DuelConfig& c)
                  { "log", c.log }, { "job", std::string(c.job) }, { "trace_dir", c.trace_dir } };
 }
 
+// THE HUMAN ACTIVE SIDE OVER THE SPLIT: in the opponent server, the model of a human side A carries this proxy as its
+// SideConfig::human, so the responder's windows run exactly as in-process with a human X (HumanActive: Y searched blind,
+// USER Q5) and X's answer is ASKED: `human_ask` goes back to the driver, nested in the request that opened the window, and
+// the driver's HumanSide answers it on the thread that made that request (X's own thread, as in-process). Only an Ask
+// with no `active` state crosses (duel_answer: the frame shows the human's own state); anything else is a protocol gap.
+class RemoteHuman final : public HumanSide
+{
+public:
+    explicit RemoteHuman(proc::WireSession& s) : s_(s) {}
+    void InstallOnThread(AIEngine&, GameState&) override {}
+    void Bind(const GameState*, const GameState*) override {}
+    int Ask(const HumanAsk& a) override
+    {
+        if (a.active != nullptr) { throw wire::ProtocolGap(std::string("human_ask: ") + a.type + " carries the active state"); }
+        json opts = json::array();
+        for (const HumanOption& o : a.options) { opts.push_back(json{ { "label", o.label }, { "cards", o.cards } }); }
+        const json r = s_.Call("human_ask", json{ { "type", a.type }, { "prompt", a.prompt }, { "options", opts },
+                                                  { "default_index", a.default_index }, { "extra_json", a.extra_json } });
+        return r.at("pick").get<int>();
+    }
+
+private:
+    proc::WireSession& s_;
+};
+// The driver's side of `human_ask`: the same HumanAsk rebuilt, asked of the local human.
+json AnswerHumanAsk(HumanSide& human, const json& req)
+{
+    const std::string type = req.at("type").get<std::string>();
+    HumanAsk a;
+    a.type = type.c_str();
+    a.prompt = req.at("prompt").get<std::string>();
+    for (const json& o : req.at("options"))
+    { a.options.push_back(HumanOption{ o.at("label").get<std::string>(), o.at("cards").get<std::vector<int>>() }); }
+    a.default_index = req.at("default_index").get<int>();
+    a.extra_json = req.at("extra_json").get<std::string>();
+    return json{ { "pick", human.Ask(a) } };
+}
+
 // One duel's server side: side B, and B's model of A.
 struct ServerDuel
 {
+    std::unique_ptr<RemoteHuman> a_human;   // A is a human side (the viewer): its answers are asked of the driver
     DuelConfig cfg;
     std::string job;
     BuiltSide b, a_model;
@@ -2535,6 +2878,16 @@ struct ServerDuel
     int gaps = 0;
 };
 }  // namespace
+
+// NC tests exercise the split's public export helpers across translation units.
+// Keep the implementation local to this file while providing real external
+// definitions; an anonymous-namespace declaration cannot satisfy those tests
+// on MSVC's linker.
+wire::json PublicScalarsOf(const GameState& g) { return PublicScalarsOfInternal(g); }
+wire::json PublicHandStampsOf(const GameState& s, bool known, bool reveal_hand)
+{ return PublicHandStampsOfInternal(s, known, reveal_hand); }
+void ApplyPublicHandStamps(GameState& s, const wire::json& j, bool hand_revealed)
+{ ApplyPublicHandStampsInternal(s, j, hand_revealed); }
 
 DuelResult RunDuelPeer(const DuelConfig& cfg, bool emu_forecast, bool emu_blocks)
 {
@@ -2616,7 +2969,15 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     const TrickList b_tricks = TricksOf(cfg.b.deck->mainboard);
     // The driver's answers to the server's Y operations (A responds while B is active).
     const XInfo bx{ &cfg.b, &b_tricks, nullptr, ReadsOpponentLibrary(cfg.b.deck->mainboard), cfg.b.name.c_str() };
-    ws.SetHandler([&](const std::string& t, const json& req) { return ServeYOp(pa, bx, cfg, t, req); });
+    ws.SetHandler([&](const std::string& t, const json& req)
+    {
+        if (t == "human_ask")
+        {
+            if (cfg.a.human == nullptr) { throw wire::ProtocolGap("human_ask: side A is not a human side"); }
+            return AnswerHumanAsk(*cfg.a.human, req);
+        }
+        return ServeYOp(pa, bx, cfg, t, req);
+    });
 
     SplitSetup(A, -1, cfg);
     res.a_on_play = A.st.on_the_play;
@@ -2636,14 +2997,21 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
             try { ws.Call("close", json::object()); } catch (...) {}
         }
     } close_on_throw{ ws };
-    // The human route (DuelHuman.h) binds the opponent's REAL state for its frames and DuelConfig::on_half_turn reads it:
-    // over the split that needs a public mirror of B kept from its exports (viewer integration, not wired yet).
-    if (cfg.a.human != nullptr || cfg.b.human != nullptr)
-    { throw wire::ProtocolGap("a human side over the split (the opponent's public mirror for its frames) is not wired yet"); }
+    // THE HUMAN ROUTE (DuelHuman.h; side A only, the viewer's): its frames and DuelConfig::on_half_turn read B through
+    // RemotePeer::Mirror -- B's PUBLIC zones rebuilt from its export, refreshed at the bind, at every half-turn end, and
+    // wherever A's half changes B's real state (the batch after A's turn, an end-step sync, a hop: RemotePeer::Remirror),
+    // so it reads what the in-process human's live pointer to B's state reads -- and B's hidden zones
+    // only as the digest B's process computes. X's answers to B's windows come back as `human_ask` (RemoteHuman).
+    if (cfg.b.human != nullptr) { throw wire::ProtocolGap("a human side B over the split is not wired (the viewer's human is A)"); }
     SplitBegin(A, -1, cfg, b_tricks, cfg.b.deck->mainboard);
     ws.Call("begin", json{ { "force_play", b_force } });
 
-    RemotePeer pb(ws, cfg.b, cfg);
+    RemotePeer pb(ws, cfg.b, cfg, &A);
+    if (cfg.a.human != nullptr)
+    {
+        std::string bd;
+        cfg.a.human->Bind(&A.st, pb.Mirror(bd));
+    }
     const bool a_first = res.a_on_play;
     int round = 0;
     bool over = false;
@@ -2662,6 +3030,12 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
                 const json r = ws.Call("turn", json{ { "round", round }, { "oi", static_cast<int>(oi) }, { "extra_turn", extra_turn } });
                 h = HalfFromJson(r.at("half"));
                 gaps = r.at("gaps").get<int>();
+                if (h.half_end && cfg.on_half_turn)   // B's half reached its on_half_turn point (Half), in B's process
+                {
+                    std::string bd;
+                    const GameState& bm = *pb.Mirror(bd);
+                    cfg.on_half_turn(round, false, A.st, bm, HalfTurnDigest(A.st), bd);
+                }
             }
             res.msgs += h.msgs;
             if (h.over)
@@ -2741,13 +3115,19 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
                     d.a_model.cfg.deck = d.a_model.deck.get();
                     d.cfg.b = d.b.cfg;
                     d.cfg.a = d.a_model.cfg;
+                    if (sj.value("human", false)) { throw wire::ProtocolGap("a human side B over the split is not wired"); }
+                    if (oj.value("human", false))
+                    {
+                        d.a_human = std::make_unique<RemoteHuman>(ws);
+                        d.cfg.a.human = d.a_human.get();
+                    }
                     d.B = std::make_unique<Side>();
                     d.B->cfg = &d.cfg.b;
                     d.a_tricks = TricksOf(d.cfg.a.deck->mainboard);
                     d.peer = std::make_unique<LocalPeer>(*d.B, d.cfg);
                     d.peer->ws_ = &ws;
                     d.peer->SetXModel(&d.cfg.a);
-                    d.remote = std::make_unique<RemotePeer>(ws, d.cfg.a, d.cfg);
+                    d.remote = std::make_unique<RemotePeer>(ws, d.cfg.a, d.cfg, nullptr);
                     SplitSetup(*d.B, req.at("force_play").get<int>(), d.cfg);
                     return json{ { "on_the_play", d.B->st.on_the_play } };
                 }

@@ -144,6 +144,60 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     { CHECK(r.players[0].library.RawAt(i).m_number != r.players[0].staged_cards.front().card.m_number); }
 }
 
+TEST_CASE("Duel proc: a face-down permanent imports as an unknown public 2/2")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist morph = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Morph/Morph.cod"));
+    GameState s = GoldFishRunner::SetupGame(morph, 21, 4);
+    duel::PrepareDuelState(s);
+    Card real;
+    std::vector<Card> remaining;
+    for (const Card& c : s.players[0].library)
+    {
+        if (real.m_name.str().empty() && c.m_name.str() == "Den Protector") { real = c; }
+        else { remaining.push_back(c); }
+    }
+    REQUIRE_FALSE(real.m_name.str().empty());
+    s.players[0].library.assign(remaining.begin(), remaining.end());
+    const CardDefinition* fd = CardDatabase::Instance().Lookup("Den Protector (Face-down)");
+    REQUIRE(fd != nullptr);
+    Permanent p;
+    p.card = fd->card;
+    p.card.m_number = real.m_number;
+    s.battlefield.push_back(p);
+
+    const duel::wire::json exp = duel::wire::ExportToJson(duel::wire::ExportOf(s, morph.mainboard, "morph"));
+    CHECK(exp.at("perms").at(0).at("card").at("name") == "Face-down creature");
+    const duel::wire::PublicExport e = duel::wire::ExportFromJson(exp);
+    std::vector<std::string> fid;
+    const GameState model = duel::proc::ImportScratch(e, morph, 21, 4, 99, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    REQUIRE(model.battlefield.size() == 1);
+    CHECK(model.battlefield[0].card.m_name.str() == "Face-down creature");
+    CHECK(model.battlefield[0].card.m_number == real.m_number);
+    const CardDefinition* public_face = CardDatabase::Instance().LookupCached(model.battlefield[0].card);
+    REQUIRE(public_face != nullptr);
+    CHECK(public_face->card.m_power == 2);
+    CHECK(public_face->card.m_toughness == 2);
+    CHECK(s.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+
+    // The same physical card was revealed in hand before it was cast face down.
+    s.battlefield[0].card.m_public_known = true;
+    const duel::wire::json known_exp = duel::wire::ExportToJson(
+        duel::wire::ExportOf(s, morph.mainboard, "morph"));
+    CHECK(known_exp.at("perms").at(0).at("card").at("name") == "Den Protector (Face-down)");
+    const duel::wire::PublicExport known_e = duel::wire::ExportFromJson(known_exp);
+    fid.clear();
+    const GameState known_model = duel::proc::ImportScratch(
+        known_e, morph, 21, 4, 99, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    REQUIRE(known_model.battlefield.size() == 1);
+    CHECK(known_model.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+    CHECK(known_model.battlefield[0].card.m_public_known);
+    CHECK(known_model.battlefield[0].card.m_power == 2);
+    CHECK(known_model.battlefield[0].card.m_toughness == 2);
+}
+
 TEST_CASE("Duel proc: a card a wish took from the sideboard is in the rebuilt hidden pool, not the sideboard")
 {
     CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
@@ -235,6 +289,11 @@ TEST_CASE("Duel split: a window's state patch carries its change, and names what
     post.players[0].life -= 3;
     post.players[1].life = 17;
     post.spells_cast_this_turn = 2;
+    // A spell can leave mana floating while an after-cast counter window is open. The remote responder must see it
+    // to offer the active player the correct tax-payment answer (Hexcatcher vs Opalescence).
+    post.floating_mana.green = 1;
+    post.floating_creature_mana.blue = 2;
+    post.floating_bigspell_mana.red = 3;
     CHECK(duel::WindowPatchCheck(pre, post, /*hand_known=*/true).empty());
     // The scratch's hand is a sample unless the real one was fetched: a hand change is then a gap, never carried.
     CHECK(duel::WindowPatchCheck(pre, post, /*hand_known=*/false).find("p0.hand") != std::string::npos);
@@ -307,6 +366,137 @@ TEST_CASE("Duel proc: the split's scratch keeps the public hand cards and top ex
     const GameState off2 = duel::proc::ImportScratch(plain, ee, 33, 2, 77, std::vector<Card>{}, nullptr);
     CHECK(nums(off1, true) == nums(off2, true));
     CHECK(nums(off1, false) == nums(off2, false));
+    duel::t_nc_canon = canon0;
+    duel::t_nc_known = known0;
+}
+
+// TELEPATHY over the split (docs/design/duel-nc.md 7.8; USER: "We do need the duel-viewer to act the same as normal
+// play"): while the other side controls a Telepathy (in the exporter's state: its projection, controller 1), the
+// exporter's WHOLE hand is public. The export carries it whole and in order (known_hand), the scratch import keeps it (its
+// Determinise reads the imported battlefield), and every joint sample of the scratch equals the same sample of a copy of
+// the real state -- including the hand cards never marked m_public_known (e.g. drawn on the other side's turn).
+TEST_CASE("Duel proc: a revealed hand (Telepathy) crosses the split whole, as the in-process model keeps it")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    GameState s = GoldFishRunner::SetupGame(ee, 33, 2);
+    duel::PrepareDuelState(s);
+    REQUIRE(s.players[0].library.DrawN(7, s.players[0].hand) == 7);
+    const CardDefinition* tp = CardDatabase::Instance().Lookup("Telepathy");
+    REQUIRE(tp != nullptr);
+    Permanent q;
+    q.card = tp->card;
+    q.card.m_number = 900;
+    q.controller_index = 1;   // the other side's: it reveals player 0's hand
+    q.owner_index = 1;
+    s.battlefield.push_back(q);
+    REQUIRE(duel::HandRevealed(s, 0));
+    for (const Card& c : s.players[0].hand) { REQUIRE_FALSE(c.m_public_known); }
+    std::vector<int> real_hand;
+    for (const Card& c : s.players[0].hand) { real_hand.push_back(c.m_number); }
+    const duel::wire::PublicExport e =
+        duel::wire::ExportFromJson(duel::wire::ExportToJson(duel::wire::ExportOf(s, ee.mainboard, "ee")));
+    REQUIRE(e.seat[0].known_hand.size() == 7u);
+    auto nums = [](const GameState& g, bool hand)
+    {
+        std::vector<int> v;
+        if (hand) { for (const Card& c : g.players[0].hand) { v.push_back(c.m_number); } }
+        else { for (std::size_t i = 0; i < g.players[0].library.size(); ++i) { v.push_back(g.players[0].library.RawAt(i).m_number); } }
+        return v;
+    };
+    const bool canon0 = duel::t_nc_canon, known0 = duel::t_nc_known;
+    duel::t_nc_canon = true;
+    duel::t_nc_known = true;
+    std::vector<std::string> fid;
+    const GameState r = duel::proc::ImportScratch(e, ee, 33, 2, 77, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    CHECK(nums(r, true) == real_hand);   // the import's own Determinise kept the revealed hand whole, in order
+    for (int k = 0; k < 4; ++k)
+    {
+        for (std::uint64_t seed : { 5ull, 606ull })
+        {
+            GameState a = s, b = r;
+            duel::DeterminiseSample(a, 0, seed, k);
+            duel::DeterminiseSample(b, 0, seed, k);
+            CHECK(nums(a, true) == real_hand);
+            CHECK(nums(a, true) == nums(b, true));
+            CHECK(nums(a, false) == nums(b, false));
+        }
+    }
+    // The library view of a reader (HiddenLibrary; the split calls it on the real state in the owner's process, as
+    // in-process): no hand card is dealt into it.
+    {
+        const std::vector<Card> va = duel::HiddenLibrary(s, 99);
+        CHECK(va.size() == s.players[0].library.size());
+        for (const Card& c : va) { CHECK(std::find(real_hand.begin(), real_hand.end(), c.m_number) == real_hand.end()); }
+    }
+    duel::t_nc_canon = canon0;
+    duel::t_nc_known = known0;
+}
+
+// ...and when the revealer is the REQUESTER's and the exporter's state does not show it yet (the forecaster's own
+// Telepathy before the exporter's first turn: the exporter holds the requester's board as of its own last turn). In-process,
+// MakeForecast projects the forecaster's board and then determinises, so the hand is kept whole; the split's export is
+// asked for it (`reveal_hand`, the requester's ViewRevealsHand) and the import keeps it whole. Without the request the hand
+// is a sample (the 2026-12-13 K = 4 parity divergence, merfolk e001_g02: the first forecast of each Telepathy duel).
+TEST_CASE("Duel proc: a hand revealed by the requester's board crosses the split whole before the exporter sees it")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    GameState s = GoldFishRunner::SetupGame(ee, 34, 3);
+    duel::PrepareDuelState(s);
+    REQUIRE(s.players[0].library.DrawN(7, s.players[0].hand) == 7);
+    REQUIRE_FALSE(duel::HandRevealed(s, 0));   // the exporter's state: no revealer
+    const CardDefinition* tp = CardDatabase::Instance().Lookup("Telepathy");
+    REQUIRE(tp != nullptr);
+    // The requester's view of its own board: a Telepathy.
+    duel::PublicView xv;
+    duel::PubPerm pp;
+    pp.perm.card = tp->card;
+    pp.perm.card.m_number = 900;
+    pp.perm.controller_index = 1;
+    pp.perm.owner_index = 1;
+    xv.perms.push_back(pp);
+    CHECK(duel::ViewRevealsHand(xv));
+    CHECK_FALSE(duel::ViewRevealsHand(duel::PublicView{}));
+    std::vector<int> real_hand;
+    for (const Card& c : s.players[0].hand) { real_hand.push_back(c.m_number); }
+    auto hand = [](const GameState& g)
+    {
+        std::vector<int> v;
+        for (const Card& c : g.players[0].hand) { v.push_back(c.m_number); }
+        return v;
+    };
+    const bool canon0 = duel::t_nc_canon, known0 = duel::t_nc_known;
+    duel::t_nc_canon = true;
+    duel::t_nc_known = true;
+    // Asked: the whole hand, flagged, and the import keeps it whole and in order.
+    const duel::wire::PublicExport e =
+        duel::wire::ExportFromJson(duel::wire::ExportToJson(duel::wire::ExportOf(s, ee.mainboard, "ee", nullptr, true)));
+    CHECK(e.seat[0].hand_revealed);
+    REQUIRE(e.seat[0].known_hand.size() == 7u);
+    std::vector<std::string> fid;
+    const GameState r = duel::proc::ImportScratch(e, ee, 34, 3, 78, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    CHECK(hand(r) == real_hand);
+    // The scratch with the requester's Telepathy projected samples exactly as a copy of the real state does.
+    GameState a = s, b = r;
+    Permanent q = pp.perm;
+    a.battlefield.push_back(q);
+    b.battlefield.push_back(q);
+    for (int k = 0; k < 3; ++k)
+    {
+        GameState a2 = a, b2 = b;
+        duel::DeterminiseSample(a2, 0, 11, k);
+        duel::DeterminiseSample(b2, 0, 11, k);
+        CHECK(hand(a2) == real_hand);
+        CHECK(hand(b2) == real_hand);
+    }
+    // Not asked (and no revealer in the exporter's state): only the public cards, and the import's hand is a sample.
+    const duel::wire::PublicExport e0 =
+        duel::wire::ExportFromJson(duel::wire::ExportToJson(duel::wire::ExportOf(s, ee.mainboard, "ee")));
+    CHECK_FALSE(e0.seat[0].hand_revealed);
+    CHECK(e0.seat[0].known_hand.empty());
     duel::t_nc_canon = canon0;
     duel::t_nc_known = known0;
 }

@@ -21,11 +21,20 @@
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
 #include "duel/DuelRunner.h"
+#include "duel/DuelWire.h"
 
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
+
+namespace duel
+{
+wire::json PublicScalarsOf(const GameState& s);
+wire::json PublicHandStampsOf(const GameState& s, bool known, bool reveal_hand);
+void ApplyPublicHandStamps(GameState& s, const wire::json& j, bool hand_revealed);
+}
 
 namespace
 {
@@ -253,31 +262,321 @@ TEST_CASE("duel NC: the model of the active side keeps only the counts of its ha
         for (int i = 0; i < 4; ++i) { s.m1start_hand_mask[0] |= 1ULL << p.hand[static_cast<std::size_t>(i)].m_number; }
         s.m1start_hand_mask[0] |= 1ULL << 3;
         s.m1start_hand_turn = s.TurnSeq();
+        // The first main-2 stager found three held cards plus a public land.
+        for (int i = 0; i < 3; ++i) { s.m2_prestaged_mask[0] |= 1ULL << p.hand[static_cast<std::size_t>(i)].m_number; }
+        s.m2_prestaged_mask[0] |= 1ULL << 3;
+        s.m2_stage_turn = s.TurnSeq();
         s.m1_hand[0] = p.hand[1].m_number;   // a hidden card declined at main 1
         s.m1_hand[1] = 3;                      // a public one
         s.m1_hand_n = 2;
         s.m1_hand_turn = s.TurnSeq();
         s.combat_hand = { static_cast<std::uint8_t>(p.hand[4].m_number), 0 };
         s.combat_hand_turn = static_cast<std::int16_t>(s.TurnSeq());
+        s.players[0].first_draw_card_number_this_turn = p.hand[0].m_number;
         return s;
     };
     const GameState a = make(0), b = make(0x9E3779B9ull);
     REQUIRE(a.players[0].hand[0].m_number != b.players[0].hand[0].m_number);   // the real hands differ
     REQUIRE(a.m1start_hand_mask[0] != b.m1start_hand_mask[0]);
+    REQUIRE(a.m2_prestaged_mask[0] != b.m2_prestaged_mask[0]);
     const GameState ma = duel::NcModelOfPlayer(a, 0, 4711), mb = duel::NcModelOfPlayer(b, 0, 4711);
     CHECK(ma.m1start_hand_mask[0] == mb.m1start_hand_mask[0]);
+    CHECK(ma.m2_prestaged_mask[0] == mb.m2_prestaged_mask[0]);
     CHECK(ma.m1_hand == mb.m1_hand);
     CHECK(ma.combat_hand == mb.combat_hand);
+    CHECK(ma.players[0].first_draw_card_number_this_turn == 1);
+    CHECK(mb.players[0].first_draw_card_number_this_turn == 1);
     const std::vector<Card>& h = ma.players[0].hand;
     REQUIRE(h.size() == 5u);
     int held = 0;
     for (const Card& c : h) { held += ma.HeldSinceMain1(c) ? 1 : 0; }
     CHECK(held == 4);                                             // the count is kept, on the model's own cards
     CHECK((ma.m1start_hand_mask[0] >> 3 & 1ULL) == 1ULL);         // the public bit stays
+    CHECK((ma.m2_prestaged_mask[0] >> 3 & 1ULL) == 1ULL);         // a public land stays too
+    int prestaged = 0;
+    for (const Card& c : h)
+    { prestaged += ((ma.m2_prestaged_mask[c.m_number >> 6] >> (c.m_number & 63)) & 1ULL) != 0; }
+    CHECK(prestaged == 3);                                       // hidden count follows the sampled hand
     CHECK(ma.m1_hand_n == 1);                                     // which hidden card was declined is not known
     CHECK(ma.m1_hand[0] == 3);
     CHECK(ma.combat_hand[0] == h.back().m_number);                // one combat arrival, named on the model's hand
     CHECK(ma.combat_hand[1] == 0);
+}
+
+TEST_CASE("duel NC: public scalar export drops private plan pins like the in-process model")
+{
+    GameState a = StateNc({ "Forest", "Island" }, 0);
+    GameState b = a;
+    a.scripted_echo = 3;
+    a.scripted_tectonic_keep = 7;
+    a.scripted_attack_put = 2;
+    b.scripted_echo = 9;
+    b.scripted_tectonic_keep = 1;
+    b.scripted_attack_put = 4;
+
+    const duel::wire::json exported_a = duel::PublicScalarsOf(a);
+    const duel::wire::json exported_b = duel::PublicScalarsOf(b);
+    CHECK(exported_a == exported_b);
+    const duel::wire::json& gs = exported_a.at("gs");
+    CHECK(gs.at("scripted_echo").get<int>() == GameState{}.scripted_echo);
+    CHECK(gs.at("scripted_tectonic_keep").get<int>() == GameState{}.scripted_tectonic_keep);
+    CHECK(gs.at("scripted_attack_put").get<int>() == GameState{}.scripted_attack_put);
+    CHECK(gs.at("turn_number").get<int>() == a.turn_number);
+    CHECK(a.scripted_echo == 3);   // export never mutates the real state
+}
+
+TEST_CASE("duel NC: public damage counters cross the scalar wire without a private combat hand")
+{
+    GameState a = StateNc({ "Forest", "Island" }, 0);
+    a.player_dealt_damage_this_turn = { GameState::kDealtDamage,
+                                        static_cast<std::uint8_t>(GameState::kDealtDamage | GameState::kDealtNoncombatDamage) };
+    a.noncombat_damage_received_this_turn = { 4, 7 };
+    a.combat_hand = { 101, 102 };
+    const duel::wire::json exported = duel::PublicScalarsOf(a);
+    const duel::wire::json& gs = exported.at("gs");
+    CHECK(gs.at("player_dealt_damage_this_turn") == duel::wire::json::array({ 1, 3 }));
+    CHECK(gs.at("noncombat_damage_received_this_turn") == duel::wire::json::array({ 4, 7 }));
+    CHECK_FALSE(gs.contains("combat_hand"));
+    CHECK_FALSE(gs.contains("m1_hand"));
+
+    GameState b = a;
+    b.combat_hand = { 103, 104 };
+    CHECK(duel::PublicScalarsOf(a) == duel::PublicScalarsOf(b));
+}
+
+TEST_CASE("duel NC: private stack riders and the transient dies-tuck pin stay out of the responder model")
+{
+    GameState a = StateNc({ "Forest", "Island" }, 0);
+    GameState b = a;
+    StackEntry e{};
+    e.type = StackEntry::EntryType::Spell;
+    e.source = a.players[0].hand[0];
+    e.controller_index = 0;
+    e.chosen_x = 3;
+    e.ponder_keep = 1;
+    e.tutor_target = "Island";
+    e.scry_pin = 2;
+    e.dies_tuck = 1;
+    a.stack.push_back(e);
+    e.ponder_keep = 0;
+    e.tutor_target = "Forest";
+    e.scry_pin = 0;
+    e.dies_tuck = 2;
+    b.stack.push_back(e);
+    a.dies_tuck_pin = 1;
+    b.dies_tuck_pin = 2;
+    const GameState ma = duel::NcModelOfPlayer(a, 0, 991);
+    const GameState mb = duel::NcModelOfPlayer(b, 0, 991);
+    REQUIRE(ma.stack.size() == 1);
+    REQUIRE(mb.stack.size() == 1);
+    CHECK(ma.stack[0].ponder_keep == mb.stack[0].ponder_keep);
+    CHECK(ma.stack[0].tutor_target == mb.stack[0].tutor_target);
+    CHECK(ma.stack[0].scry_pin == mb.stack[0].scry_pin);
+    CHECK(ma.stack[0].dies_tuck == mb.stack[0].dies_tuck);
+    CHECK(ma.stack[0].chosen_x == 3);
+    CHECK(ma.dies_tuck_pin == GameState{}.dies_tuck_pin);
+    CHECK(mb.dies_tuck_pin == GameState{}.dies_tuck_pin);
+    CHECK(duel::PublicScalarsOf(a).at("gs").at("dies_tuck_pin") == 0);
+    CHECK(duel::PublicScalarsOf(a) == duel::PublicScalarsOf(b));
+    CHECK(a.stack[0].tutor_target == "Island");
+    CHECK(b.stack[0].tutor_target == "Forest");
+    // State patches carry the complete entry so the authoritative state keeps its rider.
+    GameState pre = a;
+    pre.stack.clear();
+    CHECK(duel::WindowPatchCheck(pre, a, true).empty());
+}
+
+TEST_CASE("duel NC: the modeled player's face-down identities are hidden")
+{
+    GameState s = StateNc({}, 0);
+    Permanent a, b;
+    a.card = CardNc("Den Protector (Face-down)", 77);
+    a.owner_index = a.controller_index = 0;
+    b.card = CardNc("Blistering Firecat (Face-down)", 88);
+    b.owner_index = b.controller_index = 1;
+    s.battlefield = { a, b };
+
+    StackEntry sa, sb;
+    sa.type = sb.type = StackEntry::EntryType::Spell;
+    sa.source = a.card;
+    sa.controller_index = 0;
+    sa.face_up_on_resolve = true;
+    sb.source = b.card;
+    sb.controller_index = 1;
+    sb.face_up_on_resolve = true;
+    s.stack = { sa, sb };
+
+    const GameState m = duel::NcModelOfPlayer(s, 0, 991);
+    CHECK(m.battlefield[0].card.m_name.str() == "Face-down creature");
+    CHECK(m.battlefield[1].card.m_name.str() == "Blistering Firecat (Face-down)");
+    CHECK(m.stack[0].source.m_name.str() == "Face-down creature");
+    CHECK_FALSE(m.stack[0].face_up_on_resolve);
+    CHECK(m.stack[1].source.m_name.str() == "Blistering Firecat (Face-down)");
+    CHECK(m.stack[1].face_up_on_resolve);
+    CHECK(s.battlefield[0].card.m_name.str() == "Den Protector (Face-down)");
+}
+
+TEST_CASE("duel NC: a face-down Morph identity cannot change the blind hidden hand")
+{
+    GameState a = StateNc({ "Den Protector" }, 0);
+    a.players[0].library = Library{};
+    Permanent face;
+    face.card = CardNc("Blistering Firecat (Face-down)", 77);
+    face.owner_index = face.controller_index = 0;
+    a.battlefield = { face };
+
+    GameState b = a;
+    b.players[0].hand[0] = CardNc("Blistering Firecat", 100);
+    b.battlefield[0].card = CardNc("Den Protector (Face-down)", 77);
+    const GameState ma = duel::NcModelOfPlayer(a, 0, 991);
+    const GameState mb = duel::NcModelOfPlayer(b, 0, 991);
+    REQUIRE(ma.players[0].hand.size() == 1);
+    REQUIRE(mb.players[0].hand.size() == 1);
+    CHECK(ma.players[0].hand[0].m_name.str() == mb.players[0].hand[0].m_name.str());
+    CHECK(ma.battlefield[0].card.m_name.str() == "Face-down creature");
+    CHECK(mb.battlefield[0].card.m_name.str() == "Face-down creature");
+    CHECK(a.players[0].hand[0].m_name.str() == "Den Protector");
+    CHECK(b.players[0].hand[0].m_name.str() == "Blistering Firecat");
+    std::set<std::string> possible;
+    for (std::uint64_t seed = 1; seed <= 16; ++seed)
+    { possible.insert(duel::NcModelOfPlayer(a, 0, seed).players[0].hand[0].m_name.str()); }
+    const std::set<std::string> expected{ "Blistering Firecat", "Den Protector" };
+    CHECK(possible == expected);
+
+    // A library reader sees the same unknown card distribution, too.
+    GameState ca = a, cb = b;
+    ca.players[0].library.push_back(ca.players[0].hand[0]);
+    cb.players[0].library.push_back(cb.players[0].hand[0]);
+    ca.players[0].hand.clear();
+    cb.players[0].hand.clear();
+    struct CanonGuard
+    {
+        bool old = duel::t_nc_canon;
+        CanonGuard() { duel::t_nc_canon = true; }
+        ~CanonGuard() { duel::t_nc_canon = old; }
+    } canon_guard;
+    const std::vector<Card> la = duel::HiddenLibrary(ca, 991), lb = duel::HiddenLibrary(cb, 991);
+    REQUIRE(la.size() == 1);
+    REQUIRE(lb.size() == 1);
+    CHECK(la[0].m_name.str() == lb[0].m_name.str());
+}
+
+TEST_CASE("duel NC: a face-down Morph known from a reveal keeps its identity")
+{
+    GameState s = StateNc({ "Den Protector" }, 0);
+    s.players[0].library = Library{};
+    Permanent known;
+    known.card = CardNc("Blistering Firecat (Face-down)", 77);
+    known.card.m_public_known = true;
+    known.owner_index = known.controller_index = 0;
+    s.battlefield = { known };
+    for (std::uint64_t seed = 1; seed <= 16; ++seed)
+    {
+        const GameState m = duel::NcModelOfPlayer(s, 0, seed);
+        REQUIRE(m.battlefield.size() == 1);
+        REQUIRE(m.players[0].hand.size() == 1);
+        CHECK(m.battlefield[0].card.m_name.str() == "Blistering Firecat (Face-down)");
+        CHECK(m.battlefield[0].card.m_public_known);
+        CHECK(m.players[0].hand[0].m_name.str() == "Den Protector");
+    }
+}
+
+TEST_CASE("duel NC: the responder model clears non-scalar private plan choices")
+{
+    GameState a = StateNc({ "Forest", "Island" }, 0);
+    GameState b = a;
+    a.scripted_mihail_pay_choice.Pin(2);
+    a.scripted_mihail_pay_choice.bits[0] = 1;
+    b.scripted_mihail_pay_choice.Pin(1);
+    b.scripted_mihail_pay_choice.bits[0] = 0;
+    a.scripted_boundary_dredge = { 101, 102 };
+    b.scripted_boundary_dredge = { 103 };
+    a.scripted_prophets_sac = { 1, 2 };
+    b.scripted_prophets_sac = { -2 };
+    a.scripted_combat_reflect = { 201, 202 };
+    b.scripted_combat_reflect = { 203 };
+    const GameState ma = duel::NcModelOfPlayer(a, 0, 991);
+    const GameState mb = duel::NcModelOfPlayer(b, 0, 991);
+    CHECK_FALSE(ma.scripted_mihail_pay_choice.IsPinned());
+    CHECK(ma.scripted_mihail_pay_choice.bits.empty());
+    CHECK(ma.scripted_mihail_pay_choice.SpareWord() == 0);
+    CHECK(ma.scripted_boundary_dredge.empty());
+    CHECK(ma.scripted_prophets_sac.empty());
+    CHECK(ma.scripted_combat_reflect.empty());
+    CHECK_FALSE(mb.scripted_mihail_pay_choice.IsPinned());
+    CHECK(mb.scripted_boundary_dredge.empty());
+    CHECK(mb.scripted_prophets_sac.empty());
+    CHECK(mb.scripted_combat_reflect.empty());
+    CHECK(a.scripted_mihail_pay_choice.IsPinned());
+    CHECK(a.scripted_boundary_dredge.size() == 2);
+    CHECK(a.scripted_prophets_sac.size() == 2);
+    CHECK(a.scripted_combat_reflect.size() == 2);
+}
+
+TEST_CASE("duel NC: split hand stamps respect a viewer's Telepathy and remap only hidden cards")
+{
+    GameState real = StateNc({ "Forest", "Island", "Elvish Mystic", "Lightning Bolt", "Mountain" }, 0);
+    std::vector<Card> lib = LibCardsNc(0, 0);
+    lib[0].m_number = 120;   // a formerly held card now hidden in the library
+    real.players[0].library.assign(lib.begin(), lib.end());
+    const int seq = real.TurnSeq();
+    real.m1start_hand_mask[1] = (1ULL << (100 - 64)) | (1ULL << (120 - 64));
+    real.m1start_hand_turn = seq;
+    real.m2_prestaged_mask[0] = 1ULL << 3;   // a public land
+    real.m2_prestaged_mask[1] = (1ULL << (100 - 64)) | (1ULL << (120 - 64));
+    real.m2_stage_turn = seq;
+    real.m1_hand[0] = 100;
+    real.m1_hand[1] = 102;
+    real.m1_hand_n = 2;
+    real.m1_hand_turn = seq;
+    real.combat_hand = { 103, 0 };
+    real.combat_hand_turn = static_cast<std::int16_t>(seq);
+
+    const duel::wire::json hidden = duel::PublicHandStampsOf(real, true, false);
+    const duel::wire::json revealed = duel::PublicHandStampsOf(real, true, true);
+    const duel::wire::json known_off = duel::PublicHandStampsOf(real, false, true);
+    CHECK(hidden.at("held_public").empty());
+    CHECK(hidden.at("held_hidden_n").get<int>() == 2);
+    CHECK(hidden.at("m2_public").get<std::vector<int>>() == std::vector<int>{ 3 });
+    CHECK(hidden.at("m2_hidden_n").get<int>() == 2);
+    CHECK(hidden.at("m1_public").empty());
+    CHECK((hidden.at("combat_slots").get<std::vector<int>>() == std::vector<int>{ -1, 0 }));
+    CHECK(revealed.at("held_public").get<std::vector<int>>() == std::vector<int>{ 100 });
+    CHECK(revealed.at("held_hidden_n").get<int>() == 1);
+    CHECK((revealed.at("m2_public").get<std::vector<int>>() == std::vector<int>{ 3, 100 }));
+    CHECK(revealed.at("m2_hidden_n").get<int>() == 1);
+    CHECK((revealed.at("m1_public").get<std::vector<int>>() == std::vector<int>{ 100, 102 }));
+    CHECK((revealed.at("combat_slots").get<std::vector<int>>() == std::vector<int>{ 103, 0 }));
+    CHECK(known_off == hidden);   // NC known-off deliberately ignores the revealed hand
+
+    struct KnownGuard
+    {
+        bool old = duel::t_nc_known;
+        KnownGuard() { duel::t_nc_known = true; }
+        ~KnownGuard() { duel::t_nc_known = old; }
+    } guard;
+    GameState imported = real;
+    imported.m1start_hand_mask[1] = ~0ULL;
+    imported.m2_prestaged_mask[0] = imported.m2_prestaged_mask[1] = ~0ULL;
+    duel::ApplyPublicHandStamps(imported, revealed, true);
+    CHECK(imported.m1start_hand_mask[1] == (1ULL << (100 - 64)));
+    CHECK(imported.m2_prestaged_mask[0] == (1ULL << 3));
+    CHECK(imported.m2_prestaged_mask[1] == (1ULL << (100 - 64)));
+    CHECK(imported.m1_hand_n == 2);
+    CHECK(imported.m1_hand[0] == 100);
+    CHECK(imported.m1_hand[1] == 102);
+    CHECK(imported.combat_hand[0] == 103);
+
+    GameState sampled = real;
+    for (std::size_t i = 0; i < sampled.players[0].hand.size(); ++i)
+    { sampled.players[0].hand[i].m_number = 105 + static_cast<int>(i); }
+    duel::ApplyPublicHandStamps(sampled, hidden, false);
+    CHECK(sampled.m1start_hand_mask[1] == ((1ULL << (105 - 64)) | (1ULL << (106 - 64))));
+    CHECK(sampled.m2_prestaged_mask[0] == (1ULL << 3));
+    CHECK(sampled.m2_prestaged_mask[1] == ((1ULL << (105 - 64)) | (1ULL << (106 - 64))));
+    CHECK(sampled.m1_hand_n == 0);
+    CHECK(sampled.combat_hand[0] == 109);
+    CHECK(sampled.combat_hand[1] == 0);
 }
 
 TEST_CASE("duel NC: Ponder's kept-on-top cards stay known, and the draw consumes the known top")

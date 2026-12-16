@@ -1,5 +1,6 @@
 #include "CardDatabase.h"
 #include "LandAbilityClasses.h"
+#include "RevealedHands.h"
 #include "../core/CreatureTypeCatalog.h"
 #include "../core/EnvFlags.h"
 #include <fstream>
@@ -235,6 +236,9 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         if (entry.contains("parameters"))
         {
             def.params = BuildParamsFromJson(entry["parameters"]);
+            // Telepathy (RevealedHands.h): information for the duel's non-clairvoyant model only.
+            if (entry["parameters"].is_object() && entry["parameters"].value("opponents_play_with_hands_revealed", false))
+            { revealed_hands::Note(entry.value("name", std::string())); }
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.duel_cross_side   = DuelCrossSideFromJson(entry);
@@ -985,6 +989,20 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             { m_image_refs[nm] = entry["scryfall_image"].get<std::string>(); }
         }
         m_cards[def.card.m_name] = std::move(def);
+    }
+    // The opponent's public model of a face-down spell or permanent has no
+    // printed identity. Its real face stays in the owner's state; this inert
+    // vanilla face lets a split-process forecast resolve the public 2/2.
+    {
+        CardDefinition face;
+        face.card.m_name = "Face-down creature";
+        face.card.RehashName();
+        face.card.AddType(CardType::Creature);
+        face.card.m_power = 2;
+        face.card.m_toughness = 2;
+        face.tier = CardTier::Template;
+        face.tmpl = CardTemplate::VanillaCreature;
+        m_cards[face.card.m_name] = std::move(face);
     }
     // The goldfish opponent's basic-land marker can be gained with Expropriate.
     // Its subtype is deliberately unknown, so give a controller the conservative
@@ -3541,4 +3559,28 @@ void ApplyCensusParams(CardDefinition::CensusTraits& t, const CardDefinition& de
         { t.ability_cost = **c; t.ability_taps = false; }
         t.mask |= T::Ability;
     }
+}
+
+// ---- "Your opponents play with their hands revealed." (RevealedHands.h) ----------------------------------------------
+namespace revealed_hands
+{
+static std::unordered_set<std::string>& Names()
+{
+    static std::unordered_set<std::string> s;
+    return s;
+}
+// The other side's projection of the card carries "<name> (opp)" (duel Snapshot: every non-cross-side permanent), and
+// it is the PROJECTION that reveals in a side's duel state, so both names are noted.
+void Note(const std::string& name)
+{
+    if (name.empty()) { return; }
+    Names().insert(name);
+    Names().insert(name + " (opp)");
+}
+bool Any() { return !Names().empty(); }
+bool RevealsOpponentHands(const Card& c)
+{
+    const std::unordered_set<std::string>& n = Names();
+    return !n.empty() && n.count(c.m_name.str()) != 0;
+}
 }

@@ -1533,6 +1533,42 @@ TEST_CASE("Duel library: mill and exile-top cross as counts from the owner's rea
     CHECK_FALSE(other.opponent_library_dealt);
 }
 
+// E8 ACROSS AN END-STEP SYNC (end_step_sync / EndStepSyncP): the sync re-projects the other side from a library-less
+// Snapshot; a READER carries the library it already projects (CarryProjectedLibrary), so the projection is not emptied
+// (an emptied one decked the other side at the reader's own end-of-turn opponent draw) and the Given keeps its numbers
+// (a mill in the end step still crosses).
+TEST_CASE("Duel library: an end-step sync keeps a reader's projected library and its Given numbers")
+{
+    EnsureCardsLoaded();
+    GameState mill = Fresh(), ee = Fresh();
+    for (int i = 0; i < 12; ++i) { ee.players[0].library.push_back(CardD(i % 2 ? "Island" : "Forest", 10 + i)); }
+    duel::PublicView v = duel::Snapshot(ee);
+    v.has_library = true;
+    v.library = duel::HiddenLibrary(ee, 5);
+    duel::Project(mill, v);
+    CHECK(opponentdeck::MillToGraveyard(mill, 2) == 2);   // the reader's turn took two
+    REQUIRE(mill.players[1].library.size() == 10);
+    std::vector<int> before;
+    for (std::size_t i = 0; i < mill.players[1].library.size(); ++i) { before.push_back(mill.players[1].library.RawAt(i).m_number); }
+    duel::PublicView pv2 = duel::Snapshot(ee);   // the end-step view: no library
+    CHECK_FALSE(pv2.has_library);
+    duel::CarryProjectedLibrary(mill, pv2);
+    const duel::Given g2 = duel::Project(mill, pv2);
+    REQUIRE(mill.players[1].library.size() == before.size());
+    for (std::size_t i = 0; i < before.size(); ++i) { CHECK(mill.players[1].library.RawAt(i).m_number == before[i]); }
+    CHECK(g2.library == before);
+    CHECK(mill.opponent_library_dealt);
+    CHECK_FALSE(mill.opponent_decked);
+    CHECK_FALSE(OpponentHasLost(mill));
+    CHECK(opponentdeck::MillToGraveyard(mill, 1) == 1);   // a mill in the end step crosses against the carried Given
+    const std::vector<duel::Msg> m = duel::Diff(mill, g2, duel::Channel::Full);
+    CHECK(Count(m, duel::MsgKind::Mill) == 1);
+    // Without the carry (the old sync) the projection is emptied.
+    GameState old = mill;
+    duel::Project(old, duel::Snapshot(ee));
+    CHECK(old.players[1].library.empty());
+}
+
 TEST_CASE("Duel library: Tasha's run is counted on the projection but repeated on the owner's REAL top cards")
 {
     EnsureCardsLoaded();

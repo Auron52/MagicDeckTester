@@ -211,6 +211,18 @@ TEST_CASE("census precheck of the non-active side: payable instant, usable abili
     CHECK(duelcensus::PrecheckOther(act3, own3).perm);
     own3.battlefield.back().entered_this_turn = true;
     CHECK_FALSE(duelcensus::PrecheckOther(act3, own3).perm);
+    // Mind Stone's draw costs {1}, {T}, sacrifice: it cannot tap itself for {1} and for the draw. A separate land
+    // makes the draw payable. Check both the holder's copied board and the active side's direct board.
+    GameState own4 = Fresh();
+    Put(own4, "Mind Stone", 6);
+    GameState act4 = Fresh();
+    duel::Project(act4, duel::Snapshot(own4));
+    CHECK_FALSE(duelcensus::PrecheckOther(act4, own4).perm);
+    CHECK_FALSE(duelcensus::PrecheckActive(own4).perm);
+    Put(own4, "Mountain", 7);
+    duel::Project(act4, duel::Snapshot(own4));
+    CHECK(duelcensus::PrecheckOther(act4, own4).perm);
+    CHECK(duelcensus::PrecheckActive(own4).perm);
 }
 
 TEST_CASE("census tally: only the real state counts; steps one point, triggers one per source")

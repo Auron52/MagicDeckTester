@@ -87,6 +87,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     Permanent perm;
     perm.card              = def.card;
     perm.card.m_number     = entry.source.m_number;  // preserve per-copy ID from cast
+    perm.card.m_public_known = entry.source.m_public_known;  // a revealed face-down spell stays known on entry
     perm.controller_index  = entry.controller_index;
     perm.owner_index       = entry.controller_index;
     perm.entered_this_turn = true;

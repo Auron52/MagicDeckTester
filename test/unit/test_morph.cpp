@@ -222,6 +222,41 @@ TEST_CASE("morph: the executor's face-down cast enters the face; mode 2 turns it
     CHECK(untapped == 0);
 }
 
+TEST_CASE("morph: a revealed hand card stays known when cast face down")
+{
+    EnsureCardsFd();
+    GameState rollout = BaseF();
+    for (int k = 0; k < 3; ++k) { PutF(rollout, "Forest", 40 + k); }
+    Card known_rollout = CardF("Den Protector", 7);
+    known_rollout.m_public_known = true;
+    rollout.players[0].hand.push_back(known_rollout);
+    TurnSolver::ApplyPlan(rollout, PlanF({ FaceDownCast("Den Protector") }), /*is_pre_combat=*/true);
+    const Permanent* rollout_perm = ByNum(rollout, 7);
+    REQUIRE(rollout_perm != nullptr);
+    CHECK(rollout_perm->card.m_public_known);
+    CHECK(rollout_perm->card.m_name.str() == "Den Protector (Face-down)");
+
+    AIEngine eng;
+    GameState s = BaseF();
+    for (int k = 0; k < 3; ++k) { PutF(s, "Forest", 40 + k); }
+    Card known = CardF("Den Protector", 7);
+    known.m_public_known = true;
+    s.players[0].hand.push_back(known);
+    ManaPool avail = AvailableManaPool(s);
+    MtgTestSeam::CastFaceDownFromHand(eng, s, s.players[0].hand.back(), avail, 1);
+    REQUIRE(s.stack.size() == 1u);
+    CHECK(s.stack.back().source.m_name.str() == "Den Protector (Face-down)");
+    CHECK(s.stack.back().source.m_public_known);
+    const StackEntry e = s.stack.back();
+    s.stack.pop_back();
+    EffectHandler::Resolve(s, e, *CardDatabase::Instance().LookupCached(e.source));
+    const Permanent* p = ByNum(s, 7);
+    REQUIRE(p != nullptr);
+    CHECK(p->card.m_public_known);
+    CHECK(p->card.m_name.str() == "Den Protector (Face-down)");
+    CHECK(CombatPowerOf(*p, s) == 2);
+}
+
 TEST_CASE("morph: a face-down permanent has no abilities -- no end-step sacrifice, no draw")
 {
     EnsureCardsFd();
