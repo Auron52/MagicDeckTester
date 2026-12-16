@@ -29124,12 +29124,14 @@ inline bool ApplyEternalize(GameState& state, int controller, const std::string&
 // enter UNTAPPED + summoning-sick via CreateToken (so each fires FireEtbWatchers: Scourge ping /
 // Lathliss token) and are NOT returned to this combat. Counts are gathered BEFORE any CreateToken
 // (which may invalidate battlefield references). Distinct from the flat tapped-and-attacking
-// FireAttackCreateTokens (Adeline). The source and matching Dragon count are facts of
-// declaration. In a duel, capture them with the other attack triggers before any
-// trigger resolves; removing Utvara or an attacker later cannot erase this trigger.
+// FireAttackCreateTokens (Adeline). Each matching attacker creates its own trigger.
+// The source and attack event are facts of declaration. In a duel, capture them
+// with the other attack triggers before any trigger resolves; removing Utvara or
+// an attacker later cannot erase an already-created trigger.
 struct AttackUtvaraTrigger
 {
     int source_number = 0;
+    int attacker_number = 0;
     int controller = 0;
     int token_count = 0;
     int token_power = 0;
@@ -29150,27 +29152,25 @@ inline std::vector<AttackUtvaraTrigger> CaptureUtvaraAttackTriggers(
         if (src.controller_index != controller) { continue; }
         const CardDefinition* sdef = CardDatabase::Instance().LookupCached(src.card);
         if (!sdef || sdef->params.attack_per_matching_creates_tokens <= 0) { continue; }
-        int matching = 0;
         for (int ai : attackers)
         {
             if (ai < 0 || ai >= bf_size) { continue; }
             const Permanent& atk = state.battlefield[static_cast<std::size_t>(ai)];
-            if (sdef->params.attack_token_requires_subtypes.empty()) { ++matching; continue; }
-            bool m = atk.AnimatedAllTypes();   // animated land = every creature type
+            bool matching = sdef->params.attack_token_requires_subtypes.empty()
+                         || atk.AnimatedAllTypes();   // animated land = every creature type
             for (const std::string& req : sdef->params.attack_token_requires_subtypes)
             {
-                if (m) { break; }
-                if (CardHasSubtype(atk.card, req)) { m = true; }
+                if (matching) { break; }
+                if (CardHasSubtype(atk.card, req)) { matching = true; }
             }
-            if (m) { ++matching; }
+            if (!matching) { continue; }
+            triggers.push_back({ src.card.m_number, atk.card.m_number, controller,
+                                 sdef->params.attack_per_matching_creates_tokens,
+                                 sdef->params.attack_per_token_power,
+                                 sdef->params.attack_per_token_toughness,
+                                 sdef->params.attack_per_token_subtypes,
+                                 sdef->params.attack_per_token_keywords });
         }
-        if (matching <= 0) { continue; }
-        triggers.push_back({ src.card.m_number, controller,
-                             sdef->params.attack_per_matching_creates_tokens * matching,
-                             sdef->params.attack_per_token_power,
-                             sdef->params.attack_per_token_toughness,
-                             sdef->params.attack_per_token_subtypes,
-                             sdef->params.attack_per_token_keywords });
     }
     return triggers;
 }
