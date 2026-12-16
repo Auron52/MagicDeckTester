@@ -26196,7 +26196,7 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
         // Neither can lift that ceiling. An unreachable reader cannot justify
         // any pre-cast Spirit; all ordinary plans and payable readers remain.
         const CardDefinition* reader = CardDatabase::Instance().LookupCached(c);
-        if (reader == nullptr || EffectiveCost(*reader, s).ManaValue() <= phase_mana_bound) { return true; }
+        if (reader == nullptr || EffectiveSpellCost(*reader, s).ManaValue() <= phase_mana_bound) { return true; }
     }
     // No lethal drain, necessary life gain or same-phase sweep reads the early Spirit, and no native
     // remaining action can remove its Orchard. Ordinary payments still create Spirits;
