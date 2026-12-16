@@ -1,5 +1,24 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Ninth continuity ownership accepted — 2026-12-16 17:29 UTC
+
+Explicit pushed b2aa982f0 handback accepted by `continuity_backup/eighth_backup`,
+now SOLE active owner. Original Orchard/Coin convergence + Triple readiness goal
+ACTIVE/UNFINISHED; prior standby assignment fulfilled. Own recurring29min
+functions30, separate2h27, and exact PGO observer28/unified24485 VERIFIED LIVE.
+Detached548833/start10372224 +548895/start10372601 physically MATCH; preserve
+both actual jobs. Old standby3 retired. Retired eighth owner instructed to retire
+ONLY passive41/42/70 after these replacements, then verify actual PIDs. Depth4
+parent provides temporary READONLY coverage with ACTIVE goal and verified29min88;
+fresh sibling spawn hit threadlimit and retries after retired owner interruption.
+Closed-host wake guarantee unavailable; current owner turn remains active.
+
+Current stage/next command and frozen source/prototype pins are the explicit
+transfer immediately below. No new build, test, game, source/profile/GT adoption
+or PRIMARY mutation occurred during transfer. Protected PRIMARY viewer402729 /
+start8489564 and root401971/start8481058, newer UI, references, CRLF deck,
+build.lock and run4.pid belong to other work and remain untouched.
+
 ## Ninth continuity owner transfer — 2026-12-16 17:28 UTC
 
 EXPLICIT TRANSFER: eighth owner `continuity_backup/next_standby` reached the
