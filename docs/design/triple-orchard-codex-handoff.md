@@ -1,5 +1,56 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Explicit third continuity handback — 2026-12-16 15:15 UTC
+
+Sole ownership transfers on explicit message from
+`/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby`
+to its `/continuity_backup`. Original Orchard/Triple objective UNFINISHED and
+ACTIVE. Goal service reports339,908 processedtokens at15:14:48 versus154,095
+at15:06; host accumulates context quickly, so handback now before400K. Retiring
+owner stops all repository edits/build/run launches after this commit. Successor
+must resume same objective, record takeover, arm OWN29min/2h timers, exactPID
+baseline/CI completion observers and fresh same-type standby, verify ACK/access.
+
+CURRENT baseline is healthy and MUST remain uninterrupted: driver496633/
+start9640833, analyzer496660/start9640920, original unified20096 and retiring
+owner completionfunctions35. At15:14:47 current2,151,829,504bytes, peak
+2,398,638,080, host17,715,220,480 available, no guard. Real completed slow-game
+lines gi0/109611ms and gi2/158646ms; no50-game checkpoint or profile inferred.
+Receipt/output PRIMARY/logs/Triple_Triad_viewer/baseline-native-bank-07517454902c.
+Recipe unchanged1000/d5/b20/max8/seed2215001/staticdefault/NO_GATE,3workers12GiB.
+Source07517454902c/test96913c438a82 and immutablePGO engine3b14a5562cc4 /
+analyzerc4895bf8f0d6 frozen. Own PID-based waiter must be attached before retired
+turn interruption; do not restart this run or change recipe/worker count.
+
+Completed concrete step: existing307smoke terminal15:11:13, actual independent
+review15:11:40 ALL307 BYTE-IDENTICAL40db and792scenarios0fail/0error, peak
+12,007,174,144, no guard; known279PASS/28priorGTchanges/0NEW, NOT allgreen.
+Physicalterminal-reviewed and SHA chain in preceding section. All20Orcharddeep
+and22originalidentities alreadyPASS; retain without42/807/new8hCoin reruns.
+BROADf10ee0094 and predecessors' earlier local docs batches are now PUSHED to
+origin/wip/triple-triad-codex. FIX805aec5a1/source075 alreadypushed. No new source.
+
+No GT accepted, no profile generated/adopted, PRIMARY untouched. Coin searched
+net+1 EACH format remains unresolved under standing per-decknet<=0 rule; never
+call itneutral or blanketaccept. Existing raw/trace/deep evidence is sufficient
+to investigate; an IDEA was same-four-existing-case b20/4x/16x MTG_TRACE=search
+ladder (not a newcohort), but NO helper/manifest/run exists yet. It is optional
+next investigation, not an invented prerequisite for actual Triple viewer work.
+GT promotion must honor this limit and binding CMC notes; source-only075 overlay
+alreadyprepared/check0 in P/primary-overlay-07517454902c.patch/json (21src/test
+files, excludesUI/deck/refs). Preserve PRIMARY2f's newerUI/CRLFTripledeck,
+build.lock/run4.pid/userrefs. Profile then PRIMARY-only actualHTTPdecisions as
+documented below; no wholebranch/reset/pull, no fake refs or scratchviewer.
+
+Retiringowner JS timers functions16(next15:32:48) and14(next17:03:31), baseline
+completion35, CIobserver20/unified62182 driver490503 watch threeCIruns at60s.
+CI49807255382 ACTUALSUCCESS;49807247279+49820956190 stillwatched. New owner
+replace+verify, then retiringowner may stop ONLY own observers/timers. Never
+cancel CIruns/baseline/viewer402729/root401971. Root ERRORED and two predecessors
+INTERRUPTED; oneactiveowner only. Freshbackup must remain read-only until needed.
+No closed-host/session wake guarantee exists; keep active turn through nextstages.
+
+
 ## Actual075 smoke identity passed; standard Triple baseline running — 2026-12-16 15:12 UTC
 
 Existing307 smoke terminal15:11:13 rc1 for known279pass/28priorGTchanges;
