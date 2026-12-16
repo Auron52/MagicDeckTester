@@ -451,6 +451,228 @@ later cast); it would be a lossy narrowing (default OFF, A/B first).
 **Backstop re-screen (budget 0, abandon 2M units, 5 games, MTG_PLAN_WORK_COUNT on, final code 689d2e0d3)**: running at
 handoff; see `logs/shades/fixer6-handoff.md` for the blocks found clean so far.
 
+## Stage 5: verification (2026-12-16)
+
+Code under test: `443abe115` (the landed tree; HEAD `591dc4fba` adds only the ledger), binary `build/Release/mtg`
+built 2026-12-15 22:29 from that src, copied to `build/scratch/shades/stage5/mtg.s5` for every run below. Scratch
+under `build/scratch/shades/stage5/`, summaries under `logs/shades/stage5/`.
+
+| check | verdict | key number |
+|---|---|---|
+| provider_audit.py --check | Shades PASS (routed `Shades`, cert NotAssessed); exit 1 from OTHER decks only | RED FLAGs: Landfall, Selesnya_Lifegain (pre-existing, not Shades) |
+| 5a nonconv / fd-diverge | PASS | 0 lines in 1,134 games (every smoke + regression searched row, overnight s4004 d3/d5/2hg, 4 budget-0 backstop blocks) |
+| 5a byte-identity bonus | PASS | all 18 tier jobs reproduced their accepted GT digests with both harness flags on |
+| 5b multi-depth | PASS with one outlier | GT: d0 6.88-6.99 > d3 5.67-5.84 >= d5 5.52-5.80; per game d5 never slower than d0; d5 slower than d3 once (s4004 gi 42) |
+| 5c budget starvation | see below | 14 of 14 unwon d5 games stay unwon at b200 (10x); root searched depth 1-2 at T3-T6 at b20 AND b200 |
+| 5c2 leaf_tiebreak_check | KEEP THE DEFAULT (ON) | 8 blocks x 150 at d5 b20: net -13 turns (9 worse / 18 better of 1,200), both halves negative |
+| 5d claude-play sweep | 1 unresolved flag (shared firebreathing toughness defect, outcome-neutral); 2 label fixes landed | 18 games; Claude 3 faster, 15 equal, 0 slower; AI 5.72 vs Claude 5.39 |
+| 5e UNPRUNED oracle | PASS (partial: 66 of 150, RSS-cap abort of the unpruned arm) | 4 changed, all SLOWER unpruned; no game where a prune lost a turn |
+| 5f runtime pruning | done in Stage 5f parts 1-6 | USER prunes + sound folds default ON; budget-0 still heavy (17/60 backstop blocks abandon at 2M units) |
+| 5g earliest-win miner | NOT RUN | needs a full unbudgeted search per candidate; Shades unbudgeted play abandons games at 2M units (~450-500 s); 5e + the sweep stand in |
+| 5h viewer audit | PASS | 40-game sweep: all expected types surfaced; oracle cross-check clean; --verify-card below |
+| 5i discard bucket bound | bound <= +0.02 t/game; no policy authored (USER-owned) | MTG_SHED_WORST net +3 turns / 150 (2 games); non-cleanup shed inert (0 changed) |
+| verify_deck.py | PENDING | |
+
+## Claude-play sweep
+- commit: `443abe115`
+- seeds: 61001-61018 (one game per seed; disjoint from every suite seed) games: 18
+- driver: 18 Claude (Opus) player agents, one per seed, `--claude-play --max-turns 8 --reveal 6`; AI benchmark = the
+  shipped d5 b20 single game per seed (`build/scratch/shades/stage5/bench/`)
+- flags: 1 unresolved (combat firebreathing adds no toughness: a confirmed SHARED engine defect, outcome-neutral in goldfish, fix awaiting the USER)
+
+| seed | AI | Claude | note |
+|---|---|---|---|
+| 61001 | 5 | 5 | Gauntlet same-plan credit absent from the HUMAN menu (dismissed, below) |
+| 61002 | 6 | 6 | |
+| 61003 | 6 | 6 | |
+| 61004 | 5 | 5 | |
+| 61005 | 6 | **5** | AI fires Dark Ritual T1 into a Bauble; Claude rituals into Liliana T2, +1 x3, Tutor->Exsanguinate, -6 emblem T5. Still T6 at b200 |
+| 61006 | 5 | 5 | firebreathing toughness (confirmed, below) |
+| 61007 | 5 | 5 | |
+| 61008 | 6 | **5** | AI T1 Dark Ritual + Exsanguinate X=1. Recovers to T5 at b200 (budget starvation) |
+| 61009 | 6 | 6 | two mulligans to 5 |
+| 61010 | unwon | **5** | AI keeps a 2-lander with no land in the next 7 draws; Claude mulligans. A keep-policy item (no keep table yet) |
+| 61011 | 6 | 6 | deliberate idle Liliana in human play: NOT auto-activated (the NOIDLE fold stays out of human play, as designed) |
+| 61012 | 6 | 6 | |
+| 61013 | 6 | 6 | Ritual->Nirkana same-plan X under-count (dismissed, below) |
+| 61014 | 5 | 5 | |
+| 61015 | 6 | 6 | Liliana -3 mode unlabelled in the plan summary (fixed, below) |
+| 61016 | 5 | 5 | Increasing Ambition flashback `dragon` 2-pick over all 46 library copies, verified |
+| 61017 | 4 | 4 | |
+| 61018 | 6 | 6 | firebreathing toughness (confirmed, below) |
+
+Means: AI 5.72 (unwon = 9), Claude 5.39. Claude faster 3, equal 15, slower 0.
+
+Surfacing seen across the sweep (every expected type): `mulligan`, `bottom`, `main_phase`, `dig` (Crypt Ghast extort
+yes/no, offered only when payable), `choose_color` (all five colours), `tutor_etb` (Diabolic Tutor / Increasing Ambition
+offered EVERY distinct library name -- human play is unpruned; Myriad / Bauble / Liliana +1 offer Swamp), `target`
+(Thoughtseize / Hymn both players; Liliana -3 target), `discard` (Thoughtseize at ourselves: every nonland card), `dragon`
+(Ambition flashback, exactly 2). Exsanguinate offered every X 0..max as plan variants in every game, maxima all checked.
+
+### Sweep flags, each checked against `src/cards/data/cards.json` and the code
+
+1. **Combat firebreathing adds power but no toughness. CONFIRMED and UNRESOLVED; shared engine code.** Flagged on
+   61006, 61010 and 61018.
+   - Where: `src/core/SpellEffects.h` `ApplyFirebreathing`, the `best_kind == 1` self-pump branch (~line 32361). It adds
+     `temp_power_bonus += firebreathing_power` and never adds `temp_tough_bonus += firebreathing_tough`. The team-pump
+     branch and the main-phase activation (modes 7/3, ~27602) add both.
+   - Cards: cards.json Nirkana Revenant is `firebreathing_power 1, firebreathing_tough 1` ("{B}: +1/+1"). Shared with
+     Resplendent Angel and Migloz.
+   - Outcome: neutral in the goldfish, because nothing reads our attacker's toughness (no blocks, no damage to it).
+   - Patch: one line, saved at `logs/shades/stage5/firebreathing_tough.patch`, not applied (shared code). It moves no
+     goldfish game and would still need a full smoke because the code is shared.
+2. **Play continues after a lethal Exsanguinate inside the same plan (61010). Shared; outcome-neutral; report only.**
+   - `AIEngine` applies the whole plan through `TurnSolver::ApplyPlan`. `OpponentHasLost` is checked only after the plan.
+   - In human play the remaining plan steps run after the opponent is at 0: a Thoughtseize was cast, its target prompt
+     shown, and 2 life paid.
+   - The win turn is recorded correctly.
+3. **Gauntlet same-plan credit is missing from the HUMAN plan menu (61001). Dismissed as a disclosed menu gap.**
+   - In human play Gauntlet's colour is not pinned until the human picks it, so `SamePlanLandTapBonusCredit(-1)` is 0 and
+     the one-click "Gauntlet then spend the doubled mana" line is not offered.
+   - It is reachable one frame later, after Gauntlet resolves.
+   - Autonomous play carries the black variant's credit (MTG_SHADES_GAUNTLET_BLACK).
+4. **Ritual -> Nirkana -> Exsanguinate X is under-counted in one plan (61013: X=2 offered, 4 real). Shared; conservative;
+   note only.**
+   - The same-plan land-tap credit assumes lands pay. The X line is reachable through the human continuation and, in
+     autonomous play, in main 2.
+5. **The extort `dig` prompt note misdescribed the choice (many agents). FIXED.** `src/main.cpp`: a decision note for the
+   extort trigger. The note text only; no play reads it.
+6. **Liliana -3 mode was unlabelled in the plan summary (61015): "(0)"/"(1)". FIXED.**
+   - `src/main.cpp`: the ActivateLoyalty summary now uses `LoyaltySummaryChoiceSuffix`, so the plan reads "-- +X/+X",
+     "-- -X/-X" or "-- pick n".
+   - The viewer's variant buttons show the same summary. Label only.
+
+Correct behaviour confirmed along the way:
+- A deliberately idle Liliana in HUMAN play is not auto-activated (61011). MTG_SHADES_LILIANA_NOIDLE is a search-only fold.
+- Extort is offered only when it is payable.
+- Increasing Ambition's flashback picks exactly 2.
+- Exsanguinate's X maxima were checked in every game.
+
+### Stage 6a disclosure (draft; compiled from the code and cards.json, not memory)
+
+**1. Global engine assumptions that shape Shades' numbers.** Single passive goldfish opponent (never blocks, casts,
+attacks or taps a land; its scheduled spawns are colourless 1/1s); clairvoyant search over a known, seeded library
+(Bauble / Myriad / Liliana +1 / tutors reshuffle deterministically); play settings d5 b20 (no value_play block;
+`[play] depth=5 budget=20ms`); post-combat main searched (the executor enters and searches `pre=0`); lookahead
+bottoming on (depth > 0); baseline mulligan profile only (min_lands 1, max_lands 5, stop_at 4, no keep table, no value
+leaf); the horizon-honest no-win leaf (`GradesNoWinLeaf`, opponent life at the horizon) is ON by inheritance (5c2);
+max_turns 8, unwon scored 9.
+
+**2. Card-modelling simplifications (bracket notes, cards.json).**
+| card | simplification | why it is safe / status |
+|---|---|---|
+| Hymn to Tourach / Thoughtseize | which opponent nonland card is taken: an exact identity fold; MDFC taken only when no plain nonland is left | the passive opponent never casts; nothing in the list reads its hand or lands |
+| Wayfarer's Bauble | instant-speed crack collapsed to our main phase (PROVISIONAL, shared with Evolving Wilds) | the land enters tapped either way; no opponent turn to act in |
+| Gauntlet of Power | opponent creatures never pumped (PROVISIONAL collapse) | opponent spawns are colourless |
+| Liliana of the Dark Realms -3 | mode fixed at activation instead of at resolution | nothing can happen between activation and resolution in a goldfish |
+| Dark Ritual | instant speed inert | single-player goldfish |
+| Nirkana Revenant / Crypt Ghast | "you tap" filter (you-only) | the opponent never taps a land |
+| In Garruk's Wake | evaluated 0 (destroys only opposing creatures/walkers) | spawns never block; a dead card in the goldfish |
+
+**3. ShadesProvider hooks (every one restricts or orders only; never in human play; MTG_UNPRUNED reopens the gated ones).**
+| lever (default) | what it decides | class | what it could miss |
+|---|---|---|---|
+| MTG_SHADES_TUTOR_PRUNE (ON, USER) | Diabolic Tutor / Ambition fetch only Exsanguinate, Nirkana, Ghast (fallback: full list when too few copies) | pruning, USER-ordered | a Gauntlet / Liliana / Ritual / land fetch (census: base fetched Swamp 6x, Ritual 3x, Liliana 1x in 56 games) |
+| MTG_SHADES_LILIANA_PLUS1 (ON, USER) | entry-turn -3 only where it could be lethal (sound upper bound) | USER rule, sound bound | nothing (bound is an upper bound on damage) |
+| MTG_SHADES_LILIANA_NOIDLE (ON, USER) | a turn never ends with Liliana unactivated (end-of-last-main +1) | USER rule; dominance with one stated assumption (the +1's shuffle is equal in expectation) | a line that wanted the library order kept (gi 35 recovered at d8 b0) |
+| MTG_SHADES_LILIANA_M3_FOLD (ON) | -3 only as +X/+X on an attack-ready own creature pre-combat, or at an opposing creature | sound fold | nothing (no toughness/death readers) |
+| MTG_SHADES_GAUNTLET_BLACK (ON) | Gauntlet colour = black while the list proves no other colour matters (runtime-checked) | sound fold | nothing |
+| MTG_SHADES_OPP_DISCARD_FOLD (ON) | Thoughtseize / Hymn at the opponent only while an extort trigger is reachable | sound fold | nothing (no reader of the opponent's hand) |
+| MTG_SHADES_DISCARD_PRUNE (ON) | self-targeted Thoughtseize / Hymn only to bin Increasing Ambition (flashback) | sound fold | nothing (no graveyard / hand-size reader) |
+| MTG_SHADES_XDRAIN_SINGLE (ON) | a two-Exsanguinate plan folds onto the one-cast plan with X = a+b+2 when that plan exists | sound fold | nothing (guarded on self-loss) |
+| MTG_SHADES_EXTORT_SPARE (ON) | extort payments: the pay-when-spare variant replaces the latest-m fan (except tutor / loyalty / late-land plans) | sound fold for this pool | nothing |
+| MTG_SHADES_PLAN_PRICE (ON, PER 4) | bills the decision budget 1 unit per 4 materialised plans | budget re-pricing (inert at unlimited) | depth at b20: root searched depth falls to 1-2 mid-game (5c) |
+| engine: MTG_EXTORT_LATEST_FOLD, MTG_EXTORT_AFFORD, MTG_EXTORT_WAVE, MTG_GY_PKG_WAVE, MTG_PLAN_WORK_COUNT | extort / flashback-package axes and unlimited-root metering | sound folds / budget waves / metering | nothing at unlimited budget |
+| inherited: GradesNoWinLeaf (ON) | no-win horizon leaf graded by opponent life | valuation | prices stored mana at zero (5c2; s4004 gi 42 idles T3-T4 because of it) |
+| inherited: generic cleanup discard ranking | shed order at cleanup | heuristic | bounded in 5i |
+
+**4. Play-viewer auto-resolved decisions.** None found: every interactive choice surfaced in the 40-game audit sweep, the
+--verify-card repros and the 18-game claude-play sweep. Known presentation gaps: (a) the HUMAN plan menu omits one-click
+lines that need Gauntlet's same-plan credit (the colour is unpinned until the human picks it) -- reachable one frame later
+after Gauntlet resolves; (b) combat firebreathing is greedy unless `--firebreathe-prompt` (the viewer always passes it).
+
+### 5a-5c detail
+
+**Batch B1** (one pooled `mtg --batch`, 12 workers, `MTG_FLAG_NONCONV=1 MTG_FD_ORACLE=1 MTG_DUMP_WINS=1`, 1,134 games, wall
+1,982 s, peak RSS 3.4 GB; `build/scratch/shades/stage5/b1/`): the smoke and regression searched rows verbatim, overnight
+s4004 d3/d5/2hg d5, the four budget-0 backstop blocks (30041, 30081, 30091 x2), plus 14 single-game escalations.
+- **0 `[nonconv]`, 0 `[fd-diverge]`.**
+- All 18 tier jobs reproduced their accepted GT digests (the diagnostics are read-only, and the binary is the GT binary).
+
+**5b, per game from the accepted `.wins` (smoke 1001, regression 2002, overnight 4004; unwon = 9).** d3 vs d5 matched
+games: 225; d5 faster 3, slower 1. d5 vs d0: never slower (d0 loses ~25% of games by T8; its loss-penalised avg 6.7-7.3).
+The one d5-slower game, **s4004 gi 42 (d3 b10 T8, d5 b20 unwon)**, read in full:
+- A flood hand (Swamp x3, Gauntlet, Hymn, Sol Ring, Dark Ritual; then Swamps every draw, Bauble T3, Crypt Ghast T7,
+  Increasing Ambition T8). The only win is T8: Ambition -> Exsanguinate X=16 + Ghast attack, which needs (a) the land
+  drops on T3 and T4 and (b) Bauble NOT cracked (its shuffle moves Ghast and Ambition away). d3 b10 finds exactly that.
+- d5 b20 and d5 b200 play the identical game: no land on T3 or T4 with Swamps in hand. `MTG_FD_TRACE` shows the root
+  full-depth search reaching only depth 2 (T3) and 1 (T4-T6) at both budgets, then the fallback lookahead. Its
+  `MTG_TRACE_SOLVE` table at T3: every candidate `win=9`; tie-break `tb` = 20,000,000 for every line except the idle pass,
+  `tb` = 7,000,000 (its leaf saw the opponent at 7). The horizon-honest no-win leaf therefore picks the idle pass.
+- With `MTG_LEAF_GRADE_NOWIN=0` the same game plays land + Gauntlet T3, but then cracks Bauble (reshuffle) and still loses.
+- Verdict: a flood-hand outlier explained by (1) the no-win leaf's damage-race proxy and (2) the per-decision cost of
+  Shades mid-game search (depth 1-2 at b20 and b200). Not a card or rules defect. See 5c2 for the leaf measurement.
+
+**5c, the 14 unwon d5 games at 10x budget (b200)**: smoke 1001 gi 76/78, overnight 4004 gi 42/104/271/280, 5005 gi 99/267,
+6006 gi 49/156/236/263, 2hg 6006 gi 49, and 4004 gi 42 at d3 b200. **All 14 stay unwon at b200**, and every one is also
+unwon at d0. (d3 b10 wins 4004 gi 42 at T8 but d3 b200 does not; the same flood-hand pattern.) These read as hands with
+no win by T8 within reach of the d5 search at any budget we can afford; a d8 b0 check was NOT run (Shades unlimited play
+abandons games at 2M units after ~450-500 s, see Stage 5f part 6). Sweep seed 61008 (AI T6, Claude T5) recovers to T5 at
+b200: a budget-starvation instance. Sweep seed 61005 (AI T6, Claude T5) stays T6 at b200.
+
+### 5e, the UNPRUNED oracle (B3)
+
+`MTG_UNPRUNED=1` (every provider gate opened, process-wide), d5 b20, seed 71001, compared per game with B2's `shed~base`
+arm, which used the same seed and spec. 150 games were scheduled. **The process hit `MTG_RSS_CAP_GB=7` after 781 s and
+aborted (exit 137) with 66 games finished.** Unpruned Shades search is very heavy: several in-flight games had run for
+289-719 s at b20. Over the 66 paired games:
+- pruned 5.500, unpruned 5.561;
+- **4 games changed, and all 4 are slower UNPRUNED**: gi 14 5->6, 35 5->6, 37 6->7, 67 6->7.
+- **No game where a prune lost a turn.** The pruned menus spend the same b20 budget on lines that matter, which is the
+  whole purpose of the USER's tutor and Liliana rulings.
+
+Verdict: PASS on a partial sample (66 of 150). The unfinished 84 were not re-run; at 12 workers the unpruned arm does
+not fit in 7 GB.
+
+### 5c2, leaf_tiebreak_check at play settings (B2 + B4)
+
+8 blocks x 150 paired games at d5 b20, seeds 1,000,000-1,700,000, both arms pooled. The arms are
+`MTG_LEAF_GRADE_NOWIN` 0 and 1, and the metric is the loss-penalised win turn.
+
+| split | games | net turns | worse | better |
+|---|---|---|---|---|
+| half A (1.0M-1.3M) | 600 | -6 | 4 | 7 |
+| half B (1.4M-1.7M) | 600 | -7 | 5 | 11 |
+| **ALL** | 1200 | **-13** | 9 | 18 |
+
+- 27 changed games out of 1200 (2.25%).
+- **VERDICT: KEEP THE DEFAULT (ON).** The tie-break lowers the average on both halves.
+- The leaf arm is also about 14% cheaper in CPU (B2).
+- s4004 gi 42 (5b) is a real case where the damage-race proxy picks the idle pass. On this sample it is outweighed by
+  the games the proxy wins.
+
+### 5i, the discard bucket bound (B2) and a proposed policy (USER-owned, NOT implemented)
+
+Seed 71001, 150 games, d5 b20. Same-seed arms:
+
+| arm | avg | changed vs base |
+|---|---|---|
+| base (generic cleanup ranking) | 5.6467 | - |
+| `MTG_SHED_WORST` | 5.6667 | 2 (gi 90 5->6, gi 124 5->7), net +3 turns |
+| `MTG_NONCLEANUP_SHED_WORST` | identical | 0 (inert; identical units) |
+
+- Discarding the WORST card at every cleanup costs at most +0.02 t/game. That bounds what any bucket policy can buy.
+- Stage 4 had already found only 10 cleanup decisions in 400 d3 games (STATUS_QUO_OK).
+
+Proposed buckets, for the USER to accept or amend:
+- **Payoff:** Exsanguinate, quota 1.
+- **Doublers:** Nirkana > Ghast > Gauntlet > Liliana, quota 2 net of the board.
+- **Tutors:** Diabolic Tutor / Increasing Ambition, quota 1 while no Exsanguinate is in hand.
+- **Mana:** lands up to the target net of the board; Dark Ritual 1; Sol Ring / Bauble.
+- **Shed first:** In Garruk's Wake, Hymn, Thoughtseize, then the extra Phyrexian Arena / Bauble / excess lands.
+
+Default until the USER rules: keep the generic ranking.
+
 ## Provisional deferrals (need USER sign-off)
 
 (none yet)
