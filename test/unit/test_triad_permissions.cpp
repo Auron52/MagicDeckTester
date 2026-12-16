@@ -129,6 +129,9 @@ TEST_CASE("Triad permission: a foreign spectacle draw enumerates without a hand 
         REQUIRE(selected != plans.end());
         GameState actual = initial;
         AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+        // A committed fixture plan does not enable the autonomous second main.
+        // Open that executor phase explicitly, as the production runner does.
+        if (!pre) { ai.SetSearchPostCombat(true); actual.uses_second_main = true; }
         GameEngine game(ai);
         MtgTestSeam::CommitPhasePlan(ai, *selected, pre);
         ai.TakeTurn(actual, pre, [&](GameState& state) { MtgTestSeam::GeResolveStack(game, state); });
