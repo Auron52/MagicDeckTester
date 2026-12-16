@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Native15 actually completed; one-worker baseline admitted — 2026-12-16 16:02 UTC
+
+Original-allocator native15 ACTUALLY completed gi0 elapsed940141ms16:00:39;
+helper then stopped ONLY its experiment with SIGTERM, rc-15, stage diagnostic
+terminal. Independent terminal review16:01:30 PASS unchangedinput/imagepins,
+ownedPIDabsence, no profiles, case_completed=true/profile_adoptable=false.
+Exact peak6,846,824,448bytes (~6.38GiB); two simultaneous such peaks exceed the
+existing12GiB cap. Original three-worker baseline already hit12,990,554,112bytes.
+This justifies ONE worker for the same standard1000/d5/b20/max8/seed2215001/
+staticNO_GATE recipe on SAME075 immutablePGO, keeping12GiB/host4GiB guards.
+Next actual launch prepared reviewed helper, not unchanged three-worker retry.
+Physical R/triple-075-native-gi15-default-census/terminal-reviewed.json pins
+receiptf32e7a6670d027cebdfce4298558edd24035c72b1fa5dc3753baf43a9af90e90,
+stderrb2ad88cb2712e4f96aa9cc6a66c7c589f46f10bc8d51eff0060788a8ce268f8f.
+Own census13 terminal; isolated Coin46 also ACTUAL terminal0 at16:00:31.
+
+Isolated Coin2024 originalb20 physically reproduces old6bT3/digest9da17ef110684e4e
+and current075T4/c2382f0bb4ca3c81. Old .wins byte-identical prior old witness.
+Both final actualT1 search lines COMPLETE pass1, projectwin4: oldcost26753,
+current13241; no OVERRUN lines in either separate log. Thus an unfinished-pass
+cause is NOT established. EarlyGamble target divergence remains concrete; no
+heuristic/source change. R/coin-existing-2024-isolated-search-07517454902c/
+terminal-reviewed.json pins receiptd6a09dbd19b2af20c68272aa2ad86c93ad2ed5f03d494d9fc825b2d42ff476db.
+Coin+1 eachformat remains unresolved. No GT/profile/PRIMARY mutation.
+
 ## One existing Coin case gets isolated search logs — 2026-12-16 16:00 UTC
 
 Tracked449662944 helper `docs/design/coin-existing-2024-isolated-search-20261216-codex.py`
