@@ -26026,6 +26026,19 @@ bool CreatureGivingProvider::SacTutorFreeGainPut(const CardDefinition& d) const
     return CgPutClassOf(d) == CgPutClass::kFreeGain;
 }
 
+int CreatureGivingProvider::BankManaTapEval(const GameState& s, const Permanent& source,
+                                           const CardDefinition* def, bool is_pre_combat) const
+{
+    // Late zero-valued creatures otherwise lose to a bare tap's +2 and the
+    // greedy tie-break drops the cast from {tap, creature}. Keep the mana for
+    // its actual payment. This is the earlier held-out hold-policy candidate,
+    // narrowed to greedy play: searched ordering and all legal choices remain.
+    static const bool hold = EnvOn("MTG_CG_ORCHARD_HOLD_EVAL"); // DEFAULT OFF pending measured adoption.
+    if (heurarm::Flag(heurarm::CG_ORCHARD_HOLD_EVAL, hold) && TurnSolverInGreedySolve()
+        && !HumanPlayActive() && def != nullptr && def->params.taps_spawn_opp_token) { return -1; }
+    return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
+}
+
 namespace
 {
 bool CgResponseNativeBoard(const GameState& s)
