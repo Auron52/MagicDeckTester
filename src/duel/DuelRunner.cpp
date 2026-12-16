@@ -2526,7 +2526,25 @@ bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
               res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label);
     if (res.y == 0) { return false; }
     // The choice, in X's real state; Y's side of it queued for Y's state.
-    if (apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg)) { site.countered = true; }
+    // In-process, this window runs on X's thread, which has no human event sink when Y is the human
+    // responder. The split runs the same real choice on Y's thread, where that sink is already live.
+    // Carry only the committed pair's events back to the human history; the searched copies above
+    // remain under RevealLogPause.
+    std::vector<PlayEvent> responder_events;
+    HumanSide* const event_human = HumanResponder(&r);
+    bool pair_countered;
+    {
+        struct EventSinkScope
+        {
+            std::vector<PlayEvent>* saved = g_play_event_sink;
+            EventSinkScope(HumanSide* human, std::vector<PlayEvent>& events)
+            { if (human != nullptr && saved == nullptr) { g_play_event_sink = &events; } }
+            ~EventSinkScope() { g_play_event_sink = saved; }
+        } event_sink(event_human, responder_events);
+        pair_countered = apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg);
+    }
+    if (event_human != nullptr && !responder_events.empty()) { event_human->RecordEvents(responder_events); }
+    if (pair_countered) { site.countered = true; }
     // WP10e: the engine's own copy of the spell (ResolveStack's local entry, handed in read-only) keeps its targets.
     if (remap_now && !site.countered && site.spell != nullptr) { remap(*const_cast<StackEntry*>(site.spell), s); }
     if (!site.countered && site.spell != nullptr) { DropPinTargets(*const_cast<StackEntry*>(site.spell), drop_now); }

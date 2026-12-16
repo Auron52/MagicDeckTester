@@ -15,6 +15,7 @@
 
 class AIEngine;
 struct GameState;
+struct PlayEvent;
 
 namespace duel
 {
@@ -50,5 +51,8 @@ public:
     virtual void Bind(const GameState* own, const GameState* opp) = 0;
     // One decision. Returns the picked option index (0 <= i < options.size()). May block on the viewer.
     virtual int Ask(const HumanAsk& a) = 0;
+    // A response resolved on the opponent's thread still belongs in the human side's play history.
+    // The split route already records it on the human thread; the in-process route delivers it here.
+    virtual void RecordEvents(const std::vector<PlayEvent>&) {}
 };
 }  // namespace duel
