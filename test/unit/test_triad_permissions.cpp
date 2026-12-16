@@ -3721,3 +3721,26 @@ TEST_CASE("Triad lazy land search: Prophets champion retains the pin cross produ
     REQUIRE(cross);
     CheckLazyLandSearchList(s, false, {p}, false);
 }
+
+TEST_CASE("Triad lazy land search: ordered continuation selections preserve remaps, idle and cache prices")
+{
+    const GameState s = LazyLandSearchBoard();
+    for (const bool pre : {true, false})
+    {
+        for (const int base : {-1, 0, 1, 999})
+        {
+            INFO("pre ", pre, " base ", base);
+            TurnSolver::Plan idle; idle.land_decided = true;
+            TurnSolver::Plan first;
+            first.land_decided = true;
+            first.land_to_play = "Snow-Covered Forest";
+            first.fetch_target = "Snow-Covered Mountain";
+            first.land_face = "Snow-Covered Forest";
+            first.actions.assign(2, LazySearchCast("Rampant Growth"));
+            first.value = 3; first.move_tier = -1; first.bp_base = base;
+            TurnSolver::Plan second = first;
+            second.actions.resize(1); second.value = 7; second.move_tier = 1;
+            CheckLazyLandSearchList(s, pre, {idle, first, second}, true);
+        }
+    }
+}

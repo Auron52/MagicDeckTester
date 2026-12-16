@@ -125525,6 +125525,52 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         if (lz.active && lz.Locate(i, li, f, k)
             && lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(eager[i])) { return false; }
     }
+    if (lz.active)
+    {
+        // The reference is the eager host's stable sort, positional stamp and base remap.
+        // A fan may then be partly selected by a continuation, or rotated to honour a hint.
+        auto ordered_real = real;
+        CandOrder order;
+        PbLazyOrderFs(ordered_real, lz, order, true);
+        auto expected = eager;
+        for (std::size_t i = 0; i < expected.size(); ++i) { expected[i].bp_self = static_cast<int>(i); }
+        if (s_move_order) { std::stable_sort(expected.begin(), expected.end(), MoveOrderLess); }
+        std::vector<int> remap(expected.size(), -1);
+        for (std::size_t i = 0; i < expected.size(); ++i)
+        { remap[static_cast<std::size_t>(expected[i].bp_self)] = static_cast<int>(i); }
+        for (Plan& p : expected)
+        { p.bp_base = p.bp_base >= 0 && p.bp_base < static_cast<int>(remap.size())
+                ? remap[static_cast<std::size_t>(p.bp_base)] : -1; }
+        const auto matches = [&](const CandOrder& candidate_order, const std::vector<Plan>& reference)
+        {
+            const auto got = CandSeq(ordered_real, &lz, &candidate_order).Materialised();
+            if (!(got == reference)) { return false; }
+            std::size_t bytes = 0;
+            for (std::size_t i = 0; i < got.size(); ++i)
+            {
+                if (ApproxPlanBytes(got[i]) != ApproxPlanBytes(reference[i])) { return false; }
+                bytes += ApproxPlanBytes(reference[i]);
+            }
+            return BpLazyFullBytes(ordered_real, lz, candidate_order) == static_cast<long long>(bytes);
+        };
+        if (!matches(order, expected)) { return false; }
+        CandOrder selected_order = order;
+        selected_order.perm.clear();
+        std::vector<Plan> selected;
+        for (std::size_t i = expected.size(); i-- > 0;)
+        {
+            if (i % 3 == 1) { continue; }
+            selected_order.perm.push_back(order.perm[i]);
+            selected.push_back(expected[i]);
+        }
+        if (!matches(selected_order, selected)) { return false; }
+        const int hint = static_cast<int>(expected.size() / 2);
+        PbLazyRotateFs(ordered_real, order, hint);
+        std::rotate(expected.begin(), expected.begin() + hint, expected.begin() + hint + 1);
+        for (Plan& p : expected)
+        { if (p.bp_base == hint) { p.bp_base = 0; } else if (p.bp_base >= 0 && p.bp_base < hint) { ++p.bp_base; } }
+        if (!matches(order, expected)) { return false; }
+    }
     std::vector<Plan> tail = real;
     PbLazyLayout tail_lz = lz;
     // Give the second preparation a distinct script: appending must retain its prototype contents,
