@@ -26125,10 +26125,12 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
         "Misty Rainforest", "Overgrown Tomb", "Defense of the Heart", "Hunted Phantasm", "Suture Priest",
         "Massacre Wurm", "Soul Warden", "Essence Warden", "Varchild's War-Riders", "Birds of Paradise",
         "Crop Rotation", "Enlightened Tutor", "Sylvan Scrying"};
-    for (const auto* zone : {&ap.hand, &ap.library, &ap.graveyard})
-    { for (const Card& c : *zone)
-        { if (std::find(native_names.begin(), native_names.end(), c.m_name.str()) == native_names.end())
-            { return true; } } }
+    const auto native_zone = [&](const auto& zone)
+    {
+        return std::all_of(zone.begin(), zone.end(), [&](const Card& c)
+            { return std::find(native_names.begin(), native_names.end(), c.m_name.str()) != native_names.end(); });
+    };
+    if (!native_zone(ap.hand) || !native_zone(ap.library) || !native_zone(ap.graveyard)) { return true; }
     for (const Permanent& p : s.battlefield)
     { if (p.controller_index == 0 && (p.card.m_name == "Suture Priest"
             || p.card.m_name == "Soul Warden" || p.card.m_name == "Essence Warden")) { return true; } }
