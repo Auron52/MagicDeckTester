@@ -2856,3 +2856,17 @@ CPU saving or a recovery verdict.
   not. This identifies the budgeted search host but is **not a source
   repair** or a net-worse-deck closure. The December 22 condition and
   **HOLD** verdict remain open.
+
+- **Goblins conservative walk fallback isolated (2026-12-16):** The
+  [verified four-mode exact replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-three-probes-complete/report.md)
+  rejects three default-off focused probes as repairs: grouping mutually
+  exclusive candidate yields has no game effect because all 380 turn-two
+  enumerations in each arm have only singleton groups; sending Pashalik
+  plans back saves original units but leaves A T4; bringing Skirk plans
+  forward changes no game row. A alone has 71 unbounded walk ceilings
+  among those calls, all from `Skirk Prospector`'s one-step model fallback
+  `in-line sacrifice outlet not built`. The next source design should
+  preserve unbounded search for selections containing the unsafe outlet
+  while retaining a finite proven bound for selections omitting it.
+  This is a mechanism target, not a source repair or a net-worse deck
+  closure. Three failing decks and **HOLD** remain.

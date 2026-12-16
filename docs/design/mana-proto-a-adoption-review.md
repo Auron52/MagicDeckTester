@@ -196,6 +196,19 @@ restores T3, while individually disabling each of six support flags
 leaves A at T4. This is a diagnosis, not a source repair or evidence
 that a Goblins-specific prune would preserve all useful A lines.
 
+Three subsequent [default-off focused probes](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-three-probes-complete/report.md)
+do not repair the seed. A group-aware capacity bound is inert because
+all 380 turn-two enumeration calls have singleton choice groups. Moving
+Pashalik Mons plans back changes original search work but leaves A T4;
+moving Skirk Prospector plans forward changes neither game row. The
+print-only model trace identifies **71 A-only unbounded walk ceilings**,
+all caused by `Skirk Prospector`'s conservative `in-line sacrifice outlet
+not built` fallback. A lossless split that retains the unbounded path for
+plans containing Skirk while bounding plans that omit it is now the
+specific design hypothesis. No source repair, Goblins deck closure or
+CPU saving has been demonstrated; the December 22 checkpoint remains
+open.
+
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm
 1525413, and 2.119/2.236 s for Goblins 1526322. The first A-later game uses

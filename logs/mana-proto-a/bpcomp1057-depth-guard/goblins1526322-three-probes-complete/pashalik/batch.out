@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__Goblins_1526322: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=796 units=66196 cpu=770
+trial__Goblins_1526322: played=1 avg=4.0000 digest=2e3cb31e10651615 ms=995 units=109852 cpu=962
+=== BATCH done (2 jobs, 2 games) ===

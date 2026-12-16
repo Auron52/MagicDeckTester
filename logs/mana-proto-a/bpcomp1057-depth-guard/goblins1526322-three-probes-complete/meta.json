@@ -1,0 +1,40 @@
+{
+  "source_commit": "5f06e1c68cb0dc0ecf06de6358ea019a53f8a14b",
+  "source_tree": "ceec4bb2ffe8d67974402fd712bf3807f89ce29d",
+  "binary_sha256": "bf80a7ee02c0e4e3f106569075066effb24a2f5d605c018473c4d6740fa98c43",
+  "build": "Release",
+  "mode_flags": {
+    "base": {
+      "MTG_AUGMENT_GROUP_BOUND": "0",
+      "MTG_GOBLINS_T2_PASHALIK_BACK": "0",
+      "MTG_GOBLINS_T2_SKIRK_FRONT": "0"
+    },
+    "group": {
+      "MTG_AUGMENT_GROUP_BOUND": "1",
+      "MTG_GOBLINS_T2_PASHALIK_BACK": "0",
+      "MTG_GOBLINS_T2_SKIRK_FRONT": "0",
+      "MTG_AUGMENT_WALK_INF_TRACE": "2",
+      "MTG_DBG_MULTI": "2"
+    },
+    "pashalik": {
+      "MTG_AUGMENT_GROUP_BOUND": "0",
+      "MTG_GOBLINS_T2_PASHALIK_BACK": "1",
+      "MTG_GOBLINS_T2_SKIRK_FRONT": "0"
+    },
+    "skirk": {
+      "MTG_AUGMENT_GROUP_BOUND": "0",
+      "MTG_GOBLINS_T2_PASHALIK_BACK": "0",
+      "MTG_GOBLINS_T2_SKIRK_FRONT": "1"
+    }
+  },
+  "shared_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_DUMP_WINS": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_P16_TRACE": "1",
+    "MTG_P17_LEDGER": "1"
+  },
+  "seed": 1526322
+}
