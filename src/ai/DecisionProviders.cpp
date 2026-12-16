@@ -19980,6 +19980,16 @@ HinataProvider::ScaledCastVariants(const GameState& s, const CardDefinition& def
 
 // ---- DragonstormProvider ----------------------------------------------------
 
+bool DragonstormProvider::PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
+                                            const std::vector<int>& sel, bool) const
+{
+    static const bool on = EnvOn("MTG_DRAGONSTORM_T1_BLOOM_FRONT");   // comparison only, DEFAULT OFF
+    if (!on || s.turn_number != 1 || DecisionUnpruned(UnprunedGate::SearchOrder)) { return false; }
+    int blooms = 0;
+    for (int j : sel) { blooms += cands[static_cast<std::size_t>(j)].card_name == "Lotus Bloom" ? 1 : 0; }
+    return blooms >= 2;
+}
+
 int DragonstormProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
 {
     const int rank = GenericProvider::ManaSourceRank(s, def);
