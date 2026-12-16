@@ -1,0 +1,17 @@
+{
+  "status": "COMPLETE",
+  "archived_utc": "2026-12-16T07:24:38.063641+00:00",
+  "source_commit": "c02173b86716f8343e0e7b59f659302363bc1c9d",
+  "source_tree": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "binary_pgo_stamp": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+  "flags_on": {
+    "MTG_BP_DEV_SEQ_ALL": 1,
+    "MTG_DVS_DEFER_DEPTH_GUARD": 1,
+    "MTG_AUGMENT_HASTE_SPLIT": 1,
+    "MTG_EDF_EMPTY_M2_MIRROR": 1,
+    "MTG_FD_ORACLE": 1,
+    "MTG_DUMP_UNITS": 1
+  },
+  "scope": "Fixed candidate source + two default-off repairs, focused published witnesses and fresh 69-deck 10-seed smoke; no adoption/default/GT/reference changes."
+}

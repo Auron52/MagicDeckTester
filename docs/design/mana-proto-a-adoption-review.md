@@ -6,7 +6,9 @@ user's rule requires every deck to be net no worse on a large held-out sample;
 The sixth population has also exposed an A-later game that does not recover
 at depth 8/unlimited, independently failing the per-game recovery rule.
 An isolated mirror source now repairs that game in the verified 69-deck
-same-seed screen below; it is not part of the fixed candidate.
+same-seed screen below. A combined branch based on the fixed candidate
+also reproduces that repair and the two targeted Jumbo repairs in focused
+controls; deck-wide quality of the combined source is still being measured.
 Keep the prototype, composite guard, Jumbo budget experiment, and all profiles
 comparison-only. No shared default, ground truth, clean-deck ledger or reference
 has changed.
@@ -267,6 +269,16 @@ branch finds 7 better / 60 tied / 2 worse decks and 9.34% more A CPU;
 [its report](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-hasteship-1536000-complete/report.md)
 records the branch mismatch explicitly. That result is not an adoption
 comparison for the published fixed candidate.
+
+The [fixed-candidate combined repair control](../../logs/mana-proto-a/bpcomp1057-depth-guard/candidate-combined-focused-complete/report.md)
+starts from published source `841e0598e` and enables both default-off
+repairs in one PGO binary. Its flags-off 84-game control reproduces the
+known losses. Flags-on changes exactly three win turns, all A improvements:
+Jumbo 1519021 and 1533316 T5→T4 and EDF 1534977 T4→T3. The 1,380-game
+69-deck verification/enable comparison changes no win turn or digest and
+reports zero emitted-plan violations. The combined source still needs a
+complete fresh population and a matching six-block Jumbo replay before
+the December 22 deck-closure item can be marked complete.
 
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm

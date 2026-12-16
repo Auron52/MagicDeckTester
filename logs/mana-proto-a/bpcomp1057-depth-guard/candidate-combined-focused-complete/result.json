@@ -1,0 +1,108 @@
+{
+  "focused84": {
+    "jobs": 84,
+    "games": 84,
+    "first": "off",
+    "second": "on",
+    "turn_changes": 3,
+    "digest_changes": 3,
+    "unit_changes": 4,
+    "changes": [
+      {
+        "job": "sixth__old__EldraziDisplacerFlicker_1534977",
+        "seed": 1534977,
+        "before": {
+          "turn": 3,
+          "digest": "69b7d8d4406565e5",
+          "units": 2233
+        },
+        "after": {
+          "turn": 3,
+          "digest": "69b7d8d4406565e5",
+          "units": 131
+        }
+      },
+      {
+        "job": "sixth__trial__EldraziDisplacerFlicker_1534977",
+        "seed": 1534977,
+        "before": {
+          "turn": 4,
+          "digest": "8a3ac248fdf21b83",
+          "units": 4881
+        },
+        "after": {
+          "turn": 3,
+          "digest": "69b7d8d4406565e5",
+          "units": 145
+        }
+      },
+      {
+        "job": "jumbo__trial__JumboCactuar_1519021",
+        "seed": 1519021,
+        "before": {
+          "turn": 5,
+          "digest": "e0a359f0a75201c9",
+          "units": 39034
+        },
+        "after": {
+          "turn": 4,
+          "digest": "90cf746ab4ecdd8e",
+          "units": 16687
+        }
+      },
+      {
+        "job": "jumbo__trial__JumboCactuar_1533316",
+        "seed": 1533316,
+        "before": {
+          "turn": 5,
+          "digest": "b894adeecfddb782",
+          "units": 19520
+        },
+        "after": {
+          "turn": 4,
+          "digest": "e86970e6e7cc2183",
+          "units": 12446
+        }
+      }
+    ]
+  },
+  "smoke69-1536000": {
+    "jobs": 138,
+    "games": 1380,
+    "first": "verify",
+    "second": "cut",
+    "turn_changes": 0,
+    "digest_changes": 0,
+    "unit_changes": 2,
+    "changes": [
+      {
+        "job": "trial__JumboCactuar_candcombo_s0",
+        "seed": 1536004,
+        "before": {
+          "turn": 5,
+          "digest": "808faf2d00343099",
+          "units": 19642
+        },
+        "after": {
+          "turn": 5,
+          "digest": "808faf2d00343099",
+          "units": 19627
+        }
+      },
+      {
+        "job": "trial__JumboCactuar_candcombo_s0",
+        "seed": 1536006,
+        "before": {
+          "turn": 4,
+          "digest": "fa8c1517c89f53d9",
+          "units": 6368
+        },
+        "after": {
+          "turn": 4,
+          "digest": "fa8c1517c89f53d9",
+          "units": 6179
+        }
+      }
+    ]
+  }
+}
