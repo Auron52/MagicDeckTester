@@ -121,6 +121,17 @@ Hydras/Goblins residual and a cost path must become bounded by the
 December 22 check. Repeatedly finding a new +1 deck in fresh blocks
 would argue for rethinking the search integration sooner.
 
+A [focused Hydras action and search trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-decision-host-complete/report.md)
+now locates the fresh +1 game's first committed difference. Both arms
+play identically through Garruk's turn-six draw; original then casts
+Nissa, animates a Forest and attacks for lethal, while A casts two ramp
+spells and leaves the opponent at 3 life. Their isolated turn-six search
+trace rows are identical until original alone records a winning Nissa
+breakpoint-wave continuation. The trace does not distinguish a
+budget-exhausted A wave from a missing A continuation. That distinction,
+and a gain-preserving source repair, remain open; this is diagnosis, not
+another issue closure.
+
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
 changes only 1533316 T5→T4 among 6,000 A games and moves Jumbo's published

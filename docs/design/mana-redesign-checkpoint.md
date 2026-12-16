@@ -7,6 +7,20 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 15:40 UTC — Hydras first split pinned
+
+The verified [Hydras 1541284 action and isolated search trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-decision-host-complete/report.md)
+reproduces the full population rows in both arms. The first committed
+split is turn-six first main after Garruk's identical eight-card draw:
+original casts Nissa, animates a Forest and attacks from opponent life
+17 to zero; A casts Search for Tomorrow and Three Visits, attacks to
+opponent life 3, and wins T7. The isolated turn-six full-search traces
+have 4,568 identical prior lines; original alone records a winning
+Nissa breakpoint-wave continuation. This pins the decision host but
+does not yet distinguish an A budget cut from a missing A continuation.
+Exact A depth-8/budget-0 recovery and the alpha-1.10 identity control
+are verified. **HOLD**; source repair and cost path remain open.
+
 ## Codex continuation 2026-12-16 15:32 UTC — fresh all-deck block verifies Hydras +1
 
 The new [alpha-1.26/Bloom 69-deck held-out population](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
