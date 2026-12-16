@@ -98913,6 +98913,93 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // first-equip waiver, no scaled-dork growth, no cost reframe).
     const bool red_gate = gate_on && SelGateExactOn() && !CostReframeEnabled() && !any_metalcraft
                        && waiver_bound == 0 && growth_bound == 0 && land_growth_bound == 0;
+    // Experimental, A-only: selections that omit every haste grant or every mana dork cannot
+    // use the in-line pair that disables the whole-list scalar ceiling. Price each omission
+    // family with A's own optimistic resource summary, preserving the real pair without a cut.
+    static const bool s_haste_split = EnvOn("MTG_AUGMENT_HASTE_SPLIT");   // DEFAULT OFF
+    static const bool s_haste_split_verify = EnvOn("MTG_AUGMENT_HASTE_SPLIT_VERIFY");   // DEFAULT OFF
+    std::vector<unsigned char> haste_grant, haste_dork;
+    long long haste_no_grant_bound = std::numeric_limits<int>::max();
+    long long haste_no_dork_bound = std::numeric_limits<int>::max();
+    if (s_haste_split && augment_haste_chain && !HumanPlayActive() && !manaoracle::t_gate_observe)
+    {
+        const int ordinary = ManaPruneBound(pool, cands,
+            haste_unlock_bound + metalcraft_bound + waiver_bound + growth_bound + land_growth_bound
+                + widen_bound + spec_ctx.bound_credit + DevotionGrowthBound(state, cands) + sacfod.bound,
+            &state);
+        if (ordinary != std::numeric_limits<int>::max())
+        {
+            haste_grant.assign(cands.size(), 0);
+            haste_dork.assign(cands.size(), 0);
+            for (std::size_t j = 0; j < cands.size(); ++j)
+            {
+                const Action& a = cands[j];
+                haste_grant[j] = a.kind == Action::Kind::CastFromHand && a.def != nullptr
+                    && (a.def->params.grants_haste || a.def->params.other_nontoken_enters_counter_haste > 0);
+                haste_dork[j] = a.kind == Action::Kind::CastFromHand && a.def != nullptr
+                    && a.def->card.IsCreature()
+                    && (a.def->tmpl == CardTemplate::ManaDork || a.def->params.mana_rock);
+            }
+            long long land_bonus = 0;
+            if (is_pre_combat)
+            {
+                for (const Card& c : state.players[static_cast<std::size_t>(state.active_player_index)].hand)
+                {
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                    if (d != nullptr && d->card.IsLand())
+                    { land_bonus = std::max<long long>(land_bonus, std::max(2, ManaProducedPerTap(*d) + 1)); }
+                }
+            }
+            for (int mode = 0; mode < 2; ++mode)
+            {
+                std::vector<Action> filtered;
+                filtered.reserve(cands.size());
+                for (std::size_t j = 0; j < cands.size(); ++j)
+                { if ((mode == 0 ? haste_grant[j] : haste_dork[j]) == 0) { filtered.push_back(cands[j]); } }
+                manasolve::play::AugScope isolated;
+                const int extra = manasolve::play::AugmentWalkExtra(state, filtered, ordinary);
+                if (extra != std::numeric_limits<int>::max())
+                {
+                    const long long bound = static_cast<long long>(ordinary) + extra + land_bonus;
+                    (mode == 0 ? haste_no_grant_bound : haste_no_dork_bound) = bound;
+                }
+            }
+        }
+    }
+    auto haste_split_refuses = [&](const std::vector<int>& s) -> bool
+    {
+        if (haste_grant.empty()) { return false; }
+        bool has_grant = false, has_dork = false;
+        long long cost = 0;
+        for (int j : s)
+        {
+            has_grant |= haste_grant[static_cast<std::size_t>(j)] != 0;
+            has_dork |= haste_dork[static_cast<std::size_t>(j)] != 0;
+            cost += cands[static_cast<std::size_t>(j)].cost.ManaValue();
+        }
+        const long long bound = !has_grant ? haste_no_grant_bound
+                              : !has_dork ? haste_no_dork_bound
+                              : std::numeric_limits<int>::max();
+        return cost > bound;
+    };
+    auto eval_and_push_haste = [&](const std::vector<int>& s)
+    {
+        if (!haste_split_refuses(s)) { eval_and_push(s); return; }
+        if (s_haste_split_verify)
+        {
+            const long long e0 = workctr::t_n[workctr::kPlanEmit];
+            eval_and_push(s);
+            if (workctr::t_n[workctr::kPlanEmit] != e0)
+            {
+                std::string nm;
+                for (int j : s) { nm += cands[static_cast<std::size_t>(j)].card_name.str() + ","; }
+                std::fprintf(stderr, "[haste-split] VIOLATION t%d [%s]\n", state.turn_number, nm.c_str());
+            }
+            return;
+        }
+        (void)dupactfold::Take();
+        (void)foldsel::Take();
+    };
     auto eval_and_push_gated = [&](const std::vector<int>& s)
     {
         if (red_gate && SelGateExactRefuses(*gate, s))
@@ -98938,7 +99025,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
             return;
         }
-        eval_and_push(s);
+        eval_and_push_haste(s);
     };
     const bool walk_check = augment_walk_widened && manasolve::play::WalkCheckOn();
     // Diagnostic632 attributes charged enumeration to several lost finite-budget passes.
@@ -98961,7 +99048,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         walk_price_observe_emits = walk_price && cost > base_mana_bound;
         const long long emits0 = walk_price_emits, visits0 = enum_charge.visits;
         if (exact_gate) { eval_and_push_gated(s); }
-        else { eval_and_push(s); }
+        else { eval_and_push_haste(s); }
         if (walk_price_observe_emits)
         {
             const long long visits = enum_charge.visits - visits0;
@@ -99592,7 +99679,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                  if (fso) { foldsel::g_from_odometer = true; }
                                  if (daf_twin) { dupactfold::t_twin = true; }
                                  if (walk_check || walk_price) { eval_and_check_walk(s, false); }
-                                 else { eval_and_push(s); }
+                                 else { eval_and_push_haste(s); }
                                  // MTG_ENUM_WALK_POLL: this walk prunes unpayable branches whole, so its
                                  // visits are its emissions -- poll here.
                                  return enum_priced_stop || enum_void_poll();
