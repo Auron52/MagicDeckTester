@@ -980,6 +980,9 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
             if (model.turn_budget_ms >= 0 && model.model_depth < 0 && model.model_budget_ms < 0)
             { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
         }
+        // The scratch model does not run BeginDuelGame, which sets the live engine's rollout horizon.
+        // A fresh AIEngine defaults to 20 turns; keep its forecast at this duel's actual horizon.
+        tmp.ai->SetMaxTurns(cfg.max_turns);
     });
     fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
                             X.cfg->develop_alt, fcpu, dev_cpu));
