@@ -4352,6 +4352,20 @@ static bool ReplicateSigEnabled()
     static const bool env_on = EnvOn("MTG_REPLICATE_SIG", true);   // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::REPLICATE_SIG, env_on);
 }
+// THE SOULFIRE OWN-TARGET COUNT IS SEARCHED (MTG_SOULFIRE_COUNT_SIG, DEFAULT ON; =0 restores the old dedup
+// byte for byte). CollectActions emits one Soulfire Eruption variant per own-target count 0..K (Hinata in play,
+// BranchSoulfireOwnTargets), but the autonomous powerset dedup keyed the cast by NAME only, so for one subset every
+// count collapsed to whichever variant ranked first -- the replicate-count defect again (MTG_REPLICATE_SIG). The
+// rank tie-break differs by board: on the PRE-tap board the own-target variant is cheaper and survives, on the
+// POST-Orchard-tap board (Hinata's generic discount already saturated by the opponent's extra Spirit) the costs
+// tie and own_targets=0 survives -- the session-8 VERIFY miss (flat plan "13R tap, Soulfire ot=1" with no twin
+// in the collected-prefix walk; docs/design/orchard-deck-slowdown-recovery.md). Keyed only for a count > 0, so
+// the ot=0 plan keeps its signature and every deck whose K is 0 is byte-identical.
+static bool SoulfireCountSigOn()
+{
+    static const bool env_on = EnvOn("MTG_SOULFIRE_COUNT_SIG", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::SOULFIRE_COUNT_SIG, env_on);
+}
 static bool ReplicatePendingFanEnabled()
 {
     static const bool env_on = EnvOn("MTG_REPLICATE_PENDING", true);   // DEFAULT ON; =0 disables
@@ -12065,6 +12079,11 @@ static bool IsEtbUntapCast(const Action& a)
 {
     return a.kind == Action::Kind::CastFromHand && a.def != nullptr
         && a.def->params.etb_untap_lands > 0;
+}
+static bool SubsetCastsEtbUntapper(const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    for (int j : sel) { if (IsEtbUntapCast(cands[static_cast<std::size_t>(j)])) { return true; } }
+    return false;
 }
 
 // ---- THE REAL PAYER'S TOTAL-SUPPLY GATE (MTG_SPWF_SUPPLY_GATE, DEFAULT ON; =0 restores the old path) --
@@ -72270,6 +72289,9 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     const bool any_untap_ritual = UntapRitualColorOn()
         && std::any_of(cands.begin(), cands.end(), [](const Action& ra) { return IsUntapManaRitualCast(ra); });
     UntapRitualColors untap_colors;
+    // ... and its ETB-untap twin (etb_untap_lands), sent to the real payer at the presence gate.
+    const bool any_etb_untapper = UntapRitualColorOn() && SolveUntapCreditOn()
+        && std::any_of(cands.begin(), cands.end(), [](const Action& ra) { return IsEtbUntapCast(ra); });
     // Colour-EXACT affordability. Same state-only, build-once shape as the presence gate above; see
     // ManaPayment.h. TWO pools, because the flat check is two tests: the whole subset against every
     // source, and the NONCREATURE casts against the pool that drops creature-only sources.
@@ -73208,10 +73230,15 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                                                               /*credited_mint=*/simul_mint_credit > 0 && MintCreditExactOn(),
                                                               /*any_rock_cand=*/any_rock, /*any_sac_cand=*/any_sac_float);
             // An untap ritual in the subset returns tapped sources' colours (UntapRitualColors).
+            // The ETB-untap twin (Peregrine Drake / Cloud of Faeries, keyed on etb_untap_lands): its untap also
+            // returns a tapped land's colour mid-turn, so a subset holding one that fails presence goes to the
+            // real payer (which credits the untap in the realised cast order, MTG_SOLVE_UNTAP_CREDIT) instead of
+            // being rejected. Exact: the payer is the executor's own TapForCostDirect. Same lever.
             bool have_untap_c[5];
             if (!SubsetPayable(have_eff_c, cands, sel, &colour_demand)
                 && !(any_untap_ritual && SubsetCastsUntapRitual(cands, sel)
-                     && SubsetPayable(untap_colors.Widen(state, have_eff_c, have_untap_c), cands, sel, &colour_demand)))
+                     && SubsetPayable(untap_colors.Widen(state, have_eff_c, have_untap_c), cands, sel, &colour_demand))
+                && !(any_etb_untapper && SubsetCastsEtbUntapper(cands, sel) && SubsetPayableWithFilters(state, cands, sel)))
             { mc_store_reject(); return; }
         }
         if (es_on_c) { enumstats::g_c_color.fetch_add(1, std::memory_order_relaxed); }   // passed SubsetPayable
@@ -96756,6 +96783,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.surgical_extraction)
                 { w.Put("#SX"); w.Int(act.hand_index); w.Put(':'); w.Put(act.tutor_target); }
                 if (d && CastSacsCreature(d->params, act.emerge)) { w.Put("#V"); w.Int(act.soulfire_own_targets); }
+                if (d && d->params.damage_equals_top_mv && act.soulfire_own_targets > 0 && SoulfireCountSigOn())
+                { w.Put("#OT"); w.Int(act.soulfire_own_targets); }   // the searched own-target count (lockstep with legacy)
                 if (d && d->params.look_top_put_creature_count > 0) { w.Put("#T"); w.Put(act.tutor_target); }
                 if (d && d->params.etb_destroy_own_noncreature_max > 0) { w.Put("#K"); w.Int(act.chosen_x); }
                 if (d && d->params.bestow_cost.has_value() && !legacy_bestow_sig) { w.Put(act.bestow ? "#B1" : "#B0"); }
@@ -103899,6 +103928,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         // invariant); gated on the param so no existing deck's signature moves.
                         if (cd && CastSacsCreature(cd->params, act.emerge))   // + an emerge cast (Boars I4)
                         { k += "#V"; k += std::to_string(act.soulfire_own_targets); }
+                        if (cd && cd->params.damage_equals_top_mv && act.soulfire_own_targets > 0 && SoulfireCountSigOn())
+                        { k += "#OT"; k += std::to_string(act.soulfire_own_targets); }   // MTG_SOULFIRE_COUNT_SIG
                         // Turntimber Symbiosis: distinct put-choices are DISTINCT plans.
                         if (cd && cd->params.look_top_put_creature_count > 0) { k += "#T"; k += act.tutor_target.str(); }
                         // Terastodon: distinct ETB destroy-K counts are DISTINCT plans (core
