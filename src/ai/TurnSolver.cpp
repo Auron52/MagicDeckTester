@@ -1633,6 +1633,7 @@ static bool OrderingSearchEnabled(const GameState& state);
 // A plain counter needs no hook and no allocation, and a snapshot/compare around ApplyPlanDirect
 // catches a drop for ANY reason, not just a mana shortfall. See the cast-ordering search.
 thread_local std::uint64_t g_dropped_cast_count = 0;
+static thread_local std::uint64_t g_shape_cast_fails = 0;   // print-only wave-shape diagnosis, including nested casts
 // ... and the NAMES, for the one caller that wants to label rather than just detect. Null on every
 // other path, so the drop site pays one null check and the search's rollouts allocate nothing.
 thread_local std::vector<std::string>* g_enum_drop_names = nullptr;
@@ -83518,6 +83519,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
             if (!paid_ok)
             {
+                ++g_shape_cast_fails;
                 _tau.Restore();   // the board and float as before the tap-ahead (TapAheadUndo)
                 if (g_bp_trace_arm) { std::fprintf(stderr, "[bp-pay]    -> FAILED\n"); }
                 if (AffordAuditOn()) { g_afford_rollout_fails.fetch_add(1, std::memory_order_relaxed); }
@@ -116708,10 +116710,11 @@ inline void Note(const GameState& node, int depth, const TurnSolver::Plan& v, co
     ++g_cont[td + " " + cont];
     ++g_rank[td + " rank" + std::to_string(std::min(v.bp_choice, 30)) + " at" + std::to_string(std::min(v.bp_at, 9))];
 }
-inline void NoteFresh(const GameState& node, int depth, bool fresh)
+inline void NoteFresh(const GameState& node, int depth, bool fresh, bool dropped)
 {
     std::lock_guard<std::mutex> lk(g_mx);
-    ++g_fresh["T" + std::to_string(node.turn_number) + " d" + std::to_string(depth) + (fresh ? " fresh" : " dup-state")];
+    ++g_fresh["T" + std::to_string(node.turn_number) + " d" + std::to_string(depth)
+              + (fresh ? " fresh" : " dup-state") + (dropped ? " drop" : " no-drop")];
 }
 struct Printer
 {
@@ -134953,6 +134956,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 auto hit = s_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
                 GameState s = (hit != prefix_cache.end()) ? hit->second.state : state;
                 std::vector<Action> bp;
+                const std::uint64_t shape_drops_before = bpshapes::On() ? g_shape_cast_fails : 0;
                 g_bp_cands_last = 0;              // 0 == this apply reached no eligible breakpoint
                 g_bp_seen_last  = 0; g_bp_demoted_last = 0;              // ... and reached no nested one either
                 g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
@@ -135038,7 +135042,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         }
                         else { wave_key_slot.emplace(wk, slot_id); }
                     }
-                    if (bpshapes::On()) { bpshapes::NoteFresh(state, depth, fresh_wk); }   // MTG_BP_WAVE_SHAPES
+                    if (bpshapes::On())
+                    { bpshapes::NoteFresh(state, depth, fresh_wk, g_shape_cast_fails != shape_drops_before); }
                     if (!fresh_wk) { continue; }
                 }
                 _dhs.fresh = true;
