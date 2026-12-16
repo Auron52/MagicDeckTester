@@ -4723,3 +4723,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   reached 360/400 markers. The EE/Wurm candidate remains queued with no
   `.wins`; Utvara Windows CI is still building. No source was landed on
   the primary branch.
+
+## 224. Codex continuation (2026-12-16 00:40 UTC)
+
+* Another isolated S1 capture child is pushed as
+  `wip/duel-s1-attack-guide-snapshot` at exact
+  **`d4a8d72f44c7b4b6e21e05364f4b9c33a1f9e8d2`** (`src` tree
+  `da72d2e14f7ba0658c373b77f26ff10dbd7dd034`, `test` tree
+  `9d4c165e517d155a91cd04c265dccb98ca19b089`). It captures each
+  declared Goblin Guide reveal trigger at declaration, retaining the
+  source and controller so an earlier response cannot erase the reveal
+  by removing Guide. Its focused test removes Guide after capture, then
+  requires the revealed Forest to enter the defending hand while the next
+  library card stays put. The null-hook helper keeps its existing live
+  scan. `git diff --check` passed. Exact-commit Windows CI **49683901732**
+  is watched by PID **2100976**; pinned Linux gate PID **2101018** waits
+  for CI and the Mavren parent gate, then builds, runs eleven focused
+  cases and full units. The attack priority point remains closed pending
+  the other §3.3 capture categories and duel-digest audit.
+* The required post-worktree reference scan passed **156**
+  checkouts/worktrees with every untracked or modified reference protected.
+  The broad K probe reached 363/400 arm markers. The EE/Wurm candidate
+  remains queued with no `.wins`; corrected Telepathy Linux build is also
+  queued. Utvara Windows CI is still building. No source was landed on
+  `feature/control-mode`.
