@@ -5850,3 +5850,53 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   final reference/source checks under
   the lease, then land. Keep the primary checkout's user-owned
   `test/ref_bench.json` and the `o1.txt`/`r*.txt` scratch files untouched.
+
+## 274. Codex continuation (2026-12-16 22:16 UTC)
+
+* The final source/test trees in section 273 passed the queue-lease validation
+  and landed on **`feature/control-mode` at `7e71c2d1686edf969b7204b2f8da1ef3db6be6ae`**.
+  Every `push_queue.py` command for this work must set
+  `MDT_SHARED_BRANCH=feature/control-mode`; the script's default target is the
+  unrelated `phase-1-2-deck-analyzer` branch.
+  The primary checkout fast-forwarded without touching the user's modified
+  `test/ref_bench.json` or untracked `o1.txt`/`r*.txt` files. Windows CI for
+  the landed commit is run **49915071495**, under background watch.
+* The primary `build/Release/mtg` reports the landed commit and exact source
+  tree `4db1d4e630796ad5ed00609a1141e2969ec2e1c3`. The reference scan
+  passed across 177 worktrees; the viewer restarted from the primary checkout
+  with its persistent reference backup directory and the new binary. Its live
+  API still exposes all 105 K8 set4 games across 21 opponents and the review
+  page returns HTTP 200. The primary's full rebuild is still running.
+* A separate persistent worktree `.claude/worktrees/duel-s1-k8-integration`
+  holds pushed WIP **`34b95e2aed6bd7eac726ab73099d074c99acba85`**,
+  integrating the 35-commit S1 attack-trigger snapshot stack onto this K8
+  base. Its source-pinned Linux build/units and Windows CI **49915913600** are
+  live. The S1 identity, 300-duel and split-parity gates remain required;
+  this branch is not landed.
+* A further one-sided K16/K8 comparison is prepared under
+  `logs/duel/k16-extension/` (durable manifest and scripts) and
+  `build/scratch/duel/k16_extension/` (run scratch). It adds 315 matched deals,
+  15 for each of the same 21 opponents, with B fixed at K8 and only A's K
+  changing. Both arms are interleaved in one 630-job batch using the original
+  pilot's frozen binary. The strict reporter will combine those deals with
+  the 105-pair pilot for 420 pairs. This is prepared, not yet run; wait for the
+  local builds to release resources before taking `BOX.lock`.
+
+## 275. S1 declaration-batch inventory (2026-12-16 22:34 UTC)
+
+* The integrated S1 WIP now captures 20 attack-trigger categories before the
+  first helper resolves. The remaining direct helper calls in
+  `GameEngine::CombatPhase` are `FireAttackReanimate`,
+  `FireAttackCreateTokens` (Adeline and attacker-owned branches),
+  `ApplyAttackSelfPumps`, `FireAttackGatherAuras`,
+  `FireAttackAttachEquipment`, `FireAttackDigAttach`,
+  `FireAttackEquipDigHand`, and `FireUtvaraAttackTokens` (currently before the
+  capture). Section 3.3 of `duel-stack-priority.md` requires their declaration
+  facts to be captured before opening an attack-trigger priority point. The
+  WIP keeps those points closed. Implement these remaining groups, including
+  cross-helper source-removal tests, before treating the attack batch as a
+  complete S1 priority package.
+* Source-pinned S1 23-job goldfish/control identity and viewer seed-21/7/43
+  split-parity gate scripts are prepared and waiting for the integration's
+  full units. They are validation of this partial scaffold, not evidence that
+  the remaining trigger categories are implemented.
