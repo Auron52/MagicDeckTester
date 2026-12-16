@@ -124881,6 +124881,15 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         }
         if (stop) { break; }
     }
+    // The DFS is finished (or its budget cut the frontier). None of its memo or
+    // frontier state is read while replaying deferred endpoints. Release those
+    // allocations before the surviving endpoints allocate their base plan lists.
+    // Deferred scripts retain their own shared prefix chains.
+    decltype(pending){}.swap(pending);
+    decltype(visited){}.swap(visited);
+    decltype(completed){}.swap(completed);
+    decltype(tutor_start_memo){}.swap(tutor_start_memo);
+    decltype(all_plain_memo){}.swap(all_plain_memo);
     if (!deferred.empty())
     {
         const std::size_t n = deferred.size();

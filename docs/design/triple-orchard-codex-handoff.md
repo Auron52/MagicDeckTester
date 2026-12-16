@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Active continuation — 2026-12-16 08:05 UTC
+
+Root remains owner; same goal and verified timers/standby. Orchard23 recovery
+is complete: H300net-5 with every slower recovered d8/b0, S275unchanged; CG400raw+6
+with six invalid old Defense triggers, remaining394neutral and all11 valid
+slowers recovered. Strict40savedrefs and Coin canonical10 AIbench PASS. Detailed
+ledger and concrete provider-adoption patch/report are in orchard-finish-20261216-
+codex worktree. Async user approval requested for the three tested settings as
+required by heuristic-optimization skill; current defaults unchanged.
+
+Triple actual native first-hard-case diagnosis is RUNNING on immutable PGO23:
+BUILD scratch/claude-orchard/current-recovery-20261216/triple-native-first-case23/,
+driver278307/private childsession278310, main7849/observer2072. Oneworker8GiB,
+CLIseed2215055→scoring5215055; exact R6deck bytes. First case only, no adopted
+profile. Current RSS~0.2GiB; this alone cannot clear R6concurrent/retained memory.
+
+Applied the already-reviewed nine-line lifetime patch to THIS broad worktree
+source, preserving the frozen readiness tree and PRIMARY. It releases five
+completed DFS scratch containers before deferred endpoint base enumeration.
+Deferred scripts own shared prefix chains; no later user reads the cleared
+containers. No endpoint/order/work/budget rule changes. Next official Release
+build mtg+mtg-analyze+mtg-test with two compile workers (measured memory
+exception), then existing preparation/unit checks and a real memory comparison.
+Do not call this a demonstrated R6 fix before measurement.
+
+The general no-mana-branch rule also exposes legacy explicit mana-colour fans in
+Triple's automatic preparation. Existing land/untapper recipes are reusable but
+there is no installed plan-bound prep allocator. This is not a reason to revive
+Orchard colour search or add a colour-pruning heuristic. Further prep work must
+keep physical activation/timing choices distinct and let the payer allocate
+outputs, while the viewer retains explicit human choices.
+
 ## Active recovery checkpoint — 2026-12-16 07:21 UTC
 
 Root is still the sole active owner; backup postcompact_continuity_backup is
