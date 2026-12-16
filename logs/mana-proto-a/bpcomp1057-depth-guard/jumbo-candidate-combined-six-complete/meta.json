@@ -1,0 +1,27 @@
+{
+  "status": "COMPLETE",
+  "archived_utc": "2026-12-16T08:44:20.001387+00:00",
+  "source_commit": "c02173b86716f8343e0e7b59f659302363bc1c9d",
+  "source_tree": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "jobs": 600,
+  "games": 6000,
+  "populations": 6,
+  "workers": 32,
+  "rss_cap_gb": 30,
+  "source_baseline": "Published fixed candidate 841e0598e six archived full populations; same-seed A-only source replay, both arms archived in source baseline.",
+  "budgets": "Shipped Jumbo 20 ms in four blocks; comparison-only 24 ms in the middle two blocks, identical to published controls.",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": 1,
+    "MTG_DVS_DEFER_DEPTH_GUARD": 1,
+    "MTG_AUGMENT_HASTE_SPLIT": 1,
+    "MTG_EDF_EMPTY_M2_MIRROR": 1,
+    "MTG_FD_ORACLE": 1,
+    "MTG_DUMP_UNITS": 1,
+    "MTG_MANA_SOLVER_PLAY_STATS": 1
+  },
+  "manifest_sha256": "f0089d336983838e44c19213563a31b15b079a16b6e219b5f76317ca10412a10",
+  "batch_done_marker": true,
+  "fd_records": 0,
+  "haste_violations": 0
+}

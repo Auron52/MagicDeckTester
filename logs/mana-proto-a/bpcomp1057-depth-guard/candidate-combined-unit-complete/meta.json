@@ -1,0 +1,11 @@
+{
+  "status": "COMPLETE",
+  "archived_utc": "2026-12-16T08:41:28.224509+00:00",
+  "source_commit": "c02173b86716f8343e0e7b59f659302363bc1c9d",
+  "source_tree": "8b8debb67739aa68da565f1373a0bb8537c32a28",
+  "binary_sha256": "fbdbcd44c4e834f9dc2766f49a9bc73dc73a32f83a88ad9a092591fa512af631",
+  "build_exit": 0,
+  "test_exit": 0,
+  "test_cases": 4867,
+  "assertions": 3858795
+}

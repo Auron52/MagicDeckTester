@@ -41,11 +41,12 @@ current six-block candidate still has three net-worse decks and one
 unresolved depth-8 recovery. The isolated EDF mirror closes that recovery
 miss in the proposed source while preserving the known gains in a full
 69-deck sixth-block screen. It touches shared TurnSolver logic and took
-multiple focused probes plus broad replay to validate. No net-worse deck
-has been repaired, so this is an issue-list closure but not yet evidence
-that the remaining repair process is faster or lower-churn.
+multiple focused probes plus broad replay to validate. At that stage no
+net-worse deck had been repaired. The later fixed-source Jumbo replay below
+closes one published deck deficit, but the remaining list and fresh
+failures still prevent a lower-churn verdict for the complete design.
 
-### Convergence check and time horizon (2026-12-15)
+### Convergence check and time horizon (updated 2026-12-16)
 
 The list is moving, but **the current closure rate does not yet justify a
 one-month completion forecast**. The EDF 1534977 recovery miss is now
@@ -56,8 +57,8 @@ original-arm control](../../logs/mana-proto-a/bpcomp1057-depth-guard/edf-mirror-
 checks the mirror in both arms over 6,000 EDF seeds: A remains net −22
 summed turns, all five later games recover at depth 8/unlimited, and no
 new original-only forecast divergence appears. This is one verified
-source-level issue closure. The three net-worse decks remain open, and
-two recent gate mitigations
+source-level issue closure. At that stage the three net-worse decks
+remained open, and two recent gate mitigations
 failed because they discarded useful gains. Repeated diagnosis of those
 seeds is not counted as closure. Heavy/capped coverage and the older
 Alchemist unlimited tail remain unresolved, and there is no demonstrated
@@ -79,11 +80,16 @@ patch cycle. A short overrun would require a concrete small residual
 list and a new evidence-based estimate; the current data does not
 support assuming one.
 
-The first December 22 item, the 69-deck EDF mirror check, is complete.
-The required net-worse deck repair for that date is still open. The
+The December 22 EDF mirror check and source-level deck closure are now
+complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
+changes only 1533316 T5→T4 among 6,000 A games and moves Jumbo's published
+sum from +1 to 0, with no new later game. A separate fresh full 69-deck
+block still has three net-worse decks, and the published pooled Dragonstorm
+and Goblins deficits remain. The
 mirror's PGO-to-published-Release CPU ratio does not measure its source
 cost; the earlier same-binary EDF comparison found no reliable CPU
-saving. The 6.90% candidate CPU premium remains an open issue.
+saving. There is still no measured CPU reduction; the fresh combined-source
+block has a descriptive 9.45% A/original premium under partial co-load.
 
 A [matched seven-block Dragonstorm PGO screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-bloom-pgo-seven-complete/report.md)
 tests an isolated, provider-only turn-one Bloom ordering change in both
@@ -93,8 +99,9 @@ ties, but across the six published blocks A is still **+2 summed turns**
 versus the matching original arm. Its Dragonstorm CPU is +12.9% over
 those blocks. This is a useful witness repair, but it has not closed
 Dragonstorm as a net-worse deck, reduced the three-deck failure count,
-or established a lower-churn repair process. The December 22 source
-closure checkpoint remains open.
+or established a lower-churn repair process. The later Jumbo replay,
+rather than this Dragonstorm probe, satisfies the December 22 source
+closure checkpoint.
 
 ## Quality evidence
 
@@ -244,9 +251,9 @@ versus 5,375 units, of which enumeration charge is 17,530 versus 5,036.
 Matching projected-state candidate lists expand from 128 to 2,104 visits
 at one T3 state and from 411 to 1,199 at one T4 state. The existing
 added-behind ordering lever leaves this witness unchanged. This is a
-specific search-work source for Jumbo's loss, but no line-preserving
-source repair or Jumbo deck closure has been demonstrated. The December
-22 convergence gate therefore remains open.
+specific search-work source for Jumbo's loss. At that stage no
+line-preserving source repair or Jumbo deck closure had been demonstrated;
+the fixed-source six-block replay below supplies that closure.
 
 An [isolated haste-pair split on the simplified review branch and seven-block PGO screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/haste-split-seven-complete/report.md)
 repairs two Jumbo 20 ms losses (1519021 and 1533316) on that branch without
@@ -263,9 +270,7 @@ the source cut, so it is a profile-budget alternative, not a source-level
 deck closure. These seven blocks use the simplified hard composite scope from review
 commit `c1de990b1`, not the published fixed candidate at `841e0598e`; they
 cannot be pooled with its six blocks. A candidate-source probe found the
-same two focused witness repairs, but a candidate-source deck-wide screen
-is still required. The December 22 requirement to close a net-worse deck
-mechanism remains unmet. The new 1536000 full 69-deck run on the simplified
+same two focused witness repairs. The new 1536000 full 69-deck run on the simplified
 branch finds 7 better / 60 tied / 2 worse decks and 9.34% more A CPU;
 [its report](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-hasteship-1536000-complete/report.md)
 records the branch mismatch explicitly. That result is not an adoption
@@ -277,9 +282,8 @@ repairs in one PGO binary. Its flags-off 84-game control reproduces the
 known losses. Flags-on changes exactly three win turns, all A improvements:
 Jumbo 1519021 and 1533316 T5→T4 and EDF 1534977 T4→T3. The 1,380-game
 69-deck verification/enable comparison changes no win turn or digest and
-reports zero emitted-plan violations. The combined source still needs a
-matching six-block Jumbo replay before
-the December 22 deck-closure item can be marked complete.
+reports zero emitted-plan violations. The matching six-block Jumbo replay
+below completes the December 22 deck-closure item.
 
 The [fresh complete 1536000–1536999 population on that combined source](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-candidate-combined-1536000-complete/report.md)
 passes independent reconciliation of all 13,800 jobs and 138,000 raw game
@@ -294,6 +298,17 @@ have exact candidate-source depth-8/unlimited recoveries; Alchemist
 fresh evidence of useful gains and low *incremental* churn from the two
 repairs, but it is not a lower failure count for the complete design.
 The December 29 at-most-one-net-worse-deck checkpoint remains at risk.
+
+The [matching six-block Jumbo source replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
+compares all 6,000 A game rows to the published fixed candidate and its
+matching original arm. Only 1533316 changes win turn, A T5→T4; no new
+later game appears. Jumbo's published pooled sum is therefore **0** rather
+than +1, and A deterministic units fall 2.48%. This is one genuine
+source-level deck closure with no observed new Jumbo loss. Dragonstorm
+and Goblins remain the two net-worse decks on the published six blocks;
+the fresh Hinata and Mazes End +1 results add separate quality work.
+The [current-source complete unit suite](../../logs/mana-proto-a/bpcomp1057-depth-guard/candidate-combined-unit-complete/report.md)
+passes 4,867 cases and 3,858,795 assertions.
 
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm

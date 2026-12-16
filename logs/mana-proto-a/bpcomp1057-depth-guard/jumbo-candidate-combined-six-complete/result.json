@@ -1,0 +1,156 @@
+{
+  "status": "COMPLETE",
+  "populations": [
+    {
+      "population": "full-complete",
+      "counts": {
+        "old_score": 4027,
+        "prior_a_score": 4027,
+        "new_a_score": 4027,
+        "new_a_earlier": 0,
+        "new_a_later": 0,
+        "source_win_changes": 0,
+        "source_digest_changes": 1,
+        "source_unit_changes": 139,
+        "original_unit_sum": 7091623,
+        "prior_a_unit_sum": 7626987,
+        "new_a_unit_sum": 7372451,
+        "prior_net": 0,
+        "new_net": 0
+      },
+      "changes": [
+        {
+          "seed": 1524526,
+          "old_turn": "4",
+          "prior_a_turn": "4",
+          "new_a_turn": "4",
+          "prior_a_digest": "11944cf3b14a8fc4",
+          "new_a_digest": "f1e062087abb9805",
+          "prior_a_units": 29130,
+          "new_a_units": 32003
+        }
+      ]
+    },
+    {
+      "population": "full-b24-1525000-complete",
+      "counts": {
+        "old_score": 4094,
+        "prior_a_score": 4094,
+        "new_a_score": 4094,
+        "new_a_earlier": 0,
+        "new_a_later": 0,
+        "source_win_changes": 0,
+        "source_digest_changes": 0,
+        "source_unit_changes": 137,
+        "original_unit_sum": 8266603,
+        "prior_a_unit_sum": 8923054,
+        "new_a_unit_sum": 8688698,
+        "prior_net": 0,
+        "new_net": 0
+      },
+      "changes": []
+    },
+    {
+      "population": "full-b24-1526000-complete",
+      "counts": {
+        "old_score": 4055,
+        "prior_a_score": 4055,
+        "new_a_score": 4055,
+        "new_a_earlier": 0,
+        "new_a_later": 0,
+        "source_win_changes": 0,
+        "source_digest_changes": 0,
+        "source_unit_changes": 146,
+        "original_unit_sum": 7784090,
+        "prior_a_unit_sum": 8261589,
+        "new_a_unit_sum": 8052283,
+        "prior_net": 0,
+        "new_net": 0
+      },
+      "changes": []
+    },
+    {
+      "population": "full-shipped-1532000-complete",
+      "counts": {
+        "old_score": 4037,
+        "prior_a_score": 4037,
+        "new_a_score": 4037,
+        "new_a_earlier": 0,
+        "new_a_later": 0,
+        "source_win_changes": 0,
+        "source_digest_changes": 0,
+        "source_unit_changes": 154,
+        "original_unit_sum": 8053386,
+        "prior_a_unit_sum": 8547107,
+        "new_a_unit_sum": 8450732,
+        "prior_net": 0,
+        "new_net": 0
+      },
+      "changes": []
+    },
+    {
+      "population": "full-shipped-1533000-complete",
+      "counts": {
+        "old_score": 4091,
+        "prior_a_score": 4092,
+        "new_a_score": 4091,
+        "new_a_earlier": 0,
+        "new_a_later": 0,
+        "source_win_changes": 1,
+        "source_digest_changes": 1,
+        "source_unit_changes": 133,
+        "original_unit_sum": 8100732,
+        "prior_a_unit_sum": 8792544,
+        "new_a_unit_sum": 8404790,
+        "prior_net": 1,
+        "new_net": 0
+      },
+      "changes": [
+        {
+          "seed": 1533316,
+          "old_turn": "4",
+          "prior_a_turn": "5",
+          "new_a_turn": "4",
+          "prior_a_digest": "b894adeecfddb782",
+          "new_a_digest": "e86970e6e7cc2183",
+          "prior_a_units": 19520,
+          "new_a_units": 12446
+        }
+      ]
+    },
+    {
+      "population": "full-shipped-1534000-complete",
+      "counts": {
+        "old_score": 4052,
+        "prior_a_score": 4052,
+        "new_a_score": 4052,
+        "new_a_earlier": 0,
+        "new_a_later": 0,
+        "source_win_changes": 0,
+        "source_digest_changes": 0,
+        "source_unit_changes": 130,
+        "original_unit_sum": 7581571,
+        "prior_a_unit_sum": 7855736,
+        "new_a_unit_sum": 7796765,
+        "prior_net": 0,
+        "new_net": 0
+      },
+      "changes": []
+    }
+  ],
+  "total": {
+    "old_score": 24356,
+    "prior_a_score": 24357,
+    "new_a_score": 24356,
+    "new_a_earlier": 0,
+    "new_a_later": 0,
+    "source_win_changes": 1,
+    "source_digest_changes": 2,
+    "source_unit_changes": 839,
+    "original_unit_sum": 46878005,
+    "prior_a_unit_sum": 50007017,
+    "new_a_unit_sum": 48765719,
+    "prior_net": 1,
+    "new_net": 0
+  }
+}
