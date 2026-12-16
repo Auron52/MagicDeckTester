@@ -1,0 +1,23 @@
+{
+  "source_commit": "1fcf549f5",
+  "source_tree": "f8203baa8804986aed57c2f0bae607beb7b9733d",
+  "release_binary_sha256": "c44da8f01b77cf6e556e05e19771237fedf30189b873282f9f3f96482c933a55",
+  "pgo_binary_sha256": "32f6916f252b1c48a8ff0bf90587a59ee3714cdde796543295a613f0670c7d35",
+  "flags_common": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_AUGMENT_WALK_CUT": "0"
+  },
+  "focused_pct": "10",
+  "fd_on_pct": "10",
+  "fd_off_pct": "0",
+  "focused_trace": "1",
+  "threads_focused": 2,
+  "threads_fd": 1
+}

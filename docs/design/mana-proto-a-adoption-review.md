@@ -138,10 +138,16 @@ replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-reserve-all69-154
 is +43 and Cyclone +16, and one A-only forecast divergence appears.
 Hydras remains +1 because a new T6 loss replaces the repaired T7 loss.
 It changes 1,406 A game rows. This is direct evidence that a narrow
-witness repair can create broad churn. A private bounded variant only
-reserves when unscanned base choices are no more numerous than known
-breakpoint slots; ten focused Release controls pass, but its full screen
-is pending. No CPU reduction is claimed; **HOLD** adoption.
+witness repair can create broad churn. A [private bounded
+variant](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-focused-rejected/report.md)
+restores ten selected witness rows, but Blood Sun 1541895 is T5 with
+reserve on versus the published T4 with reserve off on the same binary.
+Both bounded cuts occur after budget exhaustion. A further private source
+only reserves while budget remains positive; its focused and broad gates
+are pending. No CPU reduction is claimed; **HOLD** adoption.
+The [narrower integration review](mana-proto-a-integration-rethink-2026-12-16.md)
+sets out the fallback boundary and its December gates, including preservation
+of genuinely useful A-only payment lines.
 
 Count convergence by *closed mechanisms*, not by how many probes or seed
 replays ran. From today's baseline (Hydras +1 fresh, Goblins +1 published,

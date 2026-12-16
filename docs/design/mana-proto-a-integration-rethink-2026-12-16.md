@@ -1,0 +1,84 @@
+# Mana prototype A: narrower integration option
+
+**Status 2026-12-16: prepare this option now; keep adoption on HOLD.** The
+working go/rethink decision is around December 29, with January 6 the
+outside limit. December 19 is an early readout and December 22 is the first
+decisive quality and cost gate. The user wants evidence that remaining work
+is converging within two to three weeks, including repair churn, not only a
+plausible path to eventually integrate the solver.
+
+## Why a narrower boundary is warranted
+
+The current alpha-1.26/Bloom candidate's [fresh held-out block](../../logs/mana-proto-a/bpcomp1057-depth-guard/full-alpha-bloom-1541000-complete/report.md)
+has 7 better / 61 tied / 1 worse decks, with Hydras +1, and A uses 8.36%
+more thread CPU. Published Goblins remains +1. Every fresh A-later game
+recovers at exact depth 8/unlimited, so the residual deck deficits are
+finite-budget scheduling failures. The selected coverage gap counts have
+not fallen on the current-source cohort. EDF recovery, Jumbo and
+Dragonstorm have source-level closures, but the last two deck deficits and
+the CPU premium have not closed.
+
+The [historical convergence ledger](../../logs/mana-proto-a/convergence-ledger-1017.md)
+shows payment-mechanic ports were comparatively contained (two of 19 broke
+games), while the certificate/continuation boundary needed ten shared
+reworks. A [fixed 10% depth-one wave reserve](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-reserve-all69-1541000-complete/report.md)
+repaired the one Hydras witness but moved the loss to another Hydras seed
+and made seven decks net worse, including Blood Sun +43 and Cyclone +16.
+It also produced one A-only forecast divergence. The selected 248 changed
+win-turn games had missed 1,406 changed rows in the full same-seed screen.
+This is a measured example of shared scheduling churn, not a successful
+quality closure.
+
+The [Goblins witness](mana-proto-a-adoption-review.md) has a separate cost mechanism: 7,290 of 7,443
+same-key repeat continuation derivations read a budget predicate, charge
+the decision and cannot be cached under the present contract. Free reuse
+restores its T3 win but makes play depend on cache residency; charging a
+stored first-run cost keeps the T4 deficit and overcharges warm hits
+elsewhere. A narrower boundary should separate reusable plan construction
+from charged search rather than add another cache-price exception.
+
+A [bounded reservation](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-focused-rejected/report.md)
+based on known breakpoint slots passed ten selected Release controls, but
+Blood Sun 1541895 still changed T4→T5. The reserve-off
+same-binary control returns the published T4 and digest. Its bounded cuts
+occurred with zero budget remaining; a positive-remaining guard is the
+last local correction under test. A focused pass would only justify one
+full same-seed screen. Another net-worse deck, lost known gain, or A-only
+forecast divergence in that screen ends this reserve approach.
+
+## Proposed narrower boundary
+
+Keep the new resource solver as a complete payment proof and execution
+component, but move its integration point away from a separate, deferred
+search schedule. The first comparison prototype should give the original
+search its existing base action order and budget accounting, then admit
+distinct A payment outcomes through an explicit, priced candidate stream
+at that same search node. The stream must retain every payment rank at
+unlimited budget and must not use a greedy choice inside the searched
+window. A candidate is charged for the work it actually causes, whether
+it came from the original or A path. This is a design hypothesis, not a
+claim that it will preserve current A gains or lower CPU.
+
+Before implementation, inventory the A-only earlier wins and the
+[selected coverage gaps](mana-proto-a-coverage-inventory-2026-12-16.md):
+mark which lines are genuinely unavailable to the original at depth
+8/unlimited, and which are finite-budget ordering effects. The funded
+Cyclone T6 continuation and EDF depth-8 gains are concrete useful-line
+controls. This prevents a payment-only shortcut from silently discarding
+capability the prototype has already demonstrated.
+Use the existing 69-deck same-seed and fresh paired harness, all known
+changed-win-turn witnesses, and exact depth-8 recovery as the acceptance
+tests for the narrower prototype. Compare same-cohort thread CPU and
+deterministic units; report the extra CPU per useful earlier line rather
+than raw coverage count alone.
+
+| Check | Continue current integration only if | Start narrower prototype if |
+|---|---|---|
+| By December 19 | The positive-remaining bounded reserve repairs Hydras without any replacement net-worse deck or lost A gain in the 69-deck replay | It moves a loss again, or no line-preserving CPU path appears |
+| By December 22 | Fresh paired quality, exact recovery, useful coverage classification, and a measured CPU reduction path all support a bounded residual list | Quality and CPU remain flat or another shared search edit reopens lines |
+| Around December 29 | Per-deck bar and CPU case support a go/rethink decision | The current boundary still needs open-ended exception repair |
+
+No default, profile, ground truth, clean-deck ledger or shared branch
+changes follow from this review. A positive prototype decision is distinct
+from adoption, which still requires every deck net no worse on a large
+held-out sample and every A-later game recoverable at depth 8/unlimited.
