@@ -1058,7 +1058,20 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
             // resolution, so this is a default, not a commitment).
             case Action::Kind::ActivateLoyalty:
                 tag = LoyaltyActionLabel(a.card_name.str(), a.loyalty_ability);
-                if (a.chosen_x > 0) { tag += " (" + std::to_string(a.chosen_x - 1) + ")"; }   // Nissa -8's count
+                if (a.chosen_x > 0)
+                {
+                    // Nissa -8's count keeps its " (n)"; Liliana of the Dark Realms' -3 MODE and +1 pick read as words
+                    // (LoyaltySummaryChoiceSuffix): "(0)"/"(1)" left the human unable to tell +X/+X from -X/-X before
+                    // committing (Shades claude-play sweep seed 61015, 2026-12-16). Label only; no play reads it.
+                    const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+                    if (ld != nullptr && a.loyalty_ability >= 0
+                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size()))
+                    {
+                        tag += LoyaltySummaryChoiceSuffix(
+                            ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)], a.chosen_x);
+                    }
+                    else { tag += " (" + std::to_string(a.chosen_x - 1) + ")"; }
+                }
                 if (a.enchant_target > 0) { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.enchant_target); }
                 if (a.card_name == "Chandra, Torch of Defiance" && a.loyalty_ability == 0)
                 {
@@ -5453,6 +5466,15 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     {
         d.Note("reply 0 to reveal the examined top card of your library and put it into your hand, or -1 to leave "
                "it on top. Default = the AI's pick.");
+    }
+    else if (source.find("(extort: pay ") != std::string::npos)
+    {
+        // Crypt Ghast's extort rides the dig chooser (SpellEffects ResolveExtortTrigger; the viewer's linebuild.js
+        // digPrompt renders it as a yes/no on this same source string). The generic "put that card into your hand"
+        // note misdescribed it to protocol players (Shades claude-play sweep, 2026-12-16). Note text only.
+        d.Note("extort trigger for the examined spell you cast: reply 0 to PAY the cost named in the source (each "
+               "opponent loses 1 life and you gain that much), or -1 to decline. The card stays where it is. "
+               "Default = the AI's pick.");
     }
     else
     {
