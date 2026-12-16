@@ -7,6 +7,29 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 11:53 UTC — once-per-key price probe in progress
+
+Private default-off source `8e2da19ea` on
+`wip/mana-proto-a-charged-repeat-audit-20261216` adds
+`MTG_BP_REPEAT_PRICE_ONCE=1` as a comparison-only experiment: one
+completed, charged, budget-reading exact breakpoint key is priced once
+per game while later lists are still derived. The key ledger clears per
+game and is independent of the plan-cache byte pool. Release binary SHA
+`1218fb231edc17eae3b4160a410b92142f763e80fa975bce72cc9d30e6aae2f4`.
+On Goblins 1526322, flag-off reproduces original T3/103,185 units and
+A T4/109,782. Flag-on gives original T3/21,444 and A T3/21,552 with
+the same original win digest in both arms. A 1 KB plan-cache flag-on
+control matches both game rows and units exactly, despite 36,646 muted
+recomputations. This is a one-seed research result, not a repair or
+proof that the price is sound across decks; raw output is under
+`logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-once-price-probe/`.
+
+Next: build PGO+LTO on this source under the one-big-run lock, then
+replay the pinned 210 changed-win-turn A games with the price flag on.
+Check every published gain and loss before investing in a full held-out
+population. The combined candidate, profiles, shared defaults, ground
+truth, references and **HOLD** remain unchanged.
+
 ## Codex continuation 2026-12-16 11:34 UTC — Goblins charged repeats are list-stable
 
 An [isolated exact-list audit](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-charged-repeat-audit/report.md)
