@@ -1,0 +1,13 @@
+[play] old__Goblins_fresh_c32_1526322 depth=7 budget=60ms source=value_play provider=Goblins
+[play] trial__Goblins_fresh_c32_1526322 depth=7 budget=60ms source=value_play provider=Goblins
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=30.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__Goblins_fresh_c32_1526322 gi=0 seed=1526322 lever=2 binds=196 reads=224978 game_ns=1939550190 ggi=1526322 wt=4 fp=8539551865692308024 gate=39321/0/39321/0/25072/61111180 rgate=0/718/0/0/0/5/0/13526/0 tgate=0/15698580/0/0/0/261611/0/17213879/27937110 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=39321/13526/11062/684 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=54726/54726/54726 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/54M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=56 widened=2 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=390 stores=115 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=28 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=12 hits=0 win_hits=0 stores=0 full_refusals=0
+[enum-memo] hits=82 misses=963 clears=0
+[solve-memo] hits=524 misses=884 clears=0
+[m2-search-memo] hits=166 misses=224 clears=0
