@@ -5578,3 +5578,9 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   stricter direct/peer-fallback/split verifier; its job remains queued, so
   `ALL.DONE` is not yet claimed. The wire, morph, known-route and matched
   identity/smoke gates are still live. Set4 and one-sided K16 remain unrun.
+
+## 262. Codex continuation (2026-12-16 11:10 UTC)
+
+* The corrected combined source gate **passed** (`utvara_tp_ci_fix/ALL.DONE=rc=0`), including its strict 12-job direct/peer-fallback/split Telepathy verifier: four exact three-route pairs and zero split gaps. Its separate four-suite route watcher and 23-job identity/21-game non-Telepathy smoke watcher remain live; the identity batch completed 23/23 jobs.
+* The combined offline viewer seed-21 comparison **failed** (`viewer_s21/ALL.DONE=rc=1`). Both in-process and split runs exited 0 with 39 frames, but frame 10 first differs and the result/trace diverge. The in-process opponent played Steam Vents on turn 2 at 15 life; split played Mountain at 18 life. The earlier source-pinned diagnostic on the same seed established that the split chooses Ponder shuffle while in-process keeps the looked order on turn 1; its blind-choice values were `16,7` split versus `5,5` in-process. This remains an engine decision parity gap, so the combined landing and set4 review set stay gated.
+* A source-pinned K8 viewer seed-21 diagnostic was launched at `utvara_tp_ci_fix/viewer_s21_k8/` (watcher PID **2473087**) on the exact combined binary. It changes only `MTG_DUEL_NC_K=8`, captures Ponder/blind traces, and compares the two routes. This checks the user-selected review/default K before deciding whether the K4 divergence persists at K8; no K8 verdict is claimed yet.
