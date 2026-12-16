@@ -1,5 +1,19 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+00:54 preparation follow-up: the recovery gate must follow the arm selected
+by the production metric. The original worse-pair builder covers retaining ON
+only; if opting OUT, OFF-worse-versus-previous-ON games also need recovery.
+New `coin-tiebreak-selected-arm-replay-manifest-20261216-codex.py` is prepared
+for either explicit `--candidate=base|leaf` after the verdict. It rehashes the
+completed strict R2 audit/evidence, reparses all24k raw records, reproduces
+blocks/net/halves and old leaf-worse identities, then identifies regressions in
+the selected direction. Both arms retain original d5, unlimited budget,
+seed+gi/game_index=gi, horizon8 and no abandonment. Syntax/default dry checks
+and independent standby narrow review PASS. Actual `--prepare`, guarded
+execution and recovery review remain UNRUN while R2 continues. Original builder
+and all frozen helpers remain unchanged; no engine/source/GT mutation occurred.
+Use the new selected-arm builder for subsequent recovery preparation.
+
 ## R2 scheduled check — 2026-12-16 00:47 UTC
 
 Root STATUS actually fired00:45:38.095040. Full ownership/input audit95060

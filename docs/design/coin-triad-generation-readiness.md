@@ -11,6 +11,9 @@ image; actual concurrency is16 workers. The whole-session guard remains14GiB
 of RSS+swap with host4GiB/swap10GiB floors. No paired quality verdict or GT
 acceptance has occurred. Latest audited whole/peak10.9234GiB, guard clear;
 3527/24000 records at the scheduled checkpoint. Full paired verdict remains owed.
+Recovery replays must cover regressions in the arm selected by that verdict;
+the prepared selected-arm builder supports either keeping ON or opting OUT.
+Its actual preparation/execution remains unrun.
 
 | Deck | Verified evidence | Work remaining for the requested next stage |
 | --- | --- | --- |
