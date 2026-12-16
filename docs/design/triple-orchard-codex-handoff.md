@@ -1,5 +1,49 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Allocation trace active — 2026-12-16 19:43 UTC
+
+Root remains sole ACTIVE owner. Failed native48 preserved and independently
+reviewed; original21d source stays frozen. Fresh-child conditional operator-new
+trace was too intrusive (trapped every small allocation while loading cards).
+Root stopped ONLY its own exact598585/start11249826, child598654/start11250203;
+both ABSENT before replacement, owner-stop receipt preserved. No game/result
+adoption. Do not reuse that tracer.
+
+Current diagnostic catches mmap syscalls >=128MiB instead, same immutable21d
+PGO/native48 recipe/original allocator/12GiB guard. Actual launch19:40:41,
+driver598810/start11255059, GDB598882/start11255444. Observer265 ACTUALLY
+registered both19:40:45/50, separate2h each, heartbeat checked19:41:50. Exactargv
+and helperSHA R/resumed-root-launches/native-48-large-mmap.json. Live output:
+R/lazy-native-48-large-mmap-stack-21d55dd8cf77/run.stdout. Backtraces already
+identify large Plan vector allocations in AppendSubdecisionAxes reserve/insert
+and MainPreparationPlans emit_end assembly. No completed/fixed memory claim.
+Next review largest terminal allocation stacks, repair demonstrated storage
+without candidate/order/mana changes, focused unit + bounded runtime proof,
+then native48 and standard profile. No extra full quality cohort. Root global
+29min status timer212 fired19:41:52 while root physically checking this run;
+backup remains readonly. PRIMARY and Donate remain unchanged.
+
+
+## Native48 actual memory guard failure — 2026-12-16 19:38 UTC
+
+Root sole ACTIVE owner, original objective unfinished. Current21d native48
+DID NOT COMPLETE: own12GiB guard fired19:37:03 at12,940,177,408bytes. Driver597375
+and GDB597447 now ABSENT, all frozen pins checked, no partial profile. Independent
+review R/lazy-native-48-21d55dd8cf77/terminal-reviewed.json. Native15's24% reduction
+does NOT clear the real memory blocker. Prepared standard wrapper correctly
+refuses this failed witness; NO standard profile launched and no adoption.
+
+Last real logs: FSLine cache0M/0M (limit4705M), plan cache33M/33M(limit100M),
+RSS9.72G before guard. Thus live/transient enumeration storage remains the lead,
+not cache admission. Turn7 plan lists113k/115k and sudden RSS steps5.2->7.8GiB
+are captured. Next obtain allocation stack from the SAME current immutable PGO
+using conditional large-operator-new breakpoints under the same12GiB guard;
+then repair the demonstrated remaining eager storage, focused regression and
+bounded equivalence before resuming standard profile. Do not raise the guard,
+launch another full cohort, or call the unfinished native48 a pass. PRIMARY
+viewer/source untouched, Coin/Orchard references pass, DonateK18 still idle.
+
+
 ## Native15 complete; native48 ACTUALLY running — 2026-12-16 19:35 UTC
 
 Root sole ACTIVE owner, same original unfinished objective. Native15 ACTUALLY
