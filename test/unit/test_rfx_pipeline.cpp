@@ -5170,6 +5170,9 @@ TEST_CASE("Orchard last priority credits a Priest kill to the completed turn in 
         CHECK(game.PlayOutFrom(exec, 5, GameEngine::ResumeAt::End) == 5);
         CHECK(OpponentHasLost(exec)); CHECK(exec.turn_number == 5);
         CHECK(Find(exec, 22501)->tapped);
+        GameState resumed = base;
+        CHECK(game.PlayOut(resumed, 6) == 5);
+        CHECK(OpponentHasLost(resumed)); CHECK(resumed.turn_number == 5);
         GameState roll = base;
         REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
         CHECK(OpponentHasLost(roll)); CHECK(roll.turn_number == 5);
@@ -5182,7 +5185,7 @@ TEST_CASE("Orchard last priority preserves the pre-untap retained-mana bank")
     EnsureCardsRfx();
     GameState base; base.turn_number = 5; base.phase = Phase::PostCombatMain;
     base.deck_has_morph = false; base.deck_has_eot_tap_put = false; base.deck_has_crossing_land_put = false;
-    PutRfx(base, "Upwelling", 22510); PutRfx(base, "Forbidden Orchard", 22511);
+    PutRfx(base, "Horizon Stone", 22510); PutRfx(base, "Forbidden Orchard", 22511);
     for (int i = 0; i < 10; ++i)
     { Card c = DefRfx("Forest").card; c.m_number = 22520 + i; base.players[0].library.push_back(c); }
     GameState exec = base;

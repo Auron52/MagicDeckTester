@@ -274,6 +274,13 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         }
         reach_hand_at_start = freeturn::ReachAuditHandAtTurnStart(state);   // after the opponent's turn-0 drop
         AIEngine::LandDrawCensusBeginTurn();   // MTG_LANDDRAW_CENSUS (diagnostic only; no-op unless set)
+        // A resumed between-turn frame may not have run the preceding cycle's
+        // last-priority window. Real completed cycles have already tapped these
+        // sources, so this fallback cannot bank or trigger them a second time.
+        // Resolve it before advancing, while an off-turn kill still belongs to N.
+        PerformPreUntapBank(state, m_logger);
+        PerformOrchardLastPriorityTaps(state);
+        if (CheckWinCondition(state)) { return; }
         // ++turn_number, or (a pending extra turn) ++extra_turns_taken with the round unchanged.
         // Lockstep twin: SimulateEndAndStartNextTurn. Identical to ++turn_number for every other deck.
         state.AdvanceTurnCounter();
