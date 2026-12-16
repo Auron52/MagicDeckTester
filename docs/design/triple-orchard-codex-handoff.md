@@ -1,5 +1,45 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+
+## First50 real baseline complete; native48 survives — 2026-12-16 22:32 UTC
+
+Root remains sole active owner; original objective ACTIVE/UNFINISHED. Real
+standard baseline driver626727/start11847580 and analyzer626800/start11847930
+remain running, same frozen sourceaaba/input/PGO pins, unchanged1000/d5/b20/max8
+staticDefault/NO_GATE recipe, original allocator, one measured memory-bounded
+worker, 12GiB whole-session guard and sole big lock. Actual run.stderr now has
+`Card-score slow game: gi=48 elapsed=495616ms`, gi49=209235ms, and
+`Card-score progress: 50/1000 games`. Thus both original native15 and native48
+memory witnesses completed INSIDE this real baseline. This is completion/memory
+evidence, not a new quality or win claim. Peak so far11,562,094,592bytes
+(~10.77GiB), current8,263,897,088bytes; no guard failure or terminal result.
+The internal RSS warning at9.15GiB was a warning, not a cap breach. No profile
+exists yet. Do not claim whole1000 memory safety/success or repeat witness runs.
+
+First50 took about72minutes since21:19:26 launch. Straight-line total is roughly
+24hours, about23hours remaining at22:32; substantial per-game variance makes
+this provisional. User was told actual progress and ETA, with no new cohort.
+Existing PRIMARY viewer Options -> Allow decks awaiting a profile permits
+manual Triple play/reference saving now, with default suggestions. Read-only
+index/backend review confirms the opt-in makes unprofiled decks selectable and
+server resolveDeck/buildArgs simply omit --profile when absent. No UI/server
+change, fake profile, HTTP game POST, live session reset or restart was made.
+Normal default viewer exposure still waits for the real baseline profile.
+
+All three Windows watches are independently reviewedPASS/terminal. Root
+status212 heartbeat22:30:22 verified; next22:35:52, global2h22:43:52. Dynamic
+completion observer265 remains running; exact baseline2h deadline23:19:31.
+Eleventh backup ownership timer22 actually fired22:17:46, next22:46:46, active
+goal118,739tokens below250K. It is the only standby, read-only until takeover.
+Host still has no create/resume goal operation or durable automation creation;
+keep current turn active, do not promise closed-conversation continuation.
+
+Next remains full baseline terminal review, then scoped PRIMARY source/test,
+real profile and verified binaries integration while preserving UI/server/CRLF
+input/runtime/references; confirm /api/decks Triple hasProfile:true and hand
+human references to user. Preserve unrelated BROAD work during branch delivery.
+Coin mulligan-ready; DonateK18 prepared/unstarted; no simultaneous mulligan job.
+
 ## Installed delivery Windows PASS; real native15 completes — 2026-12-16 21:51 UTC
 
 Root remains sole active owner. Production Orchard/Coin delivery Windows CI
