@@ -1,6 +1,6 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 06:31 UTC: USER rejects colour search entirely: mana
+Current stage 2026-12-16 06:24 UTC: USER rejects colour search entirely: mana
 allocation is the mana solver's job. Root implementing one unbound Orchard tap
 per physical source, temporary flexible collection credit, then literal colour
 assignment from selected plan with the existing joint payer before execution.
@@ -226,3 +226,14 @@ and one Hinata preparation paying RRR while retaining UU for Reality Spasm.
 These replace tests requiring the rejected three-way colour allocation fan.
 NEXT official Release engine/regression target, focused native + eight scenarios,
 then original cost cases and known play cases before any broad validation.
+
+Build17 c20ce212c RUNNING (official Release engine + regression target),
+main95095/shell248881/build248895/ninja249011, exact observer1839LIVE;
+source6cc0540aeb0c0ff1825a592dad72752389db3314. Log BUILD
+current-recovery-20261216/build17.log. Root/backup read-only review found flat
+plans must bind once before their first tap (otherwise recomputation can count
+an earlier Orchard twice). Apply that fix to existing mutable working plan in
+both appliers AFTER build17 ends; do not measure unfinished candidate as final.
+Dry aggregate payment may decline on same-line producers or a selected future
+land drop; fallback is an allocation policy, never an affordability rejection.
+No run will be rejected merely because the dry allocation query declined.
