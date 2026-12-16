@@ -6,11 +6,15 @@ import re, shutil, signal, subprocess, time
 p=argparse.ArgumentParser()
 p.add_argument('--pgo-receipt',type=Path,required=True)
 p.add_argument('--mode',choices=('smoke','recovery','baseline'),required=True)
+p.add_argument('--owner',default='/root')
+p.add_argument('--backup',default='/root/resume_continuity_backup')
 a=p.parse_args()
 P=Path('/workspaces/MagicDeckTester')
-W=P/'.claude/worktrees/triple-orchard-delivery-20261216-codex'
+legacy_worktree=P/'.claude/worktrees/triple-orchard-delivery-20261216-codex'
 R=P/'build/scratch/claude-orchard/current-recovery-20261216'
 build=json.loads(a.pgo_receipt.read_text())
+W=Path(build.get('worktree',legacy_worktree))
+assert W.resolve().is_relative_to(P/'.claude/worktrees') and (W/'CLAUDE.md').is_file()
 assert build['stage']=='COMPLETE_CURRENT_SOURCE_PGO' and build['returncode']==0
 sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -36,9 +40,10 @@ if a.mode=='smoke':
     raw=R/'final-regression-ordinary-idle-repair/raw-per-game-deltas.json'
     recorded=json.loads(raw.read_text())['input_sha256']
     prior=O/'prior-40db-wins';prior.mkdir()
-    smoke_wins=W/'test/logs/smoke/wins'
+    smoke_wins=R/'combined-smoke-4b93020531b5/prior-40db-wins'
+    if not smoke_wins.is_dir(): smoke_wins=legacy_worktree/'test/logs/smoke/wins'
     for f in smoke_wins.glob('*.wins'):
-        assert sha(f)==recorded[str(f)]
+        assert sha(f)==recorded[str(legacy_worktree/'test/logs/smoke/wins'/f.name)]
         dest=prior/f.name;shutil.copyfile(f,dest);pins[str(dest)]=sha(dest)
     assert len(list(prior.glob('*.wins')))==307
     workers=int(subprocess.check_output(['nproc'],text=True))
@@ -104,7 +109,7 @@ def frozen():
     assert all(sha(Path(x))==v for x,v in pins.items())
 def mem():
     return {k.rstrip(':'):int(v)*1024 for k,v,*_ in (s.split() for s in Path('/proc/meminfo').read_text().splitlines())}
-r=dict(owner='/root',backup='/root/resume_continuity_backup',pid=os.getpid(),started=now(),
+r=dict(owner=a.owner,backup=a.backup,pid=os.getpid(),started=now(),worktree=str(W),
        source=build['source'],mode=a.mode,stage='WAIT_BIG',pins=pins,recipe=recipe,
        whole_cap_gib=12,workers=workers,machine_nproc=int(subprocess.check_output(['nproc'],text=True)),peak_bytes=0,adopted=False)
 def save():

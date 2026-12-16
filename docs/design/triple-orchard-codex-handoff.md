@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## All existing Orchard recoveries pass — 2026-12-16 14:14 UTC
+
+Existing42-job queue finished14:12:45 rc0, no resource stop, peak2,068,926,464
+bytes. All20 unique relevant d8/b0 setups recover their old wins, covering all21
+searched slower entries; all22 original-setting witnesses match40db win AND
+digest. LastHinata1047 recovers T5 in2,923,254ms. Actual physical review:
+`P/combined-recovery-4b93020531b5/terminal-reviewed.json`, stdout SHA256
+1a6c25f9d5c770a518afb8761fcd5420471c867ff059aae106906a782052eb12.
+Pre-existing ExtraTurns3044 remains excluded. Both inherited processes are now
+terminal; own observer454462/functions13 completed0 and no run was cancelled.
+No GT adoption or invented new cohort. Original Coin searched+1 is still+1,
+not called neutral; all its actual slower cases recover. Full807 ordinary result
+and per-case quality review remain preserved evidence, not an all-green tier.
+
+Focused spectacle fix official build active since14:10:04, driver458126,
+child458325/start9271672, observerfunctions48/unified77971 verified LIVE.
+Two compiler workers via small lane; source0751745/testddbfd0a frozen. Legacy
+helper receipt static owner labels are superseded by this tracked actual owner.
+Next fresh native test; then ONE current-source PGO using4 native Triple games
+at its official gen settings and2 training workers (measured two-worker standard
+baseline peaked7.56GB). Compiler training is not quality evidence and changes no
+standard1000-game/d5/b20 profile recipe. This avoids repeating the earlier48x4
+compiler-training cohort for a one-line lookup repair. PGO runner supports the
+frozen verified worktree and explicit owner/backup; no profile run launched yet.
+
 ## Actual crash localized; minimal non-hand spectacle fix — 2026-12-16 14:11 UTC
 
 GDB reproduction finished14:01:19 with ACTUAL SIGSEGV, saved7,724,801,720-byte
