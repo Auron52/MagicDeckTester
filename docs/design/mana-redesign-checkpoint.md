@@ -7,6 +7,22 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 18:39 UTC — early walk cut is not a general repair
+
+The [isolated model-refusal cut probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/walk-cut-20261216-probe/report.md)
+uses exact published alpha-1.26/Bloom source plus a default-off flag.
+Hydras 1541284 loses 5,668 turn-six odometer entries, but its 11,109
+enumeration-charge units, 208 breakpoint-wave units and T7 game row are
+unchanged: the existing no-plan credit already forgives the rejected
+empty selections. The probe does **not** close Hydras. On the ten matched
+Cyclone seeds, Release CPU improves 5.40% then 4.08% in reversed run order,
+with every raw row exact; Gods is flat (+0.13%) and Blood Sun slows
+(+1.46%). All 60 matched sample rows equal the published fresh archive.
+This is a localized CPU signal, not a PGO block-wide cost path. Source
+`fc1581ced` is isolated and pushed; the main candidate and **HOLD**
+recommendation are unchanged. The December 22 quality and cost gate
+remains open.
+
 ## Codex continuation 2026-12-16 18:19 UTC — decision window fixed
 
 The user clarified that the go/rethink decision should take **two to

@@ -121,6 +121,15 @@ budget is charged for the full enumeration before breakpoint waves are
 scored. It is rejected as a local repair; no broad validation or CPU gain
 is claimed for it.
 
+An [early model-refusal cut probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/walk-cut-20261216-probe/report.md)
+likewise leaves the Hydras game and its turn-six charged units exact even
+after skipping 5,668 empty odometer entries. The existing no-plan credit
+already forgives their price. It saves 4–5% Release CPU in two matched
+ten-seed Cyclone runs, with exact game rows, but is flat for Gods and
+slower for Blood Sun. It remains isolated and default-off: a local cost
+signal does not establish a same-cohort PGO population saving or close
+the finite-budget deficit. The December 22 gate is still open.
+
 Count convergence by *closed mechanisms*, not by how many probes or seed
 replays ran. From today's baseline (Hydras +1 fresh, Goblins +1 published,
 8.36% fresh A CPU premium, and selected coverage counts flat), a repair
