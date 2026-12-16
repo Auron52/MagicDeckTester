@@ -1,0 +1,11 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trial__AccomplishedAlchemist_alpha_bloom_c5_d8b0_1542056: played=1 avg=5.0000 digest=a7c3679243e13062 ms=1575 units=42980 cpu=1525
+trial__AccomplishedAlchemist_alpha_bloom_c26_d8b0_1542268: played=1 avg=5.0000 digest=3e72e7c43b35d332 ms=4700 units=149183 cpu=4566
+trial__AccomplishedAlchemist_alpha_bloom_c29_d8b0_1542291: played=1 avg=7.0000 digest=2f3eb2f5cffb2601 ms=18505 units=73877 cpu=17981
+trial__AccomplishedAlchemist_alpha_bloom_c69_d8b0_1542699: played=1 avg=5.0000 digest=dfdd3723b0e44e03 ms=37405 units=341991 cpu=36345
+trial__AccomplishedAlchemist_alpha_bloom_c77_d8b0_1542778: played=1 avg=5.0000 digest=f60a3326add5ba3b ms=1551 units=34861 cpu=1506
+trial__EldraziDisplacerFlicker_alpha_bloom_c82_d8b0_1542828: played=1 avg=4.0000 digest=93f4b008e27db659 ms=153637 units=514 cpu=149200
+trial__StorageLands_alpha_bloom_c27_d8b0_1542271: played=1 avg=6.0000 digest=f3a128275771ee21 ms=25552 units=1633151 cpu=24818
+trial__StorageLands_alpha_bloom_c47_d8b0_1542473: played=1 avg=6.0000 digest=c37cd02502f40b10 ms=13145 units=1129868 cpu=12764
+trial__AccomplishedAlchemist_alpha_bloom_c7_d8b0_1542070: played=1 avg=5.0000 digest=2457cc422765ec3c ms=697638 units=105426 cpu=676999
+=== BATCH done (9 jobs, 9 games) ===

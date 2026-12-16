@@ -58,8 +58,9 @@ same-source CPU measurement necessary before the design earns a positive
 decision. The [new paired 1542000 block](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-fresh1542000-complete/report.md)
 is **6 better / 62 tied / 1 worse**: Hydras stays neutral, but Storage
 Lands moves two T6 wins to T7 and becomes net +2. A uses **10.44%** more
-thread CPU for **0.07%** more search units. Nine A-later exact recoveries
-are being checked separately. The new loss meets this review's trigger;
+thread CPU for **0.07%** more search units. [All nine A-later games recover
+or improve](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-fresh1542000-recover-complete/report.md)
+at exact depth 8/unlimited. The new loss meets this review's trigger;
 a [same-binary reserve-off control](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-storage-ablation-complete/report.md)
 restores both Storage Lands T6 wins with exact original digests and units.
 The reserve itself caused the new loss, so another shared scheduling
@@ -110,7 +111,7 @@ case before a positive decision.
 
 | Check | Continue current integration only if | Start narrower prototype if |
 |---|---|---|
-| By December 19 | Complete the nine exact recoveries; inventory A-only earlier lines and selected useful coverage that the narrower boundary must preserve; name the first priced-candidate comparison | The fresh block has already moved the loss to Storage Lands, so start the narrower design review now |
+| By December 19 | The nine exact recoveries are complete; inventory A-only earlier lines and selected useful coverage that the narrower boundary must preserve; name the first priced-candidate comparison | The fresh block has already moved the loss to Storage Lands, so start the narrower design review now |
 | By December 22 | Compare a bounded narrower prototype against the known gains and losses, or demonstrate a different gain-preserving quality and CPU repair on the current boundary | Quality and CPU remain flat or another shared search edit reopens lines: continue with the narrower prototype |
 | Around December 29 | Per-deck bar and CPU case support a go/rethink decision | The current boundary still needs open-ended exception repair |
 

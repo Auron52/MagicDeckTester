@@ -33,10 +33,11 @@ restores both Storage Lands T6 rows exactly, proving the guard caused
 those new losses.
 
 The nine A-later games are six Accomplished Alchemist, one Eldrazi
-Displacer Flicker and the two Storage Lands seeds. **Exact depth-8,
-unlimited-budget recovery is in progress**; this report will be updated
-with that result. An A-later finite-budget game remains a quality failure
-even if it recovers exactly.
+Displacer Flicker and the two Storage Lands seeds. The [exact depth-8,
+unlimited-budget recovery](../bp-wave-balanced-positive-fresh1542000-recover-complete/report.md)
+passes all nine: eight match the original win turn, and Alchemist 1542070
+wins one turn earlier. An A-later finite-budget game remains a quality
+failure even if it recovers or improves at unlimited budget.
 
 The paired CPU excess is 7,439,520 ms, while deterministic units rise by
 only 1,119,147. Alchemist contributes 1,851,093 ms of that excess and is

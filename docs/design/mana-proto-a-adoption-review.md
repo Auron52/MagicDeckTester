@@ -8,7 +8,8 @@ is **6 better / 62 tied / 1 worse**, with Storage Lands +2. A uses 10.44%
 more thread CPU for 0.07% more search units. The [same-binary
 ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-storage-ablation-complete/report.md)
 proves the guard itself causes both new Storage Lands T6→T7 losses.
-Nine A-later exact depth-8/unlimited recoveries are in progress. The
+The [nine A-later exact depth-8/unlimited recoveries](../../logs/mana-proto-a/bpcomp1057-depth-guard/bp-wave-balanced-positive-fresh1542000-recover-complete/report.md)
+all pass: eight match the original turn and one improves it. The
 separate published Goblins +1 remains. Keep the prototype and all levers
 comparison-only. No shared default, profile, ground truth, clean-deck
 ledger or reference has changed.
@@ -103,7 +104,7 @@ review starts now instead of waiting for another patch cycle.
 
 | Checkpoint | Evidence of progress required | Reconsider the design if |
 |---|---|---|
-| 2026-12-19 | Finish the nine exact recoveries; inventory useful A-only lines and selected coverage gaps the narrower boundary must retain; name its first priced-candidate comparison | The reserve has already moved the loss to Storage Lands, so the narrower review starts now |
+| 2026-12-19 | The nine exact recoveries are complete; inventory useful A-only lines and selected coverage gaps the narrower boundary must retain; name its first priced-candidate comparison | The reserve has already moved the loss to Storage Lands, so the narrower review starts now |
 | 2026-12-22 | Compare a bounded narrower prototype with known gains and losses, or show a different gain-preserving current-boundary repair with a measured CPU path | Another shared search repair moves the loss or cost remains flat: continue the narrower prototype |
 | Around 2026-12-29 | Decision-ready evidence: no net-worse deck on pooled published seeds or a fresh 69-deck held-out block; every A-later game recovers at exact depth 8/unlimited; CPU cost and useful coverage are measured, with a credible path for any small residual | The adoption bar or cost case still needs open-ended patching: choose a narrower or replacement integration design |
 | By 2027-01-06 | Outside limit for the go/rethink decision, only if December 29 leaves a concrete, small residual list with a measured resolution path | The residual list is not small and bounded: stop extending prototype A in its current form |
