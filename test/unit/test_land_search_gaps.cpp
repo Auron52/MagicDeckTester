@@ -811,6 +811,15 @@ TEST_CASE("Titan attack resolution node searches from the declared-attacker stat
     CHECK(rank >= 0);                    // more than one resolution-state pick was searched
     CHECK(s.scripted_attack_land_search == 1);  // trials never mutate the real state
     CHECK(TurnSolver::ChooseRealAttackLand(s, {}, false, 1, 7, nullptr, false) == -1);
+    const auto captured = CaptureAttackLandSearchTriggers(s, s.active_player_index, {titan});
+    REQUIRE(captured.size() == 1);
+    GameState removed = s;
+    removed.battlefield.erase(removed.battlefield.begin() + titan);
+    const int captured_rank = TurnSolver::ChooseRealAttackLand(
+        removed, {}, /*additional=*/false, /*depth=*/1, /*max_turns=*/7,
+        /*budget=*/nullptr, /*second_main=*/false, &captured);
+    CHECK(captured_rank >= 0);  // the removed Titan's already-created trigger still gets a searched pick
+    CHECK(removed.scripted_attack_land_search == 1);
 }
 
 // ---- THE POST-APPLY STATE PINS, one body for both worlds (2026-10-17; TurnSolver::WritePostApplyStatePins)

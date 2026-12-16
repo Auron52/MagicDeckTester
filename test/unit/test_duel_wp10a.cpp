@@ -703,3 +703,690 @@ TEST_CASE("Duel WP10a: a response that deals lethal damage ends the game at once
     CHECK(duelhook::t_priority == nullptr);
     CHECK_FALSE(duelhook::TurnOver());
 }
+
+TEST_CASE("Duel S1: declaration captures quest and damage triggers before either source changes")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Beastmaster Ascension", 10);
+    put(s, "Inferno Titan", 20);
+    const std::vector<int> declared{Find(s, 20)};
+    const auto quests = CaptureAttackQuestTriggers(s, 0, declared);
+    const auto damage = CaptureAttackDamageTriggers(s, 0, declared);
+    REQUIRE(quests.size() == 1);
+    REQUIRE(damage.size() == 1);
+    CHECK(quests[0].source.m_number == 10);
+    CHECK(quests[0].attacker_num == 20);
+    CHECK(quests[0].counters_to_add == 1);
+    CHECK(damage[0].source.m_number == 20);
+    CHECK(damage[0].amount == 3);
+
+    // The quest object is already on the stack, so changing control of its source does not erase
+    // it. Likewise, removing the Titan before its later helper runs does not erase its damage.
+    s.battlefield[static_cast<std::size_t>(Find(s, 10))].controller_index = 1;
+    ApplyAttackQuestCounters(s, 0, declared, &quests);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 10))].quest_counters == 1);
+    Erase(s, 20);
+    ApplyAttackTriggerDamage(s, 0, declared, &damage);
+    CHECK(s.players[1].life == 17);
+}
+
+TEST_CASE("Duel S1: a modal attack trigger keeps its declaration mode and survives its source")
+{
+    Load();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+
+    GameState s = Fresh();
+    s.players[1].life = 5;
+    put(s, "Inferno Titan", 20);
+    put(s, "Tectonic Giant", 30);
+    const std::vector<int> declared{Find(s, 20), Find(s, 30)};
+    const auto damage = CaptureAttackDamageTriggers(s, 0, declared);
+    const auto modal = CaptureAttackModalTriggers(s, 0, declared);
+    REQUIRE(modal.size() == 1);
+    CHECK(modal[0].source.m_number == 30);
+    CHECK(modal[0].ordinal == 0);
+    CHECK(modal[0].mode == 1);   // At declaration, three damage is not lethal.
+
+    ApplyAttackTriggerDamage(s, 0, declared, &damage);
+    CHECK(s.players[1].life == 2);
+    Erase(s, 30);
+    ApplyAttackModalTriggers(s, 0, declared, &modal);
+    CHECK(s.players[1].life == 2);   // The later Titan damage cannot change the Giant's chosen mode.
+
+    GameState lethal = Fresh();
+    lethal.players[1].life = 3;
+    put(lethal, "Tectonic Giant", 40);
+    const std::vector<int> one{Find(lethal, 40)};
+    const auto chosen = CaptureAttackModalTriggers(lethal, 0, one);
+    REQUIRE(chosen.size() == 1);
+    CHECK(chosen[0].mode == 0);
+    Erase(lethal, 40);
+    ApplyAttackModalTriggers(lethal, 0, one, &chosen);
+    CHECK(lethal.players[1].life == 0);   // The source left, but its already-created trigger resolves.
+}
+
+TEST_CASE("Duel S1: a hone trigger survives its attacking source")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Dwalin, Weaponmaster", 10);
+    put(s, "Bone Saw", 20);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto hone = CaptureAttackHoneTriggers(s, 0, declared);
+    REQUIRE(hone.size() == 1);
+    CHECK(hone[0].source.m_number == 10);
+    CHECK(hone[0].counters == 1);
+    Erase(s, 10);
+    ApplyAttackHoneCounters(s, 0, declared, &hone);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 20))].hone_counters == 1);
+}
+
+TEST_CASE("Duel S1: a choose-one trigger keeps its mode after its attacker leaves")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_attack_choose_one = true;
+    const CardDefinition* d = CardDatabase::Instance().Lookup("Elder Gargaroth");
+    REQUIRE(d != nullptr);
+    Permanent p;
+    p.card = d->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    const int life_mode[] = { 1 };
+    s.scripted_attack_choose_mode = static_cast<std::int16_t>(AttackChoosePackModes(life_mode, 1));
+    const std::vector<int> declared{Find(s, 10)};
+    const auto chosen = CaptureAttackChooseOneTriggers(s, 0, declared);
+    REQUIRE(chosen.size() == 1);
+    CHECK(chosen[0].source.m_number == 10);
+    CHECK(chosen[0].mode == 1);
+
+    Erase(s, 10);
+    const int token_mode[] = { 0 };
+    s.scripted_attack_choose_mode = static_cast<std::int16_t>(AttackChoosePackModes(token_mode, 1));
+    ApplyAttackChooseOneTriggers(s, 0, declared, &chosen);
+    CHECK(s.players[0].life == 23);
+    CHECK(s.scripted_attack_choose_mode == -1);
+    CHECK(s.battlefield.empty());   // The later pin could not change the captured life mode to a token.
+}
+
+TEST_CASE("Duel S1: a nonattacking Pride watcher leaves but its trigger can still be paid")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Plains", 10);
+    put(s, "Cenn's Heir", 20);
+    put(s, "Militia's Pride", 30);
+    std::vector<int> declared{Find(s, 20)};
+    const auto triggered = CaptureAttackMilitiaTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 30);
+    CHECK(triggered[0].attacker.m_number == 20);
+    Erase(s, 30);
+    s.scripted_militia_pride_pay = 1;
+    FireMilitiaPrideTokens(s, 0, declared, &triggered);
+    REQUIRE(declared.size() == 2);
+    REQUIRE(s.battlefield.size() == 3);
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.battlefield[2].is_token);
+    CHECK(s.battlefield[2].tapped);
+    CHECK(s.scripted_militia_pride_pay == -1);
+}
+
+TEST_CASE("Duel S1: Harbin's five-Soldier event survives its watcher leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_attack_threshold = true;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    std::vector<int> declared;
+    for (int i = 0; i < 5; ++i)
+    {
+        put(s, "Goldmeadow Stalwart", 20 + i);
+        declared.push_back(Find(s, 20 + i));
+    }
+    put(s, "Harbin, Vanguard Aviator", 30);
+    const auto triggered = CaptureAttackThresholdTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 30);
+    CHECK(triggered[0].attacker_count == 5);
+    Erase(s, 30);
+    ApplyAttackThresholdTeamPump(s, 0, declared, 5, &triggered);
+    for (int i = 0; i < 5; ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(Find(s, 20 + i))];
+        CHECK(p.temp_power_bonus == 1);
+        CHECK(p.temp_tough_bonus == 1);
+    }
+}
+
+TEST_CASE("Duel S1: Raggadragga's untap trigger survives its watcher leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_attack_untap = true;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Llanowar Elves", 10);
+    put(s, "Raggadragga, Goreguts Boss", 20);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackUntapManaTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 20);
+    CHECK(triggered[0].attacker_number == 10);
+    Erase(s, 20);
+    s.battlefield[static_cast<std::size_t>(Find(s, 10))].tapped = true;
+    const auto numbers = AttackUntapManaAttackers(s, 0, declared, 1, &triggered);
+    REQUIRE(numbers == std::vector<int>{ 10 });
+    UntapManaAttackers(s, 0, numbers);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 10))].tapped);
+}
+
+TEST_CASE("Duel S1: Kalonian Hydra's team doubling survives its attacker leaving")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Kalonian Hydra", 10);
+    put(s, "Llanowar Elves", 20);
+    AddPlusCounters(s.battlefield[static_cast<std::size_t>(Find(s, 20))], 1);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackDoubleTeamTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    Erase(s, 10);
+    CHECK(ApplyAttackDoubleTeamCounters(s, 0, declared, 1, &triggered) == 1);
+    CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(Find(s, 20))]) == 2);
+}
+
+TEST_CASE("Duel S1: Ulamog's library exile survives its attacker leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.opponent_library_dealt = true;
+    const CardDefinition* ulamog = CardDatabase::Instance().Lookup("Ulamog, the Ceaseless Hunger");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(ulamog != nullptr);
+    REQUIRE(forest != nullptr);
+    Permanent p;
+    p.card = ulamog->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    s.players[1].library = Library{};
+    for (int i = 0; i < 21; ++i)
+    {
+        Card c = forest->card;
+        c.m_number = 100 + i;
+        s.players[1].library.push_back(c);
+    }
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackExileTopTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].count == 20);
+    Erase(s, 10);
+    const std::size_t exile_before = s.exile.size();
+    ApplyAttackExileDefenderTop(s, 0, declared, 1, &triggered);
+    CHECK(s.players[1].library.size() == 1);
+    CHECK(s.exile.size() == exile_before + 20);
+    CHECK_FALSE(s.opponent_decked);
+}
+
+TEST_CASE("Duel S1: annihilator keeps its declaration amount after the attacker leaves")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_annihilator = true;
+    const CardDefinition* ulamog = CardDatabase::Instance().Lookup("Ulamog, the Infinite Gyre");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(ulamog != nullptr);
+    REQUIRE(forest != nullptr);
+    Permanent attacker;
+    attacker.card = ulamog->card;
+    attacker.card.m_number = 10;
+    attacker.controller_index = 0;
+    attacker.owner_index = 0;
+    s.battlefield.push_back(attacker);
+    for (int i = 0; i < 5; ++i)
+    {
+        Permanent land;
+        land.card = forest->card;
+        land.card.m_number = 100 + i;
+        land.controller_index = 1;
+        land.owner_index = 1;
+        s.battlefield.push_back(land);
+    }
+    std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackAnnihilatorTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].amount == 4);
+    Erase(s, 10);
+    declared.clear();
+    GameState uncaptured = s;
+    ApplyAnnihilator(uncaptured, 0, declared, 0);
+    CHECK(uncaptured.battlefield.size() == 5);  // a later live scan has lost the trigger
+    ApplyAnnihilator(s, 0, declared, 0, nullptr, &triggered);
+    REQUIRE(s.battlefield.size() == 1);
+    CHECK(s.battlefield[0].card.m_number == 104);
+    CHECK(s.players[1].graveyard.size() == 4);
+}
+
+TEST_CASE("Duel S1: Bogbeast's attack trigger survives its source and reads life gained at resolution")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* bogbeast = CardDatabase::Instance().Lookup("Blossoming Bogbeast");
+    const CardDefinition* warrior = CardDatabase::Instance().Lookup("Tidal Warrior");
+    REQUIRE(bogbeast != nullptr);
+    REQUIRE(warrior != nullptr);
+    auto put = [&](const CardDefinition* definition, int number, int controller)
+    {
+        Permanent p;
+        p.card = definition->card;
+        p.card.m_number = number;
+        p.controller_index = controller;
+        p.owner_index = controller;
+        s.battlefield.push_back(p);
+    };
+    put(bogbeast, 10, 0);
+    put(warrior, 11, 0);
+    put(warrior, 12, 1);
+    std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackLifegainTeamPumpTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].life_gain == 2);
+    CHECK(triggered[0].team_pump);
+    CHECK(triggered[0].evasion == CardParams::kEvTrample);
+
+    Erase(s, 10);
+    declared.clear();
+    s.players[0].life_gained_this_turn = 3;
+    GameState uncaptured = s;
+    ApplyAttackLifegainTeamPump(uncaptured, 0, declared, 0);
+    CHECK(uncaptured.players[0].life == 20);
+    REQUIRE(Find(uncaptured, 11) >= 0);
+    CHECK(uncaptured.battlefield[static_cast<std::size_t>(Find(uncaptured, 11))].temp_power_bonus == 0);
+
+    ApplyAttackLifegainTeamPump(s, 0, declared, 0, &triggered);
+    CHECK(s.players[0].life == 22);
+    CHECK(s.players[0].life_gained_this_turn == 5);
+    REQUIRE(Find(s, 11) >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 11))].temp_power_bonus == 5);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 11))].temp_tough_bonus == 5);
+    REQUIRE(Find(s, 12) >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 12))].temp_power_bonus == 0);
+}
+
+TEST_CASE("Duel S1: Mavren's one-or-more Vampire trigger survives its watcher leaving")
+{
+    Load();
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Vampire of the Dire Moon", 10);
+    put(s, "Mavren Fein, Dusk Apostle", 20);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackOneOrMoreTokenTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 20);
+    CHECK(triggered[0].n == 1);
+    Erase(s, 20);
+    FireAttackOneOrMoreTokens(s, 0, declared, &triggered);
+    REQUIRE(s.battlefield.size() == 2);
+    const Permanent& token = s.battlefield.back();
+    CHECK(token.is_token);
+    CHECK_FALSE(token.tapped);
+    CHECK(token.card.m_power == 1);
+    CHECK(token.card.m_toughness == 1);
+    CHECK(CardHasSubtype(token.card, "Vampire"));
+}
+
+TEST_CASE("Duel S1: Goblin Guide's attack reveal survives its attacker leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.opponent_library_dealt = true;
+    const CardDefinition* guide = CardDatabase::Instance().Lookup("Goblin Guide");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    const CardDefinition* mountain = CardDatabase::Instance().Lookup("Mountain");
+    REQUIRE(guide != nullptr);
+    REQUIRE(forest != nullptr);
+    REQUIRE(mountain != nullptr);
+    Permanent p;
+    p.card = guide->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    s.players[1].library = Library{};
+    s.players[1].hand.clear();
+    Card top = forest->card;
+    top.m_number = 100;
+    Card next = mountain->card;
+    next.m_number = 101;
+    s.players[1].library.push_back(top);
+    s.players[1].library.push_back(next);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackGoblinGuideTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    Erase(s, 10);
+    ApplyGoblinGuideAttackTriggers(s, 0, declared, 1, &triggered);
+    REQUIRE(s.players[1].hand.size() == 1);
+    CHECK(s.players[1].hand[0].m_number == 100);
+    REQUIRE(s.players[1].library.size() == 1);
+    CHECK(s.players[1].library[0].m_number == 101);
+}
+
+TEST_CASE("Duel S1: Jorn's snow untap trigger survives its attacker leaving")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* jorn = CardDatabase::Instance().Lookup("Jorn, God of Winter");
+    REQUIRE(jorn != nullptr);
+    Permanent p;
+    p.card = jorn->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackUntapSnowTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].controller == 0);
+    Erase(s, 10);
+    CHECK_FALSE(AttackUntapSnowFires(s, 0, declared));
+    CHECK(AttackUntapSnowFires(s, 0, declared, 1, &triggered));
+}
+
+TEST_CASE("Duel S1: battle cry keeps removed sources and excludes the surviving source")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* paladin = CardDatabase::Instance().Lookup("Accorder Paladin");
+    REQUIRE(paladin != nullptr);
+    for (int number : {10, 11})
+    {
+        Permanent p;
+        p.card = paladin->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    Body(s, "Other Attacker", 20, 2, 2);
+    const std::vector<int> declared{Find(s, 10), Find(s, 11), Find(s, 20)};
+    const auto triggered = CaptureAttackBattleCryTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 2);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[1].source.m_number == 11);
+    Erase(s, 10);
+    const std::vector<int> remaining{Find(s, 11), Find(s, 20)};
+    GameState live_scan = s;
+    ApplyBattleCry(live_scan, 0, remaining, 2);
+    CHECK(live_scan.battlefield[static_cast<std::size_t>(Find(live_scan, 11))].temp_power_bonus == 0);
+    CHECK(live_scan.battlefield[static_cast<std::size_t>(Find(live_scan, 20))].temp_power_bonus == 1);
+    ApplyBattleCry(s, 0, remaining, 2, &triggered);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 11))].temp_power_bonus == 1);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 20))].temp_power_bonus == 2);
+}
+
+TEST_CASE("Duel S1: attack draws survive Hellkite and delayed Saga attackers leaving")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* hellkite = CardDatabase::Instance().Lookup("Two-Headed Hellkite");
+    const CardDefinition* merfolk = CardDatabase::Instance().Lookup("Tidal Warrior");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(hellkite != nullptr);
+    REQUIRE(merfolk != nullptr);
+    REQUIRE(forest != nullptr);
+    auto put = [&](const CardDefinition* definition, int number)
+    {
+        Permanent p;
+        p.card = definition->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    put(hellkite, 10);
+    put(merfolk, 11);
+    s.eot_attack_draw_n = 2;
+    s.players[0].library = Library{};
+    for (int i = 0; i < 5; ++i)
+    {
+        Card c = forest->card;
+        c.m_number = 100 + i;
+        s.players[0].library.push_back(c);
+    }
+    const std::vector<int> declared{Find(s, 10), Find(s, 11)};
+    const auto triggered = CaptureAttackDrawTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 3);
+    CHECK(triggered[0].attacker.m_number == 10);
+    CHECK(triggered[0].cards == 2);
+    CHECK_FALSE(triggered[0].delayed);
+    CHECK(triggered[1].attacker.m_number == 11);
+    CHECK(triggered[1].delayed);
+    CHECK(triggered[2].delayed);
+    Erase(s, 10);
+    Erase(s, 11);
+    GameState live_scan = s;
+    ApplyAttackDrawTriggers(live_scan, 0, declared, 2);
+    CHECK(live_scan.players[0].cards_drawn_this_turn == 0);
+    ApplyAttackDrawTriggers(s, 0, declared, 2, &triggered);
+    CHECK(s.players[0].cards_drawn_this_turn == 4);
+    CHECK(s.players[0].hand.size() == 4);
+    CHECK(s.players[0].library.size() == 1);
+    CHECK_FALSE(s.player_lost_on_draw);
+}
+
+TEST_CASE("Duel S1: Primeval Titan's attack search survives its source leaving")
+{
+    Load();
+    GameState s = Fresh();
+    s.deck_has_land_search = true;
+    const CardDefinition* titan = CardDatabase::Instance().Lookup("Primeval Titan");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    const CardDefinition* mountain = CardDatabase::Instance().Lookup("Mountain");
+    REQUIRE(titan != nullptr);
+    REQUIRE(forest != nullptr);
+    REQUIRE(mountain != nullptr);
+    Permanent p;
+    p.card = titan->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    s.players[0].library = Library{};
+    Card land = forest->card;
+    land.m_number = 100;
+    s.players[0].library.push_back(land);
+    land = mountain->card;
+    land.m_number = 101;
+    s.players[0].library.push_back(land);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackLandSearchTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].controller == 0);
+    Erase(s, 10);
+    GameState live_scan = s;
+    std::vector<int> no_attackers;
+    FireAttackLandSearch(live_scan, 0, no_attackers);
+    CHECK(live_scan.players[0].library.size() == 2);
+    FireAttackLandSearch(s, 0, no_attackers, &triggered);
+    CHECK(s.players[0].library.empty());
+    CHECK(Find(s, 100) >= 0);
+    CHECK(Find(s, 101) >= 0);
+    CHECK(no_attackers.empty());
+}
+
+TEST_CASE("Duel S1: Flinger's attack trigger sacrifices after its source leaves")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* flinger = CardDatabase::Instance().Lookup("Surtland Flinger");
+    const CardDefinition* titan = CardDatabase::Instance().Lookup("Inferno Titan");
+    REQUIRE(flinger != nullptr);
+    REQUIRE(titan != nullptr);
+    auto put = [&](const CardDefinition* definition, int number)
+    {
+        Permanent p;
+        p.card = definition->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    put(flinger, 10);
+    put(titan, 11);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackSacFlingTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].controller == 0);
+    CHECK(triggered[0].double_subtype == "Giant");
+
+    Erase(s, 10); // an earlier response removes the attacker, not its trigger
+    std::vector<int> remaining;
+    GameState live_scan = s;
+    FireAttackSacFling(live_scan, 0, remaining, 1);
+    CHECK(live_scan.players[1].life == 20);
+    CHECK(Find(live_scan, 11) >= 0);
+
+    FireAttackSacFling(s, 0, remaining, 1, &triggered);
+    CHECK(s.players[1].life == 8); // Titan's 6 power, doubled because it was a Giant
+    CHECK(Find(s, 11) < 0);
+    CHECK(remaining.empty());
+}
+
+TEST_CASE("Duel S1: Ilharg's attack put survives its source leaving")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* ilharg = CardDatabase::Instance().Lookup("Ilharg, the Raze-Boar");
+    const CardDefinition* hierarch = CardDatabase::Instance().Lookup("Ignoble Hierarch");
+    REQUIRE(ilharg != nullptr);
+    REQUIRE(hierarch != nullptr);
+    Permanent p;
+    p.card = ilharg->card;
+    p.card.m_number = 10;
+    p.controller_index = p.owner_index = 0;
+    s.battlefield.push_back(p);
+    Card hand = hierarch->card;
+    hand.m_number = 20;
+    s.players[0].hand.push_back(hand);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackPutFromHandTriggers(s, 0, declared, 1);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].controller == 0);
+    CHECK(triggered[0].return_at_end_step);
+
+    Erase(s, 10); // a response removes Ilharg after the attack trigger exists
+    s.scripted_attack_put = 20;
+    std::vector<int> attackers;
+    int declared_n = 0;
+    GameState live_scan = s;
+    FireAttackPutFromHand(live_scan, 0, attackers, declared_n);
+    CHECK(Find(live_scan, 20) < 0);
+    CHECK(live_scan.players[0].hand.size() == 1);
+
+    FireAttackPutFromHand(s, 0, attackers, declared_n, /*live=*/true, &triggered);
+    const int at = Find(s, 20);
+    REQUIRE(at >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(at)].tapped);
+    CHECK(static_cast<bool>(s.battlefield[static_cast<std::size_t>(at)].return_at_end_step));
+    CHECK(s.players[0].hand.empty());
+    CHECK(attackers.size() == 1);
+    CHECK(declared_n == 0); // the put creature attacks but was not declared
+}

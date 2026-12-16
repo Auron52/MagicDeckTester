@@ -16,6 +16,8 @@
 #include <map>
 #include <vector>
 
+struct AttackLandSearchTrigger;  // SpellEffects.h / LandSearch.h declaration batch
+
 // The executor's staged-card bookkeeping (definitions + rationale in AIEngine.cpp). An unplayed staged
 // card lives in Player::staged_cards between decision passes; every pass that may cast it merges it
 // into hand at its head (appended, flagged m_is_staged) and returns the unplayed ones at its tail.
@@ -309,7 +311,8 @@ public:
                                  const SuspendArrivalCtx& ctx);
     int DecideResolutionLand(GameState& state, int controller, const CardParams& pp, const Card& card,
                              const SuspendArrivalCtx& ctx);
-    void DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional);
+    void DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional,
+                          const std::vector<AttackLandSearchTrigger>* captured = nullptr);
     static int RealLandNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp,
                                  const Card& card, const SuspendArrivalCtx& ctx);
 

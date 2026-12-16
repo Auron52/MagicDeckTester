@@ -1471,27 +1471,81 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // either in that window must not undo the token. Mirrors SimulateOneCombat below.
     FireUtvaraAttackTokens(state, state.active_player_index, atk_idx);
 
+    // These two categories are the first consumers of the declaration batch. Capture both before
+    // either helper resolves: a later response to Beastmaster Ascension cannot erase Inferno
+    // Titan's already-triggered damage by removing the Titan from combat or the battlefield.
+    // Keep their priority points closed until every attack-trigger helper consumes this batch.
+    std::vector<AttackQuestTrigger> quest_triggers;
+    std::vector<AttackHoneTrigger> hone_triggers;
+    std::vector<AttackDamageTrigger> damage_triggers;
+    std::vector<AttackModalTrigger> modal_triggers;
+    std::vector<AttackChooseOneTrigger> choose_triggers;
+    std::vector<AttackMilitiaTrigger> militia_triggers;
+    std::vector<AttackThresholdTrigger> threshold_triggers;
+    std::vector<AttackUntapManaTrigger> untap_mana_triggers;
+    std::vector<AttackDoubleTeamTrigger> double_team_triggers;
+    std::vector<AttackExileTopTrigger> exile_top_triggers;
+    std::vector<AttackOneOrMoreTokenTrigger> one_or_more_triggers;
+    std::vector<AttackGoblinGuideTrigger> guide_triggers;
+    std::vector<AttackUntapSnowTrigger> untap_snow_triggers;
+    std::vector<AttackBattleCryTrigger> battle_cry_triggers;
+    std::vector<AttackAnnihilatorTrigger> annihilator_triggers;
+    std::vector<AttackLifegainTeamPumpTrigger> lifegain_team_triggers;
+    std::vector<AttackSacFlingTrigger> sac_fling_triggers;
+    std::vector<AttackPutFromHandTrigger> put_from_hand_triggers;
+    std::vector<AttackDrawTrigger> draw_triggers;
+    std::vector<AttackLandSearchTrigger> land_search_triggers;
+    if (duelhook::t_priority != nullptr)
+    {
+        quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
+        hone_triggers = CaptureAttackHoneTriggers(state, state.active_player_index, atk_idx);
+        damage_triggers = CaptureAttackDamageTriggers(state, state.active_player_index, atk_idx);
+        modal_triggers = CaptureAttackModalTriggers(state, state.active_player_index, atk_idx);
+        choose_triggers = CaptureAttackChooseOneTriggers(state, state.active_player_index, atk_idx);
+        militia_triggers = CaptureAttackMilitiaTriggers(state, state.active_player_index, atk_idx);
+        threshold_triggers = CaptureAttackThresholdTriggers(state, state.active_player_index, atk_idx);
+        untap_mana_triggers = CaptureAttackUntapManaTriggers(state, state.active_player_index, atk_idx);
+        double_team_triggers = CaptureAttackDoubleTeamTriggers(state, state.active_player_index, atk_idx);
+        exile_top_triggers = CaptureAttackExileTopTriggers(state, state.active_player_index, atk_idx);
+        one_or_more_triggers = CaptureAttackOneOrMoreTokenTriggers(state, state.active_player_index, atk_idx);
+        guide_triggers = CaptureAttackGoblinGuideTriggers(state, state.active_player_index, atk_idx);
+        untap_snow_triggers = CaptureAttackUntapSnowTriggers(state, state.active_player_index, atk_idx);
+        battle_cry_triggers = CaptureAttackBattleCryTriggers(state, state.active_player_index, atk_idx);
+        annihilator_triggers = CaptureAttackAnnihilatorTriggers(state, state.active_player_index, atk_idx);
+        lifegain_team_triggers = CaptureAttackLifegainTeamPumpTriggers(state, state.active_player_index, atk_idx);
+        sac_fling_triggers = CaptureAttackSacFlingTriggers(state, state.active_player_index, atk_idx);
+        put_from_hand_triggers = CaptureAttackPutFromHandTriggers(
+            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
+        draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
+        land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
+    }
+
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
     // token block below, because tokens PUT onto the battlefield attacking were never declared
     // (CR 508.4) and must not trigger it. Mirrors TurnSolver::SimulateCombat (lockstep). Gated inert.
-    ApplyAttackQuestCounters(state, state.active_player_index, atk_idx);
-    ApplyAttackHoneCounters(state, state.active_player_index, atk_idx);
+    ApplyAttackQuestCounters(state, state.active_player_index, atk_idx,
+                             duelhook::t_priority != nullptr ? &quest_triggers : nullptr);
+    ApplyAttackHoneCounters(state, state.active_player_index, atk_idx,
+                            duelhook::t_priority != nullptr ? &hone_triggers : nullptr);
 
     // Inferno Titan's attack half ("whenever this creature enters or attacks, it deals 3 damage"):
     // 3 to the opponent's face per attacking copy. Fired HERE, before the Adeline token block, for
     // the same CR 508.4 reason the quest counters above are -- a token PUT onto the battlefield
     // attacking was never declared and must not trigger it. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackTriggerDamage(state, state.active_player_index, atk_idx);
+    ApplyAttackTriggerDamage(state, state.active_player_index, atk_idx,
+                             duelhook::t_priority != nullptr ? &damage_triggers : nullptr);
 
     // Tectonic Giant's modal attack trigger ("choose one -- 3 damage to each opponent; or exile
     // the top two and play one"). Same CR 508.4 position as the two calls above. The MODE is the
     // searched Plan::tectonic_mode_choice pin. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackModalTriggers(state, state.active_player_index, atk_idx);
+    ApplyAttackModalTriggers(state, state.active_player_index, atk_idx,
+                             duelhook::t_priority != nullptr ? &modal_triggers : nullptr);
     // Elder Gargaroth's "choose one" attack trigger (token / life / draw): same CR 508.4 point, the searched
     // GameState::scripted_attack_choose_mode pin. Mirrors TurnSolver's SimulateOneCombat (lockstep, ONE shared
     // helper). Deck-gated inert.
-    ApplyAttackChooseOneTriggers(state, state.active_player_index, atk_idx);
+    ApplyAttackChooseOneTriggers(state, state.active_player_index, atk_idx,
+                                 duelhook::t_priority != nullptr ? &choose_triggers : nullptr);
 
     // Primeval Titan's attack trigger ("whenever this creature enters or attacks, you may search
     // your library for up to two land cards, put them onto the battlefield tapped"): same CR 508.4
@@ -1499,8 +1553,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // landfall payloads pump attacking Plants this combat. Pick = the searched
     // Plan::attack_land_search_choice pin. Repairs atk_idx (a fetched Karoo's bounce erases a slot).
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
-    m_ai.DecideAttackLand(state, atk_idx, additional);
-    FireAttackLandSearch(state, state.active_player_index, atk_idx);
+    m_ai.DecideAttackLand(state, atk_idx, additional,
+                          duelhook::t_priority != nullptr ? &land_search_triggers : nullptr);
+    FireAttackLandSearch(state, state.active_player_index, atk_idx,
+                         duelhook::t_priority != nullptr ? &land_search_triggers : nullptr);
     // ...then the IN-COMBAT Khalni Heart Expedition crack: an Expedition the trigger's landfalls
     // filled can be activated before damage (it has no timing restriction), so its two lands' landfall
     // reaches the attacking Plants too. Searched (Plan::combat_crack_choice); the human is asked.
@@ -1513,12 +1569,15 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // 1/1 white Vampire token with lifelink" -- once per combat, over the DECLARED attackers, BEFORE the
     // Adeline block so its untapped, non-attacking token is never appended to atk_idx. Mirrors
     // TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
-    FireAttackOneOrMoreTokens(state, state.active_player_index, atk_idx);
-    FireMilitiaPrideTokens(state, state.active_player_index, atk_idx);
+    FireAttackOneOrMoreTokens(state, state.active_player_index, atk_idx,
+                              duelhook::t_priority != nullptr ? &one_or_more_triggers : nullptr);
+    FireMilitiaPrideTokens(state, state.active_player_index, atk_idx,
+                           duelhook::t_priority != nullptr ? &militia_triggers : nullptr);
     // Ilharg, the Raze-Boar's attack put (Boars I5a): after the declared count, before anything reads power, so a
     // put End-Raze's ETB pump lands before damage. Mirrors SimulateOneCombatAfterTitan (lockstep, ONE shared
     // helper). Param-gated inert (one scan of the declared attackers).
-    FireAttackPutFromHand(state, state.active_player_index, atk_idx, declared_n);
+    FireAttackPutFromHand(state, state.active_player_index, atk_idx, declared_n, /*live=*/true,
+                          duelhook::t_priority != nullptr ? &put_from_hand_triggers : nullptr);
     // Thunderkin Awakener: each DECLARED copy returns a graveyard card tapped and attacking (searched pick,
     // GameState::scripted_attack_reanimate; repairs atk_idx). Mirrors TurnSolver's SimulateOneCombatAfterTitan
     // (lockstep, ONE shared helper). Deck-gated inert.
@@ -1542,7 +1601,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Kalonian Hydra: each DECLARED copy doubles the +1/+1 counters on every creature we control, after
     // every counter-putting attack trigger above (CR 603.3b, doubling-last dominant) and before anything
     // reads power. Mirrors SimulateOneCombatAfterTitan (lockstep, ONE shared helper). Param-gated inert.
-    ApplyAttackDoubleTeamCounters(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackDoubleTeamCounters(state, state.active_player_index, atk_idx, declared_n,
+                                  duelhook::t_priority != nullptr ? &double_team_triggers : nullptr);
 
     // Goblins attack-trigger self-pumps (Piledriver +2/+0 per other attacking Goblin; Muxus +1/+1
     // per other Goblin you control): applied at declare-attackers BEFORE the damage loop reads power,
@@ -1553,27 +1613,36 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // per attacking battle-cry source. AFTER the token block above, so Hero's own Soldiers and
     // Adeline's Human are pumped too (CR 603.3b -- the player orders simultaneous attack triggers,
     // and tokens-first is strictly dominant here). Mirrors TurnSolver::SimulateCombat. Gated inert.
-    ApplyBattleCry(state, state.active_player_index, atk_idx, declared_n);
+    ApplyBattleCry(state, state.active_player_index, atk_idx, declared_n,
+                   duelhook::t_priority != nullptr ? &battle_cry_triggers : nullptr);
     // Annihilator (Emrakul, Ulamog the Infinite Gyre): the defending player sacrifices N permanents.
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Deck-gated inert.
     // DUEL (R2-7 / R2-8): the defender's window and choice run inside (duelhook::t_annihilator); its choice is not the
     // oldest-first rule the attacker's lookahead predicted, so the queued line is stale.
-    if (ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n, &declared_n))
+    if (ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n, &declared_n,
+                         duelhook::t_priority != nullptr ? &annihilator_triggers : nullptr))
     { m_ai.DropCommittedLineForCtrlInject(); }
-    ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n,
+                                duelhook::t_priority != nullptr ? &exile_top_triggers : nullptr);
 
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,
     // so the cards are in hand for the post-combat main. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackDrawTriggers(state, state.active_player_index, atk_idx, declared_n);
-    ApplyGoblinGuideAttackTriggers(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackDrawTriggers(state, state.active_player_index, atk_idx, declared_n,
+                            duelhook::t_priority != nullptr ? &draw_triggers : nullptr);
+    ApplyGoblinGuideAttackTriggers(state, state.active_player_index, atk_idx, declared_n,
+                                   duelhook::t_priority != nullptr ? &guide_triggers : nullptr);
 
     // Jorn, God of Winter (attack_untap_snow_permanents): did it attack? The untap itself is applied
     // AFTER ResolveCombatDamage, which is where attackers get tapped -- see AttackUntapSnowFires.
     // Mirrors TurnSolver::SimulateCombat (same two shared helpers, same two points).
-    const bool jorn_untap = AttackUntapSnowFires(state, state.active_player_index, atk_idx, declared_n);
+    const bool jorn_untap = AttackUntapSnowFires(
+        state, state.active_player_index, atk_idx, declared_n,
+        duelhook::t_priority != nullptr ? &untap_snow_triggers : nullptr);
     // Raggadragga (attack_untap_mana_ability_attackers, Boars I3b): the DECLARED attackers with a mana ability (the
     // first declared_n slots), by m_number; untapped right after ResolveCombatDamage, beside Jorn's untap.
-    const std::vector<int> ragga_untap = AttackUntapManaAttackers(state, state.active_player_index, atk_idx, declared_n);
+    const std::vector<int> ragga_untap = AttackUntapManaAttackers(
+        state, state.active_player_index, atk_idx, declared_n,
+        duelhook::t_priority != nullptr ? &untap_mana_triggers : nullptr);
 
     // Blossoming Bogbeast: gain 2, then team +X/+X (X = life gained this turn). AFTER the token
     // block above so tokens put onto the battlefield attacking receive the pump (CR 603.3b lets the
@@ -1581,11 +1650,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // an opponent that never blocks -- the ApplyBattleCry precedent), and BEFORE the damage loop
     // reads power, so the counters the gain triggers grow this very swing. Mirrors
     // TurnSolver::SimulateCombat (lockstep -- ONE shared helper). Gated inert.
-    ApplyAttackLifegainTeamPump(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackLifegainTeamPump(state, state.active_player_index, atk_idx, declared_n,
+                                duelhook::t_priority != nullptr ? &lifegain_team_triggers : nullptr);
     // Harbin, Vanguard Aviator: "whenever you attack with five or more Soldiers" -- counted over the
     // DECLARED attackers (declared_n, captured before the token block), pump applied after it.
     // Mirrors TurnSolver::SimulateCombat (lockstep -- ONE shared helper). Gated inert.
-    ApplyAttackThresholdTeamPump(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackThresholdTeamPump(state, state.active_player_index, atk_idx, declared_n,
+                                 duelhook::t_priority != nullptr ? &threshold_triggers : nullptr);
 
     // Bruna, Light of Alabaster's attack trigger (gather Auras from the battlefield / put Aura cards
     // from hand and graveyard onto her), then Arcanum Wings' IN-COMBAT aura swap window -- both
@@ -1683,7 +1754,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // BEFORE ResolveCombatDamage so a sacrificed attacker deals no combat damage. Mutates atk_idx
     // (the sacrifice shifts battlefield indices) -- see the contract note on the function.
     { const std::vector<int> decl_nums = DeclaredNumbers(state, atk_idx, declared_n);
-      FireAttackSacFling(state, state.active_player_index, atk_idx, declared_n);
+      FireAttackSacFling(state, state.active_player_index, atk_idx, declared_n,
+                         duelhook::t_priority != nullptr ? &sac_fling_triggers : nullptr);
       declared_n = RecountDeclared(state, atk_idx, decl_nums); }
 
     // Captured HERE, after every declare-attackers trigger has resolved, so the combat-damage
