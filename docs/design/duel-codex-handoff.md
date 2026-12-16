@@ -5957,3 +5957,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   K8 105-game review set on port 8080. The K16 extension remains a single
   24-worker batch, with 24/24 busy in its first two heartbeats; no completed
   paired result exists yet.
+* The session reference safety scan passed across **179** worktrees: every
+  untracked or modified hand-played reference is on origin or the autosave
+  branch. The primary checkout's pre-existing `test/ref_bench.json` edit and
+  untracked text files were not touched.
