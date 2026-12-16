@@ -5438,6 +5438,9 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   waiting for its baseline, but its script pins the **old** identity watcher
   PID 2228693. If the candidate smoke has not finished when that baseline
   completes, this old audit watcher will stop. Its source-pinned live script
-  is untouched; after it is terminal, run a successor audit using the new
-  identity watcher PID 2388389, preserving any old stop marker. Do not treat
-  the old watcher stopping as a combined-gameplay verdict.
+  is untouched. A successor `audit_m1_after_batches_v2.sh` is live at PID
+  **2389137**. It waits for the old audit watcher to finish; if the old one
+  produced a green report it exits without duplicating work, otherwise it
+  uses the current identity watcher PID from `identity_smoke/watcher.pid`
+  and writes separate v2 verdict/report files. Do not treat the old watcher
+  stopping as a combined-gameplay verdict.
