@@ -5088,25 +5088,58 @@ bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::ve
     return false;
 }
 
+// Print-only census: one line per worker at exit for a focused one-thread replay.
+struct AugWalkCensus
+{
+    bool enabled = false;
+    long long calls = 0, zero = 0, positive = 0, unsafe = 0, scaled = 0, unbounded = 0;
+    long long extra_sum = 0, extra_max = 0;
+    long long raw_zero = 0, raw_positive = 0, board_over = 0;
+    long long margin_min = std::numeric_limits<long long>::max(), margin_max = std::numeric_limits<long long>::min();
+    ~AugWalkCensus()
+    {
+        if (!enabled) { return; }
+        std::fprintf(stderr, "[aug-walk-census] calls=%lld zero=%lld positive=%lld unsafe=%lld scaled=%lld unbounded=%lld extra_sum=%lld extra_max=%lld\n",
+                     calls, zero, positive, unsafe, scaled, unbounded, extra_sum, extra_max);
+        std::fprintf(stderr, "[aug-walk-margin] raw_zero=%lld raw_positive=%lld board_over=%lld margin_min=%lld margin_max=%lld\n",
+                     raw_zero, raw_positive, board_over, margin_min, margin_max);
+    }
+};
+
 int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag,
                             int credited_mana_bound, const std::vector<std::vector<int>>* groups,
                             const std::vector<int>* independent, const std::vector<int>* auto_sel)
 {
+    static const bool s_census = EnvOn("MTG_AUGMENT_WALK_CENSUS"); // diagnostic, DEFAULT OFF
+    static thread_local AugWalkCensus census;
+    if (s_census) { census.enabled = true; ++census.calls; }
     if (tag == 0 || tag != t_augpre.tag || t_augpre.c.size() != acts.size())
     { AugBuild(st, acts, false, pre_combat, t_augpre); t_augpre.tag = tag; }
     AugPre& P = t_augpre;
-    if (P.b.unsafe || P.scaled) { return std::numeric_limits<int>::max(); }
+    if (P.b.unsafe || P.scaled)
+    {
+        if (s_census) { ++(P.b.unsafe ? census.unsafe : census.scaled); }
+        return std::numeric_limits<int>::max();
+    }
     long long K = 1 + P.b.untappers, A = 0;
     bool grant = false, dork = false;
     for (std::size_t j = 0; j < acts.size(); ++j)
     {
         if (P.c[j].state == 0) { AugBuildCand(st, acts, j, P); }
         const AugCand& o = P.c[j];
-        if (!o.walk_finite) { return std::numeric_limits<int>::max(); }
+        if (!o.walk_finite)
+        {
+            if (s_census) { ++census.unbounded; }
+            return std::numeric_limits<int>::max();
+        }
         K += o.untap_n + o.retap_n; A += o.bonus;
         grant = grant || o.grant; dork = dork || o.hasteable_dork;
     }
-    if (grant && dork && HasteGrantsOn()) { return std::numeric_limits<int>::max(); }
+    if (grant && dork && HasteGrantsOn())
+    {
+        if (s_census) { ++census.unbounded; }
+        return std::numeric_limits<int>::max();
+    }
     const bool grouped = groups != nullptr && independent != nullptr && auto_sel != nullptr;
     std::vector<long long> per_cand;
     if (grouped) { per_cand.resize(acts.size()); }
@@ -5119,7 +5152,11 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
         contribution += std::max(0LL, static_cast<long long>(acts[j].cost.ManaValue()) - o.bill);
         extra += contribution;
         if (grouped) { per_cand[j] = std::max(0LL, contribution); }
-        if (extra >= std::numeric_limits<int>::max()) { return std::numeric_limits<int>::max(); }
+        if (extra >= std::numeric_limits<int>::max())
+        {
+            if (s_census) { ++census.unbounded; }
+            return std::numeric_limits<int>::max();
+        }
     }
     if (grouped)
     {
@@ -5160,14 +5197,45 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
             const long long grouped_extra = std::max(0LL, P.b.B + selected - credited_mana_bound);
             const long long old_extra = std::max(0LL, P.b.B + extra - credited_mana_bound);
             if (grouped_extra > 0)
-            { return static_cast<int>(std::min<long long>({ grouped_extra, old_extra, std::numeric_limits<int>::max() })); }
+            {
+                if (s_census) { ++census.positive; census.extra_sum += grouped_extra; census.extra_max = std::max(census.extra_max, grouped_extra); }
+                return static_cast<int>(std::min<long long>({ grouped_extra, old_extra, std::numeric_limits<int>::max() }));
+            }
         }
+    }
+    if (s_census)
+    {
+        if (extra == 0) { ++census.raw_zero; } else { ++census.raw_positive; }
+        if (P.b.B > credited_mana_bound)
+        {
+            ++census.board_over;
+            if (census.board_over <= 5)
+            {
+                std::string lands;
+                for (const Permanent& permanent : st.battlefield)
+                {
+                    if (permanent.controller_index != st.active_player_index || !permanent.card.IsLand()) { continue; }
+                    lands += permanent.card.m_name.str();
+                    lands += permanent.tapped ? "(T)," : "(U),";
+                }
+                std::fprintf(stderr, "[aug-walk-board-over] turn=%d base=%d board=%lld cands=%zu lands=[%s]\n",
+                             st.turn_number, credited_mana_bound, P.b.B, acts.size(), lands.c_str());
+            }
+        }
+        const long long margin = static_cast<long long>(credited_mana_bound) - P.b.B - extra;
+        census.margin_min = std::min(census.margin_min, margin);
+        census.margin_max = std::max(census.margin_max, margin);
     }
     // The same summaries bound A's absolute supply by B + extra. The old
     // odometer bound already contains the board and some of these gains; retain
     // that entire bound and add only what A can exceed it by. Land-projected
     // haste queries already disable the scalar bound at the caller.
     if (credited_mana_bound >= 0) { extra = std::max(0LL, P.b.B + extra - credited_mana_bound); }
+    if (s_census)
+    {
+        if (extra == 0) { ++census.zero; }
+        else { ++census.positive; census.extra_sum += extra; census.extra_max = std::max(census.extra_max, extra); }
+    }
     return static_cast<int>(std::min<long long>(extra, std::numeric_limits<int>::max()));
 }
 
