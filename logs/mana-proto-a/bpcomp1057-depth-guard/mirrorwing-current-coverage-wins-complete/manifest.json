@@ -1,0 +1,43 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "mirrorwing_dragon@off__g24000",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "games": 9,
+      "seed": 30024000,
+      "game_index": 24000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_NATIVE_TAIL": false,
+        "MTG_AUGMENT_NONBINDING_BOUND": false,
+        "MTG_AUGMENT_NO_PLAN_PRICE": false,
+        "MTG_AUGMENT_LAZY_CAND_RESET": false
+      }
+    },
+    {
+      "name": "mirrorwing_dragon@augideal__g24000",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "games": 9,
+      "seed": 30024000,
+      "game_index": 24000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      }
+    }
+  ]
+}

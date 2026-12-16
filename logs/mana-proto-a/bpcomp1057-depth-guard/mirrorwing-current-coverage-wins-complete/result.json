@@ -1,0 +1,134 @@
+{
+  "wins_by_gi": {
+    "0": {
+      "turn": 4,
+      "digest": "851d5cc627913ccf"
+    },
+    "1": {
+      "turn": 4,
+      "digest": "8fde1c73b9901bb6"
+    },
+    "2": {
+      "turn": 5,
+      "digest": "595919045897550a"
+    },
+    "3": {
+      "turn": 4,
+      "digest": "0b8729bcd23b3a41"
+    },
+    "4": {
+      "turn": 4,
+      "digest": "59682044f6dffb44"
+    },
+    "5": {
+      "turn": 3,
+      "digest": "1e09c3b8bda6212d"
+    },
+    "6": {
+      "turn": 4,
+      "digest": "eeaa75a92bdc5413"
+    },
+    "7": {
+      "turn": 4,
+      "digest": "dedf1a360417f94b"
+    },
+    "8": {
+      "turn": 3,
+      "digest": "e7a576042312cfa0"
+    }
+  },
+  "gaps": {
+    "augideal_ENUM-GAP": [
+      {
+        "gi": 0,
+        "turn": 2,
+        "count": 2,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 0,
+        "turn": 3,
+        "count": 1,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 3,
+        "turn": 3,
+        "count": 2,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 4,
+        "turn": 3,
+        "count": 7,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 8,
+        "turn": 2,
+        "count": 6,
+        "native_win_turn": 3,
+        "earlier_win_possible_from_decision": true
+      }
+    ],
+    "augideal_ORACLE-GAP": [
+      {
+        "gi": 6,
+        "turn": 4,
+        "count": 6,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": false
+      }
+    ],
+    "off_ENUM-GAP": [
+      {
+        "gi": 0,
+        "turn": 2,
+        "count": 2,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 0,
+        "turn": 3,
+        "count": 1,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 3,
+        "turn": 3,
+        "count": 2,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 4,
+        "turn": 3,
+        "count": 7,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 8,
+        "turn": 2,
+        "count": 6,
+        "native_win_turn": 3,
+        "earlier_win_possible_from_decision": true
+      }
+    ],
+    "off_ORACLE-GAP": [
+      {
+        "gi": 6,
+        "turn": 4,
+        "count": 6,
+        "native_win_turn": 4,
+        "earlier_win_possible_from_decision": false
+      }
+    ]
+  }
+}
