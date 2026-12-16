@@ -1025,6 +1025,7 @@ enum Slot : int
     STUFFY_ORCHARD_READER_FOLD, // DEFAULT ON; Orchard pre-cast taps need a selected sweeper or opponent-target Escape.
     STUFFY_ORCHARD_CHAIN_CREDIT, // DEFAULT ON; greedy prefix credit for creatures added before Chain Reaction.
     ORCHARD_HOLD_EVAL_GREEDY_ONLY, // DEFAULT ON; restore ordinary searched order, hold taps only in greedy play.
+    HINATA_SOULFIRE_ORCHARD_PREP, // DEFAULT OFF; selected Soulfire receives one all-red Orchard preparation.
     STUFFY_LETHAL_ORCHARD_LEGACY,// MTG_STUFFY_LETHAL_ORCHARD_LEGACY  MEASUREMENT arm for the Stuffy Doll split-lethal projection: count one extra creature (Chain Reaction's X) and one extra Shaman pull target per UNTAPPED Forbidden Orchard. Spirits now appear on committed mana taps, so this is an upper bound when the spell does not use every Orchard. DEFAULT OFF; =1 restores the old over-count (with MTG_RFX_FAN_CHARGE=0 too: the f53235400 play)
     STUFFY_ESCAPE_SCRY_PRUNE, // MTG_STUFFY_ESCAPE_SCRY_PRUNE  Stuffy Doll arm P (2026-11-19, USER 11-17 ~21:35 "perhaps even not castable. It is essentially a Scry 1" / 11-19 ~06:20 "the purpose of that card in the deck is primarily for indestructible and the combo, not for incidental scry 1"): StuffyDollProvider::CollectedActionAllowed refuses a Loran's Escape cast whose grant cannot matter this turn (StuffyEscapeCastIsScryOnly: not our creature, already indestructible, or no damage source this turn). LOSSY (the scry-only line becomes unfindable), DEFAULT OFF, A/B arm only
     STUFFY_ESCAPE_SCRY_LAST,  // MTG_STUFFY_ESCAPE_SCRY_LAST  Stuffy Doll arm W (2026-11-19): the same scry-only Loran's Escape plans stay on the menu but are MOVE-ORDERED LAST among their wins tier (StuffyDollProvider::PlanMoveOrderBack, MoveOrderLess's provider tier = -1). ORDER only: nothing refused at any budget; a budget reaches real lines first; a scry line wins only when strictly better. Inert at d0 (the runner never move-orders). DEFAULT OFF, A/B arm
@@ -2242,6 +2243,7 @@ inline const char* Name(int slot)
         "MTG_STUFFY_ORCHARD_READER_FOLD",
         "MTG_STUFFY_ORCHARD_CHAIN_CREDIT",
         "MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY",
+        "MTG_HINATA_SOULFIRE_ORCHARD_PREP",
         "MTG_STUFFY_LETHAL_ORCHARD_LEGACY",
         "MTG_STUFFY_ESCAPE_SCRY_PRUNE",
         "MTG_STUFFY_ESCAPE_SCRY_LAST",

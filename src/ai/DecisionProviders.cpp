@@ -7335,6 +7335,17 @@ static bool HinataPayoffOrchardPrepOn()
         && !HumanPlayActive() && !DecisionUnpruned();
 }
 
+// A bounded provider trial: one literal all-red Orchard preparation for a selected
+// Soulfire, including before Hinata arrives. It replaces only that physical reader's
+// ordinary variants when the prepared collector can still cast it. Other spells keep
+// their ordinary plans; this is an explicit provider policy, not a state identity fold.
+static bool HinataSoulfireOrchardPrepOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_SOULFIRE_ORCHARD_PREP"); // DEFAULT OFF pending focused quality measurements
+    return heurarm::Flag(heurarm::HINATA_SOULFIRE_ORCHARD_PREP, on)
+        && !HumanPlayActive() && !DecisionUnpruned();
+}
+
 // The initial setup policy is cast-only and land-free; ordinary plans remain.
 static bool HinataSetupNativeBoard(const GameState& s)
 {
@@ -7549,7 +7560,8 @@ bool HinataProvider::AutomaticOrchardSetupTailAllowed(const GameState& s,
     return false;
 }
 
-bool HinataProvider::UsesAutomaticOrchardPreparations() const { return HinataPayoffOrchardPrepOn(); }
+bool HinataProvider::UsesAutomaticOrchardPreparations() const
+{ return HinataPayoffOrchardPrepOn() || HinataSoulfireOrchardPrepOn(); }
 
 bool HinataProvider::RestrictsSelectedPrefixActions() const { return HinataPayoffOrchardPrepOn(); }
 
@@ -7589,8 +7601,10 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     std::vector<std::vector<Action>>& preparations) const
 {
     preparations.clear();
-    if (!HinataPayoffOrchardPrepOn() || pre || !HinataInPlay(s)) { return false; }
     const CardDefinition* pd = CardDatabase::Instance().LookupCached(payoff);
+    const bool soulfire_prep = HinataSoulfireOrchardPrepOn() && pd != nullptr
+        && pd->params.damage_equals_top_mv && !LandNonManaAbilitiesSuppressed(s);
+    if (pre || (!soulfire_prep && (!HinataPayoffOrchardPrepOn() || !HinataInPlay(s)))) { return false; }
     if (pd == nullptr
         || !(pd->params.damage_equals_top_mv || IsCrackleCountSpell(*pd) || pd->params.damage_divided))
     { return false; }
@@ -7621,7 +7635,7 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     // legal_taps already carries CollectBankManaActions' demanded-colour fold.
     // Four W/U/R sources have fifteen count allocations; an explicit full-face
     // oracle may expose more, and each literal board needs its own collector.
-    for (char face : std::string("URWBG"))
+    for (char face : (soulfire_prep ? std::string("R") : std::string("URWBG")))
     {
         bool all = !sources.empty();
         for (int source : sources)
