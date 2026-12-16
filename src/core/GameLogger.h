@@ -2,6 +2,7 @@
 #include "EnvFlags.h"
 #include "../ai/HeuristicArm.h"   // per-job lever overrides (EdfExactExecutorOn's arm slot)
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
@@ -10,6 +11,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#if !defined(_WIN32)
+#include <execinfo.h>   // temporary event-sink caller diagnostic (wip/duel-event-stack-diag)
+#endif
 
 // Records a single game's events in the structured format defined by the AI skill.
 // One GameLogger instance per game; GoldFishRunner owns the lifecycle.
@@ -1134,6 +1138,17 @@ extern thread_local int g_play_extra_turns_taken;
 // Append a play event if the sink is live (real play only). Safe no-op otherwise.
 inline void EmitPlayEvent(int turn, const char* kind, std::string text)
 {
+#if !defined(_WIN32)
+    static const bool s_event_stack = std::getenv("MTG_EVENT_STACK") != nullptr;
+    if (s_event_stack && text.find("Parallax Wave (opp)") != std::string::npos)
+    {
+        std::fprintf(stderr, "[event-stack] turn=%d kind=%s real=%d sink=%p text=%s\n", turn, kind,
+                     g_real_resolution ? 1 : 0, static_cast<void*>(g_play_event_sink), text.c_str());
+        void* frames[32];
+        const int n = ::backtrace(frames, 32);
+        ::backtrace_symbols_fd(frames, n, 2);
+    }
+#endif
     if (g_play_event_sink) { g_play_event_sink->push_back({ turn, kind, std::move(text), g_play_extra_turns_taken }); }
 }
 
