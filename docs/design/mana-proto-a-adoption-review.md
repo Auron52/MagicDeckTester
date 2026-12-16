@@ -205,9 +205,15 @@ print-only model trace identifies **71 A-only unbounded walk ceilings**,
 all caused by `Skirk Prospector`'s conservative `in-line sacrifice outlet
 not built` fallback. A lossless split that retains the unbounded path for
 plans containing Skirk while bounding plans that omit it is now the
-specific design hypothesis. No source repair, Goblins deck closure or
-CPU saving has been demonstrated; the December 22 checkpoint remains
-open.
+specific design hypothesis. A [three-mode exact replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-safe-walk-rejected/report.md)
+then tests it in isolated default-off source. Verify mode traces at
+least 304 safe-only selections above their finite bound and zero
+emitted-plan violations. Enabled mode leaves the A T4 result, digest,
+deterministic units, T2 budget use and 51,118 charged visits exact.
+This rejects the proposed split as a Goblins budget repair on the known
+witness; it has no proven pooled CPU benefit. No source repair or Goblins
+deck closure has been demonstrated, and the December 22 checkpoint
+remains open.
 
 The archived per-game telemetry gives original/A thread CPU of
 12.595/10.735 s for Dragonstorm 1525305, 7.771/24.680 s for Dragonstorm

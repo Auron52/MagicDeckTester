@@ -2868,5 +2868,17 @@ CPU saving or a recovery verdict.
   `in-line sacrifice outlet not built`. The next source design should
   preserve unbounded search for selections containing the unsafe outlet
   while retaining a finite proven bound for selections omitting it.
-  This is a mechanism target, not a source repair or a net-worse deck
+  This was a mechanism target, not a source repair or a net-worse deck
   closure. Three failing decks and **HOLD** remain.
+
+- **Goblins conditional safe walk rejected (2026-12-16):** A
+  [verified three-mode exact replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/goblins1526322-safe-walk-rejected/report.md)
+  tested that mechanism in isolated default-off source `89758c128`.
+  All 71 unsafe scopes use the plain DFS. Their safe-only ceilings are
+  0–2 mana; verify mode's full walk traces at least 304 selections above
+  those ceilings and zero emitted-plan violations. Applying the cut
+  leaves original T3/A T4, digests, deterministic units, A T2 54,002
+  budget use and 51,118 charged visits exact. Thus the specific safe-only
+  bound does not repair the budgeted Goblins deficit; it has no proven
+  pooled CPU effect. Three net-worse decks and the December 22 source
+  closure remain open. The fixed candidate and **HOLD** are unchanged.

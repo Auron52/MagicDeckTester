@@ -1,0 +1,36 @@
+{
+  "cli": [
+    "./build/Release/mtg",
+    "--batch",
+    "manifest.json",
+    "--threads",
+    "1"
+  ],
+  "date": "2026-12-16",
+  "lane": "bash scripts/box_lane.sh --slots 1 --cap-gb 6",
+  "mode_flags": {
+    "base": {},
+    "safe": {
+      "MTG_AUGMENT_SAFE_TRACE": "2",
+      "MTG_AUGMENT_SAFE_WALK": "1"
+    },
+    "verify": {
+      "MTG_AUGMENT_SAFE_TRACE": "2",
+      "MTG_AUGMENT_SAFE_WALK": "1",
+      "MTG_AUGMENT_SAFE_WALK_VERIFY": "1"
+    }
+  },
+  "release_binary_sha256": "dfafe6d3f03fc14132a759096b307c4d35f614572b570df5b80714d087557e0a",
+  "shared_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_DUMP_WINS": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_P16_TRACE": "1",
+    "MTG_P17_LEDGER": "1"
+  },
+  "source_branch": "wip/mana-proto-a-group-bound-20261216",
+  "source_commit": "89758c128b4fc5b09c3885117d06c25766f49df4",
+  "source_tree": "1a2949be0d93300697da67ffd8ee31227ec4ff92"
+}
