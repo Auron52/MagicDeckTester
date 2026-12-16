@@ -1,5 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R2 scheduled check — 2026-12-16 01:46 UTC
+
+Root STATUS actually fired01:43:38.035669. Full ownership/input audit26344
+returned zero: BUILD `rb/postcompact-owner-check-0144-20261216.stdout.json`,
+started01:44:06.372612/read01:45:22.760465. Frozen source/input pins, PRIMARY
+protection, reference gate and both timers pass; sole BIG remains R2, no guard.
+Audited whole11.51GiB/peak11.55GiB. At01:45:02 actual5748/24000 records,
+whole/peak11.65GiB. Root remains active; main17373 untouched, exact completion
+1039 and root129 independently verified live01:30. Next STATUS02:12:38,
+TWO03:09:38. Standby next STATUS01:48:31/TWO03:11:01.
+
+After compaction the stored progress command still contained an old deadline.
+Only read-only notifier1124 was retired; corrected1137 emitted normally through
+the01:43 checkpoint. New1144 reports every50s through02:12:40/terminal/guard.
+The engine,16 workers,14GiB guard and all inputs are unchanged. The user's guard
+question was answered from the actual helper/receipt: summed whole-session
+RSS+swap14GiB, host4GiB available and swap10GiB free floors. No source/build/GT
+change or generation occurred; preparation review only. Watch full R2, then
+strict physical/production/selected-arm recovery verdict, GT handling and Triple.
+
 ## R2 two-hour check — 2026-12-16 01:12 UTC
 
 01:16 STATUS follow-up: actualfire01:14:38.057948; full audit67767 normal0,

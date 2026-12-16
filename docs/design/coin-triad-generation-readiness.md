@@ -5,12 +5,12 @@ integrated candidate is `wip/triple-viewer-readiness-codex` at `09127fbdd`, sour
 `6b63bd916d387fd7efb42ac3a848d19021efab8b`. PRIMARY is still the older landed82
 source on `primary/viewer-landed-20261214`. The viewer is currently stopped.
 
-At Dec16 01:16 UTC, R2 remains the sole large run. The postfire ownership audit
+At Dec16 01:46 UTC, R2 remains the sole large run. The postfire ownership audit
 returned zero and the live engine's executable hash matches the official PGO
 image; actual concurrency is16 workers. The whole-session guard remains14GiB
 of RSS+swap with host4GiB/swap10GiB floors. No paired quality verdict or GT
-acceptance has occurred. Latest audited whole10.9195GiB/peak10.9799GiB, guard clear;
-4513/24000 records at the scheduled checkpoint. Full paired verdict remains owed.
+acceptance has occurred. Latest audit passes all frozen pins and ownership checks;
+5748/24000 records at01:45, whole/peak11.65GiB, guard clear. Full paired verdict remains owed.
 Recovery replays must cover regressions in the arm selected by that verdict;
 the prepared selected-arm builder supports either keeping ON or opting OUT.
 Its actual preparation/execution remains unrun.
