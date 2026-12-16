@@ -176,3 +176,27 @@ pins exact, no adoption yet. Output under PRIMARY:
 `build/scratch/claude-orchard/current-recovery-20261216/final-regression-ordinary-idle-repair/`.
 Root owns completion/review/integration. No new cohort or comparison. This owner
 remains read-only with ACTIVE goal through remaining verification/integration.
+
+Parent-requested bounded Coin tier triage at 11:00 UTC (read-only, no new run):
+completed canonical tier rows changed versus committed GT, including
+`coinflip_smoke_d5_s1001` net+1/one slower/three changed and
+`coinflip2hg_regression_d5_s2002` net+1. Compared DELIVERY against readiness closure
+`b43e757eacd1bf2a6fa5b51ae31f9132e1abd15c` (SRC
+`6b63bd916d387fd7efb42ac3a848d19021efab8b`, TEST
+`fc2c135fe83d27a431c3e32c4586bef12b32e525`). Stale GT transfer is ruled out:
+both commits hold identical `test/regression_gt.txt` blob
+`b764f5e986345db9328068e2683bff5a6685a1fe` and entire `test/gt_logs` tree
+`2e4b54b91746d1390ad75283f41d30656266616d`. Every Coin `.wins` blob is identical,
+including smoke_d5_s1001 `4ef4db43a314233a201db3b6d75275e10af488d3` and
+Coin2HG regression_d5_s2002 `43eeb9e2ed27dfe7cd8265b281990faa1656b8e5`.
+
+No CoinFlipProvider implementation/override changed in SRC6b..40db; it inherits
+automatic/plan-owned preparation OFF, so the Hinata shared traversal is not
+directly active. Reachable shared differences include the committed-payment
+Orchard trigger scope now wrapping batch/owed joint prepay, plan-assigned Orchard
+float colours and flat continuation pre-cast taps, and executor/rollout
+last-priority taps moved before advancing the turn counter. Coin holds two
+Orchards and Cascade Bluffs. Soulfire/Reality-Spasm-specific gates and Stuffy/CG
+provider defaults do not apply to its card pool/provider. These static facts
+establish real code differences, not causal attribution to one hunk; parent
+owns game evidence and tier interpretation. No Coin8hour comparison restarted.
