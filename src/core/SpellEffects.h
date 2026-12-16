@@ -32691,9 +32691,36 @@ inline int SnowPermanentCount(const GameState& state, int controller_index)
 // combat, so the mana could not be spent before then anyway. "Snow permanent" is the same test
 // SnowPermanentCount uses. Gated: no attacker with the param -> untouched, every other deck
 // byte-identical.
-inline bool AttackUntapSnowFires(const GameState& state, int controller,
-                                 const std::vector<int>& attacker_indices, int declared_n = -1)
+struct AttackUntapSnowTrigger
 {
+    Card source;
+    int controller = 0;
+};
+
+inline std::vector<AttackUntapSnowTrigger> CaptureAttackUntapSnowTriggers(
+    const GameState& state, int controller, const std::vector<int>& declared_attacker_indices)
+{
+    std::vector<AttackUntapSnowTrigger> out;
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int idx : declared_attacker_indices)
+    {
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& src = state.battlefield[static_cast<std::size_t>(idx)];
+        if (src.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(src.card);
+        if (d && d->params.attack_untap_snow_permanents)
+        { out.push_back({src.card, controller}); }
+    }
+    return out;
+}
+
+inline bool AttackUntapSnowFires(const GameState& state, int controller,
+                                 const std::vector<int>& attacker_indices, int declared_n = -1,
+                                 const std::vector<AttackUntapSnowTrigger>* captured = nullptr)
+{
+    // Removing the source after declaration does not remove its trigger. Untapping twice has the
+    // same result as untapping once, so the later helper only needs to know whether any fired.
+    if (captured != nullptr) { return !captured->empty(); }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)

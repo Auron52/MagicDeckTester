@@ -1019,3 +1019,25 @@ TEST_CASE("Duel S1: Goblin Guide's attack reveal survives its attacker leaving")
     REQUIRE(s.players[1].library.size() == 1);
     CHECK(s.players[1].library[0].m_number == 101);
 }
+
+TEST_CASE("Duel S1: Jorn's snow untap trigger survives its attacker leaving")
+{
+    Load();
+    GameState s = Fresh();
+    const CardDefinition* jorn = CardDatabase::Instance().Lookup("Jorn, God of Winter");
+    REQUIRE(jorn != nullptr);
+    Permanent p;
+    p.card = jorn->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackUntapSnowTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].source.m_number == 10);
+    CHECK(triggered[0].controller == 0);
+    Erase(s, 10);
+    CHECK_FALSE(AttackUntapSnowFires(s, 0, declared));
+    CHECK(AttackUntapSnowFires(s, 0, declared, 1, &triggered));
+}

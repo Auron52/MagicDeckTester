@@ -1483,6 +1483,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackExileTopTrigger> exile_top_triggers;
     std::vector<AttackOneOrMoreTokenTrigger> one_or_more_triggers;
     std::vector<AttackGoblinGuideTrigger> guide_triggers;
+    std::vector<AttackUntapSnowTrigger> untap_snow_triggers;
     if (duelhook::t_priority != nullptr)
     {
         quest_triggers = CaptureAttackQuestTriggers(state, state.active_player_index, atk_idx);
@@ -1497,6 +1498,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         exile_top_triggers = CaptureAttackExileTopTriggers(state, state.active_player_index, atk_idx);
         one_or_more_triggers = CaptureAttackOneOrMoreTokenTriggers(state, state.active_player_index, atk_idx);
         guide_triggers = CaptureAttackGoblinGuideTriggers(state, state.active_player_index, atk_idx);
+        untap_snow_triggers = CaptureAttackUntapSnowTriggers(state, state.active_player_index, atk_idx);
     }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
@@ -1608,7 +1610,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Jorn, God of Winter (attack_untap_snow_permanents): did it attack? The untap itself is applied
     // AFTER ResolveCombatDamage, which is where attackers get tapped -- see AttackUntapSnowFires.
     // Mirrors TurnSolver::SimulateCombat (same two shared helpers, same two points).
-    const bool jorn_untap = AttackUntapSnowFires(state, state.active_player_index, atk_idx, declared_n);
+    const bool jorn_untap = AttackUntapSnowFires(
+        state, state.active_player_index, atk_idx, declared_n,
+        duelhook::t_priority != nullptr ? &untap_snow_triggers : nullptr);
     // Raggadragga (attack_untap_mana_ability_attackers, Boars I3b): the DECLARED attackers with a mana ability (the
     // first declared_n slots), by m_number; untapped right after ResolveCombatDamage, beside Jorn's untap.
     const std::vector<int> ragga_untap = AttackUntapManaAttackers(
