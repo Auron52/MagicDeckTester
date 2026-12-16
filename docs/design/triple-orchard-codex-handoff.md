@@ -1,5 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## R2 scheduled check — 2026-12-16 00:18 UTC
+
+Root STATUS actually fired00:16:38.129852. Full ownership/input audit
+session40811 returned zero: BUILD
+`rb/postcompact-owner-check-0017-20261216.stdout.json`, started
+00:17:09.654884 and independently read00:17:52.818433. All pins, source trees,
+PRIMARY protection, reference gate and both timer identities pass; sole live BIG
+owner remains R2. Whole9.625GiB/peak9.7646GiB, no guard. Root129 and exact-PID
+completion1039 independently remain live; main17373 is not double-polled.
+Notifier1059 ended normally for STATUS with2198/24000 records. New notifier1083
+reports every50s through00:45:40/terminal/guard. Next root STATUS00:45:38,
+TWO01:09:38. Prior handoff commit4aa9a8172 pushed normally.
+
+Standby STATUS actual00:07:01.587465/postfire00:07:45.608669, BUILD
+`rb/standby-postcompact-20261216-status-0007.json`: root/R2/waiter identities
+live, no guard. Next standby STATUS00:32:01.586517/TWO01:10:31.618868; cell15
+remains active. Root is sole owner. No engine/build companion or source change,
+GT acceptance, partial reuse or artifact generation occurred. Continue watching
+R2 to its full physical/sign/recovery verdict, then GT and Triple readiness.
+
 ## R2 ownership check — 2026-12-15 23:50 UTC
 
 Root remains the sole active owner. Actual STATUS fire was
