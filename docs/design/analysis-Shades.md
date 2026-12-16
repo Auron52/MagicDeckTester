@@ -14,6 +14,19 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-16 ~12:35 UTC (coordinator): MULLGEN STOPPED, perf investigation first.
+  - `mullgen.sh run decks/Shades fast` ran on src tree aa5828981 (HEAD 268a6d0eb). The settings screen PICKED d1 b1
+    (rho 0.9928, 0.24x play cost; K=16; written to Shades.profile.json, uncommitted).
+  - Generation then aborted at 5,702 s on the RSS cap: 9.11 GB > 9.09 GB on 12 threads (`logs/Shades_mullgen/gen.log`).
+  - Throughput: 107,078 size-7 cells x play/draw at 2-5 rollouts/s, so floor R=2 alone is ~40 h, before adaptive R
+    and the 111,140 sub batches. Even the d1 b1 play-digest battery games took 6-14 s each.
+  - Conclusion: the 1 ms budget is not bounding per-decision work. This is the known "unbudgeted CPU per unit ~10x"
+    item: MTG_PLAN_WORK_COUNT is inert when budgeted.
+  - Journal (3,781 records) and gencache copied to `logs/shades/journal-backup/`. It is resumable only if the fix
+    keeps the d1/b1 play digest 93e317229b3f6393.
+  - NEXT: agent diagnoses where a d1 b1 Shades game spends its time and memory, and fixes it; then relaunch mullgen,
+    then the value leaf.
+
 - 2026-12-16 ~06:10 UTC (coordinator): Stage 6 report given to the USER. The firebreathing toughness defect was fixed
   upstream (abe4e6e9b); our patch was dropped and the sweep record now has 0 unresolved flags. I left the push queue at
   my turn rather than hold the slow-box lease ~2 h for a full smoke over two play-neutral label fixes: 115b60770 and the
