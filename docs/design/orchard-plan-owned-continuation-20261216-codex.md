@@ -34,7 +34,7 @@ prepared-dependent X fixture, then root-owned validation after coherent source f
 SOULFIRE default is OFF in WIP, intended final ON after review under existing approval.
 Do not restart the retired Coin comparison or work on Triple profile in this task.
 
-Static review milestone (2026-12-16 10:20 UTC): no source writes or runtime
+Static review milestone (2026-12-16 10:03 UTC): no source writes or runtime
 commands. Synchronous contexts keep local candidates, boards and evaluator
 references alive; payment memo pointer restoration targets each context's scope.
 Actual `route_win_j` early return is already gated by `!conditional_orchard`.
@@ -66,3 +66,20 @@ Root initial development build evidence path:
 `build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-6f3527913971/engines.json`
 under PRIMARY. Parent waiter cell2362 owns completion; this owner launches no
 process and does not claim source adoption or default1 yet.
+
+Read-only build observation at 10:03 UTC: that parent-owned `engines.json` now
+reports `FAILED_PRESERVED_REQUIRES_REVIEW`, finished 10:01:33 UTC, return code
+-15, wrapper PID327649/child327697. Peak7609081856bytes. Parent notified; no kill,
+retry, cap change, or source write by this owner. Await root's explicit source
+release while reviewing fixtures and remaining native-Hinata invariants.
+
+TEST/doc checkpoint commit `d70cd1868`. Current owner context is well below the
+250K trigger. No further concrete native-Hinata defect found in remaining static
+checks: all constructed-return sites before serving contexts are conditional-
+request gated; only Equipment can enter free automatic hoists; motivating Soulfire
+groups are hand-only source families; X/target choices remain in their groups.
+Legacy PAYOFF's Crackle collection excludes Soulfire as an unseen opener, so
+both-flags composition does not silently create a second Soulfire traversal.
+Hinata's searched order axes permute Gamble/find/dork, all ahead of Soulfire,
+so those current axes cannot turn an earlier ordinary reveal into a prepared
+Soulfire-first line. These are static findings, not runtime evidence.
