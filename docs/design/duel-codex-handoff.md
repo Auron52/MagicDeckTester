@@ -5494,3 +5494,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   build or units. The closer 21/21 M1+M2 baseline is green, ready for
   candidate-smoke attribution. The K8 default runtime check and set4/K16
   game batches still await their gates.
+
+## 257. Codex continuation (2026-12-16 08:30 UTC)
+
+* The corrected Ilharg attack-put child exact Windows CI **49738548183
+  passed** at pinned head `a3f5320692d715fb4af6d4a635ce4c1d64bc0d75`.
+  Its Linux Release build, focused source-removal test, full units and
+  reference scan were already green. Its 23-game goldfish/control identity
+  and 21-game duel audit still wait on the Flinger/earlier S1 parent gates;
+  no shared-branch S1 landing is claimed.
+* The corrected Telepathy/Utvara Linux build remains live at 66/521 targets
+  as of this checkpoint. Its exact Windows CI passed earlier; route,
+  split-viewer and identity/smoke watchers are live, with no verdict yet.
+  The direct-export Telepathy route batch and K8 default-equivalence check
+  remain queued in the shared lane.
