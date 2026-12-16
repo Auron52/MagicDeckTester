@@ -5154,6 +5154,51 @@ TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit read
     CHECK(provider.CollectedActionAllowed(s, tap, false));
 }
 
+TEST_CASE("Orchard last priority credits a Priest kill to the completed turn in both worlds")
+{
+    EnsureCardsRfx();
+    const CreatureGivingProvider provider;
+    for (bool extra : {false, true})
+    {
+        GameState base; base.m_provider = &provider; base.turn_number = 5;
+        base.phase = Phase::PostCombatMain; base.players[1].life = 1;
+        base.pending_extra_turns = extra ? 1 : 0;
+        PutRfx(base, "Suture Priest", 22500).tapped = true;
+        PutRfx(base, "Forbidden Orchard", 22501);
+        GameState exec = base;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0); GameEngine game(ai);
+        CHECK(game.PlayOutFrom(exec, 5, GameEngine::ResumeAt::End) == 5);
+        CHECK(OpponentHasLost(exec)); CHECK(exec.turn_number == 5);
+        CHECK(Find(exec, 22501)->tapped);
+        GameState roll = base;
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+        CHECK(OpponentHasLost(roll)); CHECK(roll.turn_number == 5);
+        CHECK(roll.opponent_lost_in_own_turn); CHECK(Find(roll, 22501)->tapped);
+    }
+}
+
+TEST_CASE("Orchard last priority preserves the pre-untap retained-mana bank")
+{
+    EnsureCardsRfx();
+    GameState base; base.turn_number = 5; base.phase = Phase::PostCombatMain;
+    base.deck_has_morph = false; base.deck_has_eot_tap_put = false; base.deck_has_crossing_land_put = false;
+    PutRfx(base, "Upwelling", 22510); PutRfx(base, "Forbidden Orchard", 22511);
+    for (int i = 0; i < 10; ++i)
+    { Card c = DefRfx("Forest").card; c.m_number = 22520 + i; base.players[0].library.push_back(c); }
+    GameState exec = base;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0); GameEngine game(ai);
+    MtgTestSeam::GeRunTurnFromEnd(game, exec);
+    CHECK(exec.floating_mana.Total() == 1); CHECK(Find(exec, 22511)->tapped);
+    GameState roll = base;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+    CHECK(roll.turn_number == 6); CHECK(roll.floating_mana.Total() == 1);
+    CHECK_FALSE(Find(roll, 22511)->tapped);
+    const auto spirits = [](const GameState& s)
+    { return std::count_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.controller_index == 1 && p.card.m_name == "1/1 Spirit Token"; }); };
+    CHECK(spirits(exec) == 1); CHECK(spirits(roll) == 1);
+}
+
 TEST_CASE("Orchard float before leaving triggers once for pinned and ordinary mana")
 {
     EnsureCardsRfx();

@@ -94783,6 +94783,13 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
         freeturn::ReachAuditAfter(state, reach_audit);
     }
     PerformLastChanceTreasure(state);   // Heap Gate's last-chance Treasure (Maze's End P5; executor twin, same position)
+    const bool lost_before_last_priority = OpponentHasLost(state);
+    PerformPreUntapBank(state);
+    PerformOrchardLastPriorityTaps(state);
+    // A last-priority Priest kill happens before the next turn begins. Freeze
+    // the counter and stop the leaf, just as for the other off-turn wins below.
+    if (!lost_before_last_priority && OpponentHasLost(state))
+    { state.opponent_lost_in_own_turn = true; return ResponseCrossingConsumed(state); }
     state.scripted_eot_face_up = -1;   // twin of RunTurnFrom's expiry
     state.scripted_crossing_lands = -1;   // Manabond / Burgeoning pin (I3): consumed by this crossing, expires here
     state.ephara_creature_entered_last_turn = state.ephara_creature_entered_this_turn;
@@ -94833,8 +94840,6 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     state.ripple_script = RippleScript{};    // the ripple chain script is turn-scoped (lockstep w/ GameEngine::UntapStep)
     state.noncombat_damage_received_this_turn = {};
     state.pending_incinerator_damage.clear();
-    PerformPreUntapBank(state);   // KEEP MANA: bank just before our untap step (twin of GameEngine::UntapStep)
-    PerformOrchardLastPriorityTaps(state);   // Orchard tapped at the last priority before our untap (lockstep twin)
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn   = 0;             // STORM counter resets each turn (lockstep w/ GameEngine::UntapStep)
     state.yusri_free_cast_this_turn = false;

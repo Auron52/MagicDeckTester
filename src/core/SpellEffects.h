@@ -34162,7 +34162,7 @@ inline void OrchardTapTrigger(GameState& state, int orchard_number)
 // already tapped and is not counted. The engine has no decision point there, so without this the line is unfindable
 // at any budget (the 2026-12-10 audit: Creature Giving lost ~0.5 turn/game at d5 after the turn-start free Spirit was
 // removed). This is the LEGAL form of the old per-turn Spirit: one per Orchard per turn cycle, never a free extra.
-// Executor (GameEngine::UntapStep) and rollout (TurnSolver) call it at the same point, lockstep. =0 disables.
+// Executor (GameEngine::RunTurnFrom) and rollout call it before advancing the turn counter, lockstep. =0 disables.
 inline void PerformOrchardLastPriorityTaps(GameState& state)
 {
     static const bool s_on = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
