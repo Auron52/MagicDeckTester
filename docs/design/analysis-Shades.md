@@ -464,3 +464,11 @@ handoff; see `logs/shades/fixer6-handoff.md` for the blocks found clean so far.
 - `scripts/audit_card_costs.py`: **rc=0**, 842/842 compared mana costs match Scryfall.
 - `audit_viewer_decisions.py decks/Shades/Shades.cod --no-sweep`: clean (pre-build run).
 - NOT yet run: mtg-test build + `test_shades_cards`, `audit_card_fields.py --update`/offline, Stage 3 coverage, `provider_audit.py --check`. Handoff: `logs/shades/integrator-handoff.md` (worktree).
+
+## User references (2026-12-16)
+
+The USER hand-played 10 Shades reference games (`references/Shades/claude_s1_gi0` .. `claude_s10_gi9`, landed 69e51588d/80b1afe5a/e3363842e).
+Checked with the primary checkout's Release binary (engine as of 443abe115):
+- `viewer_protocol_check.py --strict --only references/Shades/`: 9 ok, 1 repaired (s6_gi5, one stale index), 0 play-drift / board-diverged / enum-gap / contract-fail.
+- `ref_bench.py --deck shades` (forced opening hands, shipped play): human avg 6.100, search avg 5.500; 0/10 short of the human, 3 faster (s4_gi3 7->6, s6_gi5 8->6, s10_gi9 human no-win -> search T6).
+Logs: `logs/shades/refs/vpc.log`, `logs/shades/refs/refbench.log` (primary checkout).
