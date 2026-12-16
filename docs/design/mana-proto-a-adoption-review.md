@@ -139,6 +139,24 @@ finds 14,931 model-refused selections above the old scalar bound with zero
 emitted plans in this game; an early exact cut is a candidate to measure,
 not yet a verified saving.
 
+A [group-aware walk-bound source probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras-group-bound-probe/report.md)
+then tested a narrower optimistic capacity calculation based on mutually
+exclusive action groups. It preserves the off/on Hydras T7 digest and all
+per-turn work counters exactly; the first widened bound remains 21 versus
+the original's 12. The extra capacity on this witness comes from actions
+that can coexist, so this simple lossless tightening does not repair the
+search displacement. The probe remains isolated and default-off. It is a
+failed candidate, not another closure.
+
+The fresh block's per-deck CPU receipts localize **2,887,802 of the
+5,759,429 ms** A-minus-original premium (50.1%) to six decks: EDF,
+Unpredictable Cyclone, Gods, Snow, Accomplished Alchemist and Blood Sun.
+Their individual premiums are 552,383, 527,481, 520,581, 435,865,
+430,284 and 421,208 ms. This gives the cost work a finite concentration
+target, but it does not identify a safe saving yet. The two proven gainers
+in that six, EDF and Alchemist, also show why a global suppression of A's
+extra work would be a poor shortcut.
+
 The December 22 EDF mirror check and source-level deck closure are now
 complete: the [matching fixed-source six-block Jumbo replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/jumbo-candidate-combined-six-complete/report.md)
 changes only 1533316 T5→T4 among 6,000 A games and moves Jumbo's published

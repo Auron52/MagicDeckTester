@@ -1,0 +1,19 @@
+{
+  "source_commit": "d69c22eaeecc277d61b7e88a9c18c916dbf7fe64",
+  "source_tree": "5484f48b25f5249e09cd21b3c640509ea52441df",
+  "binary_sha256": "0eb719ad50d20fd976ff550aba09ab08a9d6d9d7fc20a89a125dfbbc8dfdaeb8",
+  "source_flag": "MTG_AUGMENT_GROUP_WALK_BOUND",
+  "source_flag_default": false,
+  "seed": 1541284,
+  "shared_flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1"
+  },
+  "instrument": "MTG_TURN_CENSUS=<arm>-census.tsv; single thread"
+}

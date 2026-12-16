@@ -7,6 +7,23 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 — group-bound Hydras probe rejected
+
+The [default-off group-aware capacity probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras-group-bound-probe/report.md)
+compiled on private source `d69c22eae`. It takes the largest optimistic
+yield from each mutually exclusive action group, with all shared growth
+terms still overestimated. Hydras 1541284 flag-off and flag-on are exact
+in T7 result, digest, total units and every turn-six census counter; the
+first widened A bound remains 21 versus original 12. This does not repair
+Hydras or provide a cost path. The branch is isolated and pushed; the
+review candidate and adoption **HOLD** are unchanged.
+
+The latest fresh 69-deck result's per-deck CPU receipts show that six
+decks account for 50.1% of the 5,759,429 ms A premium. This narrows the
+next CPU investigation, but no saving is claimed. The December 22 early
+check still requires a gain-preserving residual repair and measured CPU
+reduction path; December 29 remains the go/rethink target.
+
 ## Codex continuation 2026-12-16 — Hydras budget displacement measured
 
 The [same-binary 20/40/80 ms replay and turn census](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-wave-budget-probe/report.md)

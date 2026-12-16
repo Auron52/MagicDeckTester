@@ -1,0 +1,17 @@
+{
+  "original": {
+    "n_rows": 13381,
+    "row_index": 9255,
+    "row": "[dbgmulti-bound] t6 bound=12 pool=5 cands=11 [Neverwinter Hydra(4),Search for Tomorrow(3),Voracious Hydra(2),Voracious Hydra(3),Voracious Hydra(4),Voracious Hydra(5),Voracious Hydra(6),Nissa, Who Shakes the World(5),Vernal Bloom(4),Three Visits(2),Search for Tomorrow(1),] groups={Neverwinter Hydra|}{Search for Tomorrow|Search for Tomorrow|}{Voracious Hydra|Voracious Hydra|Voracious Hydra|Voracious Hydra|Voracious Hydra|}{Nissa, Who Shakes the World|}{Vernal Bloom|}{Three Visits|} ind=[]"
+  },
+  "A": {
+    "n_rows": 13359,
+    "row_index": 9255,
+    "row": "[dbgmulti-bound] t6 bound=21 pool=5 cands=11 [Neverwinter Hydra(4),Search for Tomorrow(3),Voracious Hydra(2),Voracious Hydra(3),Voracious Hydra(4),Voracious Hydra(5),Voracious Hydra(6),Nissa, Who Shakes the World(5),Vernal Bloom(4),Three Visits(2),Search for Tomorrow(1),] groups={Neverwinter Hydra|}{Search for Tomorrow|Search for Tomorrow|}{Voracious Hydra|Voracious Hydra|Voracious Hydra|Voracious Hydra|Voracious Hydra|}{Nissa, Who Shakes the World|}{Vernal Bloom|}{Three Visits|} ind=[]"
+  },
+  "group_bound_on": {
+    "n_rows": 13359,
+    "row_index": 9255,
+    "row": "[dbgmulti-bound] t6 bound=21 pool=5 cands=11 [Neverwinter Hydra(4),Search for Tomorrow(3),Voracious Hydra(2),Voracious Hydra(3),Voracious Hydra(4),Voracious Hydra(5),Voracious Hydra(6),Nissa, Who Shakes the World(5),Vernal Bloom(4),Three Visits(2),Search for Tomorrow(1),] groups={Neverwinter Hydra|}{Search for Tomorrow|Search for Tomorrow|}{Voracious Hydra|Voracious Hydra|Voracious Hydra|Voracious Hydra|Voracious Hydra|}{Nissa, Who Shakes the World|}{Vernal Bloom|}{Three Visits|} ind=[]"
+  }
+}
