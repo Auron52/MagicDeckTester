@@ -1,0 +1,27 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-16T04:53:06Z",
+  "completed_engine_utc": "2026-12-16T06:11:49Z",
+  "engine_exit": 0,
+  "source_branch": "wip/mana-proto-a-haste-split-20261216",
+  "source_commit": "b578c2b0aa8fd2511e2212d8212c57dfdbf5d5b9",
+  "source_tree": "a7eb6d16325c892ddca749a8ab2b9e8bd0245b2b",
+  "binary_sha256": "5981d590ed3b3339911a6e3cc939913d49ed6061116629afb0671875a3f7fc9b",
+  "workers": 32,
+  "rss_cap_gb": 30,
+  "jobs": 13800,
+  "games": 138000,
+  "seed_base": 1536000,
+  "games_per_arm_per_deck": 1000,
+  "flags": [
+    "MTG_BP_DEV_SEQ_ALL=1",
+    "MTG_DVS_DEFER_DEPTH_GUARD=1",
+    "MTG_FD_ORACLE=1",
+    "MTG_DUMP_UNITS=1",
+    "MTG_AUGMENT_HASTE_SPLIT=1"
+  ],
+  "notes": [
+    "MTG_DVS_DEFER_DEPTH_GUARD is warned as unrecognized by this binary; both arms receive it and it has no effect.",
+    "One-core reference-safety scan overlapped part of Blood Sun."
+  ]
+}
