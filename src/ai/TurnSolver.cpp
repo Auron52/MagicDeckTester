@@ -99152,6 +99152,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         eval_and_push_haste(s);
     };
     const bool walk_check = augment_walk_widened && manasolve::play::WalkCheckOn();
+    // Comparison-only: the model's optimistic prefilter may reject an A-only
+    // selection before it incurs the odometer charge. The old scalar bound
+    // already excluded it; a negative model verdict cannot remove an old plan.
+    static const bool s_walk_cut = EnvOn("MTG_AUGMENT_WALK_CUT");   // experiment, DEFAULT OFF
+    const bool walk_cut = augment_walk_widened && s_walk_cut && manasolve::play::AugmentGenerationOn()
+        && !manaoracle::t_gate_observe;
     // Diagnostic632 attributes charged enumeration to several lost finite-budget passes.
     // Credit only positions A added above this base that ACTUALLY emit no plan.
     // All callbacks, variant pushes, ordering and raw work counters remain intact.
@@ -99166,8 +99172,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     {
         long long cost = 0;
         for (int j : s) { cost += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
+        const bool model_refused = (walk_check || walk_cut) && cost > base_mana_bound
+            && manasolve::play::WalkCheckRefusal(state, cands, s);
+        if (walk_cut && model_refused)
+        {
+            (void)dupactfold::Take();
+            (void)foldsel::Take();
+            return;
+        }
         const bool saved = walk_check_refused;
-        walk_check_refused = walk_check && cost > base_mana_bound && manasolve::play::WalkCheckRefusal(state, cands, s);
+        walk_check_refused = walk_check && model_refused;
         const bool saved_observe = walk_price_observe_emits;
         walk_price_observe_emits = walk_price && cost > base_mana_bound;
         const long long emits0 = walk_price_emits, visits0 = enum_charge.visits;
@@ -99804,7 +99818,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                  }
                                  if (fso) { foldsel::g_from_odometer = true; }
                                  if (daf_twin) { dupactfold::t_twin = true; }
-                                 if (walk_check || walk_price) { eval_and_check_walk(s, false); }
+                                 if (walk_check || walk_price || walk_cut) { eval_and_check_walk(s, false); }
                                  else { eval_and_push_haste(s); }
                                  // MTG_ENUM_WALK_POLL: this walk prunes unpayable branches whole, so its
                                  // visits are its emissions -- poll here.
@@ -99996,7 +100010,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 // a claim to CHECK at runtime, not to argue.
                 if (FoldSearchOdometerOn(state)) { foldsel::g_from_odometer = true; }
                 if (daf_twin) { dupactfold::t_twin = true; }
-                if (walk_check || walk_price) { eval_and_check_walk(sel, true); }
+                if (walk_check || walk_price || walk_cut) { eval_and_check_walk(sel, true); }
                 else { eval_and_push_gated(sel); }   // MTG_SEL_GATE_EXACT
                 if (enum_priced_stop) { break; }
             }
@@ -100076,7 +100090,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                [](const std::vector<int>&) { return true; },
                                [&](const std::vector<int>& s)
                                {
-                                   if (walk_check || walk_price) { eval_and_check_walk(s, true); }
+                                   if (walk_check || walk_price || walk_cut) { eval_and_check_walk(s, true); }
                                    else { eval_and_push_gated(s); }
                                }, [&]   // MTG_SEL_GATE_EXACT
                                {
