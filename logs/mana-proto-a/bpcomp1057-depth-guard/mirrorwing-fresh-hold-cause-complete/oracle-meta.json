@@ -1,0 +1,15 @@
+{
+  "exit": 0,
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "4",
+    "MTG_MANA_PRUNE": "0",
+    "MTG_MANA_ORACLE": "2",
+    "MTG_RESOURCE_BOARD_CHECK": "1"
+  }
+}

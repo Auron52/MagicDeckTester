@@ -101,8 +101,12 @@ shrunk. A [Merfolk per-game screen](../../logs/mana-proto-a/bpcomp1057-depth-gua
 now places all 52 oracle gaps per arm in one T5-winning game: 48 occur at
 T5 and cannot improve that game's win turn from those decisions; four
 occur at T4 and remain potentially useful, as does its one T4 apply
-drop. The Mirrorwing T2/T3 enumeration omissions also remain potentially
-useful. Thus the selected list is better classified, but its useful
+drop. A [four-seed Mirrorwing ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/mirrorwing-fresh-hold-cause-complete/report.md)
+pins all 18 shared enumeration gaps per arm to the existing fresh
+Treasure hold. Releasing that hold removes the reports but leaves the
+four shipped-setting win turns and digests exact; turning off total-mana
+pruning alone leaves the reports. Their earlier-win potential remains
+unproved. Thus the selected list is better classified, but its useful
 residual and underlying payment disagreements are not closed. The
 mirror's PGO-to-published-Release CPU ratio does not measure its source
 cost; the earlier same-binary EDF comparison found no reliable CPU

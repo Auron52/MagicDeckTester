@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+mirrorwing_dragon@off__g24000__gi0: played=1 avg=4.0000 digest=608f6eaf78bbabf4 ms=121 units=1407 cpu=112
+mirrorwing_dragon@off__g24000__gi3: played=1 avg=4.0000 digest=e948a0b5ddc4e9a0 ms=299 units=618 cpu=276
+mirrorwing_dragon@off__g24000__gi4: played=1 avg=4.0000 digest=0aee0572f1c3b32c ms=1674 units=1674 cpu=1544
+mirrorwing_dragon@off__g24000__gi8: played=1 avg=3.0000 digest=5217ac2bac44421f ms=131 units=86 cpu=121
+mirrorwing_dragon@augideal__g24000__gi0: played=1 avg=4.0000 digest=608f6eaf78bbabf4 ms=137 units=1407 cpu=126
+mirrorwing_dragon@augideal__g24000__gi3: played=1 avg=4.0000 digest=e948a0b5ddc4e9a0 ms=544 units=618 cpu=502
+mirrorwing_dragon@augideal__g24000__gi4: played=1 avg=4.0000 digest=0aee0572f1c3b32c ms=2708 units=1674 cpu=2497
+mirrorwing_dragon@augideal__g24000__gi8: played=1 avg=3.0000 digest=5217ac2bac44421f ms=222 units=86 cpu=205
+=== BATCH done (8 jobs, 8 games) ===

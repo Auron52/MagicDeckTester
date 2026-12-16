@@ -1,0 +1,97 @@
+box_lane: 11:06 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-candidate-combined/build/PGO/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/mirrorwing-pruneoff-20261216/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/mirrorwing-pruneoff-20261216/both-wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] mirrorwing_dragon@off__g24000__gi0 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi3 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi4 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi8 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi0 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi3 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi4 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi8 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@off__g24000__gi0 gi=0 T1 m1 plans=4
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@off__g24000__gi0 gi=0 T1 m2 plans=0
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@off__g24000__gi0 gi=0 T2 m1 plans=19
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@off__g24000__gi0 gi=0 T2 m2 plans=0
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@off__g24000__gi0 gi=0 T3 m1 plans=13
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@off__g24000__gi0 gi=0 T3 m2 plans=0
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@off__g24000__gi0 gi=0 T4 m1 plans=21
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@off__g24000__gi3 gi=0 T1 m1 plans=2
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@off__g24000__gi3 gi=0 T1 m2 plans=0
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@off__g24000__gi3 gi=0 T2 m1 plans=2
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@off__g24000__gi3 gi=0 T2 m2 plans=0
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@off__g24000__gi3 gi=0 T3 m1 plans=54
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@off__g24000__gi3 gi=0 T3 m2 plans=0
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@off__g24000__gi3 gi=0 T4 m1 plans=132
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T1 m1 plans=2
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T1 m2 plans=0
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T2 m1 plans=4
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T2 m2 plans=1
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T3 m1 plans=77
+[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T3 m1 plan={land=Mountain + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] ; pay3[Treasure Token#1001:G] | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T3 m1 plan={land=Mountain + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] ; pay3[Treasure Token#1001:G] | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T3 m1 plan={land=Mountain + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] ; pay3[Treasure Token#1001:G] | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] PHANTOM seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T3 m1 plan={no land + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; no order or payment realises it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] PHANTOM seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T3 m1 plan={no land + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; no order or payment realises it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] PHANTOM seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T3 m1 plan={no land + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; no order or payment realises it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T3 m2 plans=0
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T4 m1 plans=100
+[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@off__g24000__gi4 gi=0 T4 m1 plan={no land + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1001:G] ; pay3[Treasure Token#1002:G] | board=[Game Trail#29, Ignoble Hierarch#39, Mountain#47, Frontline Heroism#25, 1/1 Soldier Token#1000] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Fists of Flame, Mirrorwing Dragon] float=- life=20
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@off__g24000__gi8 gi=0 T1 m1 plans=4
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@off__g24000__gi8 gi=0 T1 m2 plans=0
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@off__g24000__gi8 gi=0 T2 m1 plans=48
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@off__g24000__gi8 gi=0 T2 m2 plans=0
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@off__g24000__gi8 gi=0 T3 m1 plans=74
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 T1 m1 plans=4
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 T1 m2 plans=0
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 T2 m1 plans=19
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 T2 m2 plans=0
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 T3 m1 plans=13
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 T3 m2 plans=0
+[mana-oracle] DECISION seed=30024000 job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 T4 m1 plans=21
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 seed=30024000 lever=2 binds=0 reads=14730 game_ns=114896920 ggi=24000 wt=4 fp=4225413287156614851 gate=7024/0/7024/0/1981/12489729 rgate=0/1377/0/0/0/0/0/3666/0 tgate=0/8264143/0/0/0/0/0/3416346/809240 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=7024/3666/574/760 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 T1 m1 plans=2
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 T1 m2 plans=0
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 T2 m1 plans=2
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 T2 m2 plans=0
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 T3 m1 plans=54
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 T3 m2 plans=0
+[mana-oracle] DECISION seed=30024003 job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 T4 m1 plans=132
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 seed=30024003 lever=2 binds=0 reads=279798 game_ns=322249568 ggi=24003 wt=4 fp=8089731599403074952 gate=183583/0/183583/0/103065/71785958 rgate=0/2696/0/0/0/0/0/77822/0 tgate=0/16395771/0/0/0/0/0/22995829/32394358 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=183583/77822/5647/1075 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T1 m1 plans=2
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T1 m2 plans=0
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T2 m1 plans=4
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T2 m2 plans=1
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T3 m1 plans=77
+[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T3 m1 plan={land=Mountain + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] ; pay3[Treasure Token#1001:G] | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T3 m1 plan={land=Mountain + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] ; pay3[Treasure Token#1001:G] | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T3 m1 plan={land=Mountain + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] ; pay3[Treasure Token#1001:G] | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] PHANTOM seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T3 m1 plan={no land + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; no order or payment realises it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] PHANTOM seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T3 m1 plan={no land + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; no order or payment realises it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] PHANTOM seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T3 m1 plan={no land + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; no order or payment realises it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T3 m2 plans=0
+[mana-oracle] DECISION seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T4 m1 plans=100
+[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 T4 m1 plan={no land + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1001:G] ; pay3[Treasure Token#1002:G] | board=[Game Trail#29, Ignoble Hierarch#39, Mountain#47, Frontline Heroism#25, 1/1 Soldier Token#1000] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Fists of Flame, Mirrorwing Dragon] float=- life=20
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 seed=30024004 lever=2 binds=0 reads=1030021 game_ns=1850205778 ggi=24004 wt=4 fp=2054867976469980387 gate=672684/0/672684/0/573762/355455797 rgate=0/18534/0/0/0/0/0/80388/0 tgate=0/122690401/0/0/0/0/0/23900719/208864677 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=672684/80388/4285/964 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@augideal__g24000__gi8 gi=0 T1 m1 plans=4
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@augideal__g24000__gi8 gi=0 T1 m2 plans=0
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@augideal__g24000__gi8 gi=0 T2 m1 plans=48
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@augideal__g24000__gi8 gi=0 T2 m2 plans=0
+[mana-oracle] DECISION seed=30024008 job=mirrorwing_dragon@augideal__g24000__gi8 gi=0 T3 m1 plans=74
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi8 gi=0 seed=30024008 lever=2 binds=0 reads=43559 game_ns=140401879 ggi=24008 wt=3 fp=15443097959821032459 gate=30762/0/30762/0/14771/15656198 rgate=0/765/0/0/0/0/0/15226/0 tgate=0/4201504/0/0/0/0/0/6891449/4563245 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=30762/15226/1703/418 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/15M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=8 win_stores=6 nowin_stores=224 widened=30 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=100 stores=314 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=70 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=322 clears=0
+[solve-memo] hits=0 misses=0 clears=0
+=== MANA ORACLE leftover fold: tables=64532 folded=16 checked=0 mismatch=0 conflicts=0 spills=0 ===
+=== MANA ORACLE pay-table memo: lookups=199806 hits=135274 kept=24906 budget_full=0 checked=0 mismatch=0 ===
+=== MANA ORACLE: decisions=52 plans=1114 skipped=0 applies=280298 frontiers=269446 pruned=69640 options=230232 engine_drops=14 gate_rejects=2480(checked 2480, skipped 0) MISS=8 ORACLE-GAP=0 UNMODELED=0 CAPPED=0 ms=4365 ===
+=== MANA ORACLE classes: APPLY-DROP-ORDER=8 PHANTOM=6 ===
+=== MANA ORACLE enum-gap rejections: noop=0 hidden=0 host_blind=0 cont_land=0 provider=0 ===
+=== MANA ORACLE hit-only cuts: 110138 unpayable-payment subtrees not built ===
+=== MANA ORACLE board memory: 0 searches capped by MTG_MANA_ORACLE_BOARD_MB, 69640 pruned frontier boards and 0 hit-only outcome boards given back early ===
+=== MANA ORACLE shared boards: 5540 outcome boards held for 10852 outcomes (5312 shared); 0 share checks ===
+=== MANA ORACLE rollback census: lost=8 depth0=0 depth1=0 depth2=0 depth3+=0 inconsistent=0 capped=0 unfaithful=0 no-failed-payment=0 unmodeled=0 reorder=8 off-menu=0 need_in_plan=0 need_later=0 pay_rollback_rescued=0/0 ===

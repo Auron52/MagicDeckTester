@@ -3009,3 +3009,16 @@ CPU saving or a recovery verdict.
   potentially useful. Its one `APPLY-DROP` is also at T4. This narrows
   coverage utility work but closes neither the payment disagreement nor
   the remaining quality and CPU gates. **HOLD** remains.
+
+- **Mirrorwing shared enumeration gaps attributed to fresh Treasure hold
+  (2026-12-16):** A [verified four-seed, two-arm
+  ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/mirrorwing-fresh-hold-cause-complete/report.md)
+  shows 18 `ENUM-GAP` per arm with total-mana pruning disabled and zero
+  with the fresh Treasure hold disabled. The combined disable also has
+  zero. All four games retain their shipped-setting win turns and digests
+  in every mode; the pruning-only control is exact on search units too.
+  This is an existing shared policy restriction, not an A-only payment
+  gap, and the broad release has no measured play benefit in this small
+  sample. Selective-line usefulness at larger budget remains unknown.
+  Dragonstorm, Goblins and the fresh-block deficits still determine the
+  adoption hold.

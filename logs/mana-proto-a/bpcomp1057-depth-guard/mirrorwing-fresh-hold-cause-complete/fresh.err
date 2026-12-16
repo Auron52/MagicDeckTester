@@ -1,0 +1,22 @@
+box_lane: 11:05 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-candidate-combined/build/PGO/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/mirrorwing-pruneoff-20261216/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/mirrorwing-pruneoff-20261216/fresh-wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] mirrorwing_dragon@off__g24000__gi0 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi3 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi4 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi8 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi0 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi3 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi4 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi8 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 seed=30024000 lever=2 binds=0 reads=7593 game_ns=28535602 ggi=24000 wt=4 fp=4225413287156614851 gate=535/0/535/0/256/1700988 rgate=0/265/0/0/0/0/0/14/0 tgate=0/1591452/0/0/0/0/0/6740/102796 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=535/14/483/733 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 seed=30024003 lever=2 binds=0 reads=4733 game_ns=17638645 ggi=24003 wt=4 fp=8089731599403074952 gate=299/0/299/0/149/620043 rgate=0/64/0/0/0/0/0/86/0 tgate=0/538160/0/0/0/0/0/17604/64279 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=299/86/316/529 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 seed=30024004 lever=2 binds=0 reads=15743 game_ns=46761977 ggi=24004 wt=4 fp=2054867976469980387 gate=2117/0/2117/0/987/7505648 rgate=0/1074/0/0/0/0/0/56/0 tgate=0/7011754/0/0/0/0/0/13770/480124 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=2117/56/490/759 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi8 gi=0 seed=30024008 lever=2 binds=0 reads=783 game_ns=3115584 ggi=24008 wt=3 fp=15443097959821032459 gate=94/0/94/0/40/209592 rgate=0/37/0/0/0/0/0/17/0 tgate=0/193002/0/0/0/0/0/2734/13856 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=94/17/66/107 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=8 win_stores=6 nowin_stores=224 widened=30 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=100 stores=314 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=70 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=322 clears=0
+[solve-memo] hits=0 misses=0 clears=0
