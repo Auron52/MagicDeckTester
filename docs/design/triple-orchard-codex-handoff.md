@@ -1,6 +1,61 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+## Current Triple storage delivered while baseline runs — 2026-12-16 22:44 UTC
+
+Root remains sole ACTIVE owner; original objective unfinished. Advanced source
+installation independently of the unfinished baseline: the already verified
+three-file patch is NOW APPLIED in PRIMARY. Current PRIMARY commit0f6bd455e
+is pushed to wip/orchard-coin-viewer-delivery-20261216-codex. Exact SRCaaba0cc64f97f0e4d9219aca2d1add76d391763d and
+TESTdd60d1a53190e90b1d28542fb484c6460d554c28 match the frozen tutor checkout.
+Current944 unit cases, bounded30/arm exact work/cache/outcomes, native48 and
+Windows5f PASS evidence cover these same trees; no extra game cohort was added.
+
+Actual22:42:22-25 deployment receipt:
+R/primary-viewer-sourceaaba-deployment/receipt.json, terminal stage
+ACTUAL_CURRENT_TUTOR_SOURCE_AND_BINARIES_DELIVERED after commit review22:43.
+Both Release and PGO mtg/analyzer atomically replaced with the actual reviewed
+PGO images: mtg7f5ba0d62531e83b9a1583fdd348bf4192ffbd609c6a8ec4622a3df9dc1ea37c,
+analyzere82ac4035a8ff2debd5cf1fbcb8f72100fe49d977fec11d982ba03ae0da69573.
+Real official SRC_TREE/TRAINED_ON copied from frozen tutor build; no fabricated
+stamp or rebuild. Old Release47 and PGO82 images/stamps preserved in
+R/primary-viewer-sourceaaba-deployment/previous/. engine_bin.pgo_fresh() now
+ACTUALLY true and resolves current PGO for both names. Source/test-only index
+was checked before commit, clean committed tree checked afterward.
+
+Protected UI/server/original CRLF Triple/runtime files retain all preflight
+hashes. Viewer402729/start8489564 stayed up, no HTTP game POST/reset/restart;
+existing games retain binary pin, new games use installed Release image. Live
+GET /api/decks HTTP200 at22:43 confirms CoinhasProfiletrue/10refs, Triplefalse/
+0refs. Normal Triple entry still waits on the real profile, while existing
+Options -> Allow decks awaiting a profile enables manual reference play now.
+PRIMARY references clean; no GT acceptance/keepmodel/valueleaf was added.
+
+Real standard1000 baseline626727/626800 remains running against its immutable
+PGO/copy inputs, unaffected by PRIMARY installation. At22:43 peak remains
+11,562,094,592bytes, current8,264,036,352bytes, no guard/terminal/profile.
+First50 and original native15/48 completed; provisional~23h remaining at22:32.
+Do not change source/inputs/allocator, restart, repeat witnesses or run Donate
+simultaneously. Root timer212 actually fired22:35:52 and its physical heartbeat
+was checked22:37; next23:04:52, global2h22:43:52. Baseline observer265 remains
+active, exact per-run2h23:19:31. Eleventh backup ownership22 next22:46:46.
+
+New actual integration push0f6bd455e may launch its own Windows run; backup was
+assigned that exact-head watch with completion and separate2h timer, preserving
+all existing terminalPASS reviews. No duplicate/cancel of healthy CI allowed.
+Its acknowledgment/run identity must be recorded when available.
+
+NEXT: continue real1000 to actual terminal. Run the prepared independent review
+`python3 docs/design/triple-standard-baseline-review-20261216-codex.py` from BROAD
+only after both exact processes are absent. Then install/commit/push the REAL
+profile and confirm normal API/viewer hasProfile:true. SOURCE PATCH IS ALREADY
+APPLIED: do not apply it twice or reinstall older source47 images. Binaries/stamps
+are already current; reverify hashes, no rebuild needed. Scoped original BROAD
+branch source delivery still needs care: its older native-bank source and
+unrelated GT/UI must not be overwritten wholesale. Root source47 quality proof
+remains reusable. Coin mulligan-ready; DonateK18 prepared/unstarted.
+
+
 ## First50 real baseline complete; native48 survives — 2026-12-16 22:32 UTC
 
 Root remains sole active owner; original objective ACTIVE/UNFINISHED. Real
