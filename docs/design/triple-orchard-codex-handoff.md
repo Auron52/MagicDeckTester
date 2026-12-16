@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Postcombat fixture contract diagnosed — 2026-12-16 14:30 UTC
+
+The new regression fixture omitted the existing second-main executor opt-in.
+`CommitPhasePlan` only queues a phase; AIEngine.cpp4474 still requires
+SetSearchPostCombat or another live main-2 condition. Identical existing native
+fixtures explicitly set this and uses_second_main. Commit805aec5a1 corrects
+that setup only, retaining every cast/permission/owner-graveyard assertion and
+all four spectacle/main combinations. Source07517454902c is unchanged.
+
+Next official guarded incremental build from BROAD:
+`python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source
+07517454902c77932a6e17e1bad31b72e413ded3 --attempt spectacle-main2-contract
+--worktree /workspaces/MagicDeckTester/.claude/worktrees/triple-native-spectacle-fix-20261216-codex
+--with-units --lane 2 --lane-cap-gb 6`.
+Receipt `P/plan-owned-build-07517454902c-spectacle-main2-contract/engines-and-units.json`.
+Owner remains takeover_continuity_backup, overriding the helper's legacy labels;
+record actual PIDs/observer after admission. No result or PGO/profile inferred.
+
 ## Successor ownership verified — 2026-12-16 14:26 UTC
 
 Explicit handback accepted: sole owner is now
