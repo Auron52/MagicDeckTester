@@ -20286,7 +20286,7 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
         offered |= 1u << (at - kPreTapColorLetters);
     }
     if (!faces || faces != offered) { return false; }
-    if (std::popcount(faces) > 1)
+    if (std::popcount(faces) > 1 && faces != 0x1fu)
     {
         WildTrueRec units;
         PrepayWildTrueLoad(state, 0, units);
@@ -20320,7 +20320,8 @@ bool BankNativePreparationLand(GameState& state, int source_number)
     WildTrueRec units;
     PrepayWildTrueLoad(state, 0, units);
     const bool flexible = std::popcount(bank.base_mask) > 1;
-    if (flexible)
+    const bool restricted = flexible && bank.base_mask != 0x1fu;
+    if (restricted)
     {
         if (units.n >= WildTrueRec::kCap) { return false; }
         units.lim = WildTrueRec::kCap;
@@ -20344,6 +20345,9 @@ bool BankNativePreparationLand(GameState& state, int source_number)
     {
         next.floating_mana.Add(static_cast<Color>(bank.tap.color), -1);
         ++next.floating_mana.wild;
+    }
+    if (restricted)
+    {
         // New supply cannot fund an earlier generic payment retroactively.
         for (int& held : units.held) { held = 0; }
         if (next.prepay_wild_true.stamp != PrepayCStampNow(next)) { next.prepay_wild_true = {}; }
