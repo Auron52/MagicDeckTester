@@ -7,6 +7,8 @@ has Storage Lands net +2. Seeds 1542271 and 1542473 are each original
 T6 versus A T7. This same-binary A-only ablation changed only
 `MTG_BP_WAVE_RESERVE_PCT` between `0` and `10`; all other fresh-run flags,
 the shipped profile and job inputs were exact.
+`control-flags.json` records both full process flag sets, binary/source
+identity and the two manifest hashes.
 
 | Seed | Reserve 0 A | Reserve 10 A | Reserve 0 vs fresh original |
 |---|---:|---:|---|

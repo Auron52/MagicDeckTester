@@ -1,0 +1,43 @@
+{
+  "binary_sha256": "ebc9fe9587c6d6acd8831b7d6ef89b28e7ba209dc5ccf5e9051ce4ed59f79a0d",
+  "fresh_manifest_sha256": "b6c836ad69eead1304be8f9b2d4abeb9caf09b240badc20fc1c21d3be692c698",
+  "runs": {
+    "reserve0": {
+      "engine_threads": 1,
+      "flags": {
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_AUGMENT_WALK_CUT": "0",
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_BP_WAVE_RESERVE_PCT": "0",
+        "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_START_ALPHA_PCT": "126",
+        "MTG_RSS_CAP_GB": "30"
+      },
+      "manifest_sha256": "b06926af2e5e5421f640870b656430a2ebdcd9771151b207e30c721e6f220f8a"
+    },
+    "reserve10": {
+      "engine_threads": 1,
+      "flags": {
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_AUGMENT_WALK_CUT": "0",
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_BP_WAVE_RESERVE_PCT": "10",
+        "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_LA_START_ALPHA_PCT": "126",
+        "MTG_RSS_CAP_GB": "30"
+      },
+      "manifest_sha256": "d9e5489ecb3b313a6ba234e37c1172bdd1b4f47c0105fd4fde9cd4c4288b668a"
+    }
+  },
+  "small_job_lane_slots": 1,
+  "source_commit": "adeeac97fdbe3e37e0fdbc7f13a6a6fdcbf16f31",
+  "source_tree": "b686d64021ee8da4d445dd80f13f443af61205f5"
+}
