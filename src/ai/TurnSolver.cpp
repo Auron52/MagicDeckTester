@@ -6232,6 +6232,20 @@ namespace bpcache
 {
 using Map = std::unordered_map<TranspositionTable::Key, BpEnumEntry, TranspositionTable::KeyHash>;
 inline thread_local Map t_plans;
+// MTG_BP_REPEAT_PRICE_ONCE (comparison only): fixed per-game key ledger, independent of
+// the plan cache's byte pool. A completed charged derivation marks its exact key.
+inline thread_local std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> t_once_priced;
+inline std::atomic<long long> g_once_marks{0}, g_once_repeats{0}, g_once_calls{0}, g_once_visits{0};
+struct OnceDump
+{
+    ~OnceDump()
+    {
+        if (!EnvOn("MTG_BP_REPEAT_PRICE_ONCE")) { return; }
+        std::fprintf(stderr, "[bp-repeat-price-once] marks=%lld repeats=%lld enum_calls=%lld raw_visits=%lld\n",
+                     g_once_marks.load(), g_once_repeats.load(), g_once_calls.load(), g_once_visits.load());
+    }
+};
+inline OnceDump g_once_dump;
 }
 // MTG_BP_TUTOR_PIN_ALIAS counters (see BpEnumEntryFor). Printed at exit under MTG_ROLLOUT_STATS /
 // MTG_BP_TUTOR_PIN_ALIAS_STATS / the verify flag; counting is a few relaxed adds per derivation.
@@ -93451,6 +93465,13 @@ static int EnumChargeWeight()
     static const int  s_w  = std::max(1, static_cast<int>(EnvInt("MTG_ENUM_CHARGE_W", 4)));
     return s_on ? s_w : 0;
 }
+static thread_local bool g_bp_repeat_once_discount = false;
+struct BpRepeatPriceScope
+{
+    bool prior = g_bp_repeat_once_discount;
+    explicit BpRepeatPriceScope(bool on) { g_bp_repeat_once_discount = on; }
+    ~BpRepeatPriceScope() { g_bp_repeat_once_discount = prior; }
+};
 struct EnumChargeScope
 {
     long long visits = 0;
@@ -93458,6 +93479,15 @@ struct EnumChargeScope
     ~EnumChargeScope()
     {
         if (visits <= 0) { return; }
+        // Comparison-only virtual reuse: the list is still derived, but its repeated
+        // enumeration work is priced as a hit on a deterministic per-game key ledger.
+        // The real cache's residency is not consulted for this price.
+        if (g_bp_repeat_once_discount)
+        {
+            bpcache::g_once_calls.fetch_add(1, std::memory_order_relaxed);
+            bpcache::g_once_visits.fetch_add(visits, std::memory_order_relaxed);
+            return;
+        }
         workctr::Inc(workctr::kOdoVisit, visits);
         const long long priced_visits = std::max(0LL, visits - no_plan_extra_visits);
         const int w = EnumChargeWeight();
@@ -120827,6 +120857,7 @@ static void EtChainClearPerGame();       // Extra Turns' verified chain trial st
 void TurnSolver::ClearBreakpointCachesForDiagnostic()
 {
     bpcache::t_plans.clear();
+    bpcache::t_once_priced.clear();   // MTG_BP_REPEAT_PRICE_ONCE: deterministic per-game price history
     plancache::Release(plancache::t_bp_bytes);
     bpcanon::t_fronts.clear();
 }
@@ -149575,10 +149606,19 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
     // own enumeration flag (revwave::State::pending) never sees a continuation's.
     const bool rv_pend_outer = revwave::g_state.pending;
     revwave::g_state.pending = false;
-    std::vector<TurnSolver::Plan> plans = BpDeriveContinuationList(state, is_pre_combat,
-                                                                  /*count_stats=*/true, &demoted,
-                                                                  /*front_only=*/false, &bp_interrupted,
-                                                                  &plans_lz, &plans_ord);
+    static const bool s_repeat_price_once = EnvOn("MTG_BP_REPEAT_PRICE_ONCE");   // default OFF, comparison only
+    const bool once_repeat = s_repeat_price_once && keyed
+                          && bpcache::t_once_priced.find(key) != bpcache::t_once_priced.end()
+                          && !cachecharge::ContextCutNow();
+    if (once_repeat) { bpcache::g_once_repeats.fetch_add(1, std::memory_order_relaxed); }
+    std::vector<TurnSolver::Plan> plans;
+    {
+        BpRepeatPriceScope once_scope(once_repeat);
+        plans = BpDeriveContinuationList(state, is_pre_combat,
+                                         /*count_stats=*/true, &demoted,
+                                         /*front_only=*/false, &bp_interrupted,
+                                         &plans_lz, &plans_ord);
+    }
     const bool rv_more = revwave::g_state.pending;
     revwave::g_state.pending = rv_pend_outer;
     const long long bp_emitted = workctr::t_n[workctr::kPlanEmit] - bp_emit0;
@@ -149590,6 +149630,14 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
     cachecharge::Cost bp_cost = bp_ccs.Done();
     bp_cost.ctx = bp_ctx;
     BpSideEnd(bp_side, bp_cost);
+    if (s_repeat_price_once && keyed && !bp_interrupted
+        && AlchemistComboRouteCuts() == aa_cuts0 && bp_cost.dec > 0 && bp_cost.budget_read
+        && !cachecharge::ContextCutNow())
+    {
+        if (bpcache::t_once_priced.size() >= 4096) { bpcache::t_once_priced.clear(); }
+        if (bpcache::t_once_priced.insert(key).second)
+        { bpcache::g_once_marks.fetch_add(1, std::memory_order_relaxed); }
+    }
     // MTG_BP_CHARGED_REPEAT_AUDIT=1: print-only exact-list check for repeated, charged
     // continuation keys. Keep a bounded first list per key; this diagnoses whether
     // a list/value split is plausible without changing cache admission or pricing.
