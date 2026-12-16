@@ -83,13 +83,27 @@ are targets, not forecasts from measured throughput:
 | Around 2026-12-29 | Decision-ready evidence: no net-worse deck on pooled published seeds or a fresh 69-deck held-out block; every A-later game recovers at exact depth 8/unlimited; CPU cost and useful coverage are measured, with a credible path for any small residual | The adoption bar or cost case still needs open-ended patching: choose a narrower or replacement integration design |
 | By 2027-01-06 | Outside limit for the go/rethink decision, only if December 29 leaves a concrete, small residual list with a measured resolution path | The residual list is not small and bounded: stop extending prototype A in its current form |
 
-The working target is a go/rethink decision around 2026-12-29, with
-2027-01-06 as the outside limit, two to three weeks from this checkpoint.
-The user wants a credible convergence signal sooner. A December 22 miss
-on the remaining deck and coverage mechanisms is enough to begin
-reconsidering the design; do not wait for the outside date to notice a
-flat list. Completing integration can follow a positive decision, but
-the decision itself requires evidence that the remaining work is bounded.
+The working target is a go/rethink decision around 2026-12-29, roughly
+two weeks from this checkpoint. **2027-01-06 is an outside limit, not a
+planned month-long trial.** The user wants a credible signal sooner:
+December 22 is the first decision gate, and a miss there starts a design
+rethink immediately. Completing integration can follow a positive decision,
+but the decision itself requires evidence that the remaining work is bounded.
+
+Count convergence by *closed mechanisms*, not by how many probes or seed
+replays ran. From today's baseline (Hydras +1 fresh, Goblins +1 published,
+8.36% fresh A CPU premium, and selected coverage counts flat), a repair
+counts only if the fixed witness improves, the known A gains stay, and a
+fresh held-out block finds no replacement net-worse deck. Record the number
+of source revisions and newly broken seeds for each closure; a string of
+shared search edits that moves the +1 between decks is churn, even if the
+current block ties. For the CPU case, require a same-cohort A/original
+measurement that reduces the premium without losing useful lines, plus
+an explanation of where the remaining premium is spent. For coverage,
+classify the selected gaps by whether they hide an earlier obtainable win;
+a lower raw report count alone is not a quality result. If those curves are
+flat or repairs keep reopening prior gains at the December 22 gate, narrow
+or replace the integration design rather than extending the calendar.
 
 The [combined seven-block Dragonstorm screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/la-bloom-seven-complete/report.md)
 now gives an early convergence signal: adding the 1.26 lookahead start gate
