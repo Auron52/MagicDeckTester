@@ -1,5 +1,61 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Runtime pair reviewed; native15 active — 2026-12-16 19:22 UTC
+
+Root sole ACTIVE owner. The bounded pair ACTUALLY completed both armsrc0, all
+593161/593215/593574 ABSENT, every frozen input/source/test pin independently
+verified. All30wins+digests identical, all251nonwall census rows identical and
+uncontended, every job's total units identical;7jobs/28games also match their
+source47 immutable quality prefixes. Cache computations/hits match and both
+arms have0 refused stores/0 residual; pool peak62,470KB each. Lazy-cache
+representation diagnostics differ as expected (including the old look-top
+label counting other lazy fans); do not claim every cache statistic identical
+or a binding-pool test. Exact reviewR/lazy-runtime-pair-21d55dd8cf77/terminal-reviewed.json.
+
+Exact native15 ACTUALLY launched19:19:51: driver594189/start11129991,
+GDBsession594261/start11130340, source21d officialPGO. Exactargv/helperSHA at
+R/resumed-root-launches/native-15.json. Observer265 registered both identities
+and2h timers19:19:55. Native first-RunGame breakpoint reached correctly; current
+game unfinished. Last19:21 peak4,818,894,848bytes, so no completed memory result
+is inferred from earlier low readings. Same12GiB guard/original allocator and
+native shifted seed5215016. Next actual terminal review, then native48, then
+measured worker decision and unchanged standard1000profile.
+
+Checker preparation found `viewer_protocol_check.py` has NO --help parser:
+root's own help request accidentally began the default serial reference sweep.
+Stopped ONLY its exact594423/start11135475 +descendant594799 at19:21:29; native
+measurement and all other jobs untouched. EvidenceR/resumed-root-accidental-checker-help/receipt.json.
+No reference changed, no full sweep result/adoption. Correct targeted command
+is `MTG_BIN=<current immutablePGO> python3 -u test/viewer_protocol_check.py
+--strict --only Coin_Flip/,Hinata/,Stuffy_Doll/,Creature_Giving/ --threads1`
+(40existingrefs). Prepared only; defer until priority memory measurements allow
+a2GiB small lane without risking their guard. Never repeat --help here.
+
+## Current runtime pair launched — 2026-12-16 19:15 UTC
+
+Original objective ACTIVE/UNFINISHED under root sole ownership. Current21d
+officialPGO actually completed rc0, both577608/577669 ABSENT; root independently
+reviewed ALL image/input/source/test/script/CMake pins and installedPGO stamps.
+B/pgo/terminal-reviewed.json binds mtg SHAa0027312264ec05a9e1331f307c37a05703f6f307cc98d2966abf8302da9b1a9
+and analyzer SHA95b637638b42336568e5c917f9eecd633baccaa0a16e0d56c80798ce145b445d.
+Peak8,320,188,416bytes. No source/profile/GT adoption.
+
+ACTUALLY launched bounded runtime pair19:14:18: driver593161/start11096723,
+first lever0 engine593215/start11097197. Exact argv/helperSHA in
+R/resumed-root-launches/runtime-pair.json. OutputR/lazy-runtime-pair-21d55dd8cf77.
+One worker,30existinggames per arm, same frozenPGO, default actual cache price,
+whole12GiB big lock, no new full quality cohort. Observer265/unified23362
+ACTUALLY registered BOTH exact identities19:14:25 and per-process2h timers.
+Root212 status timer actually fired19:12:52; root checked actual build and
+progress at19:13. Backup recurring22 remains; current6efa CI is separate.
+Next actual pairrc0 -> independent wins/digests, census units/order/cache review;
+then exact native15/48 measurements using prepared helper, before standard1000.
+
+Old CI watcher554372 naturally completed19:05 and is absent. Root independently
+reviewed actual source47 run49852334860SUCCESS, prototype264 run49859231694SUCCESS,
+old3da run49860163930CANCELLED/jobs[]. No CI cancelled by us. These do not claim
+current6efa/21d Windows success. ReviewR/ninth-successor-ci/root-terminal-reviewed.json.
+
 ## Prepared remaining finite checks — 2026-12-16 19:12 UTC
 
 Original objective ACTIVE/UNFINISHED under root sole ownership. Root watcher212
