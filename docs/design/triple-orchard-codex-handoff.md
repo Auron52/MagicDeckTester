@@ -1,5 +1,52 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Real standard Triple baseline running — 2026-12-16 21:21 UTC
+
+Root remains sole active owner; original objective is unfinished. Official
+sourceaaba PGO ACTUALLY completed rc0 at21:18, with all615100/615163/617218
+processes absent. Independent21:19:12 review verifies all13 input pins, clean
+SRC/TEST/scripts/CMake trees, source/training stamps, official Release PGO/LTO
+flags, both copied executables and all training-file hashes. Review:
+R/plan-owned-build-aaba0cc64f97-tutor-runs2/pgo/terminal-reviewed.json.
+Receipt SHA256 c26129fc00f306f31e594d56e404af8bae540c16cea1ba2d75ad1b696e5444e8.
+PGO mtg SHA256 7f5ba0d62531e83b9a1583fdd348bf4192ffbd609c6a8ec4622a3df9dc1ea37c;
+analyzer e82ac4035a8ff2debd5cf1fbcb8f72100fe49d977fec11d982ba03ae0da69573.
+Whole-build peak8,329,326,592bytes below unchanged12GiB cap.
+
+Immediately launched the ACTUAL unchanged standard baseline at21:19:26UTC:
+driver626727/start11847580, analyzer626800/start11847930. Command:
+`python3 -u docs/design/triple-tutor-standard-baseline-20261216-codex.py
+--build-receipt R/plan-owned-build-aaba0cc64f97-tutor-runs2/pgo/receipt.json
+--output R/triple-standard-baseline-aaba0cc64f97` from BROAD. Exact absolute argv,
+helperSHA35616f530a5b02f25d6bce3d893dbacb736518541d280a7f354f75f0bc0d3de7
+and launch identity are R/resumed-root-launches/triple-standard-baseline-aaba0cc64f97.json.
+Output receipt stage RUNNING_STANDARD_BASELINE; stderr confirms card scores
+1000games/depth5. Recipe unchanged d5/b20/max8/seed2215001/staticDefault/NO_GATE,
+original allocator/no preload, one measured memory-bounded worker on nproc32,
+sole big lock and12GiB whole-session guard. This is the required baseline,
+not exhaustive mulligan generation. Current21:20 peak1,435,566,080bytes; no
+completed profile yet. No repeated native15/pair/runtime quality cohort.
+
+Observer265 ACTUALLY registered exact driver and child at21:19:31, with separate
+recurring two-hour status deadlines23:19:31. Heartbeat physically verified
+21:20:30. Root recurring status212 next21:37:52, global two-hour22:43:52.
+Eleventh backup actually checked sole root ownership21:19:46, next21:48:46;
+its active goal106,245tokens below250K trigger. Current Windows deliverybc8 and
+tutor5f watches remain alive, BuildRelease active, no terminal/error.
+
+Next: observe actual standard1000 completion and resource guard; independently
+review rc/allpins/process absence/1000progress/real profile finite card scores
+and schema. Then integrate source/test/profile and matching binaries into
+PRIMARY preserving newer UI/server/CRLF input/runtime/reference files, verify
+normal Triple hasProfile:true and enabled viewer entry, and hand human reference
+collection to the user. Source/test-only PRIMARY patch preflight is prepared
+but UNAPPLIED. Keep requested-branch integration scoped and preserve its
+unrelated work. Orchard/Coin source47 delivered; Coin mulligan-ready. DonateK18
+remains prepared/unstarted. Keep all baseline and source inputs frozen. Host
+still provides no new durable automation creation/goal-resume API; keep turn
+active and do not claim a background job completes the objective.
+
+
 ## Compiler training complete; final optimized compilation — 2026-12-16 21:10 UTC
 
 Root remains sole active owner. All96 actual official compiler-training games
