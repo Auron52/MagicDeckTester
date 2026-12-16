@@ -142702,11 +142702,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // --- Start gate: skip a pass we estimate won't fit (commit pass k-1) ---
         if (gate && sub_depth > 0)
         {
+            // Comparison-only lookahead start-gate sweep. DEFAULT 110 retains the shipped 1.10
+            // multiplier; this changes when a complete pass is attempted, never its candidate set.
+            static const int s_la_start_alpha_pct = std::max(1, EnvInt("MTG_LA_START_ALPHA_PCT", 110));
             double ratio    = (have_prev2 && c_prev2 > 0)
                             ? static_cast<double>(c_prev) / static_cast<double>(c_prev2)
                             : kDefaultGrowth;
             double estimate = static_cast<double>(c_prev) * ratio;
-            if (estimate > kStartGateAlpha * static_cast<double>(remaining_at_start))
+            if (estimate > (static_cast<double>(s_la_start_alpha_pct) / 100.0)
+                           * static_cast<double>(remaining_at_start))
             {
                 break;
             }
