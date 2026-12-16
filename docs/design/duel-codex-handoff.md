@@ -5931,3 +5931,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   queued in the small-job lane. The first child Windows CI **49932192996** is
   running; exact-final-source run **49933523210** is pending behind it. No
   landing claim follows from this checkpoint.
+
+## 277. S1 identity and Thunderkin declaration child (2026-12-16 23:45 UTC)
+
+* The integrated S1 scaffold's source-pinned goldfish/control identity gate
+  passed: **23/23 exact `.wins` files** against the landed K8 binary
+  (`s1_k8_integration/id/ALL.DONE=rc=0`). The viewer seed-21 in-process route
+  passed; the split route is active. This is still a partial S1 scaffold and
+  cannot be landed as an attack-priority package.
+* `wip/duel-s1-reanimate-capture` is pushed at `95389cb8b` (source tree
+  `0954cf6786f769fdd64729b6865c610b134e1ef8`, test tree
+  `cfa999bc2a65ccd854533fe09c06b916422a65c4`) on the Utvara child. It
+  captures each Thunderkin Awakener attack source, source toughness and the
+  legal graveyard-card set with the declaration batch, before prior attack
+  triggers alter the board. The existing resolution helper consumes that
+  snapshot, retains the trigger if Thunderkin leaves, and rechecks target
+  legality at resolution. The focused unit covers source removal, a later
+  graveyard arrival and a target leaving. Its priority point remains closed;
+  choosing a specific target before opening that point is still required by
+  §3.3. Exact-source Windows CI **49934523185** is running. Its Linux build and
+  full-unit gate, scripted in `logs/duel/s1-reanimate-capture/`, waits on the
+  pinned Utvara parent gate. No landing verdict is claimed.
+* The landed K8 branch's Windows CI **49915071495** passed, including viewer
+  line-build and reference-safety checks. The primary viewer still serves the
+  K8 105-game review set on port 8080. The K16 extension remains a single
+  24-worker batch, with 24/24 busy in its first two heartbeats; no completed
+  paired result exists yet.
