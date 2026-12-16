@@ -4859,3 +4859,30 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   focus baseline and M2 wire-parity batches at this checkpoint. Telepathy's
   exact Linux build and the EE/Wurm candidate batch remain queued behind
   them. This is an observed FIFO wait; neither pinned job was restarted.
+
+## 231. Codex continuation (2026-12-16 01:41 UTC)
+
+* Another isolated S1 attack-capture child is pushed as
+  `wip/duel-s1-attack-draw-snapshot` at exact
+  **`66733c9f105362a07bafa18c1589056307763b39`** (`src` tree
+  `34e69a360e0ae345398dcc6fc822cc5e66b96149`, `test` tree
+  `295ba545160bd402935934f8d88923c0df699341`). It captures
+  Two-Headed Hellkite's own attack-draw object and each active Summon:
+  Leviathan delayed attack-draw instance from the declaration board. The
+  later helper uses the captured batch even after the attacking creatures
+  leave; the null-hook and TurnSolver paths retain the original live scan.
+  The focused test removes both a Hellkite and a Merfolk after capture, then
+  checks all four draws and the remaining library. `git diff --check` passed.
+  Exact Windows CI **49694780646** is watched by PID **2150798**. The pinned
+  Linux gate PID **2150841** waits for that CI and the battle-cry parent gate,
+  then builds, runs fourteen focused cases and full units. Attack priority
+  remains closed pending the other §3.3 categories and digest audit.
+* The broad K probe reached **377/400** markers. Telepathy's exact Linux build
+  and the EE/Wurm candidate batch still wait in the small-job lane. The
+  required reference safety scan **passed 160** checkouts/worktrees with every
+  untracked or modified reference protected on origin or the autosave branch.
+  The probe reached 379/400 markers before that scan completed. The
+  public-array focus baseline completed 10/10, freeing its two lane slots;
+  older queued M1 units, the M2 seed-21 split viewer and the first S1
+  attack-snapshot build then advanced into the lane. Telepathy and EE/Wurm
+  remain queued.
