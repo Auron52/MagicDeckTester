@@ -1,5 +1,34 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Eighth continuity owner — 2026-12-16 17:09 UTC
+
+Explicit pushed4674ebe15 handback accepted by sibling `continuity_backup/next_standby`,
+now SOLE active owner. Original Orchard/Coin convergence + Triple readiness objective
+ACTIVE/UNFINISHED; no mulligan stage while relevant work remains. Standby assignment
+fulfilled; concrete owner goal created. Own recurring29min functions41, separate2h42,
+and exact detached build/reference observer43/unified93797 VERIFIED LIVE17:07.
+Physical build539612/start10297194 + child539748/start10297603 and reference
+driver540034/start10301094 + scanner540035/start10301102 all MATCH. NEVER stop
+these actual detached processes during handoff. Previous owner retired ONLY passive
+6/7/79/89 and independently rechecked all four plus protected PRIMARY402729/
+start8489564 and root401971/start8481058. Depth4 parent temporarily supplies
+READONLY continuity coverage; fresh sibling spawn hit threadlimit and will retry
+after retiring the seventh owner's turn. Closed-host wake guarantee unavailable;
+current owner turn remains active. Own old standby timer3 is superseded by41.
+
+Current stage: source47f5d05d7dcb/testfb523885 DrawX duplicate-float repair builds
+unchanged in isolated coin-drawx-float-fix-20261216-codex (pushedae57f73e7).
+Exact build/refscan commands and immutable paths are in the terminal checkpoint
+immediately below. Next ACTUALrc0 build -> existing fresh-native helper -> review
+fixture/native evidence -> same four original Coin quickRelease witnesses -> official
+new-source PGO before scoped13originalCoinrows/2247games quality. No test PASS or
+source/profile/GT adoption inferred. Baseline075 ACTUAL own12GiB guard failure,
+both519575/522118 ABSENT, no profile; do not retry unchanged standard1000. Existing
+native15 heap/census evidence must guide structural plan-memory repair next.
+Preserve all20deep/22identities/307smoke/792scenarios/807ordinary evidence; no42/807/
+retired8hCoin rerun. PRIMARY newer UI, user references, CRLF deck, build.lock,
+run4.pid and protected viewer/root belong to other work and remain untouched.
+
 ## Seventh owner terminal checkpoint and transfer — 2026-12-16 17:04 UTC
 
 AUTHORITATIVE: original objective ACTIVE / UNFINISHED. The prior live-baseline
