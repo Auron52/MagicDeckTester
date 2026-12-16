@@ -5302,3 +5302,31 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   passed. Exact Windows CI **49731372427** is running with a watcher.
   This branch is not landed; the new worktree's reference scan is running
   and no Linux K8-default verdict has been claimed.
+
+## 248. Codex continuation (2026-12-16 06:14 UTC)
+
+* The new K8-default worktree passed the mandatory reference scan over
+  **168** checkouts/worktrees (`k8_default/references.DONE=rc=0`): every
+  untracked or modified reference is protected on origin or the autosave
+  branch. The source-pinned K8-default Release build/full-unit gate is live
+  under `BOX.lock` at `k8_default/`; its exact Windows CI **49731372427**
+  is still running. A separate queued eight-game check compares four
+  matched duels with unset K against explicit K8 on the same candidate
+  binary and requires exact `.wins` and deterministic `[duel]` fields. No
+  Linux/default-equivalence verdict or landing is claimed yet.
+* Read-only `git merge-tree --write-tree` of the corrected combined
+  Telepathy/Utvara candidate and the K8-default child passed without
+  conflicts. The prospective merged `src` tree is
+  `fc3534909789d90ce8eb0ad6b529be90a2644016`, `test` remains
+  `c64b3113f1322854cde3322f0120ec5d85149458`, and
+  `git diff --check` passed. This proves merge shape only; the K8 default
+  still needs runtime parity and shared-branch validation after the
+  corrected combined gate settles.
+* Flinger's source-pinned Linux Release build, focused case and full units
+  all passed (`s1attack_fling/ALL.DONE=rc=0`): **4,727/4,727 test cases**
+  and **3,734,252/3,734,252 assertions**. Its exact Windows CI and
+  parent-gated identity/duel audits remain live. The annihilator child
+  duplicate exact Windows run **49704545372 passed**. The Telepathy
+  direct-export Release build passed, with its units and route checks
+  queued. The corrected combined build remains queued in the small-job
+  lane; no set4 replay has run.
