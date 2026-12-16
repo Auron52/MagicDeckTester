@@ -91,6 +91,23 @@ tests for the narrower prototype. Compare same-cohort thread CPU and
 deterministic units; report the extra CPU per useful earlier line rather
 than raw coverage count alone.
 
+The first bounded comparison should use one search node budget and its
+existing base-action order, then price A payment variants at that node.
+It should have these controls before another broad run:
+
+| Control | Required observation |
+|---|---|
+| Storage Lands 1542271 and 1542473 | Keep both T6 wins; the reserve-off A rows and original rows are identical |
+| Hydras 1541284 | Keep the T6 closure without moving another deck loss |
+| Goblins 1526322 | Preserve original T3 while testing whether charged continuation work can be reused safely |
+| Funded Cyclone T6 and EDF depth-8 gain seeds | Keep the distinct A payment lines at unlimited budget and at their verified play settings |
+| All known changed-win-turn witnesses | No A-only forecast divergence; every A-later game recovers at exact depth 8/unlimited |
+
+If the priced stream cannot keep those useful lines while restoring the
+two Storage wins, the boundary hypothesis is falsified early. A focused
+success still needs the full paired 69-deck checks and a measured CPU
+case before a positive decision.
+
 | Check | Continue current integration only if | Start narrower prototype if |
 |---|---|---|
 | By December 19 | Complete the nine exact recoveries; inventory A-only earlier lines and selected useful coverage that the narrower boundary must preserve; name the first priced-candidate comparison | The fresh block has already moved the loss to Storage Lands, so start the narrower design review now |
