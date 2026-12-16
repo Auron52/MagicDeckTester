@@ -9,8 +9,14 @@ unit, viewer line-build and reference-safety steps allSUCCESS; observer606086
 ABSENT, exact completion27 terminal, only its obsolete passive2h28 retired.
 R/eleventh-backup-delivery-ci-bc8dda6de/terminal-reviewed.json binds every log
 and receipt. PRIMARY later commits are docs-only, sameSRC47/TESTfb52. Delivery
-is complete on Linux and Windows. Currenttutor5f CI49893548743 remains active:
-BuildReleaseSUCCESS, Unittestsactive at21:49, no finalPASSclaim.
+is complete on Linux and Windows. Current tutor5f Windows CI49893548743 also
+ACTUALLY completedSUCCESS/watchrc0, exacthead5f91724b2c411b6ae3a95551d277b85670891d6c,
+independently reviewed21:52:58. Every Release/unit/viewerline/refsafety step passed.
+R/eleventh-backup-tutor-ci-5f91724b2/terminal-reviewed.json SHA256
+62aa8ee2c0c05b6a231b69b21e98b7a736d6f8cb64b59d25371621f7f650f2be.
+Observer607041 ABSENT/exact31 completed; only obsolete passive2h33 retired.
+All three assigned Windows watches now have actual reviewedPASS; no live CI
+observer remains. Backup29min22 is preserved for ownership continuity.
 
 Real standard1000 baseline626727/626800 remains active. At21:50 stderr recorded
 `Card-score slow game: gi=15 elapsed=967593ms`: native15 ACTUALLY completed
@@ -18,7 +24,9 @@ within the full unchanged run, not a new standalone rerun. Whole-run peak so far
 5,061,201,920bytes (~4.71GiB), current~3.36GB, below12GiBguard. No first50
 checkpoint/profile or whole1000 success yet. Native48 is still due within this
 same full run. Keep source/input pins frozen and follow actual completion;
-no new cohort or premature rerun. No reliable total ETA before useful sample.
+no new cohort or premature rerun. No reliable total ETA before useful sample. By21:55 the full run has completed
+through gi24, remains active at~3.36GB with unchanged5.06GB peak. No first50 or
+whole1000/profile success yet.
 
 Backup29min22 actually fired21:48:46, verified rootRUNNING/SOLE owner and read
 trackedtop21:39. Its next22:17:46, goal112,224processed below250K trigger.
