@@ -2,6 +2,25 @@
 
 ## Sixth continuity owner — 2026-12-16 16:09 UTC
 
+Completion coverage now follows detached guardian: functions60/unified9615
+verified exact522118/start10005973. Old purely passive analyzer observer9 retired;
+both actual519575 and guardian522118 independently verified live afterwards.
+NEVER terminate guardian or analyzer during a future continuity handoff. Only
+replace/retire passive60 and timers4/7 after successor verifies its own coverage.
+
+Fresh reference safety capture ACTUALLY launched16:23:40: detached driver524791/
+start10072867, scanner524792/start10072874, tracked43a4faffb. Exact passive observer
+functions63/unified14226 verified. R/sixth-successor-reference-scan contains
+receipt/stdout/stderr plus ACTUAL child returncode at terminal. Preserve actual
+detached driver+scanner; transfer observation if still live at handoff. This
+repeat avoids the old wrapper's lost stdout/status; previous221-tree PASS retained.
+
+Coin bottom-trial and forced-hand final receipts/reviews copied as small summaries
+to persistent PRIMARY logs/Triple_Triad_viewer/075-memory-and-coin-review-20261216/.
+Review SHAs respectivelyd56765b8b15a3abae83e380fce5f038271170e7221eaa21b35ec8d66a1d71185
+and55deab6b484bf66a327a9dcd7ebd144ad3c1c52cd5fdc8cf8cbc53756bc77cdd;
+all corresponding processes independently absent. No profile/GT/source adoption.
+
 Forced-hand pool55 ACTUALterminal16:20:40rc0; independent review16:21:17 checks
 allpins, four numbered openings and exact current-hand controls. BOTHformats:
 currenthand4/c2382f0bb4ca3c81 EXACToriginal, OLDhand also4/cad349792ed9a8da.
