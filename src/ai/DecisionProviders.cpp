@@ -7635,7 +7635,7 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     // legal_taps already carries CollectBankManaActions' demanded-colour fold.
     // Four W/U/R sources have fifteen count allocations; an explicit full-face
     // oracle may expose more, and each literal board needs its own collector.
-    for (char face : (soulfire_prep ? std::string("R") : std::string("URWBG")))
+    for (char face : std::string("URWBG"))
     {
         bool all = !sources.empty();
         for (int source : sources)

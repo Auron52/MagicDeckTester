@@ -5150,3 +5150,45 @@ TEST_CASE("Orchard float before leaving triggers once for pinned and ordinary ma
     CHECK(forest.floating_mana.green == 1); CHECK(spirits(forest) == 0);
     CHECK_FALSE(FloatLandBeforeSacrifice(forest, 0, 8, "missing land"));
 }
+
+TEST_CASE("Hinata Soulfire preparation retains literal blue and mixed allocations")
+{
+    EnsureCardsRfx();
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    const HinataProvider provider;
+    GameState s; s.active_player_index = 0; s.m_provider = &provider;
+    PutRfx(s, "Hinata, Dawn-Crowned", 22600);
+    PutRfx(s, "Forbidden Orchard", 22601); PutRfx(s, "Forbidden Orchard", 22602);
+    for (int i = 0; i < 3; ++i) { PutRfx(s, "Mountain", 22603 + i); }
+    for (int i = 0; i < 4; ++i) { TokenRfx(s, 22620 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(s, "Soulfire Eruption", 22610);
+    const std::vector<Action> legal{OrchardTapRfx(22601, 'R'), OrchardTapRfx(22601, 'U'),
+                                    OrchardTapRfx(22602, 'R'), OrchardTapRfx(22602, 'U')};
+    for (bool pre : {true, false})
+    {
+        s.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        std::vector<std::vector<Action>> preparations;
+        REQUIRE(provider.AutomaticOrchardPreparations(s, pre, s.ActivePlayer().hand.front(), legal, preparations));
+        REQUIRE(preparations.size() == 3);
+        std::set<std::pair<int, int>> allocations;
+        for (const auto& taps : preparations)
+        {
+            REQUIRE(taps.size() == 2);
+            CHECK(taps[0].sac_source_id != taps[1].sac_source_id);
+            CHECK(taps[0].eval == 0); CHECK(taps[1].eval == 0);
+            GameState paid = s; REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, taps));
+            allocations.emplace(paid.floating_mana.blue, paid.floating_mana.red);
+            CHECK(paid.floating_mana.wild == 0);
+            const ManaCost bill = EffectiveSpellCost(DefRfx("Soulfire Eruption"), paid);
+            CHECK(bill.generic == 0);
+            REQUIRE(TapForCostDirect(paid, bill, false));
+            const int blue = static_cast<int>(std::count_if(taps.begin(), taps.end(),
+                [](const Action& a) { return a.chosen_float_color == "U"; }));
+            CHECK(paid.floating_mana.blue == blue);
+        }
+        CHECK(allocations == std::set<std::pair<int, int>>{{2, 0}, {1, 1}, {0, 2}});
+    }
+}
