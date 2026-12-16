@@ -133807,9 +133807,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             && budget->Remaining() <= bp_wave_reserve)
         {
             ++g_fs_trunc_events;
-            std::fprintf(stderr, "[bp-wave-reserve] T%d d%d used=%lld remaining=%lld scanned=%zu/%zu known=%zu\n",
-                         state.turn_number, depth, budget->Used(), budget->Remaining(), scanned, pre_n,
-                         bp_known_n.size());
+            static const bool s_bp_wave_reserve_trace = EnvOn("MTG_BP_WAVE_RESERVE_TRACE");   // print-only, DEFAULT OFF
+            if (s_bp_wave_reserve_trace)
+            {
+                std::fprintf(stderr, "[bp-wave-reserve] T%d d%d used=%lld remaining=%lld scanned=%zu/%zu known=%zu\n",
+                             state.turn_number, depth, budget->Used(), budget->Remaining(), scanned, pre_n,
+                             bp_known_n.size());
+            }
             break;
         }
         ++scanned;
