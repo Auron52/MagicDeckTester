@@ -5676,3 +5676,34 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   102/105 `.wins` at this checkpoint and was in a long tail. No paired
   outcome or CPU ratio is available yet. The combined landing and set4
   viewer review remain gated on the seed-21 split parity fix.
+
+## 267. Codex continuation (2026-12-16 15:00 UTC)
+
+* The follow-up forecast trace passed (`ponder_parity_fc/ALL.DONE=rc=0`):
+  sample 0's entire three-turn A development forecast matches across routes;
+  samples **1, 2, 3, 4 and 6** differ. Sample 4's first turn forecasts Temple
+  Garden in-process but no permanent in split. The next pinned input trace
+  passed (`ponder_parity_input/ALL.DONE=rc=0`): for the first B decision,
+  **all eight** A forecast inputs match in the logged full sampled hand and
+  library order, public view, life, turn/phase, search ordinal, knowledge
+  markers and shuffle salts. This puts the difference in unlogged state or
+  model-engine settings rather than the K sampler's hidden-card draw.
+* Source inspection found a concrete horizon mismatch. `GameEngine::BeginDuelGame`
+  sets the live A engine's `m_max_turns` to the viewer's **15**; the split
+  `ScratchForecast` constructs a fresh model engine with AIEngine's **20**-turn
+  default and never calls `SetMaxTurns` before `PlayForecast` runs it. The
+  in-process forecast copies the live A engine. Different horizons can change
+  sample-specific search results while sample 0 happens to agree. A narrow
+  correction sets the scratch engine's horizon to `cfg.max_turns` in pushed
+  `wip/duel-forecast-horizon-fix` commit
+  **`4d4ef804c57450ae74450e8748de27a5793af062`** (source tree
+  `0d0ab1098b928765a7f9d68114e94496c8b4a71f`, unchanged test tree
+  `c64b3113f1322854cde3322f0120ec5d85149458`). The exact-source K8
+  full-viewer parity gate `ponder_horizon_fix_smoke/gate.sh` is live under
+  PID **2560392**; no fix verdict is claimed until its in-process and split
+  traces compare. This fix branch is based directly on the combined candidate,
+  without the temporary diagnostic logging.
+* The independent K8/K8 arm completed 105/105 `.wins` with `batch.DONE=rc=0`
+  and `R.DONE=rc=0`. Its K16/K8 arm has started under the same `BOX.lock` and
+  had 18/105 `.wins` at this checkpoint. No paired win-rate or CPU result is
+  claimed yet.
