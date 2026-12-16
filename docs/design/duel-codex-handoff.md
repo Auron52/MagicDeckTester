@@ -5419,3 +5419,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   live. The corrected Telepathy/Utvara combined build is still queued, so
   set4 and its one-sided K16 follow-on remain idle. No K16 win-rate or CPU
   result is available yet; K32 full games remain conditional on K16 evidence.
+
+## 253. Codex continuation (2026-12-16 07:34 UTC)
+
+* An audit of the corrected Telepathy/Utvara gate found that its earlier
+  route, viewer seed-21 and identity/smoke watchers had **stopped** during an
+  earlier source-gate failure; only the corrected source gate itself was
+  live. Their old stop reasons were preserved as
+  `routes.STOPPED.prior_20261216_0730`,
+  `viewer_s21/STOPPED.prior_20261216_0730` and
+  `identity_smoke/STOPPED.prior_20261216_0730`. The exact source-pinned
+  scripts were relaunched against the live corrected gate at PIDs **2388385**
+  (four route suites), **2388387** (in-process/split viewer seed 21), and
+  **2388389** (23-game identity and 21-game non-Telepathy smoke). All three
+  passed their initial input checks and are waiting for the combined build
+  or units; no route, viewer or identity verdict is claimed yet.
+* The M1+M2-to-combined attribution watcher PID **2229315** is still live
+  waiting for its baseline, but its script pins the **old** identity watcher
+  PID 2228693. If the candidate smoke has not finished when that baseline
+  completes, this old audit watcher will stop. Its source-pinned live script
+  is untouched; after it is terminal, run a successor audit using the new
+  identity watcher PID 2388389, preserving any old stop marker. Do not treat
+  the old watcher stopping as a combined-gameplay verdict.
