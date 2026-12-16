@@ -5975,9 +5975,19 @@ static void PbLazyMaterialize(std::vector<TurnSolver::Plan>& all, PbLazyLayout& 
     const std::size_t total = all.size() + lz.P;
     std::vector<TurnSolver::Plan> full;
     full.reserve(total);
+    const bool copy_land = std::find(lz.fan_kind.begin(), lz.fan_kind.end(), kFanLandSearch) != lz.fan_kind.end();
     for (std::size_t i = 0; i < total; ++i)
     {
-        std::size_t li = 0;
+        std::size_t li = 0, f = 0;
+        int k = 0;
+        if (copy_land && lz.Locate(i, li, f, k) && lz.fan_kind[f] == kFanLandSearch)
+        {
+            // Eager land clones are copy-constructed. Assigning into a default Plan can grow its
+            // non-SSO strings (16 -> 30 on libstdc++), changing their later cache charge.
+            full.push_back(lz.protos[f]);
+            lz.Edit(full.back(), f, k);
+            continue;
+        }
         TurnSolver::Plan syn;
         if (lz.Synth(i, li, syn)) { full.push_back(std::move(syn)); }
         else                      { full.push_back(std::move(all[li])); }
@@ -6093,13 +6103,27 @@ public:
     // The whole list, materialised in position order (a by-value consumer).
     std::vector<TurnSolver::Plan> Materialised() const
     {
-        if (Live() == nullptr) { return *m_real; }
+        const PbLazyLayout* lz = Live();
+        if (lz == nullptr) { return *m_real; }
         std::vector<TurnSolver::Plan> full;
         const std::size_t n = size();
         full.reserve(n);
+        const bool copy_land = std::find(lz->fan_kind.begin(), lz->fan_kind.end(), kFanLandSearch) != lz->fan_kind.end();
         TurnSolver::Plan syn;
         for (std::size_t i = 0; i < n; ++i)
         {
+            std::size_t li = 0, f = 0;
+            int k = 0;
+            const std::size_t orig = Orig(i);
+            if (copy_land && lz->Locate(orig, li, f, k) && lz->fan_kind[f] == kFanLandSearch)
+            {
+                // Keep the eager clone's priced capacities when a by-value consumer stores this list.
+                // At() still reuses its scratch buffers for readers that do not materialise.
+                full.push_back(lz->protos[f]);
+                lz->Edit(full.back(), f, k);
+                StampSynth(f, orig, full.back());
+                continue;
+            }
             const TurnSolver::Plan& q = At(i, syn);
             if (&q == &syn) { full.push_back(std::move(syn)); }
             else            { full.push_back(q); }
@@ -6118,12 +6142,16 @@ private:
         if (!lz.Locate(orig, li, f, k)) { return false; }
         out = lz.protos[f];
         lz.Edit(out, f, k);
+        StampSynth(f, orig, out);
+        return true;
+    }
+    void StampSynth(std::size_t f, std::size_t orig, TurnSolver::Plan& out) const
+    {
         if (m_ord != nullptr)
         {
             if (m_ord->stamp_self) { out.bp_self = static_cast<int>(orig); }
             if (f < m_ord->fan_bp_base.size()) { out.bp_base = m_ord->fan_bp_base[f]; }
         }
-        return true;
     }
     static constexpr std::size_t kRing = 8;
     const std::vector<TurnSolver::Plan>* m_real = nullptr;
@@ -125474,7 +125502,17 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     AppendSubdecisionAxes(state, pre, eager);
     AppendSubdecisionAxes(state, pre, real, false, &lz);
     const CandSeq view(real, &lz), eager_view(eager);
-    if (!(view.Materialised() == eager)) { return false; }
+    const auto materialised = view.Materialised();
+    if (!(materialised == eager)) { return false; }
+    auto in_place = real;
+    auto in_place_lz = lz;
+    PbLazyMaterialize(in_place, in_place_lz);
+    if (!(in_place == eager)) { return false; }
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        if (ApproxPlanBytes(materialised[i]) != ApproxPlanBytes(eager[i])
+            || ApproxPlanBytes(in_place[i]) != ApproxPlanBytes(eager[i])) { return false; }
+    }
     PutBounceFold a, b;
     a.BuildInPlanView(eager, eager_view, true);
     b.BuildInPlanView(real, view, true);
