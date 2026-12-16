@@ -5,11 +5,21 @@ import shutil, signal, subprocess, time
 
 p=argparse.ArgumentParser()
 p.add_argument('--build-receipt',type=Path,required=True)
+p.add_argument('--deck',action='append')
+p.add_argument('--games',type=int,default=48)
+p.add_argument('--training-workers',type=int)
+p.add_argument('--training-reason',default='')
+p.add_argument('--owner',default='/root')
+p.add_argument('--backup',default='/root/resume_continuity_backup')
 a=p.parse_args()
 P=Path('/workspaces/MagicDeckTester')
 build=json.loads(a.build_receipt.read_text())
 W=Path(build['worktree'])
-assert W==P/'.claude/worktrees/triple-orchard-delivery-20261216-codex'
+assert W.resolve().is_relative_to(P/'.claude/worktrees') and (W/'CLAUDE.md').is_file()
+machine_workers=int(subprocess.check_output(['nproc'],text=True))
+training_workers=a.training_workers or machine_workers
+assert a.games>0 and 0<training_workers<=machine_workers
+assert training_workers==machine_workers or a.training_reason, 'Record the measured concurrency exception'
 assert build['stage']=='DEVELOPMENT_BUILD_COMPLETE_REQUIRES_TESTS' and build['returncode']==0
 native=json.loads(a.build_receipt.with_name('native.json').read_text())
 assert native['returncode']==0 and native['source']==build['source'] and native['test']==build['test']
@@ -21,8 +31,9 @@ now=lambda:datetime.datetime.now(datetime.timezone.utc).isoformat()
 git=lambda *x:subprocess.check_output(['git',*x],cwd=W,text=True).strip()
 trees={k:git('rev-parse','HEAD:'+k) for k in ('src','test','scripts','CMakeLists.txt')}
 assert trees['src']==build['source'] and trees['test']==build['test']
-decks=['decks/Coin Flip','decks/Hinata','decks/Stuffy Doll','decks/Creature Giving']
-paths=[a.build_receipt,a.build_receipt.with_name('native.json'),W/'build.sh',W/'scripts/build_pgo.sh',W/'scripts/pgo_train_manifest.py']
+decks=a.deck or ['decks/Coin Flip','decks/Hinata','decks/Stuffy Doll','decks/Creature Giving']
+assert all((W/d).is_dir() for d in decks)
+paths=[Path(__file__),a.build_receipt,a.build_receipt.with_name('native.json'),W/'build.sh',W/'scripts/build_pgo.sh',W/'scripts/pgo_train_manifest.py']
 for d in decks: paths.extend(x for x in (W/d).iterdir() if x.is_file())
 pins={str(x):sha(x) for x in paths}
 H=P/'build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py'
@@ -36,10 +47,12 @@ def frozen():
     assert all(sha(Path(x))==v for x,v in pins.items())
 def mem():
     return {k.rstrip(':'):int(v)*1024 for k,v,*_ in (s.split() for s in Path('/proc/meminfo').read_text().splitlines())}
-r=dict(owner='/root',backup='/root/resume_continuity_backup',pid=os.getpid(),started=now(),
+r=dict(owner=a.owner,backup=a.backup,pid=os.getpid(),started=now(),worktree=str(W),
        source=trees['src'],trees=trees,pins=pins,stage='WAIT_BIG',peak_bytes=0,adopted=False,
-       trained_decks=decks,training='Official named-deck default48 per deck; one pooled queue. Compiler training only, not quality evidence. Untrained native code optimized normally with partial-training.',
-       whole_cap_gib=12,compiler_workers=2,compiler_exception='Measured compiler peaks require bounded parallelism; training uses actual nproc.')
+       trained_decks=decks,training_games_per_deck=a.games,machine_nproc=machine_workers,
+       training='Official named-deck compiler training in one pooled queue; not quality evidence. Untrained code optimized normally with partial-training.',
+       whole_cap_gib=12,compiler_workers=2,training_concurrency_exception=a.training_reason,
+       compiler_exception='Measured compiler peaks require bounded parallelism.')
 def save():
     t=O/'receipt.tmp';t.write_text(json.dumps(r,indent=2)+'\n');t.replace(O/'receipt.json')
 child=None;start=None;done=False
@@ -55,9 +68,9 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
     frozen();m=mem()
     assert m['MemAvailable']>=16*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
-    workers=int(subprocess.check_output(['nproc'],text=True))
+    workers=training_workers
     env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS')}
-    env.update(MTG_RSS_CAP_GB='12',MTG_BUILD_JOBS='2',PGO_COMPILE_JOBS='2',PGO_THREADS=str(workers))
+    env.update(MTG_RSS_CAP_GB='12',MTG_BUILD_JOBS='2',PGO_COMPILE_JOBS='2',PGO_THREADS=str(workers),PGO_GAMES=str(a.games))
     command=['bash','build.sh','pgo',*decks]
     with (O/'build.log').open('w') as log:
         child=subprocess.Popen(command,cwd=W,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
