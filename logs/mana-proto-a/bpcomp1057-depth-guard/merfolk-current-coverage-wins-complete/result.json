@@ -1,0 +1,96 @@
+{
+  "wins_by_gi": {
+    "0": {
+      "turn": 5,
+      "digest": "a18e15615b59b57e"
+    },
+    "1": {
+      "turn": 5,
+      "digest": "922fc0c985ca7923"
+    },
+    "2": {
+      "turn": 6,
+      "digest": "0104e8594405e037"
+    },
+    "3": {
+      "turn": 6,
+      "digest": "b3114989da91472b"
+    },
+    "4": {
+      "turn": 5,
+      "digest": "0fbbf0bd66aab5ad"
+    },
+    "5": {
+      "turn": 6,
+      "digest": "967dc7132cfc5441"
+    },
+    "6": {
+      "turn": 5,
+      "digest": "0a230b29df02c928"
+    },
+    "7": {
+      "turn": 6,
+      "digest": "3310352798517a54"
+    },
+    "8": {
+      "turn": 5,
+      "digest": "20ec01f75b9d7a08"
+    },
+    "9": {
+      "turn": 5,
+      "digest": "73499f5ee0d5e530"
+    }
+  },
+  "gaps": {
+    "off_ORACLE-GAP": [
+      {
+        "gi": 1,
+        "turn": 4,
+        "count": 4,
+        "native_win_turn": 5,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 1,
+        "turn": 5,
+        "count": 48,
+        "native_win_turn": 5,
+        "earlier_win_possible_from_decision": false
+      }
+    ],
+    "off_APPLY-DROP": [
+      {
+        "gi": 1,
+        "turn": 4,
+        "count": 1,
+        "native_win_turn": 5,
+        "earlier_win_possible_from_decision": true
+      }
+    ],
+    "augideal_ORACLE-GAP": [
+      {
+        "gi": 1,
+        "turn": 4,
+        "count": 4,
+        "native_win_turn": 5,
+        "earlier_win_possible_from_decision": true
+      },
+      {
+        "gi": 1,
+        "turn": 5,
+        "count": 48,
+        "native_win_turn": 5,
+        "earlier_win_possible_from_decision": false
+      }
+    ],
+    "augideal_APPLY-DROP": [
+      {
+        "gi": 1,
+        "turn": 4,
+        "count": 1,
+        "native_win_turn": 5,
+        "earlier_win_possible_from_decision": true
+      }
+    ]
+  }
+}

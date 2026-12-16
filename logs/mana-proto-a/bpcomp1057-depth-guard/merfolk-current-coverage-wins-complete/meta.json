@@ -1,0 +1,18 @@
+{
+  "exit": 0,
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "source_manifest_sha256": "c3a692d13ab973a16438a29c5c9a1aa7d9a96a3da30892ad907b0be2af979050",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_MANA_ORACLE": "2",
+    "MTG_RESOURCE_BOARD_CHECK": "1",
+    "MTG_RSS_CAP_GB": "4"
+  },
+  "jobs": [
+    "merfolk_turns@off__g5000",
+    "merfolk_turns@augideal__g5000"
+  ]
+}

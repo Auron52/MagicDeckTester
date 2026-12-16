@@ -2992,3 +2992,20 @@ CPU saving or a recovery verdict.
   pricing lever is large, not that either mode is a safe repair. No source repair,
   net-worse deck closure or pooled CPU reduction yet. The December 22
   checkpoint and **HOLD** remain open.
+
+- **Gods key-batching CPU probe rejected (2026-12-16):** An
+  [isolated four-pass PGO comparison](../../logs/mana-proto-a/bpcomp1057-depth-guard/gods-stepkey-batch-rejected-complete/report.md)
+  preserves all 200 published A-side game rows, but its apparent 0.73%
+  mean CPU saving is smaller than the 4.52% spread between baseline
+  passes. Paired retired instructions fall 1.03%, while paired CPU time
+  rises 1.97%. The source remains outside the combined candidate; no
+  measured CPU reduction path is established.
+
+- **Merfolk Turns oracle objective screen (2026-12-16):** A
+  [verified ten-seed replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/merfolk-current-coverage-wins-complete/report.md)
+  matches the census results and all per-game rows in both arms. All 52
+  `ORACLE-GAP` reports per arm occur in one T5-winning game: 48 at T5
+  cannot improve the win turn from those decisions; four at T4 remain
+  potentially useful. Its one `APPLY-DROP` is also at T4. This narrows
+  coverage utility work but closes neither the payment disagreement nor
+  the remaining quality and CPU gates. **HOLD** remains.
