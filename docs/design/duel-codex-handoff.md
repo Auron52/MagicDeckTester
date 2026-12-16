@@ -4886,3 +4886,35 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   older queued M1 units, the M2 seed-21 split viewer and the first S1
   attack-snapshot build then advanced into the lane. Telepathy and EE/Wurm
   remain queued.
+
+## 232. Codex continuation (2026-12-16 01:57 UTC)
+
+* The corrected M1+M2 combined source-pinned Linux gate has now passed:
+  `build/scratch/duel/m1_m2_fix/ALL.DONE=rc=0`, including full units. The
+  public-array full-unit gate, Telepathy direct-route build, EE/Wurm candidate
+  batch and seed-21 split viewer remain live in the small-job lane. The broad
+  K convergence probe advanced to 390/400 arms; its strict report remains
+  pending and the K4/K8 default choice is reserved for the user.
+* An isolated Primeval Titan attack-land-search child is pushed at
+  `wip/duel-s1-attack-land-snapshot`, exact
+  **`a6335759fd6b0da38647c12dd701a69b8e3ea68f`** (`src` tree
+  `5869cdfe36c97ca744acc31dbb708bf1d2350e6d`, `test` tree
+  `f34b3e3faf4e6677d70840bf40e5aeed724304c5`). It records every
+  declared Titan's source and land-search spec before the attack helpers
+  resolve. Its helper consumes that captured list under the duel hook, so a
+  later response removing the Titan cannot erase an already-created search;
+  the null-hook and rollout paths retain the live scan. Its focused case
+  removes Titan after capture, checks that the live scan does nothing, then
+  checks that the captured search puts both lands onto the battlefield.
+  `git diff --check` passed. Windows CI **49696857216** and a source-pinned
+  Linux gate under `build/scratch/duel/s1attack_land/` are running; the Linux
+  gate waits for the draw-snapshot parent before Release build, fifteen
+  focused cases and full units. The attack priority point stays closed until
+  all §3.3 categories and the null-hook digest audit pass. Before opening it,
+  extend `AIEngine::DecideAttackLand` and `TurnSolver::ChooseRealAttackLand`
+  to enumerate and evaluate from the captured Titan list as well: they still
+  inspect live attackers, so a response removing Titan before this helper
+  would preserve the trigger but lose the real-time search choice.
+* The required post-worktree reference scan completed with **161**
+  checkouts/worktrees protected (`s1_attack_land_refs.DONE=rc=0`). The broad K
+  probe was at 394/400 arms, with the runner and strict-report watcher live.
