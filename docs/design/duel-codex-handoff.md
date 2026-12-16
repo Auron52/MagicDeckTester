@@ -5817,3 +5817,36 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   them to the human history in both routes. Windows CI 49889652501 and a
   source-pinned Linux seed-43/7/21 replay at `responder_event_probe/` are
   running; do not land until they and the final combined gates pass.
+
+## 273. Codex continuation (2026-12-16 21:51 UTC)
+
+* The responder-event diagnostic passed `responder_event_probe/ALL.DONE=rc=0`:
+  seed 43 matched 89/89 frames, seed 7 matched 14/14, and seed 21 matched
+  39/39, each in-process versus split with identical trace and result. The
+  final K8 + responder-events source tree is
+  `4db1d4e630796ad5ed00609a1141e2969ec2e1c3` (test tree
+  `c64b3113f1322854cde3322f0120ec5d85149458`) based on pushed commit
+  `757178cd642e0b5971ae7d98061950f4fd9192a1`, checked out on
+  `wip/duel-final-events`. Its Release build, 4,733/4,733 Linux unit cases
+  (3,735,311/3,735,311 assertions), seed-21 39/39 split parity, and
+  default-unset versus explicit-K8 39/39 parity all passed. The final-source
+  extra gate passed seed 7 at 14/14 and seed 43 at 89/89, including the Wave
+  events at frame 22. Windows CI **49889652501 passed**.
+* The representative K8 review batch finished
+  `replays/set4_child_human/R.DONE=rc=0`: 105/105 merged replays consistent,
+  exact side-log and `.wins` coverage, and an index with five games for each
+  of 21 opponent decks. The live `/api/duel-replays` returns all 105 entries;
+  `/duel-replay` presents this set first (`setOrder=-1`). The sample has 48 EE
+  wins and 57 losses, both outcomes in 18/21 matchups, median six rounds and
+  91 steps. Some checker notes are expected pending cross-side SYNCs (a card
+  in flight resolves on a HOLD, or a destroyed card reaches its owner's
+  graveyard at the next SYNC); there are zero checker errors. The final-source
+  smoke passed 255/255 configurations with no failure or new baseline
+  (`final_k8_events_validation/smoke.ALL.DONE=rc=0`), and
+  `test/check_gt_logs.py` passed. A reference-safety preflight scanned 176
+  worktrees and found every modified/untracked reference protected.
+* The remaining step is one gated shared-branch landing through
+  `scripts/push_queue.py`: fetch and rebase if the shared tip moved, run the
+  final reference/source checks under
+  the lease, then land. Keep the primary checkout's user-owned
+  `test/ref_bench.json` and the `o1.txt`/`r*.txt` scratch files untouched.
