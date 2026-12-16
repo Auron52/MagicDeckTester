@@ -4918,3 +4918,30 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The required post-worktree reference scan completed with **161**
   checkouts/worktrees protected (`s1_attack_land_refs.DONE=rc=0`). The broad K
   probe was at 394/400 arms, with the runner and strict-report watcher live.
+
+## 233. Codex continuation (2026-12-16 02:09 UTC)
+
+* The follow-on Titan search-choice child is pushed as
+  `wip/duel-s1-attack-land-choice` at exact
+  **`a368a152fb500f13620bd86b041be19a9fe6d166`** (`src` tree
+  `eb97a364056c2c724526b7886d9313fbf8039fbc`, `test` tree
+  `3bdd7b06162c6facb3e6764458482e718f97e726`). It passes the
+  declaration-captured Titan searches through `AIEngine::DecideAttackLand`
+  and `TurnSolver::ChooseRealAttackLand`; the real resolution node enumerates
+  pins from those specs and applies them on its scratch states through the
+  captured helper. A focused test removes Titan before the node runs and
+  requires a searched rank, while the ordinary live-attacker call still has
+  no rank. The null-hook path passes `nullptr` and retains the existing live
+  enumeration. `git diff --check` passed. Exact Windows CI **49698870776**
+  and a source-pinned Linux gate under
+  `build/scratch/duel/s1attack_land_choice/` are running; the Linux gate
+  waits for the land-snapshot parent, then builds, runs sixteen focused cases
+  and full units. No attack-trigger priority point has been opened.
+* The K probe advanced to 397/400 arms. Its runner is live and computing a
+  late Stompy state; the strict convergence report remains pending. The
+  Utvara landing validation script is prepared under
+  `build/scratch/duel/utvara_landing/` and will run under a push-queue lease
+  after the K probe releases `BOX.lock`; no lease has been taken yet.
+* The mandatory post-worktree reference scan passed **162**
+  checkouts/worktrees (`s1_attack_land_choice_refs.DONE=rc=0`): every
+  untracked or modified reference is protected on origin or autosave.
