@@ -5062,7 +5062,10 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   PID **2198982**; source-pinned Linux gate PID **2199009** waits for that CI
   and the land-choice parent gate, then builds, runs seventeen focused cases
   and full units. No attack-trigger priority point is opened. The mandatory
-  post-worktree reference scan is running; no S1 landing verdict is claimed.
+  post-worktree reference scan passed for 164 checkouts/worktrees
+  (`s1attack_annihilator_refs.DONE=rc=0`): every untracked or modified
+  reference is protected on origin or the autosave branch. No S1 landing
+  verdict is claimed.
 * The combined 21-duel smoke comparison has a deliberate interpretation
   limit: the integrated M1 Wave menu can change EE games against Cyclone's
   Emrakul and Hydras' Kalonian Hydra even without Telepathy. The original
