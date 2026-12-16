@@ -1,5 +1,18 @@
 # Finish Orchard recovery on current source
 
+2026-12-16 09:16 UTC: user conditionally approved adoption without added search.
+Applied only MTG_STUFFY_ESCAPE_SCRY_LAST and MTG_CG_ORCHARD_HOLD_EVAL: ordering
+and greedy scoring only. Soulfire's prepared stream can add multi-spell plans,
+so MTG_HINATA_SOULFIRE_ORCHARD_PREP stays OFF pending the specific follow-up.
+No new mana axis or benchmark; original combined source23 evidence stays scoped
+to its recorded three-setting environment. This defaults change awaits the
+normal integrated build/smoke, not another held-out comparison. Final static
+review found no concrete Orchard allocation defect; its reviewed source remains
+b84fe3ce5b9cbc221037dceedb6517fc2a1d598c, prior commit6db8c04d8. Exact review
+artifact build/orchard23-static-review-20261216-codex/review.md.
+R7 actual profile still runs independently on copied4030 inputs; no pinned file,
+PRIMARY engine, viewer, profile or reference was modified by this adoption.
+
 Current ownership update 2026-12-16 09:00 UTC: source23 recovery checks remain
 COMPLETE, source/test unchanged. Three-setting adoption question remains open;
 defaults OFF, no GT/shared landing. Final narrow same-type read-only code review

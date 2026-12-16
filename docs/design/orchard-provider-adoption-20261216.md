@@ -1,5 +1,14 @@
 # Orchard recovery: settings proposed for adoption
 
+2026-12-16 user response: "Adopting sounds reasonable as long as there isn't any
+added search." Adopted Stuffy's ordering and Creature Giving's greedy scoring:
+neither adds candidates. Hinata's Soulfire preparation remains OFF: it adds no
+mana-colour axis, but its prepared stream can add multi-spell candidates alongside
+ordinary plans. An explicit follow-up asks whether that specific extra collection
+is approved; elapsed time is not approval. The attached original three-setting
+proposal is preserved for review, not a claim that all three are now enabled.
+No new comparison is required to establish this source-level distinction.
+
 The implementation assigns automatic Orchard mana through the selected plan's
 ordinary payer. It emits one timing choice per physical Orchard, without a
 colour fan. Human taps keep explicit colours. Scarce Hinata colours are retained
