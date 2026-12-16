@@ -2403,6 +2403,11 @@ public:
     // Measured (train+held-out): ~-0.055 turns, -42% rollout calls. See
     // docs/design/dragonstorm-payoff-prune.md.
     bool PrunesAcceleratorWithoutPayoff() const override { return true; }
+    // Ordering only: on turn one, suspending both free Lotus Blooms gives the combo its mana
+    // as early as possible. Keep every plan; try the two-suspend plans before spending a
+    // finite search budget on one-suspend and no-suspend siblings.
+    bool PlanMoveOrderFront(const GameState&, const std::vector<Action>&,
+                            const std::vector<int>&, bool) const override;
     // CastCheapestFirstWithinTier: NOT overridden -- cheapest-first among same-tier accelerants is now
     // the ROOT default (DecisionProvider::CastCheapestFirstWithinTier), shared with every ritual deck.
 
