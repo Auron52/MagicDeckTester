@@ -1,5 +1,66 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Explicit second continuity handback — 2026-12-16 15:03 UTC
+
+Sole ownership now transfers from /root/resume_continuity_backup/takeover_continuity_backup
+to its /continuity_standby. Predecessor goal API unexpectedly rose from227,776
+at14:58 to296,236 at15:02, so handoff now honors250–350K continuity boundary
+and400K hard limit. Original objective is UNFINISHED/ACTIVE. No other writer.
+Predecessor stops repository edits/build/run work after this tracked commit.
+Successor must read rootCLAUDE/AGENTS, resume SAME objective, arm own29-minute
+owner and separate2h timers, exact completion waiter and fresh same-type backup,
+verify actual repository access/backup ACK, record takeover and ACK ownership.
+
+Official075 current-source PGO is ACTUALLY complete rc0 (immutable engine
+3b14a5562cc41fd195080c34b1e0dbff275fe5b9d4efdecd22e099091e146223,
+analyzer c4895bf8f0d699410c35cf8e49c7e13e29b143830db35e957a145b2e8844e992).
+Receipt+terminal review P/plan-owned-build-07517454902c-spectacle-main2-contract/pgo/.
+FIX805aec5a1 already pushed; clean source07517454902c/test96913c438a82,
+fresh native938cases/3,401,149assertions allPASS. Minimal draw.def lookup
+fix addresses ACTUAL oldSIGSEGV, not memory; newfixture main2 contractcorrect.
+
+EXISTING307 smoke LIVE: driver473993, child474018/start9566474,
+functions68/unified67697, receipt P/combined-smoke-07517454902c/receipt.json.
+At15:02 9jobs completed,5.98GB peak under12GiB, healthy, noresultinferred.
+Successor attach OWN PID+starttime completion observer without retry/cancel.
+On actual terminal:307 .wins MUST match saved40db exactly, scenarios>0 and
+0failed/0error; known279pass/28priorGTchanges allowed rc1, not allgreen.
+THEN from BROAD launch python3 -u docs/design/orchard-triple-combined-run-20261216-codex.py
+ --pgo-receipt /workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-07517454902c-spectacle-main2-contract/pgo/receipt.json
+ --mode baseline --owner <SUCCESSOR> --backup <FRESHSTANDBY>.
+Unchanged standard1000/d5/b20/max8/seed2215001/staticdefault/NO_GATE,
+3workers12GiB measured memory exception, no exhaustive profile. No automatic retry.
+Attach exact actual completion waiter; keep goal and active turn.
+
+All20Orcharddeep recoveries+22originalwin/digest identities ALREADY PASS;
+807ordinary/1102strictrefs evidence in earlier sections. No42/807rerun or8hCoin
+comparator. After current smoke identity, review/promote existing ordinary
+smoke+regression GT in DELIVERY only using official --accept-with-regressions,
+carry binding notes/read diffs/consistency gate, then GT-only bridge into FIX.
+No GT accepted yet. Coin searched+1totalturn eachformat is notneutral; actual
+slowercases recovered. Existing verdict doc21/21 complete, no knownrulesgap.
+
+Next actual profile -> PRIMARY source-only overlay, preserve newer viewer UI,
+CRLFdeck/protected build.lock/run4.pid/userrefs. Prepared applycheck0 overlay
+P/primary-overlay-07517454902c.patch/json,21src/testfiles, excludesUI/deck/refs.
+PRIMARY branch2f not ancestor FIX/DELIVERY; linear overlay abovePrimary, no whole
+sourcebranch reset/pull. Realprofile only after1000 actualcomplete. Viewer402729
+PRIMARY:8081 stays live. Newengine atomic copy+freshmtime; no fake refs. Test
+HTTPstep+validate from PRIMARY-only isolated loopback server if existingusergame
+could be disrupted; PLAY_PIN_BIN=0 test may use immutable buildvolumePGO.
+Existing server's log .session on9p is pre-existing; no edit made. Avoid tangent.
+Coin already waitingmulliganon6b; Triple waitingUSERrefs afterrealprofile. Donate
+K18 fallback prepared, not running, no needwhileprioritypipelinehealthy.
+
+Retiringowner timers463800/start9366184/functions11 (next15:23:54/2h16:25:54),
+CIwatcher463930/start9369597/functions14 watches49807255382+49807247279;
+FIXCI49820956190 observer467089/functions38. Successor replace+verify then ask
+retiringowner to stop ONLY its exactobserver processes. Never stop viewer402729,
+root401971, CIruns or smoke. No guaranteed closed-host wake; keep turnactive.
+Retiringowner latestcommits6f8d44aa3/7a1ea2317 andthishandoff are localBROAD;
+push WIPcheckpoint later (FIX805 alreadydurable). Allroot/oldpredecessors inactive.
+
+
 ## Actual current PGO complete; existing smoke active — 2026-12-16 15:00 UTC
 
 Official current-source PGO completed rc0, source07517454902c/test96913c438a82,
