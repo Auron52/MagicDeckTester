@@ -98,3 +98,8 @@ Root explicitly released this TEST-only fix. Replaced that assertion with
 presence check. SRC/CMake remain frozen; no other code/test changes or runtime
 commands were made. `git diff --check` passed. Root owns the next versioned
 official incremental build and focused validation; no automatic retry here.
+
+TEST-only correction commit `cab88b8fa0b26cda7c2bdf4db780eac2301df56a`.
+Current SRC still `3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9`; corrected entire
+TEST `39528534177186940fb33314c3ebba693eca96e7` supersedes the entry test pin.
+Both hashes sent to parent for the next frozen build. Owner is read-only again.
