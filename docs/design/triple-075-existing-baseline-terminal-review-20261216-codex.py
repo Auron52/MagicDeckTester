@@ -24,7 +24,8 @@ profile=O/'inputs/Triple Triad.profile.json'; generated=json.loads(profile.read_
 assert result['seed']==2215001 and result['deck_name']=='Triple Triad'
 assert generated['hand_score_threshold']==-1e18
 assert generated['card_scores'] and generated['card_scores']==result['card_scores']
-assert result['mulligan_profile']['card_scores']==generated['card_scores']
+assert result['mulligan_profile']==generated['mulligan']
+assert result['hand_score_threshold']==generated['hand_score_threshold']
 assert all(isinstance(v,list) and v and all(math.isfinite(s) for s in v)
            for v in generated['card_scores'].values())
 assert 'Card scores (1000 games, depth=5)' in log
