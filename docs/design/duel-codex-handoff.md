@@ -5405,3 +5405,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   its binary, and takes that lock next. Both are idle: no review games or
   K16 comparison games have run yet. The K8 default-equivalence and
   corrected combined gates remain queued in the shared small-job lane.
+
+## 252. Codex continuation (2026-12-16 07:23 UTC)
+
+* Flinger's exact Windows CI **49726999115 passed** at
+  `ba37fd22a2c50c4c8e79427d264572824fac75ea`, alongside its previously
+  green Linux Release/focused/full-unit gate. Its 23-game identity check
+  still waits for the annihilator/lifegain parent local gates, which are
+  queued in the shared small-job lane. The corrected Ilharg child's local
+  gate is green; its exact Windows CI and parent-gated audits remain live.
+* The K8-default branch's Linux full-unit gate is green, but its exact
+  Windows CI and eight-job default-versus-explicit K8 runtime check remain
+  live. The corrected Telepathy/Utvara combined build is still queued, so
+  set4 and its one-sided K16 follow-on remain idle. No K16 win-rate or CPU
+  result is available yet; K32 full games remain conditional on K16 evidence.
