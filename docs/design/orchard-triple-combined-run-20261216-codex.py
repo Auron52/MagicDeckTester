@@ -141,7 +141,7 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
         result=re.search(r'Result: (\d+) passed, (\d+) failed, (\d+) new',output)
         scenarios=re.search(r'Scenarios: (\d+) passed, (\d+) failed, (\d+) error',output)
         assert result and sum(map(int,result.groups()))==307
-        assert scenarios and int(scenarios[1])>0 and scenarios[2:]==('0','0')
+        assert scenarios and int(scenarios[1])>0 and scenarios.groups()[1:]==('0','0')
         assert '=== BATCH done (307 jobs,' in (W/'test/logs/smoke/batch.log').read_text()
         assert sha(W/'test/logs/smoke/mtg.run')==build['binaries']['mtg']['sha256']
         current=W/'test/logs/smoke/wins'
