@@ -5458,3 +5458,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   (`utvara_tp_integration/m1_baseline/`, 3/21 `.wins` at this checkpoint).
   The corrected Telepathy/Utvara build still waits in the lane behind live
   work, with its restored route/viewer/identity watchers waiting on it.
+
+## 255. Codex continuation (2026-12-16 08:15 UTC)
+
+* The closer M1+M2 baseline finished green:
+  `utvara_tp_integration/m1_baseline/ALL.DONE=rc=0`, with **21/21** exact
+  manifest jobs, `.wins` files and `[duel]` rows
+  (`coverage.DONE=rc=0`). The original M1 attribution watcher then stopped
+  as predicted (`audit_m1.STOPPED`: `combined candidate smoke stopped`)
+  because it pinned the earlier identity watcher PID 2228693. The
+  replacement watcher PID **2389137** is live, now waiting on the corrected
+  candidate smoke through `identity_smoke/watcher.pid`. The old stop is a
+  stale-handle result, not a gameplay comparison.
+* The first Ilharg child exact Windows CI **49736823481 passed** at
+  `8708df5f5abbb695ebd362e1e47183166501de38`. That child still has
+  the preserved Linux test-compile error; the corrected successor
+  `a3f5320692d715fb4af6d4a635ce4c1d64bc0d75` has green Linux
+  build/focused/full units and its own exact Windows CI is still live.
+  The corrected combined Telepathy/Utvara build and K8 runtime-equivalence
+  check remain queued in the shared lane.
