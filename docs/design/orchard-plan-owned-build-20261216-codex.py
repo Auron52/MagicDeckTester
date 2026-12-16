@@ -5,13 +5,15 @@ import shutil, signal, subprocess, time
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--source', required=True)
+parser.add_argument('--attempt', default='')
 targets = parser.add_mutually_exclusive_group()
 targets.add_argument('--units', action='store_true')
 targets.add_argument('--with-units', action='store_true')
 args = parser.parse_args()
 P = Path('/workspaces/MagicDeckTester')
 W = P/'.claude/worktrees/triple-orchard-delivery-20261216-codex'
-B = P/'build/scratch/claude-orchard/current-recovery-20261216'/('plan-owned-build-'+args.source[:12])
+assert not args.attempt or (args.attempt.replace('-', '').isalnum() and '/' not in args.attempt)
+B = P/'build/scratch/claude-orchard/current-recovery-20261216'/('plan-owned-build-'+args.source[:12]+('-'+args.attempt if args.attempt else ''))
 B.mkdir(exist_ok=True)
 phase = 'engines-and-units' if args.with_units else 'units' if args.units else 'engines'
 receipt = B/(phase+'.json')

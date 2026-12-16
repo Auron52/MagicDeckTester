@@ -1,5 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Reviewed fixture compile correction — 2026-12-16 10:27 UTC
+
+Corrected source3fef combined build returned1 at10:26:03, no resource stop.
+Only compiler error: newly authored test_rfx_pipeline.cpp5389 compared the
+OrchardCollectionPrefixRef handle with nullptr instead of its explicit boolean.
+No native tests ran. Engine source compiled; this is NOT a validation PASS.
+Exact child332794 session empty, observer2409 DONE/drained, peak7609446400bytes.
+Original failed receipt preserved; separate owner-reviewed.json records cause.
+
+Fresh validation owner /root/orchard_validation_continuation (goal ACTIVE,
+verified30m timer cell3, root reciprocal standby) corrected TEST only at
+cab88b8fa0b26cda7c2bdf4db780eac2301df56a. SRC unchanged
+3fef79ab971f1f080a9e94fc3d9f53dc46e11ad9; TEST now
+39528534177186940fb33314c3ebba693eca96e7. SRC/TEST/CMake FROZEN again.
+Predecessor handed off at255K in b3a06ccb1 and retired timer; interrupted,
+DO NOT resume it. New short handoff docs/design/orchard-validation-
+continuation-20261216-codex.md in delivery.
+
+Next root explicit canonical incremental command uses --source3fef (with space
+as below), --with-units --attempt fixture-bool-fix. This is a reviewed changed
+TEST attempt; completed objects reused, original failed logs never overwritten.
+No automatic retry. Same two compiler workers/commonBIG/14GiB plus host floors.
+Root10:25STATUS checked actual failure, fixes, ownership and preserved PRIMARY.
+No Triple retry/artifact job. Root's native Triple design now excludes the
+unreachable Aura-only autonomous loss and investigates checked bounded reuse
+of the EXISTING exact masked-float tracker; not an implemented memory fix yet.
+
+
 ## Corrected single-traversal build admission — 2026-12-16 10:15 UTC
 
 Fresh source owner committed46cb58da6bef74ee3ed52e76e6eea47162a37d99,
