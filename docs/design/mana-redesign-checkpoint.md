@@ -7,6 +7,19 @@ No adoption/default/GT/tier/mana-clean ledger changes.
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8` (S8).
 Use the report and archived receipts for historical stages; this file owns live work.
 
+## Codex continuation 2026-12-16 17:37 UTC — within-enumeration staging rejected
+
+The isolated, default-off [Hydras walk-stage probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-walk-stage-rejected/report.md)
+replays Hydras 1541284 with the new flag off and on at its shipped
+depth-5/20-ms profile. Both A rows are exact T7 with digest
+`5fd39a5667e61cd5` and 77,389 units. It prioritizes old-bound
+selections inside each enumeration, but the turn-six decision bills the
+whole enumeration before its breakpoint-wave work. This scheduling level
+does not recover the displaced Nissa line. It stays comparison-only and is
+not a CPU path. A decision-level wave reservation or reduction in emitted
+enumeration work remains unproven. **HOLD**; December 22 is still the early
+quality/cost gate.
+
 ## Codex continuation 2026-12-16 17:18 UTC — early decision gate sharpened
 
 The latest user direction sets a **two-to-three-week maximum for the

@@ -1,0 +1,9 @@
+{
+  "source_commit": "aa9ccf39e",
+  "source_tree": "ec92b16267ad588ca80b0ada7cc8567913cf04bf",
+  "release_sha256": "ae7332a9c144970515f609d5f5f0d473b16a14b4594f9fefee4c2deb00dfc5bd",
+  "flags": [
+    "MTG_AUGMENT_WALK_STAGE=0",
+    "MTG_AUGMENT_WALK_STAGE=1"
+  ]
+}

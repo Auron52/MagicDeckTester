@@ -105,6 +105,13 @@ repair path. By December 22, require a gain-preserving source repair for
 Hydras or Goblins and a measured cost path; otherwise start the narrower
 integration design review on that date.
 
+A [default-off within-enumeration staging probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/hydras1541284-walk-stage-rejected/report.md)
+also leaves Hydras 1541284 at the same T7, digest and 77,389 units. It
+defers A-only wide selections within each enumeration, while the decisive
+budget is charged for the full enumeration before breakpoint waves are
+scored. It is rejected as a local repair; no broad validation or CPU gain
+is claimed for it.
+
 Count convergence by *closed mechanisms*, not by how many probes or seed
 replays ran. From today's baseline (Hydras +1 fresh, Goblins +1 published,
 8.36% fresh A CPU premium, and selected coverage counts flat), a repair
