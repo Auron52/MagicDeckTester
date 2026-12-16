@@ -82,6 +82,21 @@ async function main() {
   const p = { deck: triple.deck, seed, gameIndex: 0, maxTurns: 8, depth: 0, choices: [] };
   let validated = false, maxTurn = 0;
   const usedUpkeepSpells = new Set();
+  const manualBanked = new Set();
+  async function chooseManualLine(d, segment) {
+    const line = LB.validationLine(segment);
+    const v = await request('/api/validate', { ...p, line });
+    assert.equal(v.kind, 'validation');
+    assert(['accept', 'choose'].includes(v.verdict), JSON.stringify(v));
+    const index = v.verdict === 'accept' ? v.plan_index : v.variants[0].plan_index;
+    assert(Number.isInteger(index) && v.matched_plans?.some(plan => plan.index === index));
+    if (LB.sequencePinned(segment)) {
+      p.castOrder = { ...(p.castOrder || {}), [d.main_ordinal]: ['**', ...LB.sequenceTokens(segment)] };
+    }
+    receipt.validations.push({ line, pick:index, verdict:v.verdict, turn:d.turn, manual:true,
+      mainOrdinal:d.main_ordinal, castOrder:p.castOrder });
+    return index;
+  }
   for (;;) {
     const response = await request('/api/step', p);
     if (response.kind === 'result') { receipt.result = response.result; break; }
@@ -95,7 +110,26 @@ async function main() {
     if (d.type === 'mulligan') pick = 1;
     else if (d.type === 'main_phase') {
       const land = (d.me.hand || []).find(c => c.kind === 'land' && !c.is_staged);
-      if (!validated && land && d.me.land_drops_left > 0) {
+      const board = d.me.battlefield || [];
+      const triad = d.me.hand.find(c => c.name === 'Triple Triad');
+      const garden = board.find(c => c.name === "Jetmir's Garden" && !c.tapped);
+      const untapper = board.find(c => c.name === 'Arbor Elf' && !c.tapped &&
+        !manualBanked.has(`${d.turn}:${c.num}`));
+      if (args.includes('--manual-triad') && d.phase === 'pre_main' && d.turn >= 4 &&
+          triad && !board.some(c => c.name === 'Triple Triad') &&
+          board.filter(c => c.is_land).length >= 4 && garden && untapper) {
+        // Use separate committed segments for repeated taps of one physical land,
+        // matching the viewer's tap/activate/re-prompt flow. Humans choose red.
+        pick = await chooseManualLine(d, [
+          {kind:'pretap',name:garden.name,num:garden.num,color:'R'},
+          {kind:'activate',name:untapper.name,srcNum:untapper.num,target:garden.num},
+        ]);
+        manualBanked.add(`${d.turn}:${untapper.num}`);
+      } else if (args.includes('--manual-triad') && d.phase === 'pre_main' && triad &&
+          [...manualBanked].filter(k => k.startsWith(`${d.turn}:`)).length >= 2 &&
+          !board.some(c => c.name === 'Triple Triad')) {
+        pick = await chooseManualLine(d, [{kind:'cast',name:triad.name,castCardNumber:triad.num}]);
+      } else if (!validated && land && d.me.land_drops_left > 0) {
         const queued = LB.queueCard(d, [], land.name, 'land');
         assert.equal(queued.length, 1);
         const line = LB.encodeLine(queued);
