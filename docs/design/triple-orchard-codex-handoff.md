@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## 13:25 status serviced; originals match and private checkpoints pushed
+
+Root physicalcheck13:25 and standby13:25 confirm root/reviewer active,
+exact recovery driver445718/child445745/start8964478, frozen4b9302/testefad56,
+root401971/standby401959 timers alive, PRIMARY viewer402729 HTTP200,
+references clean, installed old6b/ae7688 image and protected runtime files
+unchanged. Physical receipt:
+`build/scratch/claude-triple-fold/rb/resumed-owner-check-1325-20261216.json`.
+Next status13:54; separate two-hour13:58. Active completion observer140 remains.
+
+All22 original-setting recovery witnesses have completed and physically match
+40db's exact win AND per-game digest: `P/combined-recovery-4b93020531b5/original-identity-review.json`.
+Ten of20 unique d8/b0 cases completed and ALL ten recover old wins, including
+all Coin and Creature Giving cases. Remaining cases are Hinata; no terminal
+completion inferred. Reviewer was notified final original3113 is now safe toread.
+Its first20reviews found no confirmed illegal payment/target/cast, and explicitly
+retain UNKNOWN for why selected lines differ. Concrete differences include Coin
+London-bottom choice and earlycantrip/tutor/heldland choices; no variance excuse.
+
+Private checkpoints pushed withoutforce: BROAD `a747a47ed` and DELIVERY
+`a38f10a78`. They are WIP, not acceptedGT/PRIMARY adoption. Fresh Windows CI
+49807255382 (combineda38) and49807247279 (BROADa747) are passively observed by
+functions149; never cancel older runs. Next dependency remains actual existing
+recovery terminal+review -> standard Triple baseline -> validated viewer landing.
+
 ## Fresh smoke identity passed; existing-case recovery running — 2026-12-16 13:19 UTC
 
 Combined smoke finished13:17:13: actual279PASS/28priorGTchanges/0new, all792
