@@ -5122,7 +5122,7 @@ TEST_CASE("Orchard float before leaving triggers once for pinned and ordinary ma
     for (bool pinned : {false, true})
     { for (bool blood_sun : {false, true})
         {
-            CAPTURE(pinned, blood_sun);
+            CAPTURE(pinned); CAPTURE(blood_sun);
             GameState s; s.active_player_index = 0;
             PutRfx(s, "Forbidden Orchard", 22500);
             if (blood_sun) { PutRfx(s, "Blood Sun", 22501); }
