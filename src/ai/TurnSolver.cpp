@@ -104293,8 +104293,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
 
         ManaCost spectacle_cost = draw.cost; // already set to Spectacle cost if active
         // If Spectacle not yet active, we need a trigger first; use the Spectacle cost directly.
-        const CardDefinition* draw_def =
-            CardDatabase::Instance().LookupCached(ap.hand[draw.hand_index]);
+        // Library/exile casts have no hand slot (Triple Triad can grant an
+        // opponent's Light Up the Stage). The candidate owns the same immutable
+        // definition for every cast source; indexing hand[-1] here is invalid.
+        const CardDefinition* draw_def = draw.def;
         if (!draw_def || !ResolveProvider(state).ShouldStageSpectacleDraw(state, state.active_player_index, *draw_def)) { continue; }
         ManaCost spectacle_only = draw_def->params.spectacle_cost.value();
 

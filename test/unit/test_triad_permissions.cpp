@@ -90,6 +90,53 @@ TEST_CASE("Triad permission: own land is playable and foreign land is not strict
     CHECK(ExilePermissionFor(s, 0, 100004) == nullptr);
 }
 
+TEST_CASE("Triad permission: a foreign spectacle draw enumerates without a hand slot")
+{
+    HumanPlaySuppress autonomous;
+    for (const bool pre : {true, false})
+    for (const bool spectacle_active : {false, true})
+    {
+        INFO("pre=", pre, " spectacle=", spectacle_active);
+        GameState initial;
+        initial.turn_number = 2;
+        initial.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        initial.triad_rules_observable = true;
+        initial.opponent_lost_life_this_turn = spectacle_active;
+        Card granted = TriadCard("Light Up the Stage", 100007);
+        granted.m_origin_head = Card::OriginHead::Player1;
+        initial.exile.push_back(granted);
+        initial.exile_play_permissions.push_back({100007, 0, initial.TurnSeq(), true});
+        initial.players[0].library.push_back(TriadCard("Forest", 11));
+        initial.players[0].library.push_back(TriadCard("Forest", 12));
+        REQUIRE(initial.players[0].hand.empty());
+        REQUIRE(initial.floating_mana.Total() == 0);
+        const auto actions = TurnSolver::CollectActionsForTest(initial, pre);
+        const auto cast = std::find_if(actions.begin(), actions.end(), [](const Action& a)
+        { return a.exile_cast_source_number == 100007; });
+        REQUIRE(cast != actions.end());
+        CHECK(cast->hand_index == -1);
+        CHECK(cast->is_draw); CHECK(cast->has_spectacle); CHECK(cast->free_cast);
+        REQUIRE(cast->def != nullptr);
+
+        const auto plans = TurnSolver::EnumerateMainPlans(initial, pre);
+        const auto selected = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& plan)
+        { return std::any_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.card_name == "Light Up the Stage" && a.exile_cast_source_number == 100007
+                && a.hand_index == -1 && a.free_cast; }); });
+        REQUIRE(selected != plans.end());
+        GameState actual = initial;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0);
+        GameEngine game(ai);
+        MtgTestSeam::CommitPhasePlan(ai, *selected, pre);
+        ai.TakeTurn(actual, pre, [&](GameState& state) { MtgTestSeam::GeResolveStack(game, state); });
+        CHECK_FALSE(SelfHasLost(actual));
+        CHECK(actual.spells_cast_this_turn >= 1);
+        CHECK(ExilePermissionFor(actual, 0, 100007) == nullptr);
+        CHECK(std::any_of(actual.players[1].graveyard.begin(), actual.players[1].graveyard.end(),
+            [](const Card& card) { return card.m_number == 100007; }));
+    }
+}
+
 TEST_CASE("Triad permission: empty own library still exiles both opponents without permissions")
 {
     GameState s;
