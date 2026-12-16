@@ -188,9 +188,9 @@ the 5,759.4-second total premium. Even if that gate time vanished with all
 other costs fixed, A would still carry a 6.05% CPU premium. The four
 zero-win-change cost decks above account for 1,905.1 seconds of premium
 but only 341.0 seconds in the gate; they record 124.07 million prefilter
-rebuilds. The next CPU candidate must therefore address repeated prefilter
-or walk setup, with a same-cohort timing and line-preservation check. Gate
-tuning alone cannot make the cost case.
+rebuilds. Repeated prefilter or walk setup is the next CPU target, with a
+same-cohort timing and line-preservation check. Optimizing only work timed
+inside the gate cannot make the cost case.
 A [current PGO Gods profile](../../logs/mana-proto-a/bpcomp1057-depth-guard/gods-cpu-profile-1541804/report.md)
 on one exact paired seed puts 9.72% of A's sampled CPU under
 `AugmentWalkExtra`; A uses 5.236 versus original's 4.502 CPU seconds for
