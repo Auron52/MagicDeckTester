@@ -6,7 +6,7 @@ Explicit PUSHED298783cfd handback accepted by `continuity_backup/ninth_backup`,
 now SOLE active owner of the SAME original ACTIVE/UNFINISHED Orchard/Coin
 convergence + Triple readiness objective. Standby assignment fulfilled at25,768
 processed tokens; this amount remains part of cumulative250K handoff accounting.
-Own recurring29min functions3, separate2h8, exact PGO9 and CI10 observers are
+Own recurring29min functions17 (old standby3 retired), separate2h8, exact PGO9 and CI10 observers are
 VERIFIED LIVE; own reference safety observer6/unified80390 remains live for
 554211/start10493381. Actual PGO548833/start10372224 +548895/start10372601 and
 CI554372/start10494516 physically MATCH; no actual job was signaled or restarted.
@@ -20,6 +20,25 @@ prior completed evidence and protected PRIMARY viewer/root/UI/references/deck.
 Current stage, exact commands and next finite stages are the transfer below.
 No source/build/game/profile/GT or PRIMARY mutation occurred during takeover.
 
+
+
+Material17:41: fresh sibling `continuity_backup/tenth_backup` ACKed repository/
+tools/current handoff/ACTIVEgoal and verified29min3. Parent temporary89 retired,
+actual protected IDs verified, and retired parent + eighth-owner turns explicitly
+interrupted. Current owner17/8/9/10 remain verified. Reference scan ACTUALrc0,
+223 checkout(s) SAFE; exact554211/start10493381 now ABSENT, completion6 finished.
+Review R/ninth-backup-reference-scan/terminal-reviewed.json; no refs changed.
+
+FIRST MEMORY development build ACTUALLY launched17:40:44 DETACHED561605/
+start10535317. R/plan-owned-build-d34d7ec9e84b-lazy-landsearch-dev1/launch.json
+records exact argv and source/test/helper pins. Existing official guarded build
+helper runs --with-units --lane1 --lane-cap-gb6, a single compiler worker beside
+current PGO training tail, with measured4.4GiB compiler peaks/memory guard as the
+concurrency exception. This is a small-lane worktree development build; source47
+PGO tree is frozen and actual548833/548895 preserved. Own exact completion25
+VERIFIED LIVE; no compile/test PASS or memory improvement inferred. Next ACTUAL
+buildrc0 -> review allimages/pins -> native fixtures, then lever0/1 identity and
+work/cache-accounting checks; PGO completion still advances prepared316queue.
 
 ## Tenth continuity transfer checkpoint — 2026-12-16 17:35 UTC
 
