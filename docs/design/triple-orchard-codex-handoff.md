@@ -1,6 +1,29 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Native integration review completed before next build — 2026-12-16 11:20 UTC
+## Reviewed integration build admitted — 2026-12-16 11:20 UTC
+
+Current coherent root source commit9af1d25a4e21ed486851cf01d55ec99aed5acafa.
+SRCe2f699eace6a4fca5b3a476eac63a3e7ae3d317c,
+TESTc323076460e5e432bf4f22b4edddbca2f13dc551,
+CMake9099d10e704d4ed88ff2be315ca1ce9b19b85f3e FROZEN.
+Official combined development build RUNNING11:19:36.953, driver372703,
+child372870/start8249089, exact completionobserverfunctions2574/unified1315
+independently verified LIVE. Command in BROAD:
+python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py
+--source e2f699eace6a4fca5b3a476eac63a3e7ae3d317c
+--worktree /workspaces/MagicDeckTester/.claude/worktrees/triple-triad-codex
+--with-units --lane 1 --lane-cap-gb 6 --attempt native-integration.
+Official build.sh only, one compiler for measured memory beside Orchard BIG.
+Output P/plan-owned-build-e2f699eace6a-native-integration/engines-and-units.*.
+P=PRIMARY/build/scratch/claude-orchard/current-recovery-20261216.
+
+At11:20:56 native own2.41GiB, standard Orchard own6.04/peak9.56GiB, guards
+healthy. Backup notified exact identity/source/test/next stage. No native test,
+current normal tier PASS, artifact or adoption claimed. Next actual build
+completion -> immutable image hashes -> fresh native target in small lane;
+review any genuine failures, then native/Orchard integration and profile repair.
+
+## Native integration review completed before next build — 2026-12-16 11:19 UTC
 
 Second own development candidate c089 stopped11:13:52 after a concrete pool
 dominance defect was found: pool_free_key zeroes pools before live restricted
