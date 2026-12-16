@@ -83,3 +83,40 @@ both-flags composition does not silently create a second Soulfire traversal.
 Hinata's searched order axes permute Gamble/find/dork, all ahead of Soulfire,
 so those current axes cannot turn an earlier ordinary reveal into a prepared
 Soulfire-first line. These are static findings, not runtime evidence.
+
+Repair checkpoint (2026-12-16 10:16 UTC), superseding the initial split and source
+freeze above: root released SRC/TEST ownership after intentionally stopping its
+development build for the suffix defect. Implemented ONE union of the two
+evaluators' admitted groups/independents/automatic selections. Each semantic
+choice holds its original and prepared candidate ordinals. Identity removes only
+derived cost/eval/ritual credit/fold ordinals, retaining physical source, face,
+X, declared target count, own count, literal pins and every other Action field.
+A candidate present but dropped from a context's groups is not mapped as admitted.
+
+The ordinary `EnumeratePlanPositions` walker runs once on this union. Its splice,
+accelerant, copy and dependency predicates are rebuilt for the union's group
+ordinals, rather than borrowing either evaluator's indexes. Its scalar bound uses
+the maximum context bound and the cheaper per-choice cost; the chosen evaluator's
+unchanged exact payer checks the complete mapped set. Forced automatic actions
+inform normal predicates and are appended once from the chosen context.
+
+At emission, the first reveal chooses the evaluator: motivating Soulfire first
+uses prepared metadata; an earlier reveal or no motivating reader uses original
+metadata. The whole selected known suffix remains, including an ordinary Ponder
+followed by known Soulfire. Removed unconditional Soulfire filtering from the
+original collector and the false reveal-last prefix-identity cut. No colour
+dimension, duplicated whole-plan traversal, or unconditional PlainDFS was added.
+Existing payment-memo and group-wave evaluator restoration is retained.
+
+The approved Soulfire default is now ON in the provider reader, HeuristicArm
+description and heuristic_defaults.env; comments describe full-line payer colour
+assignment. Fixtures now require the two-Opus full known bill to remain offered
+with two residual blue, and require ordinary Ponder+known-Soulfire metadata as
+well as prepared Soulfire-only metadata. Prepared-dependent X2/X3 fixture remains.
+
+Static `git diff --check` passed. NO builds/tests/engines run by this owner.
+This coherent checkpoint is ready for ROOT's official Release engine+focused-unit
+build and runtime checks. SRC, the entire TEST tree and CMake are FROZEN after
+the checkpoint commit until root reports completion or releases another fix.
+Goal remains ACTIVE through root validation. Owner 30-minute cell3 still running;
+root reciprocal standby acknowledged tool access. No closed-host guarantee.

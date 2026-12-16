@@ -48508,24 +48508,32 @@ static int AutomaticOrchardCardNumber(const GameState& s, const Action& a)
 // are called synchronously while BOTH evaluators' locals are alive. In particular
 // neither a board nor a candidate-index receipt escapes this stack frame.
 using OrchardSubsetEmit = std::function<bool(std::vector<int>&)>;
+struct OrchardSubsetDomain
+{
+    std::vector<Action> candidates;
+    std::vector<std::vector<int>> groups;
+    std::vector<int> group_keys;
+    std::vector<int> independent;
+    std::vector<int> automatic;
+    int mana_bound;
+};
 struct OrchardSubsetContext
 {
     const GameState& board;
     const std::vector<Action>& candidates;
     const std::vector<std::vector<int>>& groups;
+    const std::vector<int>& group_keys;
     const std::vector<int>& independent;
     const std::vector<int>& automatic;
     int mana_bound;
     bool active;
     std::function<void(std::vector<int>&)> evaluate;
     std::function<bool()> stopped;
-    std::function<void(const std::vector<std::vector<int>>&, const std::vector<int>&,
-                       const OrchardSubsetEmit&)> walk;
+    std::function<void(const OrchardSubsetDomain&, const OrchardSubsetEmit&)> walk;
 };
 struct OrchardSubsetRequest
 {
     const GameState* board;
-    const std::vector<int>* excluded_payoffs;
     std::function<void(OrchardSubsetContext&)> ready;
 };
 static thread_local OrchardSubsetRequest* g_orchard_subset_request = nullptr;
@@ -48537,15 +48545,6 @@ struct OrchardSubsetScope
 };
 static bool HasOrchardSubsetRequest(const GameState& state)
 { return g_orchard_subset_request != nullptr && g_orchard_subset_request->board == &state; }
-static void FilterPlanOwnedOrchardCandidates(const GameState& state, std::vector<Action>& candidates)
-{
-    if (!HasOrchardSubsetRequest(state) || g_orchard_subset_request->excluded_payoffs == nullptr) { return; }
-    const auto& excluded = *g_orchard_subset_request->excluded_payoffs;
-    candidates.erase(std::remove_if(candidates.begin(), candidates.end(), [&](const Action& action)
-    {
-        return std::find(excluded.begin(), excluded.end(), AutomaticOrchardCardNumber(state, action)) != excluded.end();
-    }), candidates.end());
-}
 static bool ServeOrchardSubsetRequest(OrchardSubsetContext& context)
 {
     if (!HasOrchardSubsetRequest(context.board)) { return false; }
@@ -48555,95 +48554,109 @@ static bool ServeOrchardSubsetRequest(OrchardSubsetContext& context)
     return true;
 }
 
-// A reveal ends the executable prefix. Its freshly learned tail is recollected
-// by the existing breakpoint host; neither its mana nor its Orchard taps belong
-// in this decision. This is a prefix identity, not a choice of a mana timing.
-static bool OrchardExecutablePrefix(const OrchardSubsetContext& context,
-    const std::vector<int>& selection, const std::vector<int>& payoffs, bool prepared)
+// The first reveal selects the collection context. Retain the whole known set:
+// its suffix can reserve a different payment across that reveal breakpoint.
+static bool OrchardSelectionUsesPreparation(const GameState& state,
+    const std::vector<Action>& candidates, const std::vector<int>& selection,
+    const std::vector<int>& payoffs)
 {
     std::vector<Action> actions;
     actions.reserve(selection.size());
-    for (int j : selection) { actions.push_back(context.candidates[static_cast<std::size_t>(j)]); }
-    ApplyCantripFirstOrder(context.board, actions);
+    for (int j : selection) { actions.push_back(candidates[static_cast<std::size_t>(j)]); }
+    ApplyCantripFirstOrder(state, actions);
     std::vector<int> all(actions.size()), order;
     for (int i = 0; i < static_cast<int>(all.size()); ++i) { all[static_cast<std::size_t>(i)] = i; }
-    PlanCastOrder(context.board, actions, all, order);
+    PlanCastOrder(state, actions, all, order);
     for (std::size_t i = 0; i < order.size(); ++i)
     {
         const Action& action = actions[static_cast<std::size_t>(order[i])];
-        if (!CastOpensUnseen(context.board, action)) { continue; }
-        if (i + 1 != order.size()) { return false; }
-        const int number = AutomaticOrchardCardNumber(context.board, action);
-        return !prepared || std::find(payoffs.begin(), payoffs.end(), number) != payoffs.end();
+        if (!CastOpensUnseen(state, action)) { continue; }
+        const int number = AutomaticOrchardCardNumber(state, action);
+        return std::find(payoffs.begin(), payoffs.end(), number) != payoffs.end();
     }
-    return !prepared;
+    return false;
 }
 
 static void WalkPlanOwnedOrchardSubsets(OrchardSubsetContext& original,
     OrchardSubsetContext& prepared, const std::vector<int>& payoffs)
 {
-    std::vector<std::vector<int>> payoff_groups, other_groups;
-    for (const auto& group : prepared.groups)
+    OrchardSubsetDomain domain;
+    domain.mana_bound = std::max(original.mana_bound, prepared.mana_bound);
+    std::vector<Action> identities;
+    std::vector<std::array<int, 2>> ordinals;
+    // Everything except collection-derived pricing/valuation is part of the
+    // choice identity. In particular preserve face, X, all targets, literal
+    // ritual pins and physical source; no prepared-only metadata is borrowed.
+    auto identity = [](Action action)
     {
-        std::vector<int> payoff, other;
-        for (int j : group)
-        {
-            const int number = AutomaticOrchardCardNumber(prepared.board, prepared.candidates[static_cast<std::size_t>(j)]);
-            (std::find(payoffs.begin(), payoffs.end(), number) != payoffs.end() ? payoff : other).push_back(j);
-        }
-        if (!payoff.empty())
-        {
-            // This provider's motivating hand spells have no alternative source
-            // modes. Do not silently turn a future mixed source family into an
-            // independent decision (which could spend the same card twice).
-            if (!other.empty()) { throw std::logic_error("Mixed plan-owned Orchard source family"); }
-            payoff_groups.push_back(std::move(payoff));
-            other_groups.emplace_back(); // keep predicate/group ordinals unchanged
-        }
-        else { other_groups.push_back(group); }
-    }
-    auto walk_tail = [&](OrchardSubsetContext& context, const std::vector<std::vector<int>>& groups,
-                         const std::vector<int>& payoff_selection)
+        action.cost = {}; action.eval = 0; action.ritual_float = 0;
+        action.equiv_tag = 0; action.equiv_ord = 0;
+        return action;
+    };
+    auto add_context = [&](const OrchardSubsetContext& context, int side)
     {
-        if (!context.active) { return; }
-        std::vector<int> selection;
-        const bool owns_preparation = !payoff_selection.empty();
-        const auto emit = [&](std::vector<int>& selected)
+        auto add = [&](int j, int key, bool independent, bool automatic)
         {
-            if (original.stopped() || prepared.stopped()) { return true; }
-            std::sort(selected.begin(), selected.end());
-            if (OrchardExecutablePrefix(context, selected, payoffs, owns_preparation))
+            int g = -1;
+            if (!independent && !automatic)
             {
-                foldsel::g_from_odometer = true;
-                dupactfold::t_twin = false;
-                context.evaluate(selected);
+                auto found = std::find(domain.group_keys.begin(), domain.group_keys.end(), key);
+                if (found == domain.group_keys.end())
+                { g = static_cast<int>(domain.groups.size()); domain.group_keys.push_back(key); domain.groups.emplace_back(); }
+                else { g = static_cast<int>(found - domain.group_keys.begin()); }
             }
-            return original.stopped() || prepared.stopped();
+            const Action& action = context.candidates[static_cast<std::size_t>(j)];
+            Action choice = identity(action);
+            const std::vector<int>& options = automatic ? domain.automatic
+                : (independent ? domain.independent : domain.groups[static_cast<std::size_t>(g)]);
+            for (int k : options)
+            {
+                if (identities[static_cast<std::size_t>(k)] != choice) { continue; }
+                ordinals[static_cast<std::size_t>(k)][side] = j;
+                Action& bound = domain.candidates[static_cast<std::size_t>(k)];
+                if (action.cost.ManaValue() < bound.cost.ManaValue()) { bound.cost = action.cost; }
+                bound.ritual_float = std::max(bound.ritual_float, action.ritual_float);
+                return;
+            }
+            const int k = static_cast<int>(domain.candidates.size());
+            domain.candidates.push_back(action); identities.push_back(std::move(choice));
+            ordinals.push_back({-1, -1}); ordinals.back()[side] = j;
+            if (automatic) { domain.automatic.push_back(k); }
+            else if (independent) { domain.independent.push_back(k); }
+            else { domain.groups[static_cast<std::size_t>(g)].push_back(k); }
         };
-        // The ordinary position walker excludes empty. The original board's
-        // idle/attack choice still belongs to the ordinary cast/skip decision.
-        if (context.automatic.empty() && payoff_selection.empty()) { emit(selection); }
-        context.walk(groups, payoff_selection, emit);
+        // Only admitted digits participate; a counterpart still in the other
+        // collector's candidate vector cannot bypass that collector's wave cap.
+        for (std::size_t g = 0; g < context.groups.size(); ++g)
+        { for (int j : context.groups[g]) { add(j, context.group_keys[g], false, false); } }
+        for (int j : context.independent) { add(j, 0, true, false); }
+        // These inform the existing folds/dependency predicates; emitted
+        // selections receive the chosen evaluator's own forced actions once.
+        for (int j : context.automatic) { add(j, 0, false, true); }
     };
-    std::vector<int> chosen;
-    std::function<void(std::size_t)> choose_payoffs = [&](std::size_t index)
+    add_context(prepared, 1); add_context(original, 0);
+    auto stopped = [&]() { return original.stopped() || prepared.stopped(); };
+    const auto emit = [&](std::vector<int>& selected)
     {
-        if (original.stopped() || prepared.stopped()) { return; }
-        if (index == payoff_groups.size())
+        if (stopped()) { return true; }
+        const bool owns = OrchardSelectionUsesPreparation(original.board, domain.candidates, selected, payoffs);
+        OrchardSubsetContext& context = owns ? prepared : original;
+        if (!context.active) { return false; }
+        std::vector<int> mapped = context.automatic;
+        for (int k : selected)
         {
-            if (chosen.empty()) { walk_tail(original, original.groups, chosen); }
-            else { walk_tail(prepared, other_groups, chosen); }
-            return;
+            const int j = ordinals[static_cast<std::size_t>(k)][owns ? 1 : 0];
+            if (j < 0) { return false; }
+            mapped.push_back(j);
         }
-        choose_payoffs(index + 1); // the existing skip-cast choice uses the original board
-        for (int j : payoff_groups[index])
-        {
-            chosen.push_back(j);
-            choose_payoffs(index + 1);
-            chosen.pop_back();
-        }
+        std::sort(mapped.begin(), mapped.end());
+        foldsel::g_from_odometer = true;
+        dupactfold::t_twin = false;
+        context.evaluate(mapped);
+        return stopped();
     };
-    choose_payoffs(0);
+    std::vector<int> empty; emit(empty); // idle remains available at every root
+    original.walk(domain, emit);
 }
 
 static void FilterAutomaticOrchardCandidates(const GameState& s, std::vector<Action>& cands)
@@ -71951,6 +71964,48 @@ static bool ContainsOrchardPayoff(const GameState& state, const TurnSolver::Plan
     });
 }
 
+// One ordinary grouped walker over the union of admitted spell choices. Rebuild
+// its predicates from that union: neither evaluator's old group/candidate
+// ordinals describe it. The scalar bound uses each choice's cheaper context;
+// the selected context's complete, exact payer remains authoritative.
+static void WalkOrchardDomain(const GameState& state, const OrchardSubsetDomain& domain,
+    bool fold_dup, bool sac_dup, bool accel_prefix, bool independent_accel,
+    bool splice_collapse, bool land_prefix,
+    const OrchardSubsetEmit& emit, const std::function<bool()>& stopped)
+{
+    std::vector<Action> candidates = domain.candidates;
+    RenumberFoldOrds(candidates, domain.groups, domain.independent, domain.automatic);
+    bool any_splice = false, any_accel = false;
+    for (const Action& action : candidates)
+    {
+        any_splice = any_splice || (action.def != nullptr && action.def->params.splice_onto_arcane);
+        any_accel = any_accel || (action.kind == Action::Kind::CastFromHand
+            && action.def != nullptr && action.def->params.ritual_floating_mana > 0);
+    }
+    std::vector<int> accel_order;
+    if (accel_prefix && any_accel)
+    { BuildAccelPrefixOrder(candidates, domain.groups, domain.group_keys, accel_order); }
+    FungibleEquipClasses copies;
+    BuildFungibleCopyClasses(state, candidates, domain.groups, copies, land_prefix);
+    EquipPieceDeps dependencies;
+    if (EquipPieceDepsEnabled())
+    { BuildEquipPieceDeps(state, candidates, domain.groups, domain.group_keys, domain.automatic, dependencies); }
+    SpliceOdometerIndex splice;
+    if (any_splice) { BuildSpliceOdometerIndex(state, candidates, domain.groups, splice); }
+    bool stop_requested = false;
+    const auto deliver = [&](const std::vector<int>& variable)
+    {
+        std::vector<int> selected = variable;
+        stop_requested = emit(selected);
+    };
+    EnumeratePlanPositions(candidates, domain.groups, domain.independent, domain.automatic,
+        fold_dup, nullptr, domain.mana_bound, any_splice ? splice : g_no_splice_index,
+        accel_order, any_splice, splice_collapse, accel_prefix && any_accel,
+        independent_accel, copies, dependencies, sac_dup, false,
+        [](const std::vector<int>&) { return true; }, deliver,
+        [&]() { return stop_requested || stopped(); });
+}
+
 static TurnSolver::Plan SolveOrdinaryOrchardMenu(const GameState& state, bool is_pre_combat,
     const TurnSolver::GreedyPermit& permit)
 {
@@ -72000,9 +72055,9 @@ static TurnSolver::Plan SolvePlanOwnedOrchard(const GameState& state, bool pre,
 {
     TurnSolver::Plan original;
     bool visited = false;
-    OrchardSubsetRequest prepared_request{&entry.board, nullptr, [&](OrchardSubsetContext& prepared)
+    OrchardSubsetRequest prepared_request{&entry.board, [&](OrchardSubsetContext& prepared)
     {
-        OrchardSubsetRequest original_request{&state, &entry.payoffs, [&](OrchardSubsetContext& ordinary)
+        OrchardSubsetRequest original_request{&state, [&](OrchardSubsetContext& ordinary)
         {
             visited = true;
             WalkPlanOwnedOrchardSubsets(ordinary, prepared, entry.payoffs);
@@ -72226,7 +72281,6 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     g_search_candidate_enum = false;
     std::vector<Action> cands = CollectActions(state, is_pre_combat, include_orchard_banks);
     FilterAutomaticOrchardCandidates(state, cands);
-    FilterPlanOwnedOrchardCandidates(state, cands);
     g_search_candidate_enum = saved_sce;
     DropUnreachableSurgicalCandidates(state, cands);
     // MTG_GREEDY_SELF_HASTE: "cast Flinthoof, keep {R}, haste it" as a candidate (AppendGreedySelfHasteRiders).
@@ -75151,43 +75205,20 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     }
     if (conditional_orchard)
     {
-        OrchardSubsetContext context{state, cands, groups, independent, auto_sel, mana_bound, true,
+        OrchardSubsetContext context{state, cands, groups, group_hand_index, independent, auto_sel, mana_bound, true,
             [&](std::vector<int>& selected)
             {
                 struct MemoRestore { paymemo::Scope* previous = paymemo::t_top;
                     ~MemoRestore() { paymemo::t_top = previous; } } restore;
                 paymemo::t_top = &_pay_memo;
-                consider(selected);
+                if (vial_ok(selected)) { consider(selected); }
             }, [&]() { return walk_exhausted; },
-            [&](const std::vector<std::vector<int>>& domains, const std::vector<int>& fixed,
-                const OrchardSubsetEmit& emit)
+            [&](const OrchardSubsetDomain& domain, const OrchardSubsetEmit& emit)
             {
-                std::vector<int> forced = auto_sel;
-                forced.insert(forced.end(), fixed.begin(), fixed.end());
-                int cost = 0;
-                for (int j : fixed) { cost += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
-                const int bound = mana_bound == std::numeric_limits<int>::max() ? mana_bound : mana_bound - cost;
-                // EnumeratePlanPositions emits only variable digits: auto_sel
-                // informs its folds, but is not inserted in its emitted vector.
-                // Include the fixed-only position once, then append the forced
-                // actions to each nonempty variable position before all checks.
-                // The scalar bound reserves the payoff's cost; the exact payer
-                // still sees the complete selected line.
-                bool stop_requested = false;
-                const auto deliver = [&](const std::vector<int>& variable)
-                {
-                    std::vector<int> selected = forced;
-                    selected.insert(selected.end(), variable.begin(), variable.end());
-                    if (vial_ok(selected)) { stop_requested = emit(selected); }
-                };
-                if (!forced.empty()) { deliver({}); }
-                EnumeratePlanPositions(cands, domains, independent, forced, pre.dup_source,
-                    fixed.empty() ? gate : nullptr, bound, *sidx, accel_order,
-                    any_splice, splice_collapse_on, accel_prefix_on && any_accel,
-                    has_ind_accel, copy_class, equip_deps,
+                WalkOrchardDomain(state, domain, pre.dup_source,
                     pre.dup_source && (pre.dup_clause & kDupSacMana) != 0,
-                    false, [](const std::vector<int>&) { return true; }, deliver,
-                    [&]() { return stop_requested || walk_exhausted; });
+                    accel_prefix_on, has_ind_accel, splice_collapse_on, false, emit,
+                    [&]() { return walk_exhausted; });
             }};
         if (ServeOrchardSubsetRequest(context)) { return materialize_best(); }
     }
@@ -98835,7 +98866,6 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // later phase). The subset machinery below reads the per-Action valuation scalars.
     std::vector<Action> cands = CollectActions(state, is_pre_combat, include_orchard_banks);
     FilterAutomaticOrchardCandidates(state, cands);
-    FilterPlanOwnedOrchardCandidates(state, cands);
     considerstats::Record("enum", is_pre_combat, cands, state);
     const CycleSeedFoldCtx seed_fold = BuildCycleSeedFoldCtx(state, cands);   // see CycleSeedPinRedundant
     const CycleSeedAdmitCtx seed_admit = BuildCycleSeedAdmitCtx(state, cands);   // see CycleSeedAdmitted
@@ -103797,7 +103827,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     {
         const auto evaluator_wave = groupwave::g_state;
         const auto evaluator_required = groupwave::g_required;
-        OrchardSubsetContext context{state, cands, groups, independent, auto_sel, mana_bound,
+        OrchardSubsetContext context{state, cands, groups, group_hand_index, independent, auto_sel, mana_bound,
             evaluator_wave.tranche_rank < 0 || evaluator_wave.call_active,
             [&](std::vector<int>& selected)
             {
@@ -103807,30 +103837,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 groupwave::ContextScope wave(evaluator_wave, &evaluator_required);
                 eval_and_push_gated(selected);
             }, [&]() { return enum_priced_stop || enum_void_poll(); },
-            [&](const std::vector<std::vector<int>>& domains, const std::vector<int>& fixed,
-                const OrchardSubsetEmit& emit)
+            [&](const OrchardSubsetDomain& domain, const OrchardSubsetEmit& emit)
             {
-                std::vector<int> forced = auto_sel;
-                forced.insert(forced.end(), fixed.begin(), fixed.end());
-                int cost = 0;
-                for (int j : fixed) { cost += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
-                const int bound = mana_bound == std::numeric_limits<int>::max() ? mana_bound : mana_bound - cost;
-                bool stop_requested = false;
-                const auto deliver = [&](const std::vector<int>& variable)
-                {
-                    std::vector<int> selected = forced;
-                    selected.insert(selected.end(), variable.begin(), variable.end());
-                    stop_requested = emit(selected);
-                };
-                if (!forced.empty()) { deliver({}); }
-                EnumeratePlanPositions(cands, domains, independent, forced, pre.dup_source,
-                    fixed.empty() ? gate : nullptr, bound, *sidx, accel_order,
-                    any_splice, splice_collapse_on, accel_prefix_on && any_accel,
-                    has_ind_accel, copy_class, equip_deps,
+                WalkOrchardDomain(state, domain, pre.dup_source,
                     pre.dup_source && (pre.dup_clause & kDupSacMana) != 0,
-                    fixed.empty() && red_gate, [](const std::vector<int>&) { return true; },
-                    deliver,
-                    [&]() { return stop_requested || enum_priced_stop || enum_void_poll(); });
+                    accel_prefix_on, has_ind_accel, splice_collapse_on, true, emit,
+                    [&]() { return enum_priced_stop || enum_void_poll(); });
             }};
         orchard_subsets_served = ServeOrchardSubsetRequest(context);
     }
@@ -106670,10 +106682,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     {
         bool visited = false;
         auto prepared_wave = groupwave::g_state;
-        OrchardSubsetRequest prepared_request{&entry->board, nullptr, [&](OrchardSubsetContext& prepared)
+        OrchardSubsetRequest prepared_request{&entry->board, [&](OrchardSubsetContext& prepared)
         {
             prepared_wave = groupwave::g_state;
-            OrchardSubsetRequest original_request{&state, &entry->payoffs, [&](OrchardSubsetContext& ordinary)
+            OrchardSubsetRequest original_request{&state, [&](OrchardSubsetContext& ordinary)
             {
                 visited = true;
                 WalkPlanOwnedOrchardSubsets(ordinary, prepared, entry->payoffs);

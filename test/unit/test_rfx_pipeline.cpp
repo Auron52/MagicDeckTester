@@ -5455,6 +5455,11 @@ TEST_CASE("Hinata plan-owned Orchard traversal recollects a prepared-dependent X
 
 TEST_CASE("Hinata Orchard known reveal suffix has a distinct payment state")
 {
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
     const HinataProvider provider;
     GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
     s.players[0].life = 9;
@@ -5486,6 +5491,26 @@ TEST_CASE("Hinata Orchard known reveal suffix has a distinct payment state")
     ManaCost suffix = opus.cost; AddManaCost(suffix, opus.cost);
     CHECK_FALSE(TapForCostDirect(prefix_paid, suffix, false));
     CHECK(TapForCostDirect(full_paid, suffix, false));
+    for (int i = 0; i < 20; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23420 + i; s.players[0].library.push_back(c); }
+    s.players[0].lands_played_this_turn = 1;
+    bool full_offered = false;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(s, false))
+    {
+        if (!plan.orchard_collection_prefix || !CastsRfx(plan, "Soulfire Eruption")
+            || std::count_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+                { return a.card_name == "Magma Opus"; }) != 2) { continue; }
+        const auto cast = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.card_name == "Soulfire Eruption"; });
+        if (cast->soulfire_own_targets != 0) { continue; }
+        GameState paid = s;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan.actions));
+        REQUIRE(TapForCostDirect(paid, cast->cost, false));
+        CHECK(paid.floating_mana.blue == 2);
+        CHECK(TapForCostDirect(paid, suffix, false));
+        full_offered = true;
+    }
+    CHECK(full_offered);
 }
 
 TEST_CASE("Hinata plan-owned Orchard timing leaves earlier reveals on the original board")
@@ -5506,16 +5531,24 @@ TEST_CASE("Hinata plan-owned Orchard timing leaves earlier reveals on the origin
     for (int i = 0; i < 20; ++i)
     { Card c = DefRfx("Mountain").card; c.m_number = 23240 + i; s.players[0].library.push_back(c); }
     const GameState before = s;
-    bool ponder = false, soulfire = false;
+    bool ponder = false, soulfire = false, known_soulfire_after_ponder = false;
     std::set<int> own_counts;
     for (const auto& plan : TurnSolver::EnumerateMainPlans(s, false))
     {
         if (CastsRfx(plan, "Ponder"))
         {
             ponder = true;
-            CHECK_FALSE(CastsRfx(plan, "Soulfire Eruption"));
             CHECK_FALSE(plan.orchard_collection_prefix);
             CHECK(JointOrchardBanks(plan) == 0);
+            if (CastsRfx(plan, "Soulfire Eruption"))
+            {
+                known_soulfire_after_ponder = true;
+                const auto cast = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+                    { return a.card_name == "Soulfire Eruption"; });
+                const ManaCost ordinary = EffectiveSpellCost(DefRfx("Soulfire Eruption"), s);
+                CHECK(cast->cost.generic == std::max(0, ordinary.generic - cast->soulfire_own_targets));
+            }
+            continue; // its full known bill belongs to the original collection context
         }
         if (!CastsRfx(plan, "Soulfire Eruption")) { continue; }
         soulfire = true;
@@ -5530,7 +5563,8 @@ TEST_CASE("Hinata plan-owned Orchard timing leaves earlier reveals on the origin
         CHECK(cast->cost.generic == std::max(0, expected.generic - cast->soulfire_own_targets));
         CHECK(prepared.next_token_number == s.next_token_number + 1);
     }
-    CHECK(ponder); CHECK(soulfire); CHECK(boardid::BoardsEqual(before, s));
+    CHECK(ponder); CHECK(soulfire); CHECK(known_soulfire_after_ponder);
+    CHECK(boardid::BoardsEqual(before, s));
     // The existing reveal breakpoint recollects the reader with current mana
     // and targets; it does not inherit an optimistic tap from the earlier menu.
     GameState after = s;

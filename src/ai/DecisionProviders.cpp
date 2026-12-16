@@ -7340,7 +7340,7 @@ static bool HinataPayoffOrchardPrepOn()
 // Colours remain the selected line's ordinary mana-payment problem.
 static bool HinataSoulfireOrchardPrepOn()
 {
-    static const bool on = EnvOn("MTG_HINATA_SOULFIRE_ORCHARD_PREP"); // DEFAULT OFF pending focused quality measurements
+    static const bool on = EnvOn("MTG_HINATA_SOULFIRE_ORCHARD_PREP", true); // DEFAULT ON; =0 restores ordinary payment timing
     return heurarm::Flag(heurarm::HINATA_SOULFIRE_ORCHARD_PREP, on)
         && !HumanPlayActive() && !DecisionUnpruned();
 }
