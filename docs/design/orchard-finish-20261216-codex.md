@@ -1,21 +1,52 @@
 # Finish Orchard recovery on current source
 
-Current stage 2026-12-16 07:16 UTC: source23 official Release normal0,
-native923/3403601 PASS, all8scenariosPASS, exact Hinata126/442/469 recover5/7/6.
-All20known normal0, observer1984 known leg drained. Original3 uncapped costs:
-gi12d3 T4/2661346units/69.632s, gi12d5 T4/1686297/44.960s,
-gi5d5 T5/1750464/46.352s Release. Same turns,38–73% fewer units vs16.
-Stuffy23 nowT4/3952units in default AND LAST;56 defaultT5, LASTT4.
-Existing6000 fast vs16: H2000net+3, S2000same turns, CGhold1000identical,
-CGbase1000net-4. Direct originalMAIN comparison verifies H2000net-2 and S2000net-8
-with identical job inputs except trial flags. No adoption/GT claim.
-Next officialPGO23 and existing975searched sample (no new cohort), strict40refs.
-Compiler2workers memory exception; official d1 training all actual nproc32,
-16GiB guard. Prior3worker d1 RSS471MiB did not justify a training cap.
-Sourceb84fe3ce5b9cbc221037dceedb6517fc2a1d598c/test7545c957670e469ad396a8766a40642bb13649b9 FROZEN.
-Root0702status +0709TWO checked; owner audits0702/0710normal0, backup read-only.
-PRIMARY protected. Existinggoal remains resumed; API obsoleteblocked label has
-no active setter. Current turn stays active; no closed-host wake guarantee.
+Current stage 2026-12-16 07:53 UTC: root owns the task and stays active.
+The user rule is explicit in CLAUDE.md: no game-search branches for mana allocation;
+selected-plan colours are assigned by the shared payer, including Hinata scarce
+colours across breakpoints. Source23/test remain FROZEN at
+b84fe3ce5b9cbc221037dceedb6517fc2a1d598c / 7545c957670e469ad396a8766a40642bb13649b9.
+
+Official PGO23 completed normal0 at07:35:41. Immutable binary BUILD
+current-recovery-20261216/mtg-orchard-plan-mana23-pgo, SHA
+0a720d72890758a7233c9b7b61c3c21de58d8813cb86569e12c5df46c8fc54f1.
+Native923/3403601 and8 focused scenarios PASS. All20known normal0; original3
+uncapped CG costs keep turns4/4/5 and use38–73% fewer work units than16.
+Existing6000 fast vs originalMAIN: Hinata2000 net-2, Stuffy2000 net-8;
+CGhold1000 remains16-identical and CGbase improves4 summed turns vs16.
+All40 canonical human references strict replay PASS, hashes unchanged.
+Coin canonical10-reference AI bench normal0: human4.9/AI4.4,0shortfalls,2faster.
+This required reference check does not restart the retired optional8h comparison.
+
+Existing975 searched completed normal0: Stuffy275 net0/no slower;
+Hinata300 net-5/four slower rows; CG400 raw net+6/seventeen slower.
+No adoption/GT or overall quality PASS claimed. Exact original17 CG slower
+replay reproduced old win turns AND digests; old traces now available for actual
+legality attribution, not mere presence of an old bug.
+CG seventeen depth8/budget0 cases completed normal0 in42seconds in the small lane
+(2slots/6GiB total). Twelve recover; five need rules attribution: standard
+135,136,161,247,264. Root confirmed gi10 has a legal oldT4 and newd8 recoversT4;
+it is NOT waived as rules-only. Oldgi40 DefenseT4 appears to rely on Varchild
+Survivors arriving after the upkeep predicate (only one creature at start).
+Backup checks the five unrecovered cases read-only. See plan-mana23-cg-d8-review.json.
+
+Hinata actual three distinct slower d8/b0 games RUNNING: driver276165/engine276166,
+main41079, exact observerfunctions2043. Onlygi106 remains; gi0 recovers5 and
+2HGgi14 recovers6. The two gi0 original-depth rows alias one identical input.
+Run script run_plan_mana23_hinata_d8.py,16GiB guard/commonbiglock,
+receipt plan-mana23-hinata-d8-receipt.json. Do not edit src/test until completion.
+
+Next: read remaining H recovery; finish actual CG rules-vs-policy attribution,
+then meaningful validated queue landing (no repeated unrelated large cohort).
+Read-only fetch found origin/shared28951079b82a7561f34d4fe1c3a4a5ec78c41b40;
+rebase/build/smoke only when queuehead, never merge. Upstream has substantial
+Shades/Buyback/Auras work; protect its sources and new user references.
+Windows current23 run49742176341 remains passive watcher main73560/observer2000;
+never cancel running CI or wait on a nonred CI before next work.
+PRIMARY viewer/source/refs protected. Root3867 and standby6095 verified live;
+root status07:31:37/twohour07:09:37 checked. Backup remains read-only.
+Existing goal resumed by user; API obsoleteblocked label has no active setter.
+No closed-host wake guarantee; current turn remains active.
+
 
 
 Current stage 2026-12-16 06:06 UTC: OFFICIALPGOnormal0 (21m40s total), frozen sourcebdf8408bc4e61ea1b38ce4b5e8287a2c1bac79a6; immutable mtg-orchard-final-pgo SHA2f2a23ace837ef51bc34e39d247f7be8b7143c7ebbdaff1461444cd8aa9956ba. PGOmain56285/observer1775 DRAINED. FINAL978RUNNING main53927/python240323/engine245723 undercommonbiglock,3workers/16GiB(memoryexception), exactobserver1779LIVE. BUILD current-recovery-20261216/{final-searched-run-receipt.json,final-existing-searched-heldout.log,final-existing-searched-plus-cost.json}. Threeoriginaluncappedcostcasesweightedfirst,975existingsearchedvalidationgames; no qualityclaimuntilallcomplete. All16functional/native921/6000fastparity/5knownPASSevidenceunchanged. Strict40reference+Coin10benchwaiter main22980/python241111/observer1786 waitsREVIEW_READY, noenginecompanion. Windowscurrent16 CI49728318682 pending; main91606/observer1797LIVE saveswindows-source16-result.json. Source/testFROZEN. Rootstatus06:04:37checked/owneraudit0604normal0 (protected15pins). ExistinggoalAPIstillobsoleteblockedlabel; explicituserresumptionworkcontinues. NoGT/policyadoption. PRIMARYprotected.
