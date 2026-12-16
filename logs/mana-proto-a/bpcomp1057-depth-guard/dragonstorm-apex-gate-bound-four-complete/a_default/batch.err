@@ -1,0 +1,20 @@
+box_lane: 09:51 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-apex-gate-20261216/build/Release/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm-apex-gate-bound-four-20261216/a_default/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/dragonstorm-apex-gate-bound-four-20261216/a_default/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] a_default__Dragonstorm_1525305 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=Dragonstorm
+[play] a_default__Dragonstorm_1525413 depth=5 budget=20ms source=value_play(depth)+cli(budget) provider=Dragonstorm
+[play] a_default__Dragonstorm_1534607 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[play] a_default__Dragonstorm_1534904 depth=5 budget=20ms source=value_play provider=Dragonstorm
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=a_default__Dragonstorm_1525305 gi=0 seed=1525305 lever=2 binds=0 reads=9875 game_ns=54377686 ggi=1525305 wt=4 fp=2858214872631546827 gate=1857/0/1857/0/606/4232770 rgate=0/381/0/0/0/0/0/870/0 tgate=0/3115760/0/0/0/0/0/849418/267592 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=1857/870/201/259 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=a_default__Dragonstorm_1525413 gi=0 seed=1525413 lever=2 binds=25 reads=1151492 game_ns=9853229366 ggi=1525413 wt=5 fp=5609869682686694475 gate=842403/0/842403/0/697978/538449489 rgate=0/18413/0/0/0/164/0/125848/0 tgate=0/135585740/0/0/0/2662916/0/15616425/384584408 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=842403/125848/7569/1048 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=6488/6488/6488 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=a_default__Dragonstorm_1534607 gi=0 seed=1534607 lever=2 binds=0 reads=16577 game_ns=104471208 ggi=1534607 wt=4 fp=9326715887289204273 gate=3274/0/3274/0/1965/4479900 rgate=0/450/0/0/0/0/0/859/0 tgate=0/3234921/0/0/0/0/0/422218/822761 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=3274/859/332/146 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=a_default__Dragonstorm_1534904 gi=0 seed=1534904 lever=2 binds=89 reads=129456 game_ns=998252905 ggi=1534904 wt=-1 fp=10227653345833299485 gate=6498/0/6498/0/3978/9529663 rgate=0/527/0/0/0/0/0/1993/0 tgate=0/6038049/0/0/0/0/0/681691/2809923 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=6498/1993/3081/460 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/474M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=12 win_stores=0 nowin_stores=592 widened=216 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=783 stores=851 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=266 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=453 hits=133 win_hits=0 stores=890 full_refusals=0
+[enum-memo] hits=131 misses=2154 clears=0
+[solve-memo] hits=2477 misses=3906 clears=0
+[leaf-eval] published=11843 ties=8026 flips=1840 life-equal-ties=4403

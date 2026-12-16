@@ -36,7 +36,7 @@ The later emission-stage rescue still loses a known EDF gain and leaves a
 Dragonstorm deficit. These are rejected comparison-only probes, not landed
 fixes. They show that a local repair can move a narrow failure to another
 deck, requiring broad witness replay and fresh held-out validation. The
-current six-block candidate still has three net-worse decks and one
+then-current six-block candidate had three net-worse decks and one
 unresolved depth-8 recovery. The isolated EDF mirror closes that recovery
 miss in the proposed source while preserving the known gains in a full
 69-deck sixth-block screen. It touches shared TurnSolver logic and took
@@ -65,8 +65,10 @@ source-level issue closure. At that stage the three net-worse decks
 remained open, and two recent gate mitigations
 failed because they discarded useful gains. Repeated diagnosis of those
 seeds is not counted as closure. Heavy/capped coverage and the older
-Alchemist unlimited tail remain unresolved, and there is no demonstrated
-CPU reduction below the candidate's 6.90% pooled premium.
+Alchemist unlimited tail remain unresolved. The later combined-source
+fresh block recovers all six of its A-later games at exact depth 8/unlimited,
+but there is still no demonstrated CPU reduction below the candidate's
+6.90% pooled premium.
 
 Use these dated checks to decide whether the design is converging; they
 are targets, not forecasts from measured throughput:
@@ -111,6 +113,14 @@ Dragonstorm as a net-worse deck, reduced the three-deck failure count,
 or established a lower-churn repair process. The later Jumbo replay,
 rather than this Dragonstorm probe, satisfies the December 22 source
 closure checkpoint.
+
+A subsequent [single-Apex gate-bound probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/dragonstorm-apex-gate-bound-four-complete/report.md)
+made original and A agree on all four changed Dragonstorm seeds, but lost
+the original turn-4 line on 1525413 and turn-7 line on 1534904 under the
+shipped 20 ms budget. It is rejected. This is another concrete example of
+the remaining churn: fixing a known false gate refusal can still displace
+useful finite-budget search, so equality between arms is not convergence.
+The published Dragonstorm deficit and adoption hold remain open.
 
 ## Quality evidence
 
