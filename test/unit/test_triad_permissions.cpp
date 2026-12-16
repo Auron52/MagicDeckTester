@@ -3388,7 +3388,7 @@ TEST_CASE("native mana preparation: the executor preserves payment ownership for
         const auto terminal = CollectUpkeepResponses(expected,script->control);
         REQUIRE_FALSE(terminal.empty()); REQUIRE(terminal[0].kind == UpkeepResponseChoice::Kind::Pass);
         script->choices.push_back(terminal[0]);
-        TurnSolver::Plan plan; plan.main_preparation = script;
+        TurnSolver::Plan plan; plan.main_preparation = std::shared_ptr<const UpkeepResponseScript>(script);
         auto current = initial, complete = initial;
         REQUIRE(TurnSolver::ApplyMainPreparation(current,plan,pre,true));
         REQUIRE(TurnSolver::ApplyMainPreparation(complete,plan,pre,false));
@@ -3410,7 +3410,7 @@ TEST_CASE("native mana preparation: the executor preserves payment ownership for
         auto human = initial;
         auto explicit_script = std::make_shared<UpkeepResponseScript>(*script);
         explicit_script->control = UpkeepResponseScript::Control::Explicit;
-        plan.main_preparation = explicit_script;
+        plan.main_preparation = std::shared_ptr<const UpkeepResponseScript>(explicit_script);
         REQUIRE(TurnSolver::ApplyMainPreparation(human,plan,pre,true));
         CHECK(human.floating_mana.Total() == 0); CHECK_FALSE(human.battlefield[1].tapped);
     }

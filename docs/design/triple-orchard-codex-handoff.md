@@ -1,5 +1,38 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Native test compile repair / exact old witnesses — 2026-12-16 11:40 UTC
+
+Native e2f699/c323 official combined build returned1 at11:37:52. Engine and
+analyzer compiled; no native tests ran. Exactly TWO compile errors, both newly
+authored test3391/3413 mutable shared_ptr assignment to UpkeepResponseScriptRef.
+This wrapper accepts shared_ptr<const>, and two implicit conversions are not
+permitted. TEST-only fix explicitly constructs shared_ptr<const> at those two
+assignments. Engine SRCe2f699 remains unchanged. Exact session372870 empty,
+observer2574 drained1, no resource stop. Failed receipt/log and owner-reviewed.json
+preserved. Next commit new TEST and build same source incrementally; do not
+call the engine compile a test PASS or retry a baseline. Existing integration
+patch remains UNAPPLIED; refresh its TEST hunk after the fix before applying.
+
+Canonical Orchard normal tier finished11:32:21, return1 EXPECTED_CHANGED_GT,
+not accepted:807configs, smoke279pass/28changed, regression453pass/47changed,
+1102strict references PASS and2/2suboptimal beaten. Original terminal receipt
+retains actual rc1 and logSHA. All22searched slower normal jobs replayed on
+preserved official PGO6b at their ORIGINAL settings, one32-worker BIG queue:
+driver394312/child394341/start8345128, observer2611/unified56895 completed0.
+Started11:35:44, finished11:36:38; peak2.06GB. Exact old win AND digest reproduced
+for21/22. ExtraTurns regression_s3003 gi41 already givesT6 on6b while GT saysT5;
+this mismatch is pre-existing relative to Orchard and must not be invented as a
+new Orchard blocker. Rules/line review and required recovery still pending.
+No new cohort, keep/value generation or adoption. All8 current/old deck/profile
+inputs across the4 affected decks matched before replay. Output P/final-regression-
+ordinary-idle-repair/{old-slower-traces.json,old-slower-traces.log,
+old-slower-gt-reproduction.json,old-slower-wins/,old-slower-traces/}; actual
+launcher docs/design/orchard-standard-slower-traces-20261216-codex.py.
+
+Owned all-worktree reference scanner finished11:35:03, rc0;219trees safe, all
+uncommitted references on origin/autosave. Observer2596 drained0. PRIMARY viewer
+untouched. Current root and standby timers remain active; next root11:52 status.
+
 ## Ordinary game/reference results and integration preparation — 2026-12-16 11:32 UTC
 
 Orchard standard batch completed807 configurations, actual makespan2472s
