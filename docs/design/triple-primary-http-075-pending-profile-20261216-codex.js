@@ -108,10 +108,36 @@ async function main() {
         receipt.validations.push({ line, pick, verdict: validation.verdict, turn: d.turn });
         validated = true;
       } else {
-        const plan = (d.plans || []).find(plan => plan.index === 0);
-        assert(plan, 'AI proposal index0 missing; do not confuse array position with plan index');
+        // The menu is explicitly enumerated_proposals, not a legality promise.
+        // Known-drop entries are retained for human line editing. Picking index0
+        // blindly selected a proposal already declaring Triple Triad unpayable.
+        const available = (d.plans || []).filter(plan =>
+          plan.declared_order_payability !== 'known_drops' && !plan.drops?.length);
+        const plan = available.find(plan => (plan.actions || []).some(a =>
+          a.card === 'Triple Triad' && !a.activate)) || available[0];
+        assert(plan, 'No non-dropping proposal in displayed slice; inspect before extending driver');
+        receipt.skippedKnownDrops = (receipt.skippedKnownDrops || 0) +
+          (d.plans || []).filter(plan => plan.declared_order_payability === 'known_drops').length;
         pick = plan.index;
       }
+    } else if (d.type === 'sac_tutor') {
+      // Match commitSacTutorBatch: one 0/1 flag per candidate, one request.
+      // This is not one scalar prompt per creature. Select actual creature
+      // targets to exercise Congregation's following top-order decision.
+      const candidates = d.candidates || [];
+      assert(candidates.length && Number.isInteger(d.max_puts));
+      const selected = candidates.filter(c => /Emrakul|Kozilek|Ulamog/.test(c.name))
+        .slice(0, d.max_puts);
+      if (!selected.length) selected.push(...candidates.slice(0, d.max_puts));
+      const indices = new Set(selected.map(c => c.index));
+      const flags = candidates.map(c => indices.has(c.index) ? 1 : 0);
+      p.choices.push(...flags);
+      receipt.choices = p.choices;
+      receipt.maxTurn = maxTurn;
+      receipt.sacTutorSelections = [...(receipt.sacTutorSelections || []),
+        { turn: d.turn, source: d.source, selected: selected.map(c => c.name), flags }];
+      save();
+      continue;
     } else if (d.type === 'upkeep_priority') {
       // Optionally exercise a real tutor response once per physical card and turn.
       const spell = args.includes('--tutor-upkeep') && (d.options || []).find(o =>
