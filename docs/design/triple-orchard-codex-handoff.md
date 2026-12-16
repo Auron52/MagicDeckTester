@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Prepared remaining finite checks — 2026-12-16 19:00 UTC
+
+Original objective ACTIVE/UNFINISHED under root sole ownership. Root watcher212
+and backup's replacement physically auditable timer22/unified19208
+(PID587618/start10979496; next19:23:46) are verified. Retired tenth interrupted.
+Current official21dPGO remains running577608/577669; training native batchgi0
+finished95,180ms andgi1 finished461,392ms with reported roughly0.4GiB RSS.
+These are compiler training timings, not baseline/cost-gate or native48 evidence.
+
+BROAD frozen-source-independent helper commits ac9b00b17 and c2934a7e5 prepare:
+`triple-lazy-runtime-pair-20261216-codex.py --build-receipt B/pgo/receipt.json
+--output R/lazy-runtime-pair-21d55dd8cf77` (30existinggames/arm, samePGO, lever0/1,
+1worker isolated work/cache census), followed by
+`triple-lazy-native-memory-20261216-codex.py --index15|48
+--build-receipt B/pgo/receipt.json --output R/lazy-native-<index>-21d55dd8cf77`.
+They are syntax-checked and UNLAUNCHED. Each requires a real independently
+reviewed completed officialPGO receipt, serial big lock,12GiB/host floors,
+original allocator, exact captured PID/start identity, and a new completion
+observer when actually launched. No frozenMEMORY source/test change, no extra
+full quality cohort. After these pass and memory is measured, proceed standard
+1000profile then PRIMARYintegration/HTTP; DonateK18 remains unstarted.
+
 ## Root continuation checkpoint — 2026-12-16 18:53 UTC
 
 Root remains sole ACTIVE owner. Retired tenth_backup terminated only its five
