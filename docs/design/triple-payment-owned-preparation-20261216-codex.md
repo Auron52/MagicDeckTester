@@ -128,14 +128,23 @@ policy itself prefers tapped permanents, so a fresh selection after auto-tapping
 would destroy different cards. Bank all relevant doomed lands before the
 simultaneous departure of their Auras. Never mutate a human's chosen victims.
 
-There is a further explicit output-change window: Terastodon can destroy an Aura
-while leaving its land alive. Banking that land before its bonus disappears may
-fund a later same-main consumer, but is NOT always dominated: unused mana empties
-before M2 while the land stays tapped. This requires the same payer to schedule
-an OPTIONAL old-output activation against the selected continuation and phase
-boundary, rather than unconditionally bank it or silently remove the option.
-Do not claim complete current-Triple migration until a fixture proves this case
-or an authoritative rule excludes it on the actual permitted action path.
+Root source review, 2026-12-16 10:23 UTC: the additional Aura-destroyed/host-
+survives window is NOT reachable through current native Triple's autonomous
+victim policy. TripleTriadProvider inherits DefaultEtbDestroyVictimClass:
+all own Forests are class0, other own lands class1, Auras class3. A selected
+Aura therefore implies every eligible own land was selected earlier. Current
+native lands have no shroud/indestructibility/animation effect, and Wild Growth,
+Overgrowth and Utopia Sprawl have land_aura_can_target_opponent unset; their
+automatic host emitter admits only own lands. Thus the Aura's host cannot
+survive this native autonomous victim selection. Tapped-first ordering changes
+only order WITHIN a class and does not invalidate this argument.
+
+Do not add an optional old-Aura-output scheduling subsystem for that unreachable
+native case. Banking all selected doomed hosts before their captured outputs
+depart is the current required window. Human explicit victims and foreign
+effects can create an Aura-only loss; preserve those existing explicit paths
+and decline the native bridge outside its proven domain. This is static scope
+evidence, not an implemented bridge or a completed profile.
 
 General bounce/sacrifice/output-change windows use the same temporal recipe
 interface later; do not report them implemented because pre-untap works. Pure
@@ -205,8 +214,8 @@ user-approved abstraction, with deterministic legal concrete witness on commit.
    mana cannot be reassigned into an earlier cost. Failed attempt restores lots,
    assignment credits, tapped flags, counters, life and available accounting.
 5. Terastodon destroys a selected own dual with Aura: bank old full yield first,
-   preserve exact victims/order. Destroy-Aura/leave-host case tests optional
-   old-yield use vs retaining untapped source into M2.
+   preserve exact victims/order. Pin the native land-before-Aura victim rule;
+   human/foreign Aura-only loss stays outside this automatic bridge.
 6. No bank through filters, same-colour multiunit, restricted/snow/Omnath routes
    until explicitly supported; no mask/cap overflow ever becomes unrestricted.
 7. Human tap/untap menu and saved prefix unchanged; autonomous receipt exact
