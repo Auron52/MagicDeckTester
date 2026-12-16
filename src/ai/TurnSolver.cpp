@@ -48621,12 +48621,14 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
                 a.card_name = p.card.m_name;
                 a.hand_index = -1;
                 a.sac_source_id = p.card.m_number;
-                a.chosen_float_color = std::string(1, face);
+                a.chosen_float_color = orchard && !HumanPlayActive() ? "" : std::string(1, face);
                 const std::size_t face_index = std::string("WUBRGC").find(face);
                 a.sac_victim_id = face_index == std::string::npos ? 0 : static_cast<int>(face_index) + 1;
                 a.eval = ResolveProvider(state).BankManaTapEval(state, p, pd, is_pre_combat);
                 a.is_noncreature = true;
+                if (orchard && !HumanPlayActive()) { a.sac_victim_id = 0; }
                 actions.push_back(std::move(a));
+                if (orchard && !HumanPlayActive()) { break; }
             }
         }
     }
@@ -71568,6 +71570,27 @@ static void MarkPlayoutPayDraw(const GameState& state, bool is_pre_combat, TurnS
     p.mihail_pay_choice.SetPaySpare(is_pre_combat, reserve);
 }
 
+// An admission board knows which sources tapped and therefore which Spirits
+// exist, but not yet which spells its collector will select. Credit only the
+// Orchard's one any-colour unit here; the selected plan binds it to real colours
+// with the ordinary payer before it can enter execution or a continuation.
+static bool ApplyOrchardCollectionTaps(GameState& board, const std::vector<Action>& taps)
+{
+    for (const Action& tap : taps)
+    {
+        if (!TurnSolver::IsOrchardPreCastTap(tap)) { continue; }
+        if (!tap.chosen_float_color.empty())
+        {
+            if (!ApplyKruphixBankTap(board, tap.sac_source_id, tap.chosen_float_color.c_str()[0])) { return false; }
+            continue;
+        }
+        if (!ApplyKruphixBankTap(board, tap.sac_source_id, 'R')) { return false; }
+        --board.floating_mana.red;
+        ++board.floating_mana.wild;
+    }
+    return true;
+}
+
 // Supplement the existing ordinary menu with the already supported pre-cast
 // Orchard space. Each leaf owns its real post-trigger board BEFORE any tail
 // target/cost/mana gate runs. The source universe is the ordinary bank groups;
@@ -71627,7 +71650,7 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
         {
             if (std::find(used.begin(), used.end(), bank.sac_source_id) != used.end()) { continue; }
             GameState after = board;
-            if (!TurnSolver::ApplyOrchardPreCastTaps(after, std::vector<Action>{bank})) { continue; }
+            if (!ApplyOrchardCollectionTaps(after, std::vector<Action>{bank})) { continue; }
             prefix.push_back(bank);
             used.push_back(bank.sac_source_id);
             walk(after);
@@ -71658,7 +71681,7 @@ static std::vector<AutomaticOrchardEntry> AutomaticOrchardEntries(const GameStat
         {
         if (taps.empty()) { continue; }
         GameState board = state;
-        if (!TurnSolver::ApplyOrchardPreCastTaps(board, taps)) { continue; }
+        if (!ApplyOrchardCollectionTaps(board, taps)) { continue; }
         bool shared = false;
         for (auto& prior : entries)
         {
@@ -71696,8 +71719,14 @@ static std::shared_ptr<const TurnSolver::OrchardCollectionPrefix> MakeCollectedO
 }
 
 static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
-    const std::shared_ptr<const TurnSolver::OrchardCollectionPrefix>& owned)
+    std::shared_ptr<const TurnSolver::OrchardCollectionPrefix> owned, const GameState& entry)
 {
+    std::vector<Action> allocation = owned->taps;
+    allocation.insert(allocation.end(), tail.actions.begin(), tail.actions.end());
+    TurnSolver::AssignOrchardFloatColors(entry, allocation);
+    auto bound = std::make_shared<TurnSolver::OrchardCollectionPrefix>(*owned);
+    bound->taps.assign(allocation.begin(), allocation.begin() + owned->taps.size());
+    owned = std::move(bound);
     int value = 0;
     for (const Action& bank : owned->taps) { value += bank.eval; }
     const bool idle_tail = tail.actions.empty() && tail.land_to_play.empty();
@@ -71754,7 +71783,7 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         { if (std::find(entry.payoffs.begin(), entry.payoffs.end(), AutomaticOrchardCardNumber(entry.board, a)) != entry.payoffs.end()) { contains = true; break; } }
         if (!contains) { continue; }
         replaced.insert(replaced.end(), entry.payoffs.begin(), entry.payoffs.end());
-        AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(entry.board, entry.taps));
+        AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(entry.board, entry.taps), state);
         if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
             || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
         prepared_best = true;
@@ -71787,7 +71816,7 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
                                            /*include_orchard_banks=*/false, &state);
             if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
             { return; }
-            AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
+            AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix), state);
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
             { best = std::move(tail); }
@@ -77403,21 +77432,141 @@ bool TurnSolver::IsOrchardPreCastTap(const Action& a)
     return d != nullptr && d->params.taps_spawn_opp_token;
 }
 
+void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Action>& acts)
+{
+    std::vector<std::size_t> pending;
+    for (std::size_t i = 0; i < acts.size(); ++i)
+    { if (IsOrchardPreCastTap(acts[i]) && acts[i].chosen_float_color.empty()) { pending.push_back(i); } }
+    if (pending.empty()) { return; }
+    RevealLogPause quiet;
+    GameState paid = state;
+    ManaCost bill;
+    bool all_creatures = true;
+    for (const Action& a : acts)
+    {
+        if (IsOrchardPreCastTap(a))
+        {
+            if (!a.chosen_float_color.empty())
+            { ApplyKruphixBankTap(paid, a.sac_source_id, a.chosen_float_color.c_str()[0]); }
+            continue;
+        }
+        if (a.free_cast || a.alt_cost) { continue; }
+        AddManaCost(bill, a.cost);
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (a.cost.ManaValue() > 0 && (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->card.IsCreature()))
+        { all_creatures = false; }
+    }
+    for (Permanent& p : paid.battlefield) { p.mana_flex = 0; }
+    ManaPool produced;
+    BtFlexCollectScope labels(true);
+    const bool allocated = TapForCostBacktrack(paid, bill, all_creatures, paid.floating_mana,
+        nullptr, nullptr, nullptr, 0, -1, 0, &produced);
+    constexpr char colours[] = "WUBRG";
+    // Read the payer's assignment, including cache replay, rather than infer
+    // independent colour choices from an aggregate pool.
+    if (allocated)
+    {
+        for (std::size_t i : pending)
+        {
+            for (const Permanent& p : paid.battlefield)
+            {
+                if (p.card.m_number != acts[i].sac_source_id || !p.tapped || p.mana_flex == 0) { continue; }
+                int n = 0, colour = 0; unsigned mask = 0;
+                BtFlexUnpack(p.mana_flex, n, colour, mask);
+                if (n > 0) { acts[i].chosen_float_color = std::string(1, colours[colour]); }
+                break;
+            }
+        }
+    }
+    // A tap selected for its Spirit can be surplus to the bill. Assign those
+    // units from residual plan demand; Hinata also keeps a scarce hand colour
+    // for its next breakpoint. A declined aggregate query (ritual/setup lines)
+    // uses this same scarcity fallback, as ordinary payment does.
+    GameState other = state;
+    for (Permanent& p : other.battlefield)
+    {
+        for (std::size_t i : pending)
+        { if (p.card.m_number == acts[i].sac_source_id) { p.tapped = true; break; } }
+    }
+    const ManaPool available = AvailableManaPool(other);
+    std::array<int, 5> supply{available.white, available.blue, available.black, available.red, available.green};
+    std::array<int, 5> demand{bill.white, bill.blue, bill.black, bill.red, bill.green};
+    std::array<int, 5> reserve{};
+    if (std::strcmp(ResolveProvider(state).Name(), "Hinata") == 0)
+    {
+        std::vector<bool> used(acts.size());
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            bool selected = false;
+            for (std::size_t i = 0; i < acts.size(); ++i)
+            {
+                if (!used[i] && acts[i].kind == Action::Kind::CastFromHand && acts[i].card_name == c.m_name)
+                { used[i] = true; selected = true; break; }
+            }
+            if (selected) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || d->card.IsLand()) { continue; }
+            const ManaCost& cost = d->card.m_mana_cost;
+            const std::array<int, 5> pips{cost.white, cost.blue, cost.black, cost.red, cost.green};
+            for (int k = 0; k < 5; ++k) { reserve[k] = std::max(reserve[k], pips[k]); }
+        }
+    }
+    for (std::size_t i : pending)
+    {
+        if (!acts[i].chosen_float_color.empty())
+        { ++supply[std::string(colours).find(acts[i].chosen_float_color.c_str()[0])]; }
+    }
+    for (std::size_t i : pending)
+    {
+        Action& a = acts[i];
+        if (!a.chosen_float_color.empty()) { continue; }
+        int pick = 3, best = 0;
+        for (int k = 0; k < 5; ++k)
+        {
+            const int shortfall = demand[k] - supply[k];
+            if (shortfall > best) { pick = k; best = shortfall; }
+        }
+        if (best <= 0)
+        {
+            for (int k = 0; k < 5; ++k)
+            {
+                const int shortfall = reserve[k] - std::max(0, supply[k] - demand[k]);
+                if (shortfall > best) { pick = k; best = shortfall; }
+            }
+        }
+        a.chosen_float_color = std::string(1, colours[pick]);
+        ++supply[pick];
+    }
+    for (std::size_t i : pending)
+    { acts[i].sac_victim_id = static_cast<int>(std::string(colours).find(acts[i].chosen_float_color.c_str()[0])) + 1; }
+}
+
+std::string TurnSolver::OrchardFloatColorFor(const GameState& state, const std::vector<Action>& acts, const Action& self)
+{
+    if (!self.chosen_float_color.empty()) { return self.chosen_float_color.str(); }
+    if (!IsOrchardPreCastTap(self)) { return "C"; }
+    std::vector<Action> bound = acts;
+    AssignOrchardFloatColors(state, bound);
+    for (std::size_t i = 0; i < acts.size(); ++i)
+    { if (IsOrchardPreCastTap(acts[i]) && acts[i].sac_source_id == self.sac_source_id)
+      { return bound[i].chosen_float_color.str(); } }
+    throw std::logic_error("Orchard colour requires the owning plan");
+}
+
 bool TurnSolver::ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<Action>& acts,
                                          const std::vector<int>* selected)
 {
-    RevealLogPause quiet;   // real tap rules, without viewer prompts or reveal/log events
-    const auto apply = [&](const Action& a)
-    {
-        if (!IsOrchardPreCastTap(a)) { return true; }
-        return ApplyKruphixBankTap(scratch, a.sac_source_id,
-                                   a.chosen_float_color.empty() ? 'C' : a.chosen_float_color.c_str()[0]);
-    };
+    RevealLogPause quiet;
+    std::vector<Action> bound;
     if (selected != nullptr)
+    { for (int j : *selected) { bound.push_back(acts[static_cast<std::size_t>(j)]); } }
+    else { bound = acts; }
+    AssignOrchardFloatColors(scratch, bound);
+    for (const Action& a : bound)
     {
-        for (int j : *selected) { if (!apply(acts[static_cast<std::size_t>(j)])) { return false; } }
+        if (!IsOrchardPreCastTap(a)) { continue; }
+        if (!ApplyKruphixBankTap(scratch, a.sac_source_id, a.chosen_float_color.c_str()[0])) { return false; }
     }
-    else { for (const Action& a : acts) { if (!apply(a)) { return false; } } }
     return true;
 }
 
@@ -91404,8 +91553,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             { ApplyPutFromHand(state, state.active_player_index, a.sac_source_id, a.card_name.str(), a.enchant_target); }
         }
         else if (a.kind == Action::Kind::BankManaTap)
-        { ApplyKruphixBankTap(state, a.sac_source_id, a.chosen_float_color.str().empty()
-                                    ? 'C' : a.chosen_float_color.str()[0]); }
+        { ApplyKruphixBankTap(state, a.sac_source_id,
+                              TurnSolver::OrchardFloatColorFor(state, plan.actions, a).c_str()[0]); }
         else if (a.kind == Action::Kind::Eternalize)
         {
             // Timeless Witness: the card must still be in the graveyard (a stale plan is a no-op,
@@ -106102,7 +106251,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             { if (std::find(entry.payoffs.begin(), entry.payoffs.end(), AutomaticOrchardCardNumber(entry.board, a)) != entry.payoffs.end()) { contains = true; break; } }
             if (!contains) { continue; }
             emitted = true;
-            AttachCollectedOrchardPrefix(tail, owned);
+            AttachCollectedOrchardPrefix(tail, owned, state);
             plans.push_back(std::move(tail));
         }
         if (emitted) { replaced.insert(replaced.end(), entry.payoffs.begin(), entry.payoffs.end()); }
@@ -106136,7 +106285,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             {
                 if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
                 { continue; }
-                AttachCollectedOrchardPrefix(tail, owned);
+                AttachCollectedOrchardPrefix(tail, owned, state);
                 plans.push_back(std::move(tail));
             }
         });

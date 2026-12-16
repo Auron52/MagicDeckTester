@@ -4251,7 +4251,7 @@ TEST_CASE("Hinata automatic payoff preparation moves required red Orchard before
     REQUIRE(preparations.size() == 1);
     const auto& prep = preparations.front();
     REQUIRE(prep.size() == 1);
-    CHECK(prep.front().chosen_float_color == "R");
+    CHECK(prep.front().chosen_float_color.empty());
     GameState floated = initial;
     REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(floated, prep));
     CHECK(floated.floating_mana.red == 1);
@@ -5197,41 +5197,6 @@ TEST_CASE("Creature Giving searched Orchard collection retains every reachable n
     CHECK(provider.CollectedActionAllowed(base, tap, true));
 }
 
-TEST_CASE("Creature Giving searched Orchard faces retain every current phase colour")
-{
-    EnsureCardsRfx();
-    const auto saved = heurarm::t_arm;
-    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
-    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 1;
-    const CreatureGivingProvider provider;
-    GameState s; s.m_provider = &provider; s.phase = Phase::PreCombatMain;
-    PutRfx(s, "Forbidden Orchard", 22480);
-    HandRfx(s, "Crop Rotation", 22481);
-    const auto offered = [&](char face) { return provider.CollectedActionAllowed(s, OrchardTapRfx(22480, face), true); };
-    CHECK(offered('G'));
-    for (char face : std::string("WUBR")) { CHECK_FALSE(offered(face)); }
-    // Preserve colours of ALL hand spells, even one the current mana cannot cast.
-    HandRfx(s, "Massacre Wurm", 22482); CHECK(offered('B'));
-    HandRfx(s, "Hunted Phantasm", 22483); CHECK(offered('U'));
-    HandRfx(s, "Varchild's War-Riders", 22484); CHECK(offered('R'));
-    HandRfx(s, "Suture Priest", 22485); CHECK(offered('W'));
-    s.players[0].hand.clear(); HandRfx(s, "Azorius Chancery", 22486);
-    CHECK(offered('G'));
-    for (char face : std::string("WUBR")) { CHECK_FALSE(offered(face)); }
-    s.players[0].hand.clear(); HandRfx(s, "Crop Rotation", 22481);
-    HandRfx(s, "Enlightened Tutor", 22487); CHECK(offered('W'));
-    s.players[0].hand.pop_back(); HandRfx(s, "Sylvan Scrying", 22488);
-    CHECK(offered('G')); CHECK_FALSE(offered('W'));
-    s.players[0].hand.clear();
-    PutRfx(s, "Suture Priest", 22489); s.players[1].life = 1;
-    CHECK(offered('G')); CHECK_FALSE(offered('W'));
-    // Foreign pools and the existing full-menu lever retain every literal face.
-    HandRfx(s, "Lightning Bolt", 22487); CHECK(offered('W'));
-    s.players[0].hand.pop_back();
-    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 0;
-    CHECK(offered('W'));
-}
-
 TEST_CASE("Orchard last priority credits a Priest kill to the completed turn in both worlds")
 {
     EnsureCardsRfx();
@@ -5320,7 +5285,7 @@ TEST_CASE("Orchard float before leaving triggers once for pinned and ordinary ma
     CHECK_FALSE(FloatLandBeforeSacrifice(forest, 0, 8, "missing land"));
 }
 
-TEST_CASE("Hinata Soulfire preparation retains literal blue and mixed allocations")
+TEST_CASE("Hinata Orchard allocation pays Soulfire and holds scarce blue without colour branches")
 {
     EnsureCardsRfx();
     const auto saved = heurarm::t_arm;
@@ -5333,32 +5298,48 @@ TEST_CASE("Hinata Soulfire preparation retains literal blue and mixed allocation
     PutRfx(s, "Forbidden Orchard", 22601); PutRfx(s, "Forbidden Orchard", 22602);
     for (int i = 0; i < 3; ++i) { PutRfx(s, "Mountain", 22603 + i); }
     for (int i = 0; i < 4; ++i) { TokenRfx(s, 22620 + i, 1, 1, 1, "Spirit"); }
-    HandRfx(s, "Soulfire Eruption", 22610);
-    const std::vector<Action> legal{OrchardTapRfx(22601, 'R'), OrchardTapRfx(22601, 'U'),
-                                    OrchardTapRfx(22602, 'R'), OrchardTapRfx(22602, 'U')};
+    HandRfx(s, "Soulfire Eruption", 22610); HandRfx(s, "Reality Spasm", 22611);
+    std::vector<Action> legal{OrchardTapRfx(22601, 'R'), OrchardTapRfx(22602, 'R')};
+    for (Action& a : legal) { a.chosen_float_color = ""; a.sac_victim_id = 0; }
     for (bool pre : {true, false})
     {
         s.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
         std::vector<std::vector<Action>> preparations;
         REQUIRE(provider.AutomaticOrchardPreparations(s, pre, s.ActivePlayer().hand.front(), legal, preparations));
-        REQUIRE(preparations.size() == 3);
-        std::set<std::pair<int, int>> allocations;
-        for (const auto& taps : preparations)
-        {
-            REQUIRE(taps.size() == 2);
-            CHECK(taps[0].sac_source_id != taps[1].sac_source_id);
-            CHECK(taps[0].eval == 0); CHECK(taps[1].eval == 0);
-            GameState paid = s; REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, taps));
-            allocations.emplace(paid.floating_mana.blue, paid.floating_mana.red);
-            CHECK(paid.floating_mana.wild == 0);
-            const ManaCost bill = EffectiveSpellCost(DefRfx("Soulfire Eruption"), paid);
-            CHECK(bill.generic == 0);
-            REQUIRE(TapForCostDirect(paid, bill, false));
-            const int blue = static_cast<int>(std::count_if(taps.begin(), taps.end(),
-                [](const Action& a) { return a.chosen_float_color == "U"; }));
-            CHECK(paid.floating_mana.blue == blue);
-        }
-        const std::set<std::pair<int, int>> expected{{2, 0}, {1, 1}, {0, 2}};
-        CHECK(allocations == expected);
+        REQUIRE(preparations.size() == 1);
+        std::vector<Action> plan = preparations.front();
+        REQUIRE(plan.size() == 2);
+        Action soul = HandCastRfx(s, "Soulfire Eruption"); soul.cost.generic = 0;
+        plan.push_back(soul);
+        TurnSolver::AssignOrchardFloatColors(s, plan);
+        CHECK(plan[0].chosen_float_color == "U"); CHECK(plan[1].chosen_float_color == "U");
+        GameState paid = s; REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan));
+        CHECK(paid.next_token_number == s.next_token_number + 2);
+        CHECK(paid.floating_mana.blue == 2); CHECK(paid.floating_mana.wild == 0);
+        REQUIRE(TapForCostDirect(paid, soul.cost, false));
+        CHECK(paid.floating_mana.blue == 2); CHECK(paid.floating_mana.wild == 0);
+        ManaCost spasm; spasm.blue = 2;
+        CHECK(TapForCostDirect(paid, spasm, false));
     }
+}
+
+TEST_CASE("Orchard allocation coordinates different pips and preserves explicit recorded faces")
+{
+    GameState s = ArmedState(); s.m_provider = &StuffyP(); s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Forbidden Orchard", 22701); PutRfx(s, "Forbidden Orchard", 22702);
+    PutRfx(s, "Sol Ring", 22704);
+    HandRfx(s, "Mogg Maniac", 22703); HandRfx(s, "Remand", 22705);
+    const Action spell = HandCastRfx(s, "Mogg Maniac");
+    const Action remand = HandCastRfx(s, "Remand");
+    std::vector<Action> plan{OrchardTapRfx(22701, 'R'), OrchardTapRfx(22702, 'R'), spell, remand};
+    plan[0].chosen_float_color = ""; plan[1].chosen_float_color = "";
+    TurnSolver::AssignOrchardFloatColors(s, plan);
+    const std::set<std::string> colours{plan[0].chosen_float_color.str(), plan[1].chosen_float_color.str()};
+    CHECK(colours == std::set<std::string>{"R", "U"});
+    GameState paid = s; REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan));
+    CHECK(paid.floating_mana.wild == 0);
+    REQUIRE(TapForCostDirect(paid, spell.cost, false)); CHECK(TapForCostDirect(paid, remand.cost, false));
+    plan[0].chosen_float_color = "G"; plan[1].chosen_float_color = "W";
+    TurnSolver::AssignOrchardFloatColors(s, plan);
+    CHECK(plan[0].chosen_float_color == "G"); CHECK(plan[1].chosen_float_color == "W");
 }

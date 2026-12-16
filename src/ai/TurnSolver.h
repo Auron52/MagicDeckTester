@@ -3985,6 +3985,12 @@ public:
     // Scratch-board projection of the automatic pre-cast pass. Uses each selected tap's actual
     // face and the real tap/Spirit pipeline; false means a selected tap cannot execute. Does not
     // copy a board. Explicit human orders keep their existing ordered execution path.
+    // Mana allocation is payment work, never a game-search colour axis. Empty
+    // automatic Orchard faces are bound together from this plan's actual bill.
+    // Explicit/manual/recorded faces remain literal.
+    static void AssignOrchardFloatColors(const GameState& state, std::vector<Action>& acts);
+    static std::string OrchardFloatColorFor(const GameState& state, const std::vector<Action>& acts,
+                                             const Action& self);
     static bool ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<Action>& acts,
                                         const std::vector<int>* selected = nullptr);
     // DOUBLER AFTER EXALTED (MTG_DOUBLER_AFTER_EXALTED, USER 2026-11-13; GameState::dbl_defer_* note):

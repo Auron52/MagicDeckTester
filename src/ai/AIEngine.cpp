@@ -8703,7 +8703,7 @@ try
         else if (a.kind == Action::Kind::BankManaTap)
         {
             if (ApplyKruphixBankTap(state, a.sac_source_id,
-                                    a.chosen_float_color.str().empty() ? 'C' : a.chosen_float_color.str()[0])
+                                    TurnSolver::OrchardFloatColorFor(state, plan.actions, a).c_str()[0])
                 && m_logger)
             { m_logger->LogAbility(a.sac_source_id, a.card_name.str(),
                 a.card_name == "Forbidden Orchard" ? "tap for mana; create opponent Spirit" : "bank mana with Kruphix"); }

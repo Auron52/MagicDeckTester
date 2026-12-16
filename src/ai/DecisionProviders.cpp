@@ -7613,76 +7613,27 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     // The prepared-board collector and actual payer validate the complete bill.
     ManaCost bill = EffectiveSpellCost(*pd, s);
     bill.generic = 0;
-    // The provider offers concrete colour-count allocations for every certified
-    // Orchard. A first-success payment query's used sources/faces are not forced
-    // choices: it can waste an Orchard on surplus W before paying RRR elsewhere.
-    // Keep actual U/R alternatives across unknown reveals, with no recolouring
-    // at spend time. Canonical physical order and tapping all supported sources
-    // are named provider prunes; their quality and cost remain measured gates.
-    std::vector<int> sources;
-    std::string colors;
+    std::vector<Action> taps;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index || p.tapped
             || p.card.m_name != "Forbidden Orchard") { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr || ManaProducedPerTap(*d) != 1 || LandAuraBonus(s, p) != 0) { continue; }
-        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
-        if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice) { continue; }
-        sources.push_back(p.card.m_number);
+        const auto it = std::find_if(legal_taps.begin(), legal_taps.end(), [&](const Action& a)
+            { return a.sac_source_id == p.card.m_number; });
+        if (it == legal_taps.end()) { continue; }
+        taps.push_back(*it);
+        taps.back().chosen_float_color = "";
+        taps.back().sac_victim_id = 0;
+        taps.back().eval = soulfire_prep ? 0 : -1;
     }
-    std::sort(sources.begin(), sources.end());
-    // legal_taps already carries CollectBankManaActions' demanded-colour fold.
-    // Four W/U/R sources have fifteen count allocations; an explicit full-face
-    // oracle may expose more, and each literal board needs its own collector.
-    for (char face : std::string("URWBG"))
-    {
-        bool all = !sources.empty();
-        for (int source : sources)
-        {
-            all = all && std::any_of(legal_taps.begin(), legal_taps.end(), [&](const Action& tap)
-                { return tap.sac_source_id == source && tap.chosen_float_color == std::string(1, face); });
-        }
-        if (all) { colors.push_back(face); }
-    }
-    std::vector<int> counts(colors.size(), 0);
-    std::function<void(std::size_t, int)> assign = [&](std::size_t slot, int left)
-    {
-        if (slot == colors.size())
-        {
-            if (left != 0) { return; }
-            std::vector<Action> taps;
-            std::size_t source_index = 0;
-            for (std::size_t c = 0; c < colors.size(); ++c)
-            {
-                for (int k = 0; k < counts[c]; ++k)
-                {
-                    const int source = sources[source_index++];
-                    for (const Action& tap : legal_taps)
-                    {
-                        if (tap.sac_source_id == source && tap.chosen_float_color == std::string(1, colors[c]))
-                        { taps.push_back(tap); taps.back().eval = soulfire_prep ? 0 : -1; break; }
-                    }
-                }
-            }
-            if (taps.empty()) { return; }
-            std::sort(taps.begin(), taps.end(), [](const Action& a, const Action& b)
-                { return a.sac_source_id < b.sac_source_id; });
-            GameState prepared = s;
-            if (!TurnSolver::ApplyOrchardPreCastTaps(prepared, taps)) { return; }
-            // Query on a copy only. Its additional taps and flexible bookkeeping
-            // are discarded; the returned preparation owns literal Orchard faces.
-            GameState paid = prepared;
-            ManaPool leftover, produced;
-            BtFlexCollectScope collect(true);
-            if (!TapForCostBacktrack(paid, bill, false, prepared.floating_mana,
-                nullptr, nullptr, &leftover, 0, -1, 0, &produced)) { return; }
-            preparations.push_back(std::move(taps));
-            return;
-        }
-        for (int k = left; k >= 0; --k) { counts[slot] = k; assign(slot + 1, left - k); }
-    };
-    if (!colors.empty()) { assign(0, static_cast<int>(sources.size())); }
+    if (taps.empty()) { return false; }
+    GameState paid = s;
+    if (!TapForCostDirect(paid, bill, false)) { return false; }
+    std::sort(taps.begin(), taps.end(), [](const Action& a, const Action& b)
+        { return a.sac_source_id < b.sac_source_id; });
+    preparations.push_back(std::move(taps));
     return !preparations.empty();
 }
 
@@ -7749,7 +7700,7 @@ bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a,
         // Measurement proposal: spend this provider's explicit tap on Soulfire's
         // three required red pips. Other colours remain in human/unpruned play;
         // this is a named heuristic, not a generic equivalence claim.
-        if (a.chosen_float_color != "R") { return false; }
+        if (!a.chosen_float_color.empty() && a.chosen_float_color != "R") { return false; }
         for (const Card& card : s.ActivePlayer().hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
@@ -26145,34 +26096,6 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
     };
     if (!native_zone(ap.hand) || !native_zone(ap.library) || !native_zone(ap.graveyard)) { return true; }
     const bool searched = !TurnSolverInGreedySolve();
-    const auto useful_face = [&]()
-    {
-        if (!searched || a.chosen_float_color.size() != 1) { return true; }
-        const std::string colours = "WUBRG";
-        const std::size_t face = colours.find(a.chosen_float_color.c_str()[0]);
-        if (face == std::string::npos) { return true; }
-        std::array<bool, 5> demanded{};
-        for (const Card& c : ap.hand)
-        {
-            if (c.m_is_staged) { return true; }
-            if (c.IsLand()) { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-            if (d == nullptr) { return true; }
-            const ManaCost& cost = d->card.m_mana_cost;
-            if (cost.hybrid_count || cost.phyrexian_count || cost.twobrid_count) { return true; }
-            const std::array<int, 5> pips{cost.white, cost.blue, cost.black, cost.red, cost.green};
-            for (std::size_t j = 0; j < pips.size(); ++j) { demanded[j] = demanded[j] || pips[j] > 0; }
-        }
-        // This closed native pool has no draw-into-casts, graveyard casts,
-        // coloured activation costs or mana retention. Every phase bill is
-        // therefore a spell already in hand. Keep ALL of its printed colours,
-        // including currently unpayable spells. Any other Orchard face can
-        // only pay generic; a kept colour pays that same bill and can also pay
-        // its own pip. With no coloured bills, one green face suffices. The
-        // source, number of taps and trigger timing are otherwise unchanged.
-        const bool any = std::any_of(demanded.begin(), demanded.end(), [](bool v) { return v; });
-        return demanded[face] || (!any && colours[face] == 'G');
-    };
     const int open_drops = std::max(0, ap.LandDropsAvailable() - ap.lands_played_this_turn);
     int phase_mana_bound = s.floating_mana.Total() + s.floating_creature_mana.Total()
         + s.floating_bigspell_mana.Total() + open_drops;
@@ -26198,19 +26121,19 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
     // them until payment or last priority preserves the drain, and casting
     // another Priest first can only increase it. Removal and new-land timing
     // readers remain guarded below, as does necessary Warden life gain.
-    if (priests > 0 && s.players[1].life <= priests * ready_orchards) { return useful_face(); }
+    if (priests > 0 && s.players[1].life <= priests * ready_orchards) { return true; }
     // In this native pool nothing untaps a source: each ready City costs at
     // most one life, each fetch plus shock at most three, and each remaining
     // land drop at most three. Strictly surviving ALL those payments proves
     // that delaying Warden gains cannot remove a payable continuation. Unknown
     // cards/boards and Orchard-removal spells are excluded separately.
-    if (warden && ap.life <= payment_life_bound) { return useful_face(); }
+    if (warden && ap.life <= payment_life_bound) { return true; }
     for (const Card& c : ap.hand)
     {
         // Chancery (direct or Scrying-tutored) can return this Orchard only
         // with a land drop left. Keep the measured greedy policy unchanged.
         if (c.m_name == "Azorius Chancery")
-        { if (!searched || open_drops > 0) { return useful_face(); } continue; }
+        { if (!searched || open_drops > 0) { return true; } continue; }
         if (c.m_name != "Massacre Wurm" && c.m_name != "Crop Rotation" && c.m_name != "Sylvan Scrying")
         { continue; }
         if (!searched || c.m_is_staged) { return true; }
@@ -26224,7 +26147,7 @@ bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Ac
         // Neither can lift that ceiling. An unreachable reader cannot justify
         // any pre-cast Spirit; all ordinary plans and payable readers remain.
         const CardDefinition* reader = CardDatabase::Instance().LookupCached(c);
-        if (reader == nullptr || EffectiveSpellCost(*reader, s).ManaValue() <= phase_mana_bound) { return useful_face(); }
+        if (reader == nullptr || EffectiveSpellCost(*reader, s).ManaValue() <= phase_mana_bound) { return true; }
     }
     // No lethal drain, necessary life gain or same-phase sweep reads the early Spirit, and no native
     // remaining action can remove its Orchard. Ordinary payments still create Spirits;

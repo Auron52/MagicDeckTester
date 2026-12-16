@@ -1,5 +1,19 @@
 # Finish Orchard recovery on current source
 
+Current stage 2026-12-16 06:31 UTC: USER rejects colour search entirely: mana
+allocation is the mana solver's job. Root implementing one unbound Orchard tap
+per physical source, temporary flexible collection credit, then literal colour
+assignment from selected plan with the existing joint payer before execution.
+Hinata reserves only scarce colour across breakpoints (Soulfire -> Reality).
+Source16 validation finished normally before cancellation attempt (no process
+stopped): 978 games complete; searched Stuffy275 net0, Hinata300 net-4,
+CG400 net+26 (NOT accepted). All40 strict references PASS; Coin10 reference
+benchmark no shortfall, AI4.4 vs human4.9. These are source16 evidence only.
+No broad repeated validation until the allocation change passes focused cases.
+Current root/backup timers remain3867/6095; root active owner, backup read-only.
+PRIMARY/viewer untouched. Source16 freeze is released; no build is running.
+
+
 Current stage 2026-12-16 06:06 UTC: OFFICIALPGOnormal0 (21m40s total), frozen sourcebdf8408bc4e61ea1b38ce4b5e8287a2c1bac79a6; immutable mtg-orchard-final-pgo SHA2f2a23ace837ef51bc34e39d247f7be8b7143c7ebbdaff1461444cd8aa9956ba. PGOmain56285/observer1775 DRAINED. FINAL978RUNNING main53927/python240323/engine245723 undercommonbiglock,3workers/16GiB(memoryexception), exactobserver1779LIVE. BUILD current-recovery-20261216/{final-searched-run-receipt.json,final-existing-searched-heldout.log,final-existing-searched-plus-cost.json}. Threeoriginaluncappedcostcasesweightedfirst,975existingsearchedvalidationgames; no qualityclaimuntilallcomplete. All16functional/native921/6000fastparity/5knownPASSevidenceunchanged. Strict40reference+Coin10benchwaiter main22980/python241111/observer1786 waitsREVIEW_READY, noenginecompanion. Windowscurrent16 CI49728318682 pending; main91606/observer1797LIVE saveswindows-source16-result.json. Source/testFROZEN. Rootstatus06:04:37checked/owneraudit0604normal0 (protected15pins). ExistinggoalAPIstillobsoleteblockedlabel; explicituserresumptionworkcontinues. NoGT/policyadoption. PRIMARYprotected.
 
 Previous stage (retained chronological record):Current stage 2026-12-16 04:31 UTC: BUILD11 RUNNING, source 78cb7b14d7f67e3da76427986ac36b3e743d47d3, HEAD200fc6e18. Root soleowner. Official command `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2 --cap-gb 5 -- bash build.sh release -- --target mtg mtg-regression-test`, main85556/shell221328; snapshot/scenarios main44112/python221447; exact completion observer1624 owns both. Log BUILD current-recovery-20261216/build11.log. Source/test frozen through verification.
@@ -196,3 +210,19 @@ Strictreferencewaiter main22980/python241111/observer1786 LIVE, stageWAIT_SEARCH
 OfficialPGO completednormal0 withsource/SHAabove; all144instrumentedtraininggamescompleted. Namedtrainingactualsettingsd1b3(asofficialdefault), peakobservedprocessRSS471MiB early; oldH/S14GiB3workermemoryfigure wasdeepersearch, so3trainingworkerswereconservative. Do notcarrythatrestrictionintoafutured1trainingwithoutremeasuring; donotrestartthiscompletedrun. Final978 actuald3/d5(H/Speaks14GiBpreviously) stillneeds3-worker/16GiBmemoryexception versus32availablecores. Engine245723 launchedonlyafterfullPGOsnapshotverification; PGOwatch1775drainednormal0. Cost3areoriginalexactphysicalcaseswiththeirabandonlimitREMOVED,notnewcohort. Fullvalidationreportingrequires978normalcompletedresults;975reviewscriptassertspairedindices/jobshapes andunwon=9.
 
 WindowsCIcurrentcode16 ispushb06fdab38756a1d6b8cd277810918c01bde2bc61 (samecurrent src/test trees), run49728318682, pendingbehindolderprivatebranchrun. Exactcompletionwatch main91606/observer1797; logfilewindows-source16-watch.log/resultwindows-source16-result.json. NoCIcanceled. SharedpushqueueSTATUSempty asof05:55; NOTjoined/heldwhilePGOorvalidationruns. RootactualSTATUS06:04:37.782273 checked, owneraudit0604normal0/15protectedpins; rootgoalgetstillreturnsoldblockedlabelwithsameconcreteobjective, nosupportedactivesetter. Backupremainslive/read-only.
+
+## Plan-bound Orchard mana candidate17
+
+Removed automatic colour faces and Hinata colour-count preparations. Temporary
+collection boards credit an unbound Orchard unit only until the selected plan
+exists. AssignOrchardFloatColors uses the ordinary TapForCostBacktrack with flex
+labels on a copy to bind selected taps together; unused taps use residual plan
+demand and Hinata hand scarcity. Explicit/manual/reference faces stay literal.
+Emitted owned-prefix actions carry fixed colours. Flat-plan payment projection
+and both appliers use the same binding helper. No new runtime lever.
+Deleted source16 hand-colour face prune (obsolete with one action/source).
+New focused direct tests cover joint UR allocation, explicit-face preservation,
+and one Hinata preparation paying RRR while retaining UU for Reality Spasm.
+These replace tests requiring the rejected three-way colour allocation fan.
+NEXT official Release engine/regression target, focused native + eight scenarios,
+then original cost cases and known play cases before any broad validation.
