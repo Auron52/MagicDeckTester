@@ -10434,6 +10434,8 @@ public:
         m_ai = &ai;
         m_h.Install(ai);
     }
+    void RecordEvents(const std::vector<PlayEvent>& events) override
+    { m_h.event_log.insert(m_h.event_log.end(), events.begin(), events.end()); }
     void Bind(const GameState* own, const GameState* opp) override
     {
         m_own = own;
