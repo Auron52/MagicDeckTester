@@ -77547,6 +77547,8 @@ void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Ac
     std::array<int, 5> demand{};
     if (!allocated) { demand = {bill.white, bill.blue, bill.black, bill.red, bill.green}; }
     std::array<int, 5> reserve{};
+    int spare_capacity = available.Total();
+    for (std::size_t i : pending) { spare_capacity += acts[i].chosen_float_color.empty(); }
     if (std::strcmp(ResolveProvider(state).Name(), "Hinata") == 0)
     {
         std::vector<bool> used(acts.size());
@@ -77563,6 +77565,11 @@ void TurnSolver::AssignOrchardFloatColors(const GameState& state, std::vector<Ac
             if (d == nullptr || d->card.IsLand()) { continue; }
             const ManaCost& cost = d->card.m_mana_cost;
             const std::array<int, 5> pips{cost.white, cost.blue, cost.black, cost.red, cost.green};
+            // Do not reserve three red for Feat from two spare units when UU
+            // can fund the next Spasm. Generic/target reductions can only
+            // remove generic cost, so this coloured lower bound is safe.
+            if (allocated && cost.white + cost.blue + cost.black + cost.red + cost.green > spare_capacity)
+            { continue; }
             for (int k = 0; k < 5; ++k) { reserve[k] = std::max(reserve[k], pips[k]); }
         }
     }

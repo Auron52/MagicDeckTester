@@ -5389,6 +5389,7 @@ TEST_CASE("Orchard prefix allocation includes the selected land before reserving
     HandRfx(s, "Soulfire Eruption", 22950);
     HandRfx(s, "Reality Spasm", 22951);
     HandRfx(s, "Mountain", 22952);
+    HandRfx(s, "Irencrag Feat", 22953); // its RRR cannot be paid from the two spare units
     bool found = false;
     for (const auto& plan : TurnSolver::EnumerateMainPlans(s, true))
     {
