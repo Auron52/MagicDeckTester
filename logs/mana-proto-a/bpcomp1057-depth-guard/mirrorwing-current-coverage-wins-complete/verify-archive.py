@@ -46,4 +46,16 @@ assert counts['off', 'ENUM-GAP'] == counts['augideal', 'ENUM-GAP']
 assert counts['off', 'ORACLE-GAP'] == counts['augideal', 'ORACLE-GAP']
 assert all(turn < wins['off'][gi][0] for gi, turn in counts['off', 'ENUM-GAP'])
 assert all(turn == wins['off'][gi][0] for gi, turn in counts['off', 'ORACLE-GAP'])
-print('verified: 18 matching game rows, 18 ENUM-GAP and 6 ORACLE-GAP per arm')
+for label in ('mirrorwing-singlecontrol', 'mirrorwing-gateverify'):
+    probe = here / label
+    assert json.loads((probe / 'meta.json').read_text())['exit'] == 0
+    for arm in ('off', 'augideal'):
+        for gi in (0, 3, 4, 8):
+            path = probe / 'wins' / f'mirrorwing_dragon@{arm}__g24000__gi{gi}.wins'
+            game, turn, digest = path.read_text().split()
+            assert int(game) == 24000 + gi
+            assert (int(turn), digest) == wins[arm][gi]
+assert '[sel-gate-exact] refused=0 VIOLATIONS=0' in (
+    here / 'mirrorwing-gateverify' / 'run.err').read_text()
+print('verified: 18 matching game rows, 18 ENUM-GAP and 6 ORACLE-GAP per arm; '
+      '8 single-game rows identical under exact-gate verification')

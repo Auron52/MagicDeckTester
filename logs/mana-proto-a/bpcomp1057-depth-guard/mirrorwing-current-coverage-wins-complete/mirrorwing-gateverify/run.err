@@ -1,0 +1,23 @@
+box_lane: 10:26 running on 1 slot(s), MTG_RSS_CAP_GB=4: /workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-candidate-combined/build/PGO/mtg --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/keybatch-20261216/mirrorwing-gateverify/manifest.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/keybatch-20261216/mirrorwing-gateverify/wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] mirrorwing_dragon@off__g24000__gi0 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi3 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi4 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@off__g24000__gi8 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi0 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi3 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi4 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[play] mirrorwing_dragon@augideal__g24000__gi8 depth=6 budget=20ms source=value_play provider=Mirrorwing
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=4.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi0 gi=0 seed=30024000 lever=2 binds=0 reads=8209 game_ns=34315935 ggi=24000 wt=4 fp=4225413287156614851 gate=577/0/535/42/277/3431910 rgate=0/265/21/0/0/0/0/14/0 tgate=969033/1580672/871177/0/0/0/0/3961/7067 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=577/14/527/733 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=42/0/1033143 policy_native=42/0/466578 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi3 gi=0 seed=30024003 lever=2 binds=0 reads=5007 game_ns=19771534 ggi=24003 wt=4 fp=8089731599403074952 gate=364/0/337/27/188/1763094 rgate=0/64/20/0/0/0/0/92/0 tgate=389923/476402/827672/0/0/0/0/14612/54485 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=364/92/343/529 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=27/0/756822 policy_native=27/0/349200 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi4 gi=0 seed=30024004 lever=2 binds=0 reads=16852 game_ns=57588625 ggi=24004 wt=4 fp=2054867976469980387 gate=2366/0/2195/171/1054/15025375 rgate=0/1131/101/0/0/24/0/56/0 tgate=3804757/6604594/4289780/0/0/254263/0/12170/59811 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=2366/56/511/801 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=171/0/4819103 policy_native=171/0/2353217 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=mirrorwing_dragon@augideal__g24000__gi8 gi=0 seed=30024008 lever=2 binds=0 reads=827 game_ns=6348278 ggi=24008 wt=3 fp=15443097959821032459 gate=118/0/94/24/48/1477250 rgate=0/37/16/0/0/0/0/17/0 tgate=272960/336956/863525/0/0/0/0/3809/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=118/17/70/107 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=24/0/632754 policy_native=24/0/264773 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=8 win_stores=6 nowin_stores=224 widened=30 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=170 stores=316 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=70 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=324 clears=0
+[solve-memo] hits=0 misses=0 clears=0
+[sel-gate-exact] refused=0 VIOLATIONS=0

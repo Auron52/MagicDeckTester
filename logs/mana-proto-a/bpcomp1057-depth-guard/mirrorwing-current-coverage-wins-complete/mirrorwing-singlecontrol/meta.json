@@ -1,0 +1,22 @@
+{
+  "exit": 0,
+  "binary_sha256": "427ae0c3ae757e313d3347a4f5f9be35370f133c255e4b3c7340e1748109659f",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "4"
+  },
+  "jobs": [
+    "mirrorwing_dragon@off__g24000__gi0",
+    "mirrorwing_dragon@off__g24000__gi3",
+    "mirrorwing_dragon@off__g24000__gi4",
+    "mirrorwing_dragon@off__g24000__gi8",
+    "mirrorwing_dragon@augideal__g24000__gi0",
+    "mirrorwing_dragon@augideal__g24000__gi3",
+    "mirrorwing_dragon@augideal__g24000__gi4",
+    "mirrorwing_dragon@augideal__g24000__gi8"
+  ]
+}

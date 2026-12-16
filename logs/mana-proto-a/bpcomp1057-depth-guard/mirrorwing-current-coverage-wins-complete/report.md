@@ -24,6 +24,14 @@ oracle-gap game's native turn-4 win makes an earlier win from its turn-4
 decisions impossible, but says nothing about other seeds or the underlying
 payment disagreement.
 
+A focused eight-job control reran the four enumeration-gap seeds in both
+arms with and without `MTG_SEL_GATE_EXACT_VERIFY=1`. All eight per-game win
+turns and digests stayed exact, and the verifier printed
+`refused=0 VIOLATIONS=0`. This particular diagnostic did not reach the
+gate responsible for the Gold Rush omissions; it cannot establish that
+those omissions are harmless. The two raw control directories and their
+runners are included in this archive.
+
 Run `python3 verify-archive.py` and `sha256sum -c SHA256SUMS` to verify the
 raw receipt. This screen changes no source, profile, default or adoption
 verdict.
