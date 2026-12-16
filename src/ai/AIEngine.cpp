@@ -2269,10 +2269,31 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
 {
     if (m_lookahead_depth <= 0 || m_in_rollout) { return -1; }
     const bool pb = def.params.put_back_from_hand > 0;
+    const bool trace_ponder = blindsearch::TraceOn() && def.card.m_name.str() == "Ponder";
+    auto trace_state = [&](const char* stage, int choice, const GameState& s)
+    {
+        if (!trace_ponder) { return; }
+        std::ostringstream os;
+        os << "[blind-trial] stage=" << stage << " choice=" << choice
+           << " seq=" << s.TurnSeq() << " phase=" << static_cast<int>(s.phase)
+           << " step=" << static_cast<int>(s.step) << " search=" << s.search_count
+           << " salt=" << s.shuffle_salt << ':' << s.shuffle_salt_search;
+        for (int pi = 0; pi < 2; ++pi)
+        {
+            const Player& p = s.players[static_cast<std::size_t>(pi)];
+            os << " p" << pi << "_life=" << p.life << " hand=";
+            for (const Card& c : p.hand) { os << c.m_number << ','; }
+            os << " known=" << p.library.KnownTopMask() << ':' << p.library.BottomPlaced()
+               << ':' << p.library.KnownBottom() << " lib=";
+            for (std::size_t i = 0; i < p.library.size(); ++i)
+            { os << p.library.RawAt(i).m_number << ','; }
+        }
+        std::cerr << os.str() << '\n';
+    };
     // ONE blind sample for every candidate (common random numbers: the keyed refill keeps the unknown cards'
     // relative order, so candidates differ by what they place, not by sample noise).
     const std::uint64_t key = blindsearch::Key(state, pb ? 0xB7ull : 0xB9ull, true);
-    if (blindsearch::TraceOn() && def.card.m_name.str() == "Ponder")
+    if (trace_ponder)
     {
         const Player& own = state.players[static_cast<std::size_t>(state.active_player_index)];
         const Player& opp = state.players[static_cast<std::size_t>(1 - state.active_player_index)];
@@ -2291,6 +2312,7 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
         { os << p.card.m_number << ':' << p.controller_index << ':' << p.tapped << ','; }
         std::cerr << os.str() << '\n';
     }
+    trace_state("real", -1, state);
     int count = -1;
     if (!pb)
     {
@@ -2328,6 +2350,7 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
             for (int i = 0; i < seen_n && i < static_cast<int>(cl.size()); ++i) { cl.NoteKnownAt(static_cast<std::size_t>(i)); }
             blindsearch::BlindInPlace(c, key);
         }
+        trace_state("sample", r, c);
         {
             RevealLogPause _rlp;
             ScriptedPutBack _spb(pb ? r : g_scripted_putback_choice);
@@ -2337,8 +2360,10 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
             if (width_out != nullptr) { *width_out = g_putback_resolved_w; }
         }
         cur_tb = std::numeric_limits<long long>::min();
+        trace_state("resolved", r, c);
         if (OpponentHasLost(c)) { return c.turn_number; }
         blindsearch::BlindInPlace(c, key);
+        trace_state("search", r, c);
         return BlindValueFrom(c, is_pre_combat, cur_tb);
     };
     int best_r = 0;
