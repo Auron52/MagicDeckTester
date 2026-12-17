@@ -36244,8 +36244,9 @@ struct PutBounceFold
         std::unordered_multimap<std::uint64_t, int> bases;
         for (std::size_t i = 0; i < N; ++i)
         {
-            // Every pin-row prototype is pinned; the other fans vary fields MaskedHash ignores.
-            const TurnSolver::Plan& p = view.Shared(i);
+            // Existing tutor/put-back fans vary fields in MaskedHash too.
+            // Key the exact entry, matching the final equality probe below.
+            const TurnSolver::Plan& p = view.At(i, scratch);
             if (p.land_search_pins.empty() && p.bounce_group == 0 && p.bp_choice < 0)
             { bases.emplace(MaskedHash(p, false), static_cast<int>(i)); }
         }
