@@ -21,6 +21,20 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: preserve real representatives after native crash —13:46UTC
+
+Actual518 build passed13:40:49, but native13:42:19 failed SIGSEGV after894cases.
+Focused GDB confirms SolveWithLookahead candidates.front() assumed a real entry.
+Immutable native-failure-reviewed.json preserves failure; no96/gen/adoption.
+Candidatec8d4f8003/source187b2f0b12a68d50ce2d09a60341e6dc38e98405 retains
+one real representative per group, exactly as existing fans. Groups of2+ are
+shared (priorfirstversionneeded4), duplicate prototype Actions are removed,
+and obsolete axis base indices need no protection. Singleton entries stayreal.
+Four full-content/capacity-price oracles unchanged. Incremental officialbuild
+running R/plan-owned-build-187b2f0b12a6-action-row-representatives/;
+unified51032, exactdriver/child observer registered. Next actualbuild/native
+review then bounded96. Sole root owner; no Donate run. Latest sequence preserved.
+
 ### Current: all eligible final action rows building —13:37UTC
 
 Actuala5af native96 failed13:34:03 at12,961,210,368bytes; rootwaiter1232rc1.
