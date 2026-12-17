@@ -130,6 +130,29 @@ on its independently replayed game. The next implementation must therefore
 handle an early-turn allocation as well as the final-turn Hydras wave; a
 single turn gate or reserve percentage cannot express the needed choice.
 
+### Next implementation seam (hypothesis, not yet tested)
+
+`FSLineWin` currently completes its base-plan loop before constructing
+`BpWaveWalker` and scoring deferred continuation ranks. An order-only change
+to `pre` cannot alter that boundary. The next private prototype should make
+the walker incremental: admit a base's breakpoint slots only after that base
+was actually scored, then keep the walker's rank cursor alive as the node
+prices its next base candidate and next eligible wave candidate. Preserve the
+existing base subsequence and all wave ranks; use the existing `ConsumeAt`
+sites for each candidate and remove the fixed reserve from this comparison.
+The node's captured nested/compound slots and its no-win/truncation
+bookkeeping must follow whichever candidate actually ran, including under
+the lazy candidate view. This is a refactor of scheduling, not a new prune or
+a greedy continuation choice.
+
+Gate the incremental stream default-off and check its flag-off digest first.
+The first flag-on test is the three isolated reserve witnesses, published
+Goblins, funded Cyclone and EDF depth-8 gain controls, then the 34 earlier
+gains. Only if that set passes should it get the paired 69-deck cost and
+quality block. A wave schedule by itself may still leave Goblins's charged
+continuation-cache problem; report that separately rather than treating a
+different deck regression as its repair.
+
 Use the existing 69-deck same-seed and fresh paired harness, all known
 changed-win-turn witnesses, and exact depth-8 recovery as the acceptance
 tests for the narrower prototype. Compare same-cohort thread CPU and
