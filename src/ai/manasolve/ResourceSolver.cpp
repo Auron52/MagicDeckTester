@@ -1650,10 +1650,32 @@ struct BoardModel
 
 void KeyInt(std::string& k, long long v) { k.append(reinterpret_cast<const char*>(&v), sizeof v); }
 void KeyStr(std::string& k, const std::string& s) { KeyInt(k, static_cast<long long>(s.size())); k += s; }
+// A batched KeyInt / KeyStr writer (cpu-cut 2026-12-17): the same bytes in the same order as the calls it replaces,
+// with one string append per up to 32 integers instead of one each (an append is an out-of-line library call plus a
+// memcpy call; the board fingerprint and the step fragment write dozens of integers per call). Flush before anything
+// else touches `k`; the destructor flushes the rest.
+struct KeyW
+{
+    std::string& k;
+    long long b[32];
+    int n = 0;
+    explicit KeyW(std::string& s) : k(s) {}
+    KeyW(const KeyW&) = delete;
+    KeyW& operator=(const KeyW&) = delete;
+    ~KeyW() { Flush(); }
+    void Flush() { if (n > 0) { k.append(reinterpret_cast<const char*>(b), static_cast<std::size_t>(n) * sizeof(long long)); n = 0; } }
+    void I(long long v) { if (n == 32) { Flush(); } b[n++] = v; }
+    void S(const std::string& s) { I(static_cast<long long>(s.size())); Flush(); k += s; }
+};
 void KeyLanes(std::string& k, const std::vector<Lane>& ls)
 {
     KeyInt(k, static_cast<long long>(ls.size()));
     for (const Lane& l : ls) { KeyInt(k, l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | ((l.role & 63) << 20) | (l.alt << 26) | (static_cast<int>(l.wild) << 30)); KeyInt(k, l.cost); KeyInt(k, l.subtype); }
+}
+void KeyLanes(KeyW& k, const std::vector<Lane>& ls)
+{
+    k.I(static_cast<long long>(ls.size()));
+    for (const Lane& l : ls) { k.I(l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | ((l.role & 63) << 20) | (l.alt << 26) | (static_cast<int>(l.wild) << 30)); k.I(l.cost); k.I(l.subtype); }
 }
 
 BoardModel BuildBoardPart(const LineQuery& q)
@@ -1720,29 +1742,30 @@ BoardModel BuildBoardPart(const LineQuery& q)
         { bm.hard = "land-tap amplifier colour unresolved: " + d->card.m_name.str(); }
     }
     // The board part of the key.
-    std::string& k = bm.key;
-    KeyInt(k, static_cast<long long>(s.phase == Phase::PreCombatMain));
-    KeyInt(k, bm.fodder_outlet.source_id);
-    KeyStr(k, bm.fodder_outlet.valid() ? bm.fodder_outlet.def->card.m_name.str() : "");
+    {
+    KeyW kw(bm.key);   // batched (cpu-cut); flushed when this block ends, before board_key_size reads the key
+    kw.I(static_cast<long long>(s.phase == Phase::PreCombatMain));
+    kw.I(bm.fodder_outlet.source_id);
+    kw.S(bm.fodder_outlet.valid() ? bm.fodder_outlet.def->card.m_name.str() : "");
     if (bm.fodder_outlet.valid())
-    { KeyInt(k, g_pay_sac_victim); KeyInt(k, g_pay_sac_spare[0]); KeyInt(k, g_pay_sac_spare[1]); }
-    KeyStr(k, bm.hard);
+    { kw.I(g_pay_sac_victim); kw.I(g_pay_sac_spare[0]); kw.I(g_pay_sac_spare[1]); }
+    kw.S(bm.hard);
     // Existing amplifiers can affect a later land even when no current source qualifies.
-    KeyInt(k, s.deck_has_land_aura | (s.deck_has_land_tap_bonus << 1));
-    KeyInt(k, s.ActivePlayer().swamp_bbbb_emblem);
+    kw.I(s.deck_has_land_aura | (s.deck_has_land_tap_bonus << 1));
+    kw.I(s.ActivePlayer().swamp_bbbb_emblem);
     for (const Permanent& p : s.battlefield)
     {
         const auto* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr || d->params.land_tap_bonus <= 0) { continue; }
-        KeyStr(k, p.card.m_name.str()); KeyInt(k, p.controller_index); KeyInt(k, p.chosen_color);
-        KeyInt(k, p.card.HasSupertype(Supertype::Snow));
+        kw.S(p.card.m_name.str()); kw.I(p.controller_index); kw.I(p.chosen_color);
+        kw.I(p.card.HasSupertype(Supertype::Snow));
     }
-    KeyInt(k, -12);
-    KeyInt(k, static_cast<long long>(bm.soft.size()));
-    for (const std::string& w : bm.soft) { KeyStr(k, w); }
+    kw.I(-12);
+    kw.I(static_cast<long long>(bm.soft.size()));
+    for (const std::string& w : bm.soft) { kw.S(w); }
     // The energy on hand is the shared cap of every `energy_pool` face (RunFlow); the lanes do not show it, so the memo
     // key must (two boards that differ only in energy answer differently).
-    KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);
+    kw.I(s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);
     // Likewise the life gained this turn when a life-scaled dork is ours: its in-line growth reads it (EffectOfScalerGrowth:
     // max(1, life0 + gain) - max(1, life0)), and its lanes do not show 0 vs 1 (both cap 1). Session 7 found the gap with
     // MTG_AUGMENT_PREFILTER_CHECK (AA gi 9 T6: a line priced off another board's life total).
@@ -1751,19 +1774,20 @@ BoardModel BuildBoardPart(const LineQuery& q)
         if (p.controller_index != s.active_player_index) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.mana_per_life_gained)
-        { KeyInt(k, -3); KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].life_gained_this_turn); break; }
+        { kw.I(-3); kw.I(s.players[static_cast<std::size_t>(s.active_player_index)].life_gained_this_turn); break; }
     }
     for (const Source& src : bm.srcs)
     {
-        KeyInt(k, src.num); KeyStr(k, src.name);
-        KeyInt(k, static_cast<int>(src.kind) | (src.attacker << 4) | (src.one_shot << 5) | (src.creature << 6) | (src.free_c << 7) | (src.fixed_out << 8) | (src.land << 9) | (src.tapped_now << 10) | (src.fodder << 11) | (src.outlet_body << 12));
-        KeyInt(k, src.feed_mask | (src.feed_amt << 8) | (src.any_auras_now << 16));
-        KeyLanes(k, src.lanes); KeyLanes(k, src.fed_out);
+        kw.I(src.num); kw.S(src.name);
+        kw.I(static_cast<int>(src.kind) | (src.attacker << 4) | (src.one_shot << 5) | (src.creature << 6) | (src.free_c << 7) | (src.fixed_out << 8) | (src.land << 9) | (src.tapped_now << 10) | (src.fodder << 11) | (src.outlet_body << 12));
+        kw.I(src.feed_mask | (src.feed_amt << 8) | (src.any_auras_now << 16));
+        KeyLanes(kw, src.lanes); KeyLanes(kw, src.fed_out);
         if (src.scaled)
         {
-            KeyInt(k, src.scaled_type);
-            for (int yield : src.profiles.front().yield) { KeyInt(k, yield); }
+            kw.I(src.scaled_type);
+            for (int yield : src.profiles.front().yield) { kw.I(yield); }
         }
+    }
     }
     bm.board_key_size = bm.key.size();
     return bm;
@@ -1780,77 +1804,78 @@ void BoardFingerprintInto(const LineQuery& q, std::string& k)
     const GameState& s = *q.board;
     k.clear();
     k.reserve(128 + 64 * s.battlefield.size());   // cpu1043: one allocation (each permanent appends ~6-9 KeyInts)
-    KeyInt(k, reinterpret_cast<long long>(&s));
-    KeyInt(k, static_cast<int>(s.phase) | (s.active_player_index << 8) | (q.controller << 16));
-    KeyInt(k, s.turn_number);
-    KeyInt(k, s.deck_has_islandize);
-    KeyInt(k, s.deck_has_land_ability_loss);
-    KeyInt(k, s.deck_has_land_aura | (s.deck_has_land_tap_bonus << 1));
-    KeyInt(k, s.ActivePlayer().swamp_bbbb_emblem);
+    KeyW w(k);   // flushed by its destructor at the end
+    w.I(reinterpret_cast<long long>(&s));
+    w.I(static_cast<int>(s.phase) | (s.active_player_index << 8) | (q.controller << 16));
+    w.I(s.turn_number);
+    w.I(s.deck_has_islandize);
+    w.I(s.deck_has_land_ability_loss);
+    w.I(s.deck_has_land_aura | (s.deck_has_land_tap_bonus << 1));
+    w.I(s.ActivePlayer().swamp_bbbb_emblem);
     // Outlet legality also reads hand-held death payoffs and temporary payer gates, not just mana sources.
     const SacPayOutlet outlet = LiveSacPayOutlet(s, s.active_player_index);
-    KeyInt(k, outlet.source_id);
-    KeyStr(k, outlet.valid() ? outlet.def->card.m_name.str() : "");
+    w.I(outlet.source_id);
+    w.S(outlet.valid() ? outlet.def->card.m_name.str() : "");
     if (outlet.valid())
-    { KeyInt(k, g_pay_sac_victim); KeyInt(k, g_pay_sac_spare[0]); KeyInt(k, g_pay_sac_spare[1]); }
-    KeyInt(k, static_cast<long long>(q.keep_untapped.size()));
-    for (int n : q.keep_untapped) { KeyInt(k, n); }
-    KeyInt(k, static_cast<long long>(s.battlefield.size()));
+    { w.I(g_pay_sac_victim); w.I(g_pay_sac_spare[0]); w.I(g_pay_sac_spare[1]); }
+    w.I(static_cast<long long>(q.keep_untapped.size()));
+    for (int n : q.keep_untapped) { w.I(n); }
+    w.I(static_cast<long long>(s.battlefield.size()));
     bool fuel_keyed = false;
     for (const Permanent& p : s.battlefield)
     {
         const auto* def = CardDatabase::Instance().LookupCached(p.card);
-        KeyInt(k, p.card.m_number);
-        KeyInt(k, reinterpret_cast<long long>(&p.card.m_name.str()));   // the interned name (a test board reuses numbers)
+        w.I(p.card.m_number);
+        w.I(reinterpret_cast<long long>(&p.card.m_name.str()));   // the interned name (a test board reuses numbers)
         // Moving haste Equipment changes tap permission without changing either permanent's other fields.
         const auto equipped = static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.equipped_to));
-        KeyInt(k, static_cast<long long>(p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
+        w.I(static_cast<long long>(p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
                   | (p.gained_control_this_turn << 5) | (p.card.IsLand() << 6)
                   | (p.card.HasSupertype(Supertype::Snow) << 7) | (p.mana_tap_mark << 8) | (p.mana_flex << 16)
                   | (p.cond_haste << 24) | (equipped << 32)));
-        KeyInt(k, p.controller_index | (p.tapped << 4) | (p.entered_this_turn << 5) | ((p.chosen_color + 1) << 8) | (static_cast<long long>(p.aura_attached_to) << 16));
-        KeyInt(k, static_cast<long long>(p.counters.size()) | (static_cast<long long>(p.chosen_subtype_id) << 32));
-        for (const auto& c : p.counters) { KeyInt(k, static_cast<int>(c.type) | (c.count << 8)); }
-        if (s.deck_has_islandize) { KeyInt(k, p.islandize_target); }
+        w.I(p.controller_index | (p.tapped << 4) | (p.entered_this_turn << 5) | ((p.chosen_color + 1) << 8) | (static_cast<long long>(p.aura_attached_to) << 16));
+        w.I(static_cast<long long>(p.counters.size()) | (static_cast<long long>(p.chosen_subtype_id) << 32));
+        for (const auto& c : p.counters) { w.I(static_cast<int>(c.type) | (c.count << 8)); }
+        if (s.deck_has_islandize) { w.I(p.islandize_target); }
         // These source counters are stored separately from CounterList. Losing
         // Tendo's last charge removes coloured faces while leaving its {C} tap.
         if (def != nullptr && (def->params.enters_with_mana_counters > 0 || def->params.storage_land))
         {
             const auto charge = static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.charge_counters));
             const auto storage = static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.storage_counters));
-            KeyInt(k, static_cast<long long>(charge | (storage << 32)));
+            w.I(static_cast<long long>(charge | (storage << 32)));
         }
         // A graveyard-only change can add or remove Deathrite's hand-tap offer.
         // Key the canonical fuel count once, including name-only zone cards.
         if (!fuel_keyed && p.controller_index == s.active_player_index
             && def != nullptr && def->params.gy_land_exile_mana)
         {
-            KeyInt(k, -4); KeyInt(k, GraveyardLandFuel(s, s.active_player_index));
+            w.I(-4); w.I(GraveyardLandFuel(s, s.active_player_index));
             fuel_keyed = true;
         }
         // A temporary pump can change Marwyn's tap without changing any of
         // the fields above. Reuse the same live yield as source compilation.
         if (p.controller_index == s.active_player_index && def != nullptr && def->params.mana_per_own_power)
-        { KeyInt(k, ScaledDorkCount(s, s.active_player_index, *def)); }
+        { w.I(ScaledDorkCount(s, s.active_player_index, *def)); }
         if (p.card.IsLand())
         {
             const bool scaled = def != nullptr && IsScaledManaLand(*def);
-            KeyInt(k, scaled);
+            w.I(scaled);
             if (scaled)
             {
                 // Counter inputs include live card types/costs, linked Island
                 // effects, and temporary entrant credit. Reuse the canonical
                 // profile instead of maintaining another list of those inputs.
-                KeyInt(k, ScaledEntrantCreditArmed());
-                for (int yield : ScaledProfileOf(s, p)) { KeyInt(k, yield); }
+                w.I(ScaledEntrantCreditArmed());
+                for (int yield : ScaledProfileOf(s, p)) { w.I(yield); }
             }
         }
     }
     const ManaPool& f = s.floating_mana;
-    KeyInt(k, f.white | (f.blue << 8) | (f.black << 16) | (static_cast<long long>(f.red) << 24) | (static_cast<long long>(f.green) << 32) | (static_cast<long long>(f.colorless) << 40) | (static_cast<long long>(f.wild) << 48));
-    KeyInt(k, s.floating_haste_c | (s.floating_creature_mana.Total() << 8) | (s.floating_bigspell_mana.Total() << 16));
-    KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].life_gained_this_turn);   // life-scaled dorks
-    KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);         // energy faces
+    w.I(f.white | (f.blue << 8) | (f.black << 16) | (static_cast<long long>(f.red) << 24) | (static_cast<long long>(f.green) << 32) | (static_cast<long long>(f.colorless) << 40) | (static_cast<long long>(f.wild) << 48));
+    w.I(s.floating_haste_c | (s.floating_creature_mana.Total() << 8) | (s.floating_bigspell_mana.Total() << 16));
+    w.I(s.players[static_cast<std::size_t>(s.active_player_index)].life_gained_this_turn);   // life-scaled dorks
+    w.I(s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);         // energy faces
 }
 std::string BoardFingerprint(const LineQuery& q) { std::string k; BoardFingerprintInto(q, k); return k; }
 // Several boards, each under its own fingerprint: the walk widening and the gate alternate between a scope's board and
@@ -1979,14 +2004,15 @@ bool PlainFlashback(const Step& st)
 
 void StepKey(const GameState& s, const Step& st, char let, std::string& k)
 {
+    KeyW w(k);   // flushed by its destructor at the end
     const Pins& p = st.pins;
-    KeyInt(k, static_cast<int>(st.kind)); KeyInt(k, static_cast<int>(st.action.kind) | (st.action.is_noncreature << 16));
-    KeyStr(k, st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
+    w.I(static_cast<int>(st.kind)); w.I(static_cast<int>(st.action.kind) | (st.action.is_noncreature << 16));
+    w.S(st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
     const ManaCost& c = p.cost;
-    KeyInt(k, c.generic | (c.white << 8) | (c.blue << 16) | (c.black << 24));
-    KeyInt(k, c.red | (c.green << 8) | (c.colorless << 16) | (c.snow_pips << 24));
-    KeyInt(k, c.hybrid_count); for (int h = 0; h < c.hybrid_count; ++h) { KeyInt(k, c.hybrid_pair[h]); }
-    KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
+    w.I(c.generic | (c.white << 8) | (c.blue << 16) | (c.black << 24));
+    w.I(c.red | (c.green << 8) | (c.colorless << 16) | (c.snow_pips << 24));
+    w.I(c.hybrid_count); for (int h = 0; h < c.hybrid_count; ++h) { w.I(c.hybrid_pair[h]); }
+    w.I(p.aura_host); w.I(p.chosen_colour); w.I(p.source_id); w.I(static_cast<int>(p.alt));
     if (st.def != nullptr && st.def->params.land_tap_bonus > 0)
     {
         // A later amplifier reads current land types/colour eligibility, even when their present
@@ -1994,30 +2020,30 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
         const auto& cp = st.def->params;
         const int c = cp.etb_choose_color ? p.chosen_colour
             : (cp.land_tap_bonus_produces.size() == 1 ? static_cast<int>(cp.land_tap_bonus_produces[0]) : -1);
-        KeyInt(k, c);
+        w.I(c);
         for (const Permanent& land : s.battlefield)
         {
             if (land.controller_index != s.active_player_index || !land.card.IsLand()) { continue; }
             const auto* ld = CardDatabase::Instance().LookupCached(land.card);
-            KeyInt(k, land.card.m_number);
-            KeyInt(k, c >= 0 && ld != nullptr && LandTapBonusQualifies(s, cp, static_cast<Color>(c),
+            w.I(land.card.m_number);
+            w.I(c >= 0 && ld != nullptr && LandTapBonusQualifies(s, cp, static_cast<Color>(c),
                 s.active_player_index, land.controller_index, *ld, &land));
         }
-        KeyInt(k, -13);
+        w.I(-13);
     }
-    KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, let);
+    w.S(p.fetch_target); w.S(p.land_face); w.I(let);
     if (st.kind == StepKind::Land && st.def != nullptr && st.def->params.etb_optional_tapped_rad > 0)
-    { KeyInt(k, p.rad_mode); }
-    KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
+    { w.I(p.rad_mode); }
+    w.I(HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
     if (st.action.kind == Action::Kind::CastFromGraveyard)
     {
-        KeyInt(k, st.action.gy_cast_source_id); KeyInt(k, st.action.discard_lands);
+        w.I(st.action.gy_cast_source_id); w.I(st.action.discard_lands);
         if (PlainFlashback(st))
         {
-            KeyStr(k, GraveyardCastSpellCost(*st.def, s).ToString());
+            w.S(GraveyardCastSpellCost(*st.def, s).ToString());
             for (const Card& card : s.ActivePlayer().graveyard)
-            { if (card.m_name == st.action.card_name) { KeyInt(k, card.m_number); } }
-            KeyInt(k, -7);
+            { if (card.m_name == st.action.card_name) { w.I(card.m_number); } }
+            w.I(-7);
         }
     }
     // Binding a later copy reads every same-named copy and its expiry, not just hand_index. Keep that data in the
@@ -2031,26 +2057,26 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
         for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
         {
             if (card.m_name != st.action.card_name) { continue; }
-            KeyInt(k, card.m_number); KeyInt(k, card.m_is_staged); KeyInt(k, card.m_staged_expiry);
+            w.I(card.m_number); w.I(card.m_is_staged); w.I(card.m_staged_expiry);
         }
-        KeyInt(k, -5);
+        w.I(-5);
     }
-    KeyInt(k, st.action.player_target);   // an opponent-targeted lifegain grows no life-scaled dork
+    w.I(st.action.player_target);   // an opponent-targeted lifegain grows no life-scaled dork
     // Every other step field the model reads (session 7: the key missed them, so e.g. an untap activation's two targets
     // -- a mana dork and a non-source creature -- shared one memo entry; MTG_AUGMENT_PREFILTER_CHECK found it on AA).
-    KeyInt(k, p.victim_id); KeyInt(k, p.activations | (static_cast<long long>(p.land_from_top) << 32));
-    KeyInt(k, st.action.chosen_x); KeyInt(k, st.action.gy_exile_mode);
+    w.I(p.victim_id); w.I(p.activations | (static_cast<long long>(p.land_from_top) << 32));
+    w.I(st.action.chosen_x); w.I(st.action.gy_exile_mode);
     if (st.action.kind == Action::Kind::DigDraw)
     {
-        KeyInt(k, st.action.dig_sacrifice); KeyInt(k, IsCycleSeed(st.action));
-        KeyInt(k, st.action.ponder_keep); KeyInt(k, st.action.devour_count); KeyInt(k, st.action.seed_pay_split);
+        w.I(st.action.dig_sacrifice); w.I(IsCycleSeed(st.action));
+        w.I(st.action.ponder_keep); w.I(st.action.devour_count); w.I(st.action.seed_pay_split);
     }
-    KeyStr(k, st.action.remand_by.str()); KeyStr(k, st.action.remand_chain_by.str());
+    w.S(st.action.remand_by.str()); w.S(st.action.remand_chain_by.str());
     if (st.action.kind == Action::Kind::ActivatePermAbility
         && st.action.ability_mode == Action::AbilityMode::TapInvestigate)
     {
         const auto fused = FusedClueBill(s, st);
-        KeyStr(k, fused ? fused->ToString() : "no-fused-payment");
+        w.S(fused ? fused->ToString() : "no-fused-payment");
     }
     // R15: an in-line creature dork's supply reads the board outside the sources (a haste lord or trigger; a scaled
     // dork's board count), so its step carries what it reads.
@@ -2058,7 +2084,7 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
         && (st.def->tmpl == CardTemplate::ManaDork || st.def->params.mana_rock))
     {
         const bool h = BoardHastesDork(s, *st.def);
-        KeyInt(k, (h ? 1 : 0) | (IsScaledManaDork(*st.def) ? (static_cast<long long>(ScaledDorkEntryYield(s, s.active_player_index, *st.def)) << 1) : 0));
+        w.I((h ? 1 : 0) | (IsScaledManaDork(*st.def) ? (static_cast<long long>(ScaledDorkEntryYield(s, s.active_player_index, *st.def)) << 1) : 0));
     }
 }
 void LineKeyTail(const LineQuery& q, std::string& k)
