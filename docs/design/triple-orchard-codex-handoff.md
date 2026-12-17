@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Long baseline game61 completed — 2026-12-17 01:40 UTC
+## Long baseline game61 completed — updated 2026-12-17 02:00 UTC
 
 Root remains sole ACTIVE owner. Actual stderr inspected01:39:19 now includes
 `Card-score slow game: gi=61 elapsed=10439833ms` (2h53m59.833s). With the same
@@ -11,7 +11,14 @@ game. This explains the earlier long interval without a completion log and
 confirms continuing computation. No new native61 witness/replay/cohort is needed:
 the actual unchanged fixed baseline already completed it. Reuse that evidence.
 
-Receipt01:39:19: current8,264,036,352bytes, peak11,562,094,592 unchanged (<12GiB),
+Latest inspection01:59:06: slow completions now throughgi77, so AT LEAST78/1000
+completed with the same one worker; still no100checkpoint/profile. Recent
+completed slowgames62/65/66/67/69/74/76/77 took46-243seconds each, distinct from
+the completed3hour61 outlier. Exact livegi still unknown. PRIMARY read-only
+API/decks GET200 at01:52 still Coin hasProfiletrue / Triple false; PRIMARY
+references status clean and live viewer preserved.
+
+Receipt01:59:05: current8,264,065,024bytes, peak11,562,094,592 unchanged (<12GiB),
 stageRUNNING_STANDARD_BASELINE, no guard/result/profile. Original exact driver
 626727/start11847580 and analyzer626800/start11847930, same sourceaaba/current
 PGO/input pins/recipe/allocator. Continue the actual1000 -> prepared independent
@@ -21,10 +28,10 @@ delivered, all4 CI assignments reviewedPASS, Coin mulligan-ready. No additional
 quality/performance comparison, source changes, reapply/rebuild or legacy tree
 alignment gate. No reliable full-run ETA from this high-variance small sample.
 
-Root29min actually fired01:29:52, checked01:30:24; next01:58:52. Global2h next
-02:43:52, baseline-specific2h03:19:31; exact completion observer265 remains live.
-Standby22 next01:40:46, last actual ownership check01:11:46/own goal160,145 at
-01:12. Backup notified of actual61 completion and remains read-only. Objective
+Root29min actually fired01:58:52, checked01:59:06/02:00:25; next02:27:52.
+Global2h next02:43:52, baseline-specific2h03:19:31; exact completion observer265
+remains live. Standby22 next02:09:46, actual ownership check01:40:46/own goal
+163,323 at01:41. Backup notified of actual61 completion and remains read-only. Objective
 unfinished and current turn active; no closed-conversation wake guarantee.
 
 ## Existing progress / Donate admission reviewed — updated 2026-12-17 01:21 UTC
