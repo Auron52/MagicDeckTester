@@ -250,7 +250,7 @@ TEST_CASE("Duel M1: Force of Vigor at AfterCast offers each Remedy target set an
     Put(b.act, "Tainted Remedy", 51);
     ProjectOwn(b);
     const StackEntry aria = Spell("Aria of Flame", 60, {});
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
     site.spell = &aria;
     const std::vector<duelresp::Option> m = Menu(b, site);
@@ -299,7 +299,7 @@ TEST_CASE("Duel M1: a countered pitched Force spends its cards; a later window s
     Put(b.act, "Tainted Remedy", 51);
     ProjectOwn(b);
     const StackEntry aria = Spell("Aria of Flame", 60, {});
-    duelhook::WindowSite site;
+    duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
     site.spell = &aria;
     const std::vector<duelresp::Option> first = Menu(b, site);
