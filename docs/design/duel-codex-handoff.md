@@ -6533,3 +6533,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Earlier checks found all 105 review traces replay-consistent with zero
   errors. This is the currently reviewable set; the S1 WIP InlineTrigger
   responder menus have not been landed.
+
+## 304. Attack-token priority point (2026-12-17 03:54 UTC)
+
+* `wip/duel-s1-create-token-priority` at `9a3fb8803` is a pushed WIP child of
+  Bogbeast. Its source and test trees are `b9b95912d14b82c5d84a94d32ef4a084c2abd21e`
+  and `42c692b036dd0bcf0da8f20aec6ee8b9b4e10906`. Each declaration-captured
+  Adeline/Hero/Geist token trigger now opens an InlineTrigger point before its
+  token effect. The captured source is a full card snapshot, so source removal
+  does not erase the descriptor. Between trigger resolutions the executor
+  re-finds original declared attackers and already-created attacking tokens
+  by card number after a changed response; it begins each token effect's
+  append range after that response, so a creature the response added does
+  not become an attacker by accident. The hook-null path keeps the original
+  single helper call. A focused test removes the first of two attacking Heroes
+  at its point and checks both token triggers and the resulting attacker list.
+* Exact-source Windows CI `49970852258` is compiling. The source-pinned full
+  Linux gate `logs/duel/s1-create-token-priority/gate.sh` waits for Bogbeast's
+  cumulative gate. Neither has a verdict yet; real InlineTrigger responder
+  menus remain empty. The one-sided K16 batch remains active with B fixed K8.
