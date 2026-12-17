@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner and next action — verified 2026-12-17 03:01 UTC
+## Current owner and next action — verified 2026-12-17 03:34 UTC
 
 **Objective unfinished; root is sole ACTIVE owner.** Coin Flip is mulligan-ready;
 Orchard delivered/verified; Triple source/PGO delivered but its standard baseline
@@ -18,7 +18,9 @@ matching official PGO01eac frozen, all32workers/box alone/biglock,12GiBwhole gua
 workX1000 matching canonical generation. Receipt03:01:47 current4,014,370,816bytes,
 peak4,025,999,360, no guard. Actual K18 check passed;213146size7 compositions /
 194242fused subtables. Native1200s heartbeat: roll7=16708,journal16421(age0s),idle0%.
-No projection/keep profile yet. K18 contract committed/pushed, generationd1/b1
+Latest3300s native floorheartbeat (checked03:34:07): roll7=102412,
+journal102125(age0s),idle0%,sub0. Scoutreceipt03:34:07 healthy4,059,684,864bytes
+current/peak, no guard. No projection/keep profile yet. K18 contract committed/pushed, generationd1/b1
 unchanged. Current Donate branch00b98c906, runner4311aa736.
 
 Documentation reconciled03:14: PRIMARY14d7b5bfc pushed personal delivery branch,
