@@ -528,7 +528,9 @@ ask clocks only under stats. On 15 top-excess jobs it is byte-identical in both 
 fragment reads hand and graveyard state that the board key does not cover, so any key cheaper than the fragments is not exact. The remainder sits
 in building and hashing A's string keys (`string::append`, `BoardFingerprint`, `StepKey`, `MakeStep`) and in the original chain and payment work
 on A's extra subsets. Closing most of the premium therefore needs a representation change (integer keys for A's board and step summaries),
-not a cache, and that is a larger rewrite than a local fix. A separate finding: `MTG_AUGMENT_NO_PLAN_PRICE` refunds 95M plan-less
+not a cache, and that is a larger rewrite than a local fix. On the full published cohort the cut build is [byte-identical](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/cpu_cut/published_paired/summary.txt)
+(27,600/27,600 files, both arms in one pooled batch), and its same-batch A premium there is **+6.20% CPU** for +0.199% units. The
+uncut build has no same-batch figure on this cohort, so the like-for-like effect of the cut is the instruction count above. A separate finding: `MTG_AUGMENT_NO_PLAN_PRICE` refunds 95M plan-less
 A-added positions, so "units +0.2%" understates A's extra search width.
 
 

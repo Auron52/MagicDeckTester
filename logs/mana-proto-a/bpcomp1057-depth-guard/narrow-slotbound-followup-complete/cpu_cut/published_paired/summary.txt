@@ -1,0 +1,4 @@
+CPU-cut build c5c499e24 (HEAD:src 8a17ffec359a), Release, published cohort 1541000, old__ and trial__ pooled in ONE batch (13,800 jobs, 32 workers), sidecar on.
+Identity: 27,600 / 27,600 .wins+.units files byte-identical to published_slim_sidecar_sidecar (trial__) and published_pure_sidecar_original (old__).
+Same-batch cost: original units 1,591,633,618, CPU 98,920,728 ms; A units 1,594,806,776, CPU 105,055,747 ms -> A premium +6.20% CPU, +0.199% units.
+Note: no same-batch measurement of the uncut build exists on this cohort (its +8.30% came from separate arm runs). The like-for-like cut effect is the instruction count on 15 jobs: +9.04% -> +8.24%.
