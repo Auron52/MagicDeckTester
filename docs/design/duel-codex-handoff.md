@@ -6957,3 +6957,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   source/test trees, waits for the Ulamog Linux parent, then runs Linux Release,
   full units and focused S1 units. This is WIP; Windows/Linux, identity,
   default-duel audit and split-route gates remain before landing.
+
+## 328. Final S1 split parity complete (2026-12-17 07:46 UTC)
+
+* `build/scratch/duel/s1_attach_target_validation/routes/ALL.DONE` is `rc=0`
+  on the exact final-capture candidate `0f462937a`. Seeds 21, 7 and 43 passed
+  **39/39, 14/14 and 89/89** in-process versus split frames respectively,
+  with no first difference and identical result and action trace in each.
+  Explicit search of the complete route tree found zero `[duel-split] GAP`
+  lines. The candidate already passed exact Windows CI `49953369884`, Linux
+  Release and 4,761/4,761 full units, and 23/23 goldfish/control identity.
+* Its remaining landing gate is the queued 300/arm K8 duel audit and
+  classification of every changed game. The audit waits for the one-sided
+  K16 extension's big-run lock; no default-duel identity claim is made yet.
+* After adding the Guide worktree, the full reference-safety scan passed
+  **209/209** worktrees with exit 0 and no unprotected reference game.
