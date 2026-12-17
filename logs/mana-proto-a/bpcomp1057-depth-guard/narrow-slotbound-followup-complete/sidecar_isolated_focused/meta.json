@@ -1,0 +1,16 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-17T08:01:10.730382+00:00",
+  "base_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "source_file_sha256": "4684b1113f031c517d504a857115981a85167f24ab73fe90318e1dd0095a2934",
+  "source_diff_sha256": "bbe3cc91fbfd739c42619407f7f4b00dca56f5b70240ac85ffeabf470e5d5554",
+  "binary_sha256": "9f3d1c235d43ccce1e03a606bc23a7f00a3dd2ca1f200ae69817516557b4314c",
+  "manifest_sha256": "c8516cb2725bf149386ac0fb62c2366ca699df575d7151404ad96ecf47702526",
+  "runner_sha256": "d7082d4d28b8611193c6537b9840d2813a80c04c3807cf76794b417d2afe6697",
+  "jobs": 10,
+  "arms": [
+    "off",
+    "sidecar"
+  ],
+  "finished_utc": "2026-12-17T08:01:34.552540+00:00"
+}

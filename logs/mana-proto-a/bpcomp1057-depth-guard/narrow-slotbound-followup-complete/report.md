@@ -356,3 +356,25 @@ summed CPU. Relative to the published original-arm run, that is
 runs and is only a screening signal. A fresh same-source paired CPU
 measurement would be required for a candidate that first clears the
 quality gate. This candidate does not.
+
+## Isolated compound sidecar: focused gate passes; population and cost pending
+
+Two sidecar probes refunded early compound work from the local finite
+search allowance and held the compound candidate outside the base
+incumbent, yet Mazes End 1541424 still moved T5→T6. An FSW trace of
+the immediate-lethal-only probe found that the off arm hands out a
+rank-10 Manor Gate continuation with the turn-5 win, while the on arm
+never reaches that handout. The early pass had advanced the persistent
+walker also used by the original deferred wave. Giving each pass its own
+walker and leaving baseline ordering intact removes this displacement
+in the [same-Release-binary focused replay](isolated_walker_focused/result.json).
+
+On ten controls, Hydras 1541284 changes T7→T6; Mazes End stays T5;
+the other eight keep their win turn. Hydras uses 77,744 units versus
+77,389 off, and Mazes End uses 62,815 versus 62,531 off. The
+[34 fresh A-earlier games](isolated_walker_gains34/meta.json) retain
+all 34 A win turns. These are selected controls. The variant adds
+120 and removes 8 solver lines versus the frozen source, including
+comparison flags and the rejected predecessor rule. It does not yet
+show reduced code churn or CPU cost. The same-source PGO population
+screen will decide whether this search boundary is viable.

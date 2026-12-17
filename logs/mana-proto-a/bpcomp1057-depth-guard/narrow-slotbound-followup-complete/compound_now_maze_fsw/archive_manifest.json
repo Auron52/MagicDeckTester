@@ -1,0 +1,16 @@
+{
+  "source_dir": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/narrow-compound-now-maze-fsw",
+  "runner_sha256": "0adbd30a4644f66119890ac4c9e24fc0be479dd886c2194d15b859f7bea8bf81",
+  "files": {
+    "manifest.json": "ee37558b53197af2d1aadc6dddc9140c2bd36b1d7928ee5a74053c0445856636",
+    "off/batch.err.gz": "b1bb72921557dfd120001102950776cf21f04bf5a2e9a679c70c14b71424e1c1",
+    "off/batch.out": "526f3c85b4bc583aec526deda1292d8c10da9278f8479f6e8ff31cf3b5b15c24",
+    "off/wins/maze__1541424.units": "944f84b53fdfc9842bb9f390c9d49ba2b9ab4fd69b279f48b94ad0ed4de99fd0",
+    "off/wins/maze__1541424.wins": "fe5572ee22d91882bd6b70bdbf44092c2ee596e5d6d2783e09331e766ef9c4c3",
+    "on/batch.err.gz": "c83fea589cf6d1613f8626cea6ef4c406e967d2c68ae69eb40a986f85ef95031",
+    "on/batch.out": "0df4f61fb2eafabbfa92d4c7345c868a51f944aa764e47c4ee20c372bf608066",
+    "on/wins/maze__1541424.units": "ed84412b27b63f0ba657172b1d258957cacd3db0c19297e065b3a36786e0b1b8",
+    "on/wins/maze__1541424.wins": "3d60a209cc1764140cd14b79699e5840e71ee82cc4c1402b3d6bd1b23cd70d1f",
+    "result.json": "46d02fdb9a8df0a473ea10851b199db744b3630af2a633a19f8255b80f7f46d3"
+  }
+}

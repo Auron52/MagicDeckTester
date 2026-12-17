@@ -501,6 +501,111 @@ def main():
             on = gzip.decompress((maze_root / 'on/batch.err.gz').read_bytes()).decode()
             assert '[fd] T5 line win=5 searched_depth=1' in off
             assert '[fd] T5 line win=6 searched_depth=2' in on
+    for group, runner in (('sidecar_refund_focused', 'run-narrow-compound-sidecar-focused.py'),
+                          ('sidecar_isolated_focused', 'run-narrow-compound-sidecar-isolated-focused.py'),
+                          ('compound_now_focused', 'run-narrow-compound-now-focused.py')):
+        side_root = ROOT / group
+        side = json.loads((side_root / 'result.json').read_text())
+        meta = json.loads((side_root / 'meta.json').read_text())
+        note = json.loads((side_root / 'archive_manifest.json').read_text())
+        assert side['status'] == meta['status'] == 'COMPLETE'
+        assert side['runner_sha256'] == meta['runner_sha256'] == note['runner_sha256'] == digest(ROOT / runner)
+        assert side['binary_sha256'] == meta['binary_sha256']
+        assert side['manifest_sha256'] == meta['manifest_sha256'] == digest(side_root / 'manifest.json')
+        assert side['source_file_sha256'] == meta['source_file_sha256']
+        assert meta['source_diff_sha256'] == digest(side_root / 'source.diff')
+        assert set(side['arms']) == {'off', 'sidecar'} and meta['jobs'] == 10
+        for name, expected_sha in note['files'].items():
+            assert digest(side_root / name) == expected_sha
+        for arm, detail in side['arms'].items():
+            assert len(detail['rows']) == 10
+            assert digest(side_root / arm / 'batch.out') == detail['batch_out_sha256']
+            assert digest(side_root / arm / 'batch.err') == detail['batch_err_sha256']
+            for row in detail['rows']:
+                win = (side_root / arm / 'wins' / (row['name'] + '.wins')).read_text().split()
+                unit = (side_root / arm / 'wins' / (row['name'] + '.units')).read_text().split()
+                assert (int(win[0]), int(win[1]), win[2], int(unit[1])) == (
+                    row['seed'], row['wt'], row['digest'], row['units'])
+                assert unit[0] == win[0]
+        rows_off = {r['name']: r for r in side['arms']['off']['rows']}
+        rows_on = {r['name']: r for r in side['arms']['sidecar']['rows']}
+        assert next(r for r in rows_off.values() if 'Hydras' in r['name'])['wt'] == 7
+        assert next(r for r in rows_on.values() if 'Hydras' in r['name'])['wt'] == 6
+        assert next(r for r in rows_off.values() if 'MazesEnd' in r['name'])['wt'] == 5
+        assert next(r for r in rows_on.values() if 'MazesEnd' in r['name'])['wt'] == 6
+    side_trace_root = ROOT / 'sidecar_maze_trace'
+    side_trace = json.loads((side_trace_root / 'result.json').read_text())
+    side_note = json.loads((side_trace_root / 'archive_manifest.json').read_text())
+    assert digest(ROOT / 'run-narrow-sidecar-maze-trace.py') == side_note['runner_sha256']
+    for name, expected_sha in side_note['files'].items():
+        assert digest(side_trace_root / name) == expected_sha
+    for arm, expected_turn in (('off', 5), ('on', 6)):
+        raw = gzip.decompress((side_trace_root / arm / 'batch.err.gz').read_bytes())
+        assert hashlib.sha256(raw).hexdigest() == side_trace['arms'][arm]['stderr_sha256']
+        assert side_trace['arms'][arm]['wt'] == expected_turn
+    assert '[fd] T5 line win=5 searched_depth=1' in gzip.decompress((side_trace_root / 'off/batch.err.gz').read_bytes()).decode()
+    assert '[fd] T5 line win=6 searched_depth=2' in gzip.decompress((side_trace_root / 'on/batch.err.gz').read_bytes()).decode()
+    now_trace_root = ROOT / 'compound_now_maze_fsw'
+    now_trace = json.loads((now_trace_root / 'result.json').read_text())
+    now_note = json.loads((now_trace_root / 'archive_manifest.json').read_text())
+    assert digest(ROOT / 'run-narrow-compound-now-maze-fsw.py') == now_note['runner_sha256']
+    for name, expected_sha in now_note['files'].items():
+        assert digest(now_trace_root / name) == expected_sha
+    now_lines = {}
+    for arm, expected_turn in (('off', 5), ('on', 6)):
+        raw = gzip.decompress((now_trace_root / arm / 'batch.err.gz').read_bytes())
+        assert hashlib.sha256(raw).hexdigest() == now_trace['arms'][arm]['stderr_sha256']
+        assert now_trace['arms'][arm]['wt'] == expected_turn
+        now_lines[arm] = raw.decode().splitlines()
+    winning_rank = 'p=land=Manor Gate; bp=10@1 after=20 kill=0 cont=[k4:Heap Gate,k0:Exploration,k4:The Black Gate,k0:Manabond,k30:Maze\'s End,k30:Maze\'s End,]'
+    assert any(winning_rank in line for line in now_lines['off'])
+    assert not any(winning_rank in line for line in now_lines['on'])
+    isolated_root = ROOT / 'isolated_walker_focused'
+    isolated = json.loads((isolated_root / 'result.json').read_text())
+    isolated_meta = json.loads((isolated_root / 'meta.json').read_text())
+    isolated_note = json.loads((isolated_root / 'archive_manifest.json').read_text())
+    assert isolated['status'] == isolated_meta['status'] == 'COMPLETE'
+    assert isolated['runner_sha256'] == isolated_note['runner_sha256'] == digest(ROOT / 'run-narrow-compound-isolated-walker-focused.py')
+    assert isolated['source_file_sha256'] == isolated_meta['source_file_sha256']
+    assert isolated_meta['source_diff_sha256'] == digest(isolated_root / 'source.diff')
+    assert isolated['binary_sha256'] == isolated_meta['binary_sha256']
+    assert isolated['manifest_sha256'] == digest(isolated_root / 'manifest.json')
+    for name, expected_sha in isolated_note['files'].items():
+        assert digest(isolated_root / name) == expected_sha
+    off_rows = {r['name']: r for r in isolated['arms']['off']['rows']}
+    on_rows = {r['name']: r for r in isolated['arms']['sidecar']['rows']}
+    assert set(off_rows) == set(on_rows) and len(off_rows) == 10
+    for arm, detail in isolated['arms'].items():
+        assert digest(isolated_root / arm / 'batch.out') == detail['batch_out_sha256']
+        assert digest(isolated_root / arm / 'batch.err') == detail['batch_err_sha256']
+        for row in detail['rows']:
+            win = (isolated_root / arm / 'wins' / (row['name'] + '.wins')).read_text().split()
+            unit = (isolated_root / arm / 'wins' / (row['name'] + '.units')).read_text().split()
+            assert (int(win[0]), int(win[1]), win[2], int(unit[1])) == (row['seed'], row['wt'], row['digest'], row['units'])
+    assert next(r for r in off_rows.values() if 'Hydras' in r['name'])['wt'] == 7
+    assert next(r for r in on_rows.values() if 'Hydras' in r['name'])['wt'] == 6
+    assert next(r for r in off_rows.values() if 'MazesEnd' in r['name'])['wt'] == 5
+    assert next(r for r in on_rows.values() if 'MazesEnd' in r['name'])['wt'] == 5
+    assert all(on_rows[name]['wt'] == off_rows[name]['wt'] for name in off_rows if 'Hydras' not in name)
+    gains_root = ROOT / 'isolated_walker_gains34'
+    gains_meta = json.loads((gains_root / 'meta.json').read_text())
+    gains_note = json.loads((gains_root / 'archive_manifest.json').read_text())
+    assert gains_meta['status'] == 'ENGINE_COMPLETE' and gains_meta['sidecar_exit'] == 0
+    assert gains_meta['runner_sha256'] == gains_note['runner_sha256'] == digest(ROOT / 'run-narrow-compound-isolated-walker-gains34.py')
+    assert gains_meta['source_file_sha256'] == isolated['source_file_sha256']
+    assert gains_meta['binary_sha256'] == isolated['binary_sha256']
+    for name, expected_sha in gains_note['files'].items():
+        assert digest(gains_root / name) == expected_sha
+    fresh = json.loads((ROOT.parent / 'bp-wave-balanced-positive-fresh1542000-complete/result.json').read_text())
+    gains = {(r['deck'], r['seed']): r for r in fresh['changes'] if r['delta'] < 0}
+    assert len(gains) == 34
+    gain_jobs = json.loads((gains_root / 'sidecar/manifest.json').read_text())['jobs']
+    assert len(gain_jobs) == 34
+    for job in gain_jobs:
+        deck = job['name'].split('__', 1)[1].split('_alpha_bloom_c', 1)[0]
+        seed = job['seed']
+        win = (gains_root / 'sidecar/wins' / (job['name'] + '.wins')).read_text().split()
+        assert int(win[0]) == seed and int(win[1]) == gains[deck, seed]['trial_wt']
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output

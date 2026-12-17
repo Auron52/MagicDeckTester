@@ -1,0 +1,16 @@
+{
+  "source_dir": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/narrow-sidecar-maze-trace",
+  "runner_sha256": "0a2808bdaa7bfe716007b436d346b3df6813cedb37c367eb35834b6f7bb201c3",
+  "files": {
+    "manifest.json": "ee37558b53197af2d1aadc6dddc9140c2bd36b1d7928ee5a74053c0445856636",
+    "off/batch.err.gz": "a33ef407f8e59c96e83c75319b802557d040637f84ae70a8c589484225333a36",
+    "off/batch.out": "b7e81faa21f07332ab00308b8e2ba0d36c1115c2defbe6a89a14b2829ced01dd",
+    "off/wins/maze__1541424.units": "944f84b53fdfc9842bb9f390c9d49ba2b9ab4fd69b279f48b94ad0ed4de99fd0",
+    "off/wins/maze__1541424.wins": "fe5572ee22d91882bd6b70bdbf44092c2ee596e5d6d2783e09331e766ef9c4c3",
+    "on/batch.err.gz": "028b52dce071d64b331f2b4d817e7cdfc72c5363fb8d22dea53d54d6beae89d5",
+    "on/batch.out": "0a37ceedc1aec6c52089f8ce817737aad09550713592784b00d2a8a9e4b61db8",
+    "on/wins/maze__1541424.units": "ed84412b27b63f0ba657172b1d258957cacd3db0c19297e065b3a36786e0b1b8",
+    "on/wins/maze__1541424.wins": "3d60a209cc1764140cd14b79699e5840e71ee82cc4c1402b3d6bd1b23cd70d1f",
+    "result.json": "a87c032f7ab1ba0ec8a47ce1bb41f99d3aa023459ec1ddb423e3f22f7f61b51a"
+  }
+}

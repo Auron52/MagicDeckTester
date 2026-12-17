@@ -332,13 +332,28 @@ published original arm, a screening signal rather than a same-source
 paired estimate. A fresh paired CPU gate on this rejected source version
 is not warranted.
 
+A comparison-only sidecar now keeps early compound work outside the
+finite search allowance, saves its candidate until the original deferred
+walk has finished, and gives each pass its own walker. The first two
+sidecar variants still moved Mazes End from T5 to T6. A turn-5
+[walker trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/compound_now_maze_fsw/result.json)
+showed the on arm never handed out the rank-10 Manor Gate continuation
+that wins in the off arm; the early pass had advanced the shared walker.
+The [isolated-walker focused replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/isolated_walker_focused/result.json)
+restores Mazes End T5 while retaining Hydras T6. Eight other controls
+keep their win turns, and the [34 fresh A-earlier games](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/isolated_walker_gains34/meta.json)
+all retain their exact win turn. This clears a focused gate, not the
+per-deck or CPU gate. A same-source PGO population comparison is in
+progress; it will determine whether the isolated boundary actually
+converges or produces another displaced win.
+
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
-| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; compound rule: one worse published deck, Mazes End, caused by the new rule | No worse deck or new A-only forecast divergence on a fresh paired block |
-| Known deficits | Priced compound admission restores selected Hydras, Treefolk and Cyclone wins but newly displaces Mazes End 1541424; published Goblins T3 remains open | Close the remaining finite-budget deficits without reopening another line |
+| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: one worse published deck; isolated-walker variant restores the selected Mazes End loss, with population screen pending | No worse deck or new A-only forecast divergence on a fresh paired block |
+| Known deficits | Isolated compound sidecar retains selected Hydras T6 and Mazes End T5; published Goblins T3 remains open; population outcome pending | Close the remaining finite-budget deficits without reopening another line |
 | Cost | Fixed depth one +10.50% paired CPU for +0.093% units; compound published A-only +11.38% CPU across runs for +0.136% units | Demonstrate falling CPU premium on the same source and cohort |
-| Code churn | Four observed-slot probes failed; current compound rule adds 92/removes 8 solver lines versus frozen source and creates a new loss | Replace the rule with a measured boundary and remove rejected levers |
+| Code churn | Four observed-slot probes failed; isolated sidecar is +120/−8 solver lines versus frozen source, up from +92/−8 for the shared-walker rule | Establish a passing population gate, then remove rejected levers and shrink the retained change |
 
 The **fixed global schedule and current compound rule are rejected**.
 The compound rule passed its focused gate but caused a new Mazes End loss

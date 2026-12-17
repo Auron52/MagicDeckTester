@@ -1,0 +1,212 @@
+{
+  "status": "COMPLETE",
+  "base_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "source_file_sha256": "5fbdf0b8421c458533dc04404140b24e1b34fb853b4c48a951e1f0c74ac11b30",
+  "binary_sha256": "d8e39b80242703bbf33ba6bb09b04f4139cd73ddc8d669fce7ccb893ae2a9333",
+  "manifest_sha256": "c8516cb2725bf149386ac0fb62c2366ca699df575d7151404ad96ecf47702526",
+  "runner_sha256": "93055d57ac1ae20bdedd4887dd358f1ef221844584cc3942d0d094b17ab972cd",
+  "arms": {
+    "off": {
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+        "MTG_LA_START_ALPHA_PCT": "126",
+        "MTG_FD_ORACLE": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_RSS_CAP_GB": "6",
+        "MTG_AUGMENT_WALK_CUT": "0",
+        "MTG_BP_WAVE_RESERVE_PCT": "10",
+        "MTG_BP_DEPTH": "1",
+        "MTG_BP_DEPTH_ONLY_TURN": "0",
+        "MTG_MANA_WAVE_TAIL": "0",
+        "MTG_MANA_WAVE_CADENCE": "0",
+        "MTG_MANA_WAVE_BURST": "16",
+        "MTG_MANA_WAVE_EARLY_PCT": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+        "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+        "MTG_MANA_COMPOUND_EARLY": "0",
+        "MTG_MANA_COMPOUND_SIDECAR": "0",
+        "MTG_MANA_COMPOUND_NOW_ONLY": "0"
+      },
+      "rows": [
+        {
+          "name": "depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284",
+          "seed": 1541284,
+          "wt": 7,
+          "digest": "5caf0d1c9843aa2f",
+          "units": 77389
+        },
+        {
+          "name": "depth1slots4__StorageLands_alpha_bloom_c27_1542271",
+          "seed": 1542271,
+          "wt": 6,
+          "digest": "699575d473fd57ca",
+          "units": 53978
+        },
+        {
+          "name": "depth1slots4__StorageLands_alpha_bloom_c47_1542473",
+          "seed": 1542473,
+          "wt": 6,
+          "digest": "cbf48f3bec04f8a2",
+          "units": 32090
+        },
+        {
+          "name": "depth1slots4__BloodSun_alpha_bloom_c37_1542373",
+          "seed": 1542373,
+          "wt": 6,
+          "digest": "42fd91ddb226de5c",
+          "units": 124447
+        },
+        {
+          "name": "depth1slots4__Goblins_fresh_c32_1526322_1526322",
+          "seed": 1526322,
+          "wt": 4,
+          "digest": "123984371a199488",
+          "units": 109782
+        },
+        {
+          "name": "depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488",
+          "seed": 1542488,
+          "wt": 3,
+          "digest": "95cce60d132babd5",
+          "units": 650
+        },
+        {
+          "name": "depth1slots4__Elves_alpha_bloom_c91_1542919",
+          "seed": 1542919,
+          "wt": 3,
+          "digest": "eeb1f059eee06ee1",
+          "units": 521
+        },
+        {
+          "name": "compound__Treefolk_1541796",
+          "seed": 1541796,
+          "wt": 5,
+          "digest": "661fe8d9420aef87",
+          "units": 10196
+        },
+        {
+          "name": "compound__UnpredictableCyclone_1542744",
+          "seed": 1542744,
+          "wt": 4,
+          "digest": "6ba72dd324d98d39",
+          "units": 46494
+        },
+        {
+          "name": "compound__MazesEnd_1541424",
+          "seed": 1541424,
+          "wt": 5,
+          "digest": "393fc7072cd37a15",
+          "units": 62531
+        }
+      ],
+      "batch_out_sha256": "63b14e69e4d223894d5592eceeb5b15e177e8d2822234c0a028c0ffc83f21e4c",
+      "batch_err_sha256": "e1719aa7359d4d56368bcc4fee69b47c4b220892201c574b846f266bd0c9a752"
+    },
+    "sidecar": {
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+        "MTG_LA_START_ALPHA_PCT": "126",
+        "MTG_FD_ORACLE": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_RSS_CAP_GB": "6",
+        "MTG_AUGMENT_WALK_CUT": "0",
+        "MTG_BP_WAVE_RESERVE_PCT": "10",
+        "MTG_BP_DEPTH": "1",
+        "MTG_BP_DEPTH_ONLY_TURN": "0",
+        "MTG_MANA_WAVE_TAIL": "0",
+        "MTG_MANA_WAVE_CADENCE": "0",
+        "MTG_MANA_WAVE_BURST": "16",
+        "MTG_MANA_WAVE_EARLY_PCT": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+        "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+        "MTG_MANA_COMPOUND_EARLY": "1",
+        "MTG_MANA_COMPOUND_SIDECAR": "1",
+        "MTG_MANA_COMPOUND_NOW_ONLY": "1"
+      },
+      "rows": [
+        {
+          "name": "depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284",
+          "seed": 1541284,
+          "wt": 6,
+          "digest": "912008e578e5db59",
+          "units": 77840
+        },
+        {
+          "name": "depth1slots4__StorageLands_alpha_bloom_c27_1542271",
+          "seed": 1542271,
+          "wt": 6,
+          "digest": "699575d473fd57ca",
+          "units": 53978
+        },
+        {
+          "name": "depth1slots4__StorageLands_alpha_bloom_c47_1542473",
+          "seed": 1542473,
+          "wt": 6,
+          "digest": "cbf48f3bec04f8a2",
+          "units": 32090
+        },
+        {
+          "name": "depth1slots4__BloodSun_alpha_bloom_c37_1542373",
+          "seed": 1542373,
+          "wt": 6,
+          "digest": "42fd91ddb226de5c",
+          "units": 124447
+        },
+        {
+          "name": "depth1slots4__Goblins_fresh_c32_1526322_1526322",
+          "seed": 1526322,
+          "wt": 4,
+          "digest": "123984371a199488",
+          "units": 109782
+        },
+        {
+          "name": "depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488",
+          "seed": 1542488,
+          "wt": 3,
+          "digest": "95cce60d132babd5",
+          "units": 650
+        },
+        {
+          "name": "depth1slots4__Elves_alpha_bloom_c91_1542919",
+          "seed": 1542919,
+          "wt": 3,
+          "digest": "eeb1f059eee06ee1",
+          "units": 521
+        },
+        {
+          "name": "compound__Treefolk_1541796",
+          "seed": 1541796,
+          "wt": 5,
+          "digest": "661fe8d9420aef87",
+          "units": 10196
+        },
+        {
+          "name": "compound__UnpredictableCyclone_1542744",
+          "seed": 1542744,
+          "wt": 4,
+          "digest": "6ba72dd324d98d39",
+          "units": 46510
+        },
+        {
+          "name": "compound__MazesEnd_1541424",
+          "seed": 1541424,
+          "wt": 6,
+          "digest": "b0e705b7086934b9",
+          "units": 62581
+        }
+      ],
+      "batch_out_sha256": "dfcd3f173ac1a4d85ee8dab9c6a6073ad4c7db067b93d25da26a4dad29bc4427",
+      "batch_err_sha256": "9032b433a00cf01e161630b5e653fa79f4e770b51ed3e4f211ebcd17201461c9"
+    }
+  }
+}

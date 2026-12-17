@@ -1,0 +1,215 @@
+diff --git a/src/ai/TurnSolver.cpp b/src/ai/TurnSolver.cpp
+index b4354a70d..a81a07ad1 100644
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -105290,6 +105290,59 @@ public:
+         }
+     }
+ 
++    // A host-scored deviation opened a compound slot. Promote only its next
++    // occurrence to the priced live walk; every other deferred slot keeps its tier.
++    void PromoteSeededCompound(std::size_t tmpl, int at, int choice)
++    {
++        auto promote = [&](std::vector<Slot>& deferred)
++        {
++            for (std::size_t i = 0; i < deferred.size(); )
++            {
++                const Slot& slot = deferred[i];
++                if (slot.base != tmpl || slot.at != at + 1 || slot.pre.size() <= static_cast<std::size_t>(at)
++                    || slot.pre[static_cast<std::size_t>(at)] != choice || slot.k_next != 0)
++                { ++i; continue; }
++                m_early_compound.push_back(m_slots.size());
++                m_slots.push_back(std::move(deferred[i]));
++                deferred.erase(deferred.begin() + static_cast<std::ptrdiff_t>(i));
++            }
++        };
++        promote(m_deferred);
++        promote(m_deferred_all);
++    }
++
++    bool HasEarlyCompound() const
++    {
++        for (std::size_t si : m_early_compound)
++        { if (si < m_slots.size() && m_slots[si].k_next == 0 && !m_slots[si].done) { return true; } }
++        return false;
++    }
++
++    // Hand out rank zero only; the ordinary walker later resumes rank one and EMPTY.
++    bool NextEarlyCompound(const CandSeq& plans, TurnSolver::Plan& out)
++    {
++        for (std::size_t si : m_early_compound)
++        {
++            if (si >= m_slots.size()) { continue; }
++            Slot& slot = m_slots[si];
++            if (slot.done || slot.k_next != 0) { continue; }
++            m_last = si;
++            m_last_k = slot.k_next++;
++            m_last_empty = false;
++            m_last_demoted = false;
++            out = plans[slot.base];
++            out.bp_choice = m_last_k;
++            out.bp_at = slot.at;
++            out.bp_wave0 = false;
++            out.bp_all = false;
++            out.bp_pre = slot.pre;
++            m_last_choice = out.bp_choice;
++            if (BpWaveProbeOn()) { BpWaveAt(slot.at); }
++            return true;
++        }
++        return false;
++    }
++
+     bool Empty() const { return m_slots.empty() && m_deferred.empty() && m_deferred_all.empty(); }
+     std::size_t SlotCount() const { return m_slots.size(); }
+     int LastRank() const { return m_last_k; }
+@@ -105775,6 +105828,7 @@ private:
+     const TranspositionTable::Key* m_node_key = nullptr;   // MTG_BP_NSKIP_GLOBAL; nullptr = off
+     int                      m_rv_wave = 0;      // Blood Sun step 6: > 0 = a continuation-wave walker (RevContWaves)
+     std::vector<Slot>        m_slots;
++    std::vector<std::size_t> m_early_compound;   // comparison-only rank-0 compound handouts
+     std::size_t              m_slot_offset = 0;  // number of retired slots; compound cache ids stay unique
+     std::vector<std::string> m_retired_desc;     // MTG_DEV_SEQ_STATS only
+     std::unordered_set<uint64_t> m_ordinary_slots; // duplicate guard across retired waves
+@@ -133780,16 +133834,26 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+     const bool mana_wave_cadence = s_mana_wave_cadence > 0 && manasolve::play::AugmentGenerationOn()
+         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
+         && pre_n > 1 && !beam_here && !gdom_no_waves;
++    static const bool s_mana_compound_early = EnvOn("MTG_MANA_COMPOUND_EARLY");   // comparison, DEFAULT OFF
++    const bool mana_compound_early = s_mana_compound_early && s_mana_wave_cadence == 0
++        && BpSearchDepth() == 1 && BpDevSeqAllOn() && BpNestDiscover() && manasolve::play::AugmentGenerationOn()
++        && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
++        && pre_n > 1 && !beam_here && !gdom_no_waves;
++    static const bool s_mana_compound_sidecar = EnvOn("MTG_MANA_COMPOUND_SIDECAR");   // comparison, DEFAULT OFF
++    const bool mana_compound_sidecar = s_mana_compound_sidecar && mana_compound_early;
++    const bool mana_wave_persistent = mana_wave_cadence || mana_compound_early;
+     std::optional<BpWaveWalker> persistent_wave;
+     std::size_t wave_admitted = 0;
+     std::vector<std::pair<uint32_t, uint32_t>> wave_slot_tally;
+     std::unordered_map<uint64_t, BpPrefixSnap> wave_prefix_cache;
+     std::unordered_map<TranspositionTable::Key, int64_t, TranspositionTable::KeyHash> wave_dvs_origin;
+     long long wave_early_used = 0;
++    std::optional<TurnSolver::SearchLine> early_sidecar_best;
+     // Reuse the same wave scorer at an optional boundary in the base queue. The default
+     // path still calls it once, after the complete base loop.
+     auto score_deferred_waves = [&](std::size_t begin, std::size_t handout_limit,
+-                                    long long unit_ceiling, bool final) -> std::optional<TurnSolver::SearchLine>
++                                    long long unit_ceiling, bool final,
++                                    bool early_compound_only) -> std::optional<TurnSolver::SearchLine>
+     {
+     // ---- DEFERRED CONTINUATION WAVES (see BpWaveWalker) ------------------------------------------
+     // Wave 0 reached only ranks 0..W-1 of each breakpoint's ranked continuation list.
+@@ -133799,7 +133863,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+     {
+         std::optional<BpWaveWalker> local_wave;
+         BpWaveWalker* active_wave = nullptr;
+-        if (mana_wave_cadence)
++        if (mana_wave_persistent)
+         {
+             if (!persistent_wave)
+             {
+@@ -133825,7 +133889,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+         BpWaveWalker& walker = *active_wave;
+         // The node's nested breakpoints and demoted waves (MTG_BP_NODE_NESTED_SLOTS /
+         // MTG_BP_NEW_ONLY_DEMOTE; see BpWaveWalker::AddHostedNested / AddHostedDemoted).
+-        if (begin == 0 && !mana_wave_cadence) { NodeNestedToWalker(walker, pre_view, node_nested); }
++        if (begin == 0 && !mana_wave_persistent) { NodeNestedToWalker(walker, pre_view, node_nested); }
+         else
+         {
+             for (const NodeNested& nn : node_nested)
+@@ -133838,7 +133902,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+         for (const DevSeqSeed& sd : m1_dvs_seeds)
+         {
+             if (sd.tmpl >= begin && sd.tmpl < scanned)
+-            { walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped); }
++            {
++                walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped);
++                if (mana_compound_early) { walker.PromoteSeededCompound(sd.tmpl, sd.at, sd.choice); }
++            }
+         }   // MTG_BP_DEV_SEQ
+         if (walker.Empty())
+         {
+@@ -133860,7 +133927,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+             std::size_t handouts = 0;
+             while (handouts < handout_limit
+                    && (budget == nullptr || budget->Used() < unit_ceiling)
+-                   && walker.Next(pre_view, v))
++                   && (early_compound_only ? walker.NextEarlyCompound(pre_view, v) : walker.Next(pre_view, v)))
+             {
+                 ++handouts;
+                 // Anytime: a variant only ever wins on a STRICTLY better win turn, so stopping here
+@@ -134109,6 +134176,39 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+     bool mana_wave_started = false;
+     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
+     {
++        if (mana_compound_early)
++        {
++            bool ready = persistent_wave && persistent_wave->HasEarlyCompound();
++            if (!ready)
++            { for (const DevSeqSeed& sd : m1_dvs_seeds)
++              { if (sd.tmpl >= wave_admitted && sd.tmpl < scanned) { ready = true; break; } } }
++            const long long early_cap = s_mana_wave_early_pct > 0
++                ? (budget->Limit() / 100) * s_mana_wave_early_pct
++                : std::numeric_limits<long long>::max();
++            if (ready && wave_early_used < early_cap)
++            {
++                const TurnSolver::SearchLine prior_best = best;
++                const long long before = budget->Used();
++                const long long ceiling = early_cap == std::numeric_limits<long long>::max()
++                    ? early_cap : before + (early_cap - wave_early_used);
++                auto wave_result = score_deferred_waves(0, static_cast<std::size_t>(s_mana_wave_burst),
++                                                        ceiling, false, true);
++                const long long early_spent = budget->Used() - before;
++                wave_early_used += early_spent;
++                if (mana_compound_sidecar)
++                {
++                    // The extra candidate keeps its real game/decision work price, but cannot
++                    // spend the allowance or set the incumbent for the original base sequence.
++                    const TurnSolver::SearchLine candidate = wave_result ? *wave_result : best;
++                    budget->Refund(early_spent);
++                    best = prior_best;
++                    if (candidate.win_turn < best.win_turn
++                        && (!early_sidecar_best || candidate.win_turn < early_sidecar_best->win_turn))
++                    { early_sidecar_best = candidate; }
++                }
++                else if (wave_result) { return *wave_result; }
++            }
++        }
+         // Admit only slots whose base plan the node already visited. Each
+         // wave handout gets its usual search price at the cadence boundary.
+         if (mana_wave_cadence && scanned > wave_admitted
+@@ -134123,7 +134223,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+                 const long long ceiling = early_cap == std::numeric_limits<long long>::max()
+                     ? early_cap : before + (early_cap - wave_early_used);
+                 auto wave_result = score_deferred_waves(0, static_cast<std::size_t>(s_mana_wave_burst),
+-                                                        ceiling, false);
++                                                        ceiling, false, false);
+                 wave_early_used += budget->Used() - before;
+                 if (wave_result) { return *wave_result; }
+             }
+@@ -134133,7 +134233,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+             mana_wave_scanned = scanned;
+             mana_wave_started = true;
+             if (auto wave_result = score_deferred_waves(0, std::numeric_limits<std::size_t>::max(),
+-                                                        std::numeric_limits<long long>::max(), false))
++                                                        std::numeric_limits<long long>::max(), false, false))
+             { return *wave_result; }
+         }
+         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
+@@ -135419,7 +135519,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+ 
+     if (auto wave_result = score_deferred_waves(mana_wave_started ? mana_wave_scanned : 0,
+                                                 std::numeric_limits<std::size_t>::max(),
+-                                                std::numeric_limits<long long>::max(), true))
++                                                std::numeric_limits<long long>::max(), true, false))
+     { return *wave_result; }
+ 
+     // ---- DEFERRED GROUP WAVES (see groupwave / CapGroupsBySituationalRank) -----------------------
+@@ -136040,6 +136140,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+             }
+         }
+     }
++    if (early_sidecar_best && early_sidecar_best->win_turn < best.win_turn)
++    { best = *early_sidecar_best; }
+     if (best.win_turn <= max_turns)
+     {
+         FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
