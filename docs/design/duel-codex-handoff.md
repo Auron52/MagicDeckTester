@@ -6812,3 +6812,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   fast-gate prerequisite but waits for the one-sided K16 batch to release
   `BOX.lock`. The cumulative Kalonian Linux gate is queued in the same
   small-job lane. No final-capture source landing verdict yet.
+
+## 321. Combined Force Linux gate prepared (2026-12-17 06:51 UTC)
+
+* `logs/duel/m1-force-final/gate.sh` pins the pushed combined branch
+  `284da5211`, source `763692c86f1461b9bf825a0a5c2ebe3bf7760f87` and
+  tests `32b9a38b822270cfffd60e13a5ca72ac3fcb56fd`. It polls exact
+  Windows CI `49989065382`, records a matching success marker, then waits
+  for the already queued cumulative Hydra Linux gate to finish before taking
+  the two-slot build lane. It will run Linux Release, full units and the
+  focused `Duel M1:*` suite. `bash -n` passed. This gate does not cover
+  identity, viewer parity or the play-changing paired duel audit; those
+  remain required before M1 landing.
