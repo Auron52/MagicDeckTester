@@ -18,6 +18,14 @@ profile/viewer readiness BEFORE full Donate generation. Prepared14GiB attempt
 remains UNEXECUTED and must be reviewed against actual headroom before launch.
 No invented comparison/search branches/new builds/replays are requested.
 
+06:38 root re-read the unexecuted14GiB launcher and its terminal reviewer.
+Updated only its receipt owner to /root; the same frozen PGO binary, standard
+1000-game recipe, single-worker memory exception and existing evidence remain.
+It is still UNEXECUTED and requires18GiB actual host RAM available at entry,
+after the healthy Donate scout actually terminates. No live runner was edited.
+Latest scout06:37:39: RUNNING_SCOUT, no guard, peak4,250,107,904bytes;
+smaller-hand floor123128/194242(63.3%) at14100s monitor, size7 complete.
+
 Adopted existing passive status724711/start15042207 and exact724502/start15040578
 coverage, unchanged06:26:58/06:30:58/06:30:40 deadlines. READONLY acknowledged
 standby continuity_replacement707448/start14440472 next06:27:34. Root physically

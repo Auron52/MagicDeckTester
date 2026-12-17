@@ -81,7 +81,7 @@ env = {k:v for k,v in os.environ.items()
 env.update(MTG_RSS_CAP_GB=str(CAP_GIB), MTG_HEURISTIC_DEFAULTS_FILE=str(inputs/'heuristic_defaults.env'))
 command = ['taskset', '--cpu-list', str(min(os.sched_getaffinity(0))), str(image),
            str(inputs/'Triple Triad.cod'), '--cards-json', str(inputs/'cards.json'), '--seed', '2215001']
-r = dict(owner='/root/overnight_continuity_backup', pid=os.getpid(), started=now(), stage='WAIT_BIG', source=b['source'],
+r = dict(owner='/root', pid=os.getpid(), started=now(), stage='WAIT_BIG', source=b['source'],
          command=command, pins=pins, workers=1, machine_nproc=int(subprocess.check_output(['nproc'],text=True)),
          whole_cap_gib=CAP_GIB, peak_bytes=0, adopted=False, worktree=str(W),
          recipe=dict(games=1000, depth=5, budget_ms=20, max_turns=8, seed=2215001,
