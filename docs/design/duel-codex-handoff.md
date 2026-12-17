@@ -6662,3 +6662,13 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   fixed final-capture Linux build is at 355/521 and the separate reanimation
   build near 288/521. Attack-token Windows advanced to full unit tests while
   Kalonian was still compiling. No gate or K16 win-rate verdict changed.
+
+## 312. Attack-token exact-source Windows pass (2026-12-17 05:29 UTC)
+
+* Windows CI `49970852258` completed successfully at 05:29 UTC for
+  `wip/duel-s1-create-token-priority` SHA
+  `9a3fb8803ff2902869d8856b6c5113dfbb1d933b`: Release build, full units,
+  viewer line-build and reference-safety check all passed. The source-pinned
+  Linux full gate still waits behind Bogbeast's serial Linux gate. Kalonian's
+  exact-source Windows run `49979185061` is still compiling. No priority tip
+  is ready to land from this result alone.
