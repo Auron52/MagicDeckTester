@@ -37,7 +37,7 @@ return to the already prepared Donate canonical fast generation/normal validatio
 using its compatible probe/cache. Never use the old12GiB success reviewer for
 either the failed attempt or the new14GiB attempt.
 
-## Active continuation accepted — verified 2026-12-17 05:01 UTC
+## Active continuation accepted — verified 2026-12-17 05:30 UTC
 
 `/root/overnight_continuity_backup` accepted the explicit pushed transfer
 2c65253f8 and is SOLE ACTIVE owner of the exact original objective. Only its
@@ -53,12 +53,13 @@ Original deadlines are preserved; only obsolete own707309 was retired after
 replacement verification. Exact11/707260 remains physically LIVE. Next owner
 29min04:59:58/global2h06:30:58; per-scout2h06:30:40. Observer paths below apply.
 
-Actual05:01:11 inspection: Donate scout RUNNING_SCOUT, 4,129,615,872bytes current,
-4,158,529,536peak, no guard. Native8400s floor heartbeat roll7=311077,
-journal310790 age0s, idle0%; no subtable work, terminal/projection/profile yet.
+Actual05:30:40 inspection: Donate scout RUNNING_SCOUT, 4,180,041,728bytes current,
+4,203,364,352peak, no guard. Native10200s floor heartbeat roll7=381742,
+journal381455 completed age0s, idle0%; no subtable work, terminal/projection/profile yet.
 Exact driver681593/13763655 and analyzer681652/13764071 remain LIVE. Continue
-the already documented terminal-review -> archived runner/compiler cap2 ->
-canonical fast generation/normal validation sequence; do not edit live runner.
+terminal-review -> archived runner/compiler cap2 preparation -> measured Triple
+14GiB baseline -> Donate fast/normal validation, as selected above; do not edit
+the live Donate runner.
 
 Old standby706598/14415006 was retired only after owner/fresh-backup coverage
 verification. Eleventh_backup retired ONLY its passives706012/14398413 and
@@ -69,15 +70,15 @@ engine, profile, reference or PRIMARY runtime mutation occurred. Current turn
 stays active; no closed-host wake guarantee exists. Remaining workflow and
 fixed recipe are unchanged below.
 
-Own29min timer ACTUALLY fired04:59:58.769; physical05:00:43 heartbeat verifies
-next05:28:58/global2h06:30:58. Exact observer heartbeat05:00:41 has both scout
+Own29min timer ACTUALLY fired05:28:58.659; physical05:30:28 heartbeat verifies
+next05:57:58/global2h06:30:58. Exact observer heartbeat05:29:56 has both scout
 identities LIVE/no terminal, per-process2h06:30:40. Backup707448 and protected
-viewer402729/401971 exact identities also physically match05:01. Cumulative
-meter at05:01: 41,610 fulfilled standby +92,042 active =133,652 processed,
+viewer402729/401971 exact identities also physically match05:30. Cumulative
+meter at05:30: 41,610 fulfilled standby +146,362 active =187,972 processed,
 below250K trigger. Read-only Triple inspection confirms GameRecord stores only
 result+kept hand, not whole search states; the earlier large-allocation trace
 is prepared-plan storage. No new failure diagnosis, source fix, build, engine
-probe or cohort is claimed. PRIMARY references status clean04:49.
+probe or cohort is claimed. PRIMARY references status clean05:30.
 
 ## Explicit next ownership transfer — 2026-12-17 04:33 UTC
 
