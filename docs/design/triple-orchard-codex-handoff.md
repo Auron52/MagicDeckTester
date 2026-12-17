@@ -32,7 +32,16 @@ driver791754, child791934/start17193681, unified70652.
 Command: `python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source fe94532be070c890d1e4e7c818c8e5034349011f --attempt endpoint --worktree /workspaces/MagicDeckTester/.claude/worktrees/triple-prepared-endpoint-20261217-codex --with-units`
 R/plan-owned-build-fe94532be070-endpoint/engines-and-units.json. Two compiler
 workers (measured build-memory exception),14GiB whole cap; nproc32, available19GiB
-at entry. Registered in exact dynamic observer; verify actual seen nextcycle.
+at entry. Exact observer ACTUALLY registered child12:10:48 and driver sidecar12:11:13;
+verified heartbeat12:12:23. Finite root completion waiterfunctions1023. Root
+physical check12:15:29 matched driver791754/start17193276, child791934/start
+17193681 and both adopted passive identities; no guard. Status timer ACTUALLY
+fired12:15:35 and recovery standby12:15:48; standby rechecked physical build and
+passive identities12:16:20. Next29min12:43:58/global2h12:30:58. Existing helper's
+legacy backup label is historical; root owns workflow and acknowledged recovery
+standby continuity_replacement remains read-only. Prepared next bounded native96
+helper: docs/design/triple-prepared-endpoint-native96-20261217-codex.py;
+UNEXECUTED, requires reviewed fresh build/native unit receipts.
 Next review build, run focused/relevant native tests and bounded native96 before
 considering further work. NO new full1000 selected; Donate cost hold remains.
 
