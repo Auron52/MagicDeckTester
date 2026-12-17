@@ -1565,8 +1565,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
-    ApplyAttackHoneCounters(state, state.active_player_index, atk_idx,
-                            duelhook::t_priority != nullptr ? &hone_triggers : nullptr);
+    if (ApplyAttackHoneCounters(state, state.active_player_index, atk_idx,
+                                duelhook::t_priority != nullptr ? &hone_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
 
     // Inferno Titan's attack half ("whenever this creature enters or attacks, it deals 3 damage"):
     // 3 to the opponent's face per attacking copy. Fired HERE, before the Adeline token block, for

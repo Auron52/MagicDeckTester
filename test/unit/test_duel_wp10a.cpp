@@ -1115,6 +1115,49 @@ TEST_CASE("Duel S1: a hone trigger survives its attacking source")
     CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 20))].hone_counters == 1);
 }
 
+TEST_CASE("Duel S1: Dwalin's attack trigger puts counters after its priority response")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Dwalin, Weaponmaster", 10);
+    put(s, "Bone Saw", 20);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto hone = CaptureAttackHoneTriggers(s, 0, declared);
+    REQUIRE(hone.size() == 1);
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 10);
+        CHECK(site.object->targets.empty());
+        const int equipment = Find(state, 20);
+        REQUIRE(equipment >= 0);
+        CHECK(state.battlefield[static_cast<std::size_t>(equipment)].hone_counters == 0);
+        ++g_attack_priority_points;
+        Erase(state, 10);
+        return true;
+    };
+    const bool changed = ApplyAttackHoneCounters(s, 0, declared, &hone);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 20))].hone_counters == 1);
+}
+
 TEST_CASE("Duel S1: a choose-one trigger keeps its mode after its attacker leaves")
 {
     Load();
