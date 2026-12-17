@@ -2368,11 +2368,12 @@ void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int
 // searched pin GameState::scripted_bruna_gather (Plan::bruna_gather_choice), consumed by the first
 // gather. A human at the viewer picks each zone's subset with the reused `dragon` multi-pick.
 // The "or blocks" half is goldfish-inert (the opponent never attacks) -- signed off 2026-10-05.
-void FireAttackGatherAuras(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
+std::vector<AttackGatherAuraTrigger> CaptureAttackGatherAuraTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
 {
     // Snapshot the gathering attackers by card number first: the puts below append to the
     // battlefield (indices stay valid) but a watcher cascade could reorder nothing else. DECLARED only (CR 508.4).
-    std::vector<int> brunas;
+    std::vector<AttackGatherAuraTrigger> brunas;
     for (int k = 0; k < DeclaredSpan(atk_idx, declared_n); ++k)
     {
         const int ai = atk_idx[static_cast<std::size_t>(k)];
@@ -2380,10 +2381,25 @@ void FireAttackGatherAuras(GameState& state, int controller, const std::vector<i
         const Permanent& p = state.battlefield[static_cast<std::size_t>(ai)];
         if (p.controller_index != controller || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.attack_gather_auras) { brunas.push_back(p.card.m_number); }
+        if (d != nullptr && d->params.attack_gather_auras)
+        { brunas.push_back({p.card.m_number, controller}); }
     }
-    for (const int bnum : brunas)
+    return brunas;
+}
+
+void FireAttackGatherAuras(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n,
+                           const std::vector<AttackGatherAuraTrigger>* captured)
+{
+    std::vector<AttackGatherAuraTrigger> live_triggers;
+    if (captured == nullptr)
     {
+        live_triggers = CaptureAttackGatherAuraTriggers(state, controller, atk_idx, declared_n);
+        captured = &live_triggers;
+    }
+    for (const AttackGatherAuraTrigger& trigger : *captured)
+    {
+        if (trigger.controller != controller) { continue; }
+        const int bnum = trigger.source_number;
         int bi = -1;
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == bnum) { bi = i; break; } }

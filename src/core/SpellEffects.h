@@ -8065,7 +8065,15 @@ void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int
 // BOTH worlds (GameEngine::CombatPhase / TurnSolver::SimulateCombat) after the attack pumps and
 // BEFORE the damage loop reads power, so the gathered Auras swing THIS combat. Only APPENDS to the
 // battlefield (put Auras), so `atk_idx` stays valid. See the definition for the full rules note.
-void FireAttackGatherAuras(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1);
+struct AttackGatherAuraTrigger
+{
+    int source_number = 0;
+    int controller = 0;
+};
+std::vector<AttackGatherAuraTrigger> CaptureAttackGatherAuraTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1);
+void FireAttackGatherAuras(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1,
+                           const std::vector<AttackGatherAuraTrigger>* captured = nullptr);
 // Arcanum Wings' Aura swap (aura_swap_cost): exchange the Aura-swap permanent `wings_number` with
 // the hand Aura at `hand_index` -- simultaneous, on resolution; the hand Aura is PUT (not cast, does
 // not target, CR 303.4f) onto the same host and ENTERS (its ETB fires: Colossification taps the

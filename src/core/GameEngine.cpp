@@ -1494,6 +1494,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackSelfPumpTrigger> self_pump_triggers;
     std::vector<AttackDigAttachTrigger> dig_attach_triggers;
     std::vector<AttackEquipDigHandTrigger> equip_dig_triggers;
+    std::vector<AttackGatherAuraTrigger> gather_aura_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1526,6 +1527,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         dig_attach_triggers = CaptureAttackDigAttachTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         equip_dig_triggers = CaptureAttackEquipDigHandTriggers(
+            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
+        gather_aura_triggers = CaptureAttackGatherAuraTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
@@ -1686,7 +1689,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // they have). BEFORE Firebreathe so a greedy leftover-mana sink can never eat the swap's mana.
     // Mirrors TurnSolver::SimulateCombat (lockstep; ONE shared helper each). Both inert unless a
     // Bruna / an Aura-swap pin is present.
-    FireAttackGatherAuras(state, state.active_player_index, atk_idx, declared_n);
+    FireAttackGatherAuras(state, state.active_player_index, atk_idx, declared_n,
+                          duelhook::t_priority != nullptr ? &gather_aura_triggers : nullptr);
     // PUMP CENSUS (control-mode replays only, design 5.6.1 default (2)): the board after the declare-attackers
     // triggers, before the instant-speed pumps below (aura swap, transform, firebreathing, the in-combat doublers);
     // DeclareBlocks compares the rule's declaration on it with the one on the pumped board. Inert at ctrl_block 0.
