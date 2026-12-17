@@ -36,3 +36,13 @@ opponent's graveyard at the next `SYNC`; the intermediate frames report a
 17-card deficit. These are trace timing and zone-model limitations, not
 evidence that those cards stayed in play. The remaining notes have not all been
 traced individually.
+
+All 24 unnamed hand-move notes were checked. Thirteen occur on a `HOLD` frame
+immediately after the card's named cast or land-play frame, when the board
+snapshot catches up. The other eleven are repeated overlap notes in Mill
+games: Tasha's Hideous Laughter or Surgical Extraction changes the active
+side's sampled view of the opponent's exile, while the opponent's own hand
+snapshot remains authoritative until `SYNC`. The owner's real library and hand
+receive those effects at synchronization. These notes identify checker
+attribution limits; they do not establish that a real hand card moved at the
+listed frame.

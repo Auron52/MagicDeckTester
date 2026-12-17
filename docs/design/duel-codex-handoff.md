@@ -6643,7 +6643,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   for that transient 17-card deficit. The review guide now names those
   limitations while retaining the warning that all 929 notes have not been
   individually audited.
+* The 24 unnamed hand-move notes were individually classified. Thirteen are
+  `HOLD` frames immediately following a named cast or land play, where the
+  state snapshot catches up. Eleven are repeated Mill-game overlaps: projected
+  Tasha/Surgical exile advances in the active side's sampled view while the
+  opposing real hand view is stale until `SYNC`. The owner's real library/hand
+  effects are applied there (`DuelChannel.cpp`, ExileUntilMv/ExileName). The
+  guide avoids describing the projected cards as real hand exiles.
 * The one-sided K16 extension remains live at 312/630 jobs, B fixed K8. The
   fixed final-capture Linux build is at 355/521 and the separate reanimation
-  build near 288/521. Both pending attack-token and Kalonian Windows jobs are
-  still in Release compilation. No gate or K16 win-rate verdict changed.
+  build near 288/521. Attack-token Windows advanced to full unit tests while
+  Kalonian was still compiling. No gate or K16 win-rate verdict changed.
