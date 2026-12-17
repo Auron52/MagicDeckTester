@@ -8059,8 +8059,19 @@ void FireAttackDigAttach(GameState& state, int controller, const std::vector<int
 // afterwards: re-found by card number (a Wargear re-host sacrifice shifts indices) and filtered to
 // creatures (an attacking Lizard Blades attached this way is removed from combat, CR 506.4). `live`
 // = a real resolution: the human chooser (two attach_host board-clicks) and the play event.
+struct AttackAttachEquipmentTrigger
+{
+    int source_number = 0;
+    int controller = 0;
+    std::string source_name;
+};
+// S1 scaffold: this freezes whether Raubahn triggered. Its targeted Equipment/attacker
+// pair is still chosen inside the resolver; capture that pair before opening priority.
+std::vector<AttackAttachEquipmentTrigger> CaptureAttackAttachEquipmentTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1);
 void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int>& atk_idx, bool live,
-                               int* declared_n = nullptr);
+                               int* declared_n = nullptr,
+                               const std::vector<AttackAttachEquipmentTrigger>* captured = nullptr);
 // Bruna, Light of Alabaster's attack trigger (attack_gather_auras). Fired at declare-attackers in
 // BOTH worlds (GameEngine::CombatPhase / TurnSolver::SimulateCombat) after the attack pumps and
 // BEFORE the damage loop reads power, so the gathered Auras swing THIS combat. Only APPENDS to the
