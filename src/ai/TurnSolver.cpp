@@ -33777,10 +33777,11 @@ static void RunNativeMainContinuation(const GameState& state, bool pre,
 static bool MainPreparationLive(const GameState& state);
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
-    PbLazyLayout* lazy = nullptr);
+    PbLazyLayout* lazy = nullptr, bool prepared_full_view = false);
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
-                                                            PbLazyLayout* pb_lazy = nullptr);
+                                                            PbLazyLayout* pb_lazy = nullptr,
+                                                            bool prepared_full_view = false);
 
 // HOST gate for the fresh-spend axis (MTG_FRESH_SPEND_AXIS): its variants are admissible only
 // where a host VALIDATES them by simulation -- FSLineWin's plan loop, which discards any
@@ -125707,13 +125708,17 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
 // tails with identical non-action fields as exact action-index rows. dig_group
 // is an entry's sibling identity, so it is stored too, never normalised away.
 // This runs after the base's axes/filtering; no earlier axis sees this fan kind.
-static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz)
+static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz,
+                                        bool full_view = true)
 {
     static const bool on = EnvOn("MTG_PB_LAZY_PREPARED_ACTIONS", true); // DEFAULT ON; =0 keeps the eager tails
     if (!on || all.size() < 4) { return; }
     const std::size_t n = all.size();
     const auto copy_price_exact = [](const TurnSolver::Plan& p)
     {
+        // PutBackFoldMemo's F4 smaller-line index deliberately addresses every
+        // ordinary put-back base. Keep those entries in its real vector.
+        if (p.putback_group != 0) { return false; }
         if (p.actions.capacity() > static_cast<std::size_t>(INT_MAX)
             || p.actions.size() > static_cast<std::size_t>(INT_MAX - 2)) { return false; }
         TurnSolver::Plan clone = p;
@@ -125748,7 +125753,7 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
             all[j].dig_group = group; all[j].actions = std::move(actions);
             if (!same) { break; }
         }
-        if (j - i >= 2) { runs.push_back({i, j}); }
+        if (full_view || j - i >= 2) { runs.push_back({i, j}); }
         i = j;
     }
     if (runs.empty()) { return; }
@@ -125798,19 +125803,24 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
         // Existing whole-list consumers inspect real representatives for the
         // fields shared by a fan, and initialise the incumbent from front().
         // Keep this group's first entry real, exactly as the other fan kinds do.
-        if (w != r) { PbMoveSlot(all, w, r); }
-        ++w;
-        const int width = static_cast<int>(all[r + 1].actions.size()) + 2;
-        for (std::size_t k = r + 1; k < end; ++k)
+        const std::size_t first = r + (full_view ? 0 : 1);
+        if (!full_view)
+        {
+            if (w != r) { PbMoveSlot(all, w, r); }
+            ++w;
+        }
+        const int width = static_cast<int>(all[first].actions.size()) + 2;
+        for (std::size_t k = first; k < end; ++k)
         {
             out.pin_flat.push_back(all[k].dig_group);
             out.pin_flat.push_back(static_cast<int>(all[k].actions.capacity()));
             for (const Action& action : all[k].actions) { out.pin_flat.push_back(intern(action)); }
         }
-        TurnSolver::Plan proto = std::move(all[r + 1]);
+        TurnSolver::Plan proto = std::move(all[first]);
         std::vector<Action>{}.swap(proto.actions); // every action is in its exact row, not duplicated here
         out.OpenBlock(w);
-        out.AddFan(std::move(proto), static_cast<int>(end - r - 1), kFanPreparedActions, w - 1, off, width);
+        out.AddFan(std::move(proto), static_cast<int>(end - first), kFanPreparedActions,
+                   full_view ? 0 : w - 1, off, width);
         out.CloseBlock(); r = end;
     }
     all.erase(all.begin() + static_cast<std::ptrdiff_t>(w), all.end());
@@ -126134,7 +126144,7 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
 
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
-    PbLazyLayout* lazy)
+    PbLazyLayout* lazy, bool prepared_full_view)
 {
     std::vector<TurnSolver::Plan> plans;
     if (lazy) { *lazy = {}; }
@@ -126391,7 +126401,8 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         census.tails += tails.size() + part.P;
         for (auto& tail : tails) { tail.main_preparation = owned; }
         for (auto& proto : part.protos) { proto.main_preparation = owned; }
-        if (lazy && state.triad_rules_observable) { PbLazyCompactPreparedActions(tails, part); }
+        if (lazy && state.triad_rules_observable)
+        { PbLazyCompactPreparedActions(tails, part, prepared_full_view); }
         // A giant join can exhaust memory before the caller's BIGLIST report.
         // Existing level-4 diagnostics report the incoming tail at geometric
         // thresholds, before vector growth, without scanning the collected list.
@@ -126928,7 +126939,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     return plans;
 }
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
-    bool is_pre_combat, PbLazyLayout* pb_lazy)
+    bool is_pre_combat, PbLazyLayout* pb_lazy, bool prepared_full_view)
 {
     if (!MainPreparationLive(state))
     { return EnumeratePlansWithLandBase(state, is_pre_combat, pb_lazy); }
@@ -126936,7 +126947,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
     // Each completed preparation board's list keeps its fans lazy, and the lists are concatenated with
     // their layouts (PbLazyAppend): the same full list, field for field, as materialising every one.
     return MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy, PbLazyLayout* lz)
-    { return EnumeratePlansWithLandBase(copy, is_pre_combat, lz); }, pb_lazy && PbLazyCandsOn() ? pb_lazy : nullptr);
+    { return EnumeratePlansWithLandBase(copy, is_pre_combat, lz); },
+       pb_lazy && PbLazyCandsOn() ? pb_lazy : nullptr, prepared_full_view);
 }
 static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
 {
@@ -140792,7 +140804,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         const bool fresh_prev = g_fresh_axis_enum;
         g_fresh_axis_enum = true;
         revwave::g_state.pending = false;   // Blood Sun step 6: did a Revelation hold packages past wave 0?
-        pre = EnumeratePlansWithLand(state, true, pre_lazy_req ? &pre_lazy : nullptr);
+        // This host reads the complete view. Legacy hosts retain real fan
+        // representatives for their direct-vector summary and incumbent reads.
+        pre = EnumeratePlansWithLand(state, true, pre_lazy_req ? &pre_lazy : nullptr, true);
         rv_pending = revwave::g_state.pending;
         g_fresh_axis_enum = fresh_prev;
         g_bp_root_enum = false;
@@ -141117,7 +141131,17 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // budget for nothing. Key every candidate's POST-APPLY state, but only ever SKIP a plan that
     // carries a bp_choice: ordinary plans are never deduped, so a deck with no variants (and any
     // run with MTG_BP_SEARCH=0) is byte-identical. Reuses the apply already done below.
-    bool bp_variants_here = pre_view.Lazy();   // every lazy entry (put-back clone, look-top variant) is PlanDupSkippable
+    bool bp_variants_here = false;
+    if (pre_view.Lazy())
+    {
+        for (std::size_t f = 0; f < pre_lazy.protos.size(); ++f)
+        {
+            // Existing axis fans are variants. Prepared rows can also hold
+            // ordinary plans; their variant fields are common to the prototype.
+            if (pre_lazy.fan_kind[f] != kFanPreparedActions || PlanDupSkippable(pre_lazy.protos[f]))
+            { bp_variants_here = true; break; }
+        }
+    }
     for (const TurnSolver::Plan& p : pre) { if (bp_variants_here) { break; } if (PlanDupSkippable(p)) { bp_variants_here = true; break; } }
     std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> bp_seen_states;
     LandTwinSet bp_twins;   // P5b-3: the land-order twins beside it (see LandTwinSet)
@@ -141126,6 +141150,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     bool pin_fold_here = false;
     if (CombatPinFoldOn())
     { for (const TurnSolver::Plan& p : pre) { if (PlanHasCombatPin(p)) { pin_fold_here = true; break; } } }
+    if (!pin_fold_here && CombatPinFoldOn() && pre_view.Lazy())
+    { for (const auto& p : pre_lazy.protos) { if (PlanHasCombatPin(p)) { pin_fold_here = true; break; } } }
     std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> pin_fold_seen;
     // The bounce fold (see BounceFoldMemo). Only where the post-apply dedup it replaces runs.
     BounceFoldMemo bounce_fold;
@@ -141200,7 +141226,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // clone carries one and the stored entries answer for the full list. Armed, it indexes the whole list.
     if (pre_view.Lazy() && bp_variants_here && EtbcFoldOn() && !HumanPlayActive() && !ArmNewVerifyOn()
         && !fsw_verify
-        && std::any_of(pre.begin(), pre.end(), [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; }))
+        && (std::any_of(pre.begin(), pre.end(), [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; })
+            || std::any_of(pre_lazy.protos.begin(), pre_lazy.protos.end(),
+                           [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; })))
     { PbLazyMaterializeOrdered(pre, pre_lazy, pre_ord); }
     etbc_fold.Build(pre, bp_variants_here && EtbcFoldOn() && !HumanPlayActive() && !ArmNewVerifyOn()
                          && !fsw_verify,
@@ -141239,6 +141267,15 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         {
             for (const TurnSolver::Plan& p : pre_lazy.protos)
             { if ((PlanOpensBreakpoint(state, p) & BpNodeHostSites()) != 0) { node_host_here = true; break; } }
+            // Prepared-action prototypes omit their varied actions. Only this
+            // kind needs an exact row walk when the cheap summaries decline.
+            if (!node_host_here && std::find(pre_lazy.fan_kind.begin(), pre_lazy.fan_kind.end(),
+                                            kFanPreparedActions) != pre_lazy.fan_kind.end())
+            {
+                for (std::size_t i = 0; i < pre_view.size(); ++i)
+                { if ((PlanOpensBreakpoint(state, pre_view.Shared(i)) & BpNodeHostSites()) != 0)
+                    { node_host_here = true; break; } }
+            }
         }
     }
     std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> node_prefix_seen;
