@@ -35,6 +35,13 @@ unavailable. Current turn stays active.
 review rc0, frozen pins, native K18/d1b1/digest7923f378bab85c02, projection, compatible
 cache/probe and no premature profile. Write scout/terminal-reviewed.json with
 review_passed=true,proceed_to=generate,profile_sha256 and exact filehash bindings.
+Before generation, after the scout terminal review, archive the exact executed
+phase-runner script in the scout evidence and add MTG_BUILD_JOBS=2 to the next
+runner environment (memory-bounded compilation only; simulations still32).
+Do NOT edit the currently pinned phase runner while scout is live. Static read
+confirmed canonical validation invokes build.sh for mtg-regression-test and
+build.sh otherwise defaults compilation to32jobs; avoid OOM in that later build.
+This adds no simulation gate or extra workload, only bounds compiler concurrency.
 Then, from Donate checkout, run prepared canonical continuation:
 `python3 -u docs/design/donate-k18-phases-20261217-codex.py generate --review <absolute R>/donate-k18-scout-20261217/terminal-reviewed.json`.
 It executes `bash scripts/mullgen.sh run decks/Donate fast` with normal validation.
