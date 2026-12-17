@@ -1490,6 +1490,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackSacFlingTrigger> sac_fling_triggers;
     std::vector<AttackPutFromHandTrigger> put_from_hand_triggers;
     std::vector<AttackReanimateTrigger> reanimate_triggers;
+    std::vector<AttackCreateTokenTrigger> create_token_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1515,6 +1516,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         put_from_hand_triggers = CaptureAttackPutFromHandTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         reanimate_triggers = CaptureAttackReanimateTriggers(state, state.active_player_index, atk_idx);
+        create_token_triggers = CaptureAttackCreateTokenTriggers(
+            state, state.active_player_index, &atk_idx, static_cast<int>(atk_idx.size()));
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
@@ -1588,16 +1591,18 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // (lockstep, ONE shared helper). Deck-gated inert.
     FireAttackReanimate(state, state.active_player_index, atk_idx, /*live=*/true,
                         duelhook::t_priority != nullptr ? &reanimate_triggers : nullptr);
-    // Attack triggers that create tapped-and-attacking tokens (Adeline). Fire only when at
-    // least one creature is attacking; the new tokens deal damage this combat too.
+    // Attack triggers that create tapped-and-attacking tokens (Adeline). The declaration
+    // snapshot keeps an already-created trigger even if its source or all attackers leave.
     // Geist of Saint Traft's Angel: "exile that token at end of combat" -- the numbers collected here are
     // exiled at Step::EndCombat below (ExileEndOfCombatTokens; rollout twin SimulateOneCombatAfterTitan).
     std::vector<int> eoc_exile_nums;
-    if (!atk_idx.empty())
+    if (!atk_idx.empty() || !create_token_triggers.empty())
     {
         // atk_idx is passed, not omitted: a creature-scoped token trigger (Hero of Bladehold's
         // "whenever THIS CREATURE attacks") must fire only when its own source is in that list.
-        int tok_start = FireAttackCreateTokens(state, state.active_player_index, &atk_idx, declared_n, &eoc_exile_nums);
+        int tok_start = FireAttackCreateTokens(
+            state, state.active_player_index, &atk_idx, declared_n, &eoc_exile_nums,
+            duelhook::t_priority != nullptr ? &create_token_triggers : nullptr);
         for (int i = tok_start; i < static_cast<int>(state.battlefield.size()); ++i)
         {
             atk_idx.push_back(i);

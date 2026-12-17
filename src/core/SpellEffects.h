@@ -35550,17 +35550,29 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
 // `exile_eoc_nums` (Geist of Saint Traft, 2026-11-13): when non-null, receives the m_number of every
 // token made for a source with attack_token_exile_end_of_combat ("exile that token at end of combat"),
 // for the caller to hand to ExileEndOfCombatTokens after combat damage. Both combat worlds pass it.
-inline int FireAttackCreateTokens(GameState& state, int controller_index,
-                                 const std::vector<int>* attacker_indices = nullptr, int declared_n = -1,
-                                 std::vector<int>* exile_eoc_nums = nullptr)
+// In duels, freeze each source's event and token specification at declaration;
+// removing Adeline, Hero or Geist before resolution does not erase its trigger.
+struct AttackCreateTokenTrigger
 {
-    int start = static_cast<int>(state.battlefield.size());
+    int source_number = 0;
+    int controller = 0;
+    int token_count = 0;
+    int token_power = 0;
+    int token_toughness = 0;
+    std::vector<std::string> token_subtypes;
+    std::string token_color;
+    std::vector<std::string> token_keywords;
+    bool exile_end_of_combat = false;
+};
 
+inline std::vector<AttackCreateTokenTrigger> CaptureAttackCreateTokenTriggers(
+    const GameState& state, int controller_index,
+    const std::vector<int>* attacker_indices, int declared_n = -1)
+{
     // color / kws: Geist's "white Angel ... with flying" (empty for Adeline and Hero -> the historical
     // colourless keyword-less token, byte-identical). exile_eoc: the end-of-combat exile clause.
-    struct TokenSpec { int n, p, t; std::vector<std::string> subs; std::string color;
-                       std::vector<std::string> kws; bool exile_eoc; };
-    std::vector<TokenSpec> to_create;
+    std::vector<AttackCreateTokenTrigger> triggers;
+    const int start = static_cast<int>(state.battlefield.size());
     for (int i = 0; i < start; ++i)
     {
         const Permanent& p = state.battlefield[i];
@@ -35586,27 +35598,45 @@ inline int FireAttackCreateTokens(GameState& state, int controller_index,
         // Bladehold's "create two 1/1 white Soldier creature tokens" is a FLAT count with no
         // per-opponent clause, so it sets attack_tokens_per_opponent=false and does not scale.
         // Default true = the historical unconditional multiply, so Adeline is byte-identical.
-        to_create.push_back({def->params.attack_creates_tokens
-                                 * (def->params.attack_tokens_per_opponent
-                                        ? gamesetup::OpponentHeads() : 1),
-                             def->params.attack_token_power,
-                             def->params.attack_token_toughness,
-                             def->params.attack_token_subtypes,
-                             def->params.created_token_color,
-                             def->params.attack_token_keywords,
-                             def->params.attack_token_exile_end_of_combat});
+        triggers.push_back({p.card.m_number, controller_index,
+                            def->params.attack_creates_tokens
+                                * (def->params.attack_tokens_per_opponent
+                                       ? gamesetup::OpponentHeads() : 1),
+                            def->params.attack_token_power,
+                            def->params.attack_token_toughness,
+                            def->params.attack_token_subtypes,
+                            def->params.created_token_color,
+                            def->params.attack_token_keywords,
+                            def->params.attack_token_exile_end_of_combat});
     }
-    for (const TokenSpec& s : to_create)
+    return triggers;
+}
+
+inline int FireAttackCreateTokens(GameState& state, int controller_index,
+                                 const std::vector<int>* attacker_indices = nullptr, int declared_n = -1,
+                                 std::vector<int>* exile_eoc_nums = nullptr,
+                                 const std::vector<AttackCreateTokenTrigger>* captured = nullptr)
+{
+    const int start = static_cast<int>(state.battlefield.size());
+    std::vector<AttackCreateTokenTrigger> live_scan;
+    if (captured == nullptr)
     {
+        live_scan = CaptureAttackCreateTokenTriggers(state, controller_index, attacker_indices, declared_n);
+        captured = &live_scan;
+    }
+    for (const AttackCreateTokenTrigger& trigger : *captured)
+    {
+        if (trigger.controller != controller_index) { continue; }
         // NOT converted to CreateTokens: the body reads battlefield.back() between tokens, so the
         // bulk form would not be equivalent (it taps only the last replica of each group, which is
         // this site's existing -- and separately questionable -- behaviour under doubling).
-        for (int k = 0; k < s.n; ++k)
+        for (int k = 0; k < trigger.token_count; ++k)
         {
             const std::size_t first = state.battlefield.size();
-            CreateToken(state, controller_index, s.p, s.t, s.subs, s.color, s.kws);
+            CreateToken(state, controller_index, trigger.token_power, trigger.token_toughness,
+                        trigger.token_subtypes, trigger.token_color, trigger.token_keywords);
             state.battlefield.back().tapped = true;   // tapped and attacking
-            if (s.exile_eoc && exile_eoc_nums != nullptr && first < state.battlefield.size())
+            if (trigger.exile_end_of_combat && exile_eoc_nums != nullptr && first < state.battlefield.size())
             {
                 // Every replica this CreateToken made (a token doubler makes 2^N): the new tokens
                 // carrying THIS spec's token name. An enter watcher may append an unrelated token in
