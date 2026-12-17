@@ -53,6 +53,17 @@ divergent decision.
 3. **Full prunes only where ruled.** Dropping lower-tier targets outright is lossy. The no-greedy rule allows a provider
    to RESTRICT options as a tested prune, so each one is a per-deck USER ruling with its own A/B. These are the
    goldfish-style prunes the USER refers to.
+3b. **The same ranking serves discard and similar choices, counting duplicates (USER, verbatim: *"And naturally the
+   key-card stuff is also helpful for discard and such, but must take duplicates into account."*).** Uses: choosing
+   from an opponent's revealed hand (Duress-style), graveyard or library hate that names a card (Surgical Extraction;
+   Mill's ranking already reads the real opponent's decklist), and our own discard and bottoming, where the owner
+   ranks its own pieces. Value is MARGINAL, not per name. A key piece is worth less when the owner already has
+   another copy where it counts: on the battlefield (a second Cyclone adds little, and a legend adds nothing),
+   in hand, or as likely draws (copies left in library from the printed list, minus those seen). Removing the last
+   accessible copy is worth most. The same applies to our own discard: keep one copy of a key piece before a
+   duplicate. So the declaration should rank by name and tier. The consumer computes accessible copies from
+   the state plus the opponent's printed list in `OpponentProfile::decklist`. Our own discard ranks remain
+   USER-owned discard buckets: the ranking may inform a proposal, never replace a bucket silently.
 4. **Buckets.** Where a heuristic needs the opponent's archetype, read `OpponentProfile` bits. Add a bit, or a
    provider-declared archetype tag, when a ruling needs one the decklist cannot derive.
 5. **Close calls.** "Heuristics breaking ties or potentially close calls" needs a defined margin. An exact or
