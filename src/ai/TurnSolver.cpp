@@ -133841,6 +133841,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         && pre_n > 1 && !beam_here && !gdom_no_waves;
     static const bool s_mana_compound_sidecar = EnvOn("MTG_MANA_COMPOUND_SIDECAR");   // comparison, DEFAULT OFF
     const bool mana_compound_sidecar = s_mana_compound_sidecar && mana_compound_early;
+    static const bool s_mana_compound_now_only = EnvOn("MTG_MANA_COMPOUND_NOW_ONLY");   // comparison, DEFAULT OFF
+    const bool mana_compound_now_only = s_mana_compound_now_only && mana_compound_sidecar;
     const bool mana_wave_persistent = mana_wave_cadence || mana_compound_early;
     std::optional<BpWaveWalker> persistent_wave;
     std::size_t wave_admitted = 0;
@@ -134085,6 +134087,11 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     FSLineStoreWin(lc, key_win, win, state, &key, OF_UNITS());
                     return win;
                 }
+                // An early compound candidate can be valuable as a direct lethal check while
+                // a forecast from it would change the base loop's finite-budget search state.
+                // Leave nonlethal continuations for the ordinary deferred wave.
+                if (early_compound_only && mana_compound_now_only)
+                { bp_twins.Close(true, max_turns + 1); continue; }
                 TurnSolver::SearchLine tail{ max_turns + 1, {} };
                 {
                     const int dvs_cut = FsChildCut(s, cutoff, best.win_turn, max_turns, budget);
