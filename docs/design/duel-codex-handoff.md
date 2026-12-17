@@ -6792,3 +6792,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   split/in-process route parity and the 300-game audit still depend on that
   full unit result. The K16 one-sided batch remains active; do not infer a
   win-rate from its partial jobs.
+
+## 320. Final declaration units and identity pass (2026-12-17 06:49 UTC)
+
+* Final-capture candidate `0f462937a` passed the exact-source Linux Release
+  build (521/521) and full unit suite: **4,761/4,761 test cases**, **3,735,820/
+  3,735,820 assertions**, `s1_attach_target_ci_fix_fast_gate/ALL.DONE=rc=0`.
+  The dependent identity gate then passed **23/23 byte-identical goldfish and
+  control `.wins` files** against the frozen base. The slow final case was
+  Enchanted Evening's six-game goldfish job, consistent with its prior
+  8-9-minute game; the candidate completed it successfully.
+* The corrected M1 Force fixture gate on the older M1 source passed its
+  focused suite: **3/3 cases, 135/135 assertions**. This verifies the green
+  Wild Growth pitch fixture, but does not validate the current-base or
+  combined M1 branches. Their Windows runs and the combined tree's local
+  checks remain pending.
+* Final-capture split/in-process replay parity for seeds 21, 7 and 43 is
+  queued in the small-job lane. The 300-per-arm K8 duel audit has the final
+  fast-gate prerequisite but waits for the one-sided K16 batch to release
+  `BOX.lock`. The cumulative Kalonian Linux gate is queued in the same
+  small-job lane. No final-capture source landing verdict yet.
