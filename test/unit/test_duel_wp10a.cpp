@@ -2366,7 +2366,7 @@ TEST_CASE("Duel S1: Jorn's attack point keeps the untap and re-finds surviving a
     GameEngine eng(ai);
     GameState s = Fresh();
     const CardDefinition* jorn = CardDatabase::Instance().Lookup("Jorn, God of Winter");
-    const CardDefinition* elf = CardDatabase::Instance().Lookup("Llanowar Elves");
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Boreal Druid");
     const CardDefinition* snow = CardDatabase::Instance().Lookup("Snow-Covered Forest");
     REQUIRE(jorn != nullptr);
     REQUIRE(elf != nullptr);
@@ -2397,6 +2397,8 @@ TEST_CASE("Duel S1: Jorn's attack point keeps the untap and re-finds surviving a
             REQUIRE(site.atk_idx != nullptr);
             REQUIRE(site.atk_idx->size() == 1);
             CHECK(state.battlefield[static_cast<std::size_t>(site.atk_idx->front())].card.m_number == 20);
+            CHECK_FALSE(state.battlefield[static_cast<std::size_t>(Find(state, 30))].tapped);
+            state.battlefield[static_cast<std::size_t>(Find(state, 30))].tapped = true;
             return false;
         }
         if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger || site.object == nullptr
@@ -2414,7 +2416,39 @@ TEST_CASE("Duel S1: Jorn's attack point keeps the untap and re-finds surviving a
     CHECK(g_declared_recount == 1);
     CHECK(Find(s, 10) < 0);
     CHECK(Find(s, 20) >= 0);
-    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 30))].tapped);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 20))].tapped);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 30))].tapped);
+}
+
+TEST_CASE("Duel S1: Jorn's untapped snow attacker stays untapped through two damage steps")
+{
+    Load();
+    const CardDefinition* snow = CardDatabase::Instance().Lookup("Boreal Druid");
+    const CardDefinition* first = CardDatabase::Instance().Lookup("Goblin Chainwhirler");
+    REQUIRE(snow != nullptr);
+    REQUIRE(first != nullptr);
+    GameState s = Fresh();
+    s.step = Step::CombatDamage;
+    auto put = [&](const CardDefinition* def, int number)
+    {
+        Permanent p;
+        p.card = def->card;
+        p.card.m_number = number;
+        p.controller_index = p.owner_index = 0;
+        p.entered_this_turn = false;
+        s.battlefield.push_back(p);
+    };
+    put(snow, 20);
+    put(first, 30);
+    const std::vector<int> attackers{Find(s, 20), Find(s, 30)};
+    const std::vector<int> jorn_untapped{20};
+    GameState later_tapped = s;
+    later_tapped.battlefield[static_cast<std::size_t>(Find(later_tapped, 20))].tapped = true;
+    ResolveCombatDamage(s, attackers, 0, false, 2, &jorn_untapped);
+    ResolveCombatDamage(later_tapped, attackers, 0, false, 2, &jorn_untapped);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 20))].tapped);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 30))].tapped);
+    CHECK(later_tapped.battlefield[static_cast<std::size_t>(Find(later_tapped, 20))].tapped);
 }
 
 TEST_CASE("Duel S1: battle cry keeps removed sources and excludes the surviving source")
