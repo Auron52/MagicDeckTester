@@ -6107,3 +6107,42 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   every untracked or modified reference is on origin or the autosave branch.
   The primary checkout's pre-existing `test/ref_bench.json` edit and
   untracked text files were not touched.
+
+## 283. Final K8 validation and first attack priority children (2026-12-17 01:01 UTC)
+
+* The final declaration-capture branch at `2131e7955` remains source/test
+  frozen while its Linux gates build. Three exact-source validation scripts
+  were added under `logs/duel/s1-attach-target/` and launched: a 23-case
+  goldfish/control `.wins` identity gate, a seed 21/7/43 in-process versus
+  split viewer route gate, and a 300-duel K8 audit. The latter uses a frozen
+  15-per-opponent manifest (`manifest300_k8.json`, SHA-256
+  `133e4e4ad5535c6fc3a27c02d8683165ed05396ba8407609366080b23c324906`),
+  waits for the current big batch's lock, builds exact-source PGO binaries
+  for both arms, and reports every changed `.wins` and deterministic duel row.
+  Utvara's earlier token timing is an intentional duel behavior correction,
+  so the audit reports and classifies differences instead of assuming all
+  300 duels must be byte-identical. No result is claimed yet.
+* Two further **WIP** branches were pushed above the final capture branch.
+  `wip/duel-s1-utvara-priority` at `b5e4b64c1` (source
+  `f31e1424018da9aeb8ea29abf3cce634617490b6`, test
+  `c98ffa5df2c5983abc44f694422473ea3e4ca002`) opens a virtual inline
+  trigger point for each captured Utvara/Dragon attack event, keeps the
+  source snapshot after removal, and re-finds declared attackers after a
+  response. Its focused test removes Utvara and one Dragon during the first
+  point and requires both token triggers to resolve. The engine now exposes
+  `Step::DeclareAttackers` to duel priority hooks until combat damage begins;
+  hook-null goldfish retains its previous step timing. A source-pinned Linux
+  build/full-unit gate is queued; Windows CI was triggered by push.
+  `wip/duel-s1-quest-damage-priority` at `0c4d9a5cb` (source
+  `a97a3d3cf75d2619712f8025563c6537cf97da6f`, test
+  `67d694c833389f6a64a770a7a137f9b961d6e23a`) adds separate virtual
+  points for Beastmaster Ascension's quest counters and Inferno Titan's
+  face-damage trigger. Its two focused tests remove Titan in response to
+  Beastmaster and remove Tectonic Giant in response to Titan, then require
+  the previously captured downstream trigger to resolve. Its Linux gate
+  waits on the Utvara priority gate; Windows CI was triggered by push.
+* These new priority sites still have **empty responder menus** in
+  `DuelRunner::GenericWindow`, and later attack-trigger groups do not yet
+  open points. Both branches are validation WIP, not a completed stack or a
+  shared-branch landing. The one-sided K16 comparison remains live at
+  125/630 jobs; its strict matched-pair report is pending.
