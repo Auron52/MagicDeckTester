@@ -50,6 +50,10 @@ divergent decision.
 2. **Use it as ORDER first.** `DuelBase::OpponentTargetOrder` sorts by the opponent's threat tier, then by the generic
    removal value. The search still branches over every legal target, and a binding budget tries the key threat first.
    The unpinned resolution pick takes the front. This is the sanctioned shape (a provider ORDERS options).
+   **Duplicates count for removal too (USER, verbatim: *"(duplicates are relevant for both discard and removal)"*).**
+   The order uses the MARGINAL value of removing that permanent, as in 3b. Destroying one of two Unpredictable Cyclones
+   on the battlefield leaves the engine running, and a key piece with another copy in hand or likely draws is worth
+   less to remove than the last accessible copy.
 3. **Full prunes only where ruled.** Dropping lower-tier targets outright is lossy. The no-greedy rule allows a provider
    to RESTRICT options as a tested prune, so each one is a per-deck USER ruling with its own A/B. These are the
    goldfish-style prunes the USER refers to.
