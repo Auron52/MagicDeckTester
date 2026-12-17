@@ -6718,3 +6718,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   waits behind the two active capture builds. If focused tests pass, rebase
   the M1 menu onto the current primary source before any integration claim,
   because this WIP branch descends from old base `80ae03beed`.
+
+## 316. M1 Force current-base integration WIP (2026-12-17 05:42 UTC)
+
+* `git merge-tree --write-tree` of primary with the corrected M1 branch showed
+  one conflict, only in `EnchantedEveningDuel::DuelResponseWindows`: primary's
+  beginning-of-combat Wave bit versus M1's Force AfterCast bit. On a new clean
+  worktree, branch `wip/duel-m1-force-current` at `228996d8c` merges the two,
+  preserving both window bits. It is pushed, with source tree
+  `c479294a8e7aa536770cdc6f21ed081142cad152` and test tree
+  `395835140772fb51a8d71ad54b22c8f39e350228`; exact Windows CI
+  `49985680444` has started. No local build, unit, duel or landing verdict is
+  claimed. The separate fixed-fixture gate on old source still supplies a
+  narrow check of that test correction.
+* A read-only `git merge-tree` of this M1 integration and the final capture
+  branch produced a tree without conflicts. After the final capture's own
+  gates pass and it lands, merge/rebase M1 onto that exact source, then run
+  focused/full units, identity, route and play-changing A/B on the integrated
+  M1 candidate. This avoids validating an obsolete source base for landing.
