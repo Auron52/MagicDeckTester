@@ -4,6 +4,8 @@
 import gzip
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -606,10 +608,17 @@ def main():
         seed = job['seed']
         win = (gains_root / 'sidecar/wins' / (job['name'] + '.wins')).read_text().split()
         assert int(win[0]) == seed and int(win[1]) == gains[deck, seed]['trial_wt']
+    published_isolated = json.loads((ROOT / 'published_isolated_walker_sidecar/result.json').read_text())
+    assert published_isolated['classification'] == {'better': 7, 'tie': 61, 'worse': 1}
+    assert [(row['deck'], row['seed']) for row in published_isolated['new_later_vs_prior_a']] == [
+        ('BloodSun', 1541874)]
+    assert published_isolated['fd_only_trial'] == []
+    subprocess.run([sys.executable, str(ROOT / 'verify-narrow-compound-isolated-walker-published.py'),
+                    'published_isolated_walker_sidecar'], check=True)
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
-    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, compound-slot traces and focused repair, same-binary Mazes End displacement, and Cyclone fixture')
+    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, compound-slot traces and focused repair, published isolated-walker displacement, and Cyclone fixture')
 
 
 if __name__ == '__main__':

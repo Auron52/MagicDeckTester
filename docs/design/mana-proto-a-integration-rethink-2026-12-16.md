@@ -343,25 +343,30 @@ The [isolated-walker focused replay](../../logs/mana-proto-a/bpcomp1057-depth-gu
 restores Mazes End T5 while retaining Hydras T6. Eight other controls
 keep their win turns, and the [34 fresh A-earlier games](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/isolated_walker_gains34/meta.json)
 all retain their exact win turn. This clears a focused gate, not the
-per-deck or CPU gate. A same-source PGO population comparison is in
-progress; it will determine whether the isolated boundary actually
-converges or produces another displaced win.
+per-deck or CPU gate. The complete [same-source PGO published screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_isolated_walker_sidecar/result.json)
+then found **7 better, 61 tied and 1 worse** deck versus published original.
+Only two game outcomes differ from prior A: Hydras 1541284 gains T7→T6,
+while Blood Sun 1541874 loses T6→T7, becoming the one worse deck. Mazes
+End 1541424 keeps T5. No new A-only forecast divergence appears. This
+isolated variant fails the no-new-loss population gate, so its A-only CPU
+total is not a paired cost verdict and a long off/held-out comparison is
+not warranted. The focused controls had missed the Blood Sun seed.
 
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
-| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: one worse published deck; isolated-walker variant restores the selected Mazes End loss, with population screen pending | No worse deck or new A-only forecast divergence on a fresh paired block |
-| Known deficits | Isolated compound sidecar retains selected Hydras T6 and Mazes End T5; published Goblins T3 remains open; population outcome pending | Close the remaining finite-budget deficits without reopening another line |
+| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse | No worse deck or new A-only forecast divergence on a fresh paired block |
+| Known deficits | Isolated compound sidecar retains Hydras 1541284 T6 and Mazes End 1541424 T5 but moves Blood Sun 1541874 to T7; published Goblins T3 remains open | Close the remaining finite-budget deficits without reopening another line |
 | Cost | Fixed depth one +10.50% paired CPU for +0.093% units; compound published A-only +11.38% CPU across runs for +0.136% units | Demonstrate falling CPU premium on the same source and cohort |
 | Code churn | Four observed-slot probes failed; isolated sidecar is +120/−8 solver lines versus frozen source, up from +92/−8 for the shared-walker rule | Establish a passing population gate, then remove rejected levers and shrink the retained change |
 
-The **fixed global schedule and current compound rule are rejected**.
-The compound rule passed its focused gate but caused a new Mazes End loss
-on the published screen, with no credible falling CPU signal. This is
-evidence against claiming repair-churn convergence from selected controls
-alone. By December 22, require a measured reduction in open useful deficits
-and displaced wins, with a plausible CPU path; otherwise make the rethink
-decision then. If a positive path has only a small measured residual,
+The **fixed global schedule, shared-walker compound rule, and isolated-walker
+sidecar are rejected**. Each compound rule passed its focused gate but moved
+a published win to a different deck. There is still no credible falling CPU
+signal. This is evidence against claiming repair-churn convergence from
+selected controls alone. By December 22, require a measured reduction in
+open useful deficits and displaced wins, with a plausible CPU path;
+otherwise make the rethink decision then. If a positive path has only a small measured residual,
 December 29 is the final go/rethink point and January 6 the outside limit.
 The user asked for a decision within two to three weeks at most, preferably
 sooner. Continuing requires
@@ -404,3 +409,10 @@ finite-budget sequence. Do not
 add a deck-specific or turn-specific exception to make the focused set
 green. The fresh paired gate belongs to a candidate that first passes
 the published no-new-loss check.
+
+The later isolated-walker sidecar restores that Mazes End win, but its
+published screen displaces Blood Sun 1541874 instead. Its focused replay
+did not include that seed. Add the witness to the next focused gate and
+trace the finite-budget decision before another population screen. A
+candidate that merely trades these two losses has not reduced repair
+churn; the December 22 rethink threshold still applies.
