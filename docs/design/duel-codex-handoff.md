@@ -7288,3 +7288,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   by the focused S1 checks. The source-pinned Ulamog child has entered its
   two-slot Linux Release build; Guide and corrected Jorn remain queued behind
   it. No child identity, route or landing verdict is implied by this pass.
+
+## 349. Force chosen-action trace audit queued (2026-12-17 10:50 UTC)
+
+* `scan_ab60.py` checks all 60 paired outcomes and both side traces in both
+  Force A/B arms, then scans candidate response lines for an actually selected
+  after-cast Force of Vigor and the next logged response window in the same
+  turn. It prints the associated paired win flip for each choice and labels
+  a two-window result only as a candidate for trace review. `scan_after.sh`
+  waits for the paired batch and writes a separate terminal audit marker.
+  Python and shell syntax passed; preflight rejected the unfinished batch.
+  No Force selection or two-window success is claimed yet.
