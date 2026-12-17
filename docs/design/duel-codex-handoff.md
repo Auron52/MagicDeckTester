@@ -6672,3 +6672,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Linux full gate still waits behind Bogbeast's serial Linux gate. Kalonian's
   exact-source Windows run `49979185061` is still compiling. No priority tip
   is ready to land from this result alone.
+
+## 313. Cumulative Linux tip gate prepared (2026-12-17 05:34 UTC)
+
+* `logs/duel/s1-double-team-priority/cumulative_gate.sh` pins the Kalonian
+  Hydra tip (`095ad7f5c`, `src` `e67cb27bb4a246d467daf4ee6fb9d540a10966b6`,
+  `test` `bde0c137c8ba0f3bed0d9bf48a55c76181df40b4`) for one full Linux
+  Release build and unit suite. It requires an exact-source successful Windows
+  marker for CI `49979185061` and the final-capture fast-gate success before
+  starting. `bash -n` passed. The new gate is prepared, not launched. The older
+  Raggadragga-to-Hydra serial Linux chain remains queued; if the Hydra Windows
+  result is green, supersede that still-waiting chain before launching this
+  cumulative gate so the same tip does not incur five redundant full builds.
+  If a serial branch gate has already started building, assess its progress
+  before superseding it; do not cancel a live build blindly.
