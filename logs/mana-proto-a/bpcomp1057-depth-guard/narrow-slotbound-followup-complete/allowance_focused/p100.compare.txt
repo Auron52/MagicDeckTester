@@ -1,0 +1,75 @@
+tree 5f9e911b7d10 dirty=False binary 2d695df97e10 extra={'MTG_AUG_ALLOWANCE_PCT': '100'}
+gate1 off: 45/45 exact vs slim
+gate1 sidecar: 45/45 exact vs slim
+  original Bruna 1543641 T5 f703b82e1a6cf31a units=39229 base=39229 allow=0
+  off      Bruna 1543641 T6 1f7c5c6a79d26699 units=63918 base=63918 allow=0
+  sidecar  Bruna 1543641 T6 1f7c5c6a79d26699 units=63918 base=63918 allow=0
+  allow    Bruna 1543641 T5 f703b82e1a6cf31a units=40388 base=39230 allow=1158
+gate2 Bruna T5: True;  gains kept turn 34/34, digest 34/34
+   control compound__MazesEnd_1541424: sidecar T5 allow T5
+   control compound__Treefolk_1541796: sidecar T5 allow T5
+   control compound__UnpredictableCyclone_1542744: sidecar T4 allow T4
+   control depth1slots4__BloodSun_alpha_bloom_c37_1542373: sidecar T6 allow T6
+   control depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488: sidecar T3 allow T3
+   control depth1slots4__Elves_alpha_bloom_c91_1542919: sidecar T3 allow T3
+   control depth1slots4__Goblins_fresh_c32_1526322_1526322: sidecar T4 allow T4
+   control depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284: sidecar T6 allow T6
+   control depth1slots4__StorageLands_alpha_bloom_c27_1542271: sidecar T6 allow T6
+   control depth1slots4__StorageLands_alpha_bloom_c47_1542473: sidecar T6 allow T6
+   control publoss__BloodSun_1541874: sidecar T6 allow T6
+GATE2 PASS
+
+per game: original units | sidecar units (A total) | allow base (allow side)  -> |drift| sidecar vs allow
+  compound__MazesEnd_1541424                                    62531 |    62851 |    62851 (     0) T5/5/5     320 ->    320
+  compound__Treefolk_1541796                                    10196 |    10196 |    10196 (     0) T5/5/5       0 ->      0
+  compound__UnpredictableCyclone_1542744                        47251 |    47036 |    47036 (     0) T4/4/4     215 ->    215
+  depth1slots4__BloodSun_alpha_bloom_c37_1542373                75426 |   124447 |   124447 (     0) T7/6/6   49021 ->  49021
+  depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488    10518 |      650 |      647 (     3) T4/3/3    9868 ->   9871
+  depth1slots4__Elves_alpha_bloom_c91_1542919                    3544 |      521 |      296 (   230) T4/3/3    3023 ->   3248
+  depth1slots4__Goblins_fresh_c32_1526322_1526322              103185 |   109782 |   109782 (     0) T3/4/4    6597 ->   6597
+  depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284          69279 |    77744 |    77744 (     0) T6/6/6    8465 ->   8465
+  depth1slots4__StorageLands_alpha_bloom_c27_1542271            53978 |    53978 |    53978 (     0) T6/6/6       0 ->      0
+  depth1slots4__StorageLands_alpha_bloom_c47_1542473            32090 |    32090 |    32090 (     0) T6/6/6       0 ->      0
+  gain__AccomplishedAlchemist_1542196                           18025 |    13666 |    16837 (  2189) T5/4/4    4359 ->   1188
+  gain__AccomplishedAlchemist_1542276                           18280 |      745 |      730 (    15) T5/4/4   17535 ->  17550
+  gain__AccomplishedAlchemist_1542327                           36716 |      345 |      337 (     8) T5/4/4   36371 ->  36379
+  gain__AccomplishedAlchemist_1542347                           56228 |    33704 |    33702 (     2) T6/5/5   22524 ->  22526
+  gain__AccomplishedAlchemist_1542829                           15430 |      155 |      120 (    35) T4/3/3   15275 ->  15310
+  gain__AccomplishedAlchemist_1542938                           37947 |     1523 |     1503 (    20) T5/4/4   36424 ->  36444
+  gain__Beasts_1542528                                          15882 |    15013 |    15013 (     0) T6/5/5     869 ->    869
+  gain__BloodSun_1542373                                        75426 |   124447 |   124447 (     0) T7/6/6   49021 ->  49021
+  gain__Bruna_1542114                                           55757 |    49709 |    51380 (  3471) T7/6/6    6048 ->   4377
+  gain__Bruna_1542632                                           63388 |     9081 |     9019 (    62) T6/5/5   54307 ->  54369
+  gain__EldraziDisplacerFlicker_1542216                         45218 |    25769 |     7396 ( 19092) T5/4/4   19449 ->  37822
+  gain__EldraziDisplacerFlicker_1542264                         39231 |    27822 |    27590 (  1504) T5/4/4   11409 ->  11641
+  gain__EldraziDisplacerFlicker_1542488                         10518 |      650 |      647 (     3) T4/3/3    9868 ->   9871
+  gain__EldraziDisplacerFlicker_1542553                         16190 |      113 |       97 (    16) T4/3/3   16077 ->  16093
+  gain__EldraziDisplacerFlicker_1542807                          5909 |      239 |      237 (     2) T4/3/3    5670 ->   5672
+  gain__Elves_1542009                                            1990 |       62 |       37 (    25) T4/3/3    1928 ->   1953
+  gain__Elves_1542159                                             616 |      101 |       42 (    58) T4/3/3     515 ->    574
+  gain__Elves_1542183                                             471 |       69 |       50 (    19) T4/3/3     402 ->    421
+  gain__Elves_1542315                                            2575 |      580 |      366 (   214) T4/3/3    1995 ->   2209
+  gain__Elves_1542358                                            2866 |      104 |       57 (    47) T4/3/3    2762 ->   2809
+  gain__Elves_1542373                                             498 |       57 |       38 (    19) T4/3/3     441 ->    460
+  gain__Elves_1542409                                            4085 |      558 |       45 (   512) T4/3/3    3527 ->   4040
+  gain__Elves_1542447                                            3418 |     5794 |    -2304 (  8098) T4/3/3    2376 ->   5722
+  gain__Elves_1542495                                             767 |       47 |       26 (    21) T4/3/3     720 ->    741
+  gain__Elves_1542507                                            4125 |       48 |       29 (    19) T4/3/3    4077 ->   4096
+  gain__Elves_1542517                                             736 |       96 |       65 (    31) T4/3/3     640 ->    671
+  gain__Elves_1542537                                            2172 |     1119 |      998 (   121) T4/3/3    1053 ->   1174
+  gain__Elves_1542729                                             141 |       98 |       75 (    23) T4/3/3      43 ->     66
+  gain__Elves_1542747                                             495 |       60 |       38 (    22) T4/3/3     435 ->    457
+  gain__Elves_1542783                                             500 |       28 |       20 (     8) T4/3/3     472 ->    480
+  gain__Elves_1542824                                             375 |       58 |       37 (    21) T4/3/3     317 ->    338
+  gain__Elves_1542857                                            1018 |       81 |       55 (    26) T4/3/3     937 ->    963
+  gain__Elves_1542919                                            3544 |      521 |      296 (   230) T4/3/3    3023 ->   3248
+  gain__NivMizzetCombo_1542367                                  45720 |    19995 |    19995 (     0) T4/3/3   25725 ->  25725
+  heldout__Bruna_1543641                                        39229 |    63918 |    39230 (  1158) T5/6/5   24689 ->      1
+  publoss__BloodSun_1541874                                    262458 |   262680 |   262680 (     0) T6/6/6     222 ->    222
+base drift vs original: closer 3, farther 31, same 12, exact 3 of 46
+  original units= 1,355,942 base= 1,355,942 allow=       0 cpu_ms= 102,387 scopes=0 refused=0
+  off      units= 1,176,729 base= 1,176,729 allow=       0 cpu_ms= 100,036 scopes=0 refused=0
+  sidecar  units= 1,178,350 base= 1,178,350 allow=       0 cpu_ms= 100,808 scopes=0 refused=0
+  allow    units= 1,167,321 base= 1,129,997 allow=  37,324 cpu_ms=  98,443 scopes=6,901 refused=44
+sum |base - original|: sidecar 459014  allow 453239
+GATE1 PASS

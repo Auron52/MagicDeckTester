@@ -577,3 +577,29 @@ published). So on held-out seeds the sidecar moves no outcome. Its whole measure
 achieved with no displaced win. It is a correct, contained fix for one class (an immediately lethal compound second breakpoint), not a
 general quality lever. The held-out residuals all belong to the budget-starvation family above. The prototype aimed at that family,
 **A-added plans billed to a separate, capped allowance** (branch `wip/mana-proto-a-allowance-20261217`), is being built.
+
+### December 17 evening (Claude): A-added allowance prototype
+
+Branch `wip/mana-proto-a-allowance-20261217`, commit `784cad797` (`HEAD:src` `5f9e911b7d10`, +416/−26 on the slim source,
+[handoff](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_focused/handoff.md)). Switch
+`MTG_AUG_ALLOWANCE` (default off) with `MTG_AUG_ALLOWANCE_PCT`. The switch is active only for A jobs at a finite budget, so play at
+unlimited budget is byte-identical. When the search scores an A-added plan (`mana_solver_added`) in the main-phase search or its
+breakpoint, group or rev waves, that plan's subtree is billed to a per-decision **side meter capped at PCT% of the decision's limit**.
+The base budget is restored exactly when the scope closes, so it never refunds or borrows. An A-added win is a real win and updates
+best and the cutoff. A-added plans read the base dedup records but write only private ones, which is the Blood Sun lesson. Once the
+allowance is spent, further A-added plans at that decision are not scored; they remain findable at larger budgets.
+**Not yet scoped:** main-2 search (patch staged), `SolveWithLookahead`, the reserve's known-slot count and walker seeds.
+
+Focused gate (46 games: the slim 45 plus Bruna 1543641; four arms on one binary):
+[25%](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_focused/p25.compare.txt),
+[50%](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_focused/p50.compare.txt),
+[100%](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_focused/p100.compare.txt).
+With the switch off, the build is 45/45 exact against the slim build in both arms. With it on, **Bruna 1543641 returns to T5 at the
+original's digest**, with base units 39,230 against the original's 39,229, so the base search follows the original's trajectory there.
+At 25%, Elves 1542447 loses its gain (T3→T4). At **50%** and 100%, **34/34 gains, all controls, and Bruna all hold**.
+Focused totals at 50%: 1,166,974 units (the slim sidecar arm used 1,178,350) at about the same CPU; 6,554 allowance scopes and 143
+refused A plans. A per-game logging oddity (Elves 1542447 records more allowance units than its game total) points to a meter being
+counted in two places. It is diagnostic only, but must be fixed before base units are quoted per game.
+
+Queued on the big slot after the CPU-cut paired run: the allowance at 50% on the published cohort, then on fresh 1543000 (A jobs only,
+compared with that block's archived original arm).
