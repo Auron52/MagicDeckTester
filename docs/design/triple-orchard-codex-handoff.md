@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner and next action — verified 2026-12-17 03:34 UTC
+## Current owner and next action — verified 2026-12-17 03:43 UTC
 
 **Objective unfinished; root is sole ACTIVE owner.** Coin Flip is mulligan-ready;
 Orchard delivered/verified; Triple source/PGO delivered but its standard baseline
@@ -18,9 +18,9 @@ matching official PGO01eac frozen, all32workers/box alone/biglock,12GiBwhole gua
 workX1000 matching canonical generation. Receipt03:01:47 current4,014,370,816bytes,
 peak4,025,999,360, no guard. Actual K18 check passed;213146size7 compositions /
 194242fused subtables. Native1200s heartbeat: roll7=16708,journal16421(age0s),idle0%.
-Latest3300s native floorheartbeat (checked03:34:07): roll7=102412,
-journal102125(age0s),idle0%,sub0. Scoutreceipt03:34:07 healthy4,059,684,864bytes
-current/peak, no guard. No projection/keep profile yet. K18 contract committed/pushed, generationd1/b1
+Latest3600s native floorheartbeat: roll7=115662, journal115375(age0s),
+idle0%,sub0. Scoutreceipt observed 2026-12-17T03:42:29.956631+00:00 healthy 4095148032bytes
+current /4114694144peak, no guard. No projection/keep profile yet. K18 contract committed/pushed, generationd1/b1
 unchanged. Current Donate branch00b98c906, runner4311aa736.
 
 Documentation reconciled03:14: PRIMARY14d7b5bfc pushed personal delivery branch,
@@ -55,7 +55,7 @@ R=/workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-2026
 Donate checkout=P/.claude/worktrees/donate-k18-20261216-codex; all prior receipts
 preserved below. PRIMARY protected UI/server/CRLFdeck/build.lock/run4.pid/refs
 remain untouched; refs status clean02:53. No other active code writer; acknowledged
-mandated eleventh_backup READONLY, next ownership check03:07:46. Root21229min
+mandated eleventh_backup READONLY; actual ownership check03:36:46, next04:05:46. Root21229min
 ACTUALLY fired03:25:52, heartbeat03:27:22 confirms next03:54:52. Scoutreceipt
 03:26:04 healthy4,055,080,960bytes current/peak,no guard; latest2700s native
 floorheartbeat roll7=78286,journal77999(age0s),idle0%,sub0. Global2h actually
