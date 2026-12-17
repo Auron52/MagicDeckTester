@@ -49,3 +49,28 @@ generation or adoption result is claimed. There is no new process ID. Files
 under other Coin, Orchard, Triple, CMC and original Donate checkouts remain
 with root's coordinating workflow; this candidate owns only its bucket policy,
 the retired K20 contract removal and this handoff. Never run a viewer here.
+
+## Exact next discovery route (reviewed 2026-12-17)
+
+Use the canonical **functions** `discover_k` and `write_expected_buckets` from
+`scripts/mullgen_finalize.py`, not its full command-line `main()`: the latter
+unconditionally runs `derive_mullgen_setting.py` again before discovery. The
+bucket-only change retains the already measured d1/b1 pair and needs no repeated
+ranking screen. After admission with the box alone and the shared lock held,
+import those two functions, load this checkout's `Donate.profile.json`, and call:
+
+```python
+k, output = discover_k(deck, str(cards_json), str(binary), play=profile['value_play'])
+```
+
+Here `deck` is this native checkout's `decks/Donate/Donate.cod`, `cards_json` is
+its `src/cards/data/cards.json`, and `binary` is its verified matching
+`build/PGO/mtg-analyze` (hash above). Preserve the complete returned output and
+actual process/resource evidence, inspect its printed classes and new policy
+fingerprint, then use `write_expected_buckets(profile_path, k)` only for the
+user-authorized17/18 result. With no target_depth/budget_ms in this profile's
+value_play, native discovery keeps the built-in PLAY defaults; do not substitute
+the d1/b1 GENERATION pair. Assert that those measured generation fields remain
+unchanged after the byte-preserving K edit. If discovery finds a different K,
+resolve the actual classes before generation. No discovery or timing process
+has been launched by this documentation clarification.
