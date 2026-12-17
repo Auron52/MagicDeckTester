@@ -7,9 +7,11 @@ p = argparse.ArgumentParser()
 p.add_argument('--index', type=int, choices=(96,), required=True)
 p.add_argument('--source', required=True)
 p.add_argument('--field-census-only', action='store_true', help='Stop after the first actual T5 field histogram; no game/profile completion claim')
+p.add_argument('--collector-stack-only', action='store_true', help='Capture the actual caller when the real collector exceeds1GB; no game/profile claim')
 p.add_argument('--build-receipt', type=Path, required=True)
 p.add_argument('--output', type=Path, required=True)
 a = p.parse_args()
+assert not (a.field_census_only and a.collector_stack_only)
 P = Path('/workspaces/MagicDeckTester')
 W = P / '.claude/worktrees/triple-prepared-endpoint-20261217-codex'
 O = a.output
@@ -47,6 +49,22 @@ printf "MDT_NATIVE_GAME_COMPLETE win_turn=%d\\n", (int)$eax
 bt 3
 quit
 ''')
+if a.collector_stack_only:
+    script.write_text('''set pagination off
+set confirm off
+set debuginfod enabled off
+set breakpoint pending off
+break GameEngine::RunGame(GameState&, int)
+run
+disable 1
+printf "MDT_NATIVE_GAME_START\\n"
+break *'PbLazyAppend(std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&, PbLazyLayout&, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&&, PbLazyLayout&&)'
+condition 2 (*(unsigned long*)($rdi+8) - *(unsigned long*)$rdi) > 1000000000
+continue
+printf "MDT_ACTUAL_COLLECTOR_STACK real_bytes=%lu\\n", (*(unsigned long*)($rdi+8) - *(unsigned long*)$rdi)
+bt 20
+quit
+''')
 H = P/'build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-family-r2/session_guard.py'
 assert sha(H) == '5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c'
 spec = importlib.util.spec_from_file_location('guard', H)
@@ -77,6 +95,7 @@ r = dict(owner='/root', pid=os.getpid(), started=now(), stage='WAIT_BIG', source
          environment={k:v for k,v in env.items() if k.startswith('MTG_')})
 r['wall_cap_seconds']=1200
 r['field_census_only']=a.field_census_only
+r['collector_stack_only']=a.collector_stack_only
 field_observed=False
 r['driver_starttime']=Path(f'/proc/{os.getpid()}/stat').read_text().split(') ',1)[1].split()[19]
 def save():
@@ -129,7 +148,12 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
     assert not guard.session_members(child.pid)
     frozen()
     stdout=(O/'run.stdout').read_text();stderr=(O/'run.stderr').read_text()
-    if a.field_census_only:
+    if a.collector_stack_only:
+        assert r['returncode']==0 and stdout.count('MDT_ACTUAL_COLLECTOR_STACK')==1
+        assert stdout.count('MDT_NATIVE_GAME_START')==1 and 'MDT_NATIVE_GAME_COMPLETE' not in stdout
+        assert 'PbLazyAppend' in stdout and 'MainPreparationPlans' in stdout and 'received signal' not in stdout
+        r.update(game_completed=False,diagnostic_complete=True)
+    elif a.field_census_only:
         assert field_observed and '[prep-census] FIELD_DIFF T5 ' in stderr
         assert stdout.count('MDT_NATIVE_GAME_START')==1 and 'MDT_NATIVE_GAME_COMPLETE' not in stdout
         r.update(game_completed=False,diagnostic_complete=True)
@@ -139,5 +163,5 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
         assert 'AnalyzerEngine::RunForRecords' in stdout and 'received signal' not in stdout
     assert 'Card scores (1000 games, depth=5)' in stderr
     assert not list(inputs.glob('*.profile.json'))
-    r.update(stage='ACTUAL_FIELD_CENSUS_TERMINAL_REQUIRES_REVIEW' if a.field_census_only else 'ACTUAL_NATIVE_GAME_TERMINAL_REQUIRES_REVIEW',finished=now())
+    r.update(stage='ACTUAL_COLLECTOR_STACK_TERMINAL_REQUIRES_REVIEW' if a.collector_stack_only else 'ACTUAL_FIELD_CENSUS_TERMINAL_REQUIRES_REVIEW' if a.field_census_only else 'ACTUAL_NATIVE_GAME_TERMINAL_REQUIRES_REVIEW',finished=now())
     done=True;save();print(json.dumps({k:v for k,v in r.items() if k!='pins'}),flush=True)
