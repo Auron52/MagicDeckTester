@@ -21,6 +21,37 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: exact prepared-action storage candidate building —13:21UTC
+
+Actual field census captured T5 first256pairs: actions256, dig_group256,
+bp_wave0 only1boundary. No other field differed. Source6fd's zero-run result
+was confounded by both capacity rejection and per-entry sibling IDs. Root
+reviewR/triple-field-census-native96-4a74a1c-20261217/field-reviewed.json binds
+allpins/actualprocessabsence. Launcher rc1 was a post-SIGKILL inferior-reaping
+race, not missing field evidence; helper53ef40cc6 now waits up to5seconds.
+No game completion or profile claim from that diagnostic.
+
+Candidate12e0f074b/sourcea5af384103ead37da8914cbf4f38b216642991cb,
+testa69b6e56d5ab6b696247e48b6a635cf5977a7335: final prepared tails with equal
+other fields and equal full-entry portable/heap prices use action-index rows.
+Rows preserve dig_group and original action capacities; whole Action equality
+plus capacity equality authorises interning. No action/candidate removed.
+Newkind created only AFTER base axes/filtering. Shared action readers and
+MainPlanSeq FanEnd read each new row exactly; BP filters use full row keys;
+ordering fields stay equal. Append rebases action IDs; BP selection retains and
+prices the actual pool. Layout copies restore priced action capacities.
+By-value-copy and move-materialisation preserve their respective old contracts.
+Four oracle variants check complete contents, prices, joins, copy/move, sorting
+and partial selections with pre-existing fan barriers/bases and spare nested
+capacities. UNVERIFIED/UNADOPTED; actual native96 must improve before PGO/full1000.
+
+Official development build ACTUALLY running13:21:18,unified5034/root finite
+waiter pendingregistration; output
+R/plan-owned-build-a5af384103ea-prepared-actions/engines-and-units.json.
+Exact dynamic driver/child jobs registered. Solebigjob2compilerworkers14GiB
+measured build exception. Next actualbuild/native review, then bounded actual96.
+No Donate run; latest user Triple→easyDonateprunes→K17 sequence unchanged.
+
 ### Current: field-only native96 diagnosis —13:13UTC
 
 Developmentbuild4a74a1c ACTUALrc0 at13:11:30, peak4,754,157,568bytes. Fresh
