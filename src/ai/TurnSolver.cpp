@@ -4666,7 +4666,7 @@ struct Scope
     }
 };
 inline bool Affordable(SearchBudget* b, long long n)
-{ return n <= 0 || b == nullptr || b->Unlimited() || b->Used() + n < b->Limit(); }
+{ return n <= 0 || b == nullptr || b->Unlimited() || b->Used() + n < b->CutLine(); }
 }   // namespace cachecharge
 static void CacheChargeNote(SearchBudget* budget, long long n)
 {
@@ -122408,7 +122408,7 @@ namespace xmmemo
     // Spent and not overrun -- read without calling Exhausted()/Overrun(), which bump the bind count.
     inline bool Spent(const SearchBudget* b)
     {
-        return b != nullptr && !b->Unlimited() && b->Used() >= b->Limit()
+        return b != nullptr && !b->Unlimited() && b->Used() >= b->CutLine()
             && !(b->OverrunLimit() > 0 && b->Used() >= b->OverrunLimit())
             && !gamework::Abandoned() && !decisionwork::Exceeded();
     }
@@ -123803,7 +123803,7 @@ namespace exhprobe
     inline std::atomic<long long> g_rep_n[kN][2][2][2][2], g_rep_u[kN][2][2][2][2];
     inline std::atomic<long long> g_all_n[kN][2], g_all_u[kN][2];   // [site][exh_at_entry]
     inline bool ExhNow(const SearchBudget* b)
-    { return b != nullptr && !b->Unlimited() && b->Used() >= b->Limit(); }
+    { return b != nullptr && !b->Unlimited() && b->Used() >= b->CutLine(); }
     // Returns the repeat class (-1 = not a repeat) for a computation starting now.
     inline int Enter(int site, const TranspositionTable::Key& k, int cutoff, uint64_t epoch)
     {
@@ -126115,7 +126115,7 @@ inline bool ProvisionalNoWinOn()
 // not change what the search memoises.
 inline bool BudgetSpentQuiet(const SearchBudget* b)
 {
-    return b != nullptr && !b->Unlimited() && b->Used() >= b->Limit();
+    return b != nullptr && !b->Unlimited() && b->Used() >= b->CutLine();
 }
 // Store or reuse a provisional dead end here? Only on the pass's own budget, and only once it is spent.
 // The lever is tested FIRST so the off state does no work at all.
@@ -129571,7 +129571,7 @@ struct CrossingPassCeiling
         if (!s_on || sub <= 0 || budget == nullptr || budget->Unlimited()) { return; }
         b = budget;
         saved = budget->OverrunLimit();
-        budget->SetOverrunLimit(saved > 0 ? std::min(saved, budget->Limit()) : budget->Limit());
+        budget->SetOverrunLimit(saved > 0 ? std::min(saved, budget->CutLine()) : budget->CutLine());
     }
     ~CrossingPassCeiling() { if (b != nullptr) { b->SetOverrunLimit(saved); } }
     CrossingPassCeiling(const CrossingPassCeiling&) = delete;
@@ -132259,6 +132259,93 @@ static bool RevContWaves(const GameState& state, const CandSeq& plans, std::size
     return false;
 }
 
+// ---- THE AUGMENT ALLOWANCE (MTG_AUG_ALLOWANCE; comparison prototype, DEFAULT OFF) ------------------------------------
+// Prototype A adds plans the old mana chain refused (Plan::mana_solver_added). Under a fixed per-decision budget spent
+// in candidate order, A's added plans inside an EARLIER losing sibling's subtree (they land on the frontier ply of every
+// subtree) consumed what a LATER sibling needed to prove its win (Bruna 1543641: +1,093 units in candidate 1, so
+// candidate 2's 308-unit T5 was never scored). The USER: "the augment route must leave the play budget essentially
+// untouched" and "I would rather cost CPU than quality". So an A-added plan's apply and its whole subtree are billed to
+// a SEPARATE, CAPPED allowance (SearchBudget::EnterAllowance) instead of the decision budget: the base search spends the
+// original engine's units in the original's candidate sequence, and A's lines are scored on the side.
+//  * An A-added win is a real win: it updates best / the cutoff exactly as before (one shared search; only the billing
+//    differs).
+//  * Allowance spent: a further A-added plan at that decision is simply not scored. Nothing is unfindable at a larger
+//    budget (the cap grows with the budget) and nothing at all changes at an unlimited budget (below).
+//  * Read-only toward the base loop's per-node dedup state (FSLineWin applies this where an A plan sits beside base
+//    plans): its post-apply, prefix, land-twin and combat-pin records go to private sets, so a later base candidate is
+//    never skipped as a "duplicate" of a line the allowance may have cut short (the Blood Sun 1541874 lesson).
+//  * The search's running counters that the base reads as completeness watermarks or per-pass deltas (truncations,
+//    binds, leaf / cut / memo / TT tallies) are restored when the outermost scope closes, so an allowance cut never
+//    makes a base node look truncated and the ladder's pass-cost model sees the base work only. Not when a game or
+//    decision safety ceiling fired inside (those must unwind everything).
+//  * FINITE BUDGETS ONLY (`budget != nullptr && !budget->Unlimited()`): an allowance is meaningless without a budget,
+//    and at --budget-ms 0 every A line is already reachable, so unbudgeted play (and with it the exact-depth recovery
+//    check) is byte-identical with the switch on or off.
+namespace augallow
+{
+inline bool SwitchOn() { static const bool v = EnvOn("MTG_AUG_ALLOWANCE"); return v; }   // experiment, DEFAULT OFF
+// The cap, as a percentage of the budget object's limit (experiment value; default 25).
+inline long long Cap(const SearchBudget* b)
+{
+    static const long long pct = std::max(1LL, std::min(100LL, static_cast<long long>(EnvInt("MTG_AUG_ALLOWANCE_PCT", 25))));
+    return (b->Limit() / 100) * pct;
+}
+inline bool Live(const SearchBudget* b)
+{ return SwitchOn() && b != nullptr && !b->Unlimited() && manasolve::play::AugmentOn(); }
+// This plan would OPEN an allowance scope here (an A-added plan met outside any allowance-billed subtree).
+inline bool Outer(const SearchBudget* b, const TurnSolver::Plan& p)
+{ return p.mana_solver_added && Live(b) && !b->InAllowance(); }
+// ...and the allowance has nothing left for it: the caller does not score it.
+inline bool Refuses(const SearchBudget* b, const TurnSolver::Plan& p)
+{
+    if (!Outer(b, p) || b->AllowanceLeft(Cap(b)) > 0) { return false; }
+    ++gamework::t_allow_refused;
+    return true;
+}
+}
+struct AugAllowanceScope
+{
+    SearchBudget* b = nullptr;
+    SearchBudget* d = nullptr;   // the decision budget, when it is a different object (provider sub-searches bill it)
+    bool outer = false;
+    unsigned long long trunc = 0, binds = 0, drops = 0, defers = 0, cut_reads = 0;
+    long long hexits = 0, leaves = 0, cuts = 0, wtsum = 0, mw = 0, mn = 0, mo = 0, ms = 0, tl = 0, th = 0, p16l = 0;
+    AugAllowanceScope(SearchBudget* budget, bool aug_plan)
+    {
+        if (!aug_plan || !augallow::Live(budget)) { return; }
+        b = budget;
+        outer = !b->InAllowance();
+        if (outer)
+        {
+            ++gamework::t_allow_scopes;
+            trunc = g_fs_trunc_events; binds = budgetbind::t_binds; drops = g_condemn_drops;
+            defers = g_sibling_defer_skips; cut_reads = g_lt_cut_reads; hexits = g_fs_hexits;
+            leaves = g_fs_leaf_evals; cuts = g_fs_cut_prunes; wtsum = g_fs_leaf_wt_sum;
+            mw = g_fs_memo_win_hits; mn = g_fs_memo_nowin_hits; mo = g_fs_memo_order_miss; ms = g_fs_memo_stale;
+            tl = g_tt_look_n; th = g_tt_hit_n; p16l = p16::t_leaf_units;
+        }
+        b->EnterAllowance(augallow::Cap(b));
+        SearchBudget* const dd = TurnSolver::DecisionBudget();
+        if (dd != nullptr && dd != b && !dd->Unlimited()) { d = dd; d->EnterAllowance(augallow::Cap(d)); }
+    }
+    ~AugAllowanceScope()
+    {
+        if (b == nullptr) { return; }
+        if (d != nullptr) { (void)d->LeaveAllowance(); }
+        const long long spent = b->LeaveAllowance();
+        if (!outer) { return; }
+        gamework::t_allow_units += spent;
+        if (decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned()) { return; }
+        g_fs_trunc_events = trunc; budgetbind::t_binds = binds; g_condemn_drops = drops;
+        g_sibling_defer_skips = defers; g_lt_cut_reads = cut_reads; g_fs_hexits = hexits;
+        g_fs_leaf_evals = leaves; g_fs_cut_prunes = cuts; g_fs_leaf_wt_sum = wtsum;
+        g_fs_memo_win_hits = mw; g_fs_memo_nowin_hits = mn; g_fs_memo_order_miss = mo; g_fs_memo_stale = ms;
+        g_tt_look_n = tl; g_tt_hit_n = th; p16::t_leaf_units = p16l;
+    }
+    AugAllowanceScope(const AugAllowanceScope&) = delete;
+    AugAllowanceScope& operator=(const AugAllowanceScope&) = delete;
+};
+
 static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int max_turns,
                                         int cutoff, bool second_main, TranspositionTable* tt,
                                         FSLineCache* lc, SearchBudget* budget)
@@ -133554,6 +133641,20 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     for (const TurnSolver::Plan& p : pre) { if (bp_variants_here) { break; } if (PlanDupSkippable(p)) { bp_variants_here = true; break; } }
     std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> bp_seen_states;
     LandTwinSet bp_twins;   // P5b-3: the land-order twins beside it (see LandTwinSet)
+    // MTG_AUG_ALLOWANCE (see AugAllowanceScope): an allowance-billed A plan at this node READS the base records
+    // above and the ones below, and WRITES only these private ones, so no base candidate is ever skipped as a
+    // duplicate of a line the allowance may have cut short. Empty (never touched) with the switch off.
+    std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> aug_seen_states, aug_prefix_seen, aug_pin_seen;
+    LandTwinSet aug_twins;
+    // The post-apply dedup for one candidate: the base loop's own LandTwinDup, or, for an allowance-billed A
+    // candidate (`aug`), a read of the base set and a record in the private one. Returns true = a duplicate.
+    auto post_dup = [&](bool aug, const GameState& ps, const TranspositionTable::Key& k) -> bool
+    {
+        if (!aug) { return LandTwinDup(bp_seen_states, bp_twins, ps, k, k, [](const TranspositionTable::Key& x) { return x; }); }
+        aug_twins.Drop();   // as LandTwinDup does first: no stale window survives into this candidate
+        if (bp_seen_states.count(k) != 0) { return true; }
+        return LandTwinDup(aug_seen_states, aug_twins, ps, k, k, [](const TranspositionTable::Key& x) { return x; });
+    };
     // MTG_COMBAT_PIN_FOLD (see CombatPinFoldOn): this frontier's post-combat states, armed only when
     // it carries a combat-pinned variant. The la_cand loop's twin.
     bool pin_fold_here = false;
@@ -134076,7 +134177,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     if (ArmNewDupAll(p, 0, 0, 0, 0)) { armnew_dup_all.emplace(pf_i, TranspositionTable::Key{}); }
                     if (node_host_here || bp_variants_here)
                     {
-                        const bool fresh = bp_seen_states.insert(vkey).second;
+                        const bool fresh = augallow::Outer(budget, p)   // MTG_AUG_ALLOWANCE: private record
+                            ? (bp_seen_states.count(vkey) == 0 && aug_seen_states.insert(vkey).second)
+                            : bp_seen_states.insert(vkey).second;
                         if (bp_variants_here && BpWaveProbeOn())
                         {
                             g_bp_wave_probe.pre_seen.fetch_add(1);
@@ -134201,6 +134304,19 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 }
             }
         }
+        // MTG_AUG_ALLOWANCE: an A-added plan met outside an allowance-billed subtree opens one here (its unit, apply
+        // and whole subtree are billed to the allowance), or is not scored when the allowance is spent. Inert (false,
+        // no scope) with the switch off, at an unlimited budget, and on a job without A.
+        const bool aug_outer = augallow::Outer(budget, p);
+        if (aug_outer && augallow::Refuses(budget, p))
+        {
+            if (rec_vals) { node_vals.push_back(max_turns + 1); }
+            if (beam_here) { --_beam_i; }
+            FswDeclinedTrace(state, depth, p, "aug-allowance-spent", {}, state, -1, best.win_turn);
+            continue;
+        }
+        const AugAllowanceScope _aas(budget, aug_outer);
+        LandTwinSet& twins_here = aug_outer ? aug_twins : bp_twins;
         const bool fb_fold_free = pin_fold_here && ((p.fb_hold_choice >= 0 && FbHoldFoldFreeOn())
                                                     || PlanHasAttackTriggerPin(p));   // ...and a Tectonic / Flinger pin
         if (!fb_fold_free) { ConsumeAt(budget, unitsite::kFsPre); }   // one interior node (plan applied)
@@ -134458,7 +134574,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             }
             const TranspositionTable::Key pend_key = BuildDedupKey(node_snap.state);
             if (dupe_trace_pre) { bpnode::PendTraceRecord(pend_key, DupeSig(p), node_snap.state); }
-            const bool node_fresh = node_prefix_seen.insert(pend_key).second;
+            const bool node_fresh = aug_outer
+                ? (node_prefix_seen.count(pend_key) == 0 && aug_prefix_seen.insert(pend_key).second)   // MTG_AUG_ALLOWANCE
+                : node_prefix_seen.insert(pend_key).second;
             // F5 (MTG_PB_XBASE_FOLD): learn which fan bases collapse onto an earlier base's prefix; verify the ranks.
             if (xbase_on && p.putback_group != 0 && p.bp_choice < 0 && g_apd_last_putback_w > 0)
             {
@@ -134583,8 +134701,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                             : bpnode::g_children_search).fetch_add(1, std::memory_order_relaxed);
                     }
                     const TranspositionTable::Key child_key = BuildDedupKey(s3);
-                    if (LandTwinDup(bp_seen_states, bp_twins, s3, child_key, child_key,
-                                    [](const TranspositionTable::Key& k) { return k; }))   // P5b-3: exact, or an uncut twin
+                    if (post_dup(aug_outer, s3, child_key))   // P5b-3: exact, or an uncut twin (MTG_AUG_ALLOWANCE: private)
                     {
                         FswDeclinedTrace(state, depth, v, "node-dupe", bp3, s3, -1, best.win_turn);
                         if (s_rollout_stats)
@@ -134635,7 +134752,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                             dvs_g.Done(tail, dvs_cut);
                         }
                     }
-                    bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this node child's evaluation ends here
+                    twins_here.Close(!tail.truncated, tail.win_turn);   // P5b-3: this node child's evaluation ends here
                     if (bp_root && FsRootDumpTurn() == state.turn_number)
                     { FsDumpPlan("bp-child", v, tail.win_turn); }
                     FswDeclinedTrace(state, depth, v, "node-child", bp3, s3, tail.win_turn, best.win_turn);
@@ -134696,7 +134813,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         {
             const TranspositionTable::Key plan_key = BuildDedupKey(s);
             // P5b-3: an ordinary plan only RECORDS (never skips), so a twin answer is ignored; its window is opened.
-            (void)LandTwinDup(bp_seen_states, bp_twins, s, plan_key, plan_key, [](const TranspositionTable::Key& k) { return k; });
+            (void)post_dup(aug_outer, s, plan_key);   // MTG_AUG_ALLOWANCE: an A plan records privately
             if (dupe_trace_pre)
             { pre_key_origin.emplace(plan_key, std::make_pair(uint8_t(0), DupeSig(p))); }
         }
@@ -134705,8 +134822,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         if (bp_variants_here)
         {
             const TranspositionTable::Key mk = BuildDedupKey(s);
-            const bool fresh = !LandTwinDup(bp_seen_states, bp_twins, s, mk, mk,
-                                            [](const TranspositionTable::Key& k) { return k; });   // P5b-3: exact, or an uncut twin
+            const bool fresh = !post_dup(aug_outer, s, mk);   // P5b-3: exact, or an uncut twin (MTG_AUG_ALLOWANCE: private)
             if (etb_fold_expect)
             { (fresh ? g_put_bounce_verify_bad : g_put_bounce_verify_ok).fetch_add(1, std::memory_order_relaxed); }
             if (BpWaveProbeOn() && p.bp_choice < 0)
@@ -134867,7 +134983,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // plan neither records nor folds.
         if (pin_fold_here && !dork_contested)
         {
-            const bool fresh = pin_fold_seen.insert(BuildDedupKey(s)).second;
+            const TranspositionTable::Key pin_k = BuildDedupKey(s);
+            const bool fresh = aug_outer   // MTG_AUG_ALLOWANCE: an A plan reads the base set, records privately
+                ? (pin_fold_seen.count(pin_k) == 0 && aug_pin_seen.insert(pin_k).second)
+                : pin_fold_seen.insert(pin_k).second;
             if (put_fold_expect)
             { (fresh ? g_put_bounce_verify_bad : g_put_bounce_verify_ok).fetch_add(1, std::memory_order_relaxed); }
             if (p.fb_hold_choice >= 0 && fbholdstats::On())
@@ -134996,7 +135115,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             if (alt_wins)
             { tail = std::move(tail_rel); chose_release = alt_rec; }
         }
-        bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this plan's evaluation ends here (both combat variants)
+        twins_here.Close(!tail.truncated, tail.win_turn);   // P5b-3: this plan's evaluation ends here (both combat variants)
         // FRESH-SPEND admissibility v2 (MTG_FRESH_SPEND_AXIS): a freshmode variant is admitted
         // ONLY when its simulated line realizes a WIN within the horizon -- a this-turn kill takes
         // the win-floor above (mw136), and a later-turn win competes below by win_turn, which is an
@@ -135203,6 +135322,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 devseqstats::HandoutScope _dhs(0, walker.LastIsCompound(), g_devseq_two_pass);   // MTG_DEV_SEQ_STATS (diagnostic)
                 if (BpWaveProbeOn()) { g_bp_wave_probe.scored.fetch_add(1); BpWaveRank(walker.LastRank()); }
 
+                // MTG_AUG_ALLOWANCE (see AugAllowanceScope): an A variant is billed to the allowance; once the
+                // allowance is spent its slot retires unapplied (reported as an empty list) and is not scored.
+                const bool aug_outer_w = augallow::Outer(budget, v);
+                if (aug_outer_w && augallow::Refuses(budget, v)) { (void)walker.Report(pre_view, 0, 0, 0); continue; }
+                const AugAllowanceScope _aas_w(budget, aug_outer_w);
+                LandTwinSet& twins_w = aug_outer_w ? aug_twins : bp_twins;
                 ConsumeAt(budget, unitsite::kFsBpWave);   // one interior node (plan applied)
                 nodekind::Scope _nk(v);   // MTG_NODE_KIND_ATTRIB (diagnostic)
                 if (s_rollout_stats)
@@ -135211,7 +135336,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     if (g_force_heuristic_leaf) { g_interior_nodes_esc.fetch_add(1, std::memory_order_relaxed); }
                 }
                 const uint64_t ck = walker.LastCacheKey();   // (base, bp_at); a compound slot's own key
-                auto hit = s_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
+                // MTG_AUG_ALLOWANCE: an allowance-billed variant neither reads nor fills the prefix cache (an entry
+                // makes a later base apply cheaper, which would move the base's finite-budget path).
+                const bool use_prefix_cache = s_prefix_cache && !aug_outer_w;
+                auto hit = use_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
                 GameState s = (hit != prefix_cache.end()) ? hit->second.state : state;
                 std::vector<Action> bp;
                 g_bp_cands_last = 0;              // 0 == this apply reached no eligible breakpoint
@@ -135219,7 +135347,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
                 if (hit != prefix_cache.end())
                 { ApplyPlanDirect(s, v, true, &bp, nullptr, &hit->second); }
-                else if (s_prefix_cache && prefix_cache.size() < BpPrefixCacheEntryCap(state))
+                else if (use_prefix_cache && prefix_cache.size() < BpPrefixCacheEntryCap(state))
                 {
                     BpPrefixSnap snap;
                     ApplyPlanDirect(s, v, true, &bp, &snap, nullptr);
@@ -135244,8 +135372,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 // so a wave candidate is also checked against every wave-0 one.
                 {
                     const TranspositionTable::Key wk = BuildDedupKey(s);
-                    const bool fresh_wk = !LandTwinDup(bp_seen_states, bp_twins, s, wk, wk,
-                                                       [](const TranspositionTable::Key& k) { return k; });   // P5b-3
+                    const bool fresh_wk = !post_dup(aug_outer_w, s, wk);   // P5b-3 (MTG_AUG_ALLOWANCE: private)
                     if (devseqstats::On())
                     {
                         if (fresh_wk) { dvs_origin.emplace(wk, dvs_slot); }
@@ -135360,7 +135487,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         dvs_g.Done(tail, dvs_cut);
                     }
                 }
-                bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this wave variant's evaluation ends here
+                twins_w.Close(!tail.truncated, tail.win_turn);   // P5b-3: this wave variant's evaluation ends here
                 // ...and the tail half of the [fsw-wave] line above (same gate).
                 {
                     static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
@@ -135475,6 +135602,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 { ++g_fs_trunc_events;
                   if (groupwave::ProbeOn()) { groupwave::g_probe.stopped.fetch_add(1); }
                   return false; }
+                const bool aug_outer_g = augallow::Outer(budget, v);   // MTG_AUG_ALLOWANCE (see the bp-wave loop)
+                if (aug_outer_g && augallow::Refuses(budget, v)) { return true; }
+                const AugAllowanceScope _aas_g(budget, aug_outer_g);
                 ConsumeAt(budget, unitsite::kFsGroupWave);   // one interior node (plan applied)
                 nodekind::Scope _nk(v);   // MTG_NODE_KIND_ATTRIB (diagnostic)
                 if (s_rollout_stats)
@@ -135492,7 +135622,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 // whose extra cast strands (a silent no-op) collapses onto an already-scored state
                 // and cannot improve on it. Insert-always is safe -- tranche plans are disjoint
                 // from wave 0 BY PLAN, so a hit is a genuine same-state collapse, not a re-visit.
-                if (LandTwinDup(bp_seen_states, bp_twins, s)) { return true; }   // P5b-3: exact, or an uncut twin
+                if (post_dup(aug_outer_g, s, BuildDedupKey(s))) { return true; }   // P5b-3: exact, or an uncut twin
                 if (s.ActivePlayer().life <= 0) { return true; }   // self-kill guard, as above
                 SimulateCombat(s);
                 if (OpponentHasLost(s))       // wins THIS turn -> the earliest possible from here
@@ -135512,7 +135642,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         dvs_g.Done(tail, dvs_cut);
                     }
                 }
-                bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this tranche plan's evaluation ends here
+                (aug_outer_g ? aug_twins : bp_twins).Close(!tail.truncated, tail.win_turn);   // P5b-3: this tranche plan's evaluation ends here
                 // FRESH-SPEND admissibility (mirror of wave 0's check): a freshmode variant is
                 // admitted only when its line realizes a WIN within the horizon; a this-turn kill
                 // took the won_now return above. See the wave-0 comment for the doctrine.
@@ -135595,6 +135725,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         {
             won_now = false;
             if (AnytimeStop(budget)) { ++g_fs_trunc_events; return false; }
+            const bool aug_outer_r = augallow::Outer(budget, v);   // MTG_AUG_ALLOWANCE (see the bp-wave loop)
+            if (aug_outer_r && augallow::Refuses(budget, v)) { return true; }
+            const AugAllowanceScope _aas_r(budget, aug_outer_r);
             ConsumeAt(budget, unitsite::kFsGroupWave);   // one interior node (plan applied)
             GameState s = state;
             bp_out.clear();
@@ -135602,7 +135735,11 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;
             ApplyPlanDirect(s, v, true, &bp_out);
             // Disjoint from wave 0 and the other waves BY PLAN, so a hit is a genuine same-state collapse.
-            if (!bp_seen_states.insert(BuildDedupKey(s)).second) { return true; }
+            {
+                const TranspositionTable::Key rk = BuildDedupKey(s);
+                if (aug_outer_r ? (bp_seen_states.count(rk) != 0 || !aug_seen_states.insert(rk).second)   // MTG_AUG_ALLOWANCE
+                                : !bp_seen_states.insert(rk).second) { return true; }
+            }
             if (s.ActivePlayer().life <= 0) { return true; }   // self-kill guard
             SimulateCombat(s);
             if (OpponentHasLost(s)) { won_now = true; return true; }

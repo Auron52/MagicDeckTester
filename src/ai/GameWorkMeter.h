@@ -55,6 +55,10 @@ inline thread_local long long t_used      = 0;
 inline thread_local long long t_limit     = 0;      // 0 == disarmed
 inline thread_local bool      t_abandoned = false;
 inline thread_local Cause     t_cause     = Cause::kNone;
+// MTG_AUG_ALLOWANCE (comparison prototype; PRINT-ONLY tallies, never read by play): this game's units billed to the
+// augment allowance (outermost scopes), the outermost scopes opened, and the A-added plans not scored because the
+// allowance was spent. Reset by Begin. See SearchBudget::EnterAllowance.
+inline thread_local long long t_allow_units = 0, t_allow_scopes = 0, t_allow_refused = 0;
 
 // ---------------------------------------------------------------- CALIBRATION-WINDOW PUBLICATION
 // A game whose cell is still CALIBRATING its relative ceiling (BatchRunner's CellCeiling) has no
@@ -168,6 +172,7 @@ inline const GapStats& Gaps() { return t_gap; }
 inline void Begin(long long limit_units)
 {
     t_used = 0;
+    t_allow_units = 0; t_allow_scopes = 0; t_allow_refused = 0;
     t_limit = limit_units > 0 ? limit_units : 0;
     t_abandoned = false;
     t_cause = Cause::kNone;

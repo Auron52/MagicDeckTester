@@ -2803,6 +2803,15 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                  global_gi, g_units,
                                  TurnSolver::PutBackPriceCharged() - pbp0);
                 }
+                // MTG_AUG_ALLOWANCE_LOG (diagnostic, print-only, default off): the game's units split into the base
+                // budget's share and the augment allowance's (see SearchBudget::EnterAllowance).
+                static const bool s_allow_log = EnvOn("MTG_AUG_ALLOWANCE_LOG");
+                if (s_allow_log)
+                {
+                    std::fprintf(stderr, "[aug-allow] job=%s gi=%d units=%lld allow=%lld base=%lld scopes=%lld refused=%lld\n",
+                                 job.name.c_str(), global_gi, g_units, gamework::t_allow_units,
+                                 g_units - gamework::t_allow_units, gamework::t_allow_scopes, gamework::t_allow_refused);
+                }
                 if (s_esc_job_stats)
                 {
                     const long long e1[9] = { escstats::t_take_n, escstats::t_take_u, escstats::t_disc_n, escstats::t_disc_u, escstats::t_disc_ver_n, escstats::t_disc_ver_earlier, escstats::t_disc_ver_equal, escstats::t_disc_rescued_n, escstats::t_disc_rescued_main_n };

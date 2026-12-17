@@ -81,7 +81,7 @@ public:
     bool Exhausted() const
     {
         if (!Unlimited()) { ++budgetbind::t_reads; }
-        const bool b = !Unlimited() && m_used >= m_limit;
+        const bool b = !Unlimited() && m_used >= CutLine();
         if (b) { ++budgetbind::t_binds; }
         return b;
     }
@@ -116,7 +116,7 @@ public:
         return b;
     }
     // The same predicates with no side effect on the bind / read counters (a cache's hit test).
-    bool ExhaustedQuiet() const { return !Unlimited() && m_used >= m_limit; }
+    bool ExhaustedQuiet() const { return !Unlimited() && m_used >= CutLine(); }
     bool OverrunQuiet() const
     {
         return (m_overrun_limit > 0 && m_used >= m_overrun_limit) || gamework::Abandoned()
@@ -129,7 +129,7 @@ public:
     long long Remaining() const
     {
         if (Unlimited()) { return LLONG_MAX; }
-        long long r = m_limit - m_used;
+        long long r = CutLine() - m_used;
         return r > 0 ? r : 0;
     }
 
@@ -154,8 +154,51 @@ public:
         return static_cast<long long>(r);
     }
 
+    // ---- THE AUGMENT ALLOWANCE (MTG_AUG_ALLOWANCE; comparison prototype, DEFAULT OFF) -------------------------
+    // A second, capped meter beside the decision budget. Work the search does for a plan only prototype A's mana
+    // solver admitted (Plan::mana_solver_added) -- its apply and its whole subtree -- is billed HERE instead of to
+    // the decision budget, so the base search spends exactly the units the original engine would and keeps its
+    // candidate sequence. While a scope is open the meter's own line is the exhaustion line (Exhausted(),
+    // Remaining(), CutLine()) and the overrun ceiling, so the subtree stops when the allowance is spent; on the
+    // outermost Leave its units move to the allowance and m_used returns to its entry value. The allowance never
+    // refunds into, or borrows from, the base: m_used only ever returns to what it was. Every unit still reaches
+    // the per-game and per-decision work meters (Consume), so the safety ceilings count both. FINITE BUDGETS
+    // ONLY: an allowance is meaningless without a budget (the caller never opens one at an unlimited budget,
+    // where every A line is already reachable and play stays byte-identical).
+    bool      InAllowance() const { return m_allow_nest > 0; }
+    long long AllowanceUsed() const { return m_allow_used; }
+    // Units still available to a NEW outermost scope (cap - used, >= 0). Meaningful only once armed.
+    long long AllowanceLeft(long long cap) const { return cap > m_allow_used ? cap - m_allow_used : 0; }
+    // The absolute used-unit line the budget predicates test: the allowance's line inside a scope, else the limit.
+    long long CutLine() const { return m_allow_nest > 0 ? m_allow_line : m_limit; }
+    void EnterAllowance(long long cap)
+    {
+        if (m_allow_nest++ > 0) { return; }
+        m_allow_entry = m_used;
+        m_allow_saved_overrun = m_overrun_limit;
+        m_allow_line = m_used + AllowanceLeft(cap);
+        m_overrun_limit = m_allow_line;   // the subtree's own ceiling; restored on the outermost Leave
+    }
+    // Returns the units this scope billed to the allowance (outermost Leave only; 0 for a nested one).
+    long long LeaveAllowance()
+    {
+        if (--m_allow_nest > 0) { return 0; }
+        const long long spent = m_used > m_allow_entry ? m_used - m_allow_entry : 0;
+        m_allow_used += spent;
+        m_used = m_allow_entry;
+        m_overrun_limit = m_allow_saved_overrun;
+        m_allow_line = 0;
+        return spent;
+    }
+
 private:
     long long m_limit         = 0;   // 0 (or negative) == unlimited
     long long m_used          = 0;
     long long m_overrun_limit = 0;   // 0 == disarmed (no mid-pass abort)
+    // MTG_AUG_ALLOWANCE (see EnterAllowance). All zero = no scope ever opened = the original budget exactly.
+    long long m_allow_used = 0;          // units billed to the allowance so far (this budget object)
+    long long m_allow_entry = 0;         // m_used when the outermost scope opened
+    long long m_allow_saved_overrun = 0; // the overrun ceiling the outermost scope replaced
+    long long m_allow_line = 0;          // the absolute exhaustion line while a scope is open
+    int       m_allow_nest = 0;          // open scopes (nested A plans inside an A subtree just nest)
 };
