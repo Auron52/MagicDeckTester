@@ -6334,3 +6334,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   queued and untouched at this checkpoint; do not run both gate scripts on
   `s1_refind_count_wt/build` simultaneously if the serial parent chain later
   catches up. No cumulative verdict is claimed.
+
+## 294. Safety and live review state (2026-12-17 02:32 UTC)
+
+* The post-recount reference safety scan passed **198** worktrees with exit 0.
+  The primary checkout still has only the user's pre-existing modified
+  `test/ref_bench.json` and untracked `o1.txt`/`r*.txt` files; the recount WIP
+  worktree is clean. The primary viewer process is live and its replay page
+  and API each returned HTTP 200.
+* The frozen K16 extension is live at 205/630 jobs, the Utvara capture build
+  at 450/521 objects, and Thunderkin-target fast build at 300/521. The fixed
+  Windows reruns and cumulative S1 Windows runs remain in progress. No new
+  outcome or win-rate conclusion is claimed.
