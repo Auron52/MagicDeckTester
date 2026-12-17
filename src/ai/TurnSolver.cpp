@@ -134034,7 +134034,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         ? (budget->Limit() / 100) * s_bp_wave_reserve_pct : 0;
     static const int s_mana_wave_tail = std::max(0, static_cast<int>(EnvInt("MTG_MANA_WAVE_TAIL", 0)));
     const bool mana_wave_stream = s_mana_wave_tail > 0 && manasolve::play::AugmentGenerationOn()
-        && bp_root && depth == 1 && pre_n > 1 && !beam_here && !gdom_no_waves;
+        && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
+        && pre_n > 1 && !beam_here && !gdom_no_waves;
     const std::size_t mana_wave_split = mana_wave_stream
         ? pre_n - std::min<std::size_t>(static_cast<std::size_t>(s_mana_wave_tail), pre_n - 1) : pre_n;
     std::size_t mana_wave_scanned = 0;
