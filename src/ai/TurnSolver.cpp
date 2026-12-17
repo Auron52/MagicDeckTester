@@ -105270,6 +105270,51 @@ public:
         }
     }
 
+    // MTG_MANA_COMPOUND_SIDECAR: a host-scored deviation opened a compound slot. Queue only its
+    // next occurrence (rank zero) for NextEarlyCompound; every other deferred slot keeps its tier.
+    void PromoteSeededCompound(std::size_t tmpl, int at, int choice)
+    {
+        auto promote = [&](std::vector<Slot>& deferred)
+        {
+            for (std::size_t i = 0; i < deferred.size(); )
+            {
+                const Slot& slot = deferred[i];
+                if (slot.base != tmpl || slot.at != at + 1 || slot.pre.size() <= static_cast<std::size_t>(at)
+                    || slot.pre[static_cast<std::size_t>(at)] != choice || slot.k_next != 0)
+                { ++i; continue; }
+                m_early_compound.push_back(m_slots.size());
+                m_slots.push_back(std::move(deferred[i]));
+                deferred.erase(deferred.begin() + static_cast<std::ptrdiff_t>(i));
+            }
+        };
+        promote(m_deferred);
+        promote(m_deferred_all);
+    }
+
+    // Hand out rank zero of each promoted compound slot, once.
+    bool NextEarlyCompound(const CandSeq& plans, TurnSolver::Plan& out)
+    {
+        for (std::size_t si : m_early_compound)
+        {
+            if (si >= m_slots.size()) { continue; }
+            Slot& slot = m_slots[si];
+            if (slot.done || slot.k_next != 0) { continue; }
+            m_last = si;
+            m_last_k = slot.k_next++;
+            m_last_empty = false;
+            m_last_demoted = false;
+            out = plans[slot.base];
+            out.bp_choice = m_last_k;
+            out.bp_at = slot.at;
+            out.bp_wave0 = false;
+            out.bp_all = false;
+            out.bp_pre = slot.pre;
+            m_last_choice = out.bp_choice;
+            return true;
+        }
+        return false;
+    }
+
     bool Empty() const { return m_slots.empty() && m_deferred.empty() && m_deferred_all.empty(); }
     std::size_t SlotCount() const { return m_slots.size(); }
     int LastRank() const { return m_last_k; }
@@ -105755,6 +105800,7 @@ private:
     const TranspositionTable::Key* m_node_key = nullptr;   // MTG_BP_NSKIP_GLOBAL; nullptr = off
     int                      m_rv_wave = 0;      // Blood Sun step 6: > 0 = a continuation-wave walker (RevContWaves)
     std::vector<Slot>        m_slots;
+    std::vector<std::size_t> m_early_compound;   // MTG_MANA_COMPOUND_SIDECAR: promoted slot indices
     std::size_t              m_slot_offset = 0;  // number of retired slots; compound cache ids stay unique
     std::vector<std::string> m_retired_desc;     // MTG_DEV_SEQ_STATS only
     std::unordered_set<uint64_t> m_ordinary_slots; // duplicate guard across retired waves
@@ -133762,8 +133808,78 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         && bp_root && depth == 1 && budget != nullptr
         && !budget->Unlimited() && BpWavesHere(budget)
         ? (budget->Limit() / 100) * s_bp_wave_reserve_pct : 0;
+    // MTG_MANA_COMPOUND_SIDECAR (comparison, DEFAULT OFF). At a finite-budget depth-1 breakpoint root,
+    // a fresh walker hands out rank zero of compound slots seeded by already scored bases and checks
+    // only for a win this turn. Its units are refunded, and a win is kept aside until the deferred
+    // walk has finished. It is read-only toward the base loop: it reads bp_seen_states but records
+    // its own states in sidecar_seen, opens no land-twin window and fills no prefix cache.
+    static const bool s_mana_compound_sidecar = EnvOn("MTG_MANA_COMPOUND_SIDECAR");
+    const bool mana_compound_sidecar = s_mana_compound_sidecar
+        && BpSearchDepth() == 1 && BpDevSeqAllOn() && BpNestDiscover() && manasolve::play::AugmentGenerationOn()
+        && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
+        && pre_n > 1 && !beam_here && !gdom_no_waves;
+    long long sidecar_used = 0;
+    std::optional<TurnSolver::SearchLine> sidecar_best;
+    std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> sidecar_seen;
+    auto sidecar_probe = [&](long long unit_ceiling) -> std::optional<TurnSolver::SearchLine>
+    {
+        if (!BpWavesHere(budget)) { return std::nullopt; }
+        BpWaveWalker walker(state, pre_view, scanned, bp_known_n.empty() ? nullptr : &bp_known_n,
+                            nskip_global_here ? &node_dedup_key : nullptr, nullptr,
+                            /*host_pends=*/node_host_here,
+                            m1_canon_bases.empty() ? nullptr : &m1_canon_bases);
+        NodeNestedToWalker(walker, pre_view, node_nested);
+        for (const DevSeqSeed& sd : m1_dvs_seeds)
+        {
+            if (sd.tmpl >= scanned) { continue; }
+            walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped);
+            walker.PromoteSeededCompound(sd.tmpl, sd.at, sd.choice);
+        }
+        TurnSolver::Plan v;
+        for (int handouts = 0; handouts < 16 && budget->Used() < unit_ceiling
+                               && walker.NextEarlyCompound(pre_view, v); ++handouts)
+        {
+            if (AnytimeStop(budget)) { ++g_fs_trunc_events; break; }
+            CanonWaveBillScope _cwb(walker.LastIsCanonOnly() || walker.LastIsCompound(), budget);
+            ConsumeAt(budget, unitsite::kFsBpWave);
+            GameState s = state;
+            std::vector<Action> bp;
+            g_bp_cands_last = 0; g_bp_seen_last = 0; g_bp_demoted_last = 0;
+            g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;
+            ApplyPlanDirect(s, v, true, &bp);
+            if (walker.Report(pre_view, g_bp_cands_last, g_bp_seen_last, g_bp_demoted_last)) { continue; }
+            const TranspositionTable::Key wk = BuildDedupKey(s);
+            if (bp_seen_states.count(wk) != 0 || !sidecar_seen.insert(wk).second) { continue; }
+            if (s.ActivePlayer().life <= 0) { continue; }
+            SimulateCombat(s);
+            if (!OpponentHasLost(s)) { continue; }
+            TurnSolver::Plan p_rec = v;
+            p_rec.breakpoint_actions = std::move(bp);
+            TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
+            FSLineStoreWin(lc, key_win, win, state, &key, OF_UNITS());
+            return win;
+        }
+        return std::nullopt;
+    };
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
+        if (mana_compound_sidecar)
+        {
+            bool ready = false;
+            for (const DevSeqSeed& sd : m1_dvs_seeds) { if (sd.tmpl < scanned) { ready = true; break; } }
+            const long long sidecar_cap = budget->Limit() / 100;   // 1% of the decision budget
+            if (ready && sidecar_used < sidecar_cap)
+            {
+                const long long before = budget->Used();
+                const auto win = sidecar_probe(before + (sidecar_cap - sidecar_used));
+                const long long spent = budget->Used() - before;
+                sidecar_used += spent;
+                budget->Refund(spent);
+                if (win && win->win_turn < best.win_turn
+                    && (!sidecar_best || win->win_turn < sidecar_best->win_turn))
+                { sidecar_best = win; }
+            }
+        }
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
         const int p_pos  = static_cast<int>(pre_i);
         if (idh_pending && p_pos > idh_rot) { break; }   // every lower-index plan was tried: the held end stands
@@ -133807,12 +133923,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // position. This cut concedes a no-win, it does not fail to answer.
         if (gdom_width > 0 && static_cast<int>(scanned) >= gdom_width) { break; }
         // A reservation should not abandon a wide base queue to score a
-        // handful of waves. Exchange at most one unscanned base choice for
-        // each breakpoint slot already discovered at this node. Once the
+        // handful of waves. Give up at most one unscanned base choice, and
+        // only at a node with at most four breakpoint slots discovered. Once the
         // budget is exhausted, there is nothing left to reserve; a cut there
         // can skip a useful base that needs no further charged work.
         if (bp_wave_reserve > 0 && scanned > 0 && !bp_known_n.empty()
-            && pre_n - scanned <= bp_known_n.size()
+            && pre_n - scanned <= 1 && bp_known_n.size() <= 4
             && budget->Remaining() > 0
             && budget->Remaining() <= bp_wave_reserve)
         {
@@ -135909,6 +136025,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             }
         }
     }
+    if (sidecar_best && sidecar_best->win_turn < best.win_turn) { best = *sidecar_best; }   // MTG_MANA_COMPOUND_SIDECAR
     if (best.win_turn <= max_turns)
     {
         FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
