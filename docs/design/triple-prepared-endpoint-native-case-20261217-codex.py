@@ -119,6 +119,10 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
                 r['guard_fired']=now();save();raise RuntimeError('Own diagnostic resource guard')
             time.sleep(.25)
         r.update(returncode=child.wait(),finished=now());save()
+    # The debugger can exit before its killed inferior has been reaped.
+    cleanup_deadline=time.monotonic()+5
+    while guard.session_members(child.pid) and time.monotonic()<cleanup_deadline:
+        time.sleep(.05)
     assert not guard.session_members(child.pid)
     frozen()
     stdout=(O/'run.stdout').read_text();stderr=(O/'run.stderr').read_text()
