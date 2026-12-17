@@ -31,7 +31,12 @@ size5=20457,size4=5103,size3=1048,size2=166,size1=18,total310267. Canonical floo
 RUNNING213146size7 +194242fused subtable batches on32threads. Prior K20 had
 398240size7; this is a native hand-count reduction, not a runtime ETA. No profile
 or generation-time projection yet. Observer265 physical heartbeat02:38:56 verified driver/
-engine recurring2h timers due04:38:56. Root29min next02:56:52. Global2h ACTUALLY fired02:43:52, physicalheartbeat
+engine recurring2h timers due04:38:56. Root29min ACTUALLY fired02:56:52, physicalheartbeat02:57:22 verified next03:25:52.
+Scoutreceipt02:57:28 healthy3,987,640,320bytes current/peak,no guard; dynamic265
+heartbeat02:56:57 still tracks exact driver/engine and04:38:56 recurring2h.
+First native floorheartbeat900s: roll7=8178,journal7891commits0secondsago,idle0%,
+rollsub0; no terminal/projection/profile. PRIMARY references status clean02:53.
+Global2h ACTUALLY fired02:43:52, physicalheartbeat
 02:44:37 confirms next04:43:52; standby read-only. Scoutreceipt02:44:42
 healthy,3,443,011,584bytes current /3,489,013,760peak, no guard; native discovery
 progress42% at270seconds, not yet floor/projection/generation. Next actual scoutterminal -> independent recipe/K/digest/
