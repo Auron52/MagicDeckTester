@@ -6827,3 +6827,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The gate is now live in unified exec session `93912`, PID `3036549`,
   polling the in-progress exact Windows run. Its output directory is
   `build/scratch/duel/m1_force_final_gate`; it has no terminal marker yet.
+
+## 322. Live follow-up handles (2026-12-17 06:55 UTC)
+
+* The one-sided K16 extension is still CPU active at **365/630** jobs, PID
+  `2768539`, with B fixed K8. The yielded K watcher is cell `15851`; it
+  checks the exact process/terminal markers every 30 seconds and notifies
+  on completion. No complete matched-pair win-rate result yet.
+* Final-capture identity is green 23/23. The route parity gate PID `2898767`
+  is executing seed 21 in-process; no route verdict yet. Cumulative Hydra
+  Linux gate PID `2997322` has started its Release build. Their yielded
+  terminal watcher is cell `15875`. Reanimation capture gate PID `2776771`
+  has passed its build and is running full Linux units. The final-capture
+  300-game audit PID `2898765` waits on K's big-run lock.
+* The combined Force gate PID `3036549` waits on exact Windows CI
+  `49989065382` and then the Hydra Linux gate; its session is `93912`.
+  Primary `src` remains `4db1d4e630796ad5ed00609a1141e2969ec2e1c3`;
+  primary viewer PID `2748753` serves `/duel-replay` with HTTP 200. Full
+  reference safety last passed 206/206 worktrees after the combined worktree
+  was created. Only the pre-existing user-owned `test/ref_bench.json` and
+  untracked text files are dirty in primary.
