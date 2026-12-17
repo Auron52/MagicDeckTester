@@ -1,5 +1,42 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Next-stage priority: measured Triple resource adjustment — 2026-12-17 05:15 UTC
+
+Sole ACTIVE owner remains `/root/overnight_continuity_backup`; original objective
+unfinished. CURRENT healthy Donate scout is unchanged: do not stop it or edit
+its pinned runner. After its actual terminal/process-absence/input/projection/
+cache-probe review, preserve its reusable scout artifacts and prepare the
+compiler-cap2/owner-only generation-runner change as already described below.
+Then prioritize Triple's required standard baseline BEFORE Donate fast generation.
+This supersedes only the old next-stage ordering; no current job is cancelled.
+
+Reason: failed Triple12GiB receipt records actual peak13,014,011,904bytes with
+7,655,677,952bytes host RAM still available. Host now physically reports
+MemTotal25,194,876,928 and SwapTotal25,769,803,776bytes. A resource-only14GiB
+attempt is justified by that observed headroom; it is not an engine fix or proof
+all1000 fit. Require18GiB available RAM before launch, keep the existing4GiB
+host-available/10GiB swap-free floors, whole-session14GiB cap, original allocator,
+one measured memory-limited worker. Sourceaaba, officialPGOe82, native/pair proofs,
+1000/d5/b20/seed2215001/NO_GATE recipe and all search/mana candidates stay identical.
+No new comparison, replay cohort, build or PGO gate. Prior96+ outcomes were not
+persisted, so no partial result can be resumed or installed; disclose that cost.
+
+PREPARED ONLY, AST-valid and diff-reviewed; NOT EXECUTED:
+`docs/design/triple-standard-baseline-cap14-20261217-codex.py` binds the preserved
+failed receipt/review and actual prior peak/headroom, changes only cap/host-entry
+threshold/owner metadata from the old launcher. From BROAD, after scout review:
+`python3 -u docs/design/triple-standard-baseline-cap14-20261217-codex.py --build-receipt <absolute R>/plan-owned-build-aaba0cc64f97-tutor-runs2/pgo/receipt.json --output <absolute R>/triple-standard-baseline-aaba0cc64f97-cap14-20261217`.
+Register this new receipt in own dynamic11 jobs.json and verify actual driver/
+engine registrations, completion waiter and separate per-process2h timers.
+Only on actual rc0/full1000 and exact process absence, run the prepared terminal
+reviewer `docs/design/triple-standard-baseline-cap14-review-20261217-codex.py`.
+Then install/commit/push ONLY a complete reviewed real profile in PRIMARY and
+verify GET/api/decks. Preserve live8081 viewer/UI/server/CRLFdeck/references.
+On any new guard failure preserve all evidence, no further automatic retries;
+return to the already prepared Donate canonical fast generation/normal validation
+using its compatible probe/cache. Never use the old12GiB success reviewer for
+either the failed attempt or the new14GiB attempt.
+
 ## Active continuation accepted — verified 2026-12-17 05:01 UTC
 
 `/root/overnight_continuity_backup` accepted the explicit pushed transfer
