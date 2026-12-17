@@ -125719,6 +125719,11 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
         // PutBackFoldMemo's F4 smaller-line index deliberately addresses every
         // ordinary put-back base. Keep those entries in its real vector.
         if (p.putback_group != 0) { return false; }
+        // These legacy lookahead summaries find winning plans and arm folds
+        // through the real vector before materialising the full list. Preserve
+        // every such witness there; only their storage representation is gated.
+        if (p.wins_this_turn || IsApplyEmptyPlan(p) || PlanHasCombatPin(p)
+            || p.etbcounter_choice >= 0 || SummitTwinFold::SummitAction(p) >= 0) { return false; }
         if (p.actions.capacity() > static_cast<std::size_t>(INT_MAX)
             || p.actions.size() > static_cast<std::size_t>(INT_MAX - 2)) { return false; }
         TurnSolver::Plan clone = p;
@@ -150231,6 +150236,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     static const bool s_pb_lazy_diag_off = BfCensusOn() || EnvInt("MTG_BF_DUMP", 0) > 0
                                         || EnvOn("MTG_PLANDOM_CENSUS") || branchstats::Enabled();
     const bool pb_lazy_req = PbLazyCandsOn() && !HumanPlayActive() && !s_pb_lazy_diag_off;
+    const bool prefer_myriad_now = is_pre_combat && ResolveProvider(state).ExtraTurnPreferMyriadNow(state);
     {
         // CONDEMNATION: the ENFORCING root's own candidate set is never filtered -- a root
         // candidate the condemnation filter deletes has no escalation path back (the beam below
@@ -150239,7 +150245,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // executed-m2 root drop, so this is insurance for the tail, not a behaviour change.
         CondemnSuppressGuard _csg_root(enforce_budget);
         revwave::g_state.pending = false;   // Blood Sun step 6: did a Revelation hold packages past wave 0?
-        candidates = EnumeratePlansWithLand(state, is_pre_combat, pb_lazy_req ? &pb_lazy : nullptr);
+        candidates = EnumeratePlansWithLand(state, is_pre_combat, pb_lazy_req ? &pb_lazy : nullptr,
+                                           !prefer_myriad_now);
     }
     const bool rv_pending = revwave::g_state.pending;
     revwave::ContPendScope rv_cont(g_rollout_nest);   // ...and in a breakpoint continuation (RevContWaves)
@@ -150250,7 +150257,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // Myriad to two Islands is the fastest route to Lens and fifteen mana.
     // Myriad reshuffles the library; the whole-turn trial verifies any later
     // chain, while the ordinary search handles lines where the trial fails.
-    if (is_pre_combat && ResolveProvider(state).ExtraTurnPreferMyriadNow(state))
+    if (prefer_myriad_now)
     {
         for (const Plan& p : candidates)
         {
@@ -150373,7 +150380,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     //      and roll back to pass k-1 only when the pass is BOTH well over budget
     //      AND still expensive to finish. Roll-back is free: each candidate runs on
     //      a GameState copy, so a pass only touches pass-local state.
-    Plan best_plan = candidates.front();
+    Plan best_plan = cands[0];
 
     // CONDEMNATION ESCALATION finalist pool: the committed pass's fully-evaluated candidates,
     // as indexes into `candidates` (value-sorted, so pool order IS the value-tiebreak order),
@@ -150564,7 +150571,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         }
 
         long long used_before     = budget ? budget->Used() : 0;
-        Plan      pass_best        = candidates.front();
+        Plan      pass_best        = cands[0];
         ObservedContinuation pass_observed;
         int       pass_best_win    = max_turns + 1;
         long long pass_best_tb     = leafeval::kInvalid;   // graded leaf quantity of pass_best
@@ -151037,7 +151044,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // Searched-breakpoint variant dedup -- see the identical guard in FSLineWin. Records every
         // candidate's post-apply state but only SKIPS a bp_choice variant, so runs without variants
         // (and MTG_BP_SEARCH=0) never enter it and stay byte-identical.
-        bool bp_variants_here = cands.Lazy();   // every lazy entry (put-back clone, look-top variant) is PlanDupSkippable
+        bool bp_variants_here = false;
+        if (cands.Lazy())
+        {
+            for (std::size_t f = 0; f < pb_lazy.protos.size(); ++f)
+            {
+                if (pb_lazy.fan_kind[f] != kFanPreparedActions || PlanDupSkippable(pb_lazy.protos[f]))
+                { bp_variants_here = true; break; }
+            }
+        }
         for (const Plan& p : candidates) { if (bp_variants_here) { break; } if (PlanDupSkippable(p)) { bp_variants_here = true; break; } }
         std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> bp_seen_states;
         LandTwinSet bp_twins;   // P5b-3: the land-order twins beside it (see LandTwinSet)
