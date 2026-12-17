@@ -1,0 +1,2 @@
+[aug-allow] job=trial__EldraziDisplacerFlicker_alpha_bloom_c57_1543574 gi=1543574 units=34338 allow=0 base=34338 scopes=0 refused=0
+[aug-allow] job=trial__AccomplishedAlchemist_alpha_bloom_c8_1543088 gi=1543088 units=35864 allow=0 base=35864 scopes=0 refused=0

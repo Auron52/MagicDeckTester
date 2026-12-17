@@ -1,0 +1,12 @@
+prior A (published): earlier 33 later 5 [('AccomplishedAlchemist', '1541077', 4, 5), ('AccomplishedAlchemist', '1541749', 4, 5), ('EldraziDisplacerFlicker', '1541798', 5, 6), ('Elves', '1541515', 3, 4), ('Hydras', '1541284', 6, 7)]
+  nonzero deck nets vs original: {'AccomplishedAlchemist': -3, 'Beasts': -1, 'Dragonstorm': -2, 'EldraziDisplacerFlicker': -3, 'Elves': -17, 'Hydras': 1, 'NivMizzetCombo': -3, 'StorageLands': -1}
+slim A sidecar: earlier 33 later 4 [('AccomplishedAlchemist', '1541077', 4, 5), ('AccomplishedAlchemist', '1541749', 4, 5), ('EldraziDisplacerFlicker', '1541798', 5, 6), ('Elves', '1541515', 3, 4)]
+  nonzero deck nets vs original: {'AccomplishedAlchemist': -3, 'Beasts': -1, 'Dragonstorm': -2, 'EldraziDisplacerFlicker': -3, 'Elves': -17, 'NivMizzetCombo': -3, 'StorageLands': -1}
+allowance p50: earlier 36 later 2 [('AccomplishedAlchemist', '1541749', 4, 5), ('EldraziDisplacerFlicker', '1541798', 5, 6)]
+  nonzero deck nets vs original: {'AccomplishedAlchemist': -7, 'Beasts': -1, 'Dragonstorm': -2, 'EldraziDisplacerFlicker': -3, 'Elves': -18, 'NivMizzetCombo': -3, 'StorageLands': -1}
+slim-A earlier gains lost or weakened by allowance: []
+new earlier gains (allowance only): [('AccomplishedAlchemist', '1541249', 5, 5, 4), ('AccomplishedAlchemist', '1541310', 5, 5, 4), ('AccomplishedAlchemist', '1541680', 7, 7, 6)]
+units: original 1591633618 slim A 1594806776 allowance 1595477420
+allowance meter totals: {'units': 1595477420, 'allow': 1749196, 'base': 1593731348, 'scopes': 543044, 'refused': 21445}
+  base vs original +0.132%, total vs original +0.242%, slim A total vs original +0.199%
+classification {'tie': 62, 'better': 7} fd_only_trial []

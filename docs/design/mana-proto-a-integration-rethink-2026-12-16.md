@@ -355,7 +355,7 @@ not warranted. The focused controls had missed the Blood Sun seed.
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
-| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse; read-only sidecar: **none worse on the published cohort** (both displaced wins traced to one mechanism, probe writes into base search state) | No worse deck or new A-only forecast divergence on a fresh paired block |
+| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse; read-only sidecar: **none worse on the published cohort** (both displaced wins traced to one mechanism, probe writes into base search state), but Bruna +1 on fresh 1543000; A-added allowance (December 17 evening): **0 worse decks on both cohorts**, later games 4→2 published and 5→2 fresh, one loss moved (AA 1543088, base-budget leak) | No worse deck or new A-only forecast divergence on a fresh paired block |
 | Known deficits | Read-only sidecar (`fe300fd68`) passes the published screen: Hydras 1541284 T6, Mazes End 1541424 T5 and Blood Sun 1541874 T6 together, 0 worse decks, 0 later games; published Goblins T3 remains open (phase-5 candidate) | Hold this on a fresh paired held-out block; close Goblins without reopening another line |
 | Cost | Same source, same binary, published cohort: read-only sidecar adds +0.079% units and no measurable CPU; the A premium over original is +8.30% CPU for +0.199% units (unchanged from +8.36% earlier) | The sidecar is cost-neutral. Play-identical local cuts move the A instruction premium only +9.04% → +8.24%; the rest needs integer keys for A (a rewrite) |
 | Code churn | Passing read-only sidecar slimmed to **+120/−3** solver lines on frozen prior A `adeeac97f` (experimental branch +504/−255), one default-off switch, focused-identical | Done: slim build byte-identical to the passing candidate on all 69,000 published games |
@@ -608,5 +608,30 @@ counted in two places. It is diagnostic only, but must be fixed before base unit
 The main-2-scoped build gives the [same focused result](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_focused/m2p50.compare.txt)
 at 50%: identical units and scopes, so main-2 scoping is inert on these 46 games.
 
-Queued on the big slot after the CPU-cut paired run: the main-2-scoped allowance at 50% on the published cohort, then on fresh 1543000
-(A jobs only, compared with that block's archived original arm).
+**Population screens, main-2-scoped allowance at 50%** (A jobs only, 69,000 games each, compared with the archived original arm of
+the same cohort):
+
+| Cohort | Decks better / tied / worse | A earlier / later vs original | A-only fd | Units vs original (slim A) |
+|---|---|---|---|---|
+| [Published 1541000](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_allowance_p50/compare.txt) | 7 / 62 / **0** (slim A 7 / 62 / 0) | **36 / 2** (slim A 33 / 4) | none | +0.242% (+0.199%); base meter +0.132% |
+| [Fresh 1543000](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/fresh1543000_allowance_p50/result.json) | 3 / 66 / **0** (slim A 3 / 65 / 1, Bruna +1) | **20 / 2** (slim A 21 / 5) | none | +0.283% (+0.228%); base meter +0.162% |
+
+Both cohorts now pass the per-deck bar. On the published cohort every slim-A gain is kept and AccomplishedAlchemist gains three more
+(1541249, 1541310 T5→T4, 1541680 T7→T6). Elves 1541515 is repaired. The two remaining later games (AA 1541749, EDF 1541798) have
+prior A's digests. On the fresh cohort the allowance repairs AA 1543099, 1543419 and 1543525, and Bruna 1543641. It loses one slim-A
+gain (EDF 1543574 is back to the original's T7 **at the original's digest**) and moves one loss: **AA 1543088 is T5 where both the
+original and slim A are T4**. AA 1543227 stays T5, as in slim A. All four A-later games (two published, two fresh) [recover at d8/b0](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_p50_recover)
+(AA 1541749 T4, EDF 1541798 T5, AA 1543227 T4 and AA 1543088 T4, both at the original's digest).
+
+**The moved loss is not a cap effect.** A [percentage sweep](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_pct_probe/probe.log) on the two changed fresh games
+(off, 25, 35, 50, 75, 100, 200%) gives identical results at every percentage: off reproduces slim A (AA T4, EDF T6); every on arm gives
+AA T5 and EDF T7. In AA 1543088 the **base meter ends the game at exactly 18,000 units** (the decision's ladder limit) where the
+original uses 17,748 in total. About 250 units of A work are therefore still billed to the base budget through a site the allowance
+does not scope (candidates: `SolveWithLookahead`, the reserve's known-slot count, walker seeds, non-A plans whose subtree visits A
+machinery). That is the same starvation family as Bruna 1543641 and Hydras 1541284, through a smaller hole. EDF 1543574 shows the other
+side: its slim-A gain was a by-product of A's cost moving the base trajectory, not an A plan winning, so the allowance is right to lose
+it. The next step is to find and scope that leak (target: base units equal to the original's on every game where no A-added plan wins),
+then re-run both screens.
+
+CPU: the two screens ran without a same-batch original arm, so no premium is quoted. The A arms used 104.20M CPU-ms (published) and
+103.76M CPU-ms (fresh). Slim A's fresh block A arm used 106.49M, but that batch shared the box with lane jobs.

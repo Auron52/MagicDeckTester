@@ -1,0 +1,69 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-17T20:49:41.332040+00:00",
+  "source_commit": "8b5be31875527cb5941c3eefa04c4ca46362fd23",
+  "source_tree": "b722b88fbcece24d3a56ba2c78bae40941075f0b",
+  "binary_sha256": "9e4f19bcf4871af22ab000cb8eb49804af2235d3487abcaf8a496a276ed4fd41",
+  "run_manifest_sha256": {
+    "published": "5857d064571b8cb56c114dd1ee606414e79bddda01eca057afc2baf61a24fd27",
+    "fresh1543000": "5f5b3210639050f056b32fc027efab0612b558f309d8b66f9f084aafcdf61e29"
+  },
+  "games": [
+    [
+      "published",
+      "AccomplishedAlchemist",
+      1541749
+    ],
+    [
+      "published",
+      "EldraziDisplacerFlicker",
+      1541798
+    ],
+    [
+      "fresh1543000",
+      "AccomplishedAlchemist",
+      1543088
+    ],
+    [
+      "fresh1543000",
+      "AccomplishedAlchemist",
+      1543227
+    ]
+  ],
+  "manifest_sha256": "ae75edeb884e7cd8481e886de15c3b6167047d6ded036683cb15a96659682e6d",
+  "runner_sha256": "310899f8dbd54918330d63dddb29aebf09dbe906170858ef5a816c43f8abf908",
+  "jobs": 4,
+  "workers": 2,
+  "worker_limit_reason": "unlimited-depth replay memory isolation",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "30",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "10",
+    "MTG_BP_DEPTH": "1",
+    "MTG_BP_DEPTH_ONLY_TURN": "0",
+    "MTG_MANA_WAVE_TAIL": "0",
+    "MTG_MANA_WAVE_CADENCE": "0",
+    "MTG_MANA_COMPOUND_EARLY": "1",
+    "MTG_MANA_COMPOUND_SIDECAR": "1",
+    "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+    "MTG_MANA_WAVE_BURST": "16",
+    "MTG_MANA_WAVE_EARLY_PCT": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+    "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+    "MTG_AUG_ALLOWANCE": "1",
+    "MTG_AUG_ALLOWANCE_PCT": "50",
+    "MTG_AUG_ALLOWANCE_LOG": "1"
+  },
+  "engine_pid": 1943698,
+  "finished_utc": "2026-12-17T20:50:07.409359+00:00",
+  "engine_exit": 0
+}
