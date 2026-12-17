@@ -83,6 +83,16 @@ divergent decision.
    "answer X now" against "hold for Y". The trade-off itself (urgency against the odds of drawing another answer
    against what else the answer could hit) is what the search evaluates. This is one more reason the feature stays
    an ORDER with the decision searched, and any prune on it is a per-deck ruling.
+   **The duplicate discount applies only to threats whose copies are REDUNDANT (USER, verbatim: *"Naturally other
+   things we can answer are good targets no matter how many are out or in hand. Lords would be a good example."*).**
+   So the owner's declaration marks each key card with how its copies combine:
+   * **Redundant (one copy does the job):** an engine or lock piece whose second copy adds little (Unpredictable
+     Cyclone), and every legend. Coverage and the allocation above apply.
+   * **Additive (each copy adds its own value):** lords and anthems (each Merfolk lord pumps the team again), and most
+     threats whose effect stacks. Removing any copy removes real value, however many more are out or in hand. No
+     duplicate discount applies; the ranking is by importance and urgency alone.
+   Tag examples: Merfolk lords and Spirits anthems ADDITIVE; Unpredictable Cyclone REDUNDANT. A card the owner does not
+   tag gets the generic removal value, with no discount.
 3. **Full prunes only where ruled.** Dropping lower-tier targets outright is lossy. The no-greedy rule allows a provider
    to RESTRICT options as a tested prune, so each one is a per-deck USER ruling with its own A/B. These are the
    goldfish-style prunes the USER refers to.
