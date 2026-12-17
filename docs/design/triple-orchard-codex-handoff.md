@@ -1,5 +1,37 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Main goal owns continuation — accepted 2026-12-17T06:18:27.890779+00:00
+
+/root ACCEPTED the explicit direct handback83f22c570 and is SOLE ACTIVE owner.
+The user cleared the old blocked goal; create_goal actually succeeded for this
+main conversation, statusACTIVE, no token budget. Its objective is the remaining
+Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generation
+through normal validation/adoption. Main-goal continuation/compaction retains
+ownership; no routine250K owner rotations. Backup agents are recovery only.
+
+Latest user clarified that Triple must be cleaned up and asked whether Orchard
+is done. Orchard is COMPLETE/verified; Coin Flip is mulligan-ready. Triple code
+fixes/PGO are delivered, but the failed standard profile remains unfinished.
+Let current healthy Donate SCOUT finish unchanged; review actual terminal,
+compatible artifacts and native ETA, then prioritize Triple's remaining standard
+profile/viewer readiness BEFORE full Donate generation. Prepared14GiB attempt
+remains UNEXECUTED and must be reviewed against actual headroom before launch.
+No invented comparison/search branches/new builds/replays are requested.
+
+Adopted existing passive status724711/start15042207 and exact724502/start15040578
+coverage, unchanged06:26:58/06:30:58/06:30:40 deadlines. READONLY acknowledged
+standby continuity_replacement707448/start14440472 next06:27:34. Root physically
+verified all these plus scout681593/13763655, analyzer681652/13764071 and PRIMARY
+viewer402729/8489564 LIVE06:16:49. Retiring previous owner may remove ONLY its
+obsolete708493/14471144 and707260/14435124 passives, finish its existing reference
+scan and report actual receipts. No actual engine/viewer was signaled. Legacy
+passive role labels below are superseded by accepted root ownership.
+
+Latest scout receipt observed 2026-12-17T06:18:27.583883+00:00: RUNNING_SCOUT,
+current4236632064 /peak4236632064bytes, no guard. All426292 size7 entries
+are complete; smaller-hand floor still running. Live runner/pins unchanged.
+Main goal remains ACTIVE/UNFINISHED; this handback/status is not completion.
+
 ## Direct return to the main conversation's ACTIVE goal — 2026-12-17
 
 This section SUPERSEDES the conditional child transfer below, which NEVER
