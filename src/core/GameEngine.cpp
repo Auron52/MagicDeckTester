@@ -1469,7 +1469,11 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
     const std::vector<int> declaration_nums = DeclaredNumbers(state, atk_idx, static_cast<int>(atk_idx.size()));
-    int declared_n = static_cast<int>(atk_idx.size());
+    // Re-finding after several responses must use the ORIGINAL declaration prefix. If its first
+    // attacker leaves, a later re-find with the reduced count would misclassify a surviving later
+    // attacker as undeclared.
+    const int original_declared_n = static_cast<int>(atk_idx.size());
+    int declared_n = original_declared_n;
     // These two categories are the first consumers of the declaration batch. Capture both before
     // either helper resolves: a later response to Beastmaster Ascension cannot erase Inferno
     // Titan's already-triggered damage by removing the Titan from combat or the battlefield.
@@ -1550,7 +1554,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
                                duelhook::t_priority != nullptr ? &utvara_triggers : nullptr))
     {
         m_ai.DropCommittedLineForCtrlInject();
-        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
 
@@ -1562,14 +1566,14 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
                                 duelhook::t_priority != nullptr ? &quest_triggers : nullptr))
     {
         m_ai.DropCommittedLineForCtrlInject();
-        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
     if (ApplyAttackHoneCounters(state, state.active_player_index, atk_idx,
                                 duelhook::t_priority != nullptr ? &hone_triggers : nullptr))
     {
         m_ai.DropCommittedLineForCtrlInject();
-        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
 
@@ -1581,7 +1585,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
                                  duelhook::t_priority != nullptr ? &damage_triggers : nullptr))
     {
         m_ai.DropCommittedLineForCtrlInject();
-        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
 
@@ -1592,7 +1596,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
                                  duelhook::t_priority != nullptr ? &modal_triggers : nullptr))
     {
         m_ai.DropCommittedLineForCtrlInject();
-        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
     // Elder Gargaroth's "choose one" attack trigger (token / life / draw): same CR 508.4 point, the searched
@@ -1602,7 +1606,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
                                      duelhook::t_priority != nullptr ? &choose_triggers : nullptr))
     {
         m_ai.DropCommittedLineForCtrlInject();
-        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
 
@@ -1618,7 +1622,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
                              duelhook::t_priority != nullptr ? &land_search_triggers : nullptr))
     {
         m_ai.DropCommittedLineForCtrlInject();
-        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
     // ...then the IN-COMBAT Khalni Heart Expedition crack: an Expedition the trigger's landfalls
@@ -1637,7 +1641,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
                                   duelhook::t_priority != nullptr ? &one_or_more_triggers : nullptr))
     {
         m_ai.DropCommittedLineForCtrlInject();
-        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+        duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
     FireMilitiaPrideTokens(state, state.active_player_index, atk_idx,
