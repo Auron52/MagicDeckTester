@@ -34,7 +34,46 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
-### Current: corrected checks pass; official PGO running — 15:46 UTC
+### Current: reviewed PGO complete; genuine standard1000 running —16:34 UTC
+
+Official PGO ACTUALLY completed16:32:58.356605 rc0, whole peak5,563,187,200bytes.
+Independent review16:33:03.539987 verified all13pins, source/test/scripts/CMake,
+96training games, flags from actual build/pgo-work/build.ninja, both immutable
+images and process absence. R/plan-owned-build-de473bf8db2d-exact-base-hash/pgo/
+terminal-reviewed.json. mtg SHA9d427657daa0dabadf69afa6bd9627b749fb71bd57e4c4c1b88f4cc2b894e45c;
+analyzer SHA08b6dee247a929b0cd214b49048a284db9e92dcaa94f0d9c24b7305de058153b.
+No engine adoption or profile produced by compiler training.
+
+Genuine baseline launched16:33:23.027228 on frozen de473/ecc50 source/test:
+driver853893/start18771478, child853966/start18771828; finite completion waiter
+ROOT functions1536/unified24549. R/triple-standard-baseline-de473bf8db2d-20261217/.
+Exact command: python3 -u docs/design/triple-prepared-standard-baseline-20261217-codex.py
+--source de473bf8db2d7102e069c52dc60a0baee83d0f25
+--build-receipt R/plan-owned-build-de473bf8db2d-exact-base-hash/pgo/receipt.json
+--native-receipt R/triple-exact-base-hash-native96-de473bf-20261217/receipt.json
+--pair-receipt R/triple-exact-base-hash-runtime-pair-de473bf-20261217/receipt.json
+--output R/triple-standard-baseline-de473bf8db2d-20261217
+(cwd this BROAD checkout; expandR to PRIMARY/build/scratch/claude-orchard/current-recovery-20261216).
+Original1000/d5/b20/max8/seed2215001/static-default/NO_GATE, original allocator.
+One worker for measured multi-GiB per-game memory; actual nproc32, whole14GiB,
+host4GiB/swap10GiB floors. Driver+child registered in root exact observer jobs.json.
+No further standalone15/48/61/96 run: this actual1000 rechecks them naturally.
+
+Next: wait actual terminal, run triple-prepared-terminal-review-20261217-codex.py
+baseline <receipt>. Only reviewed success allows the prepared three-file PRIMARY
+patch, fresh-mtime atomic PGO binary deployment and genuine profile adoption;
+verify normal /api/decks picker (no viewer restart), then Donate easy-prune review
+and authorized17-bucket generation. No Donate run/new prune launched. Previous
+failed trials read to avoid repeating them; large comparison is not authorized by
+this status update. Root remains sole active owner; standby read-only recovery.
+
+Actual global2h fire16:31:20.392302 confirmed by standby. Owner timer physical724711,
+observer818110, standby707448 verified live; next status16:35:58. Exact WindowsCI
+50089241809 watch1480/unified66677 remains pending/live. PRIMARY/reference files
+unchanged by this work. Closed-conversation durable wake remains unavailable;
+root main goal/turn and finite waiters retain continuation.
+
+### Earlier: corrected checks pass; official PGO running — 15:46 UTC
 
 Native96 on de473bf8db2d7102e069c52dc60a0baee83d0f25 ACTUALLY completed
 15:43:57.352302, rc0, win_turn5, elapsed529.494s, peak7,557,021,696 bytes
