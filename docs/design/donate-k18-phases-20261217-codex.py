@@ -39,6 +39,9 @@ starttime=lambda pid:Path('/proc/'+str(pid)+'/stat').read_text().split(') ',1)[1
 command=([str(images['mtg-analyze']),'decks/Donate/Donate.cod','--cards-json','src/cards/data/cards.json','--gen-mulligan','recommend'] if a.phase=='scout' else ['bash','scripts/mullgen.sh','run','decks/Donate','fast'])
 env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS','REGRESSION_GT','REGRESSION_GT_LOGS')}
 env.update(MTG_RSS_CAP_GB='12',MTG_PGO_REQUIRE='1',MTG_BIN=str(images['mtg']),MTG_ANALYZE_BIN=str(images['mtg-analyze']),MTG_HEURISTIC_DEFAULTS_FILE=str(W/'src/ai/data/heuristic_defaults.env'),MTG_DECISION_WORK_X='1000')
+# Normal validation can compile the regression target; limit compiler memory.
+# Simulation concurrency still comes from the machine's full CPU affinity.
+if a.phase=='generate':env['MTG_BUILD_JOBS']='2'
 r=dict(owner='/root',pid=os.getpid(),driver_starttime=starttime(os.getpid()),started=now(),stage='WAIT_BIG_LOCK',phase=a.phase,source=source,trees=trees,pins=pins,command=command,workers=int(subprocess.check_output(['nproc'],text=True)),whole_cap_gib=12,peak_bytes=0,adopted=False,long_processes={},environment={k:v for k,v in env.items() if k.startswith('MTG_')})
 def save():
     temp=O/'receipt.tmp';temp.write_text(json.dumps(r,indent=2)+'\n');temp.replace(O/'receipt.json')
