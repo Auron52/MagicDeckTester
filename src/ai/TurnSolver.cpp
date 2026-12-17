@@ -125891,7 +125891,7 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
         // tutor_choice, rather than the fan prototype's, must key the fold.
         Plan tutor = real[18]; tutor.tutor_choice = 1;
         lz.OpenBlock(7); lz.pin_flat = {2, 3};
-        lz.AddFan(tutor, 2, kFanTutorRun, 18, 0, 1); lz.CloseBlock();
+        lz.AddFan(Plan(tutor), 2, kFanTutorRun, 18, 0, 1); lz.CloseBlock();
         tutor.tutor_choice = 3; tutor.land_search_pins = {1};
         lz.OpenBlock(20); lz.pin_flat.push_back(1);
         lz.AddFan(std::move(tutor), 1, kFanLandSearch, 18, 2, 1); lz.CloseBlock();
