@@ -6212,3 +6212,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   §285. Linux's Utvara capture and reanimate-target fast builds are still
   compiling. The one-sided K16 extension remains live at 144/630 jobs; its
   strict matched-pair win-rate report is pending.
+
+## 287. MSVC test syntax fix after final capture CI (2026-12-17 01:47 UTC)
+
+* Exact-source Windows CI `49942565676` for the final Raubahn-target capture
+  failed during `mtg-test` compilation, with doctest C2338 at
+  `test/unit/test_red_elementals.cpp:821`. The new Thunderkin test used
+  `CHECK(chosen == spark || chosen == hellspark)`, which MSVC/doctest cannot
+  decompose; no engine compile error was reported. The source tree stays
+  frozen. Test-only child `wip/duel-s1-attach-target-ci-fix` at `0f462937a`
+  names the Boolean result before `CHECK`; exact-source Windows CI
+  `49953369884` is in progress. The old Linux capture/identity/route/D300
+  gates keep their frozen source and tests; the assertion has the same
+  semantics on Linux.
+* The same test-only fix was cherry-picked on top of the cumulative priority
+  WIP as `wip/duel-s1-choose-priority-ci-fix` at `eabf88dfa` (source
+  `fc8a3f4e41eae57ddab917d40d9eff491459f403`, test
+  `157e24a0f64c926555fe8e2cb96912beb11b9b80`). Its Windows CI
+  `49953618570` is in progress. Older priority branch CIs may report the
+  same inherited test syntax error; classify them by their actual failed
+  step. The Linux priority gates remain pinned to the original commits and
+  have not yet produced terminal verdicts.
+* The reference safety scan passed for 193 worktrees before the two new CI
+  fix worktrees were created. The one-sided K16 extension is live at
+  157/630 jobs; no partial win-rate conclusion is used.
