@@ -5738,7 +5738,7 @@ struct PbLazyLayout
     std::vector<int> fan_n;                 // its entry count
     std::vector<std::size_t> fan_end;       // prefix sums of fan_n over every fan (synthesised ordinal)
     std::vector<std::size_t> fan_base;      // its base plan's index in L WHILE the axes run (a twin: its
-                                            // source's); not maintained by the bp compaction
+                                            // source's); not maintained by final preparation or bp compaction
     std::vector<TurnSolver::Plan> protos;   // its prototype: every field of its entries but the varied one
     std::vector<char> fan_kind;             // kFanPutBack / kFanLookTop / kFanPonder
     std::vector<std::size_t> fan_pin_off;   // kFanLookTop: its first row in pin_flat (else 0)
@@ -123631,6 +123631,14 @@ inline std::size_t ApproxPreparationBytes(const UpkeepResponseScriptRef& ref)
     }
     return b;
 }
+inline std::size_t ApproxActionPayloadBytes(const Action& a)
+{
+    std::size_t b = a.breakpoint_casts.capacity() * sizeof(Action) + a.trick_hand_target.capacity();
+    if (a.ritual_taps) { b += sizeof(std::vector<LiteralManaTap>) + 32 + sizeof(LiteralManaTap) * a.ritual_taps->capacity(); }
+    if (a.rec_payment_traits && *a.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
+    if (a.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
+    return b + ApproxPreparationBytes(a.rec_main_preparation) + ApproxReplayTraitsBytes(a.breakpoint_casts);
+}
 inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
 {
     std::size_t b = sizeof(TurnSolver::Plan);
@@ -123649,16 +123657,7 @@ inline std::size_t ApproxPlanBytes(const TurnSolver::Plan& p)
            + prefix.taps.capacity() * sizeof(Action)
            + prefix.hand_numbers.capacity() * sizeof(int);
     }
-    for (const Action& a : p.actions)
-    {
-        b += a.breakpoint_casts.capacity() * sizeof(Action);
-        b += a.trick_hand_target.capacity();
-        if (a.ritual_taps) { b += sizeof(std::vector<LiteralManaTap>) + 32 + sizeof(LiteralManaTap) * a.ritual_taps->capacity(); }
-        if (a.rec_payment_traits && *a.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
-        if (a.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
-        b += ApproxPreparationBytes(a.rec_main_preparation);
-        b += ApproxReplayTraitsBytes(a.breakpoint_casts);
-    }
+    for (const Action& a : p.actions) { b += ApproxActionPayloadBytes(a); }
     b += p.breakpoint_actions.capacity() * sizeof(Action);
     b += ApproxReplayTraitsBytes(p.breakpoint_actions);
     b += p.would_drop.capacity() * sizeof(std::string);
@@ -124198,6 +124197,15 @@ namespace
 // aside, where admission is interleaving-dependent anyway: see the determinism warning).
 std::size_t PbLazyLayout::EntryHeapBytes(std::size_t f) const
 {
+    if (fan_kind[f] == kFanPreparedActions)
+    {
+        const std::size_t at = fan_pin_off[f];
+        std::size_t b = ApproxPlanBytes(protos[f]) - sizeof(TurnSolver::Plan)
+                      + static_cast<std::size_t>(pin_flat[at + 1]) * sizeof(Action);
+        for (int j = 2; j < fan_pin_w[f]; ++j)
+        { b += ApproxActionPayloadBytes(action_pool[static_cast<std::size_t>(pin_flat[at + j])]); }
+        return b;
+    }
     return ApproxPlanBytes(protos[f]) - sizeof(TurnSolver::Plan)
          + ((LookTopFan(f) || ProphetsFan(f))
              ? static_cast<std::size_t>(fan_pin_w[f]) * sizeof(int) : 0);
@@ -124937,14 +124945,7 @@ static long long PbLazyStoredBytes(const std::vector<TurnSolver::Plan>& real, co
 {
     std::size_t b = plancache::ApproxPlansBytes(real) + plancache::ApproxPlansBytes(lz.protos);
     b += lz.action_pool.capacity() * sizeof(Action);
-    for (const Action& a : lz.action_pool)
-    {
-        b += a.breakpoint_casts.capacity() * sizeof(Action) + a.trick_hand_target.capacity();
-        if (a.ritual_taps) { b += sizeof(std::vector<LiteralManaTap>) + 32 + sizeof(LiteralManaTap) * a.ritual_taps->capacity(); }
-        if (a.rec_payment_traits && *a.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
-        if (a.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
-        b += ApproxPreparationBytes(a.rec_main_preparation) + ApproxReplayTraitsBytes(a.breakpoint_casts);
-    }
+    for (const Action& a : lz.action_pool) { b += ApproxActionPayloadBytes(a); }
     b += lz.pin_flat.capacity() * sizeof(int);
     b += (lz.fan_n.capacity() + lz.fan_pin_w.capacity()) * sizeof(int) + lz.fan_kind.capacity();
     b += (lz.fan_end.capacity() + lz.fan_base.capacity() + lz.fan_pin_off.capacity() + lz.blk_at.capacity()
@@ -125711,8 +125712,6 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
     static const bool on = EnvOn("MTG_PB_LAZY_PREPARED_ACTIONS", true); // DEFAULT ON; =0 keeps the eager tails
     if (!on || all.size() < 4) { return; }
     const std::size_t n = all.size();
-    std::vector<char> used_as_base(n, 0);
-    for (const std::size_t b : lz.fan_base) { if (b < n) { used_as_base[b] = 1; } }
     const auto copy_price_exact = [](const TurnSolver::Plan& p)
     {
         if (p.actions.capacity() > static_cast<std::size_t>(INT_MAX)
@@ -125739,7 +125738,7 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
         const auto portable = PortablePlanBytes(all[i]);
         const std::size_t width = all[i].actions.size();
         std::size_t j = i + 1;
-        for (; j < limit && !used_as_base[j]; ++j)
+        for (; j < limit; ++j)
         {
             if (all[j].actions.size() != width || ApproxPlanBytes(all[j]) != bytes
                 || PortablePlanBytes(all[j]) != portable || !copy_price_exact(all[j])) { break; }
@@ -125749,7 +125748,7 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
             all[j].dig_group = group; all[j].actions = std::move(actions);
             if (!same) { break; }
         }
-        if (j - i >= 4) { runs.push_back({i, j}); }
+        runs.push_back({i, j});
         i = j;
     }
     if (runs.empty()) { return; }
@@ -125773,8 +125772,9 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
         bucket.push_back(index);
         return index;
     };
-    std::vector<std::size_t> remap(n, SIZE_MAX);
-    std::vector<std::pair<std::size_t, std::size_t>> old_bases;
+    // Like BP's final storage compaction, this is AFTER every axis. fan_base
+    // is axis-construction metadata only (its sole reader is base_passes in the
+    // axes); it is deliberately not maintained by either final compaction.
     std::size_t r = 0, w = 0, b = 0, ri = 0;
     while (r <= n)
     {
@@ -125783,33 +125783,30 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
             out.OpenBlock(w);
             for (std::size_t f = lz.blk_f0[b], end = lz.BlockFanEnd(b); f < end; ++f)
             {
-                old_bases.emplace_back(out.fan_n.size(), lz.fan_base[f]);
                 out.AddFan(std::move(lz.protos[f]), lz.fan_n[f], lz.fan_kind[f],
                            lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
             }
             out.CloseBlock(); ++b;
         }
         if (r == n) { break; }
-        remap[r] = w;
-        if (w != r) { PbMoveSlot(all, w, r); }
-        ++w;
-        if (ri == runs.size() || runs[ri].begin != r) { ++r; continue; }
+        if (ri == runs.size() || runs[ri].begin != r)
+        {
+            if (w != r) { PbMoveSlot(all, w, r); }
+            ++w; ++r; continue;
+        }
         const std::size_t end = runs[ri++].end, off = out.pin_flat.size();
-        const int width = static_cast<int>(all[r + 1].actions.size()) + 2;
-        for (std::size_t k = r + 1; k < end; ++k)
+        const int width = static_cast<int>(all[r].actions.size()) + 2;
+        for (std::size_t k = r; k < end; ++k)
         {
             out.pin_flat.push_back(all[k].dig_group);
             out.pin_flat.push_back(static_cast<int>(all[k].actions.capacity()));
             for (const Action& action : all[k].actions) { out.pin_flat.push_back(intern(action)); }
         }
+        TurnSolver::Plan proto = std::move(all[r]);
+        std::vector<Action>{}.swap(proto.actions); // every action is in its exact row, not duplicated here
         out.OpenBlock(w);
-        out.AddFan(std::move(all[r + 1]), static_cast<int>(end - r - 1), kFanPreparedActions, w - 1, off, width);
+        out.AddFan(std::move(proto), static_cast<int>(end - r), kFanPreparedActions, 0, off, width);
         out.CloseBlock(); r = end;
-    }
-    for (const auto& [fan, base] : old_bases)
-    {
-        if (base >= n || remap[base] == SIZE_MAX) { throw std::logic_error("prepared run compacted a live fan base"); }
-        out.fan_base[fan] = remap[base];
     }
     all.erase(all.begin() + static_cast<std::ptrdiff_t>(w), all.end());
     PbCapacityTo(all, w);
