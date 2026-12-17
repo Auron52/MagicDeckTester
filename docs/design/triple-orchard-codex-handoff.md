@@ -67,6 +67,18 @@ Actual status15:38:05.497 and standby15:39:03.007 fires reviewed. Next status
 1480/unified66677 remains pending/live. Root remains soleowner, main goalACTIVE.
 User order: Triple readiness, easy Donate prunes, then Donate17 generation.
 
+PGO update16:09: training began around15:49; Alchemist48games completed,
+Coin Flip training still running16:07. Current whole memory1.7GiB, peak5.17GB;
+no guard or terminal result. Actual status timer heartbeat16:07:20 advances
+next owner check to16:35:58; global2h remains16:30:58. Root remains owner.
+
+Deployment detail from the existing server contract: install the final PGO
+binary with a fresh destination mtime (copyfile + utime + atomic replace).
+Do not preserve the archive's build mtime: a game started later holds a newer
+pin, and a same-seed restart checks mtime before re-pinning. Keep existing
+session copies untouched. Source/test patch applies only the three verified
+files; protected server/index/cards/Coin profile/deck/reference files stay exact.
+
 ### Current: corrected native tests pass; bounded checks running — 15:36 UTC
 
 Source de473bf8db2d7102e069c52dc60a0baee83d0f25 built successfully at15:34:00,
