@@ -9,6 +9,25 @@ Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generatio
 through normal validation/adoption. Main-goal continuation/compaction retains
 ownership; no routine250K owner rotations. Backup agents are recovery only.
 
+### Actual Triple14GiB failure — December17,11:59 UTC
+
+Root completion waiter877 returned actual driver rc1. Driver738271 and analyzer
+738344 are absent. Whole-process guard fired11:59:21 at15,038,066,688bytes,
+host available5,740,961,792bytes. Native slow log completedgi95; at least96games
+finished, exact failing index unknown. All frozen input pins verified unchanged;
+no profile or result was produced/adopted. Independent failure review:
+R/triple-standard-baseline-aaba0cc64f97-cap14-20261217/failure-reviewed.json.
+This supersedes every healthy-run observation below. NO blind third1000retry.
+
+Root next diagnoses actual allocations in a bounded, fresh-process nativegi96
+case with the SAME official PGO image and unchanged default play recipe. gi96
+is the first unconfirmed game, a hypothesis rather than a proven failing index.
+One worker,12GiB diagnostic cap,4GiB RAM/10GiB swap floors,20minute wall cap;
+GDB stops after its first native RunGame and traces mmap>=128MiB call stacks.
+No profile can be produced. Existing adopted timers and exact observer remain
+live; new diagnostic receipt will be registered after launch. No source change
+or new full baseline is selected. Donate full generation remains ON HOLD.
+
 ### User cost limit — Donate full generation ON HOLD, 2026-12-17 08:30 UTC
 
 08:43 clarification: user prefers <=2 days and challenges ETA provenance.
