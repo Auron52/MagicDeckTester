@@ -9,6 +9,52 @@ Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generatio
 through normal validation/adoption. Main-goal continuation/compaction retains
 ownership; no routine250K owner rotations. Backup agents are recovery only.
 
+### Current: bounded collector-growth candidate building —12:37UTC
+
+Candidate commita2205dc32 pushed, source6a77fee00512829ba892d78e233e27ab1c360509,
+test7f64b6d unchanged. PreparationCollectorReserve grows the completed-endpoint
+collector by25% instead of library doubling, preserving every plan/order/payload
+capacity. Base memo prices precede collection; breakpoint cache shrinks before
+pricing. Existing exact append oracle extended with32small repeated joins.
+No new search, flag or heuristic. UNVERIFIED/UNADOPTED, frozen TUTOR/PRIMARY intact.
+
+Official incremental development engines+native build ACTUALLY started
+2026-12-17T12:36:58.598647+00:00: driver798384/start17353063, child798519/start17353457,
+unified42779, root finite waiterfunctions1072. Output
+R/plan-owned-build-6a77fee00512-collector-growth/engines-and-units.json.
+Two compiler workers/14GiB guard, sole big job, actual nproc32 measured12:36.
+Exact dynamic observer jobs register child and separate driver sidecar; verify
+actual registration heartbeat. Command from this ledger checkout:
+`python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source 6a77fee00512829ba892d78e233e27ab1c360509 --attempt collector-growth --worktree /workspaces/MagicDeckTester/.claude/worktrees/triple-prepared-endpoint-20261217-codex --with-units`
+Next actual build/native review then ONE bounded native96 with generic helper
+`--source 6a77fee00512829ba892d78e233e27ab1c360509 --index 96 --build-receipt <above> --output <new unique path>`.
+No full1000 selected; Donate cost HOLD. Root alone owns workflow.
+
+### Current: native96 composition reviewed; storage growth investigation —12:35UTC
+
+Optimized development engines+fresh native tests ACTUALLY passed12:30:
+945cases/3,402,804assertions/0skips; immutable reviews under
+R/plan-owned-build-d79f9d2fd19c-endpoint-census/.
+Bounded native96 ACTUALLY failed12:32:36 at13,024,518,144bytes; waiter1053rc1.
+Driver797096/GDB797169/inferior797179 absent; all pins independently verified in
+R/triple-prepared-census-native96-d79f9d2-20261217/failure-reviewed.json.
+No profile/adoption; no third1000 run. New EMIT trace shows T5 collector at
+6,399,726 full positions /3,193,850 real entries, capacity4,615,360,7222bases.
+Sampled incoming tails have tutor=0, so further tutor-specific fixes are not
+justified. Original allocation trace proves a4.06GB collector growth allocation.
+Next examine reducing collector growth slack without changing any plans, order,
+per-entry capacities or cache prices. UNIMPLEMENTED/UNVERIFIED, not adopted.
+
+Global2h timer ACTUALLY fired12:31:20; root reviewed the actual resource failure.
+Observer ACTUALLY registered current diagnostic12:30:53 and terminal12:32:38.
+Both adopted passive timer identities and recovery standby remain in force;
+root alone owns work. Donate full generation remains on COST HOLD.
+User ETA answer:81.3h is generic printed projection, not a completed generation;
+31.291% is exact hand-space reduction, not measured runtime saving. Actual scout
+floor4:03:57; remaining adaptive work unmeasured. Do not claim a measured4days or
+that17buckets are proven over48h. Priority stays Triple, Blood Sun for future
+multi-day windows; no additional Donate merges adopted.
+
 ### Current: incremental incoming-tail diagnostic build —12:26UTC
 
 Candidate checkouts' trace-only commite3e595b0b, source
@@ -24,7 +70,7 @@ Command from this ledger checkout:
 `python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source d79f9d2fd19c6b983557a68e35ffe25be6814ff2 --attempt endpoint-census --worktree /workspaces/MagicDeckTester/.claude/worktrees/triple-prepared-endpoint-20261217-codex --with-units`
 Next: actual build/native review, then same bounded native96 via
 triple-prepared-endpoint-native-case-20261217-codex.py --source d79f9d2fd19c6b983557a68e35ffe25be6814ff2
---index96 --build-receipt <above> --output <new unique census-case output>.
+--index 96 --build-receipt <above> --output <new unique census-case output>.
 That helper is UNEXECUTED. Preserve previous attempt data. Root owns all work;
 standby read-only, no full baseline or Donate generation launched.
 
