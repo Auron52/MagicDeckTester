@@ -2163,11 +2163,16 @@ void FireAttackDigAttach(GameState& state, int controller, const std::vector<int
 // ORDERS (AttackAttachCandidates), and the search branches over every entry (Plan::attack_attach_choice).
 // Legendary, so at most one trigger per combat; several would resolve in attacker order (the approved
 // battlefield-order collapse), the pin consumed by the first.
+static thread_local std::vector<DecisionProvider::AttackAttachCand>* t_attack_attach_capture_choices = nullptr;
+
 std::vector<AttackAttachEquipmentTrigger> CaptureAttackAttachEquipmentTriggers(
-    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
+    GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n,
+    bool freeze_targets, bool live)
 {
     std::vector<AttackAttachEquipmentTrigger> sources;
     if (!state.deck_has_attack_attach || atk_idx.empty()) { return sources; }
+    const std::vector<int> declared_numbers = freeze_targets
+        ? DeclaredNumbers(state, atk_idx, declared_n) : std::vector<int>{};
     // Sources: the DECLARED attackers only (CR 508.4). The repair below may drop a declared body (an attached Lizard
     // Blades leaves combat), so the caller's declared count is recounted by number at the end.
     for (int k = 0; k < DeclaredSpan(atk_idx, declared_n); ++k)
@@ -2178,7 +2183,29 @@ std::vector<AttackAttachEquipmentTrigger> CaptureAttackAttachEquipmentTriggers(
         if (p.controller_index != controller || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.attack_attach_equipment)
-        { sources.push_back({p.card.m_number, controller, p.card.m_name.str()}); }
+        { sources.push_back({p.card.m_number, controller, p.card.m_name.str(), 0, 0, declared_numbers}); }
+    }
+    if (freeze_targets && !sources.empty())
+    {
+        // Use the same legal menu, provider order, searched rank and viewer choice as the
+        // resolver, on a scratch declaration board. The probe stops before any attach applies.
+        GameState trial = state;
+        std::vector<int> trial_attackers = atk_idx;
+        int trial_declared_n = declared_n;
+        std::vector<DecisionProvider::AttackAttachCand> choices;
+        struct ProbeScope
+        {
+            std::vector<DecisionProvider::AttackAttachCand>* old;
+            explicit ProbeScope(std::vector<DecisionProvider::AttackAttachCand>* p)
+                : old(t_attack_attach_capture_choices) { t_attack_attach_capture_choices = p; }
+            ~ProbeScope() { t_attack_attach_capture_choices = old; }
+        } probe(&choices);
+        FireAttackAttachEquipment(trial, controller, trial_attackers, live, &trial_declared_n);
+        for (std::size_t i = 0; i < sources.size() && i < choices.size(); ++i)
+        {
+            sources[i].equipment_number = choices[i].equip_num;
+            sources[i].host_number = choices[i].host_num;
+        }
     }
     return sources;
 }
@@ -2196,8 +2223,11 @@ void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int
         captured = &live_triggers;
     }
     if (captured->empty()) { state.scripted_attack_attach = -1; return; }
-    const std::vector<int> decl_nums = DeclaredNumbers(state, atk_idx, declared_n ? *declared_n : -1);
-    ++combatpin::t_reads;   // reads scripted_attack_attach (GameState.h, COMBAT-PIN READ WITNESS)
+    if (!live_scan) { state.scripted_attack_attach = -1; } // rank was chosen at declaration
+    const std::vector<int> decl_nums = live_scan
+        ? DeclaredNumbers(state, atk_idx, declared_n ? *declared_n : -1)
+        : captured->front().declared_attacker_numbers;
+    if (live_scan) { ++combatpin::t_reads; }   // declaration probe reads the pin for captured triggers
     using Cand = DecisionProvider::AttackAttachCand;
     for (const AttackAttachEquipmentTrigger& trigger : *captured)
     {
@@ -2214,123 +2244,142 @@ void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int
             }
             if (!attacking) { continue; }   // hook-null path keeps the existing live source check
         }
-        // The attacking creatures -- the legal "target attacking creature" set before the shroud test.
-        std::vector<int> atk_now;
-        for (const int ai : atk_idx)
+        Cand ch{};
+        if (live_scan)
         {
-            const Permanent& h = state.battlefield[static_cast<std::size_t>(ai)];
-            if (h.controller_index == controller && (h.card.IsCreature() || h.is_animated)) { atk_now.push_back(ai); }
-        }
-        // ---- the legal, identity-folded list: {attach nothing} + every pair that moves something ----
-        std::vector<Cand> legal{ Cand{} };
-        {
-            std::unordered_set<std::string> seen;
-            std::vector<std::string> host_key(atk_now.size());
-            for (std::size_t j = 0; j < atk_now.size(); ++j)
-            { host_key[j] = AttachHostClassKey(state, state.battlefield[static_cast<std::size_t>(atk_now[j])], controller); }
-            for (const Permanent& e : state.battlefield)
+            // The attacking creatures -- the legal "target attacking creature" set before the shroud test.
+            std::vector<int> atk_now;
+            for (const int ai : atk_idx)
             {
-                if (e.controller_index != controller || e.def_absent) { continue; }
-                const CardDefinition* ed = CardDatabase::Instance().LookupCached(e.card);
-                if (ed == nullptr || !ed->params.is_equipment) { continue; }
-                std::string ek = e.card.m_name.str() + "/@" + std::to_string(e.equipped_to)
-                               + "/c" + e.counters.KeyFragment();
-                if (e.card.IsCreature() || e.is_animated) { ek += "/" + AttachHostClassKey(state, e, controller); }
+                const Permanent& h = state.battlefield[static_cast<std::size_t>(ai)];
+                if (h.controller_index == controller && (h.card.IsCreature() || h.is_animated)) { atk_now.push_back(ai); }
+            }
+            // ---- the legal, identity-folded list: {attach nothing} + every pair that moves something ----
+            std::vector<Cand> legal{ Cand{} };
+            {
+                std::unordered_set<std::string> seen;
+                std::vector<std::string> host_key(atk_now.size());
                 for (std::size_t j = 0; j < atk_now.size(); ++j)
+                { host_key[j] = AttachHostClassKey(state, state.battlefield[static_cast<std::size_t>(atk_now[j])], controller); }
+                for (const Permanent& e : state.battlefield)
                 {
-                    const int hn = state.battlefield[static_cast<std::size_t>(atk_now[j])].card.m_number;
-                    if (!AttachTargetEquipmentLegal(state, controller, e.card.m_number, hn)) { continue; }
-                    if (EquipmentAttachedTo(state, controller, e.card.m_number, hn))   { continue; }   // no-op
-                    if (!CanAttachEquip(state, controller, e.card.m_number, hn))        { continue; }   // no-op
-                    if (!seen.insert(ek + "->" + host_key[j]).second)                  { continue; }   // identity
-                    legal.push_back(Cand{ e.card.m_number, hn });
+                    if (e.controller_index != controller || e.def_absent) { continue; }
+                    const CardDefinition* ed = CardDatabase::Instance().LookupCached(e.card);
+                    if (ed == nullptr || !ed->params.is_equipment) { continue; }
+                    std::string ek = e.card.m_name.str() + "/@" + std::to_string(e.equipped_to)
+                                   + "/c" + e.counters.KeyFragment();
+                    if (e.card.IsCreature() || e.is_animated) { ek += "/" + AttachHostClassKey(state, e, controller); }
+                    for (std::size_t j = 0; j < atk_now.size(); ++j)
+                    {
+                        const int hn = state.battlefield[static_cast<std::size_t>(atk_now[j])].card.m_number;
+                        if (!AttachTargetEquipmentLegal(state, controller, e.card.m_number, hn)) { continue; }
+                        if (EquipmentAttachedTo(state, controller, e.card.m_number, hn))   { continue; }   // no-op
+                        if (!CanAttachEquip(state, controller, e.card.m_number, hn))        { continue; }   // no-op
+                        if (!seen.insert(ek + "->" + host_key[j]).second)                  { continue; }   // identity
+                        legal.push_back(Cand{ e.card.m_number, hn });
+                    }
                 }
             }
-        }
-        const DecisionProvider& prov = ResolveProvider(state);
-        std::vector<Cand> ranked = legal.size() > 1
-            ? prov.AttackAttachCandidates(state, controller, src, legal, atk_now) : legal;
-        if (ranked.empty()) { ranked = legal; }
-        const int pin = state.scripted_attack_attach;
-        state.scripted_attack_attach = -1;   // consumed by the first trigger (the Tectonic convention)
-        const int k = (pin >= 0 && pin < static_cast<int>(ranked.size())) ? pin : 0;
-        Cand ch = ranked[static_cast<std::size_t>(k)];
-        // PROOF / CENSUS INSTRUMENT (MTG_TRACE=attackattach; real resolutions only): the list width and
-        // which rank the committed line took (k > 0 = the search beat the provider's front).
-        if (TRACE_ON("attackattach") && g_real_resolution)
-        {
-            TRACE("attackattach", "seed=%llu T%d k=%d n=%zu took=%d->%d front=%d->%d",
-                  static_cast<unsigned long long>(state.game_seed), state.turn_number, k, ranked.size(),
-                  ch.equip_num, ch.host_num, ranked.front().equip_num, ranked.front().host_num);
-        }
-        // HUMAN PLAY: two attach_host board-clicks over the full RULES-legal targets (unfolded), the
-        // searched pair preselected -- first the Equipment (-1 = attach nothing, ALWAYS asked when any
-        // pair would move something: declining is a real choice), then the attacking creature (-1 also
-        // attaches nothing). Nulled by RevealLogPause, so rollouts never reach it; `live` keeps the
-        // projection off it too.
-        if (live && g_play_attach_host_chooser != nullptr && legal.size() > 1)
-        {
-            std::vector<int> eq_idx;
-            int heur = -1;
-            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            const DecisionProvider& prov = ResolveProvider(state);
+            std::vector<Cand> ranked = legal.size() > 1
+                ? prov.AttackAttachCandidates(state, controller, src, legal, atk_now) : legal;
+            if (ranked.empty()) { ranked = legal; }
+            const int pin = state.scripted_attack_attach;
+            state.scripted_attack_attach = -1;   // consumed by the first trigger (the Tectonic convention)
+            const int k = (pin >= 0 && pin < static_cast<int>(ranked.size())) ? pin : 0;
+            ch = ranked[static_cast<std::size_t>(k)];
+            // PROOF / CENSUS INSTRUMENT (MTG_TRACE=attackattach; real resolutions only): the list width and
+            // which rank the committed line took (k > 0 = the search beat the provider's front).
+            if (t_attack_attach_capture_choices == nullptr && TRACE_ON("attackattach") && g_real_resolution)
             {
-                const Permanent& e = state.battlefield[static_cast<std::size_t>(i)];
-                if (e.controller_index != controller || e.def_absent) { continue; }
-                bool any = false;
-                for (const int hi : atk_now)
-                {
-                    if (AttachTargetEquipmentLegal(state, controller, e.card.m_number,
-                                                   state.battlefield[static_cast<std::size_t>(hi)].card.m_number))
-                    { any = true; break; }
-                }
-                if (!any) { continue; }
-                if (e.card.m_number == ch.equip_num) { heur = static_cast<int>(eq_idx.size()); }
-                eq_idx.push_back(i);
+                TRACE("attackattach", "seed=%llu T%d k=%d n=%zu took=%d->%d front=%d->%d",
+                      static_cast<unsigned long long>(state.game_seed), state.turn_number, k, ranked.size(),
+                      ch.equip_num, ch.host_num, ranked.front().equip_num, ranked.front().host_num);
             }
-            g_attach_host_pick = "equipment";
-            const int picked = (*g_play_attach_host_chooser)(state, controller, src_name, eq_idx, heur);
-            g_attach_host_pick = nullptr;
-            if (picked == -1) { ch = Cand{}; }
-            else if (picked >= 0 && picked < static_cast<int>(eq_idx.size()))
+            // HUMAN PLAY: two attach_host board-clicks over the full RULES-legal targets (unfolded), the
+            // searched pair preselected -- first the Equipment (-1 = attach nothing, ALWAYS asked when any
+            // pair would move something: declining is a real choice), then the attacking creature (-1 also
+            // attaches nothing). Nulled by RevealLogPause, so rollouts never reach it; `live` keeps the
+            // projection off it too.
+            if (live && g_play_attach_host_chooser != nullptr && legal.size() > 1)
             {
-                const Permanent& e = state.battlefield[static_cast<std::size_t>(eq_idx[static_cast<std::size_t>(picked)])];
-                const int en = e.card.m_number;
-                const std::string ename = e.card.m_name.str();
-                std::vector<int> host_idx;
-                std::vector<Cand> per_eq{ Cand{} };
-                for (const int hi : atk_now)
+                std::vector<int> eq_idx;
+                int heur = -1;
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
                 {
-                    const int hn = state.battlefield[static_cast<std::size_t>(hi)].card.m_number;
-                    if (!AttachTargetEquipmentLegal(state, controller, en, hn)) { continue; }
-                    host_idx.push_back(hi);
-                    if (!EquipmentAttachedTo(state, controller, en, hn) && CanAttachEquip(state, controller, en, hn))
-                    { per_eq.push_back(Cand{ en, hn }); }
+                    const Permanent& e = state.battlefield[static_cast<std::size_t>(i)];
+                    if (e.controller_index != controller || e.def_absent) { continue; }
+                    bool any = false;
+                    for (const int hi : atk_now)
+                    {
+                        if (AttachTargetEquipmentLegal(state, controller, e.card.m_number,
+                                                       state.battlefield[static_cast<std::size_t>(hi)].card.m_number))
+                        { any = true; break; }
+                    }
+                    if (!any) { continue; }
+                    if (e.card.m_number == ch.equip_num) { heur = static_cast<int>(eq_idx.size()); }
+                    eq_idx.push_back(i);
                 }
-                // The provider's best host FOR THIS Equipment (its order over this Equipment's moves).
-                int best_host = ch.equip_num == en ? ch.host_num : 0;
-                if (best_host == 0 && per_eq.size() > 1)
-                {
-                    for (const Cand& c : prov.AttackAttachCandidates(state, controller, src, per_eq, atk_now))
-                    { if (c.equip_num != 0) { best_host = c.host_num; break; } }
-                }
-                int heur2 = host_idx.empty() ? -1 : 0;
-                for (int j = 0; j < static_cast<int>(host_idx.size()); ++j)
-                {
-                    if (state.battlefield[static_cast<std::size_t>(host_idx[static_cast<std::size_t>(j)])].card.m_number == best_host)
-                    { heur2 = j; break; }
-                }
-                g_attach_host_pick = "attacker";
-                const int p2 = (*g_play_attach_host_chooser)(state, controller, ename, host_idx, heur2);
+                g_attach_host_pick = "equipment";
+                const int picked = (*g_play_attach_host_chooser)(state, controller, src_name, eq_idx, heur);
                 g_attach_host_pick = nullptr;
-                if (p2 == -1 || host_idx.empty()) { ch = Cand{}; }
-                else
+                if (picked == -1) { ch = Cand{}; }
+                else if (picked >= 0 && picked < static_cast<int>(eq_idx.size()))
                 {
-                    const int j = (p2 >= 0 && p2 < static_cast<int>(host_idx.size())) ? p2 : std::max(heur2, 0);
-                    ch = Cand{ en, state.battlefield[static_cast<std::size_t>(host_idx[static_cast<std::size_t>(j)])].card.m_number };
+                    const Permanent& e = state.battlefield[static_cast<std::size_t>(eq_idx[static_cast<std::size_t>(picked)])];
+                    const int en = e.card.m_number;
+                    const std::string ename = e.card.m_name.str();
+                    std::vector<int> host_idx;
+                    std::vector<Cand> per_eq{ Cand{} };
+                    for (const int hi : atk_now)
+                    {
+                        const int hn = state.battlefield[static_cast<std::size_t>(hi)].card.m_number;
+                        if (!AttachTargetEquipmentLegal(state, controller, en, hn)) { continue; }
+                        host_idx.push_back(hi);
+                        if (!EquipmentAttachedTo(state, controller, en, hn) && CanAttachEquip(state, controller, en, hn))
+                        { per_eq.push_back(Cand{ en, hn }); }
+                    }
+                    // The provider's best host FOR THIS Equipment (its order over this Equipment's moves).
+                    int best_host = ch.equip_num == en ? ch.host_num : 0;
+                    if (best_host == 0 && per_eq.size() > 1)
+                    {
+                        for (const Cand& c : prov.AttackAttachCandidates(state, controller, src, per_eq, atk_now))
+                        { if (c.equip_num != 0) { best_host = c.host_num; break; } }
+                    }
+                    int heur2 = host_idx.empty() ? -1 : 0;
+                    for (int j = 0; j < static_cast<int>(host_idx.size()); ++j)
+                    {
+                        if (state.battlefield[static_cast<std::size_t>(host_idx[static_cast<std::size_t>(j)])].card.m_number == best_host)
+                        { heur2 = j; break; }
+                    }
+                    g_attach_host_pick = "attacker";
+                    const int p2 = (*g_play_attach_host_chooser)(state, controller, ename, host_idx, heur2);
+                    g_attach_host_pick = nullptr;
+                    if (p2 == -1 || host_idx.empty()) { ch = Cand{}; }
+                    else
+                    {
+                        const int j = (p2 >= 0 && p2 < static_cast<int>(host_idx.size())) ? p2 : std::max(heur2, 0);
+                        ch = Cand{ en, state.battlefield[static_cast<std::size_t>(host_idx[static_cast<std::size_t>(j)])].card.m_number };
+                    }
                 }
             }
         }
+        else
+        { ch = Cand{trigger.equipment_number, trigger.host_number}; }
+        if (t_attack_attach_capture_choices != nullptr)
+        { t_attack_attach_capture_choices->push_back(ch); continue; }
         if (ch.equip_num == 0 || ch.host_num == 0) { continue; }
+        if (!live_scan)
+        {
+            bool host_attacking = false;
+            for (const int ai : atk_idx)
+            {
+                if (ai >= 0 && ai < static_cast<int>(state.battlefield.size())
+                    && state.battlefield[static_cast<std::size_t>(ai)].card.m_number == ch.host_num)
+                { host_attacking = true; break; }
+            }
+            if (!host_attacking) { continue; }
+        }
         // CR 608.2b re-check of the final pair (a no-op guard: nothing has resolved in between).
         if (!AttachTargetEquipmentLegal(state, controller, ch.equip_num, ch.host_num)) { continue; }
         std::string eq_name, host_name;

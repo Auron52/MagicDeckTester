@@ -8064,11 +8064,13 @@ struct AttackAttachEquipmentTrigger
     int source_number = 0;
     int controller = 0;
     std::string source_name;
+    int equipment_number = 0;
+    int host_number = 0;
+    std::vector<int> declared_attacker_numbers;
 };
-// S1 scaffold: this freezes whether Raubahn triggered. Its targeted Equipment/attacker
-// pair is still chosen inside the resolver; capture that pair before opening priority.
 std::vector<AttackAttachEquipmentTrigger> CaptureAttackAttachEquipmentTriggers(
-    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1);
+    GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1,
+    bool freeze_targets = false, bool live = false);
 void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int>& atk_idx, bool live,
                                int* declared_n = nullptr,
                                const std::vector<AttackAttachEquipmentTrigger>* captured = nullptr);
