@@ -34,6 +34,39 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: corrected checks pass; official PGO running — 15:46 UTC
+
+Native96 on de473bf8db2d7102e069c52dc60a0baee83d0f25 ACTUALLY completed
+15:43:57.352302, rc0, win_turn5, elapsed529.494s, peak7,557,021,696 bytes
+(7.04GiB). Exactly one actual RunGame start/return to RunForRecords, all10pins,
+source/test cleanliness and whole owned-session absence independently verified.
+Immutable terminal-reviewed.json in R/triple-exact-base-hash-native96-de473bf-20261217/.
+The earlier turn-six trace was a search continuation, not the actual game turn.
+
+Existing30/arm pair completed15:40:36; independent review15:41:37 proved exact
+wins, digests, all251 non-wall census rows and all7 plan-pool accounting lines
+across both current arms AND priorc9dc. No new quality cohort. Immutable review
+in R/triple-exact-base-hash-runtime-pair-de473bf-20261217/. Native946/3,402,809/
+0skips passed earlier; do not repeat these checks without a new reason.
+
+Official PGO started15:44:51.800283: driver843527, child843586,
+root1501/unified47767, R/plan-owned-build-de473bf8db2d-exact-base-hash/pgo/.
+Same96 compiler-training games (Coin Flip + Accomplished Alchemist,48each),
+actual nproc32/training32, compiler2 for measured RAM,12GiB whole guard. This
+is compiler training, not another quality comparison. Source/test/scripts/CMake
+and inputs remain frozen. Root observer registered driver and child.
+
+Prepared PRIMARY source/test patch fb622365dca0f0bec95a941313a69186f4c244cc4363a33f1431ef70f543f306
+in R/primary-prepared-adoption-de473/. Read-only apply check passed; PRIMARY and
+candidate semantic60-card deck match. Not applied; no PRIMARY image/profile change.
+Next actual PGO review with triple-prepared-terminal-review-20261217-codex.py,
+then genuine1000 launcher with this source's completed native/pair receipts.
+
+Actual status15:38:05.497 and standby15:39:03.007 fires reviewed. Next status
+16:06:58/global16:30:58/standby16:07:34. Exact-source CI50089241809 watch
+1480/unified66677 remains pending/live. Root remains soleowner, main goalACTIVE.
+User order: Triple readiness, easy Donate prunes, then Donate17 generation.
+
 ### Current: corrected native tests pass; bounded checks running — 15:36 UTC
 
 Source de473bf8db2d7102e069c52dc60a0baee83d0f25 built successfully at15:34:00,
