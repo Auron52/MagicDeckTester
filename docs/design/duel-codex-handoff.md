@@ -6397,3 +6397,33 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   primary viewer still returns HTTP 200 for `/duel-replay` and
   `/api/duel-replays`; its K8 review set remains available. The one-sided
   K16 extension has 218/630 jobs and no final report yet.
+
+## 297. Raggadragga priority and final-capture Windows pass (2026-12-17 03:04 UTC)
+
+* `wip/duel-s1-ragga-priority` at `8bd918258` (source
+  `ab392c5ab265c816f7bee7da8aa5e1f47433936b`, test
+  `780dde11956a2e434037b9e38713dcd5487bac43`) is a **WIP** child of
+  the Militia priority tip. Each captured Raggadragga/mana-attacker pair now
+  opens an InlineTrigger point before its existing deferred untap. A changed
+  response drops the committed line and re-finds original declared attackers
+  plus attacking tokens by stable numbers. Its real-CombatPhase test removes
+  the watcher, shifts the Elf's battlefield index and requires one surviving
+  declared attacker and the captured untap. This does not implement an
+  InlineTrigger responder menu or change the pre-existing deferred-tap
+  approximation. Exact-source Windows CI `49963161882` is in progress.
+* `logs/duel/s1-ragga-priority/cumulative_gate.sh` pins that tip for a full
+  Linux Release build and full units after the fixed final-capture gate. The
+  older Militia cumulative waiter was stopped **before build** and marked
+  `SUPERSEDED`; it has no Linux verdict. All earlier priority point tests are
+  included in the new tip. No cumulative result is claimed yet.
+* The corrected final-capture child `0f462937a` passed exact-source Windows
+  CI `49953369884` at 02:58 UTC. A dry `git merge-tree --write-tree` with
+  primary `feature/control-mode` completed without conflicts; the resulting
+  `src` and `test` trees match that validated child exactly, and `git diff
+  --check` passed. Linux full units, 23-case identity, seed 21/7/43 viewer
+  parity and the 300-duel audit remain landing gates.
+* The post-Raggadragga reference safety scan passed **200** worktrees with
+  exit 0. The primary viewer's 105 K8 review replays have a 105/105
+  consistency check with zero errors. The one-sided K16 extension is still
+  running (228/630 jobs at the last check); no full-pair win-rate result is
+  available.
