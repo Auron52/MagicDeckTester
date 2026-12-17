@@ -5700,7 +5700,31 @@ static bool PbLazyLandSearchOn()
 }
 
 enum : char { kFanPutBack = 0, kFanLookTop = 1, kFanPonder = 2,
-              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6, kFanLandSearch = 7, kFanTutorRun = 8 };
+              kFanProphetsChampion = 3, kFanProphetsSac = 4, kFanCastTrigger = 5, kFanPayDraw = 6, kFanLandSearch = 7, kFanTutorRun = 8, kFanPreparedActions = 9 };
+
+// Prepared tails repeat action records across many subsets. Keep their exact
+// priced capacities when reconstructing a row; shared replay payloads stay shared.
+static void PbRestoreActionCapacities(Action& out, const Action& source)
+{
+    out.breakpoint_casts.reserve(source.breakpoint_casts.capacity());
+    if (out.trick_hand_target.capacity() != source.trick_hand_target.capacity())
+    {
+        std::string exact(source.trick_hand_target.capacity(), '\0');
+        exact.assign(source.trick_hand_target);
+        out.trick_hand_target.swap(exact);
+    }
+    for (std::size_t i = 0; i < out.breakpoint_casts.size(); ++i)
+    { PbRestoreActionCapacities(out.breakpoint_casts[i], source.breakpoint_casts[i]); }
+}
+static bool PbSameActionCapacities(const Action& a, const Action& b)
+{
+    if (a.breakpoint_casts.capacity() != b.breakpoint_casts.capacity()
+        || a.trick_hand_target.capacity() != b.trick_hand_target.capacity()
+        || a.breakpoint_casts.size() != b.breakpoint_casts.size()) { return false; }
+    for (std::size_t i = 0; i < a.breakpoint_casts.size(); ++i)
+    { if (!PbSameActionCapacities(a.breakpoint_casts[i], b.breakpoint_casts[i])) { return false; } }
+    return true;
+}
 
 struct PbLazyLayout
 {
@@ -5720,7 +5744,32 @@ struct PbLazyLayout
     std::vector<std::size_t> fan_pin_off;   // kFanLookTop: its first row in pin_flat (else 0)
     std::vector<int> fan_pin_w;             // kFanLookTop: the row width (else 0)
     std::vector<int> pin_flat;
+    // PreparedActions rows: dig_group, original actions.capacity(), then one
+    // exact action-pool index per action. The prototype shares all other fields.
+    std::vector<Action> action_pool;
     std::size_t P = 0;                      // synthesised entries in all (= fan_end.back())
+
+    PbLazyLayout() = default;
+    PbLazyLayout(PbLazyLayout&&) noexcept = default;
+    PbLazyLayout& operator=(PbLazyLayout&&) noexcept = default;
+    PbLazyLayout(const PbLazyLayout& other)
+        : active(other.active), blk_at(other.blk_at), blk_f0(other.blk_f0), fan_n(other.fan_n),
+          fan_end(other.fan_end), fan_base(other.fan_base), protos(other.protos), fan_kind(other.fan_kind),
+          fan_pin_off(other.fan_pin_off), fan_pin_w(other.fan_pin_w), pin_flat(other.pin_flat),
+          action_pool(other.action_pool), P(other.P)
+    {
+        for (std::size_t i = 0; i < action_pool.size(); ++i)
+        { PbRestoreActionCapacities(action_pool[i], other.action_pool[i]); }
+        for (std::size_t f = 0; f < protos.size(); ++f)
+        {
+            if (fan_kind[f] != kFanPreparedActions) { continue; }
+            protos[f].actions.reserve(other.protos[f].actions.capacity());
+            for (std::size_t i = 0; i < protos[f].actions.size(); ++i)
+            { PbRestoreActionCapacities(protos[f].actions[i], other.protos[f].actions[i]); }
+        }
+    }
+    PbLazyLayout& operator=(const PbLazyLayout& other)
+    { if (this != &other) { PbLazyLayout copy(other); *this = std::move(copy); } return *this; }
 
     std::size_t NumBlocks() const { return blk_at.size(); }
     std::size_t BlockFanEnd(std::size_t b) const { return b + 1 < blk_f0.size() ? blk_f0[b + 1] : fan_n.size(); }
@@ -5752,7 +5801,7 @@ struct PbLazyLayout
     }
     bool LookTopFan(std::size_t f) const { return fan_kind[f] == kFanLookTop; }
     bool PinRowsFan(std::size_t f) const
-    { return LookTopFan(f) || fan_kind[f] == kFanLandSearch || fan_kind[f] == kFanTutorRun; }
+    { return LookTopFan(f) || fan_kind[f] == kFanLandSearch || fan_kind[f] == kFanTutorRun || fan_kind[f] == kFanPreparedActions; }
     bool ProphetsFan(std::size_t f) const
     { return fan_kind[f] == kFanProphetsChampion || fan_kind[f] == kFanProphetsSac; }
     // Entry k (1..fan_n[f]) of fan f, from its prototype already copied into `out`: the one field it varies.
@@ -5760,6 +5809,21 @@ struct PbLazyLayout
     {
         switch (fan_kind[f])
         {
+        case kFanPreparedActions:
+        {
+            const std::size_t at = fan_pin_off[f] + static_cast<std::size_t>(k - 1) * fan_pin_w[f];
+            out.dig_group = pin_flat[at];
+            std::vector<Action> actions;
+            actions.reserve(static_cast<std::size_t>(pin_flat[at + 1]));
+            for (int j = 2; j < fan_pin_w[f]; ++j)
+            {
+                const Action& source = action_pool[static_cast<std::size_t>(pin_flat[at + j])];
+                actions.push_back(source);
+                PbRestoreActionCapacities(actions.back(), source);
+            }
+            out.actions = std::move(actions);
+            return;
+        }
         case kFanTutorRun:
             out.tutor_choice = pin_flat[fan_pin_off[f] + static_cast<std::size_t>(k - 1)]; return;
         case kFanPutBack: out.putback_choice = k; return;
@@ -5976,13 +6040,13 @@ static void PbLazyMaterialize(std::vector<TurnSolver::Plan>& all, PbLazyLayout& 
     std::vector<TurnSolver::Plan> full;
     full.reserve(total);
     const bool copy_land = std::any_of(lz.fan_kind.begin(), lz.fan_kind.end(),
-        [](char kind) { return kind == kFanLandSearch || kind == kFanTutorRun; });
+        [](char kind) { return kind == kFanLandSearch || kind == kFanTutorRun || kind == kFanPreparedActions; });
     for (std::size_t i = 0; i < total; ++i)
     {
         std::size_t li = 0, f = 0;
         int k = 0;
         if (copy_land && lz.Locate(i, li, f, k)
-            && (lz.fan_kind[f] == kFanLandSearch || lz.fan_kind[f] == kFanTutorRun))
+            && (lz.fan_kind[f] == kFanLandSearch || lz.fan_kind[f] == kFanTutorRun || lz.fan_kind[f] == kFanPreparedActions))
         {
             // Eager land clones are copy-constructed. Assigning into a default Plan can grow its
             // non-SSO strings (16 -> 30 on libstdc++), changing their later cache charge.
@@ -6060,8 +6124,13 @@ public:
     // clone shares with its prototype (actions, the land fields, wins_this_turn / value / ...).
     const TurnSolver::Plan& Shared(std::size_t i) const
     {
-        const TurnSolver::Plan* p = Proto(i);
-        if (p != nullptr) { return *p; }
+        const PbLazyLayout* lz = Live();
+        if (lz != nullptr)
+        {
+            std::size_t li = 0, f = 0; int k = 0;
+            if (lz->Locate(Orig(i), li, f, k))
+            { return lz->fan_kind[f] == kFanPreparedActions ? (*this)[i] : lz->protos[f]; }
+        }
         std::size_t li = 0;
         RealIndex(i, li);
         return (*m_real)[li];
@@ -6111,7 +6180,7 @@ public:
         const std::size_t n = size();
         full.reserve(n);
         const bool copy_land = std::any_of(lz->fan_kind.begin(), lz->fan_kind.end(),
-            [](char kind) { return kind == kFanLandSearch || kind == kFanTutorRun; });
+            [](char kind) { return kind == kFanLandSearch || kind == kFanTutorRun || kind == kFanPreparedActions; });
         TurnSolver::Plan syn;
         for (std::size_t i = 0; i < n; ++i)
         {
@@ -6119,12 +6188,21 @@ public:
             int k = 0;
             const std::size_t orig = Orig(i);
             if (copy_land && lz->Locate(orig, li, f, k)
-                && (lz->fan_kind[f] == kFanLandSearch || lz->fan_kind[f] == kFanTutorRun))
+                && (lz->fan_kind[f] == kFanLandSearch || lz->fan_kind[f] == kFanTutorRun || lz->fan_kind[f] == kFanPreparedActions))
             {
                 // Keep the eager clone's priced capacities when a by-value consumer stores this list.
                 // At() still reuses its scratch buffers for readers that do not materialise.
-                full.push_back(lz->protos[f]);
-                lz->Edit(full.back(), f, k);
+                if (lz->fan_kind[f] == kFanPreparedActions)
+                {
+                    TurnSolver::Plan entry = lz->protos[f];
+                    lz->Edit(entry, f, k);
+                    full.push_back(entry);
+                }
+                else
+                {
+                    full.push_back(lz->protos[f]);
+                    lz->Edit(full.back(), f, k);
+                }
                 StampSynth(f, orig, full.back());
                 continue;
             }
@@ -121147,6 +121225,7 @@ static void PbLazyCompactTutorRuns(std::vector<TurnSolver::Plan>& all, PbLazyLay
     if (runs.empty()) { return; }
     PbLazyLayout out;
     out.pin_flat = std::move(lz.pin_flat);
+    out.action_pool = std::move(lz.action_pool);
     std::vector<std::size_t> remap(n, SIZE_MAX);
     std::vector<std::pair<std::size_t, std::size_t>> old_bases;
     std::size_t r = 0, w = 0, b = 0, ri = 0;
@@ -124857,6 +124936,15 @@ static long long PbLazyStoredBytes(const std::vector<TurnSolver::Plan>& real, co
                                    const CandOrder* ord)
 {
     std::size_t b = plancache::ApproxPlansBytes(real) + plancache::ApproxPlansBytes(lz.protos);
+    b += lz.action_pool.capacity() * sizeof(Action);
+    for (const Action& a : lz.action_pool)
+    {
+        b += a.breakpoint_casts.capacity() * sizeof(Action) + a.trick_hand_target.capacity();
+        if (a.ritual_taps) { b += sizeof(std::vector<LiteralManaTap>) + 32 + sizeof(LiteralManaTap) * a.ritual_taps->capacity(); }
+        if (a.rec_payment_traits && *a.rec_payment_traits) { b += sizeof(PlanTraits) + 32; }
+        if (a.rec_line_hold) { b += sizeof(LineHoldStamp) + 32; }
+        b += ApproxPreparationBytes(a.rec_main_preparation) + ApproxReplayTraitsBytes(a.breakpoint_casts);
+    }
     b += lz.pin_flat.capacity() * sizeof(int);
     b += (lz.fan_n.capacity() + lz.fan_pin_w.capacity()) * sizeof(int) + lz.fan_kind.capacity();
     b += (lz.fan_end.capacity() + lz.fan_base.capacity() + lz.fan_pin_off.capacity() + lz.blk_at.capacity()
@@ -125573,6 +125661,21 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
     if (lz2.P > 0)
     {
         const std::size_t f0 = lz.fan_n.size(), pin0 = lz.pin_flat.size();
+        const std::size_t action0 = lz.action_pool.size();
+        if (action0 + lz2.action_pool.size() > static_cast<std::size_t>(INT_MAX))
+        { throw std::length_error("prepared action pool index overflow"); }
+        for (std::size_t f = 0; f < lz2.fan_n.size(); ++f)
+        {
+            if (lz2.fan_kind[f] != kFanPreparedActions) { continue; }
+            for (int k = 0; k < lz2.fan_n[f]; ++k)
+            {
+                const std::size_t at = lz2.fan_pin_off[f] + static_cast<std::size_t>(k) * lz2.fan_pin_w[f];
+                for (int j = 2; j < lz2.fan_pin_w[f]; ++j)
+                { lz2.pin_flat[at + j] += static_cast<int>(action0); }
+            }
+        }
+        lz.action_pool.insert(lz.action_pool.end(), std::make_move_iterator(lz2.action_pool.begin()),
+                             std::make_move_iterator(lz2.action_pool.end()));
         for (std::size_t b = 0; b != lz2.blk_at.size(); ++b)
         { lz.blk_at.push_back(lz2.blk_at[b] + off); lz.blk_f0.push_back(lz2.blk_f0[b] + f0); }
         for (std::size_t f = 0; f != lz2.fan_n.size(); ++f)
@@ -125599,6 +125702,209 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         if ((++s_ok & 0x3FF) == 1) { std::fprintf(stderr, "[pb-lazy-append] verified %lld appends\n", s_ok.load()); }
     }
 }
+// Native96 collected millions of full Plan+Action objects. Hold final adjacent
+// tails with identical non-action fields as exact action-index rows. dig_group
+// is an entry's sibling identity, so it is stored too, never normalised away.
+// This runs after the base's axes/filtering; no earlier axis sees this fan kind.
+static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz)
+{
+    static const bool on = EnvOn("MTG_PB_LAZY_PREPARED_ACTIONS", true); // DEFAULT ON; =0 keeps the eager tails
+    if (!on || all.size() < 4) { return; }
+    const std::size_t n = all.size();
+    std::vector<char> used_as_base(n, 0);
+    for (const std::size_t b : lz.fan_base) { if (b < n) { used_as_base[b] = 1; } }
+    const auto copy_price_exact = [](const TurnSolver::Plan& p)
+    {
+        if (p.actions.capacity() > static_cast<std::size_t>(INT_MAX)
+            || p.actions.size() > static_cast<std::size_t>(INT_MAX - 2)) { return false; }
+        TurnSolver::Plan clone = p;
+        clone.actions.reserve(p.actions.capacity());
+        for (std::size_t i = 0; i < p.actions.size(); ++i)
+        {
+            PbRestoreActionCapacities(clone.actions[i], p.actions[i]);
+            if (!PbSameActionCapacities(clone.actions[i], p.actions[i])) { return false; }
+        }
+        return clone == p && ApproxPlanBytes(clone) == ApproxPlanBytes(p);
+    };
+    struct Run { std::size_t begin, end; };
+    std::vector<Run> runs;
+    std::size_t block = 0;
+    for (std::size_t i = 0; i < n;)
+    {
+        while (block < lz.NumBlocks() && lz.blk_at[block] <= i) { ++block; }
+        const std::size_t limit = block < lz.NumBlocks() ? lz.blk_at[block] : n;
+        if (!copy_price_exact(all[i])) { ++i; continue; }
+        TurnSolver::Plan key = all[i]; key.actions.clear(); key.dig_group = 0;
+        const std::size_t bytes = ApproxPlanBytes(all[i]);
+        const auto portable = PortablePlanBytes(all[i]);
+        const std::size_t width = all[i].actions.size();
+        std::size_t j = i + 1;
+        for (; j < limit && !used_as_base[j]; ++j)
+        {
+            if (all[j].actions.size() != width || ApproxPlanBytes(all[j]) != bytes
+                || PortablePlanBytes(all[j]) != portable || !copy_price_exact(all[j])) { break; }
+            auto actions = std::move(all[j].actions);
+            const int group = all[j].dig_group; all[j].dig_group = 0;
+            const bool same = all[j] == key;
+            all[j].dig_group = group; all[j].actions = std::move(actions);
+            if (!same) { break; }
+        }
+        if (j - i >= 4) { runs.push_back({i, j}); }
+        i = j;
+    }
+    if (runs.empty()) { return; }
+    PbLazyLayout out;
+    out.pin_flat = std::move(lz.pin_flat);
+    out.action_pool = std::move(lz.action_pool);
+    std::unordered_map<std::uint64_t, std::vector<int>> action_index;
+    const auto intern = [&](const Action& action)
+    {
+        auto& bucket = action_index[paycensus::ActSig(action)];
+        for (const int index : bucket)
+        {
+            const Action& old = out.action_pool[static_cast<std::size_t>(index)];
+            if (old == action && PbSameActionCapacities(old, action)) { return index; }
+        }
+        if (out.action_pool.size() >= static_cast<std::size_t>(INT_MAX))
+        { throw std::length_error("prepared action pool index overflow"); }
+        const int index = static_cast<int>(out.action_pool.size());
+        out.action_pool.push_back(action);
+        PbRestoreActionCapacities(out.action_pool.back(), action);
+        bucket.push_back(index);
+        return index;
+    };
+    std::vector<std::size_t> remap(n, SIZE_MAX);
+    std::vector<std::pair<std::size_t, std::size_t>> old_bases;
+    std::size_t r = 0, w = 0, b = 0, ri = 0;
+    while (r <= n)
+    {
+        while (b < lz.NumBlocks() && lz.blk_at[b] == r)
+        {
+            out.OpenBlock(w);
+            for (std::size_t f = lz.blk_f0[b], end = lz.BlockFanEnd(b); f < end; ++f)
+            {
+                old_bases.emplace_back(out.fan_n.size(), lz.fan_base[f]);
+                out.AddFan(std::move(lz.protos[f]), lz.fan_n[f], lz.fan_kind[f],
+                           lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
+            }
+            out.CloseBlock(); ++b;
+        }
+        if (r == n) { break; }
+        remap[r] = w;
+        if (w != r) { PbMoveSlot(all, w, r); }
+        ++w;
+        if (ri == runs.size() || runs[ri].begin != r) { ++r; continue; }
+        const std::size_t end = runs[ri++].end, off = out.pin_flat.size();
+        const int width = static_cast<int>(all[r + 1].actions.size()) + 2;
+        for (std::size_t k = r + 1; k < end; ++k)
+        {
+            out.pin_flat.push_back(all[k].dig_group);
+            out.pin_flat.push_back(static_cast<int>(all[k].actions.capacity()));
+            for (const Action& action : all[k].actions) { out.pin_flat.push_back(intern(action)); }
+        }
+        out.OpenBlock(w);
+        out.AddFan(std::move(all[r + 1]), static_cast<int>(end - r - 1), kFanPreparedActions, w - 1, off, width);
+        out.CloseBlock(); r = end;
+    }
+    for (const auto& [fan, base] : old_bases)
+    {
+        if (base >= n || remap[base] == SIZE_MAX) { throw std::logic_error("prepared run compacted a live fan base"); }
+        out.fan_base[fan] = remap[base];
+    }
+    all.erase(all.begin() + static_cast<std::ptrdiff_t>(w), all.end());
+    PbCapacityTo(all, w);
+    lz = std::move(out);
+}
+
+bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
+{
+#define PREP_ACTION_CHECK(x) do { if (!(x)) { std::fprintf(stderr, "[prepared-action-test] variant=%d line=%d\n", variant, __LINE__); return false; } } while (false)
+    std::vector<Plan> real;
+    for (int family = 0; family < 12; ++family)
+    {
+        for (int k = 0; k < 12; ++k)
+        {
+            Plan p; p.land_decided = true; p.land_to_play = "Forest";
+            p.value = family % 3; p.bp_base = family * 12; p.dig_group = family * 12 + k + 1;
+            p.actions.reserve(variant == 3 ? 9 : 2);
+            for (int a = 0; a < 2; ++a)
+            {
+                Action action; action.hand_index = k % 3; action.enchant_target = k % 4 + a;
+                if (variant == 3)
+                {
+                    action.breakpoint_casts.reserve(7); action.breakpoint_casts.resize(1);
+                    action.trick_hand_target = "A long physical target name";
+                    action.trick_hand_target.reserve(89);
+                }
+                p.actions.push_back(std::move(action));
+            }
+            real.push_back(std::move(p));
+        }
+    }
+    PbLazyLayout lz;
+    if (variant & 1)
+    {
+        lz.OpenBlock(7);
+        Plan proto = real[18]; proto.land_search_pins = {1};
+        lz.pin_flat = {1, 4, 2};
+        lz.AddFan(std::move(proto), 3, kFanLandSearch, 18, 0, 1); lz.CloseBlock();
+    }
+    const auto eager_copy = CandSeq(real, &lz).Materialised();
+    const auto full_bytes = BpLazyFullBytes(real, lz, CandOrder{});
+    auto eager_move = real; // restore original real capacities before the move oracle
+    for (std::size_t i = 0; i < real.size(); ++i)
+    {
+        eager_move[i].actions.reserve(real[i].actions.capacity());
+        for (std::size_t j = 0; j < real[i].actions.size(); ++j)
+        { PbRestoreActionCapacities(eager_move[i].actions[j], real[i].actions[j]); }
+    }
+    auto eager_layout = lz; PbLazyMaterialize(eager_move, eager_layout);
+    const auto before = real.size();
+    PbLazyCompactPreparedActions(real, lz);
+    PREP_ACTION_CHECK(real.size() < before);
+    PREP_ACTION_CHECK(BpLazyFullBytes(real, lz, CandOrder{}) == full_bytes);
+    const auto copied = CandSeq(real, &lz).Materialised();
+    PREP_ACTION_CHECK(copied == eager_copy);
+    for (std::size_t i = 0; i < copied.size(); ++i)
+    { PREP_ACTION_CHECK(ApproxPlanBytes(copied[i]) == ApproxPlanBytes(eager_copy[i])); }
+    const CandSeq shared(real, &lz);
+    for (std::size_t i = 0; i < shared.size(); ++i)
+    { PREP_ACTION_CHECK(shared.Shared(i).actions == eager_copy[i].actions && shared.Shared(i).dig_group == eager_copy[i].dig_group); }
+    auto moved = real;
+    for (std::size_t i = 0; i < real.size(); ++i)
+    {
+        moved[i].actions.reserve(real[i].actions.capacity());
+        for (std::size_t j = 0; j < real[i].actions.size(); ++j)
+        { PbRestoreActionCapacities(moved[i].actions[j], real[i].actions[j]); }
+    }
+    auto ml = lz; PbLazyMaterialize(moved, ml);
+    PREP_ACTION_CHECK(moved == eager_move);
+    for (std::size_t i = 0; i < moved.size(); ++i)
+    { PREP_ACTION_CHECK(ApproxPlanBytes(moved[i]) == ApproxPlanBytes(eager_move[i])); }
+    auto tail = real; auto tl = lz;
+    PbLazyAppend(real, lz, std::move(tail), std::move(tl));
+    auto doubled = eager_copy; doubled.insert(doubled.end(), eager_copy.begin(), eager_copy.end());
+    PREP_ACTION_CHECK(CandSeq(real, &lz).Materialised() == doubled);
+    CandOrder order; PbLazyOrderFs(real, lz, order, true);
+    for (std::size_t i = 0; i < doubled.size(); ++i) { doubled[i].bp_self = static_cast<int>(i); }
+    if (s_move_order) { std::stable_sort(doubled.begin(), doubled.end(), MoveOrderLess); }
+    std::vector<int> remap(doubled.size());
+    for (std::size_t i = 0; i < doubled.size(); ++i) { remap[doubled[i].bp_self] = static_cast<int>(i); }
+    for (Plan& p : doubled) { p.bp_base = remap[p.bp_base]; }
+    PREP_ACTION_CHECK(CandSeq(real, &lz, &order).Materialised() == doubled);
+    // A partial, nonuniform fan selection must still read each selected action row.
+    if (order.perm.empty())
+    { order.perm.resize(doubled.size()); std::iota(order.perm.begin(), order.perm.end(), 0u); }
+    std::vector<Plan> selected;
+    std::vector<std::uint32_t> permutation;
+    for (std::size_t i = 1; i < doubled.size(); i += 3)
+    { permutation.push_back(order.perm[i]); selected.push_back(doubled[i]); }
+    order.perm = std::move(permutation);
+    PREP_ACTION_CHECK(CandSeq(real, &lz, &order).Materialised() == selected);
+    return true;
+#undef PREP_ACTION_CHECK
+}
+
 bool TurnSolver::LazyTutorRunStorageMatchesForTest(int variant)
 {
     std::vector<Plan> real;
@@ -126083,6 +126389,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         census.tails += tails.size() + part.P;
         for (auto& tail : tails) { tail.main_preparation = owned; }
         for (auto& proto : part.protos) { proto.main_preparation = owned; }
+        if (lazy && state.triad_rules_observable) { PbLazyCompactPreparedActions(tails, part); }
         // A giant join can exhaust memory before the caller's BIGLIST report.
         // Existing level-4 diagnostics report the incoming tail at geometric
         // thresholds, before vector growth, without scanning the collected list.
@@ -153126,6 +153433,7 @@ struct TurnSolver::MainPlanSeq::Impl
 {
     std::vector<TurnSolver::Plan> real;
     PbLazyLayout lz;
+    mutable std::unique_ptr<CandSeq> shared_view;
 };
 TurnSolver::MainPlanSeq::MainPlanSeq() : m_impl(std::make_unique<Impl>()) {}
 TurnSolver::MainPlanSeq::~MainPlanSeq() = default;
@@ -153150,7 +153458,12 @@ const TurnSolver::Plan& TurnSolver::MainPlanSeq::Shared(std::size_t i) const
     if (!lz.active) { return m_impl->real[i]; }
     std::size_t li = 0, f = 0;
     int k = 0;
-    if (lz.Locate(i, li, f, k)) { return lz.protos[f]; }
+    if (lz.Locate(i, li, f, k))
+    {
+        if (lz.fan_kind[f] != kFanPreparedActions) { return lz.protos[f]; }
+        if (!m_impl->shared_view) { m_impl->shared_view = std::make_unique<CandSeq>(m_impl->real, &lz); }
+        return (*m_impl->shared_view)[i];
+    }
     return m_impl->real[li];
 }
 std::size_t TurnSolver::MainPlanSeq::FanEnd(std::size_t i) const
@@ -153159,7 +153472,7 @@ std::size_t TurnSolver::MainPlanSeq::FanEnd(std::size_t i) const
     if (!lz.active) { return i + 1; }
     std::size_t li = 0, f = 0;
     int k = 0;
-    if (!lz.Locate(i, li, f, k)) { return i + 1; }
+    if (!lz.Locate(i, li, f, k) || lz.fan_kind[f] == kFanPreparedActions) { return i + 1; }
     return i + static_cast<std::size_t>(lz.fan_n[f] - k) + 1;   // entries k..fan_n[f] of fan f
 }
 
@@ -155796,11 +156109,13 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
     // `plans` -- or, on a LAZY list (M1), on `sel`: the positions of the full list `plans` + `plz` stands
     // for, filtered and reordered here and never materialised. A lambda so MTG_PB_LAZY_CANDS_VERIFY can run
     // the very same steps on the materialised list and compare (`count_stats` false for that second run).
+    const CandSeq action_keys(derived, &lz);
     auto lazy_key = [&](std::uint32_t fi) -> const TurnSolver::Plan&
     {
         std::size_t li = 0, f = 0;
         int k = 0;
-        if (lz.Locate(fi, li, f, k)) { return lz.protos[f]; }
+        if (lz.Locate(fi, li, f, k))
+        { return lz.fan_kind[f] == kFanPreparedActions ? action_keys[fi] : lz.protos[f]; }
         return derived[li];
     };
     auto lazy_at = [&](std::uint32_t fi, TurnSolver::Plan& storage) -> const TurnSolver::Plan&
@@ -156326,6 +156641,7 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
     // prices them: PbLazyStoredBytes); the small per-fan vectors are rebuilt fresh, as before.
     std::size_t wl = 0, wf = 0;
     PbLazyLayout nl;
+    nl.action_pool = std::move(lz.action_pool);
     CandOrder no;
     {
         const std::size_t N = derived.size() + lz.P;

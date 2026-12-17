@@ -3779,3 +3779,12 @@ TEST_CASE("Triad tutor runs: completed preparation with no ready untapper stays 
     for (std::size_t i = 0; i < eager.size(); ++i)
     { CHECK_MESSAGE(lazy.At(i, storage) == eager[i], "position ", i); }
 }
+
+TEST_CASE("Prepared action rows preserve contents, capacity prices, joins and ordering")
+{
+    for (int variant = 0; variant < 4; ++variant)
+    {
+        CAPTURE(variant);
+        REQUIRE(TurnSolver::LazyPreparedActionStorageMatchesForTest(variant));
+    }
+}
