@@ -99,8 +99,12 @@ divergent decision.
    but not enough flying or reach. Occasionally those could be the best targets especially when in the attack phase
    because you can suddenly mess up combat for your opponent."*).** So a tier is not always a constant. The owner
    may declare a key card with a CONDITION evaluated against the state, from the remover's side:
-   * **Striking Sliver** (Slivers gain first strike): high when the remover has a big board or is attacking, since
-     first-strike blockers then win combat cheaply; low otherwise.
+   * **Striking Sliver** (Slivers gain first strike): matters most when the Slivers are BLOCKING, because first-strike
+     multi-blocks kill larger attackers before they deal damage. So it is high when the remover has a big board and
+     is the one attacking. When the Slivers attack it helps only against blockers with low toughness. Against big
+     blockers it does not matter (USER, verbatim: *"Striking Sliver is more important when the slivers are blocking
+     because of multi-blocks allowing you to kill larger creatures. It helps somewhat when attacking, but that mostly
+     depends on the toughness of the opponent's creatures. If they are big, it doesn't matter."*).
    * **Galerider Sliver** (Slivers gain flying): high when the remover has a board but not enough flying or reach
      to block a flying Sliver team; low when it has enough fliers or reach, or no board to race with.
    * **Phase matters.** Removing a keyword lord DURING combat (after attackers or blockers are declared) can flip
