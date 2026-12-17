@@ -172,8 +172,12 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     if (t_depth > 0 || shadow::InShadow()) { return -1; }
     IPaySolver* solver = Solver();
     if (solver == nullptr) { return -1; }
-    const long long c0 = augment ? NowNs() : shadow::ThreadCpuNs();
-    auto now = [augment]() { return augment ? NowNs() : shadow::ThreadCpuNs(); };
+    // Per-ask timing feeds only the [mana-play] line's ns columns (a.ns, route_ns, sr_ns). Its two clock reads an ask
+    // were ~7% of an augment ask's CPU (cpu-cut 2026-12-17), so they run only when asked for: MTG_MANA_ASK_TIMING=1
+    // (diagnostic, default OFF) or MTG_MANA_SOLVER_PLAY_STATS=1. Off, those columns read 0; no play reads them.
+    static const bool s_ask_timing = EnvOn("MTG_MANA_ASK_TIMING") || StatsOn();
+    auto now = [augment]() { return !s_ask_timing ? 0LL : augment ? NowNs() : shadow::ThreadCpuNs(); };
+    const long long c0 = now();
     // AUGMENT'S FAST PATHS (before any query is built), both exact: the scalar prefilter (ResourceSolver.h; it refuses
     // only what the order-free bound would), then the fast memo probe (the solver memo's verdict, its key assembled from
     // cached per-candidate pieces). Session 6's verdict cache is gone: keyed per scope it never hit.

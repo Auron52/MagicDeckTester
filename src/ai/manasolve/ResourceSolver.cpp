@@ -1579,6 +1579,57 @@ bool MatchesReducer(const Reducer& r, const CardDefinition& d)
 }
 
 // ---- the solver ----------------------------------------------------------------------------------------
+// THE KEY HASH of the model's exact string-keyed caches (the memo, the board parts, augment's part / candidate caches;
+// cpu-cut 2026-12-17). Every lookup still compares the WHOLE key on a hash match (std::unordered_map's own equality), so
+// a collision costs a compare, never a wrong answer, and no reader iterates these maps in an order that matters (each is
+// only found / emplaced / cleared). Two costs of std::hash<std::string> go: (1) it hashes 8 bytes per serial step, and
+// these keys run to a kilobyte or more; this one takes 32 bytes per step through two independent 64x64->128 multiplies;
+// (2) libstdc++ treats std::hash<std::string> as a SLOW hash, so a table of at most 20 entries is searched by a linear
+// scan comparing whole keys (augment's per-part candidate table, the walk widening's hottest lookup). A user hasher is
+// "fast", which turns that scan off. operator() is deliberately NOT noexcept: that keeps each node's hash cached (no
+// rehash of a long key while walking a bucket, the same node layout kNodeBytes prices).
+struct KeyHash
+{
+    static std::uint64_t Mum(std::uint64_t a, std::uint64_t b)
+    {
+#if defined(__SIZEOF_INT128__)
+        const unsigned __int128 r = static_cast<unsigned __int128>(a) * b;
+        return static_cast<std::uint64_t>(r) ^ static_cast<std::uint64_t>(r >> 64);
+#else
+        const std::uint64_t al = a & 0xffffffffULL, ah = a >> 32, bl = b & 0xffffffffULL, bh = b >> 32;
+        const std::uint64_t ll = al * bl, lh = al * bh, hl = ah * bl, hh = ah * bh;
+        const std::uint64_t mid = (ll >> 32) + (lh & 0xffffffffULL) + (hl & 0xffffffffULL);
+        const std::uint64_t lo = (ll & 0xffffffffULL) | (mid << 32);
+        const std::uint64_t hi = hh + (lh >> 32) + (hl >> 32) + (mid >> 32);
+        return lo ^ hi;
+#endif
+    }
+    static std::uint64_t Rd8(const unsigned char* p) { std::uint64_t w; std::memcpy(&w, p, 8); return w; }
+    static std::uint64_t Rd4(const unsigned char* p) { std::uint32_t w; std::memcpy(&w, p, 4); return w; }
+    std::size_t operator()(const std::string& s) const   // NOT noexcept (see above)
+    {
+        constexpr std::uint64_t k0 = 0xa0761d6478bd642fULL, k1 = 0xe7037ed1a0b428dbULL, k2 = 0x8ebc6af09c88c6e3ULL;
+        const unsigned char* p = reinterpret_cast<const unsigned char*>(s.data());
+        std::size_t n = s.size();
+        std::uint64_t h = k0 ^ static_cast<std::uint64_t>(n), g = h;
+        while (n > 32)
+        {
+            h = Mum(Rd8(p) ^ k1, Rd8(p + 8) ^ h);
+            g = Mum(Rd8(p + 16) ^ k2, Rd8(p + 24) ^ g);
+            p += 32; n -= 32;
+        }
+        h ^= g;
+        while (n > 16) { h = Mum(Rd8(p) ^ k1, Rd8(p + 8) ^ h); p += 16; n -= 16; }
+        std::uint64_t a = 0, b = 0;
+        if (n >= 8) { a = Rd8(p); b = Rd8(p + n - 8); }
+        else if (n >= 4) { a = Rd4(p); b = Rd4(p + n - 4); }
+        else if (n > 0) { a = (static_cast<std::uint64_t>(p[0]) << 16) | (static_cast<std::uint64_t>(p[n >> 1]) << 8) | p[n - 1]; }
+        return static_cast<std::size_t>(Mum(k1 ^ static_cast<std::uint64_t>(s.size()), Mum(a ^ k1, b ^ h)));
+    }
+};
+template <class V> using KeyMap = std::unordered_map<std::string, V, KeyHash>;
+
+struct AugPartCache;
 struct BoardModel
 {
     std::vector<Source> srcs;
@@ -1589,6 +1640,12 @@ struct BoardModel
     SacPayOutlet fodder_outlet;
     std::string key;
     std::size_t board_key_size = 0; // prefix retained when the whole-line key is appended
+    // Augment's cross-scope entry for `key` (t_aug_parts), remembered on the board-part cache entry so AugBuild need
+    // not hash `key` again on every enumeration (cut 1(a), cpu-cut 2026-12-17). Valid only while aug_gen == t_aug_gen:
+    // t_aug_parts loses entries only when it is cleared, and every clear bumps the generation. Read only through the
+    // cache entry BoardPart returns; a copy's value is never read.
+    mutable AugPartCache* aug_pc = nullptr;
+    mutable std::uint64_t aug_gen = 0;
 };
 
 void KeyInt(std::string& k, long long v) { k.append(reinterpret_cast<const char*>(&v), sizeof v); }
@@ -1717,10 +1774,11 @@ BoardModel BuildBoardPart(const LineQuery& q)
 // fingerprint of what BoardSourceOf reads is unchanged: the board object, phase, active player, keeps, each
 // permanent's number / controller / tapped / sickness / attachment / chosen colour / counters, and the floating pools.
 // MTG_RESOURCE_BOARD_CHECK=1 (default off) rebuilds every hit and reports a mismatch (the fingerprint's validation).
-std::string BoardFingerprint(const LineQuery& q)
+// Written into `k` (cleared first): BoardPart reuses one per-thread buffer, so a call allocates nothing (cpu-cut).
+void BoardFingerprintInto(const LineQuery& q, std::string& k)
 {
     const GameState& s = *q.board;
-    std::string k;
+    k.clear();
     k.reserve(128 + 64 * s.battlefield.size());   // cpu1043: one allocation (each permanent appends ~6-9 KeyInts)
     KeyInt(k, reinterpret_cast<long long>(&s));
     KeyInt(k, static_cast<int>(s.phase) | (s.active_player_index << 8) | (q.controller << 16));
@@ -1793,15 +1851,15 @@ std::string BoardFingerprint(const LineQuery& q)
     KeyInt(k, s.floating_haste_c | (s.floating_creature_mana.Total() << 8) | (s.floating_bigspell_mana.Total() << 16));
     KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].life_gained_this_turn);   // life-scaled dorks
     KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);         // energy faces
-    return k;
 }
+std::string BoardFingerprint(const LineQuery& q) { std::string k; BoardFingerprintInto(q, k); return k; }
 // Several boards, each under its own fingerprint: the walk widening and the gate alternate between a scope's board and
 // its nested scopes' boards, and a single slot rebuilt the outer board on every return (Gods: three in four of the
 // widening's board-part rebuilds were a fingerprint already built this game). Same key, same exactness argument as one
 // slot; a returned reference stays valid until the next BoardPart call, as before.
 thread_local std::string t_board_fp;                         // the current part's fingerprint
 thread_local const BoardModel* t_board_cur = nullptr;        // the current part (an entry of t_board_parts)
-thread_local std::unordered_map<std::string, BoardModel> t_board_parts;
+thread_local KeyMap<BoardModel> t_board_parts;
 constexpr std::size_t kBoardPartsMax = 1024;
 thread_local long long t_board_hits = 0, t_board_misses = 0;
 
@@ -1809,7 +1867,11 @@ thread_local long long t_board_hits = 0, t_board_misses = 0;
 const BoardModel& BoardPart(const LineQuery& q)
 {
     static const bool check = EnvOn("MTG_RESOURCE_BOARD_CHECK");
-    std::string fp = BoardFingerprint(q);
+    // The fingerprint goes into one per-thread buffer (was a fresh string per call). The miss path copies it into its
+    // own key before building: BuildBoardPart is not known never to reach BoardPart, which would reuse the buffer.
+    thread_local std::string t_fp_buf;
+    std::string& fp = t_fp_buf;
+    BoardFingerprintInto(q, fp);
     bool hit = true;
     if (t_board_cur == nullptr || fp != t_board_fp)
     {
@@ -1817,11 +1879,13 @@ const BoardModel& BoardPart(const LineQuery& q)
         if (it == t_board_parts.end())
         {
             hit = false;
+            std::string key = fp;
             if (t_board_parts.size() >= kBoardPartsMax) { t_board_parts.clear(); }
-            it = t_board_parts.emplace(fp, BuildBoardPart(q)).first;
+            it = t_board_parts.emplace(std::move(key), BuildBoardPart(q)).first;
+            t_board_fp = it->first;
         }
+        else { t_board_fp.swap(fp); }
         t_board_cur = &it->second;
-        t_board_fp = std::move(fp);
     }
     if (hit)
     {
@@ -3468,7 +3532,7 @@ bool OrderSearchDiagOn() { static const bool v = EnvOn("MTG_RESOURCE_ORDER_SEARC
 // ---- the memo ----------------------------------------------------------------------------------------
 struct MemoEntry { Verdict v; long long units = 0, life_bound = 0; };
 thread_local std::map<std::string, std::array<long long, 5>> t_order_census;   // MTG_RESOURCE_ORDER_SEARCH (OrderCensus)
-thread_local std::unordered_map<std::string, MemoEntry> t_memo;
+thread_local KeyMap<MemoEntry> t_memo;
 thread_local std::string t_last_key;
 thread_local int t_bill_proof_depth = 0;
 // Physical work, including failed lower-bound witnesses; no reset inside a proof.
@@ -4552,9 +4616,21 @@ struct AugCand
     long long tap_cap = 0, tap_sup[64] = {};
     // The fast probe's per-step data: the step's key fragment (StepKey) and its section in LineQueryFromPlan's
     // searched-order walk (cat; -1 = not eligible: the probe stands aside for a subset holding it).
+    // Cut 1(c) (cpu-cut 2026-12-17): a cache hit does not copy its fragment; frag_key points at the hit entry's own key
+    // in its part's candidate table (the fragment is that key's bytes 8..), and the probe reads it from there (Frag).
+    // The walk widening, which never reads a fragment, no longer copies one per candidate per enumeration. A candidate
+    // table entry dies only when a table is cleared, and every clear first copies each live pointer's fragment into
+    // its slot's frag (AugFragsMaterialize), so the pointer never outlives the bytes it names.
     std::string frag;
+    const std::string* frag_key = nullptr;
     signed char cat = -1;
 };
+// The step's key fragment (see AugCand::frag_key): the same bytes either way.
+void AugFragAppend(std::string& k, const AugCand& o)
+{
+    if (o.frag_key != nullptr) { k.append(*o.frag_key, sizeof(long long), std::string::npos); }
+    else { k += o.frag; }
+}
 // A cached summary into a scope's slot (cpu1043): every field but the per-scope frag / cat (the caller sets both), and
 // tap_sup only when tap_num != 0 -- its one reader (ResourceAugmentMayPay's sup_of) reads o.tap_sup only for a candidate
 // whose tap_num matches a nonzero gone_num, so a zero-tap_num slot's tap_sup is never read. Saves the 512-byte copy on
@@ -4605,14 +4681,15 @@ struct AugPartCache
 {
     bool has_board = false;
     AugBoard b;
-    std::unordered_map<std::string, AugCand> cands;
+    KeyMap<AugCand> cands;
 };
-thread_local std::unordered_map<std::string, AugPartCache> t_aug_parts;
+thread_local KeyMap<AugPartCache> t_aug_parts;
 thread_local std::size_t t_aug_board_n = 0, t_aug_cand_n = 0;
 thread_local std::size_t t_aug_part_bytes = 0, t_aug_cand_bytes = 0;   // estimated heap bytes (the byte caps above)
 thread_local std::uint64_t t_aug_gen = 1;   // bumped when t_aug_parts is cleared (AugPre::pc goes stale)
 constexpr std::size_t kAugCacheMax = 400000;
-void AugPartsClear() { t_aug_parts.clear(); t_aug_board_n = 0; t_aug_cand_n = 0; t_aug_part_bytes = 0; t_aug_cand_bytes = 0; ++t_aug_gen; }
+void AugFragsMaterialize();   // below t_augpre_landed: every scope slot's frag_key copied into its frag, then dropped
+void AugPartsClear() { AugFragsMaterialize(); t_aug_parts.clear(); t_aug_board_n = 0; t_aug_cand_n = 0; t_aug_part_bytes = 0; t_aug_cand_bytes = 0; ++t_aug_gen; }
 AugPartCache& AugPartFor(AugPre& P)
 {
     if (P.pc == nullptr || P.pc_gen != t_aug_gen)
@@ -4690,8 +4767,16 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
     const BoardModel& bm = BoardPart(P.q0);
     P.part = bm.key;
     P.pc = nullptr;
-    auto it = t_aug_parts.find(P.part);
-    if (it != t_aug_parts.end() && it->second.has_board) { P.b = it->second.b; P.pc = &it->second; P.pc_gen = t_aug_gen; }
+    // Cut 1(a): the part's entry as remembered on the board-part cache entry (BoardModel::aug_pc), else one lookup by
+    // the part key, remembered there. Either way it is exactly the entry t_aug_parts.find(P.part) returns: the pointer
+    // is set only from that lookup (or the emplace below) and dropped by any clear (the generation).
+    AugPartCache* known = bm.aug_gen == t_aug_gen ? bm.aug_pc : nullptr;
+    if (known == nullptr)
+    {
+        auto it = t_aug_parts.find(P.part);
+        if (it != t_aug_parts.end()) { known = &it->second; bm.aug_pc = known; bm.aug_gen = t_aug_gen; }
+    }
+    if (known != nullptr && known->has_board) { P.b = known->b; P.pc = known; P.pc_gen = t_aug_gen; }
     else
     {
         AugBoard& b = P.b;
@@ -4717,6 +4802,7 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
         if (t_aug_board_n >= kAugCacheMax || t_aug_part_bytes >= AugPartBytesMax()) { AugPartsClear(); }
         AugPartCache& pc = AugPartFor(P);
         pc.b = b; pc.has_board = true; ++t_aug_board_n;
+        bm.aug_pc = &pc; bm.aug_gen = t_aug_gen;
     }
     P.lmax = P.b.lmax;
     if (plan_land)
@@ -4764,7 +4850,7 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
         if (it != pc.cands.end())
         {
             CopySummary(o, it->second);
-            o.frag.assign(t_ck, sizeof(long long), std::string::npos);
+            o.frag_key = &it->first;   // cut 1(c): the hit entry's key holds the fragment (no copy)
             o.cat = SearchedSection(acts[j]);
             return;
         }
@@ -4775,6 +4861,7 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
         const AugCand empty;
         o = empty;   // copy reset, matching assign's string-capacity reuse
     }
+    o.frag_key = nullptr;   // (the reset above already did; the non-lazy slot is fresh) -- a miss owns its frag
     o.state = 2;
     TurnSolver::Plan p1; p1.land_decided = true; p1.searched_order = true; p1.actions.push_back(acts[j]);
     const LineQuery q1 = LineQueryFromPlan(st, p1, P.pre);
@@ -4795,8 +4882,13 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
         if (same_part)
         {
             if (t_aug_cand_n >= kAugCacheMax || t_aug_cand_bytes >= AugCandBytesMax())
-            { for (auto& e : t_aug_parts) { e.second.cands.clear(); } t_aug_cand_n = 0; t_aug_cand_bytes = 0; }
+            {
+                AugFragsMaterialize();
+                for (auto& e : t_aug_parts) { e.second.cands.clear(); }
+                t_aug_cand_n = 0; t_aug_cand_bytes = 0;
+            }
             AugCand stored = o; std::string().swap(stored.frag); stored.cat = -1;   // swap: the copy's buffer goes too
+            stored.frag_key = nullptr;
             o.frag.assign(ck, sizeof(long long), std::string::npos);
             const auto ins = AugPartFor(P).cands.emplace(std::move(ck), stored);
             if (ins.second)
@@ -5328,7 +5420,7 @@ static int AugProbeWith(AugPre& P, const GameState& st, const std::vector<Action
             if (P.c[u].state == 0) { AugBuildCand(st, acts, u, P); }
             const AugCand& o = P.c[u];
             if (o.cat < 0 || o.cost_proof) { k.clear(); return -2; }
-            if (o.cat == cat) { k += o.frag; }
+            if (o.cat == cat) { AugFragAppend(k, o); }
         }
     }
     KeyInt(k, -2); KeyInt(k, ext ? 1 : 0);
@@ -5341,6 +5433,19 @@ const std::string& ResourceAugmentFastKey() { return t_aug_fast_key; }
 
 // AUGMENT'S CONSIDER BOARD (session 8; ResourceSolver.h): one AugPre per landed board, keyed by the caller's tag.
 thread_local std::unordered_map<std::uint64_t, AugPre> t_augpre_landed;
+namespace   // the same unnamed namespace as its declaration above (t_augpre_landed lives outside it)
+{
+void AugFragsMaterialize()
+{
+    auto one = [](AugPre& P)
+    {
+        for (AugCand& o : P.c)
+        { if (o.frag_key != nullptr) { o.frag.assign(*o.frag_key, sizeof(long long), std::string::npos); o.frag_key = nullptr; } }
+    };
+    one(t_augpre);
+    for (auto& e : t_augpre_landed) { one(e.second); }
+}
+}  // namespace
 int ResourceAugmentMemoProbeOn(const GameState& board, const std::vector<Action>& acts, const std::vector<int>& sel,
                                std::uint64_t tag, bool pre_combat, bool ext)
 {
@@ -5561,12 +5666,12 @@ void ResourceCacheRelease(int k)
 {
     switch (k)
     {
-    case 0: std::unordered_map<std::string, MemoEntry>().swap(t_memo); t_memo_bytes = 0; std::string().swap(t_last_key); break;
-    case 1: std::unordered_map<std::string, BoardModel>().swap(t_board_parts); t_board_cur = nullptr;
+    case 0: KeyMap<MemoEntry>().swap(t_memo); t_memo_bytes = 0; std::string().swap(t_last_key); break;
+    case 1: KeyMap<BoardModel>().swap(t_board_parts); t_board_cur = nullptr;
             std::string().swap(t_board_fp); break;
-    case 2: std::unordered_map<std::string, AugPartCache>().swap(t_aug_parts); t_aug_board_n = 0; t_aug_cand_n = 0;
+    case 2: AugFragsMaterialize(); KeyMap<AugPartCache>().swap(t_aug_parts); t_aug_board_n = 0; t_aug_cand_n = 0;
             t_aug_part_bytes = 0; t_aug_cand_bytes = 0; ++t_aug_gen; break;
-    case 3: for (auto& e : t_aug_parts) { std::unordered_map<std::string, AugCand>().swap(e.second.cands); }
+    case 3: AugFragsMaterialize(); for (auto& e : t_aug_parts) { KeyMap<AugCand>().swap(e.second.cands); }
             t_aug_cand_n = 0; t_aug_cand_bytes = 0; break;
     case 4: std::unordered_map<std::uint64_t, AugPre>().swap(t_augpre_landed); break;
     case 5: ResourceScaledRefusalClear();
