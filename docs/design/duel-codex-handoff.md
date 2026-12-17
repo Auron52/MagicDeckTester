@@ -6066,8 +6066,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   exact-source Windows CI was triggered by push. No verdict yet.
 * The S1 declaration records now cover every direct helper listed in §275,
   including the two named target choices. This is still WIP: cross-helper
-  source-removal tests, a final combined source audit, full-unit and Windows
-  verdicts, D300 and split-process parity are required before any attack
+  priority-response integration tests, a final combined source audit,
+  full-unit and Windows verdicts, D300 and split-process parity are required before any attack
   priority point or shared-branch landing. The earlier S1 scaffold route
   gate remains 39/39, 14/14 and 89/89 exact parity.
 * The one-sided K16/K8 versus K8/K8 extension is at **107/630** completed
@@ -6088,3 +6088,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   damage still resolves. These are capture-level tests. A real priority
   response between the two helpers still needs an integration test when the
   attack-trigger priority point is opened.
+
+## 282. Overnight gate and reference checkpoint (2026-12-17 00:46 UTC)
+
+* The one-sided K16/K8 versus K8/K8 batch remains live at **113/630** completed
+  jobs, with B fixed at K8 and no terminal error. The strict 420-pair report
+  remains the only win-rate verdict. The primary viewer serves the 105-game
+  K8 review set first; `/duel-replay` and `/api/duel-replays` both return HTTP
+  200.
+* The Utvara parent Release build has passed 180 of 521 build steps; the
+  source-pinned early combined Thunderkin-target build is compiling in the
+  other two small-job slots. The latest Raubahn-target early gate waits on
+  those slots. All WIP Linux and Windows verdicts remain pending. The
+  delayed GitHub CI pollers wait for the rate limit to reset; their earlier
+  monitor errors are not CI conclusions. `bash -n` passed for the queued
+  gate and CI-poll scripts.
+* The full reference safety scan passed across **187** worktrees with exit 0:
+  every untracked or modified reference is on origin or the autosave branch.
+  The primary checkout's pre-existing `test/ref_bench.json` edit and
+  untracked text files were not touched.
