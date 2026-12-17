@@ -34,6 +34,53 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: proven CPU hotpath exact lookup build —14:44UTC
+
+Actualc9dc30/arm finished14:42:07, independently reviewedPASS: wins/digests/
+work/cacheexact,251nonwallrows. Native96 passed originalT5 memoryfailurepoint,
+reachedT7 peak7,295,246,336bytes, but >9min CPU-bound in exact in-planfold.
+Two-second DWARFperf197samples:100% PutBounceFold::BuildInPlanView,90.41%
+CandSeq::At reconstructing potential bases. Both actualperfdata preserved.
+Stopped OWNboundeddiagnostic intentionally14:42:53 to avoid spending remaining
+20min on proven lookup collisions; no gamecompletionclaim. Pins and absent
+processes verified in intentional-stop-reviewed.json, not memoryguardfailure.
+
+Candidate e8926f279/source1f54363618bc7e4bff139beaff9d7055d7cdd479 adds
+dig_group/bp_base to MaskedHash ONLY for preparation plans. Both participate in
+Plan== and are never masked here (pins/bp_self/bp_wave0 only); exactbase match
+and firstmatchingposition unchanged. Existing4 storageoracles now also compare
+eager/compact in-planfold maps and verify actualinterleaved pin arming.
+Build ACTUAL14:43:53.419546, driver828980, child829115/start18114979,
+R/plan-owned-build-1f54363618bc-prepared-fold-families/, root1384/unified75277.
+Registered ROOTobserver1291. Next actualbuild/native/bounded96 and parity.
+Status14:40:20.230 and standby14:41:18.110 fires ACTUALLYreviewed; nextowner
+15:08:58/global16:30:58, standby15:09:34. Root goalACTIVE soleowner.
+No source adoption/full1000/PGO/Donate run; PRIMARYrefs clean14:42.
+
+### Current: actual memory reduction and small parity lane —14:37UTC
+
+Actualc9dc native96 crossed previousfailurepoint with6,399,726 SAMEpositions,
+real605,627 vs3,128,861. Has reachedT7 withpeak7,295,246,336bytes (stillrunning,
+NOTcompleted). At14:36:39 current5,172,088,832bytes, host15,691,137,024available,
+swap24,490,811,392free. Use measuredfree room for existing30games/arm exact
+runtimepair in one2GiBsmalllane CPU1 while native CPU0 continues; notanotherbig
+job or newcohort/timingclaim. R/triple-winning-plan-view-runtime-pair-c9dc6df-20261217/,
+driver/childreceiptregistered ROOTobserver1291, root1365/unified89978.
+Both remain frozen sourcec9dc6; root soleowner. Actual global2h timer fire
+14:31:20.246 relayed by read-only standby and reviewed. No hostclosedwakeclaim.
+Next actualterminal reviews; officialPGO only once memory and parity pass.
+
+### Current: projected-win native96 running —14:30UTC
+
+c9dc6 build ACTUAL PASS14:29:59, peak4,764,909,568bytes. Native ACTUALPASS
+14:30:17:946cases/3,402,808assertions/0skips. Both independent reviews/images
+R/plan-owned-build-c9dc6dfd5f2c-winning-plan-view/ verify hashes/processabsence.
+Bounded96 ACTUAL14:30:30.657679 driver826597/start18034204,
+GDB826669/start18034552, root1358/unified19974. Same12GiB/20min/oneworker,
+R/triple-winning-plan-view-native96-c9dc6df-20261217/. Registration written to
+ROOTobserver1291 jobs. Need actual memory terminal, then existing30game parity.
+No full1000, PGO, adoption or Donate run launched. Root sole activeowner.
+
 ### Current: projected-win complete view build —14:26UTC
 
 5a5a native96 ACTUALLY failed14:25 guard; all pins and terminal processes
