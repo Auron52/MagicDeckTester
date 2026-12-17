@@ -6569,3 +6569,13 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   independent proof of every individual zone transition; they are separate
   from the zero-error replay consistency gate. The set remains suitable for
   the user's qualitative log-viewer review, with the S1 WIP menus still empty.
+
+## 306. Raggadragga exact-source Windows pass (2026-12-17 04:10 UTC)
+
+* Windows CI `49963161882` completed **success** at 04:07 UTC for exact
+  `wip/duel-s1-ragga-priority` SHA `8bd918258f6e11b6b6237c2ed444e8716d878e08`.
+  Release build, full unit tests, viewer line check and reference safety check
+  all passed. This validates that cumulative priority tip on Windows; its
+  source-pinned Linux full gate and later Harbin/Bogbeast/token tips remain
+  pending. The frozen one-sided K16 comparison is still live (272/630 at the
+  last check), without a full-pair result.
