@@ -29417,7 +29417,11 @@ bool ShadesProvider::ExtortExcessOnly(const GameState& s, int* per_fetch, int* f
 static bool ShadesIsSwampLand(const Card& c)
 {
     static const std::uint16_t s_swamp = SubtypeRegistry::Instance().Id("Swamp");
-    return c.IsLand() && c.m_subtypes.HasId(s_swamp);
+    if (c.IsLand() && c.m_subtypes.HasId(s_swamp)) { return true; }
+    // A hand / library copy may carry only its identity (2026-12-17: the win-turn trace counted 0 Swamps in a library
+    // that held several), so read the printed card too.
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    return d != nullptr && d->card.IsLand() && d->card.m_subtypes.HasId(s_swamp);
 }
 static bool ShadesLilianaCanActivate(const GameState& s, int me, int* loyalty)
 {
@@ -29593,7 +29597,8 @@ static bool ShadesTutorNextTurnNirkanaOn()
 }
 // THE WIN-TURN PROJECTION. Deterministic, no draws (the known hand only: a later draw can favour another find, the
 // stated caveat of the USER's rule), no opposing interaction (the passive opponent; a block is not modelled). Per
-// turn, from this state: Liliana's -3 if it kills, else her +1 (a Swamp to hand while the library holds one); the
+// turn, from this state: Liliana's -3 if it kills, else her -6 at loyalty 6 (the emblem: +3 per Swamp), else her +1
+// (a Swamp to hand while the library holds one); the
 // land drop (a Swamp first); then LETHAL if the turn's damage reaches the opponent's (team) life, else DEPLOY and
 // carry the damage. Mana: untapped Swamps x the Swamp yield (1, 4 under the emblem, +1 per Ghast / Nirkana /
 // Gauntlet) + the other sources; a doubler cast mid-turn raises the yield of the Swamps still untapped (paid from
@@ -29620,6 +29625,7 @@ struct ShWSnap
     std::vector<Cr> creatures;
     int lil_loyalty = -1;
     bool lil_used = false;
+    bool emblem = false;
     std::vector<ShWCard> hand;   // nonland deployables + Exsanguinate + tutors + rituals (lands as kinds too)
     int exs_lib = 0, swamps_lib = 0;
 };
@@ -29663,6 +29669,7 @@ ShWSnap ShWBuild(const GameState& s, int me, const CardParams* skip_params)
     w.combat_now = !(s.phase == Phase::Combat || s.phase == Phase::PostCombatMain || s.phase == Phase::Ending);
     w.drop_now = pl.lands_played_this_turn == 0 && s.phase != Phase::Combat && s.phase != Phase::Ending;
     int yb = pl.swamp_bbbb_emblem ? 4 : 1;
+    w.emblem = pl.swamp_bbbb_emblem;
     for (const Permanent& q : s.battlefield)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
@@ -29734,6 +29741,7 @@ int ShadesWinTurn(const ShWSnap& snap, const CardDefinition* target, bool mana_n
     std::vector<Cr> crs;
     for (const ShWSnap::Cr& c : w.creatures) { crs.push_back(Cr{ c.power, c.nirk, false }); }
     int lil = w.lil_loyalty;
+    bool emblem = w.emblem;
     std::vector<ShWCard> hand = w.hand;
     auto count_kind = [&](int kind) { int n = 0; for (const ShWCard& c : hand) { if (c.kind == kind) { ++n; } } return n; };
     auto take_kind = [&](int kind) { for (std::size_t i = 0; i < hand.size(); ++i) { if (hand[i].kind == kind) { hand.erase(hand.begin() + static_cast<std::ptrdiff_t>(i)); return true; } } return false; };
@@ -29780,7 +29788,15 @@ int ShadesWinTurn(const ShWSnap& snap, const CardDefinition* target, bool mana_n
             const int R = u * y + o + (drop_ok && swamp_in_hand > 0 ? y : 0) + ritual_net;
             if (P + s2 + spend(R, 0) >= opp) { return t; }
         }
-        if (lil_free)
+        if (lil_free && lil >= 6 && !emblem)
+        {
+            // Her -6: the emblem (Swamps tap for {B}{B}{B}{B}), +3 per Swamp from now on (the untapped ones this turn).
+            emblem = true;
+            y += 3;
+            lil -= 6;
+            if (lil <= 0) { lil = -1; }
+        }
+        else if (lil_free)
         {
             ++lil;
             if (w.swamps_lib > 0) { --w.swamps_lib; hand.push_back(ShWCard{ kShWSwamp, 0, 0, 0 }); }
@@ -29880,6 +29896,17 @@ static std::vector<std::string> ShadesTutorWinTurnNames(const GameState& s, int 
     std::vector<std::string> out;
     for (std::size_t i = 0; i < keep.size(); ++i)
     { if (in[i] && std::find(out.begin(), out.end(), keep[i].second) == out.end()) { out.push_back(keep[i].second); } }
+    static const bool s_real_trace = EnvOn("MTG_SHADES_WINTURN_REAL_TRACE");   // diagnostic only (prints)
+    if (s_real_trace && resolving && g_real_resolution)
+    {
+        std::string o;
+        for (std::size_t i = 0; i < keep.size(); ++i)
+        { o += keep[i].second + "=" + std::to_string(ShadesWinTurn(snap, CardDatabase::Instance().Lookup(keep[i].second), false)) + " "; }
+        std::fprintf(stderr, "[winturn-real] T%d opp=%d swamps=%d/%d y=%d other=%d/%d lil=%d%s creatures=%zu hand=%zu exs_lib=%d swamps_lib=%d -> %s| kept %zu\n",
+                     s.turn_number, snap.opp, snap.swamps_untapped, snap.swamps, snap.y, snap.other_now, snap.other_full,
+                     snap.lil_loyalty, snap.lil_used ? "(used)" : "", snap.creatures.size(), snap.hand.size(), snap.exs_lib,
+                     snap.swamps_lib, o.c_str(), out.size());
+    }
     return out;
 }
 // The castable-now reading's names (see above).

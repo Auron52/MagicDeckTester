@@ -1698,3 +1698,26 @@ TEST_CASE("Shades USER rule TL (win-turn reading): the earliest-kill finds are k
         CHECK(at_sizing >= prov.TutorCandidates(s, 0, amb.params).size());
     }
 }
+
+// Held-out d5 gi388 T4 (real resolution): Liliana of the Dark Realms in play with loyalty 3, Ambition fetching. The
+// projection must see the library's Swamps (Liliana's +1 finds one each turn), and library Cards carry no subtypes
+// until looked up: with swamps_lib = 0 it kept only Nirkana and lost a turn.
+TEST_CASE("Shades USER rule TL (win-turn reading): Liliana's +1 finds a library Swamp (held-out gi388 T4)")
+{
+    const ShadesProvider prov;
+    GameState s = ShBase(5);
+    s.turn_number = 4;
+    s.m_provider = &prov;
+    for (int i = 0; i < 5; ++i) { s.battlefield[static_cast<std::size_t>(i)].tapped = true; }
+    s.floating_mana.black = 1;
+    ShPut(s, "Crypt Ghast", 200);
+    ShPut(s, "Liliana of the Dark Realms", 201);
+    s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+    s.players[0].graveyard.push_back(ShCard("Wayfarer's Bauble", 451));
+    s.players[0].graveyard.push_back(ShCard("Increasing Ambition", 452));
+    ShLibrary(s, {"Exsanguinate", "Nirkana Revenant", "Crypt Ghast", "Exsanguinate", "Swamp", "Swamp", "Nirkana Revenant"});
+    tutorpin::ResolvingScope res;
+    const std::vector<std::string> c = prov.TutorCandidates(s, 0, ShDef("Increasing Ambition").params);
+    REQUIRE(c.size() == 1);
+    CHECK(c[0] == "Exsanguinate");
+}
