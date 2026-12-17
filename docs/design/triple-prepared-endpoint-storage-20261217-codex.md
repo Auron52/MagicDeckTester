@@ -271,3 +271,17 @@ PASS15:05:20 and independently reviewed: exact outcomes/digests/work/cache and
 terminal-reviewed.json in R/triple-exact-fold-fields-runtime-pair-d12011d-20261217/.
 No newcohort, sourceadoption/full1000/PGO/Donate run. Nextactualnative terminal,
 then officialPGO ifpass.
+
+ACTUALnative96 PASS15:08:50.025985:win_turn5,rc0,elapsed~8m40,peak
+7,540,396,032bytes (7.02GiB). Everyarchivepin verified, actualonegame start/
+return toRunForRecords verified, driver832848/GDB832942/inferior832953 absent.
+Immutable R/triple-exact-fold-fields-native96-d12011d-20261217/terminal-reviewed.json.
+Memory blocker reproduced byoriginalaaba is now resolved in this completed
+development witness; do not extrapolate full1000success before actualcompletion.
+OfficialPGO running15:09:34, driver834774/child834839, root1421/unified61515,
+R/plan-owned-build-d12011d93a07-exact-fold-fields/pgo/. CoinFlip+Accomplished
+48traininggames/deck,32trainingworkers,nproc32,2compilerworkersRAMexception,
+12GiBwholeguard. Same96 compilertraining as prioraaba; notqualitycohort.
+ExactWindowsCI50081955368/source d12011 is asynchronously watched with
+interval60, root1423/unified3193. Root remainsowner main goalACTIVE.
+Next actualPGO review then genuine1000; unadopted and PRIMARYuntouched.
