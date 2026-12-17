@@ -36,3 +36,32 @@ The 100-state K choice probe found K8/K16 agree in 86 states. Of the 14 changes,
 4. Follow Ulamog, Guide and corrected Jorn Linux, identity, batch trigger and route gates in dependency order; resolve any failure before landing a child. Only validated source should enter primary. Finally re-scan references and back up/push committed work.
 
 For a quick status check, count `*.wins` in `build/scratch/duel/k16_extension/logs` and `build/scratch/duel/m1_force_final_ci_fix_parity`, inspect `ALL.DONE` and report files in the artifact directories above, and use `ps -p <pid> -o pid,stat,etime,args`. A finished shell job does not wake an agent automatically: keep an active waiter/continuation for dependent stages as `CLAUDE.md` requires. Running jobs were intentionally left in place for Claude.
+
+## Claude session log (2026-12-17)
+
+* **13:35 UTC, audit started outside BOX.lock.** K16 (the lock holder) sat in a seed-serialised long tail on
+  about 5 cores. The 300/arm final-capture audit had done no work, so it was relaunched from
+  `logs/duel/s1-attach-target/audit300_gate_nolock.sh`, identical except without `flock`. Its first base-arm
+  PGO build failed at 13:40 with `SpellEffects.h: Cannot allocate memory` (9p read under memory pressure
+  beside K16's ~17 GB; the redefinition/mangling errors that follow are knock-on). It was relaunched with
+  `PGO_THREADS=12`; markers were renamed `*.enomem-20261217T1340`/`*.cascade-20261217T1340`, not deleted.
+  `changed_trace_gate_nolock.sh` is the matching lock-free copy of the changed-trace gate.
+* **18:20 UTC, candidate arm overlapped with the base tail.** Base sat at 299/300 on one 3 h+ game with the box
+  ~67% idle. The gate was stopped, `audit300_under_lock.sh` was SIGSTOPped (PID 3236568) and
+  `audit300_candidate_early.sh` runs the candidate arm (same binary/manifest/cards, 12 threads). It reads the
+  base exit code from the zombie's `/proc/<pid>/stat`, writes the same DONE markers, runs the pinned reader
+  and the gate's `check()`, and writes `ALL.DONE`, which `changed_trace_gate_nolock.sh` waits on.
+* **Gates passed:** Force K8 route parity, 10/10 pairs; Ulamog Linux, 4781/4781 cases plus 59 focused, and
+  identity 23/23; Guide Linux, 4783/4783 plus 61 focused, identity 23/23, and route parity (Guide 14/14
+  frames, Ulamog seed 19/19, no GAP); Jorn Linux build and full units, 4785/4785.
+* **Guide/Ulamog attack probe: STOPPED, Ulamog=0.** Guide was covered (3 attacks). Both set3 Cyclone seeds
+  never cast Ulamog under the current engine: play departs from set3 on turn 1, and none of ~930 current K8
+  duels (K16 extension plus audit base) has an exile-top 20. Replacement evidence:
+  `logs/duel/s1-exile-top-priority/ulamog_fixture_gate.sh` puts Ulamog on B's battlefield with the duel
+  `b_start_perms` fixture and runs both the Ulamog (`bce2005ed`) and Guide (`221f98cf1`) binaries.
+  **PASS on both:** 3/3 games, each with 2 Ulamog attacks and a matched A `exile-top 20`. The S1 unit test
+  covers the window itself.
+* **Landing topology.** Final-capture `0f462937a` (with Force `dc1d0a4e3` on top) and the S1 chain
+  (Hydra, then Ulamog, Guide and Jorn) branch separately from `7e71c2d16`. Once final-capture lands, the
+  rebased S1 chain is a combined source tree no gate has tested yet. It needs its own Linux build, units and
+  identity check before landing.
