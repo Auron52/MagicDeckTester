@@ -1371,7 +1371,7 @@ TEST_CASE("Shades USER rule LL: Liliana's -3 only where it could be lethal, ever
 
 TEST_CASE("Shades USER rule TL: the tutors fetch Exsanguinate only when lethal this turn or next, else Nirkana, else Nirkana/Ghast")
 {
-    // The ac88b02c7 reading (MTG_SHADES_TUTOR_WINTURN=0 MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1), pinned.
+    // The ac88b02c7 reading (MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1), pinned.
     struct NextTurnNirkana : ShadesProvider { int TutorRuleReading() const override { return 2; } };
     const NextTurnNirkana prov;
     const CardParams& dt = ShDef("Diabolic Tutor").params;
@@ -1603,6 +1603,12 @@ TEST_CASE("Shades USER rule EX: the hold is soft -- mana that buys no held card 
 
 namespace
 {
+// The win-turn reading (MTG_SHADES_TUTOR_WINTURN=1; castable-now is the default).
+struct ShWinTurnProv : ShadesProvider { int TutorRuleReading() const override { return 0; } };
+}   // namespace
+
+namespace
+{
 // The gi40 T4 resolution state (smoke d5 s1001 gi40, 2026-12-17): five Swamps under a Crypt Ghast, Increasing Ambition
 // just cast (5 of the 10 mana spent), Exsanguinate in hand. The win-turn reading must keep Crypt Ghast: cast now with the
 // 5 left, it makes next turn's Exsanguinate X = 13 + 4 combat lethal; a second Exsanguinate or a Nirkana kills later.
@@ -1624,7 +1630,7 @@ GameState ShGi40(const ShadesProvider& prov)
 
 TEST_CASE("Shades USER rule TL (win-turn reading): the earliest-kill finds are kept, ties and all")
 {
-    const ShadesProvider prov;
+    const ShWinTurnProv prov;
     const CardDefinition& amb = ShDef("Increasing Ambition");
     SUBCASE("gi40: Crypt Ghast, castable now, is the earliest kill (and the old reading lost it)")
     {
@@ -1672,7 +1678,7 @@ TEST_CASE("Shades USER rule TL (win-turn reading): the earliest-kill finds are k
         tutorpin::ResolvingScope res;
         CHECK(nn.TutorCandidates(s, 0, amb.params) == std::vector<std::string>{ "Nirkana Revenant" });
     }
-    SUBCASE("the castable-now reading (WINTURN=0) on gi40: Nirkana is not castable with 5 left -> every name")
+    SUBCASE("the castable-now reading (the default) on gi40: Nirkana is not castable with 5 left -> every name")
     {
         struct CastableNow : ShadesProvider { int TutorRuleReading() const override { return 1; } };
         const CastableNow cn;
@@ -1704,7 +1710,7 @@ TEST_CASE("Shades USER rule TL (win-turn reading): the earliest-kill finds are k
 // until looked up: with swamps_lib = 0 it kept only Nirkana and lost a turn.
 TEST_CASE("Shades USER rule TL (win-turn reading): Liliana's +1 finds a library Swamp (held-out gi388 T4)")
 {
-    const ShadesProvider prov;
+    const ShWinTurnProv prov;
     GameState s = ShBase(5);
     s.turn_number = 4;
     s.m_provider = &prov;
@@ -1729,7 +1735,7 @@ TEST_CASE("Shades USER rule TL (win-turn reading): Liliana's +1 finds a library 
 // kept all three.
 TEST_CASE("Shades USER rule TL (win-turn reading): a ritual is spent only when it buys the deploy (held-out gi144 T2)")
 {
-    const ShadesProvider prov;
+    const ShWinTurnProv prov;
     GameState s = ShBase(2);
     s.turn_number = 2;
     s.m_provider = &prov;

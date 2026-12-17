@@ -29392,8 +29392,8 @@ bool ShadesProvider::ExtortExcessOnly(const GameState& s, int* per_fetch, int* f
     return true;
 }
 // (TL) THE TUTOR RULE, the mana and damage it reads. [Since 2026-12-17 (round 3) this is the NEXT-TURN NIRKANA reading,
-// kept for comparison behind MTG_SHADES_TUTOR_WINTURN=0 MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1; the live reading is the
-// WIN-TURN one, and the lethal bounds below are shared with the CASTABLE-NOW reading -- see "THE READINGS" below.]
+// kept for comparison behind MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1; the live reading is CASTABLE-NOW, which shares the
+// lethal bounds below, and WIN-TURN is MTG_SHADES_TUTOR_WINTURN=1 -- see "THE READINGS" below.]
 // "Exsanguinate ... lethal this turn or ensure lethal next turn" --
 // "and Nirkana revenant could be played I would take the Revenant". So, on the names the tutor prune (T) restricted to:
 //   1. Exsanguinate, if in the library and lethal THIS turn or NEXT turn:
@@ -29572,12 +29572,12 @@ static std::vector<std::string> ShadesTutorRuleNames(const GameState& s, int me,
 // could be played I would take the Revenant, since it can do more damage next turn via pump + 4 power." and, on the
 // prune: "I guess one option for the prune would be to calculate win-turn. That is the surefire way to avoid any edge
 // cases." Three readings, one live at a time (all inside MTG_SHADES_TUTOR_LETHAL):
-//   * WIN-TURN (MTG_SHADES_TUTOR_WINTURN, DEFAULT ON): for each name (T) allows, the earliest turn a deterministic
+//   * WIN-TURN (MTG_SHADES_TUTOR_WINTURN=1; DEFAULT OFF, measured below): for each name (T) allows, the earliest turn a deterministic
 //     projection from this state kills with that card added to hand (ShadesWinTurn below); EVERY name tying for the
 //     earliest stays (the search chooses among them), and when none kills within the horizon, every (T) name stays.
-//   * CASTABLE-NOW (MTG_SHADES_TUTOR_WINTURN=0): Exsanguinate alone if lethal this turn or certain next turn; else
+//   * CASTABLE-NOW (DEFAULT): Exsanguinate alone if lethal this turn or certain next turn; else
 //     Nirkana alone if it is castable THIS turn after the tutor resolves; else {Exsanguinate, Nirkana, Ghast}.
-//   * NEXT-TURN NIRKANA (MTG_SHADES_TUTOR_WINTURN=0 MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1): the reading shipped in
+//   * NEXT-TURN NIRKANA (MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1, WINTURN unset): the reading shipped in
 //     ac88b02c7 (Nirkana alone when next turn's mana casts it; else {Nirkana, Ghast}), kept for comparison.
 // THE MOMENT. The first two depend on the mana left after the tutor, which is known only AT RESOLUTION
 // (tutorpin::t_resolving). Every other read -- the tutor axis's turn-start SIZING (how many index variants a plan
@@ -29587,12 +29587,15 @@ static std::vector<std::string> ShadesTutorRuleNames(const GameState& s, int me,
 // with none; castable-now: every (T) name unless Exsanguinate is lethal on both.
 static bool ShadesTutorWinTurnOn()
 {
-    static const bool on = EnvOn("MTG_SHADES_TUTOR_WINTURN", true);   // DEFAULT ON (the USER's rule); =0 castable-now
+    // DEFAULT OFF (2026-12-17): castable-now is the shipped reading. On the 360-game held-out A/B (d5 b20) win-turn
+    // measured 2024 vs castable-now's 2021 (base 2035) at ~9-11% less CPU per game, and one game (gi 3026) slower than
+    // base that does not recover at d8 b0; the USER's bar ("beats or matches") keeps castable-now. =1 the win-turn reading.
+    static const bool on = EnvOn("MTG_SHADES_TUTOR_WINTURN");
     return on;
 }
 static bool ShadesTutorNextTurnNirkanaOn()
 {
-    static const bool on = EnvOn("MTG_SHADES_TUTOR_NEXTTURN_NIRKANA");   // DEFAULT OFF; =1 (with WINTURN=0) the ac88b02c7 reading
+    static const bool on = EnvOn("MTG_SHADES_TUTOR_NEXTTURN_NIRKANA");   // DEFAULT OFF; =1 (WINTURN unset) the ac88b02c7 reading
     return on;
 }
 // THE WIN-TURN PROJECTION. Deterministic, no draws (the known hand only: a later draw can favour another find, the
