@@ -3975,6 +3975,17 @@ public:
         BpContinuationScope& operator=(const BpContinuationScope&) = delete;
     };
     static bool InBpContinuation();
+    // MTG_AUG_ALLOWANCE (budgeted games): the executor resolves a breakpoint rank against the continuation list the
+    // search scored it against -- the FULL list for an A-tagged plan (Plan::mana_solver_added), the old prefix for
+    // any other (see augview in TurnSolver.cpp). Raise this around every executor read of the list.
+    struct AugFullViewScope
+    {
+        explicit AugFullViewScope(bool tagged);
+        ~AugFullViewScope();
+        AugFullViewScope(const AugFullViewScope&) = delete;
+        AugFullViewScope& operator=(const AugFullViewScope&) = delete;
+        bool on;
+    };
 
     // Fire every planned Equip that UNLOCKS MANA -- a haste-granting Equipment onto a mana dork
     // that cannot tap yet (CR 302.6: haste lifts the {T} restriction too) -- as soon as both of its

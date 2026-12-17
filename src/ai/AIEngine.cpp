@@ -6896,6 +6896,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // Executor twin of the rollout's marker (MTG_CONDEMN_M1_BP) -- the lockstep pair. Without
         // it the executor would re-offer at a breakpoint what the rollout condemned there.
         TurnSolver::BpContinuationScope _cbs;
+        TurnSolver::AugFullViewScope _aug_view(plan.mana_solver_added);   // MTG_AUG_ALLOWANCE: the list the search scored
         // SITE 9 AFTER THE DEFERRED CONTINUATION, executor twin (MTG_SITE9_AFTER_DEFERRED; the rollout's is in
         // ApplyPlanDirect's deferred loop): the activation snapshot before this continuation, taken only where the
         // rollout takes it -- the first counted occurrence of a plan carrying a choice. A COMMITTED line never gets
@@ -7469,6 +7470,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         s9_keys = TurnSolver::SnapshotActivatableAbilities(state);
         {
             const int s9_idx = bp_seen_exec++;
+            TurnSolver::AugFullViewScope _aug_view_s9(plan.mana_solver_added);   // MTG_AUG_ALLOWANCE (see _aug_view)
             const int s9_ch  = TurnSolver::BpChoiceAt(plan, s9_idx);
             TurnSolver::Site9Trace(s9d_pass == 0 ? "exd" : "exd+", state, plan, is_pre_combat_main);
             const bool s9_dem = TurnSolver::IsBpDemotedChoice(s9_ch);
@@ -7788,6 +7790,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         ~PodLandGuard() { if (l.pending) { l.pending = false; --held; } }
                     } _pod_land_guard{ pod_land, exec_cont_lands_held };
                     const int pod_bp_idx = (plan.bp_choice >= 0) ? bp_seen_exec++ : -1;
+                    TurnSolver::AugFullViewScope _aug_view_pod(plan.mana_solver_added);   // MTG_AUG_ALLOWANCE (see _aug_view)
                     // ELIGIBILITY AND THE CHAIN SENTINEL, in lockstep with bp_searched_plan and the
                     // main site (2026-10-15). This twin used to test `pod_bp_idx == plan.bp_at` and
                     // index cands with the raw bp_choice, so a bp_all (uniform) variant's pod
@@ -10013,6 +10016,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 ~PeLandGuard() { if (l.pending) { l.pending = false; --held; } }
             } _pe_land_guard{ pe_land, exec_cont_lands_held };
             const int pe_idx = bp_seen_exec++;
+            TurnSolver::AugFullViewScope _aug_view_pe(plan.mana_solver_added);   // MTG_AUG_ALLOWANCE (see _aug_view)
             const int pe_ch = TurnSolver::BpChoiceAt(plan, pe_idx);   // incl. MTG_BP_DEV_SEQ's bp_pre
             if (pe_idx >= 0 && pe_ch >= 0)
             {

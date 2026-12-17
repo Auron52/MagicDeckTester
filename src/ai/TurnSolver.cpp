@@ -1617,6 +1617,35 @@ inline thread_local int       t_open = 0;
 inline thread_local long long t_gw_at_open = 0;
 inline bool On() { static const bool v = EnvOn("MTG_AUG_LEAK_TRACE"); return v; }
 }
+// THE ALLOWANCE'S OLD VIEW of a continuation list (MTG_AUG_ALLOWANCE, budgeted games only). A's additions to a
+// breakpoint's continuation list sit BEHIND every old entry (BpDeriveContinuationList's post step), so the old
+// entries keep exactly the ranks the original engine gives them, and work billed to the BASE meter -- an apply of an
+// old plan outside every allowance scope -- sees only that old prefix: the same list length, the same rank-k entry,
+// the same overrun, the same canon front as the original. A's entries are reached by an A-tagged apply (the
+// deferred walker hands them out past the old ranks, tagged mana_solver_added, so the allowance scope bills them) or
+// inside an open allowance scope. Game-constant (the play budget's latch, not a sub-budget's Unlimited()), because
+// the executor replays a rank against the same list: it reads the view through the executed plan's own tag. Inert
+// with the allowance off, and in an unbudgeted game, where A's entries interleave by value exactly as before.
+namespace augview
+{
+inline thread_local int t_full = 0;   // > 0: an A-tagged apply (or its executor replay) is resolving ranks
+bool Split();                         // the allowance's base/A split is in force in this game (defined below)
+inline bool OldOnly() { return t_full == 0 && augtrace::t_open == 0 && Split(); }
+struct FullScope
+{
+    bool on;
+    explicit FullScope(bool tagged) : on(tagged) { if (on) { ++t_full; } }
+    ~FullScope() { if (on) { --t_full; } }
+    FullScope(const FullScope&) = delete;
+    FullScope& operator=(const FullScope&) = delete;
+};
+// The continuation count the last list read hid from the base view (rank k of A's tail is old length + k).
+inline thread_local int t_cands_aug_last = 0;
+// A search result computed inside an open allowance scope is not stored where a base node could read it: the base
+// meter would get for free a node the original engine paid for, and its trajectory would leave the original's. The
+// allowance's own work recomputes such a node instead (billed to the allowance). Performance-only: no answer changes.
+inline bool NoSharedStore() { return augtrace::t_open > 0 && Split(); }
+}
 // MTG_P17_LEDGER (P17 diagnostic, print-only, default OFF; needs MTG_P16_TRACE): thread-local mirrors of the per-site
 // unit census and of the search's cache traffic, snapshotted per pass into the [p17] decision line so a work ledger
 // can be reconciled pass by pass and site by site between two shapes. Never read by play.
@@ -3719,9 +3748,10 @@ static void MoveOrderPlans(std::vector<TurnSolver::Plan>& plans)
 // passes an old base, and the front of the list is the same whether or not the clones were built (BpCanonFront's
 // identity). `added(i)` reads entry i. Inert with augment off (no entry carries the flag).
 template <class Seq, class Added>
-static void ContAddedBehindRuns(Seq& seq, Added added, const std::function<bool(std::size_t)>& wins)
+static void ContAddedBehindRuns(Seq& seq, Added added, const std::function<bool(std::size_t)>& wins,
+                                bool force = false)
 {
-    if (AugAddedBehindMode() < 1 || seq.size() < 2) { return; }
+    if ((!force && AugAddedBehindMode() < 1) || seq.size() < 2) { return; }
     std::size_t lo = 0;
     while (lo < seq.size())
     {
@@ -3744,16 +3774,18 @@ static void ContAddedBehindRuns(Seq& seq, Added added, const std::function<bool(
         lo = hi;
     }
 }
-static void ContAddedBehind(std::vector<TurnSolver::Plan>& plans)
+static void ContAddedBehind(std::vector<TurnSolver::Plan>& plans, bool whole = false)
 {
-    if (AugAddedBehindMode() < 1 || plans.size() < 2) { return; }
+    if ((!whole && AugAddedBehindMode() < 1) || plans.size() < 2) { return; }
     // Capture the flags first: the partition moves entries, and the readers must see the pre-move positions.
     std::vector<char> ad(plans.size()), wn(plans.size());
     for (std::size_t i = 0; i < plans.size(); ++i) { ad[i] = plans[i].mana_solver_added; wn[i] = plans[i].wins_this_turn; }
     bool any = false;
     for (char c : ad) { if (c) { any = true; break; } }
     if (!any) { return; }
-    ContAddedBehindRuns(plans, [&](std::size_t i) { return ad[i] != 0; }, [&](std::size_t i) { return wn[i] != 0; });
+    // whole: ONE run (augview -- every A entry behind every old entry, wins tier or not).
+    ContAddedBehindRuns(plans, [&](std::size_t i) { return ad[i] != 0; },
+                        [&](std::size_t i) { return whole ? false : wn[i] != 0; }, whole);
 }
 
 void TurnSolver::SetTraceSolve(bool enable) { s_trace_solve = enable; }
@@ -5885,13 +5917,17 @@ public:
     CandSeq(const std::vector<TurnSolver::Plan>& real, const PbLazyLayout* lz, const CandOrder* ord = nullptr)
         : m_real(&real), m_lz(lz), m_ord(ord) {}
     bool Lazy() const { return Live() != nullptr; }
-    std::size_t size() const
+    std::size_t size() const { return std::min(FullSize(), m_cap); }
+    std::size_t FullSize() const
     {
         const PbLazyLayout* lz = Live();
         if (lz == nullptr) { return m_real->size(); }
         if (m_ord != nullptr && !m_ord->perm.empty()) { return m_ord->perm.size(); }
         return m_real->size() + lz->P;
     }
+    // augview (MTG_AUG_ALLOWANCE): the list seen through its first n entries only -- the old prefix of a
+    // partitioned continuation list. Every index reader goes through size(), so a cap is a shorter list.
+    void CapAt(std::size_t n) { m_cap = n; }
     bool empty() const { return size() == 0; }
     // Is position i a lazily held put-back clone (or its decline twin)? Then `proto` is its fan's prototype
     // and `k` its put-back rank: the entry is *proto with putback_choice = k (under an order, bp_self /
@@ -5980,6 +6016,7 @@ public:
         return full;
     }
 private:
+    std::size_t m_cap = static_cast<std::size_t>(-1);
     const PbLazyLayout* Live() const { return (m_lz != nullptr && m_lz->active) ? m_lz : nullptr; }
     std::size_t Orig(std::size_t i) const
     { return (m_ord != nullptr && !m_ord->perm.empty()) ? m_ord->perm[i] : i; }
@@ -6085,8 +6122,26 @@ struct BpEnumEntry
     PbLazyLayout lazy;
     CandOrder    ord;
     cachecharge::Cost cost;   // MTG_CACHE_HIT_CHARGE: the units its derivation charged (a hit charges them again)
-    CandSeq View() const { return CandSeq(plans, &lazy, &ord); }
+    CandSeq View() const
+    {
+        CandSeq v(plans, &lazy, &ord);
+        if (augview::OldOnly()) { v.CapAt(OldLen(v)); }
+        return v;
+    }
     std::size_t Size() const { return View().size(); }
+    std::size_t FullSize() const { return CandSeq(plans, &lazy, &ord).size(); }
+    // augview: the old prefix's length -- the first A-added entry of the partitioned list (binary search; the
+    // derivation's post step put every A entry behind every old one under augview::Split()).
+    static std::size_t OldLen(const CandSeq& v)
+    {
+        std::size_t lo = 0, hi = v.size();
+        while (lo < hi)
+        {
+            const std::size_t mid = lo + (hi - lo) / 2;
+            if (v.Shared(mid).mana_solver_added) { hi = mid; } else { lo = mid + 1; }
+        }
+        return lo;
+    }
     // MTG_BP_NEW_ONLY_DEMOTE: the continuations MTG_BP_NEW_ONLY filtered OUT of `plans` (old cards
     // only), kept for the deferred walker's last wave (TurnSolver::kBpDemotedChoice). Empty with the
     // lever off -- and never read by the canon, wave 0, the node or any stillborn test, which all
@@ -80942,6 +80997,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // first dig consumes it and any later dig falls back to the provider's ranked default. Scoped,
     // so a nested breakpoint re-solve restores the outer pin if it has not fired yet. -1 is inert.
     ScriptedEtbDig _sed(plan.etbdig_choice);
+    // augview: an A-tagged plan resolves its continuation ranks against the FULL list (old prefix + A's tail).
+    augview::FullScope _aug_full_view(plan_in.mana_solver_added);
     // Searched Saga chapter I free cast (Plan::saga_ch1_choice); -1 inert. Scoped like the dig
     // pin because chapter I fires inside this apply, on the Saga's own enter.
     ScriptedSagaCh1 _ssc1(plan.saga_ch1_choice);
@@ -82255,6 +82312,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // See g_bp_cands_last -- write-only for now, hence byte-identical.
             g_bp_cands_last   = static_cast<int>(cands.size());
             g_bp_demoted_last = static_cast<int>(bp_ent->demoted.size());
+            // augview: the A tail the base view hid (0 unless MTG_AUG_ALLOWANCE splits this game's lists).
+            augview::t_cands_aug_last = static_cast<int>(bp_ent->FullSize()) - g_bp_cands_last;
             // Child-dup predictor sizing (MEASUREMENT, MTG_ROLLOUT_STATS only): on the k=0 apply,
             // count the list's distinct content fingerprints for the node host (see
             // g_bp_cands_fp_distinct). bp_choice==0 gates it to once per list, same as BpCands.
@@ -105194,6 +105253,7 @@ public:
         int n     = -1;   // continuation list length the apply observed (g_bp_cands_last)
         int max_k = -1;   // highest rank wave 0 actually APPLIED for this slot
         int m     = -1;   // its DEMOTED list length (g_bp_demoted_last; -1 = not observed)
+        int aug   = 0;    // augview: the A tail the base view hid from that apply (augview::t_cands_aug_last)
     };
     using KnownLens = std::unordered_map<uint64_t, W0Len>;
     // `node_key` (MTG_BP_NSKIP_GLOBAL; nullptr = off) is this node's state dedup key, the half of the
@@ -105214,9 +105274,16 @@ public:
                  const std::unordered_set<std::size_t>* no_bp,
                  bool host_pends,
                  const std::unordered_set<std::size_t>* canon_bases = nullptr,
-                 int rv_wave = 0)
+                 int rv_wave = 0, bool aug_tail = false)
         : m_known_n(known_n), m_node_key(node_key), m_rv_wave(rv_wave)
     {
+        // augview (MTG_AUG_ALLOWANCE, budgeted games): a host whose loop bills an A-tagged hand-out to the allowance
+        // (augallow::Outer / Refuses / AugAllowanceScope) passes aug_tail, and the walker then hands out each slot's A
+        // tail -- ranks old length .. old length + tail - 1 of the full list, tagged mana_solver_added -- once the
+        // slot's old ranks, EMPTY and demoted entries are done. The base view hides the tail from every other route,
+        // so this is where a budgeted search reaches A's continuations; the base hand-outs keep the original's
+        // order around them (a done slot is skipped exactly as before once its tail is out).
+        m_aug_tail = aug_tail && augview::OldOnly();
         // A SEARCHED apply: outside a playout and outside a continuation-list derivation, the two
         // places MTG_BP_BASE_CANON stands down (BpUnbranchedCanon). It is exactly where a base plan's
         // line at a breakpoint is cands.front() rather than EMPTY, so it is exactly where the two
@@ -105472,7 +105539,12 @@ private:
             const std::size_t here = m_cursor;
             m_cursor = (m_cursor + 1) % n;
             Slot& sl = m_slots[here];
-            if (sl.done) { continue; }
+            if (sl.done)
+            {
+                if (AugTailOwed(here) && (m_canon_only.empty() || (m_canon_only.count(sl.base_slot) != 0) == (phase == 1)))
+                { HandAugTail(here, plans, out); return true; }
+                continue;
+            }
             if (!m_canon_only.empty() && (m_canon_only.count(sl.base_slot) != 0) != (phase == 1)) { continue; }
             if (sl.kcap >= 0 && sl.k_next >= sl.kcap) { sl.done = true; continue; }   // DevSeqCanonDrop's rank 0
             if (sl.n >= 0 && sl.k_next >= sl.n)
@@ -105520,6 +105592,7 @@ private:
                     return true;
                 }
                 sl.done = true;
+                if (AugTailOwed(here)) { HandAugTail(here, plans, out); return true; }
                 continue;
             }
             m_last     = here;
@@ -105536,6 +105609,29 @@ private:
             return true;
         }
         return false;
+    }
+    bool AugTailOwed(std::size_t here) const
+    {
+        const auto& sl = m_slots[here];
+        return m_aug_tail && sl.kcap < 0 && sl.n >= 0 && sl.a_next < sl.n_aug;
+    }
+    void HandAugTail(std::size_t here, const CandSeq& plans, TurnSolver::Plan& out)
+    {
+        Slot& sl = m_slots[here];
+        m_last         = here;
+        m_last_k       = sl.n + sl.a_next++;
+        m_last_empty   = false;
+        m_last_demoted = false;
+        m_last_aug     = true;
+        out            = plans[sl.base];
+        out.bp_choice  = m_last_k;             // past the old list: the full list's A entry
+        out.bp_at      = sl.at;
+        out.bp_wave0   = false;
+        out.bp_all     = false;
+        out.bp_pre     = sl.pre;
+        out.mana_solver_added = true;          // billed to the allowance, resolved against the full list
+        m_last_choice  = out.bp_choice;
+        augview::t_cands_aug_last = 0;
     }
 
 public:
@@ -105630,6 +105726,7 @@ public:
     // hand-outs is not retired at the end of its list -- Next() hands them out last.
     bool Report(const CandSeq& plans, int n, int seen, int m = -1)
     {
+        if (m_last_aug) { m_last_aug = false; return false; }   // an A-tail rank: no slot state, no nested discovery
         if (m_last_empty || m_last_demoted)
         {
             // The slot's EMPTY or one of its DEMOTED entries: a line to score. Neither enumerates
@@ -105650,6 +105747,7 @@ public:
         Slot& sl = m_slots[m_last];
         sl.n = n;
         if (m >= 0) { sl.m = m; }
+        if (m_aug_tail) { sl.n_aug = n > 0 || augview::t_cands_aug_last > 0 ? augview::t_cands_aug_last : 0; }
         const std::size_t bi = sl.base_slot;
         const bool past_end = (n <= m_last_k);
         if (past_end)
@@ -105720,6 +105818,8 @@ private:
         // (latent / canon-drop / scoped) does not open, or descended from one. Handed out in the composite tier,
         // after every wave of the shipped scope's compound slots (Next). False on every slot with the lever off.
         bool        all_tier = false;
+        int         n_aug  = 0;   // augview: A's tail past the old list (augview::t_cands_aug_last at the last report)
+        int         a_next = 0;   // ...and how much of it was handed out
     };
     static constexpr std::size_t kCompoundBase = static_cast<std::size_t>(-1);
     static uint64_t SlotKey(std::size_t bi, int at)
@@ -105778,6 +105878,12 @@ private:
                     else
                     {
                         g_bp_wave_probe.nskip_slots.fetch_add(1, std::memory_order_relaxed);
+                        if (m_aug_tail && it->second.aug > 0)
+                        {   // augview: wave 0 covered the old list; only its A tail is owed (a done slot)
+                            Slot as{ idx, bi, at, k0, k0, it->second.n, true, false };
+                            as.n_aug = it->second.aug;
+                            m_slots.push_back(as);
+                        }
                         continue;
                     }
                 }
@@ -105852,6 +105958,8 @@ private:
     bool                     m_last_empty = false;    // the last hand-out was a slot's EMPTY
     bool                     m_demote = false;        // MTG_BP_NEW_ONLY_DEMOTE in force at this host
     bool                     m_last_demoted = false;  // the last hand-out was a DEMOTED entry
+    bool                     m_aug_tail = false;      // augview: hand out A's tails (AllowAugTail)
+    bool                     m_last_aug = false;      // the last hand-out was an A-tail rank (Report ignores it)
     std::unordered_set<uint64_t> m_covered;           // MTG_BP_NODE_NESTED_SLOTS: (base, at) already opened
     // MTG_BP_DEV_SEQ (see BpDevSeqOn): in force at this host; the compound slots waiting for the
     // current wave to retire; every (template, sequence, at) already opened (so a sequence reached
@@ -124376,7 +124484,7 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
             if (t_leaf_stored_states.size() > 8192) { t_leaf_stored_states.clear(); }
             t_leaf_stored_states[key] = LeafVerifyStored{ std::move(leaf_vcopy), cutoff_turn, result };
         }
-        if (win_store_clean)
+        if (win_store_clean && !augview::NoSharedStore())   // augview: see NoSharedStore
         {
             PROF_INC(tt_stores); tt->Store(key, result);
             if (lt_live && result > state_turn_at_entry && !lt_mark.Clean()) { tt->MarkCutWin(key); }   // P5b-3
@@ -124447,7 +124555,7 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
             e.leaf_tb   = full_run ? leafeval::t_tb   : leafeval::kInvalid;
             e.leaf_life = full_run ? leafeval::t_life : leafeval::kInvalid;
             e.condemn_drops = static_cast<unsigned>(g_condemn_drops - drops_at_entry);
-            tt->StoreNoWin(key, e);
+            if (!augview::NoSharedStore()) { tt->StoreNoWin(key, e); }   // augview: see NoSharedStore
         }
     }
     if (xm_live && result > max_turns && !nowin_stored_reg && xmmemo::Spent(budget))
@@ -126209,7 +126317,7 @@ static double OfWaveShare()
 inline void FSLineStoreOfHint(FSLineCache* lc, const TranspositionTable::Key& canonical,
                               const TurnSolver::SearchLine& line, long long units)
 {
-    if (lc == nullptr || line.phases.empty()) { return; }
+    if (lc == nullptr || line.phases.empty() || augview::NoSharedStore()) { return; }
     const TranspositionTable::Key k = FSOfHintKey(canonical);
     FSLineCache::iterator it = lc->find(k);
     if (it == lc->end())
@@ -126258,7 +126366,7 @@ inline void FSLineStoreWin(FSLineCache* lc, const TranspositionTable::Key& key,
                            const TranspositionTable::Key* of_canonical = nullptr,
                            long long of_units = 0)
 {
-    if (lc == nullptr) { return; }
+    if (lc == nullptr || augview::NoSharedStore()) { return; }
     if (of_canonical != nullptr
         && (OfWaveEnabled() || OfWaveProbeOn() || valuearm::t_arm.of_wave > 0))
     { FSLineStoreOfHint(lc, *of_canonical, line, of_units); }
@@ -126300,7 +126408,9 @@ inline void FSLineStoreWin(FSLineCache* lc, const TranspositionTable::Key& key,
 inline void FSLineStoreNoWin(FSLineCache* lc, const TranspositionTable::Key& key,
                              const TurnSolver::SearchLine& line, int bound)
 {
-    if (lc == nullptr) { return; }
+    if (augtrace::On() && lc != nullptr)   // MTG_AUG_LEAK_TRACE (print-only)
+    { std::fprintf(stderr, "[lt] sn key=%016llx open=%d bound=%d\n", static_cast<unsigned long long>(key.h1), augtrace::t_open, bound); }
+    if (lc == nullptr || augview::NoSharedStore()) { return; }
     FSLineCache::iterator it = lc->find(key);
     if (it == lc->end())
     {
@@ -127236,6 +127346,7 @@ static inline bool IdhLeaflessKeep(int win, int max_turns)
 static inline void IdHintRecord(const TranspositionTable::Key& k, int idx, int n, int win, bool model)
 {
     static const std::size_t cap = static_cast<std::size_t>(std::max(0, EnvInt("MTG_ID_HINT_CAP", 262144)));
+    if (augview::NoSharedStore()) { return; }   // augview: an allowance-scoped node's hint would reorder base nodes
     IdHintMap& m = *g_idh_map;
     IdHintMap::iterator it = m.find(k);
     if (it != m.end()) { it->second = { idx, n, win, model }; return; }
@@ -130432,8 +130543,14 @@ static void AugLeakTracePlan(const char* where, const GameState& st, int depth, 
                  dd != nullptr ? dd->Used() : -1LL, st.turn_number, depth, best, cutoff, p.mana_solver_added ? 1 : 0,
                  p.bp_choice, p.bp_at, DupeSig(p).c_str());
 }
-static bool AugAllowanceMenuSplit()
-{ return augallow::SwitchOn() && manasolve::play::AugmentOn() && TurnSolver::DecisionBudget() != nullptr; }
+bool augview::Split()
+{
+    static const bool on = augallow::SwitchOn() && manasolve::play::AugmentOn();
+    return on && g_unbudgeted_play == 0;
+}
+static bool AugAllowanceMenuSplit() { return augview::Split(); }
+TurnSolver::AugFullViewScope::AugFullViewScope(bool tagged) : on(tagged) { if (on) { ++augview::t_full; } }
+TurnSolver::AugFullViewScope::~AugFullViewScope() { if (on) { --augview::t_full; } }
 struct AugAllowanceScope
 {
     SearchBudget* b = nullptr;
@@ -131081,7 +131198,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             // convention (see its declaration) -- reset before the apply so the read below is
             // THIS plan's breakpoint count, not a stale one. Write-only unless the lever is on.
             if (m2fmode != 0) { g_bp_fired_last = 0; }
-            if (m2_plain_rank) { g_bp_cands_last = 0; }   // one apply measures the list (see its decl)
+            if (m2_plain_rank) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; }   // one apply measures the list (see its decl)
             g_bp_base_lens.clear();   // this apply's own measurement only (see ArmNewDupAll)
             const std::uint64_t classon_before = g_bp_classon_last;
             const std::uint64_t any_before     = g_bp_any_last;
@@ -131217,7 +131334,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     if (ct) { t1 = std::chrono::steady_clock::now(); }
                     GameState& s3 = s3_buf;
                     std::vector<Action> bp3;
-                    g_bp_cands_last   = 0;
+                    g_bp_cands_last   = 0; augview::t_cands_aug_last = 0;
                     g_bp_demoted_last = 0;
                     cantripattr::t_last_cont_axis = -1;
                     if (m2_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
@@ -131521,7 +131638,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         {
             BpWaveWalker walker(state, post, m2_scanned, nullptr, nullptr, nullptr,
                                 /*host_pends=*/node_host_here,
-                                m2_canon_bases.empty() ? nullptr : &m2_canon_bases);
+                                m2_canon_bases.empty() ? nullptr : &m2_canon_bases, 0, /*aug_tail=*/augallow::Live(budget));
             // The node's nested breakpoints and demoted waves (see the FSLineWin host's twin).
             NodeNestedToWalker(walker, post, node_nested);
             for (const DevSeqSeed& sd : m2_dvs_seeds) { walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped); }   // MTG_BP_DEV_SEQ
@@ -131556,7 +131673,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     auto hit = use_m2w_prefix ? prefix_cache.find(ck) : prefix_cache.end();
                     GameState s = (hit != prefix_cache.end()) ? hit->second.state : state;
                     std::vector<Action> bp;
-                    g_bp_cands_last = 0;          // 0 == this apply reached no eligible breakpoint
+                    g_bp_cands_last = 0; augview::t_cands_aug_last = 0;          // 0 == this apply reached no eligible breakpoint
                     g_bp_seen_last  = 0; g_bp_demoted_last = 0;          // ... and reached no nested one either
                     g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;         // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
                     if (m2w_fix) { g_bp_fired_last = 0; }   // the fixpoint gate reads THIS apply's count
@@ -132459,6 +132576,22 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         std::fprintf(stderr, "[lt] n d=%lld T%d dp%d cut=%d nest=%d\n", dd != nullptr ? dd->Used() : -1LL,
                      state.turn_number, depth, cutoff, g_fsline_nest);
     }
+    // ...and the node's exit, with the counters that name the reason (memo hit, cut, truncation, in-win memo).
+    struct AugLeakExit
+    {
+        bool on; int turn, dp; long long mw, mn, cp, tr, iw, in_;
+        ~AugLeakExit()
+        {
+            if (!on) { return; }
+            SearchBudget* const dd = TurnSolver::DecisionBudget();
+            std::fprintf(stderr, "[lt] x d=%lld T%d dp%d memo_win=%lld memo_nowin=%lld cut=%lld trunc=%lld inwin=%lld/%lld\n",
+                         dd != nullptr ? dd->Used() : -1LL, turn, dp, g_fs_memo_win_hits - mw, g_fs_memo_nowin_hits - mn,
+                         g_fs_cut_prunes - cp, g_fs_trunc_events - tr, inwin::g_win_hits.load() - iw,
+                         inwin::g_nowin_hits.load() - in_);
+        }
+    } _aug_leak_exit{ augtrace::On() && augtrace::t_open == 0, state.turn_number, depth, g_fs_memo_win_hits,
+                      g_fs_memo_nowin_hits, g_fs_cut_prunes, g_fs_trunc_events, inwin::g_win_hits.load(),
+                      inwin::g_nowin_hits.load() };
     if (state.turn_number > max_turns) { return { max_turns + 1, {} }; }
     if (state.turn_number > cutoff)    { ++g_fs_cut_prunes; return { max_turns + 1, {} }; }  // can't beat incumbent
     if (p17::On()) { ++p17::t_nodes; }   // MTG_P17_LEDGER (print-only)
@@ -132897,6 +133030,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             if (itn != lc->end() && itn->second.nowin_bound != std::numeric_limits<int>::max()
                 && cutoff <= itn->second.nowin_bound)
             {
+                if (augtrace::On() && augtrace::t_open == 0)   // MTG_AUG_LEAK_TRACE (print-only)
+                { std::fprintf(stderr, "[lt] hn key=%016llx\n", static_cast<unsigned long long>(key.h1)); }
                 PROF_INC(fsline_nowin_hit);
                 ++g_fs_memo_nowin_hits;
                 return LocalFslMemoHit(itn->second, key, dvs_read_mlt != INT_MAX ? dvs_read_mlt : state.turn_number);
@@ -134053,7 +134188,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             ConsumeAt(budget, unitsite::kFsBpWave);
             GameState s = state;
             std::vector<Action> bp;
-            g_bp_cands_last = 0; g_bp_seen_last = 0; g_bp_demoted_last = 0;
+            g_bp_cands_last = 0; augview::t_cands_aug_last = 0; g_bp_seen_last = 0; g_bp_demoted_last = 0;
             g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;
             ApplyPlanDirect(s, v, true, &bp);
             if (walker.Report(pre_view, g_bp_cands_last, g_bp_seen_last, g_bp_demoted_last)) { continue; }
@@ -134080,7 +134215,16 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             if (ready && sidecar_used < sidecar_cap)
             {
                 const long long before = budget->Used();
+                // MTG_AUG_ALLOWANCE: the probe is A's own work (AugmentGenerationOn), and the decision budget gets its
+                // units back, so the base search never pays for it. Run it as allowance-side work: nothing it computes
+                // is stored where a base node reads it (augview::NoSharedStore), and the per-game report counts its
+                // units as A's side spend (the tally the allowance scope keeps). A win it finds still reaches `best`
+                // through sidecar_best below, as before.
+                const bool aug_side = augview::Split() && augtrace::t_open == 0;
+                const long long gw_before = gamework::Used();
+                if (aug_side) { ++augtrace::t_open; }
                 const auto win = sidecar_probe(before + (sidecar_cap - sidecar_used));
+                if (aug_side) { --augtrace::t_open; gamework::t_allow_units += gamework::Used() - gw_before; }
                 const long long spent = budget->Used() - before;
                 sidecar_used += spent;
                 budget->Refund(spent);
@@ -134273,7 +134417,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     const PutBounceFold::BaseInfo& bi = put_fold.base_info[pf_b];
                     TranspositionTable::Key vkey = bi.prefix;
                     FoldLandSearchPinValues(vkey, p.attack_land_search_choice, bi.upkeep, bi.crack, bi.clt);
-                    if (BpWaveNSkipOn()) { g_bp_cands_last = 0; }
+                    if (BpWaveNSkipOn()) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; }
                     if (fsw_chain_here) { for (int& ci0 : g_bp_chain_ci0) { ci0 = -2; } }
                     if (fsw_nobp_here) { g_bp_searchonly_suppressed = false; }
                     g_bp_base_lens.clear();
@@ -134320,7 +134464,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 else
                 {
                     // The records of the apply it repeats: that apply's counter deltas replayed.
-                    if (BpWaveNSkipOn()) { g_bp_cands_last = 0; }
+                    if (BpWaveNSkipOn()) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; }
                     if (fsw_chain_here) { for (int& ci0 : g_bp_chain_ci0) { ci0 = -2; } }
                     if (fsw_nobp_here) { g_bp_searchonly_suppressed = ef_tr->sup; }
                     g_bp_base_lens.clear();
@@ -134454,7 +134598,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             if (ec_b >= 0 && etbc_fold.verify) { etbc_expect = ec_b; }
             else if (ec_b >= 0)
             {
-                if (BpWaveNSkipOn()) { g_bp_cands_last = 0; g_bp_demoted_last = 0; }
+                if (BpWaveNSkipOn()) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; g_bp_demoted_last = 0; }
                 if (fsw_chain_here) { for (int& ci0 : g_bp_chain_ci0) { ci0 = -2; } }
                 if (fsw_nobp_here) { g_bp_searchonly_suppressed = false; }
                 g_bp_base_lens.clear();
@@ -134491,7 +134635,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // attributed to this breakpoint. Both reset and read are behind the flag => off is
         // byte-identical.
         const bool nskip_here = BpWaveNSkipOn();
-        if (nskip_here) { g_bp_cands_last = 0; g_bp_demoted_last = 0; }
+        if (nskip_here) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; g_bp_demoted_last = 0; }
         // ...and the same one-apply-measures-it convention for the wave-0 collapses. The two
         // breakpoint counters are MONOTONIC and read as a delta (see g_bp_any_last for why a reset
         // would be unsafe under a node-hosted re-entry); the chain channel is per-apply and so does
@@ -134655,6 +134799,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             e.n     = g_bp_cands_last;
             e.max_k = std::max(e.max_k, p.bp_choice);
             e.m     = g_bp_demoted_last;   // MTG_BP_NEW_ONLY_DEMOTE (same enumeration as `n`)
+            e.aug   = augview::t_cands_aug_last;
         }
         // ...and the same fact, keyed so every OTHER node can use it (MTG_BP_NSKIP_GLOBAL). Content
         // key, not position: (node state, base plan fingerprint, bp_at). Recorded on the same
@@ -134775,7 +134920,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     LoadPlanState(s3_buf, node_snap.state, reuse_s);
                     GameState& s3 = s3_buf;
                     std::vector<Action> bp3;
-                    g_bp_cands_last   = 0;
+                    g_bp_cands_last   = 0; augview::t_cands_aug_last = 0;
                     g_bp_demoted_last = 0;
                     if (m1_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
                     ApplyPlanDirect(s3, v, true, &bp3, nullptr, &node_snap);
@@ -135395,7 +135540,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         BpWaveWalker walker(state, pre_view, scanned, bp_known_n.empty() ? nullptr : &bp_known_n,
                             nskip_global_here ? &node_dedup_key : nullptr, nullptr,
                             /*host_pends=*/node_host_here,
-                            m1_canon_bases.empty() ? nullptr : &m1_canon_bases);
+                            m1_canon_bases.empty() ? nullptr : &m1_canon_bases, 0, /*aug_tail=*/augallow::Live(budget));
         // The node's nested breakpoints and demoted waves (MTG_BP_NODE_NESTED_SLOTS /
         // MTG_BP_NEW_ONLY_DEMOTE; see BpWaveWalker::AddHostedNested / AddHostedDemoted).
         NodeNestedToWalker(walker, pre_view, node_nested);
@@ -135452,7 +135597,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 auto hit = use_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
                 GameState s = (hit != prefix_cache.end()) ? hit->second.state : state;
                 std::vector<Action> bp;
-                g_bp_cands_last = 0;              // 0 == this apply reached no eligible breakpoint
+                g_bp_cands_last = 0; augview::t_cands_aug_last = 0;              // 0 == this apply reached no eligible breakpoint
                 g_bp_seen_last  = 0; g_bp_demoted_last = 0;              // ... and reached no nested one either
                 g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
                 if (hit != prefix_cache.end())
@@ -135726,7 +135871,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 if (groupwave::ProbeOn()) { groupwave::g_probe.scored.fetch_add(1); }
                 GameState s = state;
                 bp_out.clear();
-                g_bp_cands_last = 0;
+                g_bp_cands_last = 0; augview::t_cands_aug_last = 0;
                 g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ
                 ApplyPlanDirect(s, v, true, &bp_out);
                 // Post-apply state dedup against everything scored at this node: a tranche plan
@@ -135843,7 +135988,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             ConsumeAt(budget, unitsite::kFsGroupWave);   // one interior node (plan applied)
             GameState s = state;
             bp_out.clear();
-            g_bp_cands_last = 0;
+            g_bp_cands_last = 0; augview::t_cands_aug_last = 0;
             g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;
             ApplyPlanDirect(s, v, true, &bp_out);
             // Disjoint from wave 0 and the other waves BY PLAN, so a hit is a genuine same-state collapse.
@@ -136114,7 +136259,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             }
             else { gamelc::g_ver_unreached.fetch_add(1, std::memory_order_relaxed); }
         }
-        if (complete && p18::t_nostore == 0)
+        if (complete && p18::t_nostore == 0 && !augview::NoSharedStore())   // augview: see NoSharedStore
         {
             // A node searched under `cutoff` proves only its best win AT OR BEFORE the cutoff. A win it returns
             // past the cutoff (a horizon rollout that ran on) is just a line it met, not the best one, and a later
@@ -136214,7 +136359,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 }
             }
         }
-        if (complete && !dvs_sup && p18::t_nostore == 0)
+        if (complete && !dvs_sup && p18::t_nostore == 0 && !augview::NoSharedStore())   // augview: see NoSharedStore
         {
             const int we = state.turn_number + depth - 1;
             const bool win = best.win_turn <= std::min(cutoff, max_turns);
@@ -143844,6 +143989,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             e.n     = g_bp_cands_last;
             e.max_k = std::max(e.max_k, pl.bp_choice);
             e.m     = g_bp_demoted_last;   // MTG_BP_NEW_ONLY_DEMOTE (same enumeration as `n`)
+            e.aug   = augview::t_cands_aug_last;
         };
         // EOT dominance (MTG_DOM_CENSUS / MTG_DOM_PRUNE): the per-pass end-of-turn sibling frontier.
         // Per PASS, not per decision: every candidate in this loop reaches its boundary having
@@ -144171,7 +144317,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 { put_fold_expect = true; }   // verify: run it, and ask the combat-pin fold below
                 else if (pf_skip)
                 {
-                    if (w0len_here) { g_bp_cands_last = 0; }
+                    if (w0len_here) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; }
                     if (w0chain_here) { for (int& ci0 : g_bp_chain_ci0) { ci0 = -2; } }
                     cand_index = pf_i;
                     any_before = g_bp_any_last;
@@ -144201,7 +144347,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 else if (ef_tr != nullptr)
                 {
                     // The walker's record of the apply it repeats: that apply's counter deltas replayed.
-                    if (w0len_here) { g_bp_cands_last = 0; }
+                    if (w0len_here) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; }
                     if (w0chain_here) { for (int& ci0 : g_bp_chain_ci0) { ci0 = -2; } }
                     cand_index = ef_i;
                     any_before     = g_bp_any_last - ef_tr->any;
@@ -144229,7 +144375,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (sb >= 0 && stf.verify) { stf_expect = sb; }
                 else if (sb >= 0)
                 {
-                    if (w0len_here) { g_bp_cands_last = 0; g_bp_demoted_last = 0; }
+                    if (w0len_here) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; g_bp_demoted_last = 0; }
                     if (w0chain_here) { for (int& ci0 : g_bp_chain_ci0) { ci0 = -2; } }
                     cand_index = ci;
                     any_before = g_bp_any_last;
@@ -144289,7 +144435,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (ec_b >= 0 && etbc_fold.verify) { etbc_expect = ec_b; }
                 else if (ec_b >= 0)
                 {
-                    if (w0len_here) { g_bp_cands_last = 0; g_bp_demoted_last = 0; }
+                    if (w0len_here) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; g_bp_demoted_last = 0; }
                     if (w0chain_here) { for (int& ci0 : g_bp_chain_ci0) { ci0 = -2; } }
                     cand_index = ec_i;
                     any_before = g_bp_any_last;
@@ -144324,7 +144470,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             }
             GameState copy = cp_shared != nullptr ? *cp_shared : state;
             // Make g_bp_cands_last describe THIS apply (same reset FSLineWin does, same reason).
-            if (w0len_here) { g_bp_cands_last = 0; g_bp_demoted_last = 0; }
+            if (w0len_here) { g_bp_cands_last = 0; augview::t_cands_aug_last = 0; g_bp_demoted_last = 0; }
             // ...and the chain channel, which is per-apply for the same reason (-2 = never reached
             // a continuation list, so the host reads nothing stale).
             if (w0chain_here) { for (int& ci0 : g_bp_chain_ci0) { ci0 = -2; } }
@@ -145107,7 +145253,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     const uint64_t ck = walker.LastCacheKey();   // (base, bp_at); a compound slot's own key
                     auto hit = s_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
                     GameState copy = (hit != prefix_cache.end()) ? hit->second.state : state;
-                    g_bp_cands_last = 0;
+                    g_bp_cands_last = 0; augview::t_cands_aug_last = 0;
                     g_bp_seen_last  = 0; g_bp_demoted_last = 0;
                     g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ (see the FSLineWin host)
                     if (is_pre_combat)
@@ -145225,7 +145371,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             if (groupwave::ProbeOn()) { groupwave::g_probe.scored.fetch_add(1); }
             PROF_INC(gamestate_copies);
             GameState copy = state;
-            g_bp_cands_last = 0;
+            g_bp_cands_last = 0; augview::t_cands_aug_last = 0;
             g_bp_seen_last  = 0; g_bp_demoted_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;   // MTG_BP_DEV_SEQ
             if (is_pre_combat)
             {
@@ -148777,9 +148923,12 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
     { MoveOrderPlans(*demoted_out); }   // the demoted wave in the same value order as the list
     // MTG_MANA_AUGMENT_ADDED_BEHIND: A's additions behind the old-admitted entries of their run, BEFORE anything below
     // reads a rank (the condemnation marking, the demoted wave's lengths). See ContAddedBehindRuns.
-    if (AugAddedBehindMode() >= 1)
+    // augview::Split() (MTG_AUG_ALLOWANCE in a budgeted game): the WHOLE list is one run, so every old entry keeps
+    // the original engine's rank and the base view (BpEnumEntry::View) is exactly the old prefix.
+    const bool aug_whole = augview::Split();
+    if (AugAddedBehindMode() >= 1 || aug_whole)
     {
-        if (plz == nullptr) { ContAddedBehind(plans); }
+        if (plz == nullptr) { ContAddedBehind(plans, aug_whole); }
         else if (sel.size() >= 2)
         {
             std::vector<char> ad(sel.size()), wn(sel.size());
@@ -148787,13 +148936,16 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
             for (std::size_t i = 0; i < sel.size(); ++i)
             {
                 const TurnSolver::Plan& kp = lazy_key(sel[i]);
-                ad[i] = kp.mana_solver_added; wn[i] = kp.wins_this_turn;
+                ad[i] = kp.mana_solver_added; wn[i] = aug_whole ? 0 : kp.wins_this_turn;
                 any = any || ad[i] != 0;
             }
             if (any)
-            { ContAddedBehindRuns(sel, [&](std::size_t i) { return ad[i] != 0; }, [&](std::size_t i) { return wn[i] != 0; }); }
+            {
+                ContAddedBehindRuns(sel, [&](std::size_t i) { return ad[i] != 0; }, [&](std::size_t i) { return wn[i] != 0; },
+                                    aug_whole);
+            }
         }
-        if (demoted_out != nullptr) { ContAddedBehind(*demoted_out); }
+        if (demoted_out != nullptr) { ContAddedBehind(*demoted_out, aug_whole); }
     }
     if (mark)
     {
@@ -149144,7 +149296,7 @@ struct BpChannels
         if (s_in)
         {
             g_bp_any_last = 0; g_bp_classon_last = 0; g_bp_latent9_last = 0; g_bp_truncasym_last = 0;
-            g_look_top_resolved = 0; g_bp_seen_last = 0; g_bp_fired_last = 0; g_bp_cands_last = 0;
+            g_look_top_resolved = 0; g_bp_seen_last = 0; g_bp_fired_last = 0; g_bp_cands_last = 0; augview::t_cands_aug_last = 0;
             g_bp_demoted_last = 0; g_bp_chain_ci_last = -2;
         }
     }
@@ -150589,6 +150741,7 @@ static bool BpCanonFront(const GameState& state, bool is_pre_combat, TurnSolver:
             PricedTraceEv("front_hit", 0);
             if (s_rollout_stats) { bpcanon::g_hits.fetch_add(1, std::memory_order_relaxed); }
             if (!jt->second.has) { return false; }
+            if (augview::OldOnly() && jt->second.front.mana_solver_added) { return false; }   // no old entry
             out = jt->second.front;
             return true;
         }
@@ -150652,6 +150805,7 @@ static bool BpCanonFront(const GameState& state, bool is_pre_combat, TurnSolver:
         e.cost  = fr_cost;
     }
     if (plans.empty()) { return false; }
+    if (augview::OldOnly() && plans.front().mana_solver_added) { return false; }   // augview: no old entry
     out = std::move(plans.front());
     return true;
 }
