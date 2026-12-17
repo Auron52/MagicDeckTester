@@ -125748,7 +125748,7 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
             all[j].dig_group = group; all[j].actions = std::move(actions);
             if (!same) { break; }
         }
-        runs.push_back({i, j});
+        if (j - i >= 2) { runs.push_back({i, j}); }
         i = j;
     }
     if (runs.empty()) { return; }
@@ -125795,17 +125795,22 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
             ++w; ++r; continue;
         }
         const std::size_t end = runs[ri++].end, off = out.pin_flat.size();
-        const int width = static_cast<int>(all[r].actions.size()) + 2;
-        for (std::size_t k = r; k < end; ++k)
+        // Existing whole-list consumers inspect real representatives for the
+        // fields shared by a fan, and initialise the incumbent from front().
+        // Keep this group's first entry real, exactly as the other fan kinds do.
+        if (w != r) { PbMoveSlot(all, w, r); }
+        ++w;
+        const int width = static_cast<int>(all[r + 1].actions.size()) + 2;
+        for (std::size_t k = r + 1; k < end; ++k)
         {
             out.pin_flat.push_back(all[k].dig_group);
             out.pin_flat.push_back(static_cast<int>(all[k].actions.capacity()));
             for (const Action& action : all[k].actions) { out.pin_flat.push_back(intern(action)); }
         }
-        TurnSolver::Plan proto = std::move(all[r]);
+        TurnSolver::Plan proto = std::move(all[r + 1]);
         std::vector<Action>{}.swap(proto.actions); // every action is in its exact row, not duplicated here
         out.OpenBlock(w);
-        out.AddFan(std::move(proto), static_cast<int>(end - r), kFanPreparedActions, 0, off, width);
+        out.AddFan(std::move(proto), static_cast<int>(end - r - 1), kFanPreparedActions, w - 1, off, width);
         out.CloseBlock(); r = end;
     }
     all.erase(all.begin() + static_cast<std::ptrdiff_t>(w), all.end());
