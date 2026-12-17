@@ -6890,3 +6890,29 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   matching split replay is active. The remaining seeds 7 and 43 have not
   run on the final-capture candidate. The K16 one-sided extension is still
   running, with no complete report.
+
+## 325. Force integration Windows fixture repair (2026-12-17 07:18 UTC)
+
+* Current-base M1 Force CI `49985680444` failed in Windows compilation of
+  `test_duel_wp10b.cpp`: two M1 test cases still declared the removed
+  `duelhook::WindowSite` type. The source compiled past its own files; this
+  CI did not run units. On `wip/duel-m1-force-current` the two test declarations
+  now use `duelhook::PrioritySite`; commit `be377f672` is pushed. Its source
+  tree remains `c479294a8e7aa536770cdc6f21ed081142cad152`, test tree
+  becomes `b5e808705d5a2a459d89d2244e8818d4b10fc11c`; exact replacement
+  Windows CI `49999031042` is running.
+* The same two-line fix was cherry-picked onto a child of the combined
+  Force/final-capture branch: `wip/duel-m1-force-final-ci-fix` at
+  `dc1d0a4e3` (pushed), worktree
+  `build/scratch/duel/m1_force_final_ci_fix_wt`. Its source tree is unchanged
+  `763692c86f1461b9bf825a0a5c2ebe3bf7760f87`; corrected test tree is
+  `503e9d85534b148a811fd105d21fe35011e220d5`. Exact Windows CI
+  `49999187553` is running. The old combined CI `49989065382` was canceled
+  because the same stale test type guaranteed its build failure; its Linux
+  waiter was stopped before any build and marked `SUPERSEDED`/`STOPPED`.
+* `logs/duel/m1-force-final-ci-fix/gate.sh` pins the corrected combined
+  source/test and exact CI. After Windows success and the earlier Hydra/old
+  gate terminal markers, it runs a Linux Release build, full units and focused
+  M1 units. `bash -n` passed; this gate is prepared, not yet launched. The
+  combined M1 source still needs identity, route and paired duel A/B before
+  any landing decision.
