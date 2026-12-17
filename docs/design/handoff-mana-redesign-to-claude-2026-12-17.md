@@ -55,3 +55,11 @@ The screen's archive was produced with `archive-narrow-compound-isolated-walker-
 ## Decision rule for the next Claude session
 
 This new published screen moved a loss again. A published pass from a future candidate permits cost measurement but does not prove convergence. By December 22, show fewer open useful deficits and displaced wins, a plausible falling CPU premium, and a smaller retained change after rejected levers are removed. If the next structural attempt also moves a loss, or cost and repair churn stay flat, recommend rethinking the integration boundary then. A positive path with only a small measured residual can continue to the December 29 decision, with January 6 as the outside limit.
+
+## Update after the handoff was written
+
+Codex mistakenly launched a background Claude session. The user clarified that Codex should leave a handoff and the user will launch Claude. Codex stopped that session (`a71c6f1d`) and its remaining PGO build on December 17. Do not treat the interrupted build as a test result.
+
+Before it stopped, Claude traced Blood Sun 1541874 to an early sidecar probe writing post-apply state into the base loop's dedup set, causing the later T6 winning candidate to be skipped. Claude committed a proposed structural fix on private comparison branch `wip/mana-proto-a-pure-sidecar-20261217`, worktree `/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-pure-sidecar-20261217`, commit `fe300fd68` (`TurnSolver.cpp`, +11/−5 lines). The proposed fix has **not passed the focused replay or population gate**. Resume there by building and testing Blood Sun, Mazes End, Hydras, Storage, Goblins, and the 34 A-earlier controls before considering a population run. The source remains comparison-only and default-off.
+
+To start a fresh Claude session, the user can run `claude` from the main evidence worktree and point it to this document. Codex's mana-redesign goal is paused while Claude owns the work.
