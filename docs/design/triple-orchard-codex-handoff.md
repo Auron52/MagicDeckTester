@@ -1,6 +1,44 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
 
+## Midnight continuity and Donate launch clarification — 2026-12-17 00:04 UTC
+
+Root sole ACTIVE owner. Root29min status212 ACTUALLY fired00:02:52, physical
+heartbeat00:03:22 / exact processes checked00:04:01; next00:31:52. Global2h
+next00:43:52, baseline-specific2h01:19:31. Standby22 actually checked root sole
+ownership23:44:46, next00:13:46; last returned ACTIVEgoal132,814processed
+(recorded23:17), below250K, no premature rotation. Current integrationCI watch
+641408/start12354630 +completion46/separate2h47 remains backup-owned and active,
+BuildRelease without terminal/error. Do not duplicate/cancel that healthy run.
+
+Real baseline626727/626800 exact identities unchanged and computing: analyzer
+user ticks advanced716960 at23:20 to974498 at00:04. Current8,699,301,888bytes,
+peak11,562,094,592bytes, no guard/result/profile. Latest total checkpoint50 and
+completed slow logs throughgi57; exact livegi unknown, no100checkpoint. Keep
+inputs/source frozen and follow actual completion. Required Stage4 is per-card
+play scores with defaults/staticDefault/NO_GATE, separate from the skipped
+static mulligan-policy fitting and late exhaustive keep/bottom generation.
+No fixed recipe change, retry or additional comparison cohort is selected.
+
+Completed ONLY documentation preparation in Donate checkout: commitc851e1a36
+pushed wip/donate-k18-20261216-codex, same SRC82/profile/policy and no new native
+process/discovery/scout/gen. Its handoff now specifies calling canonical
+`mullgen_finalize.discover_k` and `write_expected_buckets` FUNCTIONS, not full
+CLI main(): the latter always invokes derive_mullgen_setting again. Preserve
+already measured GENERATIONd1/b1; discovery uses PLAY defaults (target_depth/
+budget_ms absent in value_play), never substitute generation settings. Inspect
+actual classes/fingerprint then record authorized17/18 K; current K18 remains
+unproved. This avoids an unnecessary repeated ranking screen after bucket-only
+changes. Next native Donate stage still waits for the box alone/sharedlock.
+
+PRIMARY sourceaaba and verified Release/PGO images are already delivered0f6;
+manual Triple references available via existing viewer option, normal entry
+waits for real profile. Continue baseline -> prepared independent terminal
+review -> real profile install/push -> verify normal viewer -> user references;
+then Donate native discovery/scout/generation. No source reapply/rebuild or
+legacy BROAD tree-alignment gate. Coin remains mulligan-ready.
+
+
 ## Brief live CPU sample; baseline unchanged — 2026-12-16 23:35 UTC
 
 Root sole ACTIVE owner. Current baseline626727/626800 remains computing with
