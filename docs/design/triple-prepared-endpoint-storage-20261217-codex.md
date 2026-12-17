@@ -74,3 +74,18 @@ Use a fresh copy-constructed tail/layout on each iteration, matching the actual
 base list contract; preserve full equality and per-entry/full-cache price checks.
 Failure evidence preserved in R/plan-owned-build-6a77fee00512-collector-growth/.
 Rebuild and recheck; do not waive the failing price oracle.
+
+Corrected oracle fresh native PASS12:47:58:945cases/3,402,804assertions/0skips.
+Bounded native96 ACTUALLY still failed12:50:32 at13,133,164,544bytes (117.3s),
+all pins/process absence independently reviewed. 25% growth lowers collector
+capacity at6.4M full positions from4.615M to3.287M real slots, but is insufficient.
+No full1000, no adoption. Further allocation-only retries are not justified.
+
+Next print-only census measures contiguous final runs differing ONLY in actions,
+with identical every other field and per-entry clone price, respecting existing
+fan boundaries/live bases. This measures whether sharing their880-byte Plan
+shells is actually useful before introducing such a representation. Existing
+lazy consumers assume actions are shared, so any implementation needs an explicit
+consumer audit; no action fan is implemented. ExistingPREP_CENSUS=4 only, no new
+flag/search/behavior. PaymentOwned collection already excludes native mana source
+permutations (UpkeepPriority.h); this failure does not reopen settled mana rules.

@@ -126098,11 +126098,38 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 land_search += !tail.land_search_pins.empty();
                 actions += tail.actions.size();
             }
+            // Measure exact action-only runs before introducing any new lazy
+            // representation. Existing fan boundaries and live bases split runs.
+            std::vector<char> fan_base(tails.size(), 0);
+            for (const std::size_t base : part.fan_base)
+            { if (base < fan_base.size()) { fan_base[base] = 1; } }
+            std::size_t action_runs = 0, action_shells = 0, block = 0;
+            for (std::size_t i = 0; i < tails.size();)
+            {
+                while (block < part.NumBlocks() && part.blk_at[block] <= i) { ++block; }
+                const std::size_t limit = block < part.NumBlocks() ? part.blk_at[block] : tails.size();
+                TurnSolver::Plan key = tails[i];
+                const std::size_t bytes = ApproxPlanBytes(tails[i]);
+                if (ApproxPlanBytes(key) != bytes) { ++i; continue; }
+                key.actions.clear();
+                std::size_t j = i + 1;
+                for (; j < limit && !fan_base[j]; ++j)
+                {
+                    TurnSolver::Plan next = tails[j];
+                    if (ApproxPlanBytes(next) != ApproxPlanBytes(tails[j])
+                        || ApproxPlanBytes(tails[j]) != bytes) { break; }
+                    next.actions.clear();
+                    if (!(next == key)) { break; }
+                }
+                if (j - i >= 3) { ++action_runs; action_shells += j - i - 2; }
+                i = j;
+            }
             std::fprintf(stderr, "[prep-census] EMIT T%d bases=%llu collected=%zu real=%zu capacity=%zu "
-                "incoming=%zu tail_real=%zu tail_lazy=%zu tutor=%zu cast_trigger=%zu land_search=%zu actions=%zu script=%zu\n",
+                "incoming=%zu tail_real=%zu tail_lazy=%zu tutor=%zu cast_trigger=%zu land_search=%zu actions=%zu script=%zu "
+                "action_runs=%zu action_shells=%zu\n",
                 child.turn_number, static_cast<unsigned long long>(census.base_calls), collected,
                 plans.size(), plans.capacity(), incoming, tails.size(), part.P, tutor,
-                cast_trigger, land_search, actions, owned->choices.size());
+                cast_trigger, land_search, actions, owned->choices.size(), action_runs, action_shells);
             while (next_emit_trace <= collected + incoming) { next_emit_trace *= 2; }
         }
         has_complete = has_complete || !tails.empty() || part.P > 0;
