@@ -108,6 +108,10 @@ divergent decision.
      attacks it committed to, become bad. That is a TIMING choice (hold the instant-speed answer for combat rather
      than cast it in main phase), which the duel response windows already search. The condition should raise these
      targets in the order inside those combat windows, not only in main-phase removal.
+   **Usually the lords still come first (USER, verbatim: *"(usually lords are a better target, but this comes up
+   occasionally)"*).** The default tier of a conditional keyword lord is BELOW the additive power lords. Its condition
+   lifts it above them only when the condition holds strongly, most often inside a combat window. It is an occasional
+   exception, not a standing reorder.
    Conditions are cheap state reads (board size, our fliers or reach against their evasive power, whose combat it
    is). They feed the ORDER only. The search still evaluates the combat itself, which is where the real value shows.
 3. **Full prunes only where ruled.** Dropping lower-tier targets outright is lossy. The no-greedy rule allows a provider
