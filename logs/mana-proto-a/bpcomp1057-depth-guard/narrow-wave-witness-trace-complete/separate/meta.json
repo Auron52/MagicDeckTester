@@ -1,0 +1,48 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-17T00:34:37.254501+00:00",
+  "source_tree": "b686d64021ee8da4d445dd80f13f443af61205f5",
+  "source_commit": "adeeac97fdbe3e37e0fdbc7f13a6a6fdcbf16f31",
+  "binary_sha256": "ebc9fe9587c6d6acd8831b7d6ef89b28e7ba209dc5ccf5e9051ce4ed59f79a0d",
+  "fresh_manifest_sha256": "b6c836ad69eead1304be8f9b2d4abeb9caf09b240badc20fc1c21d3be692c698",
+  "hydras_manifest_sha256": "8d4be62f3a2de1a6ba7659a426d3864207c2de2b08e604da2d534a30aea1eb26",
+  "runner_sha256": "3a5ab886deb9876e2f4cb096c338d5741734a2e4ba62c76c7ec339406d514832",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "12",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "10",
+    "MTG_FSW_WAVE_WIN_UNITS": "1",
+    "MTG_FSW_TURN": "6",
+    "MTG_BP_WAVE_RESERVE_TRACE": "1"
+  },
+  "workers": 1,
+  "targets": [
+    [
+      "Hydras",
+      1541284
+    ],
+    [
+      "StorageLands",
+      1542271
+    ],
+    [
+      "BloodSun",
+      1542373
+    ]
+  ],
+  "Hydras_1541284_pid": 1670780,
+  "Hydras_1541284_exit": 0,
+  "StorageLands_1542271_pid": 1670798,
+  "StorageLands_1542271_exit": 0,
+  "BloodSun_1542373_pid": 1670810,
+  "BloodSun_1542373_exit": 0,
+  "finished_utc": "2026-12-17T00:34:44.685945+00:00"
+}

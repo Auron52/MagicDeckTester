@@ -119,6 +119,17 @@ the integration fix**, not of a priced breakpoint candidate stream. Do not
 spend a broad block on this variant. The next prototype must give breakpoint
 wave candidates explicit same-node prices while retaining old base-plan
 access, and address the Goblins continuation-derivation charge separately.
+
+The [isolated reserve/wave trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-wave-witness-trace-complete/report.md)
+locates the scheduling conflict: Hydras cuts its T6 depth-1 base queue at
+75/78 with 1,132 units left, then directly finds the T6 wave win 386 units
+later. Storage cuts a T2 queue at 83/85 with only 158 units left and later
+wins T7. Blood Sun cuts a T1 queue at 31/32 with 882 left and later wins T6;
+there is no T6 direct-wave-win trace for it. Each witness has one reserve cut
+on its independently replayed game. The next implementation must therefore
+handle an early-turn allocation as well as the final-turn Hydras wave; a
+single turn gate or reserve percentage cannot express the needed choice.
+
 Use the existing 69-deck same-seed and fresh paired harness, all known
 changed-win-turn witnesses, and exact depth-8 recovery as the acceptance
 tests for the narrower prototype. Compare same-cohort thread CPU and

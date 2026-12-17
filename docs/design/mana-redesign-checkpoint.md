@@ -3381,6 +3381,9 @@ CPU saving or a recovery verdict.
   the reserve removed, Blood Sun 1542373 also falls from fresh A T6 to T7;
   a same-binary reserve ablation proves that the reserve restores its T6
   while the prior Storage ablation proves that it harms two wins there.
+  An [isolated trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-wave-witness-trace-complete/report.md)
+  shows Hydras's T6 wave win 386 units after its T6 reserve cut, while
+  Storage's harmful cut is at T2 and Blood Sun's helpful cut is at T1.
   This ordering-only version is rejected before a broad block. The next
   comparison must price breakpoint waves at the node and separate charged
   continuation derivation from reusable construction. Adoption stays

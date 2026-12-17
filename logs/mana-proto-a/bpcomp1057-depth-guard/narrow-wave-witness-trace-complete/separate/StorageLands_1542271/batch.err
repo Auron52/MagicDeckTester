@@ -1,0 +1,13 @@
+[play] trace__StorageLands_1542271 depth=5 budget=20ms source=default provider=StorageLands
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[bp-wave-reserve] T2 d1 used=17842 remaining=158 scanned=83/85 known=10
+[mana-play] job=trace__StorageLands_1542271 gi=0 seed=1542271 lever=2 binds=170 reads=145980 game_ns=963055824 ggi=1542271 wt=7 fp=1877166441185077621 gate=258/0/258/0/57/921175 rgate=0/84/0/0/0/0/0/117/0 tgate=0/716721/0/0/0/0/0/148366/56088 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=258/117/289/320 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/15M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=6 win_stores=1 nowin_stores=69 widened=7 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=156 stores=77 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=10 cur_hits=4 prev_hits=0
+[rollout-game-cache] lookups=673 hits=59 win_hits=7 stores=1414 full_refusals=0
+[enum-memo] hits=0 misses=78 clears=0
+[solve-memo] hits=5653 misses=26077 clears=1
+[leaf-eval] published=7872 ties=5789 flips=396 life-equal-ties=3130

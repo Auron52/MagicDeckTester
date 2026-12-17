@@ -1,0 +1,15 @@
+[play] trace__Hydras_1541284 depth=5 budget=20ms source=default provider=Hydras
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[bp-wave-reserve] T6 d1 used=16868 remaining=1132 scanned=75/78 known=10
+[fsw-wave-win-units] T6 d1 used=17254 node=11696 choice=0 at=1
+[mana-play] job=trace__Hydras_1541284 gi=0 seed=1541284 lever=2 binds=1824 reads=358724 game_ns=1560390135 ggi=1541284 wt=6 fp=10233686326684872946 gate=49212/0/49212/0/19513/47313409 rgate=0/1212/0/0/0/1193/0/27294/0 tgate=0/10743197/0/0/0/21326255/0/1843636/13400321 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=49212/27294/3410/1788 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=7395/7395/7395 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/31M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=17 widened=2 full_refusals=0
+[game-line-cache] win_hits=8 nowin_hits=37 stores=21 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=10 cur_hits=7 prev_hits=1
+[rollout-game-cache] lookups=347 hits=255 win_hits=16 stores=182 full_refusals=0
+[enum-memo] hits=10 misses=1960 clears=0
+[solve-memo] hits=129 misses=582 clears=0
+[m2-search-memo] hits=215 misses=3909 clears=0
+[leaf-eval] published=23 ties=6 flips=0 life-equal-ties=2
