@@ -30230,17 +30230,31 @@ inline std::vector<AttackGoblinGuideTrigger> CaptureAttackGoblinGuideTriggers(
     return out;
 }
 
-inline void ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
+inline bool ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
                                            const std::vector<int>& attacker_indices, int declared_n = -1,
                                            const std::vector<AttackGoblinGuideTrigger>* captured = nullptr)
 {
-    if (!state.opponent_library_dealt) { return; }
+    if (!state.opponent_library_dealt) { return false; }
     Player& defender = state.players[1 - controller];
     if (captured != nullptr)
     {
+        bool priority_changed = false;
         for (const AttackGoblinGuideTrigger& trigger : *captured)
         {
-            if (trigger.controller != controller || defender.library.empty()) { continue; }
+            if (trigger.controller != controller) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
+            if (defender.library.empty()) { continue; }
             const Card revealed = defender.library.front();
             const CardDefinition* top = CardDatabase::Instance().LookupCached(revealed);
             const bool land = top && top->card.IsLand();
@@ -30254,7 +30268,7 @@ inline void ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
                 EnterHand(state, 1 - controller, revealed, HandEntryReason::Reveal);
             }
         }
-        return;
+        return priority_changed;
     }
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)
@@ -30279,6 +30293,7 @@ inline void ApplyGoblinGuideAttackTriggers(GameState& state, int controller,
             EnterHand(state, 1 - controller, revealed, HandEntryReason::Reveal);
         }
     }
+    return false;
 }
 
 inline bool SpellCanTargetPermanent(const GameState& s, int controller, const Permanent& p);

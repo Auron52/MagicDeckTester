@@ -1902,6 +1902,119 @@ TEST_CASE("Duel S1: Ulamog exile response re-finds the surviving attacker")
     CHECK(s.players[1].library.size() == 1);
 }
 
+TEST_CASE("Duel S1: each Goblin Guide reveal keeps its captured source")
+{
+    Load();
+    GameState s = Fresh();
+    s.opponent_library_dealt = true;
+    const CardDefinition* guide = CardDatabase::Instance().Lookup("Goblin Guide");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(guide != nullptr);
+    REQUIRE(forest != nullptr);
+    for (int number : {10, 20})
+    {
+        Permanent p;
+        p.card = guide->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    s.players[1].library = Library{};
+    for (int number : {100, 101})
+    {
+        Card c = forest->card;
+        c.m_number = number;
+        s.players[1].library.push_back(c);
+    }
+    const std::vector<int> declared{Find(s, 10), Find(s, 20)};
+    const auto triggered = CaptureAttackGoblinGuideTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 2);
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == (g_attack_priority_points == 0 ? 10 : 20));
+        CHECK(site.object->targets.empty());
+        CHECK(state.players[1].hand.size() == static_cast<std::size_t>(g_attack_priority_points));
+        ++g_attack_priority_points;
+        if (g_attack_priority_points == 1)
+        {
+            Erase(state, 20);   // the later reveal still resolves from the declaration snapshot
+            return true;
+        }
+        CHECK(Find(state, 20) < 0);
+        return false;
+    };
+    const bool changed = ApplyGoblinGuideAttackTriggers(s, 0, declared, 2, &triggered);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 2);
+    CHECK(s.players[1].hand.size() == 2);
+    CHECK(s.players[1].library.empty());
+}
+
+TEST_CASE("Duel S1: Goblin Guide reveal response re-finds the surviving attacker")
+{
+    Load();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    s.opponent_library_dealt = true;
+    const CardDefinition* guide = CardDatabase::Instance().Lookup("Goblin Guide");
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Llanowar Elves");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(guide != nullptr);
+    REQUIRE(elf != nullptr);
+    REQUIRE(forest != nullptr);
+    auto put = [&](const CardDefinition* def, int number)
+    {
+        Permanent p;
+        p.card = def->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        s.battlefield.push_back(p);
+    };
+    put(guide, 10);
+    put(elf, 20);
+    s.players[1].library = Library{};
+    Card c = forest->card;
+    c.m_number = 100;
+    s.players[1].library.push_back(c);
+    g_attack_priority_points = 0;
+    g_declared_recount = -1;
+    g_real = &s;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (&state != g_real) { return false; }
+        if (site.kind == duelhook::PrioritySite::Kind::Window
+            && site.window == duelhook::Window::AfterAttackers)
+        {
+            g_declared_recount = site.declared_n;
+            REQUIRE(site.atk_idx != nullptr);
+            REQUIRE(site.atk_idx->size() == 1);
+            CHECK(state.battlefield[static_cast<std::size_t>(site.atk_idx->front())].card.m_number == 20);
+            return false;
+        }
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger || site.object == nullptr
+            || site.object->source.m_number != 10) { return false; }
+        ++g_attack_priority_points;
+        Erase(state, 10);
+        return true;
+    };
+    MtgTestSeam::GeCombatPhase(eng, s);
+    duelhook::t_priority = nullptr;
+    g_real = nullptr;
+    CHECK(g_attack_priority_points == 1);
+    CHECK(g_declared_recount == 1);
+    CHECK(Find(s, 10) < 0);
+    CHECK(Find(s, 20) >= 0);
+    CHECK(s.players[1].hand.size() == 1);
+}
+
 TEST_CASE("Duel S1: annihilator keeps its declaration amount after the attacker leaves")
 {
     Load();
