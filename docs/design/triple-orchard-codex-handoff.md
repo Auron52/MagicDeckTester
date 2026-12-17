@@ -11,6 +11,17 @@ ownership; no routine250K owner rotations. Backup agents are recovery only.
 
 ### User cost limit — Donate full generation ON HOLD, 2026-12-17 08:30 UTC
 
+Latest user preference: when DAYS are available, prioritize BLOOD SUN rather
+than Donate. User says Donate may have performance headroom or tolerate more
+aggressive buckets. This reopens cheaper bucket proposals beyond17/18; no new
+specific merge or generation recipe has been adopted. Preserve Triple priority.
+Cheap arithmetic proposals are recorded in the Donate checkout's
+docs/design/donate-k18-handoff-20261216-codex.md and
+R/donate-k18-scout-20261217/aggressive-bucket-space-arithmetic.json. K13 retains
+Gitaxian Probe separately and has17.3% of K18's hand space; K12 also merges it
+with the paid cantrips and has10.6%. Count-scaled guides14.1h/8.6h are NOT measured
+ETAs. Review the information loss before any new policy/scout; no expensive run.
+
 User: "I feel like Donate is likely still too slow to generate, unfortunately.
 We can't afford almost 4 days just for a generation."
 This SUPERSEDES every automatic Donate full-generation/fallback instruction
