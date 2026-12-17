@@ -34,7 +34,127 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Recovery-standby rotation only —22:34 UTC
+
+Old recovery standby hit its250K meter trigger; ROOT MAIN GOAL/OWNERSHIP NEVER
+MOVED. Fresh sole READ ONLY backup is
+/root/overnight_continuity_backup/continuity_replacement/fresh_recovery_standby.
+Own29min timer910806/start20903374, functions3/unified10332, next22:57:39;
+active read-only notification support911631/start20934623, functions11/
+unified54140, watches the PRESERVED adopted724711/start15042207 heartbeat.
+Oldfunctions16 actually stopped; cross-agent unified18570 is unavailable
+(Unknown process id), so do NOT retry/poll it. The alternative heartbeat
+observer is verified, not a claim of transferred access. Adopted status next
+22:52:58/global00:30:58; no timer restart/deadline reset. Old backup707448/
+functions5 retires only after coverage ACK, never724711 or root jobs.
+Audit R/fresh-recovery-standby-20261217-2228/adopted-status-wrapper-{launch,heartbeat}.json;
+old standby-only handoff R/continuity-replacement-20261217/standby-handoff-2227.md.
+Root physically verified all six active identities22:34:41, observer22:34:23
+confirmed both baseline2h deadlines advanced7200 (next00:33:32). Same baseline
+now through logged121, peak10,443,829,248bytes, current6,377,127,936bytes,
+no guard/terminal/profile. Global2h actually fired22:31:19.660839. Root1536/
+24549 and1291/98344 stay root-only. No source, PRIMARY or Donate change.
+Closed-host wake remains unavailable; active turn/goal and waiters continue.
+
 ### Current: reviewed PGO complete; genuine standard1000 running —16:34 UTC
+
+Latest December18,02:35 independent two-hour review: SAME genuine baseline
+1536/24549 is RUNNING. Last completed slow entry remains177; no guard, terminal,
+profile or adoption. Child853966/start18771828 CPU35,945.47seconds (full-core
+progress), current7,283,093,504/peak10,443,829,248bytes, host13,692,747,776bytes
+available. Immutable R/root-two-hour-reviewed-20261218-023527.json verifies ALL12
+input pins, clean exact de473/ecc50/f734/9099 trees and all8 physical identities.
+PRIMARY remains clean except existing build.lock/run4.pid; viewer healthy92decks,
+Coin profile=true/10refs, Triple false/0refs. Global2h fired02:31:19; exactobserver
+02:35:15 verifies both process deadlines advanced7200 to04:33:32. Next adopted
+owner check02:44:58, global04:30:58; standby next02:49:39. Root remains sole
+owner/main goal ACTIVE, fresh backup READ ONLY; finite1536 waiter remains live.
+Previous immutable00:35 review and22:40 reference-safety PASS across225checkouts
+remain preserved. Disk has ample room. No source/test/scripts/CMake/PRIMARY or
+Donate change, no extra simulation.
+
+Actual live hotspot diagnosis02:35--02:52, no new game/source mutation of frozen C:
+five-second perf245samples/0lost identifies PutBounceFold::BuildInPlanView. Exact
+PGO disassembly and recorded stack decode a2,280,721-entry base table. Sudo
+READ ONLY proc memory access at02:50:37 decodes one stable masked/base pair:
+Windswept Heath plus TWO Congregation at Dawn actions (hand1/3), with differing
+encoded ordered tutor_target lists; all semantic Plan header fields agree.
+Actual same-key range02:52:13 contains102,400 bases (indices2120428--2222827).
+This is a concrete missing tutor-target component in MaskedHash/ActSig, not an
+unproven broad-search hypothesis. Ordinary gdb attach failed before stopping the
+target (preserved); privileged read-only proc access worked. No target write,
+function call, breakpoint, cancellation/restart, replay or new cohort.
+Evidence R/root-live-cpu-sample-20261218-0236/{receipt.json,perf.data,report.txt,
+decoded-fold-stack.json} and R/root-live-fold-memory-20261218-0251/
+{receipt.json,tutor-targets-decoded.json,equal-key-range.json}.
+
+Isolated fix checkout PRIMARY/.claude/worktrees/triple-tutor-target-hash-20261218-codex,
+branch wip/triple-tutor-target-hash-20261218-codex, commit59306a099,
+SRCb023e4528f92245cac5e758e050664245f742928/TEST2d630ed0af1eafcdde420aba80517efcbdc78e0e.
+Adds only interned Action tutor_target to bucketing; full Plan== still decides.
+Fixture5 checks target-pair bucket width and exact old tutor-blind first-base map
+including duplicates, plus existing eager/compressed storage/price/order/join checks.
+Root owns this patch; isolated ledger docs/design/triple-tutor-target-fold-20261218-codex.md.
+ACTUAL build PASS03:07:44 (peak7,630,671,872bytes), native PASS03:08:09:
+946cases/3,402,810assertions/0skips including fixture5. Immutable independent
+development/native reviews in its build folder verify all trees, optimized flags,
+555 images and terminal identities. Peer read-only review found no correctness
+defect (canonical InternedName identity and existing duplicate insertion order);
+Windows CI must still verify its STL. NOT ADOPTED, no measured wall-time gain.
+C baseline remains frozen. New NW HEADa8a865538 is pushed for Windows CI.
+Official development build launched02:55:06 in2-slot/4GiB-per-slot SMALL lane beside
+baseline: ROOT finitefunctions1732/unified25332; driver959859, child959993/start22502532.
+Exact command (BROAD cwd): python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py
+--worktree PRIMARY/.claude/worktrees/triple-tutor-target-hash-20261218-codex
+--source b023e4528f92245cac5e758e050664245f742928 --attempt tutor-target-hash
+--lane 2 --lane-cap-gb 4 --with-units.
+R/plan-owned-build-b023e4528f92-tutor-target-hash/{engines-and-units.json,engines-and-units.log,
+driver-observer.json}; exactobserver jobs registered both identities02:55.
+Build finite1732/25332 ACTUALLY completed rc0; native13349 also rc0 and absent.
+One current-arm replay of the SAME archived30games launched03:08:55, no new cohort
+or old-arm rerun: root1757/unified83554, driver963228/start22584402,
+child963296/start22585272. R/triple-tutor-target-existing30-b023-20261218/.
+BROAD runtime helper now accepts --worktree and --single-current-arm; actual
+launcher archived/pinned. Exact command: python3 -u
+ docs/design/triple-prepared-action-runtime-pair-20261217-codex.py
+ --build-receipt R/plan-owned-build-b023e4528f92-tutor-target-hash/engines-and-units.json
+ --source b023e4528f92245cac5e758e050664245f742928
+ --worktree PRIMARY/.claude/worktrees/triple-tutor-target-hash-20261218-codex
+ --single-current-arm --output R/triple-tutor-target-existing30-b023-20261218.
+Observer registered replay03:09. Next actual replay terminal/independent comparison
+of wins/digests/units/251nonwall rows/cache versus archived de473 lever1, plus
+Windows result. No repeated15/48/61/96 game or broad manufactured cohort.
+Do not stop the user-requested baseline without user authorization. Its actual1000
+terminal/reviewer remains adoption gate until an explicitly documented decision.
+Then PRIMARY normal picker and Donate easy-prune conclusion/K17 generation.
+Closed-host durable wake remains unavailable; root ACTIVE turn/goal plus verified
+waiters/timers continue. Local docs checkpoint rides next meaningful push.
+
+Actual22:06 checkpoint: exact stderr confirms100/1000 games; native98 also
+completed552,058ms. Receipt22:10:22 remains RUNNING with the same10,443,829,248
+byte peak and no guard/terminal/profile. Through logged native101 now. No ETA
+extrapolation, source/PRIMARY change, additional experiment or Donate run.
+
+Actual21:56 milestone: native96 completed550,772ms in the SAME full baseline,
+passing the former memory-failure point without a guard. Whole-run peak now
+10,443,829,248bytes (~9.73GiB), current6,377,074,688bytes at21:56:29;
+host14,582,583,296bytes available. No full-run terminal/profile/adoption yet.
+Actual status21:55:19 and standby21:56:17 verified, next owner22:23:58,
+standby22:24:34/global22:30:58/baseline2h22:33:32. Root remains sole active
+owner, waiter1536/24549, source/test and inputs unchanged; no new Donate run.
+
+Actual21:12 milestone: the SAME genuine baseline1536/24549 completed native61
+in11,499,556ms (3h11m39.556s) and native62 in328,740ms. The long search has
+advanced; do not invent the current index or a full-run ETA. Receipt21:11:58
+is RUNNING, no guard/terminal/profile, current6,377,070,592bytes,
+peak8,059,871,232bytes, host14,656,094,208bytes available. Actual global2h fire
+20:31:19, owner20:57:34, standby20:57:47 confirmed. Observer20:35 proved both
+baseline per-process2h deadlines advanced7200; physical starts remain exact.
+Next owner21:25:58, standby21:26:34, global22:30:58, baseline2h22:33:32.
+Root soleowner, main goalACTIVE, no source/PRIMARY/Donate changes or new runs.
+PRIMARY references clean at19:30. Existing actual-terminal review/adoption/picker,
+then Donate easy prunes and K17 remain the next dependent stages. This docs-only
+checkpoint is committed locally; let it ride the next meaningful push.
 
 Exact-source Windows CI50089241809 ACTUALLY passed17:54:14; root watcher1480
 terminatedrc0 at17:55:11. Independent review18:03:32 verifies exact head16cb125dc/
@@ -63,6 +183,19 @@ reductions are already on. No additional measured saving claimed. Old Donate
 source82fe9 differs from current de473 in shared engine code (52source files);
 do not silently reuse old sidecars across that source/policy change. Choose and
 freeze the actual post-Triple generation source before K17, preserving K18 archive.
+
+Read-only prune inventory22:10: UpkeepExchangeOptions already uses the full
+RemovalSelfTargetFoldKey on BOTH sides before Donate's Puca Pareto/order hook;
+identical exchange partners are not an unclaimed saving. Control defaults
+already suppress Thoughtseize/Memory Lapse, with Innocent Blood/Deluge gated on
+our Persecutor. The old sole-creature Deluge X0/lethal screen had the SAME play
+digest on10games, units8,173,201->8,168,736 (~0.055% less), CPU+1.9%; do not
+repeat it as a large available saving. Its old removal on wall alone is not a
+general rejection of sound folds, but no new implementation/proof/adoption has
+been made here. Ponder/Preordain keep-order pruning has real next-draw risks.
+No obvious new substantial safe prune identified, no extra comparison launched.
+Heuristic-optimization source read; this preparation does not move Donate ahead
+of the genuine Triple profile/adoption/picker stage.
 
 Official PGO ACTUALLY completed16:32:58.356605 rc0, whole peak5,563,187,200bytes.
 Independent review16:33:03.539987 verified all13pins, source/test/scripts/CMake,

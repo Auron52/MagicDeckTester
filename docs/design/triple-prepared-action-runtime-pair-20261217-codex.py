@@ -6,10 +6,13 @@ import signal, subprocess, time
 p=argparse.ArgumentParser()
 p.add_argument('--build-receipt',type=Path,required=True)
 p.add_argument('--source',required=True)
+p.add_argument('--worktree', type=Path)
+p.add_argument('--single-current-arm', action='store_true', help='Replay only the current default arm against an archived earlier result')
 p.add_argument('--output',type=Path,required=True)
 a=p.parse_args()
 P=Path('/workspaces/MagicDeckTester')
-W=P/'.claude/worktrees/triple-prepared-endpoint-20261217-codex'
+W=(a.worktree or P/'.claude/worktrees/triple-prepared-endpoint-20261217-codex').resolve()
+assert W.is_relative_to(P/'.claude/worktrees')
 R=P/'build/scratch/claude-orchard/current-recovery-20261216'
 O=a.output
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -58,7 +61,7 @@ r=dict(owner='/root',pid=os.getpid(),started=now(),source=b['source'],stage='WAI
        jobs=len(jobs),games_per_arm=sum(j['games'] for j in jobs),workers=1,
        machine_nproc=int(subprocess.check_output(['nproc'],text=True)),whole_cap_gib=2,
        concurrency_exception='Quick development cycle: single-worker paired census isolates work/cache counters. Same30 existinggames/arm previously measured<=1.2GiB. One2GiB small lane beside exact native witness, separateCPU1; not timing evidence.',
-       new_cohort=False,adopted=False,arms={})
+       new_cohort=False,single_current_arm=a.single_current_arm,adopted=False,arms={})
 r['driver_starttime']=Path(f'/proc/{os.getpid()}/stat').read_text().split(') ',1)[1].split()[19]
 def save():
     t=O/'receipt.tmp';t.write_text(json.dumps(r,indent=2)+'\n');t.replace(O/'receipt.json')
@@ -77,7 +80,7 @@ atexit.register(cleanup)
 signal.signal(signal.SIGTERM,lambda s,f:exit(128+s))
 save()
 with open(os.devnull) as lock:
-    for value in ('0','1'):
+    for value in (('1',) if a.single_current_arm else ('0','1')):
         frozen();m=mem();assert m['MemAvailable']>=6*1024**3 and m['SwapFree']>=10*1024**3
         out=O/('lever'+value);out.mkdir()
         env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS')}
@@ -102,5 +105,5 @@ with open(os.devnull) as lock:
         for j in jobs:
             assert len((out/'wins'/(j['name']+'.wins')).read_text().splitlines())==j['games']
         frozen()
-    done=True;r.update(stage='ACTUAL_PAIRED_TERMINAL_REQUIRES_REVIEW',finished=now());save()
+    done=True;r.update(stage=('ACTUAL_SINGLE_CURRENT_TERMINAL_REQUIRES_REVIEW' if a.single_current_arm else 'ACTUAL_PAIRED_TERMINAL_REQUIRES_REVIEW'),finished=now());save()
     print(json.dumps({k:v for k,v in r.items() if k!='pins'}),flush=True)
