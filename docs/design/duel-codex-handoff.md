@@ -6579,3 +6579,13 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   source-pinned Linux full gate and later Harbin/Bogbeast/token tips remain
   pending. The frozen one-sided K16 comparison is still live (272/630 at the
   last check), without a full-pair result.
+
+## 307. Militia and Harbin Windows passes (2026-12-17 04:19 UTC)
+
+* Exact-source Windows CI `49961318897` passed at 04:17 UTC for Militia Pride
+  `1ca09710941936b5e860da1203003f1505b530b3`; CI `49966147193` passed at
+  04:16 UTC for Harbin `a0a11f4628cda7f234efd203540fd919981bd6d5`.
+  Both runs passed Release build, full units, viewer line-build and reference
+  safety. Raggadragga had already passed exact-source Windows CI. The
+  Bogbeast and attack-token Windows runs and all cumulative Linux/duel gates
+  remain pending, so none of these WIP priority tips is a landing claim.
