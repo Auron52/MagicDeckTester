@@ -105176,7 +105176,7 @@ public:
                  const std::unordered_set<std::size_t>* no_bp,
                  bool host_pends,
                  const std::unordered_set<std::size_t>* canon_bases = nullptr,
-                 int rv_wave = 0)
+                 int rv_wave = 0, std::size_t begin = 0)
         : m_known_n(known_n), m_node_key(node_key), m_rv_wave(rv_wave)
     {
         // A SEARCHED apply: outside a playout and outside a continuation-list derivation, the two
@@ -105200,7 +105200,7 @@ public:
                           ? BpSiteMask() : BpWaveSiteMask(state);
         const bool dig_bp = BpDigFanoutPending(state, sites);
         if (limit > plans.size()) { limit = plans.size(); }
-        for (std::size_t i = 0; i < limit; ++i)
+        for (std::size_t i = begin; i < limit; ++i)
         {
             const TurnSolver::Plan& p = plans[i];
             if (p.bp_choice >= 0) { continue; }                                  // a wave-0 variant
@@ -133750,6 +133750,276 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // (nothing below keeps a reference to `p` past it -- picks are copies, positions are p_pos).
     TurnSolver::Plan pre_syn;
     const std::size_t pre_n = pre_view.size();
+    // Reuse the same wave scorer at an optional boundary in the base queue. The default
+    // path still calls it once, after the complete base loop.
+    auto score_deferred_waves = [&](std::size_t begin) -> std::optional<TurnSolver::SearchLine>
+    {
+    // ---- DEFERRED CONTINUATION WAVES (see BpWaveWalker) ------------------------------------------
+    // Wave 0 reached only ranks 0..W-1 of each breakpoint's ranked continuation list.
+    // With the stream probe off this runs after the loop and after node_vals is stored.
+    // A stream probe call visits only the base-plan range [begin, scanned).
+    if (BpWavesHere(budget) && !gdom_no_waves)
+    {
+        BpWaveWalker walker(state, pre_view, scanned, bp_known_n.empty() ? nullptr : &bp_known_n,
+                            nskip_global_here ? &node_dedup_key : nullptr, nullptr,
+                            /*host_pends=*/node_host_here,
+                            m1_canon_bases.empty() ? nullptr : &m1_canon_bases,
+                            /*rv_wave=*/0, begin);
+        // The node's nested breakpoints and demoted waves (MTG_BP_NODE_NESTED_SLOTS /
+        // MTG_BP_NEW_ONLY_DEMOTE; see BpWaveWalker::AddHostedNested / AddHostedDemoted).
+        if (begin == 0) { NodeNestedToWalker(walker, pre_view, node_nested); }
+        else
+        {
+            for (const NodeNested& nn : node_nested)
+            {
+                if (nn.idx < begin) { continue; }
+                if (nn.want > nn.pend_at + 1) { walker.AddHostedNested(pre_view, nn.idx, nn.pend_at, nn.want); }
+                if (nn.demoted > 0) { walker.AddHostedDemoted(pre_view, nn.idx, nn.pend_at, nn.demoted); }
+            }
+        }
+        for (const DevSeqSeed& sd : m1_dvs_seeds)
+        {
+            if (sd.tmpl >= begin)
+            { walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped); }
+        }   // MTG_BP_DEV_SEQ
+        if (walker.Empty())
+        {
+            if (BpWaveProbeOn()) { g_bp_wave_probe.no_slots.fetch_add(1); }
+        }
+        else
+        {
+            if (BpWaveProbeOn())
+            {
+                g_bp_wave_probe.nodes.fetch_add(1);
+                g_bp_wave_probe.slots.fetch_add(walker.SlotCount());
+            }
+            TurnSolver::Plan v;
+            // MTG_BP_WAVE_PROBE only: per-slot (applied, fresh) tally for the barren-slot census.
+            std::vector<std::pair<uint32_t, uint32_t>> slot_tally;
+            // Prefix-resume cache: (base plan, bp_at) -> snapshot at the deferred re-solve. The
+            // walker round-robins ranks across slots, so the cache is keyed, not single-entry;
+            // capped so a pathological node cannot hold hundreds of GameState copies.
+            static const bool s_prefix_cache = !EnvOn("MTG_NO_BP_PREFIX_CACHE");
+            std::unordered_map<uint64_t, BpPrefixSnap> prefix_cache;
+            std::unordered_map<TranspositionTable::Key, int64_t, TranspositionTable::KeyHash> dvs_origin;   // MTG_DEV_SEQ_STATS
+            while (walker.Next(pre_view, v))
+            {
+                // Anytime: a variant only ever wins on a STRICTLY better win turn, so stopping here
+                // keeps `best` exactly as the search left it.
+                if (AnytimeStop(budget))
+                { ++g_fs_trunc_events;
+                  if (BpWaveProbeOn()) { g_bp_wave_probe.stopped.fetch_add(1); } break; }
+                CanonWaveBillScope _cwb(walker.LastIsCanonOnly() || walker.LastIsCompound(), budget);   // MTG_BP_CANON_WAVE's price, and MTG_BP_DEV_SEQ's
+                devseqstats::HandoutScope _dhs(0, walker.LastIsCompound(), g_devseq_two_pass);   // MTG_DEV_SEQ_STATS (diagnostic)
+                if (BpWaveProbeOn()) { g_bp_wave_probe.scored.fetch_add(1); BpWaveRank(walker.LastRank()); }
+
+                ConsumeAt(budget, unitsite::kFsBpWave);   // one interior node (plan applied)
+                nodekind::Scope _nk(v);   // MTG_NODE_KIND_ATTRIB (diagnostic)
+                if (s_rollout_stats)
+                {
+                    g_interior_nodes.fetch_add(1, std::memory_order_relaxed);
+                    if (g_force_heuristic_leaf) { g_interior_nodes_esc.fetch_add(1, std::memory_order_relaxed); }
+                }
+                const uint64_t ck = walker.LastCacheKey();   // (base, bp_at); a compound slot's own key
+                auto hit = s_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
+                GameState s = (hit != prefix_cache.end()) ? hit->second.state : state;
+                std::vector<Action> bp;
+                g_bp_cands_last = 0;              // 0 == this apply reached no eligible breakpoint
+                g_bp_seen_last  = 0; g_bp_demoted_last = 0;              // ... and reached no nested one either
+                g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
+                if (hit != prefix_cache.end())
+                { ApplyPlanDirect(s, v, true, &bp, nullptr, &hit->second); }
+                else if (s_prefix_cache && prefix_cache.size() < BpPrefixCacheEntryCap(state))
+                {
+                    BpPrefixSnap snap;
+                    ApplyPlanDirect(s, v, true, &bp, &snap, nullptr);
+                    if (snap.valid) { prefix_cache.emplace(ck, std::move(snap)); }
+                }
+                else { ApplyPlanDirect(s, v, true, &bp); }
+                if (bpshapes::On()) { bpshapes::Note(state, depth, v, bp); }   // MTG_BP_WAVE_SHAPES (diagnostic)
+                // Past the end of the list: the continuation fell back to greedy, so this variant is
+                // a copy of its own base plan (already scored) and the slot retires. The apply's
+                // breakpoint COUNT is reported alongside so nested indices open their own slots.
+                const bool dvs_cmp = devseqstats::On() && walker.LastIsCompound();
+                const bool dvs_emp = walker.LastIsEmptyArm();
+                const int64_t dvs_slot = walker.LastIsCompound() ? static_cast<int64_t>(walker.LastSlot()) : -1;
+                if (dvs_cmp) { devseqstats::g_prelen[0][std::min<std::size_t>(walker.LastPreLen(), 4) - 1].fetch_add(1); }
+                if (walker.Report(pre_view, g_bp_cands_last, g_bp_seen_last, g_bp_demoted_last))
+                {
+                    if (dvs_cmp) { (dvs_emp ? devseqstats::g_cls_empty : devseqstats::g_cls)[0][0].fetch_add(1); }
+                    if (BpWaveProbeOn()) { g_bp_wave_probe.retired.fetch_add(1); }
+                    continue;
+                }
+                // Same post-apply state as an already-scored candidate -- the loop's own dedup set,
+                // so a wave candidate is also checked against every wave-0 one.
+                {
+                    const TranspositionTable::Key wk = BuildDedupKey(s);
+                    const bool fresh_wk = !LandTwinDup(bp_seen_states, bp_twins, s, wk, wk,
+                                                       [](const TranspositionTable::Key& k) { return k; });   // P5b-3
+                    if (devseqstats::On())
+                    {
+                        if (fresh_wk) { dvs_origin.emplace(wk, dvs_slot); }
+                        if (dvs_cmp)
+                        {
+                            int c = 5;
+                            if (!fresh_wk)
+                            {
+                                const auto oi = dvs_origin.find(wk);
+                                c = oi == dvs_origin.end() ? 1 : oi->second < 0 ? 2 : oi->second == dvs_slot ? 3 : 4;
+                            }
+                            (dvs_emp ? devseqstats::g_cls_empty : devseqstats::g_cls)[0][c].fetch_add(1);
+                            static const int s_dump = EnvInt("MTG_DEV_SEQ_DUMP", 0);
+                            static std::atomic<int> s_dumped{0};
+                            if (s_dump > 0 && s_dumped.fetch_add(1) < s_dump)
+                            {
+                                std::string acts, pre, cont;
+                                for (const Action& a : v.actions) { acts += a.card_name.str(); acts += ","; }
+                                for (int x : v.bp_pre) { pre += std::to_string(x); pre += ","; }
+                                for (const Permanent& q : s.battlefield)
+                                { if (q.controller_index == s.active_player_index && !q.card.IsLand()) { cont += q.card.m_name.str(); cont += q.tapped ? "(T)," : ","; } }
+                                std::string od = "-";
+                                if (c == 4 || c == 3) { const auto oi = dvs_origin.find(wk); if (oi != dvs_origin.end()) { od = walker.SlotDesc(static_cast<std::size_t>(oi->second)); } }
+                                std::fprintf(stderr, "[dev-seq-dump] m1 T%d d%d slot=%lld {%s} origin={%s} land=%s cls=%d plan=[%s] pre=[%s] at=%d choice=%d n=%d seen=%d latent=%d opp=%d hand=%zu gy=%zu board=[%s]\n",
+                                             state.turn_number, depth, static_cast<long long>(dvs_slot), walker.SlotDesc(walker.LastSlot()).c_str(), od.c_str(),
+                                             v.land_to_play.c_str(), c, acts.c_str(), pre.c_str(),
+                                             v.bp_at, v.bp_choice, g_bp_cands_last, g_bp_seen_last, g_bp_seen_latent,
+                                             s.players[1 - s.active_player_index].life, s.ActivePlayer().hand.size(),
+                                             s.ActivePlayer().graveyard.size(), cont.c_str());
+                            }
+                        }
+                    }
+                    if (BpWaveProbeOn())
+                    {
+                        const std::size_t si = walker.LastSlot();
+                        if (slot_tally.size() <= si) { slot_tally.resize(si + 1, { 0u, 0u }); }
+                        ++slot_tally[si].first;
+                        if (fresh_wk) { ++slot_tally[si].second; }
+                        // Probe-only slot attribution (see dup_self/dup_cross). Costs one map
+                        // insert per wave candidate, so it is NEVER built with the probe off.
+                        const uint64_t slot_id = (static_cast<uint64_t>(walker.LastBase()) << 8)
+                                               | static_cast<uint64_t>(walker.LastAt() & 0xFF);
+                        auto it = wave_key_slot.find(wk);
+                        if (!fresh_wk)
+                        {
+                            g_bp_wave_probe.dupstate.fetch_add(1);
+                            (it == wave_key_slot.end()   ? g_bp_wave_probe.dup_w0
+                             : it->second == slot_id     ? g_bp_wave_probe.dup_self
+                                                         : g_bp_wave_probe.dup_cross)
+                                .fetch_add(1);
+                        }
+                        else { wave_key_slot.emplace(wk, slot_id); }
+                    }
+                    if (bpshapes::On()) { bpshapes::NoteFresh(state, depth, fresh_wk); }   // MTG_BP_WAVE_SHAPES
+                    if (!fresh_wk) { continue; }
+                }
+                _dhs.fresh = true;
+                if (BpWaveProbeOn()) { g_bp_wave_probe.rolled.fetch_add(1); }
+                if (s.ActivePlayer().life <= 0) { continue; }   // self-kill guard, as above
+                SimulateCombat(s);
+                // DIG INSTRUMENT (MTG_FSW_TRACE / MTG_FSW_TURN): the wave-phase twin of the main
+                // loop's [fsw] line, printed BEFORE the this-turn-kill return so a rank that kills
+                // outright is visible too. Without it every rank past W is invisible to the trace --
+                // and a line that only exists at rank 10 (th s1081 T3) reads as "no plan at this
+                // node". `node=` is the pre-apply own-land list, to match nodes across two arms.
+                {
+                    static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
+                    static const int  s_fsw_wt = EnvInt("MTG_FSW_TURN", 2);
+                    if (s_fsw_w && state.turn_number == s_fsw_wt)
+                    {
+                        std::string sum, cont, node;
+                        if (v.land_decided) { sum += "land=" + v.land_to_play + ";"; }
+                        for (const Action& a : v.actions) { sum += a.card_name; sum += ","; }
+                        for (const Action& a : bp)
+                        { cont += "k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name + ","; }
+                        for (const Permanent& q : state.battlefield)
+                        { if (q.controller_index == state.active_player_index && q.card.IsLand())
+                          { node += q.card.m_name.str(); node += ","; } }
+                        std::fprintf(stderr, "[fsw-wave] T%d d%d oppL=%d node=[%s] hand=%zu p=%s bp=%d@%d after=%d kill=%d cont=[%s]\n",
+                                     state.turn_number, depth,
+                                     state.players[1 - state.active_player_index].life, node.c_str(),
+                                     state.ActivePlayer().hand.size(),
+                                     sum.empty() ? "(pass)" : sum.c_str(), v.bp_choice, v.bp_at,
+                                     s.players[1 - s.active_player_index].life,
+                                     OpponentHasLost(s) ? 1 : 0, cont.c_str());
+                    }
+                }
+                if (OpponentHasLost(s))       // wins THIS turn -> the earliest possible from here
+                {
+                    static const bool s_fsw_units = EnvOn("MTG_FSW_WAVE_WIN_UNITS");   // print-only, DEFAULT OFF
+                    if (s_fsw_units && state.turn_number == EnvInt("MTG_FSW_TURN", 2))
+                    {
+                        std::fprintf(stderr, "[fsw-wave-win-units] T%d d%d used=%lld node=%lld choice=%d at=%d\n",
+                                     state.turn_number, depth,
+                                     budget != nullptr ? budget->Used() : 0LL, OF_UNITS(), v.bp_choice, v.bp_at);
+                    }
+                    if (BpWaveProbeOn()) { g_bp_wave_probe.improved.fetch_add(1); }
+                    TurnSolver::Plan p_rec = v;
+                    p_rec.breakpoint_actions = std::move(bp);
+                    TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
+                    FSLineStoreWin(lc, key_win, win, state, &key, OF_UNITS());
+                    return win;
+                }
+                TurnSolver::SearchLine tail{ max_turns + 1, {} };
+                {
+                    const int dvs_cut = FsChildCut(s, cutoff, best.win_turn, max_turns, budget);
+                    DvsTailGate dvs_g(lc, &dvs_tails, key_win, s, 0, !rec_vals);   // MTG_DEV_SEQ_TAIL_SKIP
+                    if (!dvs_g.Skip(dvs_cut))
+                    {
+                        tail = FSLineTail(s, depth - 1, max_turns, dvs_cut, second_main,
+                                          tt, lc, budget, nullptr, eot_ptr);
+                        dvs_g.Done(tail, dvs_cut);
+                    }
+                }
+                bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this wave variant's evaluation ends here
+                // ...and the tail half of the [fsw-wave] line above (same gate).
+                {
+                    static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
+                    static const int  s_fsw_wt = EnvInt("MTG_FSW_TURN", 2);
+                    if (s_fsw_w && state.turn_number == s_fsw_wt)
+                    {
+                        std::fprintf(stderr, "[fsw-wave]   ^ bp=%d@%d tail=%d best=%d\n",
+                                     v.bp_choice, v.bp_at, tail.win_turn, best.win_turn);
+                    }
+                }
+                if (tail.win_turn < best.win_turn)
+                {
+                    if (BpWaveProbeOn()) { g_bp_wave_probe.improved.fetch_add(1); }
+                    best.win_turn = tail.win_turn;
+                    best.phases.clear();
+                    TurnSolver::Plan p_rec = v;
+                    p_rec.breakpoint_actions = std::move(bp);
+                    StampBoundaryPins(p_rec, tail);
+                    best.phases.push_back({ true, std::move(p_rec) });
+                    best.phases.insert(best.phases.end(), tail.phases.begin(), tail.phases.end()); best.truncated = best.truncated || tail.truncated;
+                    // Same reasoning as the main loop: with COMPLETE NODES on we keep walking the
+                    // remaining ranks rather than stopping at the first in-horizon win, so the node
+                    // answers with the minimum over every rank it could afford. The walk still ends
+                    // on its own when the slots retire or the budget runs out.
+                    if (FsHorizonExitOn() && !BpWaveCompleteNodes() && tail.win_turn <= state.turn_number + depth - 1)
+                    {
+                        FsHexit(state, tail.win_turn);
+                        FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
+                        return best;
+                    }
+                }
+            }
+            // Barren-slot census (probe only): fold this node's per-slot tally into the totals.
+            for (const auto& [applied, fresh] : slot_tally)
+            {
+                if (applied == 0) { continue; }
+                if (fresh == 0)
+                { g_bp_wave_probe.slots_barren.fetch_add(1);
+                  g_bp_wave_probe.barren_applies.fetch_add(applied); }
+                else
+                { g_bp_wave_probe.slots_fertile.fetch_add(1);
+                  g_bp_wave_probe.fertile_applies.fetch_add(applied); }
+            }
+        }
+    }
+
+    return std::nullopt;
+    };
+
     // Comparison-only finite-budget scheduling probe. At a committed depth-1
     // node, leave a small slice for known breakpoint ranks after the base
     // loop. The deferred walker still sees only scored bases; at unlimited
@@ -133762,8 +134032,21 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         && bp_root && depth == 1 && budget != nullptr
         && !budget->Unlimited() && BpWavesHere(budget)
         ? (budget->Limit() / 100) * s_bp_wave_reserve_pct : 0;
+    static const int s_mana_wave_tail = std::max(0, static_cast<int>(EnvInt("MTG_MANA_WAVE_TAIL", 0)));
+    const bool mana_wave_stream = s_mana_wave_tail > 0 && manasolve::play::AugmentGenerationOn()
+        && bp_root && depth == 1 && pre_n > 1 && !beam_here && !gdom_no_waves;
+    const std::size_t mana_wave_split = mana_wave_stream
+        ? pre_n - std::min<std::size_t>(static_cast<std::size_t>(s_mana_wave_tail), pre_n - 1) : pre_n;
+    std::size_t mana_wave_scanned = 0;
+    bool mana_wave_started = false;
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
+        if (mana_wave_stream && !mana_wave_started && pre_i == mana_wave_split)
+        {
+            mana_wave_scanned = scanned;
+            mana_wave_started = true;
+            if (auto wave_result = score_deferred_waves(0)) { return *wave_result; }
+        }
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
         const int p_pos  = static_cast<int>(pre_i);
         if (idh_pending && p_pos > idh_rot) { break; }   // every lower-index plan was tried: the held end stands
@@ -135041,263 +135324,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         (*rec_map)[key] = std::move(node_vals);
     }
 
-    // Keep the existing wave scorer callable as one node operation before changing when the
-    // node admits wave candidates. This first extraction leaves its only call in the old place.
-    auto score_deferred_waves = [&]() -> std::optional<TurnSolver::SearchLine>
-    {
-    // ---- DEFERRED CONTINUATION WAVES (see BpWaveWalker) ------------------------------------------
-    // Wave 0 above reached only ranks 0..W-1 of each breakpoint's RANKED continuation list; walk the
-    // rest here. Deliberately AFTER the loop and AFTER node_vals is stored, and node_vals is never
-    // extended, so the probe's position-keyed ranks keep mapping to the same plans (the documented
-    // silent-mis-ordering hazard). Off under a budget by default => byte-identical there.
-    if (BpWavesHere(budget) && !gdom_no_waves)
-    {
-        BpWaveWalker walker(state, pre_view, scanned, bp_known_n.empty() ? nullptr : &bp_known_n,
-                            nskip_global_here ? &node_dedup_key : nullptr, nullptr,
-                            /*host_pends=*/node_host_here,
-                            m1_canon_bases.empty() ? nullptr : &m1_canon_bases);
-        // The node's nested breakpoints and demoted waves (MTG_BP_NODE_NESTED_SLOTS /
-        // MTG_BP_NEW_ONLY_DEMOTE; see BpWaveWalker::AddHostedNested / AddHostedDemoted).
-        NodeNestedToWalker(walker, pre_view, node_nested);
-        for (const DevSeqSeed& sd : m1_dvs_seeds) { walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped); }   // MTG_BP_DEV_SEQ
-        if (walker.Empty())
-        {
-            if (BpWaveProbeOn()) { g_bp_wave_probe.no_slots.fetch_add(1); }
-        }
-        else
-        {
-            if (BpWaveProbeOn())
-            {
-                g_bp_wave_probe.nodes.fetch_add(1);
-                g_bp_wave_probe.slots.fetch_add(walker.SlotCount());
-            }
-            TurnSolver::Plan v;
-            // MTG_BP_WAVE_PROBE only: per-slot (applied, fresh) tally for the barren-slot census.
-            std::vector<std::pair<uint32_t, uint32_t>> slot_tally;
-            // Prefix-resume cache: (base plan, bp_at) -> snapshot at the deferred re-solve. The
-            // walker round-robins ranks across slots, so the cache is keyed, not single-entry;
-            // capped so a pathological node cannot hold hundreds of GameState copies.
-            static const bool s_prefix_cache = !EnvOn("MTG_NO_BP_PREFIX_CACHE");
-            std::unordered_map<uint64_t, BpPrefixSnap> prefix_cache;
-            std::unordered_map<TranspositionTable::Key, int64_t, TranspositionTable::KeyHash> dvs_origin;   // MTG_DEV_SEQ_STATS
-            while (walker.Next(pre_view, v))
-            {
-                // Anytime: a variant only ever wins on a STRICTLY better win turn, so stopping here
-                // keeps `best` exactly as the search left it.
-                if (AnytimeStop(budget))
-                { ++g_fs_trunc_events;
-                  if (BpWaveProbeOn()) { g_bp_wave_probe.stopped.fetch_add(1); } break; }
-                CanonWaveBillScope _cwb(walker.LastIsCanonOnly() || walker.LastIsCompound(), budget);   // MTG_BP_CANON_WAVE's price, and MTG_BP_DEV_SEQ's
-                devseqstats::HandoutScope _dhs(0, walker.LastIsCompound(), g_devseq_two_pass);   // MTG_DEV_SEQ_STATS (diagnostic)
-                if (BpWaveProbeOn()) { g_bp_wave_probe.scored.fetch_add(1); BpWaveRank(walker.LastRank()); }
-
-                ConsumeAt(budget, unitsite::kFsBpWave);   // one interior node (plan applied)
-                nodekind::Scope _nk(v);   // MTG_NODE_KIND_ATTRIB (diagnostic)
-                if (s_rollout_stats)
-                {
-                    g_interior_nodes.fetch_add(1, std::memory_order_relaxed);
-                    if (g_force_heuristic_leaf) { g_interior_nodes_esc.fetch_add(1, std::memory_order_relaxed); }
-                }
-                const uint64_t ck = walker.LastCacheKey();   // (base, bp_at); a compound slot's own key
-                auto hit = s_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
-                GameState s = (hit != prefix_cache.end()) ? hit->second.state : state;
-                std::vector<Action> bp;
-                g_bp_cands_last = 0;              // 0 == this apply reached no eligible breakpoint
-                g_bp_seen_last  = 0; g_bp_demoted_last = 0;              // ... and reached no nested one either
-                g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
-                if (hit != prefix_cache.end())
-                { ApplyPlanDirect(s, v, true, &bp, nullptr, &hit->second); }
-                else if (s_prefix_cache && prefix_cache.size() < BpPrefixCacheEntryCap(state))
-                {
-                    BpPrefixSnap snap;
-                    ApplyPlanDirect(s, v, true, &bp, &snap, nullptr);
-                    if (snap.valid) { prefix_cache.emplace(ck, std::move(snap)); }
-                }
-                else { ApplyPlanDirect(s, v, true, &bp); }
-                if (bpshapes::On()) { bpshapes::Note(state, depth, v, bp); }   // MTG_BP_WAVE_SHAPES (diagnostic)
-                // Past the end of the list: the continuation fell back to greedy, so this variant is
-                // a copy of its own base plan (already scored) and the slot retires. The apply's
-                // breakpoint COUNT is reported alongside so nested indices open their own slots.
-                const bool dvs_cmp = devseqstats::On() && walker.LastIsCompound();
-                const bool dvs_emp = walker.LastIsEmptyArm();
-                const int64_t dvs_slot = walker.LastIsCompound() ? static_cast<int64_t>(walker.LastSlot()) : -1;
-                if (dvs_cmp) { devseqstats::g_prelen[0][std::min<std::size_t>(walker.LastPreLen(), 4) - 1].fetch_add(1); }
-                if (walker.Report(pre_view, g_bp_cands_last, g_bp_seen_last, g_bp_demoted_last))
-                {
-                    if (dvs_cmp) { (dvs_emp ? devseqstats::g_cls_empty : devseqstats::g_cls)[0][0].fetch_add(1); }
-                    if (BpWaveProbeOn()) { g_bp_wave_probe.retired.fetch_add(1); }
-                    continue;
-                }
-                // Same post-apply state as an already-scored candidate -- the loop's own dedup set,
-                // so a wave candidate is also checked against every wave-0 one.
-                {
-                    const TranspositionTable::Key wk = BuildDedupKey(s);
-                    const bool fresh_wk = !LandTwinDup(bp_seen_states, bp_twins, s, wk, wk,
-                                                       [](const TranspositionTable::Key& k) { return k; });   // P5b-3
-                    if (devseqstats::On())
-                    {
-                        if (fresh_wk) { dvs_origin.emplace(wk, dvs_slot); }
-                        if (dvs_cmp)
-                        {
-                            int c = 5;
-                            if (!fresh_wk)
-                            {
-                                const auto oi = dvs_origin.find(wk);
-                                c = oi == dvs_origin.end() ? 1 : oi->second < 0 ? 2 : oi->second == dvs_slot ? 3 : 4;
-                            }
-                            (dvs_emp ? devseqstats::g_cls_empty : devseqstats::g_cls)[0][c].fetch_add(1);
-                            static const int s_dump = EnvInt("MTG_DEV_SEQ_DUMP", 0);
-                            static std::atomic<int> s_dumped{0};
-                            if (s_dump > 0 && s_dumped.fetch_add(1) < s_dump)
-                            {
-                                std::string acts, pre, cont;
-                                for (const Action& a : v.actions) { acts += a.card_name.str(); acts += ","; }
-                                for (int x : v.bp_pre) { pre += std::to_string(x); pre += ","; }
-                                for (const Permanent& q : s.battlefield)
-                                { if (q.controller_index == s.active_player_index && !q.card.IsLand()) { cont += q.card.m_name.str(); cont += q.tapped ? "(T)," : ","; } }
-                                std::string od = "-";
-                                if (c == 4 || c == 3) { const auto oi = dvs_origin.find(wk); if (oi != dvs_origin.end()) { od = walker.SlotDesc(static_cast<std::size_t>(oi->second)); } }
-                                std::fprintf(stderr, "[dev-seq-dump] m1 T%d d%d slot=%lld {%s} origin={%s} land=%s cls=%d plan=[%s] pre=[%s] at=%d choice=%d n=%d seen=%d latent=%d opp=%d hand=%zu gy=%zu board=[%s]\n",
-                                             state.turn_number, depth, static_cast<long long>(dvs_slot), walker.SlotDesc(walker.LastSlot()).c_str(), od.c_str(),
-                                             v.land_to_play.c_str(), c, acts.c_str(), pre.c_str(),
-                                             v.bp_at, v.bp_choice, g_bp_cands_last, g_bp_seen_last, g_bp_seen_latent,
-                                             s.players[1 - s.active_player_index].life, s.ActivePlayer().hand.size(),
-                                             s.ActivePlayer().graveyard.size(), cont.c_str());
-                            }
-                        }
-                    }
-                    if (BpWaveProbeOn())
-                    {
-                        const std::size_t si = walker.LastSlot();
-                        if (slot_tally.size() <= si) { slot_tally.resize(si + 1, { 0u, 0u }); }
-                        ++slot_tally[si].first;
-                        if (fresh_wk) { ++slot_tally[si].second; }
-                        // Probe-only slot attribution (see dup_self/dup_cross). Costs one map
-                        // insert per wave candidate, so it is NEVER built with the probe off.
-                        const uint64_t slot_id = (static_cast<uint64_t>(walker.LastBase()) << 8)
-                                               | static_cast<uint64_t>(walker.LastAt() & 0xFF);
-                        auto it = wave_key_slot.find(wk);
-                        if (!fresh_wk)
-                        {
-                            g_bp_wave_probe.dupstate.fetch_add(1);
-                            (it == wave_key_slot.end()   ? g_bp_wave_probe.dup_w0
-                             : it->second == slot_id     ? g_bp_wave_probe.dup_self
-                                                         : g_bp_wave_probe.dup_cross)
-                                .fetch_add(1);
-                        }
-                        else { wave_key_slot.emplace(wk, slot_id); }
-                    }
-                    if (bpshapes::On()) { bpshapes::NoteFresh(state, depth, fresh_wk); }   // MTG_BP_WAVE_SHAPES
-                    if (!fresh_wk) { continue; }
-                }
-                _dhs.fresh = true;
-                if (BpWaveProbeOn()) { g_bp_wave_probe.rolled.fetch_add(1); }
-                if (s.ActivePlayer().life <= 0) { continue; }   // self-kill guard, as above
-                SimulateCombat(s);
-                // DIG INSTRUMENT (MTG_FSW_TRACE / MTG_FSW_TURN): the wave-phase twin of the main
-                // loop's [fsw] line, printed BEFORE the this-turn-kill return so a rank that kills
-                // outright is visible too. Without it every rank past W is invisible to the trace --
-                // and a line that only exists at rank 10 (th s1081 T3) reads as "no plan at this
-                // node". `node=` is the pre-apply own-land list, to match nodes across two arms.
-                {
-                    static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
-                    static const int  s_fsw_wt = EnvInt("MTG_FSW_TURN", 2);
-                    if (s_fsw_w && state.turn_number == s_fsw_wt)
-                    {
-                        std::string sum, cont, node;
-                        if (v.land_decided) { sum += "land=" + v.land_to_play + ";"; }
-                        for (const Action& a : v.actions) { sum += a.card_name; sum += ","; }
-                        for (const Action& a : bp)
-                        { cont += "k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name + ","; }
-                        for (const Permanent& q : state.battlefield)
-                        { if (q.controller_index == state.active_player_index && q.card.IsLand())
-                          { node += q.card.m_name.str(); node += ","; } }
-                        std::fprintf(stderr, "[fsw-wave] T%d d%d oppL=%d node=[%s] hand=%zu p=%s bp=%d@%d after=%d kill=%d cont=[%s]\n",
-                                     state.turn_number, depth,
-                                     state.players[1 - state.active_player_index].life, node.c_str(),
-                                     state.ActivePlayer().hand.size(),
-                                     sum.empty() ? "(pass)" : sum.c_str(), v.bp_choice, v.bp_at,
-                                     s.players[1 - s.active_player_index].life,
-                                     OpponentHasLost(s) ? 1 : 0, cont.c_str());
-                    }
-                }
-                if (OpponentHasLost(s))       // wins THIS turn -> the earliest possible from here
-                {
-                    static const bool s_fsw_units = EnvOn("MTG_FSW_WAVE_WIN_UNITS");   // print-only, DEFAULT OFF
-                    if (s_fsw_units && state.turn_number == EnvInt("MTG_FSW_TURN", 2))
-                    {
-                        std::fprintf(stderr, "[fsw-wave-win-units] T%d d%d used=%lld node=%lld choice=%d at=%d\n",
-                                     state.turn_number, depth,
-                                     budget != nullptr ? budget->Used() : 0LL, OF_UNITS(), v.bp_choice, v.bp_at);
-                    }
-                    if (BpWaveProbeOn()) { g_bp_wave_probe.improved.fetch_add(1); }
-                    TurnSolver::Plan p_rec = v;
-                    p_rec.breakpoint_actions = std::move(bp);
-                    TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
-                    FSLineStoreWin(lc, key_win, win, state, &key, OF_UNITS());
-                    return win;
-                }
-                TurnSolver::SearchLine tail{ max_turns + 1, {} };
-                {
-                    const int dvs_cut = FsChildCut(s, cutoff, best.win_turn, max_turns, budget);
-                    DvsTailGate dvs_g(lc, &dvs_tails, key_win, s, 0, !rec_vals);   // MTG_DEV_SEQ_TAIL_SKIP
-                    if (!dvs_g.Skip(dvs_cut))
-                    {
-                        tail = FSLineTail(s, depth - 1, max_turns, dvs_cut, second_main,
-                                          tt, lc, budget, nullptr, eot_ptr);
-                        dvs_g.Done(tail, dvs_cut);
-                    }
-                }
-                bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this wave variant's evaluation ends here
-                // ...and the tail half of the [fsw-wave] line above (same gate).
-                {
-                    static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
-                    static const int  s_fsw_wt = EnvInt("MTG_FSW_TURN", 2);
-                    if (s_fsw_w && state.turn_number == s_fsw_wt)
-                    {
-                        std::fprintf(stderr, "[fsw-wave]   ^ bp=%d@%d tail=%d best=%d\n",
-                                     v.bp_choice, v.bp_at, tail.win_turn, best.win_turn);
-                    }
-                }
-                if (tail.win_turn < best.win_turn)
-                {
-                    if (BpWaveProbeOn()) { g_bp_wave_probe.improved.fetch_add(1); }
-                    best.win_turn = tail.win_turn;
-                    best.phases.clear();
-                    TurnSolver::Plan p_rec = v;
-                    p_rec.breakpoint_actions = std::move(bp);
-                    StampBoundaryPins(p_rec, tail);
-                    best.phases.push_back({ true, std::move(p_rec) });
-                    best.phases.insert(best.phases.end(), tail.phases.begin(), tail.phases.end()); best.truncated = best.truncated || tail.truncated;
-                    // Same reasoning as the main loop: with COMPLETE NODES on we keep walking the
-                    // remaining ranks rather than stopping at the first in-horizon win, so the node
-                    // answers with the minimum over every rank it could afford. The walk still ends
-                    // on its own when the slots retire or the budget runs out.
-                    if (FsHorizonExitOn() && !BpWaveCompleteNodes() && tail.win_turn <= state.turn_number + depth - 1)
-                    {
-                        FsHexit(state, tail.win_turn);
-                        FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
-                        return best;
-                    }
-                }
-            }
-            // Barren-slot census (probe only): fold this node's per-slot tally into the totals.
-            for (const auto& [applied, fresh] : slot_tally)
-            {
-                if (applied == 0) { continue; }
-                if (fresh == 0)
-                { g_bp_wave_probe.slots_barren.fetch_add(1);
-                  g_bp_wave_probe.barren_applies.fetch_add(applied); }
-                else
-                { g_bp_wave_probe.slots_fertile.fetch_add(1);
-                  g_bp_wave_probe.fertile_applies.fetch_add(applied); }
-            }
-        }
-    }
-
-    return std::nullopt;
-    };
-    if (auto wave_result = score_deferred_waves()) { return *wave_result; }
+    if (auto wave_result = score_deferred_waves(mana_wave_started ? mana_wave_scanned : 0)) { return *wave_result; }
 
     // ---- DEFERRED GROUP WAVES (see groupwave / CapGroupsBySituationalRank) -----------------------
     // Wave 0's enumeration kept only the top-`cap` groups by situational rank; each tranche below
