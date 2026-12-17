@@ -1,5 +1,59 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Explicit next ownership transfer — 2026-12-17 06:14 UTC
+
+After this record is successfully pushed and overnight_continuity_backup sends
+the explicit transfer message, `/root/overnight_continuity_backup/continuity_replacement`
+is SOLE ACTIVE owner of the SAME original objective:
+`Resume docs/design/triple-orchard-codex-handoff.md on wip/triple-triad-codex and complete its remaining implementation and verification work.`
+The previous owner then becomes READ ONLY, retires only its obsolete passive
+timers after accepted takeover, and finishes the already-running read-only
+reference scan. No unfinished original goal is completed. Actual cumulative
+250K trigger is met: 41,610 fulfilled standby +250,519 active =292,129 processed
+at06:12:56; later finite handoff work adds more. Successor must carry its own
+fulfilled standby usage toward its eventual250K trigger, never400K.
+
+Successor coverage physically VERIFIED06:12:56:
+status functions16/unified18570, PID724711/start15042207,
+R/replacement-owner-status/{launch,heartbeat}.json; next29min06:26:58 and separate
+global2h06:30:58. Exact completion functions14/unified6932, PID724502/start15040578,
+R/replacement-owner-dynamic-completions; actual three scout identity registrations
+and monotonic two-hour deadlines inherited unchanged, per-process2h06:30:40.
+Prepared owner-role label must be changed to ACTIVE after explicit transfer,
+without resetting these deadlines. Previous owner21/708493 and11/707260 remain
+live until successor ACTIVE same-objective goal and timer coverage are ACKed.
+Actual scout681593/start13763655 +681652/start13764071 and protected viewer
+402729/start8489564 +watcher401971/start8481058 physically MATCHED06:12:56.
+
+Fresh same-type tool-capable replacement standby
+`/root/overnight_continuity_backup/continuity_replacement/continuity_standby`
+ACKed repository/tools/CLAUDE/current handoff and ACTIVE concrete standby goal;
+READ ONLY, functions5/unified41744 PID724760/start15042657 physically VERIFIED.
+R/continuity-standby-20261217/{launch,heartbeat}.json; next29min06:40:55.
+Successor must explicitly activate this ownership metadata on transfer.
+No closed-host wake guarantee exists; successor must keep its turn active and
+carry actual dependent stages. Root wake is unavailable and is not required.
+
+Current Donate scout is unchanged/healthy, all426292 size7 entries complete;
+native12600s sub54335/194242 (27.9%,47/s), actual06:11:45 4,227,567,616bytes,
+peak4,232,556,544, no guard/terminal/profile/projection. Continue actual terminal
+review using prepared BROAD reviewer000cf9dce -> archive exact executed runner ->
+compiler-cap2/owner-only generation preparation -> measured Triple14GiB standard
+baseline FIRST -> Donate canonical fast/normal validation as described below.
+Before launching the UNEXECUTED Triple14 helper, change only its owner metadata
+to the successor and preserve all actual recipe/source/PGO/resource bindings.
+No live Donate helper/source/test/scripts/binary/profile/reference edits or
+new engine/build/cohort have occurred in this transfer.
+
+Mandatory fresh all-tree reference scan is IN PROGRESS (unified57153,
+python724084) under the retiring owner's active read-only continuation:
+R/overnight-owner-reference-scan-20261217/{scan.log,receipt.json}. The receipt
+appears on actual completion; previous reviewed224-tree PASS03:59 remains the
+latest completed scan, PRIMARY references clean05:30. Retiring owner must await
+and review this scan before ending, send the actual result to successor, and
+must not claim it passed early. Successor records its result at the next material
+ledger update. Preserve all224 trees/original references; no cleanup is needed.
+
 ## Next-stage priority: measured Triple resource adjustment — 2026-12-17 05:15 UTC
 
 Sole ACTIVE owner remains `/root/overnight_continuity_backup`; original objective
