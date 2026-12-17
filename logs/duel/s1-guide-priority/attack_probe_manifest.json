@@ -1,0 +1,91 @@
+{
+  "jobs": [
+    {
+      "name": "B9__onedropburn__e170_g01",
+      "deck": "decks/Enchanted Evening/Enchanted Evening.cod",
+      "profile": "decks/Enchanted Evening/Enchanted Evening.profile.json",
+      "games": 1,
+      "seed": 8200171,
+      "game_index": 170,
+      "max_turns": 15,
+      "duel": {
+        "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+        "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+        "seed": 8100002,
+        "game_index": 1,
+        "budget_ms": 20,
+        "race": "on",
+        "respond": "on",
+        "develop": "on",
+        "develop_alt": "on",
+        "a_turn_budget_ms": 100,
+        "b_turn_budget_ms": 100,
+        "log": true,
+        "nc": "on",
+        "nc_known": "on",
+        "a_nc_k": 8,
+        "b_nc_k": 8
+      },
+      "weight": 40000,
+      "same_seed_inflight": 1
+    },
+    {
+      "name": "B9__cyclone__e017_g19n",
+      "deck": "decks/Enchanted Evening/Enchanted Evening.cod",
+      "profile": "decks/Enchanted Evening/Enchanted Evening.profile.json",
+      "games": 1,
+      "seed": 8200018,
+      "game_index": 17,
+      "max_turns": 15,
+      "duel": {
+        "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+        "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+        "seed": 8100020,
+        "game_index": 19,
+        "budget_ms": 20,
+        "race": "on",
+        "respond": "on",
+        "develop": "on",
+        "develop_alt": "on",
+        "a_turn_budget_ms": 100,
+        "b_turn_budget_ms": 100,
+        "log": true,
+        "nc": "on",
+        "nc_known": "on",
+        "a_nc_k": 8,
+        "b_nc_k": 8
+      },
+      "weight": 40000,
+      "same_seed_inflight": 1
+    },
+    {
+      "name": "B9__cyclone__e007_g06",
+      "deck": "decks/Enchanted Evening/Enchanted Evening.cod",
+      "profile": "decks/Enchanted Evening/Enchanted Evening.profile.json",
+      "games": 1,
+      "seed": 8200008,
+      "game_index": 7,
+      "max_turns": 15,
+      "duel": {
+        "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+        "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+        "seed": 8100007,
+        "game_index": 6,
+        "budget_ms": 20,
+        "race": "on",
+        "respond": "on",
+        "develop": "on",
+        "develop_alt": "on",
+        "a_turn_budget_ms": 100,
+        "b_turn_budget_ms": 100,
+        "log": true,
+        "nc": "on",
+        "nc_known": "on",
+        "a_nc_k": 8,
+        "b_nc_k": 8
+      },
+      "weight": 40000,
+      "same_seed_inflight": 1
+    }
+  ]
+}

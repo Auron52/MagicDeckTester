@@ -7299,3 +7299,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   waits for the paired batch and writes a separate terminal audit marker.
   Python and shell syntax passed; preflight rejected the unfinished batch.
   No Force selection or two-window success is claimed yet.
+
+## 350. Attack coverage verifier corrected (2026-12-17 11:02 UTC)
+
+* Review of the queued Guide/Ulamog coverage gate found a fixture-format
+  error: the interactive `duel_s*.json` route file contains decisions and an
+  opponent log, but **no merged `DECLARE_ATTACK` steps**. The old coverage
+  waiter PID `3122807` was stopped before any candidate route ran and marked
+  `SUPERSEDED`/`STOPPED`. Its planned verifier could not have established
+  attack trigger coverage. The independent in-process/split route parity
+  waiter remains live and unchanged.
+* `logs/duel/s1-guide-priority/attack_probe_manifest.json` freezes three
+  K8 candidate batch games: one Goblin Guide seed and two historical Ulamog
+  seeds. The corrected `verify_trigger_coverage.py` reads the **merged batch
+  replay** for each, requires the B seed/index deal, a real Guide attack,
+  a real Ulamog attack and an exile-top-20 effect in the same round. It passed
+  a three-fixture historical replay preflight. The source-pinned
+  `attack_probe_gate.sh` waits for Guide Linux, runs those candidate games
+  with merged trace capture and verifies coverage. No candidate result yet.
+* For corrected Jorn, a separate pinned 15-game K8 Snow cohort was drawn
+  from the one-sided K16 experiment's B control arm. Its batch probe waits
+  for Jorn Linux and requires at least one actual Jorn attack in a merged
+  candidate replay. A one-file verifier passed on historical set3 Jorn
+  attacks and correctly rejected the newer set4 line with no Jorn attack.
+  These batch probes establish trigger execution; the separate route parity
+  checks transport consistency. Neither is claimed to prove the other.
