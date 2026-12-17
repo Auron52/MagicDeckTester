@@ -47,9 +47,10 @@ unset MTG_DUEL_CENSUS MTG_DUEL_NC_K MTG_DUEL_NC MTG_DUEL_AGREE MTG_DUEL_VIEWER_P
 for arm in candidate control; do
     check || fail 'Force A/B source or fixture changed during run'
     if [ "$arm" = candidate ]; then BIN=$W/build/Release/mtg; else BIN=$C/build/Release/mtg; fi
+    mkdir -p "$O/$arm/trace"
     bash "$R/scripts/box_lane.sh" --slots 2 --cap-gb 6 -- \
         env -C "$R" MTG_PGO=0 "$BIN" --batch "$M" --threads 2 \
-        --cards-json "$CARDS" --game-log-dir "$O/$arm" --resume \
+        --cards-json "$CARDS" --game-log-dir "$O/$arm" --game-trace-dir "$O/$arm/trace" --resume \
         > "$O/$arm/batch.out" 2> "$O/$arm/batch.err"
     rc=$?; printf 'rc=%s\n' "$rc" > "$O/$arm/batch.DONE"
     [ "$rc" -eq 0 ] || fail "Force $arm batch failed"

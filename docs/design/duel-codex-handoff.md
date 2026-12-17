@@ -7275,4 +7275,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   two-slot lane and requires all 60 `.wins` and duel rows before reporting
   paired win flips, interval and CPU ratio. The script passes shell syntax;
   the verifier passes Python compile and correctly rejects the incomplete
-  candidate arm. This is a queued experiment, with no win-rate result yet.
+  candidate arm. Both arms write game traces so Force choices and individual
+  win flips can be inspected after completion. The first waiter was stopped
+  while still waiting so trace capture could be added before any game ran.
+  This is a queued experiment, with no win-rate result yet.
