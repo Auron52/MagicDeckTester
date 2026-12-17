@@ -34,6 +34,30 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: projected-win complete view build —14:26UTC
+
+5a5a native96 ACTUALLY failed14:25 guard; all pins and terminal processes
+verified in failure-reviewed.json. T5 real sizes IDENTICAL79372. Census now
+proves projected winners dominate retained tails:334/339,448/453,424/429.
+305c45784/sourcec9dc6dfd5f2c6a05756c67db78dfc7595c76c020 allows winning
+rows and updates SolveWithLookahead first-win shortcut to exact complete order;
+inspect common prototype wins field, materialise selected exact entry only.
+FSLineWin has no projected-win shortcut. Existing variant2 oracle includes both
+legend and projected wins. No candidates removed, extra branches or adoption.
+Build ACTUAL14:26:10.924713, driver825415, child825550/start18008728,
+R/plan-owned-build-c9dc6dfd5f2c-winning-plan-view/, root1352/unified2482.
+ROOTexactobserver1291 registration written. Next actual build/native/bounded96.
+
+### Current: narrow pin native96 running —14:23UTC
+
+5a5a846 build ACTUAL PASS14:22:38, peak4,765,184,000bytes. Freshnative ACTUAL
+PASS14:22:57,946cases/3,402,808assertions/0skips. Both independent reviews verify
+hashes and absentprocesses in R/plan-owned-build-5a5a84695f19-narrow-pin-storage/.
+Bounded96 ACTUAL14:23:14.513439, driver824820/start17990586,
+GDB824890/start17990938, root1347/unified14847. Same12GiB/20min/oneworker,
+R/triple-narrow-pin-storage-native96-5a5a846-20261217/. Exactobserver registration
+written. Need actual memory terminal then existing30game parity then officialPGO.
+
 ### Current: narrow direct-index pin protection build —14:19UTC
 
 79372 native96 ACTUALLY failed14:14:14, peak13,051,912,192bytes. All archived
