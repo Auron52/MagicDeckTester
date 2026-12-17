@@ -7186,3 +7186,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   baseline. Bash syntax and all fixture hash checks passed. This identity
   stage is prepared, with no batch result yet; route and paired duel audits
   still follow before any landing decision.
+
+## 343. Combined Force identity live and K8 split parity queued (2026-12-17 10:08 UTC)
+
+* The source-pinned combined Force identity gate is live as PID `3132367`,
+  unified exec session `79081`, waiting for its Linux gate. It has no
+  identity result yet.
+* The historical M1 ten-pair Anti-Lifegain in-process/split manifest has
+  been cloned to `build/scratch/duel/m1_force_final_ci_fix_parity/manifest.json`
+  with both sides set to K8. All 20 job names are distinct, ten request
+  `split`, all deck/profile paths exist, and the fixture hash is pinned.
+  `logs/duel/m1-force-final-ci-fix/parity20_gate.sh` waits for combined Force
+  identity, checks exact source/test/deck/card/manifest/verifier inputs and
+  binary provenance, then runs the 20 games through a two-slot lane.
+  `verify_parity20.py` requires exact ten-pair `.wins`, `[duel]` fields and
+  forecast lines, plus ten zero-gap split rows. Python and shell syntax
+  checks passed; a preflight correctly refused the incomplete batch. This
+  checks route parity only; any actual Force option taken still needs trace
+  review before landing. No parity result is claimed yet.
