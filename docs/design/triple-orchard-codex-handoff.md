@@ -7,6 +7,12 @@ unfinished. CURRENT healthy Donate scout is unchanged: do not stop it or edit
 its pinned runner. After its actual terminal/process-absence/input/projection/
 cache-probe review, preserve its reusable scout artifacts and prepare the
 compiler-cap2/owner-only generation-runner change as already described below.
+Prepared terminal-only reviewer in BROAD:
+`docs/design/donate-k18-scout-terminal-review-20261217-codex.py` (AST valid,
+NOT EXECUTED). It verifies actual rc0/process absence/pins, all310267 K18
+hand compositions with620534 cell-side floor samples, native20 discovery plus
+the two explicit merges, exact probe fingerprints/settings and native projection.
+Only after all checks does it write the bound scout terminal-reviewed.json.
 Then prioritize Triple's required standard baseline BEFORE Donate fast generation.
 This supersedes only the old next-stage ordering; no current job is cancelled.
 
@@ -54,7 +60,7 @@ the old preparation label: functions21/unified40220, PID708493/start14471144,
 R/overnight-owner-status/{launch-v2,heartbeat-v2}.json says SOLE_ACTIVE_OWNER.
 Original deadlines are preserved; only obsolete own707309 was retired after
 replacement verification. Exact11/707260 remains physically LIVE. Next owner
-29min04:59:58/global2h06:30:58; per-scout2h06:30:40. Observer paths below apply.
+29min06:26:58/global2h06:30:58; per-scout2h06:30:40. Observer paths below apply.
 
 Actual05:59:35 inspection: Donate scout RUNNING_SCOUT, 4,196,876,288bytes current,
 4,209,700,864peak, no guard. Native12000s: all426292size7 complete, sub24412/
