@@ -29833,6 +29833,12 @@ int ShadesWinTurn(const ShWSnap& snap, const CardDefinition* target, bool mana_n
             }
             if (best < 0) { break; }
             const ShWCard c = hand[static_cast<std::size_t>(best)];
+            // A ritual is cast only when the rituals together buy the deploy: one cast short of it is wasted mana
+            // (held-out gi144 T2, two Swamps and two Dark Rituals: the projection burned both on the turn-0 land drop
+            // and never cast the fetched Nirkana).
+            int ritual_all = 0;
+            for (const ShWCard& r : hand) { if (r.kind == kShWRitual) { ritual_all += std::max(0, r.a - r.cost); } }
+            if (u * y + o + ritual_all < c.cost) { break; }
             while (u * y + o < c.cost)
             {
                 int ri = -1;

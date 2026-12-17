@@ -1721,3 +1721,27 @@ TEST_CASE("Shades USER rule TL (win-turn reading): Liliana's +1 finds a library 
     REQUIRE(c.size() == 1);
     CHECK(c[0] == "Exsanguinate");
 }
+
+// Held-out d5 gi144 T2 (the Diabolic Tutor resolving): two tapped Swamps, a Swamp still to drop, two Dark Rituals in
+// hand. Nirkana is cast next turn off three Swamps + both rituals and kills on T5 (4 power + 6 pump, twice); an
+// Exsanguinate or a Ghast does not kill within the horizon. The projection used to burn both rituals on this turn's
+// land drop (a ritual was spent before checking the rituals could buy the deploy), so every target tied and the rule
+// kept all three.
+TEST_CASE("Shades USER rule TL (win-turn reading): a ritual is spent only when it buys the deploy (held-out gi144 T2)")
+{
+    const ShadesProvider prov;
+    GameState s = ShBase(2);
+    s.turn_number = 2;
+    s.m_provider = &prov;
+    for (int i = 0; i < 2; ++i) { s.battlefield[static_cast<std::size_t>(i)].tapped = true; }
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 401));
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 402));
+    s.players[0].hand.push_back(ShCard("In Garruk's Wake", 403));
+    s.players[0].hand.push_back(ShCard("Swamp", 404));
+    s.players[0].graveyard.push_back(ShCard("Dark Ritual", 450));
+    ShLibrary(s, {"Swamp", "Exsanguinate", "Nirkana Revenant", "Crypt Ghast", "Swamp", "Exsanguinate", "Swamp"});
+    tutorpin::ResolvingScope res;
+    const std::vector<std::string> c = prov.TutorCandidates(s, 0, ShDef("Diabolic Tutor").params);
+    REQUIRE(c.size() == 1);
+    CHECK(c[0] == "Nirkana Revenant");
+}
