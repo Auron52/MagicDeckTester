@@ -1,6 +1,6 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Active continuation accepted — 2026-12-17 04:35 UTC
+## Active continuation accepted — verified 2026-12-17 05:01 UTC
 
 `/root/overnight_continuity_backup` accepted the explicit pushed transfer
 2c65253f8 and is SOLE ACTIVE owner of the exact original objective. Only its
@@ -16,9 +16,9 @@ Original deadlines are preserved; only obsolete own707309 was retired after
 replacement verification. Exact11/707260 remains physically LIVE. Next owner
 29min04:59:58/global2h06:30:58; per-scout2h06:30:40. Observer paths below apply.
 
-Actual04:35 inspection: Donate scout RUNNING_SCOUT, 4,124,581,888bytes current,
-4,131,454,976peak, no guard. Native6900s floor heartbeat roll7=251481,
-journal251194 age0s, idle0%; no subtable work, terminal/projection/profile yet.
+Actual05:01:11 inspection: Donate scout RUNNING_SCOUT, 4,129,615,872bytes current,
+4,158,529,536peak, no guard. Native8400s floor heartbeat roll7=311077,
+journal310790 age0s, idle0%; no subtable work, terminal/projection/profile yet.
 Exact driver681593/13763655 and analyzer681652/13764071 remain LIVE. Continue
 the already documented terminal-review -> archived runner/compiler cap2 ->
 canonical fast generation/normal validation sequence; do not edit live runner.
@@ -31,6 +31,16 @@ protected scout/viewer/owner/backup identities all remained LIVE. No source,
 engine, profile, reference or PRIMARY runtime mutation occurred. Current turn
 stays active; no closed-host wake guarantee exists. Remaining workflow and
 fixed recipe are unchanged below.
+
+Own29min timer ACTUALLY fired04:59:58.769; physical05:00:43 heartbeat verifies
+next05:28:58/global2h06:30:58. Exact observer heartbeat05:00:41 has both scout
+identities LIVE/no terminal, per-process2h06:30:40. Backup707448 and protected
+viewer402729/401971 exact identities also physically match05:01. Cumulative
+meter at05:01: 41,610 fulfilled standby +92,042 active =133,652 processed,
+below250K trigger. Read-only Triple inspection confirms GameRecord stores only
+result+kept hand, not whole search states; the earlier large-allocation trace
+is prepared-plan storage. No new failure diagnosis, source fix, build, engine
+probe or cohort is claimed. PRIMARY references status clean04:49.
 
 ## Explicit next ownership transfer — 2026-12-17 04:33 UTC
 
