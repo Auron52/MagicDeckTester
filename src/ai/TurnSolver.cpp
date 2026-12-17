@@ -105196,6 +105196,16 @@ public:
         // stay there; the deviation sequences stay ON -- they are how a breakpoint NESTED after a wave-k continuation
         // (the Revelation's own resolution) is branched with the wave-k choice held (Plan::rv_cont_at).
         if (m_rv_wave > 0) { m_empty = false; m_demote = false; }
+        AdmitRange(state, plans, begin, limit, no_bp, host_pends, canon_bases);
+    }
+
+    // Append only bases the host has already scanned; live rank cursors remain in place.
+    void AdmitRange(const GameState& state, const CandSeq& plans, std::size_t begin,
+                    std::size_t limit, const std::unordered_set<std::size_t>* no_bp,
+                    bool host_pends, const std::unordered_set<std::size_t>* canon_bases)
+    {
+        const bool searched_apply = g_rollout_nest == 0 && g_bp_enum_depth == 0;
+        const std::size_t first_base = m_bases.size();
         const int  sites  = (!host_pends && searched_apply && BpWaveUnhostedSitesOn())
                           ? BpSiteMask() : BpWaveSiteMask(state);
         const bool dig_bp = BpDigFanoutPending(state, sites);
@@ -105250,19 +105260,20 @@ public:
         // BRANCHING CENSUS over the BASE PLANS that actually opened slots (see plans_total). Counted
         // here rather than over the raw plan list because these are the plans that cost a subtree
         // each -- every one multiplies by its bp_at slots and their ranks. Probe-only.
-        if (BpWaveProbeOn() && !m_bases.empty())
+        if (BpWaveProbeOn() && m_bases.size() > first_base)
         {
             std::unordered_set<uint64_t> full, sb, sac, hnd;
             full.reserve(m_bases.size()); sb.reserve(m_bases.size());
             sac.reserve(m_bases.size());  hnd.reserve(m_bases.size());
-            for (std::size_t bi : m_bases)
+            for (std::size_t pos = first_base; pos < m_bases.size(); ++pos)
             {
+                const std::size_t bi = m_bases[pos];
                 full.insert(BpCandFingerprint(plans[bi]));
                 sb.insert (BpCandFingerprint(plans[bi], kBlindBoth));
                 sac.insert(BpCandFingerprint(plans[bi], kBlindSac));
                 hnd.insert(BpCandFingerprint(plans[bi], kBlindHand));
             }
-            g_bp_wave_probe.plans_total.fetch_add(m_bases.size(), std::memory_order_relaxed);
+            g_bp_wave_probe.plans_total.fetch_add(m_bases.size() - first_base, std::memory_order_relaxed);
             g_bp_wave_probe.plans_distinct.fetch_add(full.size(), std::memory_order_relaxed);
             g_bp_wave_probe.plans_sbdistinct.fetch_add(sb.size(), std::memory_order_relaxed);
             g_bp_wave_probe.plans_sacdistinct.fetch_add(sac.size(), std::memory_order_relaxed);
