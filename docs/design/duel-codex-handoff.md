@@ -7418,3 +7418,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The one-sided K16 extension had 605/630 outcomes written at this checkpoint
   (310/315 K8 control, 295/315 K16). These are completion counts only; a
   win-rate estimate from the partial batch would be biased by game duration.
+
+## 358. Corrected Jorn viewer-route parity queued (2026-12-17 12:53 UTC)
+
+* `logs/duel/s1-jorn-priority/targeted_route_gate.sh` pins corrected Jorn
+  `19d19513f` (source `38b9aba6...`, tests `93c310d2...`), the Snow and
+  Enchanted Evening deck/profile bytes, card data, trace driver and route
+  comparer. It waits for the Jorn Linux and 23-game identity gates, then runs
+  one K8 Snow seed through in-process and split viewer routes and requires
+  exact route parity and no split GAP. The historical set3 merged replay for
+  that seed had one real Jorn attack in round 5; the fixture verifier passed.
+* The route waiter is live as PID `3208803`. This is transport evidence only:
+  the separate 15-game candidate batch attack probe must still demonstrate
+  that Jorn's attack trigger actually executes in a merged replay. The
+  interactive viewer route cannot itself prove that from its decision log.
