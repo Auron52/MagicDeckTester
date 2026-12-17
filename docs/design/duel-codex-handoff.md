@@ -6928,7 +6928,8 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   still in progress.
 * Final S1 declaration capture route seed 21 passed in-process versus split
   parity: 39/39 frames, identical result and trace, and no split `GAP` line.
-  Seed 7 is running its split arm; seed 43 follows. The final candidate's
+  Seed 7 then passed 14/14 frames with identical result and trace and no
+  split `GAP`; seed 43 follows. The final candidate's
   23/23 identity gate is green; the 300/arm K8 duel audit waits for the one-sided
   K16 extension to release the big-run lock.
 * The one-sided K16 extension has reached 387/630 duel jobs, with A changing
@@ -6937,3 +6938,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Ulamog priority child is awaiting exact Windows CI and its Linux parent gate.
   The full reference-safety scan passed 208/208 worktrees with exit 0. No
   unprotected reference game was found.
+
+## 327. Goblin Guide attack-reveal priority WIP (2026-12-17 07:38 UTC)
+
+* Branch `wip/duel-s1-guide-priority` at `221f98cf1` is pushed from the
+  Ulamog child. Worktree `build/scratch/duel/s1_guide_priority_wt`, source
+  `ac3c71baf2e1aff9e3621b222e14e702c08a4f61`, test
+  `aea83a7fb4f6f834985e422009f83b2ee7c6f483`; exact Windows CI
+  `50002385531` is running. Each captured Goblin Guide attack-reveal trigger
+  now opens an `InlineTrigger` point before revealing the defender's next
+  library card. Its source remains the Guide at declaration even if that
+  Guide leaves before resolution. A changed response drops the committed
+  line and re-finds the declared and token attackers before later combat
+  helpers. The hook-null path remains the former reveal sequence.
+* Two tests cover consecutive Guide triggers with the second source removed
+  between them and the GameEngine refind path after removing the first
+  source. `logs/duel/s1-guide-priority/gate.sh` pins the exact Windows CI and
+  source/test trees, waits for the Ulamog Linux parent, then runs Linux Release,
+  full units and focused S1 units. This is WIP; Windows/Linux, identity,
+  default-duel audit and split-route gates remain before landing.
