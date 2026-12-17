@@ -7349,3 +7349,12 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `01c14fa5...`), and `git diff --check` passed. The candidate's 300/arm
   default-duel audit and changed-game trace review still wait behind K16;
   this merge preflight alone is not a landing verdict.
+
+## 353. Post-probe reference safety pass (2026-12-17 11:17 UTC)
+
+* The required full `python3 scripts/check_references_safe.py` scan completed
+  with exit 0 over **210** checkouts/worktrees after the new attack-probe
+  scripts were committed. Every untracked or modified reference game is on
+  origin or on the autosave branch. Primary `references/` is clean; the
+  user-owned scratch files remain untouched. K16 is still running and no
+  source landing has occurred.
