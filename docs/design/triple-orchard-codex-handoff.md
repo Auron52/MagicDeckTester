@@ -21,6 +21,35 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Continuity observer repair —13:55UTC
+
+Root malformed driver-observer receipt omitted pid, causing old exactobserver724502
+(functions14/unified6932) to terminate KeyError at13:54:44. Old folder/evidence
+preserved. Fixed driver receipt, copied last heartbeat (existing deadlines) and
+jobs into R/root-exact-observer-restart-20261217-1355/. Actual replacement is
+functions1291/unified98344 under ROOT; do not let standby concurrently poll it.
+New exact process registration13:55:07 verified, live heartbeat verified13:55.
+Finite currentbuild waiter1292/unified41157. Status16/unified18570 and standby5/
+unified13443 remain active unchanged. Standby notified; root remains soleowner.
+Host closed-conversation durable wake remains unavailable; active main goal/turn
+and finite completion waiters provide continuation, no detached-wake claim.
+
+### Current: full-view host storage build —13:54UTC
+
+Actual187b native96 FAILED13:50:43 at13,147,967,488bytes; rootfailure-reviewed.json
+binds every pin and terminal driver816374/GDB816446. Still no full1000/adoption.
+Allocation stacks prove the giant list is in FSLineWin, which already walks
+the complete CandSeq view.38efb00a3/sourceeca0a05b6a3e9782e70a29518d799bdfde358b3d
+passes an internal prepared_full_view contract ONLY in that host. It can store
+all eligible rows including singleton groups, no duplicate real representatives.
+Legacy hosts retain their real representatives, fixing actualnative crash.
+FSLineWin's common-field summary checks cover prototypes, and action-sensitive
+node detection walks exact rows. Ordinary putback_group entries stay real because
+PutBackFoldMemo F4 smaller-line lookup directly indexes them. Existing4 exact
+oracles unchanged; no candidate removed, no search/mana branch.
+Official incrementalbuild started2026-12-17T13:54:04.401820+00:00, driver817686/start17815661, child817821, unified41157.
+OutputR/plan-owned-build-eca0a05b6a3e-prepared-full-view/; exactobserver registered. Next actualnative then bounded96.
+
 ### Current: corrected native96 running —13:48UTC
 
 13:48 ACTUAL187b build/native PASS:946cases/3,402,808assertions/0skips.
