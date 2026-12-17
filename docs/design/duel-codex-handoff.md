@@ -6192,3 +6192,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   (`49937763226`) and Raubahn equipment-source capture (`49940554593`).
   The other capture and priority runs remain in progress. The K16 one-sided
   extension is live at 141/630 jobs; no partial win-rate inference is used.
+
+## 286. Gargaroth choice point and live validation (2026-12-17 01:35 UTC)
+
+* `wip/duel-s1-choose-priority` at `223e52418` (source
+  `fc8a3f4e41eae57ddab917d40d9eff491459f403`, test
+  `04e9759fa21be62a3391fda0181714f7a72bb308`) is a **WIP** child of
+  modal priority. It opens an InlineTrigger point for each declaration-captured
+  Elder Gargaroth attack choice. The selected mode is fixed before the point;
+  removing Gargaroth in response does not erase its life-gain trigger. The
+  engine drops its committed line and re-finds attackers when a response
+  changes the board. Its source-pinned Linux build/full-unit gate is queued
+  after the modal gate; exact-source Windows CI `49951718378` is in progress.
+  The live duel responder menu remains empty at InlineTrigger points.
+* The reference safety scan passed for 192 worktrees with exit 0 before this
+  newest child was added. Exact-source Windows CI passed for the reanimation
+  capture (`49934523185`), dig-attach capture (`49939252843`), and Equipment
+  dig capture (`49939673388`), in addition to the two successes recorded in
+  §285. Linux's Utvara capture and reanimate-target fast builds are still
+  compiling. The one-sided K16 extension remains live at 144/630 jobs; its
+  strict matched-pair win-rate report is pending.
