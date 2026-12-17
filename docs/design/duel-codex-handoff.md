@@ -6913,6 +6913,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * `logs/duel/m1-force-final-ci-fix/gate.sh` pins the corrected combined
   source/test and exact CI. After Windows success and the earlier Hydra/old
   gate terminal markers, it runs a Linux Release build, full units and focused
-  M1 units. `bash -n` passed; this gate is prepared, not yet launched. The
+  M1 units. `bash -n` passed; this gate is live in unified exec session
+  `62133`, PID `3052564`. The
   combined M1 source still needs identity, route and paired duel A/B before
   any landing decision.
+
+## 326. Overnight gate checkpoint (2026-12-17 07:21 UTC)
+
+* The isolated Force fixture correction at `4733b4992` passed exact Windows
+  CI `49985240837`: Release build, unit tests, viewer line-build and reference
+  safety all succeeded. Its local focused gate had already passed 3/3 cases
+  and 135/135 assertions. This validates the corrected green Force pitch
+  fixture on its own branch; the current-base and combined Force CI runs are
+  still in progress.
+* Final S1 declaration capture route seed 21 passed in-process versus split
+  parity: 39/39 frames, identical result and trace, and no split `GAP` line.
+  Seed 7 is running its split arm; seed 43 follows. The final candidate's
+  23/23 identity gate is green; the 300/arm K8 duel audit waits for the one-sided
+  K16 extension to release the big-run lock.
+* The one-sided K16 extension has reached 387/630 duel jobs, with A changing
+  K8 to K16 and B fixed K8 in both arms. No full paired win-rate estimate is
+  available yet. The cumulative Hydra Linux gate is building Release, and the
+  Ulamog priority child is awaiting exact Windows CI and its Linux parent gate.
+  A full 208-worktree reference-safety scan is running; its result must be
+  recorded before any worktree removal or session close.
