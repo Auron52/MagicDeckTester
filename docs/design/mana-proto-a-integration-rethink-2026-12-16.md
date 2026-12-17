@@ -416,3 +416,46 @@ did not include that seed. Add the witness to the next focused gate and
 trace the finite-budget decision before another population screen. A
 candidate that merely trades these two losses has not reduced repair
 churn; the December 22 rethink threshold still applies.
+
+### December 17 (Claude): Blood Sun 1541874 diagnosis and the read-only sidecar probe
+
+**Diagnosis.** A [same-PGO-binary replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/bloodsun1541874_trace/result.json)
+under the exact published flags reproduces both arms. The off arm equals prior A byte for byte
+(T6, digest `50f8c718dd4045e0`, 262,458 units), and the sidecar arm equals the published loss
+(T7, `ba60031a9a000fe2`). The two games are identical through turn 5. On turn 6, the off arm commits a
+four-phase line whose first phase is itself a **compound** candidate, `bp_choice=0@1 pre=[8]`, which
+the ordinary deferred walk hands out. The sidecar arm's root search never finds it and settles for T7
+([diff](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/bloodsun1541874_trace/t6-fd-diff.txt)).
+
+The mechanism is a shared-state leak that the walker isolation did not cover. The early "now-only"
+pass applied the compound candidate, then ran the wave loop's post-apply dedup,
+`LandTwinDup(bp_seen_states, bp_twins, ...)`. That call **inserts** the state into the base loop's
+dedup set and opens a land-twin window. The pass then closed that window as `Close(true, max_turns+1)`,
+which records a clean evaluation with no win, although it had run only an immediate-lethal check.
+Refunding the units does not undo either write. When the ordinary deferred walk later reached the same
+candidate, it skipped the candidate as an already-scored duplicate. Hydras gains because its compound
+winner is lethal at once. Blood Sun loses because its winner needs a tail search. The Mazes End loss
+had the same root cause through another shared object, the walker.
+
+**Structural rule.** The sidecar probe must be **read-only toward every piece of base-loop search state**.
+It reads `bp_seen_states` to skip states the base already scored, records its own probed states in a
+private `early_seen` set, opens and closes no land-twin window, and does not fill the prefix-snapshot
+cache (a cache entry would make the base's later apply cheaper and so move its finite-budget path). No
+deck, seed, turn or new flag is involved. Branch `wip/mana-proto-a-pure-sidecar-20261217` commit `fe300fd68`
+(`HEAD:src` `297994f3ac5c`), +10/−4 lines on top of `ccf8b83d6`.
+The [focused gate](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/pure_sidecar_focused/result.json)
+ran on one Release binary: the ten earlier controls, Blood Sun 1541874, and the 34 fresh A-earlier games.
+In the sidecar arm, Blood Sun 1541874 returns to T6 at the original digest, Hydras keeps T6 and Mazes
+End keeps T5. Every other control is unchanged, and 34/34 A-earlier games keep their win turn and
+digest. The off arm reproduces prior A on all 45 games. Focused units are +0.15% (1,114,432 vs 1,112,811).
+Goblins 1526322 remains T4 (its candidate is in phase 5, outside this probe), so that deficit stays open.
+
+Remaining known couplings, not yet shown to matter: the probe's units are refunded to the search budget
+but still count in the per-decision and per-game work meters (`decisionwork`, `gamework`), which drive
+only the overrun and abandonment safety ceilings. The probe also writes a genuine lethal into the line
+cache. That entry is a true win at this node, so it cannot mislead.
+
+Status: the first launch of the published screen was interrupted with its PGO build (Codex stopped that
+session). Relaunched 2026-12-17 10:16 UTC on the **Release** binary of `297994f3ac5c` (sha256 `4f3002ac6e5e`, the
+same binary as the focused gate; games are byte-identical to PGO, and the screen judges outcomes only), 69 decks ×
+1,000 seeds, 32 workers, scratch `build/scratch/mana-proto-a/pure-sidecar-published-sidecar/`.

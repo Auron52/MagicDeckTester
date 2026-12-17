@@ -1,0 +1,55 @@
+diff --git a/src/ai/TurnSolver.cpp b/src/ai/TurnSolver.cpp
+index 1439dd236..a7415ed15 100644
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -133853,6 +133853,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+     std::unordered_map<TranspositionTable::Key, int64_t, TranspositionTable::KeyHash> wave_dvs_origin;
+     long long wave_early_used = 0;
+     std::optional<TurnSolver::SearchLine> early_sidecar_best;
++    // The sidecar probe is READ-ONLY toward the base loop: it checks the base's dedup set but records
++    // its own probed states here, so a state it only lethal-checked is never mistaken for a scored one.
++    std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> early_seen;
+     // Reuse the same wave scorer at an optional boundary in the base queue. The default
+     // path still calls it once, after the complete base loop.
+     auto score_deferred_waves = [&](std::size_t begin, std::size_t handout_limit,
+@@ -133960,7 +133963,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+                 g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;             // ... nor one it could reach only by targeting it (MTG_BP_DEV_SEQ)
+                 if (hit != wave_prefix_cache.end())
+                 { ApplyPlanDirect(s, v, true, &bp, nullptr, &hit->second); }
+-                else if (s_wave_prefix_cache && wave_prefix_cache.size() < BpPrefixCacheEntryCap(state))
++                else if (s_wave_prefix_cache && wave_prefix_cache.size() < BpPrefixCacheEntryCap(state)
++                         && !(early_compound_only && mana_compound_sidecar))   // the probe leaves the cache to the base walk
+                 {
+                     BpPrefixSnap snap;
+                     ApplyPlanDirect(s, v, true, &bp, &snap, nullptr);
+@@ -133985,8 +133989,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+                 // so a wave candidate is also checked against every wave-0 one.
+                 {
+                     const TranspositionTable::Key wk = BuildDedupKey(s);
+-                    const bool fresh_wk = !LandTwinDup(bp_seen_states, bp_twins, s, wk, wk,
+-                                                       [](const TranspositionTable::Key& k) { return k; });   // P5b-3
++                    const bool fresh_wk = (early_compound_only && mana_compound_sidecar)
++                        ? (bp_seen_states.count(wk) == 0 && early_seen.insert(wk).second)
++                        : !LandTwinDup(bp_seen_states, bp_twins, s, wk, wk,
++                                       [](const TranspositionTable::Key& k) { return k; });   // P5b-3
+                     if (devseqstats::On())
+                     {
+                         if (fresh_wk) { wave_dvs_origin.emplace(wk, dvs_slot); }
+@@ -134094,7 +134100,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+                 // a forecast from it would change the base loop's finite-budget search state.
+                 // Leave nonlethal continuations for the ordinary deferred wave.
+                 if (early_compound_only && mana_compound_now_only)
+-                { bp_twins.Close(true, max_turns + 1); continue; }
++                { if (!mana_compound_sidecar) { bp_twins.Close(true, max_turns + 1); } continue; }
+                 TurnSolver::SearchLine tail{ max_turns + 1, {} };
+                 {
+                     const int dvs_cut = FsChildCut(s, cutoff, best.win_turn, max_turns, budget);
+@@ -134106,7 +134112,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
+                         dvs_g.Done(tail, dvs_cut);
+                     }
+                 }
+-                bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this wave variant's evaluation ends here
++                if (!(early_compound_only && mana_compound_sidecar)) { bp_twins.Close(!tail.truncated, tail.win_turn); }   // P5b-3: this wave variant's evaluation ends here (the sidecar probe opened no window)
+                 // ...and the tail half of the [fsw-wave] line above (same gate).
+                 {
+                     static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");

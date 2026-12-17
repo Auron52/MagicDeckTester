@@ -1,0 +1,10 @@
+9,12c9,12
+< [fd] T6 LINE win=6 | pre:spells[Blood Sun]{land=<none>} | pre:spells[Diabolic Revelation,Burgeoning]{land=<none>} | pre:spells[Emrakul, the Aeons Torn]{land=<none>} | pre:spells[Emrakul, the Aeons Torn]{land=Blooming Marsh}
+< [fd] T6 line win=6 searched_depth=1 verified=1 phases=4 used=18018
+< [fd] T6 pre=1 POP committed land=(defer) + Blood Sun | bp[k4:Golgari Rot Farm k4@1:Lotus Vale k0@1:Diabolic Revelation k4@2:Lotus Field k0@2:Exploration k4@3:Lotus Field k0@3:Time Warp ] bp_choice=0@1 pre=[8] (left 3)
+< [fd] T6 pre=0 ENTER #0 cast=4 hand=1 committed=3
+---
+> [fd] T6 LINE win=9
+> [fd] T6 line win=7 searched_depth=2 verified=1 phases=5 used=14859
+> [fd] T6 pre=1 POP committed land=(defer) + Blood Sun bp_choice=1048576@0 (left 4)
+> [fd] T6 pre=0 ENTER #0 cast=1 hand=3 committed=4

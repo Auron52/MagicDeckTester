@@ -1,0 +1,74 @@
+{
+  "source_tree": "3fe7765a3131ec2f6e7646254106e20f0d7fd395",
+  "binary": "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-compound-sidecar-20261217/build/PGO/mtg",
+  "binary_sha256": "ce503aca52b47f8596235723119a462d8777d7646224e099a8031c0c104339a7",
+  "extra": {
+    "MTG_FD_TRACE": "1"
+  },
+  "published_manifest_sha256": "5857d064571b8cb56c114dd1ee606414e79bddda01eca057afc2baf61a24fd27",
+  "manifest_sha256": "e775d739bf674ada539ff41cc7e6dd7fbffaadf92b32396fcf748367f69b5ce7",
+  "arms": {
+    "off": {
+      "wt": 6,
+      "digest": "50f8c718dd4045e0",
+      "units": 262458,
+      "flags": {
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_AUGMENT_WALK_CUT": "0",
+        "MTG_BP_DEPTH": "1",
+        "MTG_BP_DEPTH_ONLY_TURN": "0",
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+        "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+        "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+        "MTG_BP_WAVE_RESERVE_PCT": "10",
+        "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_FD_TRACE": "1",
+        "MTG_LA_START_ALPHA_PCT": "126",
+        "MTG_MANA_COMPOUND_EARLY": "0",
+        "MTG_MANA_COMPOUND_NOW_ONLY": "0",
+        "MTG_MANA_COMPOUND_SIDECAR": "0",
+        "MTG_MANA_WAVE_BURST": "16",
+        "MTG_MANA_WAVE_CADENCE": "0",
+        "MTG_MANA_WAVE_EARLY_PCT": "1",
+        "MTG_MANA_WAVE_TAIL": "0",
+        "MTG_RSS_CAP_GB": "6"
+      }
+    },
+    "sidecar": {
+      "wt": 7,
+      "digest": "ba60031a9a000fe2",
+      "units": 259521,
+      "flags": {
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_AUGMENT_WALK_CUT": "0",
+        "MTG_BP_DEPTH": "1",
+        "MTG_BP_DEPTH_ONLY_TURN": "0",
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+        "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+        "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+        "MTG_BP_WAVE_RESERVE_PCT": "10",
+        "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_FD_ORACLE": "1",
+        "MTG_FD_TRACE": "1",
+        "MTG_LA_START_ALPHA_PCT": "126",
+        "MTG_MANA_COMPOUND_EARLY": "1",
+        "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+        "MTG_MANA_COMPOUND_SIDECAR": "1",
+        "MTG_MANA_WAVE_BURST": "16",
+        "MTG_MANA_WAVE_CADENCE": "0",
+        "MTG_MANA_WAVE_EARLY_PCT": "1",
+        "MTG_MANA_WAVE_TAIL": "0",
+        "MTG_RSS_CAP_GB": "6"
+      }
+    }
+  }
+}
