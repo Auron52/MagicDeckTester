@@ -1,6 +1,6 @@
 # Mana prototype A: narrower integration option
 
-**Status 2026-12-16: start the narrower integration review now; keep adoption on HOLD.** The
+**Status 2026-12-17: fixed-cadence stream rejected; test a genuinely candidate-level boundary; keep adoption on HOLD.** The
 working go/rethink decision is around December 29, with January 6 the
 outside limit. December 19 is an early readout and December 22 is the first
 decisive quality and cost gate. The user wants evidence that remaining work
@@ -249,92 +249,59 @@ held-out sample and every A-later game recoverable at depth 8/unlimited.
 ## December 17 convergence checkpoint and time limit
 
 The [slot-bounded follow-up](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/report.md)
-now closes Hydras, Goblins, Blood Sun and both Storage Lands focused losses
-while preserving all 34 earlier A wins in the fresh selected block. Its
-incremental deterministic work on those 34 games is +1.92% versus the
-same-source, gain-preserving A trial. This is credible focused progress,
-but the four-slot reserve threshold was selected against these witnesses.
-Its completed published 69-deck, 69,000-game screen finds 24 new A losses
-and 9 decks worse overall. With only the global second-breakpoint depth
-removed, 23/24 losses recover their published A turn and digest; Treefolk
-1541796 remains T6 versus A T5. A same-binary ablation attributes that
-loss to stream cadence: cadence off restores exact T5, while removing
-reserve, early cap, slot bound or unscanned bound individually leaves T6.
-Full-game traces first diverge in turn two's main phase: the A schedule
-forestcycles Generous Ent and casts Treefolk Harbinger, setting up Dungrove
-  Elder; the stream schedule only plays Forest. This is a moved finite-budget
-choice in a previously correct game. At depth 8/unlimited, the depth-one
-candidate restores Treefolk's exact A T5 win and digest; recoverability
-does not erase the finite-budget churn.
-Thus the global
-turn-three depth increase is rejected despite its focused pass.
-The depth-one stream retains Hydras, Blood Sun and both Storage wins,
-plus all 34 A-earlier gains at exactly the same selected deterministic
-work as the A trial. Goblins remains a separate charged-continuation
-deficit. The completed depth-one published 69-deck screen has four newly
-earlier games and one newly later game versus A; 10 decks improve, 58
-tie and Treefolk alone is worse by one summed turn versus original.
-The 12-game exact-depth replay and Treefolk's separate exact recovery
-pass. Goblins 1526322 also recovers its original T3 and digest at depth
-8/unlimited on the current source; its T4 play loss remains a finite-budget
-allocation problem. The current prototype is
-net +123 source lines since extraction and has several comparison flags;
-that control surface is part of the churn cost.
+passed the selected Hydras, Goblins, Blood Sun and Storage controls with
+global depth two. The published 69-deck screen then found 24 newly delayed
+or lost A games and nine worse decks. Depth one eliminated 23 of those
+24 new losses but left Treefolk 1541796 T6 instead of T5. A cadence-off
+ablation restored its exact T5. This was the first sign that the apparent
+focused closure moved a loss to another seed.
 
-The candidate's complete 34-game exact replay keeps every fresh A-earlier
-play win turn. It is earlier than original-arm depth-8/unlimited search on
-28 of those same `(deck, seed)` pairs and ties on six. This confirms that
-the narrower candidate preserves the observed useful coverage on this
-cohort; it does not yet identify which individual wins require a distinct
-payment rather than a changed continuation composite.
+The complete [fresh, same-source paired block](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/heldout_depth1/result.json)
+now rejects the depth-one fixed cadence as well: **6 better / 60 tied / 3
+worse decks** versus original over 69,000 paired seeds. Hydras, Mazes End
+and Unpredictable Cyclone are each one turn worse in aggregate. Relative
+to archived A, depth one restores two Storage Lands T6 wins but newly
+delays Hydras 1542488, Mazes End 1542066 and Cyclone 1542744. One Mazes
+End game also produces an A-only forecast divergence. The old-arm win
+turns and digests match the archived old arm on every seed. The paired
+CPU premium is **+10.50%** for only **+0.093%** charged search units; the
+earlier same-source A block had a +10.44% CPU premium. Cost has not begun
+to converge.
 
-Use December 19 for the first broader quality readout, December 22 for a
-decisive candidate boundary check, and around December 29 for a go/rethink
-decision. January 6 is the **outside limit** for this design direction,
-about three weeks from the current checkpoint, not an invitation to keep
-patching until then. If the paired sample moves the loss to another deck,
-the exact controls fail, or measured CPU makes the useful gains too costly,
-rethink the scheduling boundary instead of stacking another exception.
-Continued work needs a falling count of unresolved useful cases and fewer
-diagnostic levers, with a credible path to the per-deck bar inside that
-window. A focused pass alone does not meet it.
+At exact depth 8/unlimited, the candidate retains all 34 fresh A-earlier
+play win turns and beats original exact search on 28 of those pairs. The
+three new fresh delayed games also recover: Hydras returns its original
+T6 digest, Mazes End finds T5, and Cyclone returns its archived T4 digest.
+These are useful coverage controls, but exact recovery does not repair
+finite-budget churn or the Mazes End forecast divergence.
+
+A private [observed second-slot probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/observed_nested_focused/result.json)
+admits a nested rank only after a rank-zero wave actually reaches it.
+It fires on two of nine focused cases, but every observed-arm win turn
+and digest equals cadence off. Hydras remains T7 and Goblins remains T4.
+This root observation point fails the focused gate, so it should receive
+no broad screen. The winning Hydras and Goblins controls both use
+breakpoint `0@1` on base plans tagged `mana_added=0`; filtering only
+A-added bases would miss them.
 
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|
-| Previously useful A lines retained | All 34 selected fresh A-earlier wins and digests survive depth one; its 248 changed-turn replay has no new later A turn and zero forecast divergences | No new later A game on the fresh paired block; review the one published Treefolk loss as an open regression |
-| New losses caused by the proposed repair | Global depth two: 24 newly later/lost A games and 9 worse decks; depth one: 1 new later A game and Treefolk alone worse among 69 decks in 69,000 published games | Close the Treefolk scheduling loss without moving it to another deck; require no worse deck on fresh held-out |
-| Known useful deficits closed | Depth one retains Hydras, Blood Sun and both Storage wins, with Goblins T3 still open | Admit a second breakpoint only for a measured candidate or find another contained Goblins repair; preserve the depth-one screen |
-| Exact-depth recoverability | Depth one passes 12/12 selected controls, plus all 34 fresh A-earlier play turns at depth 8/unlimited; Treefolk, Goblins and fresh Cyclone losses recover exactly | Every A-later game still recoverable at depth 8/unlimited, including any new heldout loss |
-| Cost and code surface | Selected 34 depth-one games use the same 332,275 units as same-source A; source is net +123 lines since extraction with several comparison flags | Fresh paired population CPU and unit cost are acceptable; remove experiment-only controls before integration |
+| Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
+| Repair churn | Global depth two: nine worse decks on published screen; fixed depth one: three worse decks on fresh heldout and one A-only forecast divergence | No worse deck or new A-only forecast divergence on a fresh paired block |
+| Known deficits | Storage restored, but fresh Hydras, Mazes End and Cyclone displaced; published Goblins T3 still open | Close the actual finite-budget deficits without reopening another line |
+| Cost | Fixed depth one +10.50% CPU for +0.093% units; prior A +10.44% CPU | Demonstrate falling CPU premium on the same source and cohort |
+| Code churn | Several comparison flags and repeated shared scheduling changes; observed-slot probe fails focused gate | Remove rejected levers and show fewer open cases per source revision |
 
-At the December 22 gate, count **open useful deficits, new later games,
-worse decks, CPU change, and shared-logic rework** together. A lower count
-of old deficits with the same or more displaced wins is not convergence.
-If the full depth-one screen or a candidate-specific follow-up repeats the
-global fan-out pattern, the current search schedule has failed this gate.
-The December 29 decision needs a measured path to the adoption bar, even
-if final integration takes longer; January 6 is the latest decision date.
-
-An isolated same-PGO-binary comparison now shows the fixed split's limit:
-cadence off restores Treefolk but returns Hydras T6 to T7; handing waves
-out before the last three bases restores Hydras and Treefolk, but takes
-Blood Sun's useful T6 back to T7. Both Storage T6s survive. These
-settings move the loss among decks, so tuning a global split is not a
-convergence path. The next boundary must use evidence about the actual
-candidate and its cost, or preserve the baseline search independently.
-
-The fresh paired block has an additional interim warning: in the first 34
-complete decks, Unpredictable Cyclone 1542744 becomes T5 versus the archived
-A and original T4. Cadence off restores the same T4 digest on the current
-PGO binary, as does the late-three split; depth 8/unlimited also finds T4.
-The original arm reproduces all archived original rows in this partial
-cohort. The full 69-deck run is still in progress, so its deck count and CPU
-cost remain open. A second moved loss on a fresh seed weakens the case for
-further fixed-schedule tuning before the December 22 decision gate.
-Its full-game trace first diverges on turn one's Ponder choice: cadence
-shuffles the three revealed cards and wins T5; cadence off keeps their order
-and wins T4. The scheduling change affects a baseline selection before the
-later Cyclone payoff.
+The **fixed global schedule is rejected now**. The December 19 readout
+should test a structurally different candidate-level boundary against
+the focused controls, not retune cadence, reserve percentage or a turn
+threshold. By December 22, require a measured reduction in open useful
+deficits and displaced wins, with a plausible CPU path; otherwise make
+the rethink decision then. Around December 29 is the planned go/rethink
+point, and January 6 is the outside limit. The user asked for a decision
+within two to three weeks at most, preferably sooner. Continuing requires
+convergence in quality, cost and repair churn together, not merely exact
+reachability.
 
 ### Next source hypothesis after the depth-two rejection
 
@@ -359,10 +326,13 @@ base entered the menu, not whether its continuation later uses A's payment
 proof. Admission has to follow the second breakpoint a base actually reaches,
 without globally multiplying every eligible base before it is tried.
 
-This is a hypothesis, not an implementation decision. First run the
-full depth-one stream quality and CPU gates. If they pass, test the
-measured nested admission against Goblins, the seven focused controls,
-the 34 A gains, all new losses found in the depth-two broad screen,
-the 248 changed-turn witnesses and a fresh paired 69-deck block. A
-new moved loss rejects that admission rule; do not add a deck-specific
-or turn-specific exception to make the focused set green.
+The first observed-root admission experiment is now rejected by its
+focused controls: it changes search units in two cases without restoring
+Hydras or Goblins. The full depth-one stream quality and CPU gates are
+also complete and reject fixed cadence. The remaining hypothesis is a
+candidate-level queue at the search node with explicit prices and the
+original base access protected. First show that it restores the focused
+losses, retains the 34 gains, and reduces control surface. Then run the
+69-deck fresh paired gate. A new displaced loss rejects the admission
+rule; do not add a deck-specific or turn-specific exception to make the
+focused set green.

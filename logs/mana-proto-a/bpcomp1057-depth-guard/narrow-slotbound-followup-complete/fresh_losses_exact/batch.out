@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+exact__MazesEnd_1542066: played=1 avg=5.0000 digest=8fea54b98ebd41a5 ms=350 units=15659 cpu=330
+exact__Hydras_1542488: played=1 avg=6.0000 digest=7e2b4bd1ab26fb79 ms=2389 units=99316 cpu=2251
+=== BATCH done (2 jobs, 2 games) ===

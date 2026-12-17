@@ -1,0 +1,11 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+depth1slots4__Goblins_fresh_c32_1526322_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=1048 units=109782 cpu=988
+depth1slots4__Elves_alpha_bloom_c91_1542919: played=1 avg=3.0000 digest=2f5be4a7d36098d8 ms=32 units=521 cpu=31
+observed__UnpredictableCyclone_1542744: played=1 avg=4.0000 digest=b7b27da0a3ce350a ms=812 units=46494 cpu=765 free_avg=1.0000 extra_avg=1.0000
+depth1slots4__BloodSun_alpha_bloom_c37_1542373: played=1 avg=6.0000 digest=22cc327e981faa48 ms=5578 units=124447 cpu=5258 free_avg=0.0000 extra_avg=3.0000
+depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488: played=1 avg=3.0000 digest=7e828cbcdb9d38f9 ms=100 units=650 cpu=94
+depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284: played=1 avg=7.0000 digest=5fd39a5667e61cd5 ms=2185 units=77389 cpu=2059
+depth1slots4__StorageLands_alpha_bloom_c27_1542271: played=1 avg=6.0000 digest=f3a128275771ee21 ms=830 units=53978 cpu=782
+depth1slots4__StorageLands_alpha_bloom_c47_1542473: played=1 avg=6.0000 digest=67f9d72897203d32 ms=430 units=32090 cpu=402
+observed__Treefolk_1541796: played=1 avg=5.0000 digest=1534de28b9431161 ms=135 units=10196 cpu=127
+=== BATCH done (9 jobs, 9 games) ===

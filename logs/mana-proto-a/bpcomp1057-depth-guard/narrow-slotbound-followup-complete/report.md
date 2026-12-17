@@ -137,9 +137,9 @@ fuel` (one test case, 22 assertions), on this source tree.
 candidate that needs it, or repair Goblins' charged continuation work
 independently. A global turn-three depth increase spends the node's finite
 budget in unrelated decks and fails the churn/convergence gate. The
-fixed-cadence stream also remains an experimental schedule; the completed
-published quality screen leaves Treefolk worse, and the fresh paired CPU
-and quality screen is in progress.
+fixed-cadence stream remains an experimental schedule; the completed
+published quality screen leaves Treefolk worse, and the completed fresh
+paired screen below rejects it on quality, forecast and CPU.
 
 The same-PGO-binary cadence-off replay of the seven focused controls
 retains Blood Sun T6, both Storage T6s, EDF T3 and Elves T3, but returns
@@ -149,19 +149,32 @@ both Storage wins, but loses Blood Sun's useful T6 to T7. This rejects
 the fixed late split as a replacement schedule. Changing one global
 handoff point trades which deck loses; it does not close the issue list.
 
-## Fresh paired block: interim churn signal
+## Fresh paired block: fixed cadence rejected
 
-The same-source, same-PGO-binary paired 1542000 block is still running.
-Among its first 34 decks with both 1,000-game arms present, the original
-arm reproduces every archived original win turn and digest. The depth-one
-candidate has one newly later game than archived A: Unpredictable Cyclone
-1542744, T4 to T5. This makes Cyclone +1 versus original in that partial
-cohort. A same-binary focused replay repeats the T5 and shows that cadence
-off and the late-three split both restore the archived T4 digest. The
-candidate's depth-8/unlimited replay also restores that T4. This is another
-finite-budget scheduling loss introduced by the fixed cadence. The full
-69-deck classification and paired CPU totals are pending; the partial
-cohort is not a population verdict.
+The same-source, same-PGO-binary paired 1542000 block completed all
+**69 decks × 1,000 seeds × two arms**. Its original arm reproduces every
+archived original win turn and digest. The depth-one candidate is **6 decks
+better, 60 tied, 3 worse** versus original: Hydras, Mazes End and
+Unpredictable Cyclone are each +1. It has 34 earlier and 10 later games,
+with one A-only forecast divergence at Mazes End 1542066. Every raw win,
+unit, per-deck sum, batch CPU row and forecast record was independently
+reconciled from the 13,800-job archive.
+
+Relative to archived A, depth one restores Storage Lands 1542271 and
+1542473 from T7 to their original T6 digests, but newly delays Hydras
+1542488 T6→T7, Mazes End 1542066 T6→T7 and Unpredictable Cyclone
+1542744 T4→T5. The current published screen had only one worse deck;
+this fresh screen has three. Thus the fixed cadence moves rather than
+closes the finite-budget deficit across cohorts.
+
+Paired thread CPU rises from **72,274,582** to **79,860,371 ms**
+(**+10.50%**), while charged search units rise from 1,586,329,796 to
+1,587,799,899 (**+0.093%**). This is a per-unit CPU premium as well as a
+quality failure, not a useful cost path for the fixed schedule.
+
+A same-binary focused replay of Cyclone 1542744 repeats T5 and shows that
+cadence off and the late-three split both restore the archived T4 digest.
+The candidate's depth-8/unlimited replay also restores that T4.
 
 The two full-game traces have the same opening hand and first diverge at
 turn one's Ponder reveal. The cadence arm shuffles away the revealed
@@ -199,3 +212,23 @@ because it keyed original exact rows by seed alone, colliding across decks;
 the separate checker reconciles the unchanged raw files by `(deck, seed)`.
 Blood Sun 1542373 alone used 2,040,040 ms of exact replay thread CPU, so
 this unlimited-depth cohort is a coverage control, not a play-cost estimate.
+
+The two additional fresh heldout losses also recover at depth 8/unlimited
+on the current PGO source: Hydras 1542488 returns the original T6 digest;
+Mazes End 1542066 finds T5, one turn earlier than the original and archived
+A play line. The Mazes End normal-budget A-only forecast divergence remains
+an open correctness signal despite exact recoverability.
+
+## Observed second-slot probe: focused rejection
+
+A separate default-off source comparison records an actual second
+breakpoint reached by a rank-zero wave-0 apply, then admits only its rank
+zero at the next base-loop boundary. The same Release binary tests current
+cadence, cadence off and this observed-slot rule on nine controls. Flag off
+reproduces the known cadence wins and digests. The observed arm has exactly
+the cadence-off win turns and digests on all nine: it restores Treefolk T5
+and Cyclone T4, but Hydras remains T7 and Goblins remains T4. Only Blood
+Sun and Cyclone change charged units (−10 and +27 respectively).
+The probe does fire, but this root rank-zero observation point does not
+deliver the required `0@1` lines. It fails the focused gate; no broad run
+is warranted. Its source remains private and comparison-only.

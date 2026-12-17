@@ -266,10 +266,54 @@ def main():
         0 < row['candidate_exact']['wt'] <= row['play_a_wt'] for row in exact['rows']) == 34
     assert exact['candidate_beats_original_exact'] == sum(
         row['candidate_exact']['wt'] < row['original_exact']['wt'] for row in exact['rows']) == 28
+    fresh_root = ROOT / 'fresh_losses_exact'
+    fresh_meta = json.loads((fresh_root / 'meta.json').read_text())
+    fresh = json.loads((fresh_root / 'result.json').read_text())
+    fresh_jobs = json.loads((fresh_root / 'manifest.json').read_text())['jobs']
+    assert fresh_meta['status'] == 'ENGINE_COMPLETE' and fresh_meta['engine_exit'] == 0
+    assert fresh_meta['source_tree'] == fresh['source_tree'] == TREE
+    assert digest(fresh_root / 'manifest.json') == fresh_meta['manifest_sha256'] == fresh['manifest_sha256']
+    assert digest(ROOT / 'run-narrow-depth1-fresh-losses-exact.py') == fresh_meta['runner_sha256'] == fresh['runner_sha256']
+    assert [(job['seed'], job['depth'], job['budget_ms'], job['ignore_play_profile'])
+            for job in fresh_jobs] == [(1542488, 8, 0, True), (1542066, 8, 0, True)]
+    assert [(row['deck'], row['seed'], row['win_turn'], row['digest']) for row in fresh['rows']] == [
+        ('Hydras', 1542488, 6, 'e39e5d4cc7d92317'),
+        ('MazesEnd', 1542066, 5, '26c93e26d20d5cca')]
+    for job, row in zip(fresh_jobs, fresh['rows']):
+        name = job['name']
+        seed, turn, win_digest = (fresh_root / 'wins' / (name + '.wins')).read_text().split()
+        unit_seed, units = (fresh_root / 'wins' / (name + '.units')).read_text().split()
+        assert int(seed) == int(unit_seed) == row['seed'] == job['seed']
+        assert (int(turn), win_digest, int(units)) == (row['win_turn'], row['digest'], row['units'])
+        assert row['recovers'] and row['win_turn'] <= row['expected_wt']
+    observed_root = ROOT / 'observed_nested_focused'
+    observed_meta = json.loads((observed_root / 'meta.json').read_text())
+    observed = json.loads((observed_root / 'result.json').read_text())
+    assert observed_meta['status'] == observed['status'] == 'COMPLETE'
+    assert observed_meta['base_tree'] == observed['base_tree'] == TREE
+    assert digest(observed_root / 'manifest.json') == observed_meta['manifest_sha256'] == observed['manifest_sha256']
+    assert hashlib.sha256(gzip.decompress((observed_root / 'source.diff.gz').read_bytes())).hexdigest() == observed_meta['source_diff_sha256']
+    assert digest(ROOT / 'run-narrow-observed-nested-focused.py') == observed_meta['runner_sha256'] == observed['runner_sha256']
+    assert observed_meta['jobs'] == 9 and set(observed['arms']) == {'cadence', 'no_stream', 'observed'}
+    for arm, details in observed['arms'].items():
+        assert len(details['rows']) == 9
+        raw = rows('observed_nested_focused/' + arm)
+        assert len(raw) == 9
+        for row in details['rows']:
+            assert raw[row['name'].split('__', 1)[1]] == (row['seed'], row['wt'], row['digest'], row['units'])
+    cadence = {r['name']: r for r in observed['arms']['cadence']['rows']}
+    no_stream = {r['name']: r for r in observed['arms']['no_stream']['rows']}
+    observed_rows = {r['name']: r for r in observed['arms']['observed']['rows']}
+    assert set(cadence) == set(no_stream) == set(observed_rows)
+    assert all((observed_rows[name]['wt'], observed_rows[name]['digest']) ==
+               (no_stream[name]['wt'], no_stream[name]['digest']) for name in cadence)
+    assert sum(observed_rows[name]['units'] != no_stream[name]['units'] for name in cadence) == 2
+    assert next(row for row in observed_rows.values() if 'Hydras' in row['name'])['wt'] == 7
+    assert next(row for row in observed_rows.values() if 'Goblins' in row['name'])['wt'] == 4
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
-    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, Treefolk and fresh Cyclone attribution, and Cyclone fixture')
+    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, observed nested rejection, and Cyclone fixture')
 
 
 if __name__ == '__main__':

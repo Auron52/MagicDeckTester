@@ -1,0 +1,16 @@
+[play] exact__Hydras_1542488 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Hydras
+[play] exact__MazesEnd_1542066 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=MazesEnd
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=exact__MazesEnd_1542066 gi=0 seed=1542066 lever=2 binds=0 reads=36025 game_ns=330285256 ggi=1542066 wt=5 fp=14477429792116036212 gate=6853/2/753/6098/24/30718373 rgate=0/4144/2/0/0/1382/0/686/0 tgate=0/18128085/342721/0/0/11716088/0/182246/22687 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=615/0/0/326546/5483/808/2740 pf=6853/686/2794/1789 pc=0/0/0/0/0/0/0/0 repair=14/14/583224 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=5485/2/2/309860 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=exact__Hydras_1542488 gi=0 seed=1542488 lever=2 binds=0 reads=513820 game_ns=2251413871 ggi=1542488 wt=6 fp=17709689426210775768 gate=82648/0/82648/0/22187/71682524 rgate=0/2131/0/0/0/2089/0/56241/0 tgate=0/16924626/0/0/0/32691684/0/3873172/18193042 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=82648/56241/12565/5962 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/18M(of 3200M)  -> logs/batch/heartbeat.txt
+[lastply] folded=29
+[inwin-cache] win_hits=0 nowin_hits=24 win_stores=0 nowin_stores=195 widened=69 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=885 stores=494 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=164 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=373 hits=113 win_hits=0 stores=567 full_refusals=0
+[enum-memo] hits=6 misses=7008 clears=0
+[solve-memo] hits=348 misses=2137 clears=0
+[m2-search-memo] hits=482 misses=1955 clears=0
+[leaf-eval] published=289 ties=154 flips=28 life-equal-ties=56

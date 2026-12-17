@@ -1,0 +1,27 @@
+{
+  "status": "COMPLETE",
+  "source_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "binary_sha256": "1c134dd2511a9796a8e8bbdefcdb1761b885058426d392b9583218d68397e7eb",
+  "manifest_sha256": "b01445061514695ffc8f475a33bf82b81f08b75c7ab13facbfc4d404baf562f5",
+  "runner_sha256": "3f011afd0cf6a71c82fa32bbcb65410e97247423800e528e7c51f97eb0a8ebf0",
+  "rows": [
+    {
+      "deck": "Hydras",
+      "seed": 1542488,
+      "expected_wt": 6,
+      "win_turn": 6,
+      "digest": "e39e5d4cc7d92317",
+      "units": 99316,
+      "recovers": true
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1542066,
+      "expected_wt": 6,
+      "win_turn": 5,
+      "digest": "26c93e26d20d5cca",
+      "units": 15659,
+      "recovers": true
+    }
+  ]
+}
