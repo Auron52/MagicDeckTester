@@ -30488,15 +30488,28 @@ inline std::vector<AttackThresholdTrigger> CaptureAttackThresholdTriggers(
     return out;
 }
 
-inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
+inline bool ApplyAttackThresholdTeamPump(GameState& state, int controller,
                                          const std::vector<int>& atk_idx, int declared_n,
                                          const std::vector<AttackThresholdTrigger>* captured = nullptr)
 {
     if (captured != nullptr)
     {
+        bool priority_changed = false;
         for (const AttackThresholdTrigger& trigger : *captured)
         {
             if (trigger.controller != controller) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
             for (Permanent& q : state.battlefield)
             {
                 if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
@@ -30514,9 +30527,9 @@ inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
                               + " (and flying)");
             }
         }
-        return;
+        return priority_changed;
     }
-    if (!state.deck_has_attack_threshold || atk_idx.empty()) { return; }
+    if (!state.deck_has_attack_threshold || atk_idx.empty()) { return false; }
     struct Src { int thr; std::string sub; int pw; int tg; std::string name; std::uint16_t ev; };
     std::vector<Src> srcs;
     for (const Permanent& p : state.battlefield)
@@ -30529,7 +30542,7 @@ inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
                          d->params.attack_with_n_team_pump_tough, p.card.m_name.str(),
                          d->params.attack_with_n_team_pump_evasion });
     }
-    if (srcs.empty()) { return; }
+    if (srcs.empty()) { return false; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int dn = std::min<int>(declared_n, static_cast<int>(atk_idx.size()));
     for (const Src& src : srcs)
@@ -30559,6 +30572,7 @@ inline void ApplyAttackThresholdTeamPump(GameState& state, int controller,
                           + std::to_string(src.pw) + "/+" + std::to_string(src.tg) + " (and flying)");
         }
     }
+    return false;
 }
 
 // Projection twin of ApplyAttackThresholdTeamPump for PendingAttackDamage's const path -- must agree
