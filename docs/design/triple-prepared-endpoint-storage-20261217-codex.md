@@ -98,3 +98,16 @@ runs and counts adjacent per-field differences on at most256pairs per sampled
 tail. Official development build started13:07:43 driver806104/child806239,
 R/plan-owned-build-4a74a1c02909-field-census/engines-and-units.json; root finite
 waiter1176/unified7617. No storage kind or prune introduced by this diagnostic.
+
+13:21 action-row candidate12e0f074b (sourcea5af384103ead37da8914cbf4f38b216642991cb,
+testa69b6e56d5ab6b696247e48b6a635cf5977a7335) is building under the sole root.
+Actual T5 adjacent-field evidence: actions256/dig_group256/bp_wave0 oneboundary.
+Final prepared tails with equal remaining Plan fields and full-entry prices now
+store whole exact Actions once plus rows of action IDs, original capacity and
+dig_group. No search option is pruned. New action-sensitive Shared/FanEnd/key
+readers reconstruct each row; append rebases pool indices, selection preserves
+and prices the pool. Copy/move materialisers keep their separate old capacity
+contracts; new native oracle checks four capacity/fan/join/order/selection cases.
+UNVERIFIED/UNADOPTED. OutputR/plan-owned-build-a5af384103ea-prepared-actions/;
+driver809433/start17619059,child809568/start17619465,unified5034/rootwaiter1216.
+Next native PASS and bounded original96 before any PGO or new1000 baseline.
