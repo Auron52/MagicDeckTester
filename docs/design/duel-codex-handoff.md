@@ -7358,3 +7358,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   origin or on the autosave branch. Primary `references/` is clean; the
   user-owned scratch files remain untouched. K16 is still running and no
   source landing has occurred.
+
+## 354. K8/K16/K32 choice-pattern audit (2026-12-17 11:26 UTC)
+
+* Re-reading the completed 100-state `kprobe/report2.final.csv`, K8 and K16
+  choose the same root in **86** states. Of the 14 changes from K8 to K16,
+  K16 matches K32 in **10**; in **1** state K8 matched K32 and K16 moved
+  away; in **3** all three choices differ. Another **17** states have K8 and
+  K16 agreeing with each other but differing from K32. Thus K16 moves toward
+  the K32 choice more often than away, but there is no strict per-state
+  convergence; K32 is a sample-size comparator, not a correctness oracle.
+  The one-sided K16 game batch still lacks its full matched-pair outcome.
