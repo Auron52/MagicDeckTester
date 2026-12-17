@@ -1,5 +1,35 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Active continuation accepted — 2026-12-17 04:35 UTC
+
+`/root/overnight_continuity_backup` accepted the explicit pushed transfer
+2c65253f8 and is SOLE ACTIVE owner of the exact original objective. Only its
+fulfilled standby goal was completed (41,610 processed tokens; 11m29s); that
+usage counts toward its cumulative250K handoff trigger. The same original
+objective now has a fresh ACTIVE goal. No original unfinished objective was
+marked complete. Fresh standby continuity_replacement ACKed READ ONLY and
+remains physically verified707448/start14440472, functions5/unified13443,
+next05:00:34. Owner status13/707309 and exact11/707260 remain physically LIVE;
+their launch.json and activation.json record ACTIVE ownership. Their heartbeat
+preparation-role text is historical, not an ownership reversal. Next owner
+29min04:59:58/global2h06:30:58; per-scout2h06:30:40. Observer paths below apply.
+
+Actual04:35 inspection: Donate scout RUNNING_SCOUT, 4,124,581,888bytes current,
+4,131,454,976peak, no guard. Native6900s floor heartbeat roll7=251481,
+journal251194 age0s, idle0%; no subtable work, terminal/projection/profile yet.
+Exact driver681593/13763655 and analyzer681652/13764071 remain LIVE. Continue
+the already documented terminal-review -> archived runner/compiler cap2 ->
+canonical fast generation/normal validation sequence; do not edit live runner.
+
+Old standby706598/14415006 was retired only after owner/fresh-backup coverage
+verification. Eleventh_backup retired ONLY its passives706012/14398413 and
+705546/14384521 at04:35:08; both ABSENT, audit
+R/eleventh-owner-status/retired-owner-passives.json. Its exact before/after
+protected scout/viewer/owner/backup identities all remained LIVE. No source,
+engine, profile, reference or PRIMARY runtime mutation occurred. Current turn
+stays active; no closed-host wake guarantee exists. Remaining workflow and
+fixed recipe are unchanged below.
+
 ## Explicit next ownership transfer — 2026-12-17 04:33 UTC
 
 After this record is successfully pushed and eleventh_backup sends the explicit
