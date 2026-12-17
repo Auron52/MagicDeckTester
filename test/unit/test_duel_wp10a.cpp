@@ -1760,6 +1760,60 @@ TEST_CASE("Duel S1: Bogbeast's attack trigger survives its source and reads life
     CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 12))].temp_power_bonus == 0);
 }
 
+TEST_CASE("Duel S1: Bogbeast priority reads life gained after a response")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    auto put = [](GameState& state, const char* name, int number, int controller)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = controller;
+        p.owner_index = controller;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Blossoming Bogbeast", 10, 0);
+    put(s, "Tidal Warrior", 11, 0);
+    put(s, "Tidal Warrior", 12, 1);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackLifegainTeamPumpTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 10);
+        CHECK(site.object->targets.empty());
+        ++g_attack_priority_points;
+        Erase(state, 10);
+        GainLife(state, 0, 3);
+        Body(state, "Late creature", 40, 2, 2);
+        return true;
+    };
+    const bool changed = ApplyAttackLifegainTeamPump(s, 0, declared, 1, &triggered);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    CHECK(Find(s, 10) < 0);
+    CHECK(s.players[0].life == 25);
+    CHECK(s.players[0].life_gained_this_turn == 5);
+    for (int number : {11, 40})
+    {
+        const int i = Find(s, number);
+        REQUIRE(i >= 0);
+        CHECK(s.battlefield[static_cast<std::size_t>(i)].temp_power_bonus == 5);
+        CHECK(s.battlefield[static_cast<std::size_t>(i)].temp_tough_bonus == 5);
+    }
+    REQUIRE(Find(s, 12) >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 12))].temp_power_bonus == 0);
+}
+
 TEST_CASE("Duel S1: Mavren's one-or-more Vampire trigger survives its watcher leaving")
 {
     Load();

@@ -1772,8 +1772,21 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // an opponent that never blocks -- the ApplyBattleCry precedent), and BEFORE the damage loop
     // reads power, so the counters the gain triggers grow this very swing. Mirrors
     // TurnSolver::SimulateCombat (lockstep -- ONE shared helper). Gated inert.
-    ApplyAttackLifegainTeamPump(state, state.active_player_index, atk_idx, declared_n,
-                                duelhook::t_priority != nullptr ? &lifegain_team_triggers : nullptr);
+    if (ApplyAttackLifegainTeamPump(state, state.active_player_index, atk_idx, declared_n,
+                                    duelhook::t_priority != nullptr ? &lifegain_team_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        std::vector<int> attacking_nums = declaration_nums;
+        for (int i : atk_idx)
+        {
+            if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(attacking_nums.begin(), attacking_nums.end(), num) == attacking_nums.end())
+            { attacking_nums.push_back(num); }
+        }
+        duelhook::RefindAttackers(state, attacking_nums, original_declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
     // Harbin, Vanguard Aviator: "whenever you attack with five or more Soldiers" -- counted over the
     // DECLARED attackers (declared_n, captured before the token block), pump applied after it.
     // Mirrors TurnSolver::SimulateCombat (lockstep -- ONE shared helper). Gated inert.

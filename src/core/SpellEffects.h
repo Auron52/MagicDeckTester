@@ -30332,7 +30332,7 @@ inline std::vector<AttackLifegainTeamPumpTrigger> CaptureAttackLifegainTeamPumpT
     return out;
 }
 
-inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
+inline bool ApplyAttackLifegainTeamPump(GameState& state, int controller,
                                         const std::vector<int>& attacker_indices, int declared_n = -1,
                                         const std::vector<AttackLifegainTeamPumpTrigger>* captured = nullptr)
 {
@@ -30383,14 +30383,27 @@ inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
     };
     if (captured != nullptr)
     {
+        bool priority_changed = false;
         for (const AttackLifegainTeamPumpTrigger& trigger : *captured)
         {
             if (trigger.controller != controller) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
             resolve(trigger.source, trigger.life_gain, trigger.team_pump, trigger.evasion);
         }
-        return;
+        return priority_changed;
     }
-    if (attacker_indices.empty()) { return; }
+    if (attacker_indices.empty()) { return false; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)
@@ -30405,6 +30418,7 @@ inline void ApplyAttackLifegainTeamPump(GameState& state, int controller,
         resolve(state.battlefield[idx].card, p.attack_trigger_lifegain,
                 p.attack_team_pump_per_life_gained, p.attack_team_pump_grants_evasion);
     }
+    return false;
 }
 
 // Projection twin of ApplyAttackLifegainTeamPump for PendingAttackDamage's const path. Must agree
