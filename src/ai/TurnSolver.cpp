@@ -105290,6 +105290,60 @@ public:
         }
     }
 
+    // Comparison-only early admission: wave 0 actually applied rank 0 at occurrence 0
+    // and reported a later searchable occurrence. Open only that base's observed
+    // nested slot. Its ordinary rotation still owns every later rank and EMPTY.
+    void AdmitObservedNested(const CandSeq& plans, std::size_t idx, int seen)
+    {
+        if (seen <= 1 || idx >= plans.size()) { return; }
+        for (std::size_t bi = 0; bi < m_bases.size(); ++bi)
+        {
+            if (m_bases[bi] != idx) { continue; }
+            AddSlots(plans, bi, seen);
+            for (std::size_t si = 0; si < m_slots.size(); ++si)
+            {
+                const Slot& slot = m_slots[si];
+                if (slot.base_slot != bi || slot.at <= 0 || slot.k_next != 0 || slot.done) { continue; }
+                if (std::find(m_observed_slots.begin(), m_observed_slots.end(), si) == m_observed_slots.end())
+                { m_observed_slots.push_back(si); }
+            }
+            return;
+        }
+    }
+
+    bool HasObserved() const
+    {
+        for (std::size_t si : m_observed_slots)
+        { if (si < m_slots.size() && m_slots[si].k_next == 0 && !m_slots[si].done) { return true; } }
+        return false;
+    }
+
+    // Hand out only the first rank of an observed nested slot before the next
+    // base candidate. The ordinary walker later resumes the same slot at rank 1.
+    bool NextObserved(const CandSeq& plans, TurnSolver::Plan& out)
+    {
+        for (std::size_t si : m_observed_slots)
+        {
+            if (si >= m_slots.size()) { continue; }
+            Slot& slot = m_slots[si];
+            if (slot.done || slot.k_next != 0) { continue; }
+            m_last = si;
+            m_last_k = slot.k_next++;
+            m_last_empty = false;
+            m_last_demoted = false;
+            out = plans[slot.base];
+            out.bp_choice = m_last_k;
+            out.bp_at = slot.at;
+            out.bp_wave0 = false;
+            out.bp_all = false;
+            out.bp_pre = slot.pre;
+            m_last_choice = out.bp_choice;
+            if (BpWaveProbeOn()) { BpWaveAt(slot.at); }
+            return true;
+        }
+        return false;
+    }
+
     bool Empty() const { return m_slots.empty() && m_deferred.empty() && m_deferred_all.empty(); }
     std::size_t SlotCount() const { return m_slots.size(); }
     int LastRank() const { return m_last_k; }
@@ -105775,6 +105829,7 @@ private:
     const TranspositionTable::Key* m_node_key = nullptr;   // MTG_BP_NSKIP_GLOBAL; nullptr = off
     int                      m_rv_wave = 0;      // Blood Sun step 6: > 0 = a continuation-wave walker (RevContWaves)
     std::vector<Slot>        m_slots;
+    std::vector<std::size_t> m_observed_slots;   // comparison-only rank-0 nested handouts
     std::size_t              m_slot_offset = 0;  // number of retired slots; compound cache ids stay unique
     std::vector<std::string> m_retired_desc;     // MTG_DEV_SEQ_STATS only
     std::unordered_set<uint64_t> m_ordinary_slots; // duplicate guard across retired waves
@@ -133780,6 +133835,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const bool mana_wave_cadence = s_mana_wave_cadence > 0 && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
+    static const bool s_mana_observed_nested = EnvOn("MTG_MANA_OBSERVED_NESTED");   // comparison, DEFAULT OFF
+    const bool mana_observed_nested = s_mana_observed_nested && s_mana_wave_cadence == 0
+        && BpSearchDepth() == 1 && BpNestDiscover() && manasolve::play::AugmentGenerationOn()
+        && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
+        && pre_n > 1 && !beam_here && !gdom_no_waves;
+    const bool mana_wave_persistent = mana_wave_cadence || mana_observed_nested;
+    std::map<std::size_t, int> observed_nested;
     std::optional<BpWaveWalker> persistent_wave;
     std::size_t wave_admitted = 0;
     std::vector<std::pair<uint32_t, uint32_t>> wave_slot_tally;
@@ -133789,7 +133851,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // Reuse the same wave scorer at an optional boundary in the base queue. The default
     // path still calls it once, after the complete base loop.
     auto score_deferred_waves = [&](std::size_t begin, std::size_t handout_limit,
-                                    long long unit_ceiling, bool final) -> std::optional<TurnSolver::SearchLine>
+                                    long long unit_ceiling, bool final,
+                                    bool observed_only) -> std::optional<TurnSolver::SearchLine>
     {
     // ---- DEFERRED CONTINUATION WAVES (see BpWaveWalker) ------------------------------------------
     // Wave 0 reached only ranks 0..W-1 of each breakpoint's ranked continuation list.
@@ -133799,7 +133862,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     {
         std::optional<BpWaveWalker> local_wave;
         BpWaveWalker* active_wave = nullptr;
-        if (mana_wave_cadence)
+        if (mana_wave_persistent)
         {
             if (!persistent_wave)
             {
@@ -133810,6 +133873,15 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             begin = wave_admitted;
             persistent_wave->AdmitRange(state, pre_view, begin, scanned, nullptr, node_host_here,
                                         m1_canon_bases.empty() ? nullptr : &m1_canon_bases);
+            if (mana_observed_nested)
+            {
+                for (auto it = observed_nested.begin(); it != observed_nested.end(); )
+                {
+                    if (it->first >= scanned) { ++it; continue; }
+                    persistent_wave->AdmitObservedNested(pre_view, it->first, it->second);
+                    it = observed_nested.erase(it);
+                }
+            }
             wave_admitted = scanned;
             active_wave = &*persistent_wave;
         }
@@ -133825,7 +133897,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         BpWaveWalker& walker = *active_wave;
         // The node's nested breakpoints and demoted waves (MTG_BP_NODE_NESTED_SLOTS /
         // MTG_BP_NEW_ONLY_DEMOTE; see BpWaveWalker::AddHostedNested / AddHostedDemoted).
-        if (begin == 0 && !mana_wave_cadence) { NodeNestedToWalker(walker, pre_view, node_nested); }
+        if (begin == 0 && !mana_wave_persistent) { NodeNestedToWalker(walker, pre_view, node_nested); }
         else
         {
             for (const NodeNested& nn : node_nested)
@@ -133860,7 +133932,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             std::size_t handouts = 0;
             while (handouts < handout_limit
                    && (budget == nullptr || budget->Used() < unit_ceiling)
-                   && walker.Next(pre_view, v))
+                   && (observed_only ? walker.NextObserved(pre_view, v) : walker.Next(pre_view, v)))
             {
                 ++handouts;
                 // Anytime: a variant only ever wins on a STRICTLY better win turn, so stopping here
@@ -134109,6 +134181,26 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     bool mana_wave_started = false;
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
+        if (mana_observed_nested)
+        {
+            bool ready = persistent_wave && persistent_wave->HasObserved();
+            if (!ready)
+            { for (const auto& [base, seen] : observed_nested)
+              { if (base < scanned && seen > 1) { ready = true; break; } } }
+            const long long early_cap = s_mana_wave_early_pct > 0
+                ? (budget->Limit() / 100) * s_mana_wave_early_pct
+                : std::numeric_limits<long long>::max();
+            if (ready && wave_early_used < early_cap)
+            {
+                const long long before = budget->Used();
+                const long long ceiling = early_cap == std::numeric_limits<long long>::max()
+                    ? early_cap : before + (early_cap - wave_early_used);
+                auto wave_result = score_deferred_waves(0, static_cast<std::size_t>(s_mana_wave_burst),
+                                                        ceiling, false, true);
+                wave_early_used += budget->Used() - before;
+                if (wave_result) { return *wave_result; }
+            }
+        }
         // Admit only slots whose base plan the node already visited. Each
         // wave handout gets its usual search price at the cadence boundary.
         if (mana_wave_cadence && scanned > wave_admitted
@@ -134123,7 +134215,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 const long long ceiling = early_cap == std::numeric_limits<long long>::max()
                     ? early_cap : before + (early_cap - wave_early_used);
                 auto wave_result = score_deferred_waves(0, static_cast<std::size_t>(s_mana_wave_burst),
-                                                        ceiling, false);
+                                                        ceiling, false, false);
                 wave_early_used += budget->Used() - before;
                 if (wave_result) { return *wave_result; }
             }
@@ -134133,7 +134225,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             mana_wave_scanned = scanned;
             mana_wave_started = true;
             if (auto wave_result = score_deferred_waves(0, std::numeric_limits<std::size_t>::max(),
-                                                        std::numeric_limits<long long>::max(), false))
+                                                        std::numeric_limits<long long>::max(), false, false))
             { return *wave_result; }
         }
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
@@ -134553,9 +134645,17 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // MTG_BP_DEV_SEQ: a variant this loop applies (a wave-0 rank) has no walker slot to report
         // through, so its reach is read here and seeded into the walker below.
         const bool m1_dvs = m1_devseq && p.bp_choice >= 0 && !p.bp_all;
-        if (m1_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
+        const bool observed_rank0 = mana_observed_nested && p.bp_choice == 0 && p.bp_at == 0
+            && !p.bp_all && p.bp_base >= 0 && p.bp_base < static_cast<int>(pre_n);
+        if (m1_dvs || observed_rank0) { g_bp_seen_last = 0; }
+        if (m1_dvs) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
         const unsigned long long dvs_lat_apply0 = g_devseq_latent_n;   // MTG_DEV_SEQ_TAIL_SKIP (the apply skip)
         ApplyPlanDirect(s, p, true, &bp, node_host_here ? &node_snap : nullptr);
+        if (observed_rank0 && !node_snap.pending && g_bp_seen_last > 1)
+        {
+            int& seen = observed_nested[static_cast<std::size_t>(p.bp_base)];
+            seen = std::max(seen, std::min(2, g_bp_seen_last));
+        }
         const bool dvs_apply_latent = g_devseq_latent_n != dvs_lat_apply0;
         const int  dvs_apply_n = g_bp_cands_last, dvs_apply_m = g_bp_demoted_last;
         if (m1_dvs && !node_snap.pending && DevSeqSeedWorth(p.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
@@ -135419,7 +135519,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
 
     if (auto wave_result = score_deferred_waves(mana_wave_started ? mana_wave_scanned : 0,
                                                 std::numeric_limits<std::size_t>::max(),
-                                                std::numeric_limits<long long>::max(), true))
+                                                std::numeric_limits<long long>::max(), true, false))
     { return *wave_result; }
 
     // ---- DEFERRED GROUP WAVES (see groupwave / CapGroupsBySituationalRank) -----------------------
