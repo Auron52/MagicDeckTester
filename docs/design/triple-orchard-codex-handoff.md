@@ -34,6 +34,30 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: focused lazy-tutor hash regression — 15:25 UTC
+
+Root remains the sole owner. The d12011 native96 game genuinely passed, but
+source review found a separate exactness issue before adoption: MaskedHash now
+includes tutor_choice, putback_choice and dig_choice, while BuildInPlanView hashes
+bases via Shared(i). Existing fans expose the prototype's varied choice there,
+which can differ from the actual entry and miss an equal base.
+
+The official PGO was intentionally stopped at 15:22:28 before source changes.
+All archived pins matched and driver834774/child834839 are absent; immutable
+intentional-stop-reviewed.json preserves the evidence in the PGO directory.
+No PGO image, source or profile was adopted. Existing successful game evidence
+remains valid for d12011, but does not settle this newly identified case.
+
+Focused fixture commit9510965bd/source9451be517b8044ab66083dc22a08616b5f145a3f
+adds a lazy tutor base and matching interleaved land-search variant. Build uses
+./build.sh through the guarded development helper, two compiler workers for
+measured RAM limits, actual nproc32. Root completion waiter1455/unified66169.
+Output R/plan-owned-build-9451be517b80-lazy-tutor-hash-repro/.
+Next: confirm the focused failure, correct only the affected base hash read,
+then native tests and the same small parity check before fresh PGO. Do not run
+another broad comparison. User order remains Triple readiness, easy Donate
+prunes, then Donate17 generation. PRIMARY viewer/references remain protected.
+
 ### Current: actual native96 PASS, official PGO running —15:11UTC
 
 D12011 native96 ACTUALLY completed15:08:50.025985, rc0, win_turn5, peak
