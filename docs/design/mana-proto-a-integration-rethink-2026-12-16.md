@@ -633,5 +633,25 @@ side: its slim-A gain was a by-product of A's cost moving the base trajectory, n
 it. The next step is to find and scope that leak (target: base units equal to the original's on every game where no A-added plan wins),
 then re-run both screens.
 
+**The leak is population-wide.** Comparing each fresh game's base meter with the original arm's total units for the same deck and
+seed: 59,999 games have the original's digest, no A scope and base exactly equal to the original. But **5,533 games score no A-added
+plan at all, keep the original's digest, and still bill more base units than the original** (for example 1DropBurn 1543353), and 369
+bill fewer. A's generation, certification, sidecar or ask work therefore reaches the base meter even where no A plan is ever scored;
+the allowance only scopes the scoring. The leak agent (branch `wip/mana-proto-a-allowance-leak-20261217`) has the target "base units
+equal the original's in every game where no A-added plan wins", including those no-A-scope games.
+
+**USER rulings, December 17 (verbatim):**
+- *"For the average test you can feel free to try additional seeds and add them together. That way we can distinguish 1 unrecoverable
+  game from a larger set. I would focus on play settings if you can, since those are the most important. I don't particularly care to
+  prioritize only the regression seeds."* Clarified: *"I'm not talking about unrecoverable games in the d8 b0 sense. If they cannot be
+  recovered there that is a bug to fix. This is just for variance in the averages."* So the per-deck net is judged on pooled held-out
+  blocks at play settings. Every A-later game must still recover at d8/b0; a non-recovery is a bug.
+- *"6% is potentially okay if it solves our problem. My bigger concern is that A might not meet our other needs. It has to show a
+  signficantly accelerated development effort and that we can converge toward a solution."* So the go/rethink question is
+  development velocity and convergence, not the CPU premium.
+
+Running for pooling: paired blocks 1544000 and 1545000 (`run-allowance-block.py`, both arms, play settings, allowance build). Their
+original arms stay reusable for later A candidates.
+
 CPU: the two screens ran without a same-batch original arm, so no premium is quoted. The A arms used 104.20M CPU-ms (published) and
 103.76M CPU-ms (fresh). Slim A's fresh block A arm used 106.49M, but that batch shared the box with lane jobs.
