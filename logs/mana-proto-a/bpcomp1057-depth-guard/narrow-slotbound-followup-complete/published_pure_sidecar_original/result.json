@@ -1,0 +1,697 @@
+{
+  "status": "COMPLETE",
+  "source_commit": "fe300fd6834b4dc317270fa543f980b5b6a04e64",
+  "source_tree": "297994f3ac5cb22796badb9dc96674bd1960f3dd",
+  "binary_sha256": "4f3002ac6e5ef7572e8b180d6e369935f9aa5a0bdcd979d5264e1a5a6cf2ab35",
+  "manifest_sha256": "6d2be29b092f4bf17280f0618939e9f5eb0949bc1a79432f6db834ff90078731",
+  "decks": 69,
+  "games_per_deck": 1000,
+  "classification": {
+    "tie": 69
+  },
+  "deck_summary": {
+    "1DropBurn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3383212,
+        "cpu_ms": 126884
+      }
+    },
+    "AccomplishedAlchemist": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 20481634,
+        "cpu_ms": 1522091
+      }
+    },
+    "Angels": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1113870,
+        "cpu_ms": 56662
+      }
+    },
+    "AntiLifegain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3599843,
+        "cpu_ms": 175984
+      }
+    },
+    "Auras": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2886493,
+        "cpu_ms": 119129
+      }
+    },
+    "Beasts": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 22612198,
+        "cpu_ms": 1526241
+      }
+    },
+    "BlackDrain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3798400,
+        "cpu_ms": 163612
+      }
+    },
+    "BloodSun": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 524820658,
+        "cpu_ms": 32845069
+      }
+    },
+    "Boars": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 9450671,
+        "cpu_ms": 429302
+      }
+    },
+    "BreachingDragonstorm": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 54899,
+        "cpu_ms": 3484
+      }
+    },
+    "Bruna": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 16233462,
+        "cpu_ms": 895334
+      }
+    },
+    "Burn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2655911,
+        "cpu_ms": 101517
+      }
+    },
+    "Clerics": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 5385729,
+        "cpu_ms": 351962
+      }
+    },
+    "ColossusHammer": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2133761,
+        "cpu_ms": 112566
+      }
+    },
+    "CreatureBurn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 10358600,
+        "cpu_ms": 401470
+      }
+    },
+    "CreatureGiving": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 14795523,
+        "cpu_ms": 938609
+      }
+    },
+    "CritterLifegain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 859313,
+        "cpu_ms": 42799
+      }
+    },
+    "Dragons": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2257482,
+        "cpu_ms": 107458
+      }
+    },
+    "Dragonstorm": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2105262,
+        "cpu_ms": 249877
+      }
+    },
+    "EldraziDisplacerFlicker": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 11140699,
+        "cpu_ms": 1880815
+      }
+    },
+    "Elves": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1862158,
+        "cpu_ms": 110920
+      }
+    },
+    "FiveColour": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 26871919,
+        "cpu_ms": 2021427
+      }
+    },
+    "Fluctuator": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 17844998,
+        "cpu_ms": 320816
+      }
+    },
+    "Fungus": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 6772453,
+        "cpu_ms": 314280
+      }
+    },
+    "Galadriel": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 5818901,
+        "cpu_ms": 208758
+      }
+    },
+    "Giants": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 4370612,
+        "cpu_ms": 166855
+      }
+    },
+    "Goblins": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 14904750,
+        "cpu_ms": 457396
+      }
+    },
+    "Gods": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 48162982,
+        "cpu_ms": 8637808
+      }
+    },
+    "Hinata": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 73289213,
+        "cpu_ms": 5741035
+      }
+    },
+    "Hydras": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 16896305,
+        "cpu_ms": 1142107
+      }
+    },
+    "JumboCactuar": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 7526592,
+        "cpu_ms": 281473
+      }
+    },
+    "Kithkin": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2240603,
+        "cpu_ms": 87639
+      }
+    },
+    "KittyEquipment": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 7120760,
+        "cpu_ms": 701563
+      }
+    },
+    "Knights": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1073546,
+        "cpu_ms": 53582
+      }
+    },
+    "Landfall": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 37455086,
+        "cpu_ms": 2156809
+      }
+    },
+    "LandfallElementals": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 21159389,
+        "cpu_ms": 1288563
+      }
+    },
+    "LifegainHeliodCombo": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 2281411,
+        "cpu_ms": 111926
+      }
+    },
+    "MartyrLifegain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 21264238,
+        "cpu_ms": 1002510
+      }
+    },
+    "MazesEnd": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 34077748,
+        "cpu_ms": 1844484
+      }
+    },
+    "MeliraPod": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 116947576,
+        "cpu_ms": 4140409
+      }
+    },
+    "Merfolk": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3848053,
+        "cpu_ms": 184049
+      }
+    },
+    "MerfolkTurns": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 27909153,
+        "cpu_ms": 1447496
+      }
+    },
+    "MidrangeBurn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 10730600,
+        "cpu_ms": 406493
+      }
+    },
+    "Mill": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 30212802,
+        "cpu_ms": 885790
+      }
+    },
+    "Minotaur": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 4550559,
+        "cpu_ms": 136812
+      }
+    },
+    "MirrorwingDragon": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 6855012,
+        "cpu_ms": 319707
+      }
+    },
+    "ModernRWBurn": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 8367335,
+        "cpu_ms": 324506
+      }
+    },
+    "Morph": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3886024,
+        "cpu_ms": 187187
+      }
+    },
+    "NivMizzetCombo": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 35353222,
+        "cpu_ms": 2080480
+      }
+    },
+    "Pirates": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 4396330,
+        "cpu_ms": 237857
+      }
+    },
+    "PreventDamage": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 38862903,
+        "cpu_ms": 1813078
+      }
+    },
+    "RedElementals": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3160119,
+        "cpu_ms": 131477
+      }
+    },
+    "SeaCreatures": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 11625461,
+        "cpu_ms": 956880
+      }
+    },
+    "SelesnyaLifegain": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 3328908,
+        "cpu_ms": 217518
+      }
+    },
+    "ShadowbornApostle": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 28750958,
+        "cpu_ms": 1699070
+      }
+    },
+    "Slivers": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1498343,
+        "cpu_ms": 61133
+      }
+    },
+    "Snow": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 64974960,
+        "cpu_ms": 4442264
+      }
+    },
+    "Soldiers": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1971609,
+        "cpu_ms": 97223
+      }
+    },
+    "Spirits": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 7709386,
+        "cpu_ms": 314183
+      }
+    },
+    "StompySurprise": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 4800514,
+        "cpu_ms": 243080
+      }
+    },
+    "StorageLands": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 21105965,
+        "cpu_ms": 658525
+      }
+    },
+    "StuffyDoll": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 10335557,
+        "cpu_ms": 463717
+      }
+    },
+    "TreasureHunt": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 9819197,
+        "cpu_ms": 328207
+      }
+    },
+    "Treefolk": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 11791777,
+        "cpu_ms": 387919
+      }
+    },
+    "UnpredictableCyclone": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 69003161,
+        "cpu_ms": 3340053
+      }
+    },
+    "Vampires": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 6694151,
+        "cpu_ms": 266280
+      }
+    },
+    "WhiteKnights": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 356571,
+        "cpu_ms": 19820
+      }
+    },
+    "Worldfire": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 30222397,
+        "cpu_ms": 1434334
+      }
+    },
+    "Zombies": {
+      "net_turns": 0,
+      "earlier": 0,
+      "later": 0,
+      "a_cost": {
+        "units": 1443731,
+        "cpu_ms": 76585
+      }
+    }
+  },
+  "changed_vs_prior_a": [],
+  "outcome_changed_vs_prior_a": [],
+  "new_later_vs_prior_a": [],
+  "fd_trial": [
+    [
+      "Clerics",
+      1541483
+    ],
+    [
+      "Clerics",
+      1541863
+    ],
+    [
+      "EldraziDisplacerFlicker",
+      1541453
+    ],
+    [
+      "Gods",
+      1541427
+    ],
+    [
+      "MazesEnd",
+      1541163
+    ],
+    [
+      "MazesEnd",
+      1541454
+    ],
+    [
+      "NivMizzetCombo",
+      1541042
+    ],
+    [
+      "NivMizzetCombo",
+      1541410
+    ],
+    [
+      "NivMizzetCombo",
+      1541679
+    ],
+    [
+      "Snow",
+      1541039
+    ],
+    [
+      "TreasureHunt",
+      1541286
+    ],
+    [
+      "TreasureHunt",
+      1541793
+    ],
+    [
+      "Worldfire",
+      1541460
+    ]
+  ],
+  "fd_only_trial": [],
+  "a_cost_totals": {
+    "units": 1591633618,
+    "cpu_ms": 96002948
+  }
+}

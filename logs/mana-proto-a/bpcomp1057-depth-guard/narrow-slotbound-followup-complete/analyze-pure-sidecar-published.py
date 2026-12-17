@@ -35,8 +35,9 @@ def score(turn):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('arm', choices=('off', 'sidecar', 'original'))
+    parser.add_argument('--stem', default='pure-sidecar')
     args = parser.parse_args()
-    out = SCRATCH / f'pure-sidecar-published-{args.arm}'
+    out = SCRATCH / f'{args.stem}-published-{args.arm}'
     meta = json.loads((out / 'meta.json').read_text())
     assert meta['status'] == 'ENGINE_COMPLETE' and meta['engine_exit'] == 0
     assert sha256(out / 'manifest.json') == meta['manifest_sha256']
