@@ -226,3 +226,22 @@ materialising only the selected entry. FSLineWin has no projected-win shortcut.
 Legacy hosts still keep first representatives per equal group. Existing variant2
 oracle now includes projected wins and legend choices. No prune or extra search.
 Unadopted; next official incrementalbuild/native and one bounded96.
+
+14:42 ACTUALc9dc30games/arm parityPASS: exact wins/digests/work/cache,251nonwall
+censusrows. R/triple-winning-plan-view-runtime-pair-c9dc6df-20261217/terminal-reviewed.json.
+Actualnative96 passed originalT5failurepoint:6,399,726 SAMEpositions use605,627
+realplans vs3,128,861. ReachedT7 peak7,295,246,336bytes, then remainedCPU-bound
+in PutBounceFold::BuildInPlanView. Two-second DWARFperf197samples show100%
+in this exactfold,90.41% reconstructing CandSeq entries for base comparisons.
+Stopped OWNbounded diagnostic14:42:53 rather than burning remaining20min.
+Originalattempt, archivalpins, intentional-stop and absentprocesses reviewed;
+NOgamecompletion claim. Separate actualperfdata preserved.
+
+Next narrow exact lookup change: include dig_group and bp_base in MaskedHash
+for preparation plans only. Both fields participate in fullPlan equality and
+are NEVERmasked by thisfold (only pins/bp_self/bp_wave0). Equal matches thus
+remain in one bucket; no match/prune/order/workunit changed. This separates
+the enormous similarly shaped dig/breakpoint families before full comparisons.
+Existing4 storageoracles also compare exact in-planfold first-base maps for
+eager vscompressed interleaved pin fans. No new flag or new cohort. Unadopted.
+Next official incrementalbuild/native/bounded96, then officialPGO if successful.

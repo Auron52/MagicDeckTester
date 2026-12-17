@@ -36194,6 +36194,15 @@ struct PutBounceFold
         // 98.5% of the O(bucket^2) Plan== probes differing only in main_preparation).
         mix(p.main_preparation ? UpkeepResponseScriptKeyOf(*p.main_preparation) + 1 : 0);
         mix(p.upkeep_responses ? UpkeepResponseScriptKeyOf(*p.upkeep_responses) + 1 : 0);
+        if (p.main_preparation)
+        {
+            // These identity fields participate in the final Plan== and are
+            // never masked by this fold. Preparation tails contain millions
+            // of otherwise similar dig/breakpoint families; separate those
+            // buckets before reconstructing and comparing their full actions.
+            mix(static_cast<std::uint64_t>(p.dig_group));
+            mix(static_cast<std::uint64_t>(p.bp_base));
+        }
         return h;
     }
     // IN-PLAN mode: the base (no in-plan pins) of each single-deviation in-plan variant -- Primeval
@@ -125884,6 +125893,18 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
     PbLazyCompactPreparedActions(real, lz);
     PREP_ACTION_CHECK(real.size() < before);
     PREP_ACTION_CHECK(BpLazyFullBytes(real, lz, CandOrder{}) == full_bytes);
+    // The in-plan exact fold must find the same first base in the eager list
+    // and the compressed view, including the interleaved land-search pin fan.
+    auto eager_fold_real = eager_copy;
+    PutBounceFold eager_fold, compact_fold;
+    eager_fold.BuildInPlanView(eager_fold_real, CandSeq(eager_fold_real), true);
+    compact_fold.BuildInPlanView(real, CandSeq(real, &lz), true);
+    PREP_ACTION_CHECK(eager_fold.on == ((variant & 1) != 0));
+    PREP_ACTION_CHECK(compact_fold.on == eager_fold.on);
+    PREP_ACTION_CHECK(compact_fold.base_of == eager_fold.base_of);
+    PREP_ACTION_CHECK(compact_fold.is_base == eager_fold.is_base);
+    PREP_ACTION_CHECK(compact_fold.dev_ord == eager_fold.dev_ord);
+    PREP_ACTION_CHECK(compact_fold.dev_val == eager_fold.dev_val);
     const auto copied = CandSeq(real, &lz).Materialised();
     PREP_ACTION_CHECK(copied == eager_copy);
     for (std::size_t i = 0; i < copied.size(); ++i)
