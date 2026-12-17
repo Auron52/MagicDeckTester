@@ -7279,3 +7279,12 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   win flips can be inspected after completion. The first waiter was stopped
   while still waiting so trace capture could be added before any game ran.
   This is a queued experiment, with no win-rate result yet.
+
+## 348. Cumulative Hydra Linux gate passed (2026-12-17 10:47 UTC)
+
+* `wip/duel-s1-double-team-priority` at `095ad7f5c` now has exact Windows
+  CI and Linux `ALL.DONE=rc=0`. Its Release build and full `mtg-test` suite
+  passed **4,779/4,779 cases and 3,736,162/3,736,162 assertions**, followed
+  by the focused S1 checks. The source-pinned Ulamog child has entered its
+  two-slot Linux Release build; Guide and corrected Jorn remain queued behind
+  it. No child identity, route or landing verdict is implied by this pass.
