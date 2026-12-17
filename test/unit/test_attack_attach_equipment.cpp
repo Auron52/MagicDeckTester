@@ -455,27 +455,32 @@ TEST_CASE("Duel S1: Raubahn's attack trigger survives source removal")
     Put(s, "Kor Duelist", 20);
     Put(s, "Colossus Hammer", 1);
     const std::vector<int> declared = Idx(s, { 10, 20 });
-    const auto fired = CaptureAttackAttachEquipmentTriggers(s, 0, declared, 2);
+    const auto fired = CaptureAttackAttachEquipmentTriggers(s, 0, declared, 2,
+                                                            /*freeze_targets=*/true);
     REQUIRE(fired.size() == 1);
     CHECK(fired[0].source_number == 10);
-    s.battlefield.erase(s.battlefield.begin());
-    bool moved = false;
-    for (int pin = 0; pin <= 1; ++pin)
-    {
-        GameState t = s;
-        t.scripted_attack_attach = static_cast<std::int16_t>(pin);
-        std::vector<int> attacking = Idx(t, { 20 });
-        int declared_n = 1;
-        FireAttackAttachEquipment(t, 0, attacking, /*live=*/false, &declared_n, &fired);
-        moved |= AttachedTo(t, 1) == 20;
-    }
-    CHECK(moved);
+    CHECK(fired[0].equipment_number == 1);
+    CHECK(fired[0].host_number == 20);
+    GameState source_gone = s;
+    source_gone.battlefield.erase(source_gone.battlefield.begin());
+    std::vector<int> attacking = Idx(source_gone, { 20 });
+    int declared_n = 1;
+    FireAttackAttachEquipment(source_gone, 0, attacking, /*live=*/false, &declared_n, &fired);
+    CHECK(AttachedTo(source_gone, 1) == 20);
+
+    GameState target_gone = s;
+    target_gone.battlefield.erase(target_gone.battlefield.begin() + 1);
+    std::vector<int> remaining = Idx(target_gone, { 10 });
+    int remaining_n = 1;
+    FireAttackAttachEquipment(target_gone, 0, remaining, /*live=*/false, &remaining_n, &fired);
+    CHECK(AttachedTo(target_gone, 1) == 0);  // does not switch to Raubahn
 
     GameState late = Fresh();
     Put(late, "Kor Duelist", 20);
     Put(late, "Colossus Hammer", 1);
     const std::vector<int> before = Idx(late, { 20 });
-    const auto none = CaptureAttackAttachEquipmentTriggers(late, 0, before, 1);
+    const auto none = CaptureAttackAttachEquipmentTriggers(late, 0, before, 1,
+                                                           /*freeze_targets=*/true);
     CHECK(none.empty());
     Put(late, "Raubahn, Bull of Ala Mhigo", 10);
     std::vector<int> now_attacking = Idx(late, { 20, 10 });

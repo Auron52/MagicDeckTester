@@ -1533,7 +1533,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         gather_aura_triggers = CaptureAttackGatherAuraTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         attach_equipment_triggers = CaptureAttackAttachEquipmentTriggers(
-            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
+            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()),
+            /*freeze_targets=*/true, /*live=*/true);
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
