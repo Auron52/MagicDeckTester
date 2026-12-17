@@ -1,68 +1,68 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Current owner and next action — verified 2026-12-17 03:43 UTC
+## Current owner and next action — verified 2026-12-17 04:00 UTC
 
-**Objective unfinished; root is sole ACTIVE owner.** Coin Flip is mulligan-ready;
-Orchard delivered/verified; Triple source/PGO delivered but its standard baseline
-FAILED at the12GiB memory guard02:22:43 (13,014,011,904bytes, >=96games complete,
-exact failinggi unknown, no result/profile, all processes absent). Independent
-failure review: R/triple-standard-baseline-aaba0cc64f97/failure-reviewed.json.
-Do not run the success reviewer/install a partial profile/retry1000 blindly.
-PRIMARY8081 viewer402729 remains preserved; unprofiled Triple option works, normal
-picker awaits its real profile. No new source/mana branches/comparison selected.
+**Objective unfinished; /root remains sole ACTIVE owner.** Orchard is delivered
+and verified; Coin Flip is WAITING_TO_GENERATE_MULLIGAN_PROFILE. Triple source and
+matching official PGO are delivered, but the standard1000 baseline failed its
+12GiB guard02:22:43 at13,014,011,904bytes. At least96 games completed; exact failing
+gi is unknown. No result/profile was installed. All failed-run processes are
+absent; independent review R/triple-standard-baseline-aaba0cc64f97/failure-reviewed.json.
+Do not run the success reviewer, install a partial profile or blindly retry1000.
+PRIMARY8081 viewer402729 remains preserved. Its unprofiled-deck option enables
+Triple manually; the normal picker awaits a real profile. No new source changes,
+mana branches, comparison, native witness or source-alignment gate is selected.
 
-**Current productive fallback: Donate K18 canonical recommend scout RUNNING.**
-Started02:38:48, driver681593/start13763655, analyzer681652/start13764071,
-rootexec66810. R/donate-k18-scout-20261217/{receipt.json,phase.log}. Source82fe9 /
-matching official PGO01eac frozen, all32workers/box alone/biglock,12GiBwhole guard,
-workX1000 matching canonical generation. Receipt03:01:47 current4,014,370,816bytes,
-peak4,025,999,360, no guard. Actual K18 check passed;213146size7 compositions /
-194242fused subtables. Native1200s heartbeat: roll7=16708,journal16421(age0s),idle0%.
-Latest3600s native floorheartbeat: roll7=115662, journal115375(age0s),
-idle0%,sub0. Scoutreceipt observed 2026-12-17T03:42:29.956631+00:00 healthy 4095148032bytes
-current /4114694144peak, no guard. No projection/keep profile yet. K18 contract committed/pushed, generationd1/b1
-unchanged. Current Donate branch00b98c906, runner4311aa736.
+**Active productive fallback: Donate K18 canonical recommend scout.** Actual
+02:38:48 start, driver681593/start13763655, analyzer681652/start13764071,
+rootexec66810. Output R/donate-k18-scout-20261217/{receipt.json,phase.log}.
+Donate branch00b98c906; frozen source82fe9 and own official PGO01eac, all32workers,
+box alone/biglock,12GiB whole guard, workX1000. Native K18 check passed, generation
+d1/b1, seed1000000, digest7923f378bab85c02; no setting-screen repetition or oldK20
+artifact reuse. Actual213146 size7 compositions (previousK20:398240) /194242 fused
+subtable batches. Latest4800s monitor: roll7=165000,journal164713(age0s),idle0%,
+sub0. Receipt04:00:11 healthy4,103,233,536bytes current /4,122,669,056peak, no guard.
+No terminal, full-time projection or keep profile yet. Scout floor results are
+reused by generation; do not discard or restart this healthy run.
 
-Documentation reconciled03:14: PRIMARY14d7b5bfc pushed personal delivery branch,
-TUTOR6f2e359e6 pushed; source/test/binaries unchanged. PRIMARY protected UI/server/
-CRLFdeck hashes still d7de28/da1858/b395ec, live402729 retained, src/test/tools/refs
-status clean. Ledger checkout intentionally retains older source; do not force
-source alignment/rebuild/reapply there. Scout03:14:25 healthy4,025,483,264bytes,
-peak4,025,999,360, no guard. Latest native2100s floorheartbeat roll7=52233,
-journal51946(age0s),idle0%,sub0. No terminal/projection/profile. Automation peek
-03:09 found0existing tasks and host exposes no create; closed-turn wake remains
-unavailable. Current turn stays active.
+**Exact current command, from Donate checkout:**
+`python3 -u docs/design/donate-k18-phases-20261217-codex.py scout --review <absolute R>/donate-k18-discovery-20261217/terminal-reviewed.json`.
+The executed runner4311aa736 is pinned: DO NOT EDIT WHILE LIVE.
 
-**Next:** await actual scout terminal and driver/engine absence; independently
-review rc0, frozen pins, native K18/d1b1/digest7923f378bab85c02, projection, compatible
-cache/probe and no premature profile. Write scout/terminal-reviewed.json with
-review_passed=true,proceed_to=generate,profile_sha256 and exact filehash bindings.
-Before generation, after the scout terminal review, archive the exact executed
-phase-runner script in the scout evidence and add MTG_BUILD_JOBS=2 to the next
-runner environment (memory-bounded compilation only; simulations still32).
-Do NOT edit the currently pinned phase runner while scout is live. Static read
-confirmed canonical validation invokes build.sh for mtg-regression-test and
-build.sh otherwise defaults compilation to32jobs; avoid OOM in that later build.
-This adds no simulation gate or extra workload, only bounds compiler concurrency.
-Then, from Donate checkout, run prepared canonical continuation:
+**Next:** await actual scout terminal and exact process absence; review rc0,
+frozen pins, K18/d1b1/digest, projection, compatible cache/probe and no premature
+profile. Write scout/terminal-reviewed.json with review_passed=true,
+proceed_to=generate,profile_sha256 and exact filehash bindings. AFTER terminal
+review, archive the exact executed runner in scout evidence, then set
+MTG_BUILD_JOBS=2 inside the next runner environment (compilation memory cap only;
+simulation workers remain32). Canonical validation builds mtg-regression-test;
+otherwise build.sh defaults to32compiler jobs. This adds no simulation gate.
+Then run from Donate checkout:
 `python3 -u docs/design/donate-k18-phases-20261217-codex.py generate --review <absolute R>/donate-k18-scout-20261217/terminal-reviewed.json`.
-It executes `bash scripts/mullgen.sh run decks/Donate fast` with normal validation.
-Register its receipt in dynamic265 jobs.json and verify actual registrations;
-review/adopt/commit/push only real completed validated artifacts. No new oldK20
-cache/journal/table reuse, ranking screen repetition or parallel engine workload.
+This executes canonical `bash scripts/mullgen.sh run decks/Donate fast` with normal
+validation/adoption. Register its new receipt in dynamic265 jobs.json and verify
+actual driver/engine registrations, timers and completion watcher. Review and
+commit/push only completed validated artifacts; no early PRIMARY adoption.
 
-R=/workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216.
-Donate checkout=P/.claude/worktrees/donate-k18-20261216-codex; all prior receipts
-preserved below. PRIMARY protected UI/server/CRLFdeck/build.lock/run4.pid/refs
-remain untouched; refs status clean02:53. No other active code writer; acknowledged
-mandated eleventh_backup READONLY; actual ownership check03:36:46, next04:05:46. Root21229min
-ACTUALLY fired03:25:52, heartbeat03:27:22 confirms next03:54:52. Scoutreceipt
-03:26:04 healthy4,055,080,960bytes current/peak,no guard; latest2700s native
-floorheartbeat roll7=78286,journal77999(age0s),idle0%,sub0. Global2h actually
-fired02:43:52,next04:43:52. Exact265 per-scout2h due04:38:56, live registrations
-verified. No available automation create/closed-conversation wake guarantee; keep
-current turn active. Root goal API remains blocked with no supported active
-transition; operational objective is unfinished, never falsely complete.
+R=/workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216;
+Donate=P/.claude/worktrees/donate-k18-20261216-codex. PRIMARY14d7b5bfc and
+TUTOR6f2e359e6 documentation reconciled03:14, source/test/binaries unchanged.
+Protected UI/server/CRLFdeck hashes d7de28/da1858/b395ec retained; no viewer
+restart/POST/reset/reference mutation. Latest all-tree reference safety scan
+ACTUALrc0,224trees,0warnings/unsafe; reviewed03:59:02, original scan process absent:
+R/resumed-root-0348-reference-scan-20261217/terminal-reviewed.json.
+
+**Verified continuity:** root212/unified14676 PID582610/start10914071 remains
+active.29min timer ACTUALLY fired03:54:52, physical03:55:07 heartbeat confirmed
+advance; next04:23:52. Global2h next04:43:52. Dynamic265/unified23362
+PID592158/start11077379 heartbeat04:00:00 registers exact scout driver/engine;
+per-scout2h next04:38:56. Mandated eleventh_backup acknowledged READONLY, actual
+ownership check03:36:46,next04:05:46; no other code writer. Automation peek03:09
+found0tasks and host has no create capability: closed-conversation continuation
+is unavailable, so keep this turn active. Root goal API remains blocked with no
+supported active transition; operational objective is unfinished, never falsely
+complete. Historical evidence/commands follow; superseded running/next-time
+claims below are historical.
 
 ## Donate K18 confirmed; actual scout running — 2026-12-17 02:39 UTC
 
