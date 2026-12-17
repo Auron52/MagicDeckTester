@@ -9,6 +9,33 @@ Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generatio
 through normal validation/adoption. Main-goal continuation/compaction retains
 ownership; no routine250K owner rotations. Backup agents are recovery only.
 
+### Current work: completed-endpoint storage candidate — 2026-12-17T12:10:44.475367+00:00
+
+Bounded native96 ACTUALLY reproduced the resource failure12:03:59 after132.8s,
+with the SAME official PGO.155allocation stacks; largest4,061,519,872bytes is
+Plan-vector range insert in preparation emit_end. Independent reviewed evidence:
+R/triple-native96-allocation-aaba-20261217/failure-reviewed.json. Driver789786,
+GDB789855 and inferior789869 are absent; waiter993 actualrc1. No profile.
+
+Root identified that existing final tutor-run compaction is gated by
+MainPreparationLive(child), which becomes false after the last untapper is
+spent. New isolated checkout triple-prepared-endpoint-20261217-codex (branch
+wip/triple-prepared-endpoint-20261217-codex, commit57806baaf) replaces that gate
+with triad_rules_observable, retaining exact final-list compaction and all
+candidate/price/order checks. Added exact eager/lazy fixture for a completed
+endpoint. Candidate UNVERIFIED/UNADOPTED; frozen TUTOR/PRIMARY untouched.
+Sourcefe94532be070c890d1e4e7c818c8e5034349011f,
+test7f64b6db39367a923b62e9388dc3195ba7b0e563.
+
+Optimized development engines+native tests build ACTUALLY started2026-12-17T12:10:20.857772+00:00:
+driver791754, child791934/start17193681, unified70652.
+Command: `python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source fe94532be070c890d1e4e7c818c8e5034349011f --attempt endpoint --worktree /workspaces/MagicDeckTester/.claude/worktrees/triple-prepared-endpoint-20261217-codex --with-units`
+R/plan-owned-build-fe94532be070-endpoint/engines-and-units.json. Two compiler
+workers (measured build-memory exception),14GiB whole cap; nproc32, available19GiB
+at entry. Registered in exact dynamic observer; verify actual seen nextcycle.
+Next review build, run focused/relevant native tests and bounded native96 before
+considering further work. NO new full1000 selected; Donate cost hold remains.
+
 ### Actual Triple14GiB failure — December17,11:59 UTC
 
 Root completion waiter877 returned actual driver rc1. Driver738271 and analyzer
