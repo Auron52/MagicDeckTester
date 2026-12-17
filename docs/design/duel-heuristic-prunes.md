@@ -54,6 +54,24 @@ divergent decision.
    The order uses the MARGINAL value of removing that permanent, as in 3b. Destroying one of two Unpredictable Cyclones
    on the battlefield leaves the engine running, and a key piece with another copy in hand or likely draws is worth
    less to remove than the last accessible copy.
+   **But the discount depends on OUR coverage, not only their copies (USER, verbatim: *"But the tricky part with
+   duplicates is that if we have the ability to deal with both Unpredictable Cyclone it is still really good. It
+   depends on our ability to address the threats. If we can deal with only one against cyclone it isn't very good. In
+   other words removing one of two from board or one of two from hand, but having no follow-up isn't great. Sometimes
+   removing the one on board when we know they have one in hand is good enough to slow them down, though."*).** So
+   the value of hitting a key piece is a function of (their accessible copies, our answers that can reach them):
+   * **Our answers cover their copies** (for example two answers in hand or on board for two Cyclones): full value. Each
+     removal is part of a plan that ends the engine.
+   * **We are short** (one answer, two copies, nothing to follow): low value as a lock-break. The engine comes back.
+   * **Tempo exception:** removing the one on the battlefield when they hold the other can still be worth it. It costs
+     them a turn and mana to redeploy, and that delay may be enough in a race.
+   Consequences for the design: a STATIC per-copy discount is wrong. Coverage (our answers vs their copies) can be
+   counted cheaply from the state and the decklist, and is a fair ORDER key. Whether the tempo-only play is worth
+   it depends on the race, which only the search can see. So this feature should ORDER targets and timing (spend the
+   answer now or hold it for the second copy) and leave the decision to the search. A prune on it would need a ruling
+   and an A/B, because the tempo case makes the "short" situation sometimes right. "Our answers" means cards that can
+   actually reach that permanent type at the speed needed (Force of Vigor, Oblivion Ring, Parallax Wave counters,
+   Reverent Silence, and so on), including likely draws and tutors, discounted for how soon they come.
 3. **Full prunes only where ruled.** Dropping lower-tier targets outright is lossy. The no-greedy rule allows a provider
    to RESTRICT options as a tested prune, so each one is a per-deck USER ruling with its own A/B. These are the
    goldfish-style prunes the USER refers to.
