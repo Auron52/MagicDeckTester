@@ -21,6 +21,24 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: field census build —13:08UTC
+
+Prior6fd action census ACTUALLY failed13:02:37 at12,987,473,920bytes; root
+unified4943rc1. Driver804695/GDB804768/inferior804778 absent; every pin verified
+in R/triple-action-census-native96-6fdce29-20261217/failure-reviewed.json.
+T5 reported zero action runs, but diagnostic had rejected clone-price changes
+before comparing fields. This cannot establish lack of semantic sharing.
+
+Print-only693b4fab4 (source4a74a1c02909b5021f69a3f0479725fcd400a5fe)
+separates copy_unsafe from action-only semantic runs and records a bounded
+adjacent-field difference histogram at the existing thresholds. No new storage
+kind/search/prune. Official development build ACTUALLY running13:07:43:
+driver806104,child806239/start17537963,unified7617; root owns finite completion
+wait. OutputR/plan-owned-build-4a74a1c02909-field-census/engines-and-units.json.
+Exact dynamic observer registered driver+child. Solebigjob2compilerworkers14GiB
+measured build exception. Next actualbuild review/native check, then one bounded
+field diagnosis before designing a storage change. No third1000, no Donate run.
+
 ### Current: bounded action-sharing census native96 running —13:00UTC
 
 Source6fdce2930488e0d306e583b41068eb3b8adc5a1b actual developmentbuild PASS12:59:51,
