@@ -65,3 +65,36 @@ For a quick status check, count `*.wins` in `build/scratch/duel/k16_extension/lo
   (Hydra, then Ulamog, Guide and Jorn) branch separately from `7e71c2d16`. Once final-capture lands, the
   rebased S1 chain is a combined source tree no gate has tested yet. It needs its own Linux build, units and
   identity check before landing.
+* **20:54 UTC, Jorn passes Linux gate and identity:** full units 4785/4785, focused 63/63, and identity 23/23
+  exact goldfish/control `.wins`.
+
+### Resume state (checkpoint 21:58 UTC, before compaction)
+
+Running (all detached, nothing has stopped):
+
+| PID | What | Status / output |
+|---|---|---|
+| 2768539 | K16 extension batch (holds BOX.lock) | last game of 630; `build/scratch/duel/k16_extension/report.py` -> `logs/duel/k16-extension/report.txt` |
+| 3322464 | `audit300_candidate_early.sh 3236568 3258616` | candidate arm 244/300; writes `s1_attach_target_validation/{candidate,base}/DONE`, `report.txt`, `ALL.DONE` |
+| 3236568 | `audit300_under_lock.sh`, SIGSTOPped on purpose | killed by the early script once base's exit code is read; do not resume it |
+| 3252025 | `changed_trace_gate_nolock.sh` | waits on the audit `ALL.DONE`, then `changed_trace/ALL.DONE`, `result.txt` |
+| 3157657 / 3159230 | Force `ab60_gate.sh` / `scan_after.sh` | `build/scratch/duel/m1_force_final_ci_fix_{ab,scan}` |
+| 3163585 | Jorn `attack_probe_gate.sh` (15-game Snow cohort) | may hit the same set-seed divergence as Ulamog; fallback is a `b_start_perms` fixture with Jorn |
+| 3208803 | Jorn `targeted_route_gate.sh` | route parity |
+
+Waiter: `logs/duel/claude-watch.sh` (exit 0 on any marker change, 75 after 6600 s; re-arm each time).
+Session cron 0ac31e93 (2-hourly, session-only).
+
+Next steps, in order:
+1. K16 done: report the 420 matched-deal paired flip with its CI and CPU (pilot: +3.81pp, CI -3.66..+11.28,
+   at 2.19x A CPU). Keep K8. Do not start K32.
+2. Audit `ALL.DONE` and changed-trace `ALL.DONE`: review the changed traces, then re-run the read-only merge
+   preflight (`git merge-tree --write-tree`, `git diff --check`), then land `0f462937a` on
+   `feature/control-mode` via `scripts/push_queue.py` (join, wait, rebase, validate under hold, land).
+   Watch CI with `gh run watch --interval 60` in the background.
+3. Force: read the ab60 comparison and the scan, then judge performance and the actual response window
+   before landing anything.
+4. S1 chain (Hydra, Ulamog, Guide, Jorn) rebased onto landed final-capture: a new combined tree, which needs
+   its own build, units and identity check first. Jorn lands only on its own attack probe and route gates.
+5. At session close: `python3 scripts/check_references_safe.py`, push the checkpoint to
+   `backup/duel-overnight-20261217-0335`, `CronDelete 0ac31e93`.
