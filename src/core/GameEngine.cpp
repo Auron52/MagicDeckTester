@@ -1633,8 +1633,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // 1/1 white Vampire token with lifelink" -- once per combat, over the DECLARED attackers, BEFORE the
     // Adeline block so its untapped, non-attacking token is never appended to atk_idx. Mirrors
     // TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
-    FireAttackOneOrMoreTokens(state, state.active_player_index, atk_idx,
-                              duelhook::t_priority != nullptr ? &one_or_more_triggers : nullptr);
+    if (FireAttackOneOrMoreTokens(state, state.active_player_index, atk_idx,
+                                  duelhook::t_priority != nullptr ? &one_or_more_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
     FireMilitiaPrideTokens(state, state.active_player_index, atk_idx,
                            duelhook::t_priority != nullptr ? &militia_triggers : nullptr);
     // Ilharg, the Raze-Boar's attack put (Boars I5a): after the declared count, before anything reads power, so a
