@@ -114,3 +114,13 @@ Next steps, in order:
   pairs now (130 jobs, 12 threads, outside BOX.lock beside the 1-worker K16 tail). Phase 2 waits for the K16
   `ALL.DONE` and replays only any new flip from the last pair (`batch2.err`). Then verify, check, index and
   `ALL.DONE`. The design that came out of the USER's flip discussion is `docs/design/duel-heuristic-prunes.md`.
+* **23:31 UTC, final-capture audit PASSED:** 300/300 K8 duels per arm, 0 changed wins, 0 changed deterministic
+  rows. The changed-trace gate passed with nothing to trace. The commits fix attack-trigger capture for response
+  windows, so default-duel play is unchanged; the WP10a units cover the behaviour. No smoke had run on this tree, so
+  `logs/duel/s1-attach-target/smoke_gate.sh` (THREADS=8) runs smoke plus `check_gt_logs.py` in the candidate
+  worktree. Output: `build/scratch/duel/s1_attach_target_validation/smoke/ALL.DONE`. Origin `feature/control-mode`
+  is still `7e71c2d16`, so the landing tree equals the candidate's src/test exactly. On green: join with
+  `MDT_SHARED_BRANCH=feature/control-mode`, cherry-pick `7e71c2d16..0f462937a` onto primary HEAD, verify
+  HEAD:src=775e11b4 and HEAD:test=1fe9c7fb, then land and watch CI.
+* **Flip replays reproduce:** the first 30/30 match their original winner, round and digests. The viewer serves
+  set5 (HTTP 200), and the replay checker passes 30/30.
