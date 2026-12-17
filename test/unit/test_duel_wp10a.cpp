@@ -1561,6 +1561,53 @@ TEST_CASE("Duel S1: Mavren's one-or-more Vampire trigger survives its watcher le
     CHECK(CardHasSubtype(token.card, "Vampire"));
 }
 
+TEST_CASE("Duel S1: Mavren's attack trigger survives watcher and attacker leaving at priority")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Vampire of the Dire Moon", 10);
+    put(s, "Mavren Fein, Dusk Apostle", 20);
+    const std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackOneOrMoreTokenTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 20);
+        CHECK(site.object->targets.empty());
+        CHECK(state.battlefield.size() == 2);
+        ++g_attack_priority_points;
+        Erase(state, 20);
+        Erase(state, 10);
+        return true;
+    };
+    const bool changed = FireAttackOneOrMoreTokens(s, 0, declared, &triggered);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    REQUIRE(s.battlefield.size() == 1);
+    const Permanent& token = s.battlefield.front();
+    CHECK(token.is_token);
+    CHECK_FALSE(token.tapped);
+    CHECK(CardHasSubtype(token.card, "Vampire"));
+}
+
 TEST_CASE("Duel S1: Goblin Guide's attack reveal survives its attacker leaving")
 {
     Load();

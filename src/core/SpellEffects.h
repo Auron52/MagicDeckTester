@@ -36006,14 +36006,27 @@ inline std::vector<AttackOneOrMoreTokenTrigger> CaptureAttackOneOrMoreTokenTrigg
     return out;
 }
 
-inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const std::vector<int>& declared,
+inline bool FireAttackOneOrMoreTokens(GameState& state, int controller, const std::vector<int>& declared,
                                       const std::vector<AttackOneOrMoreTokenTrigger>* captured = nullptr)
 {
     if (captured != nullptr)
     {
+        bool priority_changed = false;
         for (const AttackOneOrMoreTokenTrigger& sp : *captured)
         {
             if (sp.controller != controller) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = sp.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
             for (int k = 0; k < sp.n; ++k)
             { CreateToken(state, controller, sp.p, sp.t, sp.subs, sp.color, sp.kws); }
             if (g_play_event_sink && !g_tap_speculating)
@@ -36025,9 +36038,9 @@ inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const st
                               + (sp.n == 1 ? "" : "s") + " (not attacking)");
             }
         }
-        return;
+        return priority_changed;
     }
-    if (declared.empty()) { return; }
+    if (declared.empty()) { return false; }
     struct Spec { int n, p, t; std::vector<std::string> subs, kws; std::string color, src; };
     std::vector<Spec> specs;
     const int bf_size = static_cast<int>(state.battlefield.size());
@@ -36072,6 +36085,7 @@ inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const st
                           + (sp.n == 1 ? "" : "s") + " (not attacking)");
         }
     }
+    return false;
 }
 
 // CR 704.5m: "If an Aura is attached to an illegal object or player, or is not attached to an
