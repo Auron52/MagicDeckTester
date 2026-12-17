@@ -1,5 +1,48 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current owner and next action — verified 2026-12-17 03:01 UTC
+
+**Objective unfinished; root is sole ACTIVE owner.** Coin Flip is mulligan-ready;
+Orchard delivered/verified; Triple source/PGO delivered but its standard baseline
+FAILED at the12GiB memory guard02:22:43 (13,014,011,904bytes, >=96games complete,
+exact failinggi unknown, no result/profile, all processes absent). Independent
+failure review: R/triple-standard-baseline-aaba0cc64f97/failure-reviewed.json.
+Do not run the success reviewer/install a partial profile/retry1000 blindly.
+PRIMARY8081 viewer402729 remains preserved; unprofiled Triple option works, normal
+picker awaits its real profile. No new source/mana branches/comparison selected.
+
+**Current productive fallback: Donate K18 canonical recommend scout RUNNING.**
+Started02:38:48, driver681593/start13763655, analyzer681652/start13764071,
+rootexec66810. R/donate-k18-scout-20261217/{receipt.json,phase.log}. Source82fe9 /
+matching official PGO01eac frozen, all32workers/box alone/biglock,12GiBwhole guard,
+workX1000 matching canonical generation. Receipt03:01:47 current4,014,370,816bytes,
+peak4,025,999,360, no guard. Actual K18 check passed;213146size7 compositions /
+194242fused subtables. Native1200s heartbeat: roll7=16708,journal16421(age0s),idle0%.
+No projection/keep profile yet. K18 contract committed/pushed, generationd1/b1
+unchanged. Current Donate branch00b98c906, runner4311aa736.
+
+**Next:** await actual scout terminal and driver/engine absence; independently
+review rc0, frozen pins, native K18/d1b1/digest7923f378bab85c02, projection, compatible
+cache/probe and no premature profile. Write scout/terminal-reviewed.json with
+review_passed=true,proceed_to=generate,profile_sha256 and exact filehash bindings.
+Then, from Donate checkout, run prepared canonical continuation:
+`python3 -u docs/design/donate-k18-phases-20261217-codex.py generate --review <absolute R>/donate-k18-scout-20261217/terminal-reviewed.json`.
+It executes `bash scripts/mullgen.sh run decks/Donate fast` with normal validation.
+Register its receipt in dynamic265 jobs.json and verify actual registrations;
+review/adopt/commit/push only real completed validated artifacts. No new oldK20
+cache/journal/table reuse, ranking screen repetition or parallel engine workload.
+
+R=/workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216.
+Donate checkout=P/.claude/worktrees/donate-k18-20261216-codex; all prior receipts
+preserved below. PRIMARY protected UI/server/CRLFdeck/build.lock/run4.pid/refs
+remain untouched; refs status clean02:53. No other active code writer; acknowledged
+mandated eleventh_backup READONLY, next ownership check03:07:46. Root21229min
+actually fired02:56:52 (physical heartbeat02:57:22), next03:25:52; global2h actually
+fired02:43:52,next04:43:52. Exact265 per-scout2h due04:38:56, live registrations
+verified. No available automation create/closed-conversation wake guarantee; keep
+current turn active. Root goal API remains blocked with no supported active
+transition; operational objective is unfinished, never falsely complete.
+
 ## Donate K18 confirmed; actual scout running — 2026-12-17 02:39 UTC
 
 Root sole active owner. Native discovery ACTUALrc0,02:26:02.895->02:37:26.452
