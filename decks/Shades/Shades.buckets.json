@@ -1,0 +1,8 @@
+{
+  "merge": [
+    {
+      "cards": ["Thoughtseize", "Hymn to Tourach"],
+      "why": "USER RULING 2026-12-17: 'We should probably merge Thoughtseize and Hymn if they do nothing. Their only usage seems to be to trigger the life drain from Ghast.' In a goldfish both are a one-card discard spell cast only for the extort drain (ShadesProvider's opponent-discard fold offers either at the opponent only with a Crypt Ghast in play at the cast); Thoughtseize's 2 life and Hymn's extra {B} do not change a keep decision."
+    }
+  ]
+}

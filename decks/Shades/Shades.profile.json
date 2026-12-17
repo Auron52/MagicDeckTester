@@ -1,5 +1,5 @@
 {
-  "value_play": { "expected_buckets": 16, "mull_gen_depth": 1, "mull_gen_budget_ms": 1 },
+  "value_play": { "expected_buckets": 15, "mull_gen_depth": 1, "mull_gen_budget_ms": 1 },
   "card_scores": {
     "Crypt Ghast": [
       0.49190869145857885,
