@@ -22,6 +22,26 @@ the cost hold and Blood Sun priority. No new run, policy or recipe change was
 made to answer this question. Normal validation cost is separate from this
 generation-only projection.
 
+### Existing performance work to reuse, not repeat
+
+Read-only review on2026-12-17 confirms the current d1/b1 generation pair was
+already selected by the standard48-hand/R24 screen:0.345x search units,
+raw rho0.9629 versus reference noise ceiling0.9581, normalized fidelity1.0.
+See donate-mulligan-20261215-codex-handoff.md and its bound settings review.
+Lower generation settings are therefore not an unclaimed saving. The adopted
+BSKD provider defaults already include the Brainstorm single-pair and Dig
+first-two-pairs reductions with next-draw/known-top repairs; analysis-Donate.md
+records their adoption. Ponder/Preordain and main-2 cuts have documented quality
+losses or unresolved tradeoffs and must not be switched on as free optimizations.
+The older donate-branching-profile-2026-12-11.md measures d3/d5 tail cases,
+not the current d1 generation floor; its42.6% repeated post-apply state share
+did not translate into a net cache saving, and exact repeated plans were0.2%.
+Do not count those historical percentages as available current speedups.
+Value-leaf generation belongs AFTER the mulligan profile under the canonical
+workflow, so it is not a prerequisite shortcut for this run. Further engine
+headroom remains possible but unmeasured; no new source experiment or engine
+job was launched. Reuse these findings before spending another comparison.
+
 Latest user: "When we have days available for generation I would probably
 prefer to do Blood Sun, which we have fought long and hard and is still
 expensive. Donate likely has some additional headroom or we could get more
