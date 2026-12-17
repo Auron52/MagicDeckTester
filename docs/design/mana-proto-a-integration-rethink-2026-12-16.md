@@ -355,8 +355,8 @@ not warranted. The focused controls had missed the Blood Sun seed.
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
-| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse | No worse deck or new A-only forecast divergence on a fresh paired block |
-| Known deficits | Isolated compound sidecar retains Hydras 1541284 T6 and Mazes End 1541424 T5 but moves Blood Sun 1541874 to T7; published Goblins T3 remains open | Close the remaining finite-budget deficits without reopening another line |
+| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse; read-only sidecar: **none worse on the published cohort** (both displaced wins traced to one mechanism, probe writes into base search state) | No worse deck or new A-only forecast divergence on a fresh paired block |
+| Known deficits | Read-only sidecar (`fe300fd68`) passes the published screen: Hydras 1541284 T6, Mazes End 1541424 T5 and Blood Sun 1541874 T6 together, 0 worse decks, 0 later games; published Goblins T3 remains open (phase-5 candidate) | Hold this on a fresh paired held-out block; close Goblins without reopening another line |
 | Cost | Fixed depth one +10.50% paired CPU for +0.093% units; compound published A-only +11.38% CPU across runs for +0.136% units | Demonstrate falling CPU premium on the same source and cohort |
 | Code churn | Four observed-slot probes failed; isolated sidecar is +120/−8 solver lines versus frozen source, up from +92/−8 for the shared-walker rule | Establish a passing population gate, then remove rejected levers and shrink the retained change |
 
@@ -455,7 +455,17 @@ but still count in the per-decision and per-game work meters (`decisionwork`, `g
 only the overrun and abandonment safety ceilings. The probe also writes a genuine lethal into the line
 cache. That entry is a true win at this node, so it cannot mislead.
 
-Status: the first launch of the published screen was interrupted with its PGO build (Codex stopped that
-session). Relaunched 2026-12-17 10:16 UTC on the **Release** binary of `297994f3ac5c` (sha256 `4f3002ac6e5e`, the
-same binary as the focused gate; games are byte-identical to PGO, and the screen judges outcomes only), 69 decks ×
-1,000 seeds, 32 workers, scratch `build/scratch/mana-proto-a/pure-sidecar-published-sidecar/`.
+**Published screen: PASS.** The first launch was interrupted with its PGO build (Codex stopped that session).
+The rerun used the **Release** binary of `297994f3ac5c` (sha256 `4f3002ac6e5e`, the focused gate's binary; Release
+plays byte-identical games, and this screen judges outcomes only). It ran 69 decks × 1,000 seeds on 32 workers,
+2026-12-17 10:15–11:12 UTC. The [archived result](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_pure_sidecar_sidecar/result.json)
+(independently re-verified from the raw rows by `verify-pure-sidecar-published.py`) is **7 better, 62 tied,
+0 worse** decks versus published original. Exactly **one** game outcome differs from prior A: Hydras 1541284
+T7→T6, at the original's digest `912008e578e5db59`. No game is later than prior A (0 of 69,000), and there is
+no A-only forecast divergence. Mazes End 1541424 keeps T5 and Blood Sun 1541874 keeps T6. This is the first
+compound candidate to pass the published no-new-loss gate. 4,493 rows change only their unit count, and
+A-only units are 1,594,806,776 (prior isolated walker 1,594,607,760). That is not a paired cost.
+
+Next: the same-binary `off` and `original` arms on the published cohort (running serially, 11:14 UTC on)
+give the probe's paired incremental cost and the A premium on this source. Then come exact-depth recovery
+and the decision on a fresh paired held-out block.
