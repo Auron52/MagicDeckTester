@@ -6456,9 +6456,28 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   five-Soldier event to pump the surviving live team. The null-hook path
   retains the old helper behavior. The real InlineTrigger responder menu is
   still empty. Exact-source Windows CI `49966147193` is in progress;
-  Linux verification is pending behind the active cumulative tip.
+  `logs/duel/s1-harbin-priority/gate.sh` is launched and waits for the
+  cumulative Raggadragga Linux gate, then runs a source-pinned Release build
+  and full units. It has no verdict yet.
 * The Utvara declaration-capture Linux Release build passed 521/521 and its
   full units remain live. The corrected final-capture build is compiling
   separately. K16's one-sided extension is live at 240/630 jobs; no matched
   full-report inference is warranted. The post-Harbin reference safety scan
   of 201 worktrees is running.
+
+## 300. Utvara capture full gate and 201-worktree safety (2026-12-17 03:26 UTC)
+
+* `wip/duel-s1-utvara-capture` at `dabdebaa1` passed its source-pinned Linux
+  Release build and full unit suite: **4,753/4,753 cases** and
+  **3,735,578/3,735,578 assertions**, with all gate markers `rc=0`. Its
+  exact-source Windows CI `49933523210` had passed earlier. This proves that
+  parent branch, not the later final-capture or priority tips, which have
+  separate pending gates.
+* The post-Harbin reference safety scan passed **201** worktrees with exit 0;
+  every untracked or modified reference is protected on origin or autosave.
+  Primary still has only the user's pre-existing `test/ref_bench.json` edit
+  and `o1.txt`/`r*.txt` files; the Harbin WIP worktree is clean.
+* At the checkpoint the corrected final-capture build is at 103/521, the
+  reanimate-capture child build is at 7/521, and the frozen one-sided K16
+  extension is at 249/630 jobs. The latter has no strict matched-pair report
+  yet. Militia, Raggadragga and Harbin Windows CI runs remain in progress.
