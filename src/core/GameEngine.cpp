@@ -1493,6 +1493,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackCreateTokenTrigger> create_token_triggers;
     std::vector<AttackSelfPumpTrigger> self_pump_triggers;
     std::vector<AttackDigAttachTrigger> dig_attach_triggers;
+    std::vector<AttackEquipDigHandTrigger> equip_dig_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1523,6 +1524,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         self_pump_triggers = CaptureAttackSelfPumpTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         dig_attach_triggers = CaptureAttackDigAttachTriggers(
+            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
+        equip_dig_triggers = CaptureAttackEquipDigHandTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
@@ -1766,7 +1769,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // the Skyhunter put is unobservable here (this one only moves a card to hand, which cannot
     // change what the put may legally attach to), but keeping them adjacent is what makes that
     // checkable. Param-gated inert for every other deck.
-    FireAttackEquipDigHand(state, state.active_player_index, atk_idx, declared_n);
+    FireAttackEquipDigHand(state, state.active_player_index, atk_idx, declared_n,
+                           duelhook::t_priority != nullptr ? &equip_dig_triggers : nullptr);
 
     // Surtland Flinger's attack-trigger fling: sacrifice another creature, deal its power (doubled
     // for a Giant) to the opponent's face. AFTER the pumps so the victim's power is read buffed,

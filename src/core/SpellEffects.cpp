@@ -2871,13 +2871,14 @@ void ApplyCombatAuraSwap(GameState& state, int controller, std::vector<int>& atk
 // NO projection addend is needed, and the reason is the mirror image of Dwalin's: a card entering
 // HAND adds no power to any declared attacker, so PendingAttackDamage is already exact. (Dwalin's
 // hone counters DO change this combat's damage, which is why they needed CountAttackHonePump.)
-void FireAttackEquipDigHand(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
+std::vector<AttackEquipDigHandTrigger> CaptureAttackEquipDigHandTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
 {
-    if (atk_idx.empty()) { return; }
+    std::vector<AttackEquipDigHandTrigger> triggers;
+    if (atk_idx.empty()) { return triggers; }
     // SNAPSHOT the (host, equipment) pairs before resolving any of them -- the FireAttackDigAttach
     // precedent. Each dig mutates the library and the hand, and a dug card entering hand can fire
     // further watchers, so the battlefield must not be walked lazily underneath the resolution.
-    std::vector<int> equip_nums;
     for (int k = 0; k < DeclaredSpan(atk_idx, declared_n); ++k)   // "equipped creature attacks": DECLARED only
     {
         const int idx = atk_idx[static_cast<std::size_t>(k)];
@@ -2889,21 +2890,44 @@ void FireAttackEquipDigHand(GameState& state, int controller, const std::vector<
             if (e.equipped_to != host.card.m_number || e.controller_index != controller) { continue; }
             if (e.def_absent) { continue; }
             const CardDefinition* ed = CardDatabase::Instance().LookupCached(e.card);
-            if (ed && ed->params.attack_dig_hand_count > 0) { equip_nums.push_back(e.card.m_number); }
+            if (ed && ed->params.attack_dig_hand_count > 0)
+            { triggers.push_back({e.card.m_number, host.card.m_number, controller,
+                                  ed->params.attack_dig_hand_count,
+                                  ed->params.attack_dig_hand_types, e.card.m_name.str()}); }
         }
     }
-    if (equip_nums.empty()) { return; }
+    return triggers;
+}
 
-    for (int en : equip_nums)
+void FireAttackEquipDigHand(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n,
+                            const std::vector<AttackEquipDigHandTrigger>* captured)
+{
+    std::vector<AttackEquipDigHandTrigger> live_triggers;
+    const bool live_scan = captured == nullptr;
+    if (live_scan)
     {
+        live_triggers = CaptureAttackEquipDigHandTriggers(state, controller, atk_idx, declared_n);
+        captured = &live_triggers;
+    }
+    for (const AttackEquipDigHandTrigger& trigger : *captured)
+    {
+        if (trigger.controller != controller) { continue; }
         const CardDefinition* ed = nullptr;
-        std::string src_name;
-        for (const Permanent& e : state.battlefield)
+        std::string src_name = trigger.source_name;
+        int look_count = trigger.look_count;
+        std::vector<std::string> types = trigger.types;
+        if (live_scan)
         {
-            if (e.controller_index == controller && e.card.m_number == en)
-            { ed = CardDatabase::Instance().LookupCached(e.card); src_name = e.card.m_name.str(); break; }
+            for (const Permanent& e : state.battlefield)
+            {
+                if (e.controller_index == controller && e.card.m_number == trigger.source_number)
+                { ed = CardDatabase::Instance().LookupCached(e.card);
+                  src_name = e.card.m_name.str(); break; }
+            }
+            if (ed == nullptr) { continue; }   // hook-null path keeps its existing live source check
+            look_count = ed->params.attack_dig_hand_count;
+            types = ed->params.attack_dig_hand_types;
         }
-        if (ed == nullptr) { continue; }   // the equipment left the battlefield mid-resolution
         // Attack-step Equipment digs consume the first combat-dig ordinals;
         // Harbinger's damage-step digs consume the remaining ones. Both use
         // the same rank pin chosen in main 1, so a shifted library remains legal.
@@ -2911,8 +2935,8 @@ void FireAttackEquipDigHand(GameState& state, int controller, const std::vector<
         state.scripted_combat_dig = CombatDigPinShift(state.scripted_combat_dig);
         ScriptedEtbDig this_trigger_pin(rank);
         int took = -1;
-        PerformLookTakeDig(state, controller, ed->params.attack_dig_hand_count,
-                           ed->params.attack_dig_hand_types, /*max_mv=*/-1,
+        PerformLookTakeDig(state, controller, look_count,
+                           types, /*max_mv=*/-1,
                            src_name + " (attack dig)", &took);
         // RECORD THE COMBAT ARRIVAL for the restricted second main (GameState::combat_hand; the
         // predicate that reads it is DigSecondMainLive). Only the ACTIVE player's arrivals matter --
