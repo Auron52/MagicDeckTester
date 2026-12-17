@@ -21,6 +21,30 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: exact prepared-action native96 running —13:32UTC
+
+Sourcea5af384103ead37da8914cbf4f38b216642991cb developmentbuild ACTUALrc0
+at13:31:12 (peak7,638,573,056bytes). Fresh native ACTUALrc0 at13:31:33:
+946cases/3,402,808assertions/0skips, including all4 action-row oracle variants.
+Immutable reviews/images in R/plan-owned-build-a5af384103ea-prepared-actions/.
+
+Bounded actualnative96 ACTUALLY started13:31:49.722738:
+driver812013/start17682088,GDB812085/start17682443,unified73019,
+root finitewaiter1232. Output
+R/triple-prepared-actions-native96-a5af384-20261217/receipt.json.
+ONEworker,12GiB,20min,originalseed5215097,first actualRunGame only. Same actual
+failing case; no full1000/profile/PGO/adoption yet. Exact driver+child dynamic
+jobs registered; verify heartbeat. Launcher archives its own exact source before
+pinning; old two mutable-helper attempts now have matching git-backed launcher
+archives without changing their finished receipts. Root owns terminal review.
+
+Next measure actual storage reduction and game completion. If memory now fits,
+clean diagnostic-only code, validate short identical-play/work cohort and use
+official PGO before another standard1000. Reassess concurrency using measured
+new worst-case memory rather than carrying old one-worker cap blindly. Preserve
+PRIMARY viewer/refs and all frozen evidence. Latest Triple→easyDonateprunes→K17
+user sequence unchanged. No Donate launch.
+
 ### Current: exact prepared-action storage candidate building —13:21UTC
 
 Actual field census captured T5 first256pairs: actions256, dig_group256,
