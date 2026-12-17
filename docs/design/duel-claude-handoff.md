@@ -109,3 +109,8 @@ Next steps, in order:
 * **USER direction on consistency:** they may want the duel engine heuristic-backed: heuristics breaking ties
   and close calls, and in some cases full prunes like the goldfish providers. Not started; the flip review is
   the input for where.
+* **22:50 UTC, flip replays started early.** The box had dropped to ~8/24 busy, so `run.sh` (still only waiting)
+  was replaced by `logs/duel/k16-flips/run2.sh` (PID 3392700). Phase 1 replays the 65 flips of the 419 complete
+  pairs now (130 jobs, 12 threads, outside BOX.lock beside the 1-worker K16 tail). Phase 2 waits for the K16
+  `ALL.DONE` and replays only any new flip from the last pair (`batch2.err`). Then verify, check, index and
+  `ALL.DONE`. The design that came out of the USER's flip discussion is `docs/design/duel-heuristic-prunes.md`.
