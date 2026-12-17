@@ -13415,6 +13415,9 @@ static bool FsRootDumpSimOn() { static const bool v = EnvOn("MTG_FS_ROOT_DUMP_SI
 static thread_local int g_fs_sim_trace = 0;
 // MTG_FSW_PATH dig instrument (see FSLineWin): the root-to-node plan path, per thread.
 static thread_local std::string g_fsw_path;
+static inline bool FswTurnIn(int t, int lo)   // print-only trace range (MTG_FSW_TURN..MTG_FSW_TURN_MAX)
+{ static const int hi = EnvInt("MTG_FSW_TURN_MAX", 0); return t == lo || (hi > 0 && t >= lo && t <= hi); }
+static inline long long FswUsed() { SearchBudget* b = TurnSolver::DecisionBudget(); return b ? b->Used() : -1; }
 struct FsSimTraceScope
 {
     bool on;
@@ -131820,14 +131823,14 @@ static void FswDeclinedTrace(const GameState& state, int depth, const TurnSolver
 {
     static const bool s_fsw = EnvOn("MTG_FSW_TRACE");
     static const int  s_fsw_turn = EnvInt("MTG_FSW_TURN", 2);
-    if (!s_fsw || state.turn_number != s_fsw_turn) { return; }
+    if (!s_fsw || !FswTurnIn(state.turn_number, s_fsw_turn)) { return; }
     std::string sum, cont, hand;
     if (p.land_decided) { sum += "land=" + p.land_to_play + ";"; }
     for (const Action& a : p.actions) { sum += a.card_name; sum += ","; }
     for (const Action& a : bp) { cont += "k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name + ","; }
     for (const Card& c : s3.ActivePlayer().hand) { hand += c.m_name.str(); hand += ","; }
-    std::fprintf(stderr, "[fsw-skip] T%d d%d oppL=%d p=%s %s bp=%d@%d cont=[%s] after=%d tail=%d best=%d hand=[%s]\n",
-                 state.turn_number, depth, state.players[1 - state.active_player_index].life,
+    std::fprintf(stderr, "[fsw-skip] u=%lld aug=%d T%d d%d oppL=%d p=%s %s bp=%d@%d cont=[%s] after=%d tail=%d best=%d hand=[%s]\n",
+                 FswUsed(), p.mana_solver_added ? 1 : 0, state.turn_number, depth, state.players[1 - state.active_player_index].life,
                  sum.c_str(), what, p.bp_choice, p.bp_at, cont.c_str(), s3.players[1 - s3.active_player_index].life,
                  tail, best, hand.c_str());
 }
@@ -135015,7 +135018,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         {
             static const bool s_fsw = EnvOn("MTG_FSW_TRACE");
             static const int  s_fsw_turn = EnvInt("MTG_FSW_TURN", 2);
-            if (s_fsw && state.turn_number == s_fsw_turn)
+            if (s_fsw && FswTurnIn(state.turn_number, s_fsw_turn))
             {
                 std::string sum;
                 if (p.land_decided) { sum += "land=" + p.land_to_play + ";"; }
@@ -135031,8 +135034,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     if (a.mint_gain > 0)       { sum += "m" + std::to_string(a.mint_gain); }
                     sum += ",";
                 }
-                std::fprintf(stderr, "[fsw] %s T%d d%d oppL=%d tc=%d p=%s fresh=%d after=%d tail=%d best=%d cutoff=%d\n",
-                             g_fsw_path.c_str(),
+                std::fprintf(stderr, "[fsw] u=%lld aug=%d %s T%d d%d oppL=%d tc=%d p=%s fresh=%d after=%d tail=%d best=%d cutoff=%d\n",
+                             FswUsed(), p.mana_solver_added ? 1 : 0, g_fsw_path.c_str(),
                              state.turn_number, depth,
                              state.players[1 - state.active_player_index].life,
                              p.tutor_choice,
@@ -135314,7 +135317,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 {
                     static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
                     static const int  s_fsw_wt = EnvInt("MTG_FSW_TURN", 2);
-                    if (s_fsw_w && state.turn_number == s_fsw_wt)
+                    if (s_fsw_w && FswTurnIn(state.turn_number, s_fsw_wt))
                     {
                         std::string sum, cont, node;
                         if (v.land_decided) { sum += "land=" + v.land_to_play + ";"; }
@@ -135324,8 +135327,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         for (const Permanent& q : state.battlefield)
                         { if (q.controller_index == state.active_player_index && q.card.IsLand())
                           { node += q.card.m_name.str(); node += ","; } }
-                        std::fprintf(stderr, "[fsw-wave] T%d d%d oppL=%d node=[%s] hand=%zu p=%s bp=%d@%d after=%d kill=%d cont=[%s]\n",
-                                     state.turn_number, depth,
+                        std::fprintf(stderr, "[fsw-wave] u=%lld aug=%d T%d d%d oppL=%d node=[%s] hand=%zu p=%s bp=%d@%d after=%d kill=%d cont=[%s]\n",
+                                     FswUsed(), v.mana_solver_added ? 1 : 0, state.turn_number, depth,
                                      state.players[1 - state.active_player_index].life, node.c_str(),
                                      state.ActivePlayer().hand.size(),
                                      sum.empty() ? "(pass)" : sum.c_str(), v.bp_choice, v.bp_at,
@@ -135365,10 +135368,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 {
                     static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
                     static const int  s_fsw_wt = EnvInt("MTG_FSW_TURN", 2);
-                    if (s_fsw_w && state.turn_number == s_fsw_wt)
+                    if (s_fsw_w && FswTurnIn(state.turn_number, s_fsw_wt))
                     {
-                        std::fprintf(stderr, "[fsw-wave]   ^ bp=%d@%d tail=%d best=%d\n",
-                                     v.bp_choice, v.bp_at, tail.win_turn, best.win_turn);
+                        std::fprintf(stderr, "[fsw-wave]   ^ u=%lld bp=%d@%d tail=%d best=%d\n",
+                                     FswUsed(), v.bp_choice, v.bp_at, tail.win_turn, best.win_turn);
                     }
                 }
                 if (tail.win_turn < best.win_turn)
