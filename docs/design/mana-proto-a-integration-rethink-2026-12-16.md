@@ -640,6 +640,26 @@ bill fewer. A's generation, certification, sidecar or ask work therefore reaches
 the allowance only scopes the scoring. The leak agent (branch `wip/mana-proto-a-allowance-leak-20261217`) has the target "base units
 equal the original's in every game where no A-added plan wins", including those no-A-scope games.
 
+**Leak fix, first pass** (`wip/mana-proto-a-allowance-leak-20261217` `4fe8cad46`, `HEAD:src` `04cc116d5739`, +350/−60 on
+`8b5be3187`; [handoff](../../.claude/worktrees/mana-proto-a-allowance-leak/logs/mana-proto-a/allowance-leak-handoff.md) in that
+worktree). A print-only trace (`MTG_AUG_LEAK_TRACE`) located five leaks:
+1. A plans took old plans' first-wave fan slots.
+2. A entries were interleaved into the continuation lists.
+3. Memos written in allowance scope were served to base nodes.
+4. The sidecar probe was billed to base.
+5. A's widened enumeration visits above the old mana bound were billed to base.
+
+With all five fixed, base units equal the original's exactly in AA 1543088 (back to T4 at the original's digest), Bruna 1543641,
+AA 1543259/1543267, 1DropBurn 1543353 and the three A-later AA games, which now all play the original's game. The switch-off gate
+is 46/46 identical. Still open:
+- EDF 1543574: an A twin of an old plan becomes the dedup representative.
+- EDF 1541798: A's widened walk visits inside the bound, and base repeats enumerations.
+- NivMizzetCombo 1542367 loses its gain (T4 vs T3).
+
+Patching these one detail at a time inside shared routines is the churn pattern, so the next pass converts base nodes **by
+construction**: run the original code path literally (old plan list, old dedup, old walk) and run A's delta separately under
+the allowance. Where a site cannot be split that way, the report must name it; that is go/rethink evidence.
+
 **USER rulings, December 17 (verbatim):**
 - *"For the average test you can feel free to try additional seeds and add them together. That way we can distinguish 1 unrecoverable
   game from a larger set. I would focus on play settings if you can, since those are the most important. I don't particularly care to
