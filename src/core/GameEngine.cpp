@@ -1816,9 +1816,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     }
     if (duelhook::TurnOver()) { return; }
 
-    // Jorn, God of Winter (attack_untap_snow_permanents): did it attack? The untap itself is applied
-    // AFTER ResolveCombatDamage, which is where attackers get tapped -- see AttackUntapSnowFires.
-    // Mirrors TurnSolver::SimulateCombat (same two shared helpers, same two points).
+    // Jorn, God of Winter: in a real duel its untap resolves here, before the next priority point.
+    // The hook-null goldfish/rollout path retains the older post-damage application. Combat.cpp
+    // suppresses only its late declaration tap of snow attackers that stayed untapped meanwhile.
+    std::vector<int> jorn_untapped;
     if (duelhook::t_priority != nullptr && !untap_snow_triggers.empty())
     {
         std::vector<int> attacking_nums = declaration_nums;
@@ -1844,6 +1845,18 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
                 duelhook::RefindAttackers(state, attacking_nums, original_declared_n, atk_idx, declared_n);
             }
             if (duelhook::TurnOver()) { return; }
+            UntapSnowPermanents(state, state.active_player_index);
+            const bool ice_grants = AnyIceCounters(state) && IceGrantsSnow(state);
+            for (int i : atk_idx)
+            {
+                if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                if (p.controller_index != state.active_player_index
+                    || !(p.card.HasSupertype(Supertype::Snow) || (ice_grants && p.ice_counters > 0)))
+                { continue; }
+                if (std::find(jorn_untapped.begin(), jorn_untapped.end(), p.card.m_number) == jorn_untapped.end())
+                { jorn_untapped.push_back(p.card.m_number); }
+            }
         }
     }
     const bool jorn_untap = AttackUntapSnowFires(
@@ -2067,13 +2080,15 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     ctrlblock::DuelForceScope duel_blocks(state, atk_idx, exalted_bonus, declared_n);
     state.step = Step::CombatDamage;
     const CombatDamageResult combat =
-        ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);
+        ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr,
+                            declared_n, duelhook::t_priority != nullptr && jorn_untap ? &jorn_untapped : nullptr);
     if (combat.priority_changed) { m_ai.DropCommittedLineForCtrlInject(); }
     if (duelhook::TurnOver()) { return; }   // an after-blockers response ended the game (CR 704.5a)
     // Walking Ballista's post-combat-damage lethal finish (shared; rollout twin: SimulateOneCombat). Runs
     // AFTER the damage and its lifelink gains, BEFORE the history line below reads total_combat_dmg.
     CounterPingFinish(state, state.active_player_index);
-    if (jorn_untap) { UntapSnowPermanents(state, state.active_player_index); }   // Jorn, see above
+    if (jorn_untap && duelhook::t_priority == nullptr)
+    { UntapSnowPermanents(state, state.active_player_index); }   // legacy hook-null path
     UntapManaAttackers(state, state.active_player_index, ragga_untap);   // Raggadragga, see above (no-op when empty)
     // Zhur-Taa Druid's post-combat lethal finish (shared; rollout twin: SimulateOneCombat). No-op unless
     // ready ping dorks alone are lethal -- i.e. for every deck without one.

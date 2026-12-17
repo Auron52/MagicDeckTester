@@ -462,12 +462,22 @@ static void DropGoneConnectors(std::vector<int>& idx, std::vector<int>& pw, std:
 // lost either way, and dealing the regular step changes no outcome (the win turn is the same).
 // The play-viewer description keeps ONE "<name> (<damage>)" per attacker, its total over both steps, in
 // attack order: test/viewer_protocol_check.py parses that line into the reference-replay attacker pin.
+// In a duel Jorn already untapped these attackers when its trigger resolved. The legacy
+// damage core applies the declaration tap late, so preserve an attacker that has remained
+// untapped through the last response. A later tap action is deliberately not undone.
+static bool JornKeepsUntapped(const Permanent& p, const std::vector<int>* nums)
+{
+    return nums != nullptr && !p.tapped
+        && std::find(nums->begin(), nums->end(), p.card.m_number) != nums->end();
+}
+
 static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std::vector<int>& atk_idx,
                                                      int exalted_bonus, bool collect_descs, int declared_n,
                                                      const BoardSources& bs_in,
                                                      const std::vector<char>& fs_of,
                                                      const std::vector<char>& ds_of,
-                                                     BlockCtx* bc = nullptr)
+                                                     BlockCtx* bc,
+                                                     const std::vector<int>* jorn_untapped)
 {
     CombatDamageResult out;
     const int active  = state.active_player_index;
@@ -512,8 +522,9 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         Permanent& p = state.battlefield[atk_idx[k]];
         if (!CreatureHasVigilance(p, state, &bs_in.vigilance))
         {
+            const bool keep_untapped = JornKeepsUntapped(p, jorn_untapped);
             merfolk_tapped |= PilgrimageTapSource(p, active);
-            p.tapped = true;
+            p.tapped = !keep_untapped;
         }
     }
     if (merfolk_tapped) { ResolveDeeprootPilgrimageTap(state, active); }
@@ -723,7 +734,8 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
 }
 
 CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>& atk_idx_in,
-                                       int exalted_bonus, bool collect_descs, int declared_n)
+                                       int exalted_bonus, bool collect_descs, int declared_n,
+                                       const std::vector<int>* jorn_untapped)
 {
     // MTG_LACKEY_PIN_FOLD: Goblin Lackey's put pin is THIS combat's -- spent once combat damage is over, whether or
     // not a put fired (no Lackey connected, nothing matching in hand), on every return path including the
@@ -827,7 +839,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     }
     if (any_first_step && CombatDamageStepsOn())   // =false only when replaying a pre-rule reference
     { return ResolveCombatDamageTwoStep(state, atk_idx, exalted_bonus, collect_descs, declared_n, bs, fs_of, ds_of,
-                                        bc.on ? &bc : nullptr); }
+                                        bc.on ? &bc : nullptr, jorn_untapped); }
 
     // The ordinary one-step path historically tapped each attacker inside the
     // damage loop. For a Pilgrimage board, resolve the simultaneous declare-
@@ -840,8 +852,9 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         {
             Permanent& p = state.battlefield[idx];
             if (CreatureHasVigilance(p, state, &bs.vigilance)) { continue; }
+            const bool keep_untapped = JornKeepsUntapped(p, jorn_untapped);
             merfolk_tapped |= PilgrimageTapSource(p, active);
-            p.tapped = true;
+            p.tapped = !keep_untapped;
         }
         if (merfolk_tapped) { ResolveDeeprootPilgrimageTap(state, active); }
     }
@@ -939,7 +952,8 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         // Vigilance: own printed keyword OR an attached Equipment that grants it (the shields).
         // This is the single site in the engine that reads vigilance for anything, and it is
         // shared executor+rollout, so the grant stays lockstep by construction.
-        if (!CreatureHasVigilance(p, state, &bs.vigilance)) { p.tapped = true; }
+        if (!CreatureHasVigilance(p, state, &bs.vigilance))
+        { p.tapped = !JornKeepsUntapped(p, jorn_untapped); }
         attackers.push_back(&p);
     }
 
