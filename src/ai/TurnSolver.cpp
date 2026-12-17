@@ -38627,6 +38627,7 @@ static thread_local int g_bp_base_dlen0 = -1;
 //
 // Counts breakpoints of an ENABLED class only, matching the indexing `bp_at` uses.
 static thread_local int g_bp_seen_last = 0;
+static thread_local int g_bp_seen_shadow_last = 0;   // MTG_MANA_SHADOW_OBSERVED comparison
 
 // MTG_BP_DEV_SEQ (DEFAULT ON; =0 -> one deviation per apply): the wave walker's deviation SEQUENCES.
 // Plan::bp_choice/bp_at carry ONE deviation per apply, so a line that needs a non-front continuation at
@@ -82015,6 +82016,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         int* out; const int& seen;
         ~M2HeadSeenOut() { if (out != nullptr) { *out = seen; } }
     } _m2_head_seen{ m2_seen_out, bp_seen };
+    static const bool s_shadow_out = EnvOn("MTG_MANA_SHADOW_OBSERVED");   // comparison, DEFAULT OFF
+    struct ShadowSeenOut
+    {
+        bool on; const int& seen;
+        ~ShadowSeenOut() { if (on) { g_bp_seen_shadow_last = seen; } }
+    } _shadow_seen{ s_shadow_out, bp_seen_shadow };
     // MTG_BP_NODE_SHADOW=0 reverts the capture to the base's own count (the pre-fix numbering).
     static const bool s_bp_node_shadow = EnvOn("MTG_BP_NODE_SHADOW", true);
     // MTG_BP_CANON_AUDIT only: the card whose arming produced the breakpoint about to resolve.
@@ -133833,7 +133840,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const bool mana_wave_cadence = s_mana_wave_cadence > 0 && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
-    static const bool s_mana_base_observed = EnvOn("MTG_MANA_BASE_OBSERVED");   // comparison, DEFAULT OFF
+    static const bool s_mana_base_observed = EnvOn("MTG_MANA_SHADOW_OBSERVED");   // comparison, DEFAULT OFF
     const bool mana_base_observed = s_mana_base_observed && s_mana_wave_cadence == 0
         && BpSearchDepth() == 1 && BpNestDiscover() && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
@@ -134644,12 +134651,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // through, so its reach is read here and seeded into the walker below.
         const bool m1_dvs = m1_devseq && p.bp_choice >= 0 && !p.bp_all;
         const bool observed_base = mana_base_observed && p.bp_choice < 0;
-        if (m1_dvs || observed_base) { g_bp_seen_last = 0; }
+        if (observed_base) { g_bp_seen_shadow_last = 0; }
+        if (m1_dvs) { g_bp_seen_last = 0; }
         if (m1_dvs) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
         const unsigned long long dvs_lat_apply0 = g_devseq_latent_n;   // MTG_DEV_SEQ_TAIL_SKIP (the apply skip)
         ApplyPlanDirect(s, p, true, &bp, node_host_here ? &node_snap : nullptr);
-        if (observed_base && !node_snap.pending && g_bp_seen_last > 1)
-        { observed_bases[pre_i] = std::min(2, g_bp_seen_last); }
+        if (observed_base && !node_snap.pending && g_bp_seen_shadow_last > 1)
+        { observed_bases[pre_i] = std::min(2, g_bp_seen_shadow_last); }
         const bool dvs_apply_latent = g_devseq_latent_n != dvs_lat_apply0;
         const int  dvs_apply_n = g_bp_cands_last, dvs_apply_m = g_bp_demoted_last;
         if (m1_dvs && !node_snap.pending && DevSeqSeedWorth(p.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
