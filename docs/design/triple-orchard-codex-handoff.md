@@ -9,9 +9,11 @@ usage counts toward its cumulative250K handoff trigger. The same original
 objective now has a fresh ACTIVE goal. No original unfinished objective was
 marked complete. Fresh standby continuity_replacement ACKed READ ONLY and
 remains physically verified707448/start14440472, functions5/unified13443,
-next05:00:34. Owner status13/707309 and exact11/707260 remain physically LIVE;
-their launch.json and activation.json record ACTIVE ownership. Their heartbeat
-preparation-role text is historical, not an ownership reversal. Next owner
+next05:00:34. Owner status was replaced and VERIFIED04:36:55 solely to correct
+the old preparation label: functions21/unified40220, PID708493/start14471144,
+R/overnight-owner-status/{launch-v2,heartbeat-v2}.json says SOLE_ACTIVE_OWNER.
+Original deadlines are preserved; only obsolete own707309 was retired after
+replacement verification. Exact11/707260 remains physically LIVE. Next owner
 29min04:59:58/global2h06:30:58; per-scout2h06:30:40. Observer paths below apply.
 
 Actual04:35 inspection: Donate scout RUNNING_SCOUT, 4,124,581,888bytes current,
