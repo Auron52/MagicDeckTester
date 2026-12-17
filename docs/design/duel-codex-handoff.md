@@ -6699,3 +6699,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   inspect the Raggadragga serial gate PID `2905699`; if still only waiting,
   supersede that chain to avoid duplicate full builds. The final-capture fast
   gate, K batch and viewer remain live.
+
+## 315. M1 Force fixture correction (2026-12-17 05:39 UTC)
+
+* A read-only revisit of the stopped `m1forcesurvival/focused.log` found two
+  focused failures solely on an expected `pitch Opalescence` option. The menu
+  correctly offered `pitch Force of Vigor` instead: Opalescence costs white and
+  cannot pay Force of Vigor's green-card alternative cost. On clean child
+  `wip/duel-m1-force-survival-fixture` at `4733b4992` (pushed), both test
+  fixtures now use green Wild Growth, including the expected label; source
+  tree remains `de6cce9ef5ffdb8ba4394424d0e96695eb8e3256` from the
+  original M1 survival branch. This is a fixture correction, not yet an M1
+  play validation.
+* Exact-source Windows CI `49985240837` is queued. A source/test-pinned local
+  Release `mtg-test` rebuild and focused `Duel M1:*` suite were launched with
+  `box_lane.sh` under `logs/duel/m1-force-fixture/gate.sh`, unified exec
+  session `6881`, PID `2999196`. The gate has no result yet; the lane build
+  waits behind the two active capture builds. If focused tests pass, rebase
+  the M1 menu onto the current primary source before any integration claim,
+  because this WIP branch descends from old base `80ae03beed`.
