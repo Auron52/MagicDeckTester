@@ -78,12 +78,14 @@ if a.kind == 'pgo':
     assert 'PGO+LTO' in log and '>>> done:' in log
     for name, info in r['binaries'].items():
         assert sha(Path(info['path'])) == sha(W / 'build/PGO' / name) == info['sha256']
-    flags = (W / 'build/PGO/build.ninja').read_text()
+    flags_path = W / 'build/pgo-work/build.ninja'
+    flags = flags_path.read_text()
     assert '-O3' in flags and '-fprofile-use=' in flags and '-flto' in flags
     review.update(stage='INDEPENDENT_CURRENT_SOURCE_PGO_REVIEW_PASS',
                   source_and_training_stamps_exact=True,
                   official_pgo_lto_release_flags_verified=True,
                   training_jobs=2, training_games=96, training_is_compiler_only=True,
+                  compiler_flags_path=str(flags_path), compiler_flags_sha256=sha(flags_path),
                   training_rows=rows, binaries=r['binaries'],
                   train_files_sha256={n: sha(O / n) for n in (
                       'train.log', 'train.err', 'train.manifest.json', 'TRAIN_SRC_TREE', 'TRAIN_ARGS')})
