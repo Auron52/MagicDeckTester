@@ -28568,20 +28568,35 @@ static bool ShadesHoldsFlashbackCard(const GameState& s)
     return false;
 }
 // THE OPPONENT-DISCARD FOLD (MTG_SHADES_OPP_DISCARD_FOLD, DEFAULT ON; =0 always offers the cast at the opponent; fixer 6,
-// 2026-12-15). Thoughtseize / Hymn to Tourach at the OPPONENT is offered only while an extort trigger could be live at
-// the cast this turn: an extort permanent of ours on the battlefield, an extort card in hand, or a tutor that could bring
-// one (Diabolic Tutor in hand, Increasing Ambition in hand or in the graveyard) with one in the library. SOUND for this
-// list: nothing in it reads the opponent's hand (no Tourach watcher -- re-checked: OpponentDiscardWatcherCount), the
-// passive opponent never casts, and its scheduled spawns do not need its lands in this deck (re-checked:
-// freeturn::SpawnNeedsLand, which a Hymn's land discard could otherwise move); a cast spell is read only by extort. So
-// without a reachable extort trigger the cast is {B} / {B}{B} (and Thoughtseize's 2 life) for no effect, dominated by not
-// casting it (the card stays in hand; nothing reads our hand size). Restricts only; human play and MTG_UNPRUNED never ask.
+// 2026-12-15; TIGHTENED 2026-12-17 to the USER's rule). The USER's words: "If we haven't pruned those discard spells we
+// probably should. They are only castable with the Ghast prune in Goldfishing." So Thoughtseize / Hymn to Tourach at the
+// OPPONENT is worth casting only for the extort drain, and is offered only where an extort permanent of ours (Crypt
+// Ghast) is ON THE BATTLEFIELD AT THE MOMENT OF THE CAST.
+// WHERE THE CHECK LIVES. OffersDiscardSpellTarget is asked by CollectActions, which runs ONCE at the enumeration root;
+// a plan is a subset of those root actions, cast later in canonical order. So the hook sees the PLAN ROOT, not the cast:
+// at the root it keeps the variant only while an extort permanent is ours OR an extort card is in hand (a plan that casts
+// Ghast first and the discard after must stay findable). The cast-time half is in PlanListAdmit (ShadesOppDiscardAdmit):
+// with no extort permanent at the root, a plan that casts a discard spell at the opponent is dropped unless the same plan
+// also casts an extort card. That is the exact condition: nothing in this list puts an extort permanent onto the
+// battlefield except casting it (no reanimation, no put-from-library; the tutors -- Diabolic Tutor, Increasing Ambition,
+// Liliana's +1 -- put cards in HAND, and a found card is cast only in the breakpoint continuation, which re-enumerates
+// from the post-tutor state and asks both halves again). The canonical order casts the creature (tier 10) before the
+// sorcery (tier 20), so in an admitted plan Ghast is in play when the discard is cast. The old third clause (a tutor in
+// hand that could find a Ghast) is gone for the same reason: the Ghast it finds is cast in the continuation, never in the
+// plan that holds the tutor.
+// SOUNDNESS. Nothing in this list reads the opponent's hand (no Tourach watcher -- OpponentDiscardWatcherCount), the
+// passive opponent never casts, its scheduled spawns do not need its lands here (freeturn::SpawnNeedsLand, which a Hymn's
+// land discard could otherwise move; either clause re-opens the cast), and a cast spell is read only by extort. So with
+// no extort permanent at the cast, the cast costs {B} / {B}{B}, a card and (Thoughtseize) 2 life for no goldfish effect.
+// The same plan without that cast is in the list (the enumeration offers every subset of payable casts, and "do nothing
+// more" stays offered), and holding the card is never worse: nothing reads our hand size, and a cleanup discard can still
+// bin it. Restricts only; human play and MTG_UNPRUNED never ask. The SELF target is a separate fold (below).
 static bool ShadesOppDiscardFoldOn()
 {
     static const bool on = EnvOn("MTG_SHADES_OPP_DISCARD_FOLD", true);   // DEFAULT ON; =0 always offer at the opponent
     return on;
 }
-static bool ShadesExtortReachable(const GameState& s)
+static bool ShadesExtortOnBattlefield(const GameState& s)
 {
     const int me = s.active_player_index;
     for (const Permanent& p : s.battlefield)
@@ -28590,35 +28605,70 @@ static bool ShadesExtortReachable(const GameState& s)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.extort > 0) { return true; }
     }
-    const Player& pl = s.players[static_cast<std::size_t>(me)];
-    bool tutor = false;
-    for (const Card& c : pl.hand)
+    return false;
+}
+static bool ShadesExtortInHand(const GameState& s)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d == nullptr) { continue; }
-        if (d->params.extort > 0) { return true; }
-        if (IsLibraryTutor(d->params) || d->params.tutor_to_hand) { tutor = true; }
-    }
-    for (const Card& c : pl.graveyard)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d != nullptr && d->params.tutor_count_from_graveyard > 0) { tutor = true; }
-    }
-    if (!tutor) { return false; }
-    for (std::size_t i = 0; i < pl.library.size(); ++i)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(pl.library.RawAt(i));
         if (d != nullptr && d->params.extort > 0) { return true; }
     }
     return false;
+}
+// The opponent-discard cast is unconditionally worth offering (the fold does not apply): a watcher reads the discard, or
+// the opponent's lands gate its spawns.
+static bool ShadesOppDiscardOpen(const GameState& s)
+{
+    return !ShadesOppDiscardFoldOn() || OpponentDiscardWatcherCount(s, s.active_player_index) > 0
+        || freeturn::SpawnNeedsLand(s);
+}
+// Is the plan-list half live at this root? Only when the root half admitted the variant on the strength of an extort
+// card in HAND (no extort permanent yet) and a discard spell is in hand to be cast at all.
+static bool ShadesOppDiscardPlanLive(const GameState& s)
+{
+    if (ShadesOppDiscardOpen(s) || ShadesExtortOnBattlefield(s) || !ShadesExtortInHand(s)) { return false; }
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && IsDiscardTargetPlayerSpell(d->params)) { return true; }
+    }
+    return false;
+}
+static bool ShadesIsOppDiscardCast(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.player_target != 1) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+    return d != nullptr && IsDiscardTargetPlayerSpell(d->params);
+}
+static bool ShadesIsExtortCast(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+    return d != nullptr && d->params.extort > 0;
+}
+// The cast-time half (see the fold's comment): reads only a plan's actions, so it commutes with the axes and reads lazy
+// views (their actions are the prototype's).
+static void ShadesOppDiscardAdmit(const std::vector<DecisionProvider::PlanView>& plans, std::vector<char>& admit)
+{
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (!admit[i] || plans[i].actions == nullptr) { continue; }
+        bool discard = false, extort = false;
+        for (const Action& a : *plans[i].actions)
+        {
+            if (ShadesIsOppDiscardCast(a)) { discard = true; }
+            else if (ShadesIsExtortCast(a)) { extort = true; }
+        }
+        if (discard && !extort) { admit[i] = 0; }
+    }
 }
 bool ShadesProvider::OffersDiscardSpellTarget(const GameState& s, const CardDefinition&, bool at_opponent) const
 {
     if (at_opponent)
     {
-        if (!ShadesOppDiscardFoldOn()) { return true; }
-        if (OpponentDiscardWatcherCount(s, s.active_player_index) > 0 || freeturn::SpawnNeedsLand(s)) { return true; }
-        return ShadesExtortReachable(s);
+        if (ShadesOppDiscardOpen(s)) { return true; }
+        return ShadesExtortOnBattlefield(s) || ShadesExtortInHand(s);
     }
     if (!ShadesDiscardPruneOn()) { return true; }
     return ShadesHoldsFlashbackCard(s);
@@ -28651,7 +28701,7 @@ static int ShadesXDrainInHand(const GameState& s)
 }
 bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 {
-    return ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2;
+    return (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2) || ShadesOppDiscardPlanLive(s);
 }
 // THE SINGLE-EXSANGUINATE FOLD (MTG_SHADES_XDRAIN_SINGLE, DEFAULT ON; =0 keeps them; 2026-12-15). A plan casting two
 // Exsanguinates, X = a and X = b, is DOMINATED by the same plan casting ONE of them at the same place with X = a + b + 2
@@ -28669,6 +28719,7 @@ bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 // of the large lists (key_hits=0 on a 326K-plan list, 2026-12-16; Stage 5f part 7). Restricts only.
 void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const
 {
+    if (ShadesOppDiscardPlanLive(s)) { ShadesOppDiscardAdmit(plans, admit); }
     if (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2)
     {
         const int me = s.active_player_index;

@@ -1017,8 +1017,11 @@ TEST_CASE("Shades Gauntlet colour fold: black only while the list proves no othe
     }
 }
 
-TEST_CASE("Shades opponent-discard fold: Thoughtseize / Hymn at the opponent only while an extort trigger is reachable")
+TEST_CASE("Shades opponent-discard fold: Thoughtseize / Hymn at the opponent only with a Crypt Ghast in play at the cast")
 {
+    // USER 2026-12-17: "They are only castable with the Ghast prune in Goldfishing." The root hook keeps the variant
+    // while a Ghast is ours or in hand; the plan list then keeps a discard-at-opponent plan only if a Ghast is in play
+    // at the root or the same plan casts one (the cast-time state).
     const ShadesProvider prov;
     const CardDefinition& ts = ShDef("Thoughtseize");
     const CardDefinition& hy = ShDef("Hymn to Tourach");
@@ -1032,9 +1035,9 @@ TEST_CASE("Shades opponent-discard fold: Thoughtseize / Hymn at the opponent onl
         }
         return n;
     };
-    auto base = [&]()
+    auto base = [&](int swamps = 4)
     {
-        GameState s = ShBase(4);
+        GameState s = ShBase(swamps);
         s.m_provider = &prov;
         s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
         s.players[0].hand.push_back(ShCard("Hymn to Tourach", 401));
@@ -1048,32 +1051,48 @@ TEST_CASE("Shades opponent-discard fold: Thoughtseize / Hymn at the opponent onl
         CHECK(at_opp(s) == 0);
         CHECK(GenericProvider().OffersDiscardSpellTarget(s, ts, true));   // the shape the fold removes
     }
-    {   // a Crypt Ghast on the battlefield
+    {   // a Crypt Ghast on the battlefield: offered, and the plan list keeps the plans
         GameState s = base();
         ShPut(s, "Crypt Ghast", 300);
         CHECK(prov.OffersDiscardSpellTarget(s, ts, true));
         CHECK(at_opp(s) == 2);
+        bool seize = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            for (const Action& a : p.actions)
+            { if (a.card_name.str() == "Thoughtseize" && a.player_target == 1) { seize = true; } }
+        }
+        CHECK(seize);
     }
-    {   // one in hand
-        GameState s = base();
+    {   // a Ghast in HAND: the root offers the variant; only plans that also cast the Ghast keep it, and
+        // "cast Ghast, then Thoughtseize" in the same main stays findable
+        GameState s = base(5);
         s.players[0].hand.push_back(ShCard("Crypt Ghast", 402));
         CHECK(prov.OffersDiscardSpellTarget(s, hy, true));
+        CHECK(at_opp(s) == 2);
+        bool both = false;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            bool disc = false;
+            for (const Action& a : p.actions)
+            {
+                if ((a.card_name.str() == "Thoughtseize" || a.card_name.str() == "Hymn to Tourach") && a.player_target == 1)
+                { disc = true; }
+            }
+            if (!disc) { continue; }
+            CHECK(ShCasts(p, "Crypt Ghast"));
+            if (ShCasts(p, "Crypt Ghast") && ShCasts(p, "Thoughtseize")) { both = true; }
+        }
+        CHECK(both);
     }
-    {   // a tutor in hand with one in the library; the same tutor with none left -> folded
+    {   // a tutor that could find a Ghast: folded at this root (the Ghast is cast only in the tutor's continuation,
+        // whose enumeration asks again with the Ghast in hand)
         GameState s = base();
         s.players[0].hand.push_back(ShCard("Diabolic Tutor", 403));
-        CHECK(prov.OffersDiscardSpellTarget(s, ts, true));
-        GameState t = ShBase(4);
-        t.m_provider = &prov;
-        t.players[0].hand.push_back(ShCard("Thoughtseize", 400));
-        t.players[0].hand.push_back(ShCard("Diabolic Tutor", 403));
-        ShLibrary(t, {"Swamp", "Sol Ring"});
-        CHECK_FALSE(prov.OffersDiscardSpellTarget(t, ts, true));
-    }
-    {   // Increasing Ambition in the graveyard (its flashback tutors two)
-        GameState s = base();
-        s.players[0].graveyard.push_back(ShCard("Increasing Ambition", 404));
-        CHECK(prov.OffersDiscardSpellTarget(s, ts, true));
+        CHECK_FALSE(prov.OffersDiscardSpellTarget(s, ts, true));
+        GameState g = base();
+        g.players[0].graveyard.push_back(ShCard("Increasing Ambition", 404));
+        CHECK_FALSE(prov.OffersDiscardSpellTarget(g, ts, true));
     }
 }
 
