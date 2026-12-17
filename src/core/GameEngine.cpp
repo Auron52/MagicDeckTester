@@ -1777,8 +1777,21 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Harbin, Vanguard Aviator: "whenever you attack with five or more Soldiers" -- counted over the
     // DECLARED attackers (declared_n, captured before the token block), pump applied after it.
     // Mirrors TurnSolver::SimulateCombat (lockstep -- ONE shared helper). Gated inert.
-    ApplyAttackThresholdTeamPump(state, state.active_player_index, atk_idx, declared_n,
-                                 duelhook::t_priority != nullptr ? &threshold_triggers : nullptr);
+    if (ApplyAttackThresholdTeamPump(state, state.active_player_index, atk_idx, declared_n,
+                                     duelhook::t_priority != nullptr ? &threshold_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        std::vector<int> attacking_nums = declaration_nums;
+        for (int i : atk_idx)
+        {
+            if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(attacking_nums.begin(), attacking_nums.end(), num) == attacking_nums.end())
+            { attacking_nums.push_back(num); }
+        }
+        duelhook::RefindAttackers(state, attacking_nums, original_declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
 
     // Bruna, Light of Alabaster's attack trigger (gather Auras from the battlefield / put Aura cards
     // from hand and graveyard onto her), then Arcanum Wings' IN-COMBAT aura swap window -- both

@@ -1473,6 +1473,62 @@ TEST_CASE("Duel S1: Harbin's five-Soldier event survives its watcher leaving")
     }
 }
 
+TEST_CASE("Duel S1: Harbin priority keeps the declaration count and pumps the live team")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    s.deck_has_attack_threshold = true;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    std::vector<int> declared;
+    for (int i = 0; i < 5; ++i)
+    {
+        put(s, "Goldmeadow Stalwart", 20 + i);
+        declared.push_back(Find(s, 20 + i));
+    }
+    put(s, "Harbin, Vanguard Aviator", 30);
+    const auto triggered = CaptureAttackThresholdTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+    CHECK(triggered[0].attacker_count == 5);
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 30);
+        CHECK(site.object->targets.empty());
+        ++g_attack_priority_points;
+        Erase(state, 30);
+        Erase(state, 20);
+        Body(state, "Late Soldier", 40, 2, 2);
+        return true;
+    };
+    const bool changed = ApplyAttackThresholdTeamPump(s, 0, declared, 5, &triggered);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    CHECK(Find(s, 20) < 0);
+    CHECK(Find(s, 30) < 0);
+    for (int number : {21, 22, 23, 24, 40})
+    {
+        const int i = Find(s, number);
+        REQUIRE(i >= 0);
+        CHECK(s.battlefield[static_cast<std::size_t>(i)].temp_power_bonus == 1);
+        CHECK(s.battlefield[static_cast<std::size_t>(i)].temp_tough_bonus == 1);
+    }
+}
+
 TEST_CASE("Duel S1: Raggadragga's untap trigger survives its watcher leaving")
 {
     Load();
