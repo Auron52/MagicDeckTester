@@ -35519,21 +35519,47 @@ inline std::vector<AttackMilitiaTrigger> CaptureAttackMilitiaTriggers(
     return out;
 }
 
-inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector<int>& atk_idx,
+inline bool FireMilitiaPrideTokens(GameState& state, int controller, std::vector<int>& atk_idx,
                                    const std::vector<AttackMilitiaTrigger>* captured = nullptr)
 {
     const int pin = state.scripted_militia_pride_pay;
     state.scripted_militia_pride_pay = -1;
     const bool human = g_play_dig_chooser != nullptr && !g_tap_speculating;
-    if (pin <= 0 && !human) { return; }
+    if (captured == nullptr && pin <= 0 && !human) { return false; }
     if (captured != nullptr)
     {
+        bool priority_changed = false;
+        std::vector<int> attacker_nums;
+        attacker_nums.reserve(atk_idx.size() + captured->size());
+        for (int i : atk_idx)
+        {
+            if (i >= 0 && i < static_cast<int>(state.battlefield.size()))
+            { attacker_nums.push_back(state.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        }
         int paid = 0;
         for (const AttackMilitiaTrigger& trigger : *captured)
         {
             if (trigger.controller != controller) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(trigger.source);
             if (!d || !d->params.attack_nontoken_pay_token_cost) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                const bool changed = duelhook::t_priority(state, site);
+                priority_changed |= changed;
+                if (duelhook::TurnOver()) { return priority_changed; }
+                if (changed)
+                {
+                    int ignored_declared = 0;
+                    duelhook::RefindAttackers(state, attacker_nums, 0, atk_idx, ignored_declared);
+                }
+            }
             const ManaCost cost = *d->params.attack_nontoken_pay_token_cost;
             bool pay = paid < pin;
             if (human)
@@ -35558,9 +35584,10 @@ inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector
                 CreateTokenFromProto(state, controller, proto);
                 state.battlefield[static_cast<std::size_t>(i)].tapped = true;
                 atk_idx.push_back(i);
+                attacker_nums.push_back(state.battlefield[static_cast<std::size_t>(i)].card.m_number);
             }
         }
-        return;
+        return priority_changed;
     }
     std::vector<Card> sources;
     std::vector<Card> attackers;
@@ -35570,7 +35597,7 @@ inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.attack_nontoken_pay_token_cost.has_value()) { sources.push_back(p.card); }
     }
-    if (sources.empty()) { return; }
+    if (sources.empty()) { return false; }
     const std::vector<int> declared = atk_idx;
     for (int i : declared)
     {
@@ -35614,6 +35641,7 @@ inline void FireMilitiaPrideTokens(GameState& state, int controller, std::vector
             }
         }
     }
+    return false;
 }
 
 // ---- ILHARG, THE RAZE-BOAR's ATTACK PUT (CardParams::attack_put_creature_from_hand, Boars I5a) ----------------

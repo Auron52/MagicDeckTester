@@ -1370,6 +1370,72 @@ TEST_CASE("Duel S1: a nonattacking Pride watcher leaves but its trigger can stil
     CHECK(s.scripted_militia_pride_pay == -1);
 }
 
+TEST_CASE("Duel S1: Militia's Pride opens priority before the optional payment")
+{
+    Load();
+    GameState base = Fresh();
+    base.step = Step::DeclareAttackers;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(base, "Plains", 10);
+    put(base, "Cenn's Heir", 20);
+    put(base, "Militia's Pride", 30);
+    const std::vector<int> declared{Find(base, 20)};
+    const auto triggered = CaptureAttackMilitiaTriggers(base, 0, declared);
+    REQUIRE(triggered.size() == 1);
+
+    for (int pin : {0, 1})
+    {
+        GameState s = base;
+        s.scripted_militia_pride_pay = static_cast<std::int16_t>(pin);
+        std::vector<int> attackers = declared;
+        g_attack_priority_points = 0;
+        duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+        {
+            CHECK(state.step == Step::DeclareAttackers);
+            CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+            REQUIRE(site.object != nullptr);
+            CHECK(site.object->source.m_number == 30);
+            CHECK(site.object->targets.empty());
+            CHECK(Find(state, 20) >= 0);  // payment and token entry follow this point
+            ++g_attack_priority_points;
+            Erase(state, 30);
+            Erase(state, 20);
+            return true;
+        };
+        const bool changed = FireMilitiaPrideTokens(s, 0, attackers, &triggered);
+        duelhook::t_priority = nullptr;
+        CHECK(changed);
+        CHECK(g_attack_priority_points == 1);
+        CHECK(s.scripted_militia_pride_pay == -1);
+        if (pin == 0)
+        {
+            CHECK(attackers.empty());
+            CHECK(s.battlefield.size() == 1);
+            CHECK_FALSE(s.battlefield[0].tapped);
+        }
+        else
+        {
+            REQUIRE(attackers.size() == 1);
+            REQUIRE(s.battlefield.size() == 2);
+            const Permanent& token = s.battlefield[static_cast<std::size_t>(attackers[0])];
+            CHECK(token.is_token);
+            CHECK(token.tapped);
+            CHECK(CardHasSubtype(token.card, "Kithkin"));
+            CHECK(s.battlefield[0].tapped);  // Plains paid after the response.
+        }
+    }
+}
+
 TEST_CASE("Duel S1: Harbin's five-Soldier event survives its watcher leaving")
 {
     Load();
