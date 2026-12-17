@@ -133848,6 +133848,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     std::unordered_map<uint64_t, BpPrefixSnap> wave_prefix_cache;
     std::unordered_map<TranspositionTable::Key, int64_t, TranspositionTable::KeyHash> wave_dvs_origin;
     long long wave_early_used = 0;
+    std::optional<TurnSolver::SearchLine> early_sidecar_best;
     // Reuse the same wave scorer at an optional boundary in the base queue. The default
     // path still calls it once, after the complete base loop.
     auto score_deferred_waves = [&](std::size_t begin, std::size_t handout_limit,
@@ -134186,6 +134187,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 : std::numeric_limits<long long>::max();
             if (ready && wave_early_used < early_cap)
             {
+                const TurnSolver::SearchLine prior_best = best;
                 const long long before = budget->Used();
                 const long long ceiling = early_cap == std::numeric_limits<long long>::max()
                     ? early_cap : before + (early_cap - wave_early_used);
@@ -134196,10 +134198,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 if (mana_compound_sidecar)
                 {
                     // The extra candidate keeps its real game/decision work price, but cannot
-                    // spend the allowance that the original base sequence still needs. A slower
-                    // early line remains an incumbent, not a reason to stop before the bases.
+                    // spend the allowance or set the incumbent for the original base sequence.
+                    const TurnSolver::SearchLine candidate = wave_result ? *wave_result : best;
                     budget->Refund(early_spent);
-                    if (wave_result && wave_result->win_turn < best.win_turn) { best = *wave_result; }
+                    best = prior_best;
+                    if (candidate.win_turn < best.win_turn
+                        && (!early_sidecar_best || candidate.win_turn < early_sidecar_best->win_turn))
+                    { early_sidecar_best = candidate; }
                 }
                 else if (wave_result) { return *wave_result; }
             }
@@ -136135,6 +136140,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             }
         }
     }
+    if (early_sidecar_best && early_sidecar_best->win_turn < best.win_turn)
+    { best = *early_sidecar_best; }
     if (best.win_turn <= max_turns)
     {
         FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
