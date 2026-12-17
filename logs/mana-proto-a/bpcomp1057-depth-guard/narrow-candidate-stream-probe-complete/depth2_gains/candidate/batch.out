@@ -1,0 +1,36 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+candidate__Bruna_alpha_bloom_c63_1542632: played=1 avg=5.0000 digest=16143955dc5cba89 ms=391 units=11381 cpu=376
+candidate__Elves_alpha_bloom_c0_1542009: played=1 avg=3.0000 digest=d397a8933072d480 ms=5 units=66 cpu=5
+candidate__Elves_alpha_bloom_c15_1542159: played=1 avg=3.0000 digest=eaad162363c5b367 ms=7 units=116 cpu=7
+candidate__Elves_alpha_bloom_c18_1542183: played=1 avg=3.0000 digest=03bca38c55929007 ms=4 units=69 cpu=4
+candidate__Elves_alpha_bloom_c31_1542315: played=1 avg=3.0000 digest=e5fd2f2609b0e926 ms=30 units=681 cpu=29
+candidate__Elves_alpha_bloom_c35_1542358: played=1 avg=3.0000 digest=6199408b49aaa80f ms=6 units=109 cpu=5
+candidate__Elves_alpha_bloom_c37_1542373: played=1 avg=3.0000 digest=71dd2b3e75605c07 ms=5 units=57 cpu=4
+candidate__Elves_alpha_bloom_c40_1542409: played=1 avg=3.0000 digest=c102d3d5c932b35d ms=32 units=711 cpu=31
+candidate__Elves_alpha_bloom_c44_1542447: played=1 avg=3.0000 digest=fa60e8bbfc3a3a25 ms=133 units=5907 cpu=128
+candidate__Elves_alpha_bloom_c49_1542495: played=1 avg=3.0000 digest=5c3e5571d0417de9 ms=3 units=51 cpu=3
+candidate__Elves_alpha_bloom_c50_1542507: played=1 avg=3.0000 digest=7c445362815b2718 ms=6 units=52 cpu=6
+candidate__Elves_alpha_bloom_c51_1542517: played=1 avg=3.0000 digest=92e56c5750de2181 ms=6 units=96 cpu=6
+candidate__Elves_alpha_bloom_c53_1542537: played=1 avg=3.0000 digest=960de6eef167ef2e ms=53 units=1279 cpu=51
+candidate__Elves_alpha_bloom_c72_1542729: played=1 avg=3.0000 digest=7b1f78776c9529e3 ms=13 units=106 cpu=13
+candidate__Elves_alpha_bloom_c74_1542747: played=1 avg=3.0000 digest=95f48c44aaef9c1f ms=4 units=60 cpu=4
+candidate__Elves_alpha_bloom_c78_1542783: played=1 avg=3.0000 digest=e9c3fad0762c8f7a ms=3 units=28 cpu=2
+candidate__Elves_alpha_bloom_c82_1542824: played=1 avg=3.0000 digest=ede4ec6f9eda0ccb ms=3 units=58 cpu=2
+candidate__Elves_alpha_bloom_c85_1542857: played=1 avg=3.0000 digest=4636280fa4b6c011 ms=5 units=81 cpu=4
+candidate__Elves_alpha_bloom_c91_1542919: played=1 avg=3.0000 digest=2f5be4a7d36098d8 ms=28 units=556 cpu=26
+candidate__Beasts_alpha_bloom_c52_1542528: played=1 avg=5.0000 digest=26ee85cfd915f6c5 ms=963 units=16522 cpu=927
+candidate__Bruna_alpha_bloom_c11_1542114: played=1 avg=6.0000 digest=091f6f4a4b29a43f ms=2028 units=59327 cpu=1951
+candidate__AccomplishedAlchemist_alpha_bloom_c27_1542276: played=1 avg=4.0000 digest=f8a6e707cd728c4b ms=34 units=883 cpu=32
+candidate__AccomplishedAlchemist_alpha_bloom_c32_1542327: played=1 avg=4.0000 digest=46ebb41e04d2cc9a ms=21 units=348 cpu=20
+candidate__AccomplishedAlchemist_alpha_bloom_c19_1542196: played=1 avg=4.0000 digest=4043d1c81615f050 ms=554 units=15731 cpu=533
+candidate__AccomplishedAlchemist_alpha_bloom_c82_1542829: played=1 avg=3.0000 digest=27e1fb5569a0f63f ms=24 units=176 cpu=23
+candidate__AccomplishedAlchemist_alpha_bloom_c93_1542938: played=1 avg=4.0000 digest=7ab07048552afdf3 ms=61 units=1876 cpu=59
+candidate__AccomplishedAlchemist_alpha_bloom_c34_1542347: played=1 avg=5.0000 digest=2e0346bd3c7e2e4f ms=1145 units=38309 cpu=1102
+candidate__BloodSun_alpha_bloom_c37_1542373: played=1 avg=7.0000 digest=bef71ccbe742d671 ms=2667 units=86987 cpu=2566 free_avg=0.0000 extra_avg=1.0000
+candidate__EldraziDisplacerFlicker_alpha_bloom_c21_1542216: played=1 avg=4.0000 digest=facc265ce51bd4e3 ms=2736 units=27328 cpu=2632
+candidate__EldraziDisplacerFlicker_alpha_bloom_c48_1542488: played=1 avg=3.0000 digest=7e828cbcdb9d38f9 ms=104 units=739 cpu=100
+candidate__EldraziDisplacerFlicker_alpha_bloom_c55_1542553: played=1 avg=3.0000 digest=899782e5d8f41d4b ms=26 units=116 cpu=25
+candidate__EldraziDisplacerFlicker_alpha_bloom_c80_1542807: played=1 avg=3.0000 digest=f9d0b616c9c76dcf ms=24 units=239 cpu=23
+candidate__NivMizzetCombo_alpha_bloom_c36_1542367: played=1 avg=3.0000 digest=edb4315a9bb8bbbf ms=680 units=20793 cpu=651
+candidate__EldraziDisplacerFlicker_alpha_bloom_c26_1542264: played=1 avg=4.0000 digest=c6d674bbeff5931e ms=1897 units=29474 cpu=1820
+=== BATCH done (34 jobs, 34 games) ===

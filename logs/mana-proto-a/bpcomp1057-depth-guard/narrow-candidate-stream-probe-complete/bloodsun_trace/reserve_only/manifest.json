@@ -1,0 +1,28 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "reserve_only__BloodSun_alpha_bloom_c37_1542373",
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "profile": "decks/Blood Sun/Blood Sun.profile.json",
+      "games": 1,
+      "seed": 1542373,
+      "game_index": 1542373,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AUGMENT_NONBINDING_BOUND": true,
+        "MTG_AUGMENT_NO_PLAN_PRICE": true,
+        "MTG_AUGMENT_LAZY_CAND_RESET": true
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0
+    }
+  ]
+}

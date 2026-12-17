@@ -165,20 +165,44 @@ the remaining focused losses that rule closes, whether it retains the 34
 gains, and its CPU cost. Repeated migration of the losses by that date is
 evidence to rethink the integration boundary.
 
-### Next implementation seam (candidate-level hypothesis)
+### Persistent candidate-wave comparison
 
-`FSLineWin` currently completes its base-plan loop before constructing
+The [verified first persistent-walker probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-candidate-stream-probe-complete/report.md)
+admits each scanned base's breakpoint slots to one walker and prices its
+rank handouts between base candidates. The refactor and flag-off controls
+match seven prior win/digest/unit rows exactly. Cadence 3 with a burst of
+16 restores Hydras T6 at 67,041 rather than 77,389 units, keeps both
+Storage T6 digests, and retains all 34 fresh A-earlier turns/digests at
+depth one. Adding depth two restores published Goblins T3 while retaining
+Hydras T6 and both Storage wins; its selected 34-gain units rise 13.08%
+and their short-sample thread CPU 5.58%. This closes two different
+focused losses without migrating either to Storage when reserve is off.
+
+Blood Sun remains T7 in that combination. A cap on early wave work lets
+reserve 10 restore its T6 at depth one, but reserve still turns both
+Storage seeds T7, and depth two loses Blood Sun even with reserve.
+Restricting reserve to turn one leaves one Storage seed T7 and still
+does not rescue depth-two Blood Sun. Its T1 trace shows the reserve-only
+cut at 31/32 with 882 units left; the subsequently scored T1 waves all
+have tail 9. The T6 improvement therefore needs a search-order/budget
+explanation beyond a directly winning T1 wave. Do not broaden this
+combination yet. The next comparison should isolate Blood Sun's T1
+decision and replace the broad depth-two admission with a priced,
+candidate-specific mechanism before the December 22 gate. The selected
+cost is already material; the 69-deck CPU case is still missing.
+
+### Candidate-level hypothesis and remaining work
+
+`FSLineWin` historically completed its base-plan loop before constructing
 `BpWaveWalker` and scoring deferred continuation ranks. An order-only change
-to `pre` cannot alter that boundary. The next private prototype should make
-the walker incremental: admit a base's breakpoint slots only after that base
-was actually scored, then keep the walker's rank cursor alive as the node
-prices its next base candidate and next eligible wave candidate. Preserve the
-existing base subsequence and all wave ranks; use the existing `ConsumeAt`
-sites for each candidate and remove the fixed reserve from this comparison.
-The node's captured nested/compound slots and its no-win/truncation
-bookkeeping must follow whichever candidate actually ran, including under
-the lazy candidate view. This is a refactor of scheduling, not a new prune or
-a greedy continuation choice.
+to `pre` cannot alter that boundary. The persistent-walker probe now admits
+scanned bases and prices wave ranks between base candidates; its fixed
+cadence and burst still do not produce a unified original/A payment queue.
+The next rule should compare candidate-specific work and priority at the
+node, preserve the base subsequence and every wave rank at unlimited budget,
+and keep the node's nested/compound slots and no-win/truncation bookkeeping
+attached to the candidate actually run. It must not rely on an unmeasured
+global depth increase or a reserve that moves the loss to Storage.
 
 Gate the incremental stream default-off and check its flag-off digest first.
 The first flag-on test is the three isolated reserve witnesses, published

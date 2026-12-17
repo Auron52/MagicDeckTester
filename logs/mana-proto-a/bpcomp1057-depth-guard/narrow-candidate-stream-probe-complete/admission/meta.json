@@ -1,0 +1,28 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-17T01:28:47.134396+00:00",
+  "source_commit": "68caf1240ab7d3285551da18177e17973b64a11d",
+  "source_tree": "620ab2feb55c9e4a17b1f11b73bffeaa07b59fd5",
+  "binary_sha256": "96bce5c1c83d0d20c4117fbf7372c1b908c71e9a6e1bae2b0f49dd04394b8c77",
+  "source_manifest_sha256": "fbda89ab35b8559936e39e95a97be85c8b31c485c2af6125b6f0c3a7a16c5ff0",
+  "fresh_meta_sha256": "afcfaaa4877620e9dc2f138cf0b30299399af8d429da04bc22e2a3e7ca12a1a8",
+  "runner_sha256": "ec4d3f27939a698274b9e016fe88d2a53ff007aeb8a276fb26676dae287b6aaa",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "12",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "0",
+    "MTG_BP_DEPTH": "1"
+  },
+  "workers": 2,
+  "cadence0_pid": 1690527,
+  "cadence0_exit": 0,
+  "finished_utc": "2026-12-17T01:28:51.644162+00:00"
+}

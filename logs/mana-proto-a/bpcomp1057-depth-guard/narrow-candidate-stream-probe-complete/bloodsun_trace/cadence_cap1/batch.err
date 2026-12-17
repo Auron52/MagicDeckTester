@@ -1,0 +1,74 @@
+[play] cadence_cap1__BloodSun_alpha_bloom_c37_1542373 depth=5 budget=20ms source=default provider=BloodSun
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=12.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, node-child bp=0@0 cont=[k4:City of Brass,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, node-child bp=1@0 cont=[k4:Golgari Rot Farm,k4:Blooming Marsh,k0:Exploration,k4:City of Brass,k4:Graven Cairns,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, node-child bp=2@0 cont=[k4:City of Brass,k4:Golgari Rot Farm,k0:Exploration,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, node-child bp=3@0 cont=[k4:Graven Cairns,k4:City of Brass,k0:Exploration,k4:Golgari Rot Farm,k4:City of Brass,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, node-child bp=1048576@0 cont=[] after=20 tail=9 best=9 hand=[City of Brass,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,Exploration,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, node-child bp=0@0 cont=[k4:City of Brass,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, node-child bp=1@0 cont=[k4:Golgari Rot Farm,] after=20 tail=9 best=9 hand=[City of Brass,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Scorched Ruins,Blooming Marsh,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, node-child bp=2@0 cont=[k4:City of Brass,] after=20 tail=9 best=9 hand=[Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, node-child bp=3@0 cont=[k4:Graven Cairns,] after=20 tail=9 best=9 hand=[City of Brass,Fastbond,Emrakul, the Aeons Torn,Golgari Rot Farm,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, node-child bp=1048576@0 cont=[] after=20 tail=9 best=9 hand=[City of Brass,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, node-child bp=0@0 cont=[k4:Blooming Marsh,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, node-child bp=1@0 cont=[k4:Golgari Rot Farm,k4:Blooming Marsh,k0:Exploration,k4:Graven Cairns,k4:City of Brass,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, node-child bp=2@0 cont=[k4:Blooming Marsh,k4:Golgari Rot Farm,k0:Exploration,k4:Graven Cairns,k4:City of Brass,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, node-child bp=3@0 cont=[k4:Graven Cairns,k4:Blooming Marsh,k0:Exploration,k4:Golgari Rot Farm,k4:City of Brass,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, node-child bp=1048576@0 cont=[] after=20 tail=9 best=9 hand=[Blooming Marsh,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,Exploration,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, node-child bp=0@0 cont=[k4:Blooming Marsh,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=9 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, node-child bp=1@0 cont=[k4:Golgari Rot Farm,] after=20 tail=9 best=9 hand=[Blooming Marsh,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Scorched Ruins,City of Brass,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, node-child bp=2@0 cont=[k4:Blooming Marsh,] after=20 tail=9 best=9 hand=[Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, node-child bp=3@0 cont=[k4:Graven Cairns,] after=20 tail=9 best=9 hand=[Blooming Marsh,Fastbond,Emrakul, the Aeons Torn,Golgari Rot Farm,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, node-child bp=1048576@0 cont=[] after=20 tail=9 best=9 hand=[Blooming Marsh,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, post-apply-dupe bp=0@0 cont=[k4:City of Brass,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, post-apply-dupe bp=1@0 cont=[k4:Golgari Rot Farm,k4:Blooming Marsh,k0:Exploration,k4:City of Brass,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-wave] T1 d1 oppL=20 node=[] hand=8 p=land=Blooming Marsh;Fastbond, bp=1@1 after=20 kill=0 cont=[k4:City of Brass,k0:Exploration,k4:Graven Cairns,k4:Golgari Rot Farm,k4:City of Brass,]
+[fsw-wave]   ^ bp=1@1 tail=9 best=9
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, post-apply-dupe bp=1048576@0 cont=[] after=20 tail=-1 best=9 hand=[City of Brass,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,Exploration,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, post-apply-dupe bp=0@0 cont=[k4:City of Brass,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw]  T1 d1 oppL=20 tc=-1 p=land=Blooming Marsh;Fastbond, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Fastbond, post-apply-dupe bp=2097152@0 cont=[k4:City of Brass,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, post-apply-dupe bp=0@0 cont=[k4:City of Brass,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, post-apply-dupe bp=1@0 cont=[k4:Golgari Rot Farm,] after=20 tail=-1 best=9 hand=[City of Brass,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Scorched Ruins,Blooming Marsh,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, post-apply-dupe bp=1048576@0 cont=[] after=20 tail=-1 best=9 hand=[City of Brass,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, post-apply-dupe bp=0@0 cont=[k4:City of Brass,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, post-apply-dupe bp=1@0 cont=[k4:Golgari Rot Farm,] after=20 tail=-1 best=9 hand=[City of Brass,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Scorched Ruins,Blooming Marsh,]
+[fsw-skip] T1 d1 oppL=20 p=land=Blooming Marsh;Exploration, post-apply-dupe bp=2097152@0 cont=[k4:City of Brass,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, post-apply-dupe bp=0@0 cont=[k4:Blooming Marsh,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, post-apply-dupe bp=1@0 cont=[k4:Golgari Rot Farm,k4:Blooming Marsh,k0:Exploration,k4:Graven Cairns,k4:City of Brass,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, post-apply-dupe bp=1048576@0 cont=[] after=20 tail=-1 best=9 hand=[Blooming Marsh,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,Exploration,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, post-apply-dupe bp=0@0 cont=[k4:Blooming Marsh,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw]  T1 d1 oppL=20 tc=-1 p=land=City of Brass;Fastbond, fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Fastbond, post-apply-dupe bp=2097152@0 cont=[k4:Blooming Marsh,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, post-apply-dupe bp=0@0 cont=[k4:Blooming Marsh,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, post-apply-dupe bp=1@0 cont=[k4:Golgari Rot Farm,] after=20 tail=-1 best=9 hand=[Blooming Marsh,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Scorched Ruins,City of Brass,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, post-apply-dupe bp=1048576@0 cont=[] after=20 tail=-1 best=9 hand=[Blooming Marsh,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Golgari Rot Farm,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, post-apply-dupe bp=0@0 cont=[k4:Blooming Marsh,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, post-apply-dupe bp=1@0 cont=[k4:Golgari Rot Farm,] after=20 tail=-1 best=9 hand=[Blooming Marsh,Fastbond,Emrakul, the Aeons Torn,Graven Cairns,Scorched Ruins,City of Brass,]
+[fsw-skip] T1 d1 oppL=20 p=land=City of Brass;Exploration, post-apply-dupe bp=2097152@0 cont=[k4:Blooming Marsh,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,k4:Graven Cairns,] after=20 tail=-1 best=9 hand=[Emrakul, the Aeons Torn,Scorched Ruins,]
+[fsw]  T1 d1 oppL=20 tc=-1 p=land=Blooming Marsh; fresh=0 after=20 tail=9 best=9 cutoff=9
+[fsw]  T1 d1 oppL=20 tc=-1 p=land=City of Brass; fresh=0 after=20 tail=9 best=9 cutoff=9
+[bp-wave-reserve] T1 d1 used=16452 remaining=1548 scanned=30/32 known=4
+[fsw-wave] T1 d1 oppL=20 node=[] hand=8 p=land=Blooming Marsh;Fastbond, bp=1@2 after=20 kill=0 cont=[k4:City of Brass,k0:Exploration,k4:Golgari Rot Farm,k4:Graven Cairns,k4:Blooming Marsh,]
+[fsw-wave]   ^ bp=1@2 tail=9 best=9
+[fsw-wave] T1 d1 oppL=20 node=[] hand=8 p=land=Blooming Marsh;Fastbond, bp=1048576@3 after=20 kill=0 cont=[k4:City of Brass,k0:Exploration,k4:Golgari Rot Farm,k4:Blooming Marsh,]
+[fsw-wave]   ^ bp=1048576@3 tail=9 best=9
+[fsw-wave] T1 d1 oppL=20 node=[] hand=8 p=land=Blooming Marsh;Exploration, bp=1@1 after=20 kill=0 cont=[k4:City of Brass,k0:Fastbond,k4:Graven Cairns,k4:Golgari Rot Farm,k4:City of Brass,]
+[fsw-wave]   ^ bp=1@1 tail=9 best=9
+[fsw-wave] T1 d1 oppL=20 node=[] hand=8 p=land=Blooming Marsh;Exploration, bp=1@2 after=20 kill=0 cont=[k4:City of Brass,k0:Fastbond,k4:Golgari Rot Farm,k4:Graven Cairns,k4:Blooming Marsh,]
+[fsw-wave]   ^ bp=1@2 tail=9 best=9
+[fsw-wave] T1 d1 oppL=20 node=[] hand=8 p=land=Blooming Marsh;Exploration, bp=1048576@3 after=20 kill=0 cont=[k4:City of Brass,k0:Fastbond,k4:Golgari Rot Farm,k4:Blooming Marsh,]
+[fsw-wave]   ^ bp=1048576@3 tail=9 best=9
+[mana-play] job=cadence_cap1__BloodSun_alpha_bloom_c37_1542373 gi=0 seed=1542373 lever=2 binds=788 reads=266088 game_ns=5339760739 ggi=1542373 wt=6 fp=10553916629601267806 gate=3833/0/3833/0/1163/8283751 rgate=0/0/0/0/0/338/0/2332/0 tgate=0/0/0/0/0/6568203/0/372843/1342705 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=3833/2332/20264/3754 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/33M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=12 widened=3 full_refusals=0
+[game-line-cache] win_hits=1 nowin_hits=2 stores=28 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=2 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=492 hits=145 win_hits=0 stores=2161 full_refusals=0
+[enum-memo] hits=24 misses=225 clears=0
+[solve-memo] hits=1873 misses=12636 clears=0
+[leaf-eval] published=17762 ties=9214 flips=31 life-equal-ties=9041
+[pb-lazy-cands] lazy_lists=171 clones_not_materialised=38682 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=0 entries_not_materialised=0 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] cast-trigger fans held lazily=19365

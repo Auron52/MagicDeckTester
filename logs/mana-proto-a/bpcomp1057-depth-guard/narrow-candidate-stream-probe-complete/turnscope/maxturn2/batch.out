@@ -1,0 +1,9 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+maxturn2__Elves_alpha_bloom_c91_1542919: played=1 avg=3.0000 digest=2f5be4a7d36098d8 ms=32 units=556 cpu=31
+maxturn2__Goblins_fresh_c32_1526322_1526322: played=1 avg=3.0000 digest=3c2030e99fbfde37 ms=59 units=1802 cpu=57
+maxturn2__EldraziDisplacerFlicker_alpha_bloom_c48_1542488: played=1 avg=3.0000 digest=7e828cbcdb9d38f9 ms=98 units=739 cpu=94
+maxturn2__Hydras_alpha_bloom_c28_1541284_1541284: played=1 avg=6.0000 digest=9b50e3cf1d1c2bdc ms=2429 units=83294 cpu=2334
+maxturn2__BloodSun_alpha_bloom_c37_1542373: played=1 avg=7.0000 digest=bef71ccbe742d671 ms=2644 units=86987 cpu=2540 free_avg=0.0000 extra_avg=1.0000
+maxturn2__StorageLands_alpha_bloom_c47_1542473: played=1 avg=7.0000 digest=3ee2d20924c983a7 ms=402 units=27966 cpu=386 free_avg=0.0000 extra_avg=1.0000
+maxturn2__StorageLands_alpha_bloom_c27_1542271: played=1 avg=7.0000 digest=17621d011febe9d1 ms=1379 units=93539 cpu=1325
+=== BATCH done (7 jobs, 7 games) ===
