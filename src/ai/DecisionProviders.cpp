@@ -29107,163 +29107,11 @@ static void ShadesDiscardXDrainAdmit(const GameState& s, const std::vector<Decis
         std::fprintf(stderr, "[shades-discard-x] plans=%zu candidates=%zu dropped=%zu\n", plans.size(), cand.size(), n_drop);
     }
 }
-// THE WASTED-RITUAL FOLD (MTG_SHADES_RITUAL_WASTE_FOLD, DEFAULT ON, a sound fold; 2026-12-17). A plan P casting a Dark
-// Ritual is DOMINATED by the same plan Q without that ritual (same land, same other actions in the same order, the same
-// plan fields), when Q is in the list: Q is payable without the ritual, so the ritual's {B}{B}{B} has no use in P and
-// floats away at the step's end, and Q ends the phase on P's board with the ritual still in hand (an option, never a
-// cost). Held-out d5 gi144 / gi26 at d8 b0: on T1 every root plan read "no win by T9" (no draws in the search), the
-// tie-break committed "Swamp + Dark Ritual" -- the ritual cast into nothing --, and the T3 Increasing Ambition / T2
-// Diabolic Tutor it would have paid came a turn late (T5 -> T6, T6 -> T7). What else could read the cast, and is
-// excluded: a CAST TRIGGER (extort: our battlefield holds no extort permanent and P casts none), a SPEND of floating mana
-// past the plan (Exsanguinate's X; a breakpoint continuation after a tutor, a draw, a planeswalker's entry or a loyalty
-// activation, or a walker of ours already in play; Nirkana's combat pump, if a firebreathing creature of ours is in
-// play), a CLEANUP DISCARD (our hand holds at most 7 cards now, and with no draw Q ends the turn at <= 7), and lazy axis
-// views. A spell count, a graveyard count or a "you cast" reader does not exist in this pool. A plan whose kept sibling
-// was itself dropped by this fold is still dominated (transitively, by that sibling's own ritual-free sibling).
-// Restricts only; never in human play or under MTG_UNPRUNED (the engine's gates).
-static bool ShadesRitualWasteFoldOn()
-{
-    static const bool on = EnvOn("MTG_SHADES_RITUAL_WASTE_FOLD", true);   // DEFAULT ON; =0 keeps those plans
-    return on;
-}
-static bool ShadesIsRitualCast(const Action& a)
-{
-    if (a.kind != Action::Kind::CastFromHand) { return false; }
-    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-    return d != nullptr && d->params.ritual_floating_mana > 0;
-}
-static bool ShadesRitualWasteLive(const GameState& s)
-{
-    const int me = s.active_player_index;
-    const Player& pl = s.players[static_cast<std::size_t>(me)];
-    if (pl.hand.size() > 7) { return false; }
-    bool ritual = false;
-    for (const Card& c : pl.hand)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d != nullptr && d->params.ritual_floating_mana > 0) { ritual = true; break; }
-    }
-    if (!ritual) { return false; }
-    for (const Permanent& q : s.battlefield)
-    {
-        if (q.controller_index != me) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-        if (d == nullptr) { return false; }
-        if (d->params.extort > 0 || !d->params.loyalty_abilities.empty()
-            || (d->params.firebreathing_cost.has_value() && d->card.IsCreature()))
-        { return false; }
-    }
-    return true;
-}
-static void ShadesRitualWasteAdmit(const std::vector<DecisionProvider::PlanView>& plans, std::vector<char>& admit)
-{
-    auto key_of = [](const std::string& land, const std::vector<Action>& acts, std::size_t skip)
-    {
-        std::uint64_t h = 1469598103934665603ull;
-        auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
-        mix(std::hash<std::string>{}(land));
-        for (std::size_t k = 0; k < acts.size(); ++k)
-        {
-            if (k == skip) { continue; }
-            const Action& a = acts[k];
-            mix(static_cast<std::uint64_t>(a.kind));
-            mix(reinterpret_cast<std::uintptr_t>(a.card_name.c_str()));
-            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.chosen_x)));
-            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.hand_index)));
-            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.player_target)));
-        }
-        return h;
-    };
-    auto acts_equal_skip = [](const std::vector<Action>& x, std::size_t skip, const std::vector<Action>& y)
-    {
-        if (x.size() != y.size() + 1) { return false; }
-        for (std::size_t k = 0, j = 0; k < x.size(); ++k)
-        {
-            if (k == skip) { continue; }
-            const Action& a = x[k];
-            const Action& b = y[j++];
-            if (a.kind != b.kind || a.card_name != b.card_name || a.chosen_x != b.chosen_x || a.hand_index != b.hand_index
-                || a.player_target != b.player_target || a.tutor_target != b.tutor_target
-                || a.enchant_target != b.enchant_target || a.sac_source_id != b.sac_source_id
-                || a.sac_victim_id != b.sac_victim_id || a.ability_mode != b.ability_mode
-                || a.phyrexian_life != b.phyrexian_life || a.is_draw != b.is_draw)
-            { return false; }
-        }
-        return true;
-    };
-    auto blank = [](const TurnSolver::Plan& p)
-    {
-        TurnSolver::Plan b = p;
-        b.actions.clear();
-        // Fields DERIVED from (state, actions) at enumeration differ between a plan and its sibling by construction;
-        // every DECISION field is compared (the single-Exsanguinate fold's list).
-        b.value = 0; b.wins_this_turn = false; b.land_tie_key = -1; b.bp_base = -1; b.bp_self = -1;
-        b.would_drop.clear(); b.move_tier = 0; b.pump_waste = false; b.atk_forfeit = false;
-        return b;
-    };
-    // A plan the fold may drop: a ritual cast, and nothing that could spend the ritual's mana past the plan or read
-    // the cast (see the fold's comment).
-    auto eligible = [](const std::vector<Action>& acts)
-    {
-        bool ritual = false;
-        for (const Action& a : acts)
-        {
-            if (a.is_draw || a.kind == Action::Kind::ActivateLoyalty) { return false; }
-            // Every action's card (a flashback Increasing Ambition is not a hand cast; a land's is inert here).
-            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-            if (d == nullptr) { if (a.kind == Action::Kind::PlayLand) { continue; } return false; }
-            if (d->params.ritual_floating_mana > 0 && a.kind == Action::Kind::CastFromHand) { ritual = true; continue; }
-            if (d->params.extort > 0 || d->params.x_drain_each_opponent || IsLibraryTutor(d->params)
-                || d->params.tutor_to_hand || d->params.tutor_count_from_graveyard > 0 || d->params.draw > 0
-                || d->params.cast_draw > 0 || !d->params.loyalty_abilities.empty())
-            { return false; }
-        }
-        return ritual;
-    };
-    std::unordered_multimap<std::uint64_t, std::size_t> by_key;
-    std::vector<std::size_t> cands;
-    for (std::size_t i = 0; i < plans.size(); ++i)
-    {
-        if (!admit[i] || plans[i].actions == nullptr || plans[i].plan == nullptr || plans[i].lazy != nullptr) { continue; }
-        by_key.emplace(key_of(*plans[i].land, *plans[i].actions, static_cast<std::size_t>(-1)), i);
-        if (eligible(*plans[i].actions)) { cands.push_back(i); }
-    }
-    if (cands.empty()) { return; }
-    // Fewest actions first: a sibling is decided before any plan that names it.
-    std::stable_sort(cands.begin(), cands.end(), [&plans](std::size_t a, std::size_t b)
-                     { return plans[a].actions->size() < plans[b].actions->size(); });
-    std::vector<char> folded(plans.size(), 0);
-    std::size_t n_drop = 0;
-    for (const std::size_t i : cands)
-    {
-        const std::vector<Action>& acts = *plans[i].actions;
-        bool dominated = false;
-        for (std::size_t k = 0; k < acts.size() && !dominated; ++k)
-        {
-            if (!ShadesIsRitualCast(acts[k])) { continue; }
-            const auto range = by_key.equal_range(key_of(*plans[i].land, acts, k));
-            for (auto it = range.first; it != range.second && !dominated; ++it)
-            {
-                const std::size_t q = it->second;
-                if (q == i || !(admit[q] || folded[q]) || *plans[q].land != *plans[i].land) { continue; }
-                if (!acts_equal_skip(acts, k, *plans[q].actions)) { continue; }
-                if (blank(*static_cast<const TurnSolver::Plan*>(plans[i].plan))
-                    == blank(*static_cast<const TurnSolver::Plan*>(plans[q].plan)))
-                { dominated = true; }
-            }
-        }
-        if (dominated) { admit[i] = 0; folded[i] = 1; ++n_drop; }
-    }
-    static const bool s_census = EnvOn("MTG_AXIS_CENSUS");   // diagnostic, DEFAULT OFF
-    if (s_census && plans.size() >= 50)
-    { std::fprintf(stderr, "[shades-ritual-waste] plans=%zu candidates=%zu dropped=%zu\n", plans.size(), cands.size(), n_drop); }
-}
 bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 {
     return (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2) || ShadesOppDiscardPlanLive(s)
         || ((ShadesXDrainMaxXOn() || XAlwaysMaxRuleOn()) && ShadesXDrainInHand(s) >= 1)
-        || (ShadesDiscardXDrainFoldOn() && ShadesXDrainInHand(s) >= 1 && ShadesDiscardInHand(s))
-        || (ShadesRitualWasteFoldOn() && ShadesRitualWasteLive(s));
+        || (ShadesDiscardXDrainFoldOn() && ShadesXDrainInHand(s) >= 1 && ShadesDiscardInHand(s));
 }
 // THE SINGLE-EXSANGUINATE FOLD (MTG_SHADES_XDRAIN_SINGLE, DEFAULT ON; =0 keeps them; 2026-12-15). A plan casting two
 // Exsanguinates, X = a and X = b, is DOMINATED by the same plan casting ONE of them at the same place with X = a + b + 2
@@ -29395,8 +29243,7 @@ void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanVie
     if (ShadesDiscardXDrainFoldOn() && ShadesXDrainInHand(s) >= 1 && ShadesDiscardInHand(s))
     { ShadesDiscardXDrainAdmit(s, plans, admit); }
     if ((ShadesXDrainMaxXOn() || XAlwaysMaxRuleOn()) && ShadesXDrainInHand(s) >= 1)
-    { ShadesXDrainMaxXAdmit(*this, s, plans, admit); }    // Last: a ritual-free sibling must still be admitted (or folded here), so the other folds run first.
-    if (ShadesRitualWasteFoldOn() && ShadesRitualWasteLive(s)) { ShadesRitualWasteAdmit(plans, admit); }
+    { ShadesXDrainMaxXAdmit(*this, s, plans, admit); }
 }
 // THE EXTORT SPARE FOLD (MTG_SHADES_EXTORT_SPARE, DEFAULT ON; =0 keeps the "pay the last m" fan; 2026-12-15). Each
 // extort trigger is "pay {W/B}: each opponent loses 1, you gain 1". For THIS card pool, a plan's extort payments are
