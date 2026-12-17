@@ -9,6 +9,45 @@ Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generatio
 through normal validation/adoption. Main-goal continuation/compaction retains
 ownership; no routine250K owner rotations. Backup agents are recovery only.
 
+### Latest user authorization — December17,12:44UTC
+
+Finish Triple Triad readiness FIRST. Then seek easy Donate provider prunes to
+improve normal play cost, check quality/cost and adopt supported changes. After
+that run Donate generation using17buckets: combine Memory Lapse, Thoughtseize,
+Toxic Deluge and Innocent Blood. This explicitly supersedes the earlier full-gen
+cost HOLD once those preceding steps are done. No generation or new Donate run
+started yet. Reuse existing cost/quality/rejected-prune evidence; no manufactured
+broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
+scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
+validated source. Root owns stages under the active main goal.
+
+### Current: collector growth oracle rebuild —12:44UTC
+
+Source6a77's actual build PASS12:40:50; native tests FAILED12:42:07,1/945: new
+repeated-append exact oracle. No native96 or adoption. Fixture reuses moved-from
+tails with copy assignment, which can change string capacities from its fresh
+copy-constructed reference. Fix e866a3a90 uses fresh copy construction for each
+tail; ALL exact list/price checks retained. Source now
+d81d2fe1f95c0c8f9a9a77171b0f12327470f291, test7f64 unchanged. Preserved actual
+failure R/plan-owned-build-6a77fee00512-collector-growth/failure-reviewed.json.
+
+Official incremental build ACTUALLY running 2026-12-17T12:43:30.893636+00:00:
+driver800322/start17392288,child800503/start17392702,unified96763,
+finite root waiterfunctions1100. Sole big job2compilerworkers/14GiBcap. Output
+R/plan-owned-build-d81d2fe1f95c-collector-oracle/engines-and-units.json.
+Exact observer jobs register child and driver sidecar; verify actual heartbeat.
+Next review actual build, fresh native units, then ONE bounded96 if passed.
+No full1000, no source adoption. Root remains sole active owner.
+
+User asked for actual-generation analogue for Donate: Red ElementalsFAST actual
+2h17/printed4h, Soldiers3h51/5.7h,Pirates~3h52/5.8h. MatchedR1scout-carry examples
+implyDonate18~46–55hMORE after its scout; total~50–60h. ExactK17cellratio yields
+~35–41hfresh, excluding validation. Thus17plausibly<48h,18borderline. These are
+analogies, not measuredDonate/refinement or a confidence interval. Don't apply
+R2H7floor multipliers directly to all-cellR1scout. Arithmetic/source links:
+R/donate-k18-scout-20261217/completed-fast-analogy-20261217.json;
+Donate ledger53f69e75c. No generation launched; Triple priority/costhold remain.
+
 ### Current: bounded collector-growth candidate building —12:37UTC
 
 Candidate commita2205dc32 pushed, source6a77fee00512829ba892d78e233e27ab1c360509,
