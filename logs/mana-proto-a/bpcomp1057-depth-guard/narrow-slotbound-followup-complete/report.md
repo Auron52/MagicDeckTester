@@ -162,3 +162,9 @@ candidate's depth-8/unlimited replay also restores that T4. This is another
 finite-budget scheduling loss introduced by the fixed cadence. The full
 69-deck classification and paired CPU totals are pending; the partial
 cohort is not a population verdict.
+
+The two full-game traces have the same opening hand and first diverge at
+turn one's Ponder reveal. The cadence arm shuffles away the revealed
+Scalding Tarn, Remand and Toxic Deluge, then draws Toxic Deluge and wins T5.
+Without cadence, Ponder keeps that order, draws Scalding Tarn and wins T4.
+The moved decision occurs at the first main phase, before the Cyclone payoff.

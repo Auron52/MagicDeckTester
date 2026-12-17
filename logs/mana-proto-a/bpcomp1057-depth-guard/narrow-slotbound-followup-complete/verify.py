@@ -203,6 +203,18 @@ def main():
         assert raw == (1542744, row['wt'], row['digest'], row['units'])
         assert (row['wt'], row['digest']) == ((5, 'd87cc2efaae67949') if row['arm'] == 'depth1'
                                              else (4, '6ba72dd324d98d39'))
+    cyclone_trace = json.loads((ROOT / 'cyclone_trace/result.json').read_text())
+    assert cyclone_trace['status'] == 'COMPLETE' and cyclone_trace['source_tree'] == TREE
+    stream = json.loads((ROOT / 'cyclone_trace/depth1/trace' /
+                         cyclone_trace['arms']['depth1']['trace_file']).read_text())
+    no_stream = json.loads((ROOT / 'cyclone_trace/no_stream/trace' /
+                            cyclone_trace['arms']['no_stream']['trace_file']).read_text())
+    assert stream['openingHand'] == no_stream['openingHand']
+    assert stream['turns'][0]['turn'] == no_stream['turns'][0]['turn'] == 1
+    assert stream['turns'][0]['phase'] == no_stream['turns'][0]['phase'] == 'MAIN_1'
+    assert stream['turns'][0]['actions'][2]['source'] == 'Ponder (shuffle)'
+    assert no_stream['turns'][0]['actions'][2]['source'] == 'Ponder'
+    assert stream['result']['turn'] == 5 and no_stream['result']['turn'] == 4
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output

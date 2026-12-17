@@ -324,6 +324,10 @@ The original arm reproduces all archived original rows in this partial
 cohort. The full 69-deck run is still in progress, so its deck count and CPU
 cost remain open. A second moved loss on a fresh seed weakens the case for
 further fixed-schedule tuning before the December 22 decision gate.
+Its full-game trace first diverges on turn one's Ponder choice: cadence
+shuffles the three revealed cards and wins T5; cadence off keeps their order
+and wins T4. The scheduling change affects a baseline selection before the
+later Cyclone payoff.
 
 ### Next source hypothesis after the depth-two rejection
 
