@@ -7384,3 +7384,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   card short and occur only in Burn/Giants variants with staged exile. The
   guide's 555/565 conservation claim remains correct. This is a replay
   accounting observation, not a complete game-rules proof.
+
+## 356. Force build, Jorn Windows CI, and scratch retention (2026-12-17 12:27 UTC)
+
+* Corrected Jorn at `19d19513f` completed exact Windows CI `50032264805`
+  successfully. Its Linux timing gate still waits for Guide's Linux gate;
+  no local Jorn unit or route verdict exists yet.
+* Combined Force at `dc1d0a4e3` passed the exact Linux Release build
+  (`build.DONE=rc=0`) and entered its full unit suite. Ulamog remained in
+  its exact Linux Release build. Neither branch had its full local gate yet.
+* With the workspace's host filesystem reporting little free space, the
+  obsolete `s1_attach_target_wt`, `s1_utvara_capture_wt`, and
+  `s1_attack_tokens_capture_wt` worktrees were each confirmed clean and
+  removed through `safe_worktree_remove.sh`, including its per-worktree
+  reference safety check. The remaining worktrees were left in place because
+  those removals did not materially alter the reported host free space.
+  Historical copies in `build/scratch/duel/viewer_proc/bin` were archived
+  to `viewer_proc/bin.tar.gz` (72 files, SHA-256
+  `2cd4d4f82306bbef05edf4f69f0cbbb58df20c647242ae8486c97147619c94cf`);
+  the archive passed gzip and member-count checks before the originals were
+  removed. No live process or current gate script used those copies.
