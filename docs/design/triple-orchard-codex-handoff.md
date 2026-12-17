@@ -9,6 +9,25 @@ Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generatio
 through normal validation/adoption. Main-goal continuation/compaction retains
 ownership; no routine250K owner rotations. Backup agents are recovery only.
 
+### Current: incremental incoming-tail diagnostic build —12:26UTC
+
+Candidate checkouts' trace-only commite3e595b0b, source
+ d79f9d2fd19c6b983557a68e35ffe25be6814ff2 (test7f64b6d unchanged), adds no flag
+or behavior change: existing PREP_CENSUS=4 logs composition before giant joins.
+Official incremental engines+units build ACTUALLY started12:26:24:
+driver795824/start17289641, child796051/start17290065, unified57854,
+root finite completion waiterfunctions1047. Exact observer jobs register both
+child receipt and driver sidecar; verify seen heartbeat. Output:
+R/plan-owned-build-d79f9d2fd19c-endpoint-census/engines-and-units.json.
+Same two compiler workers/14GiB build guard, sole big job.
+Command from this ledger checkout:
+`python3 -u docs/design/orchard-plan-owned-build-20261216-codex.py --source d79f9d2fd19c6b983557a68e35ffe25be6814ff2 --attempt endpoint-census --worktree /workspaces/MagicDeckTester/.claude/worktrees/triple-prepared-endpoint-20261217-codex --with-units`
+Next: actual build/native review, then same bounded native96 via
+triple-prepared-endpoint-native-case-20261217-codex.py --source d79f9d2fd19c6b983557a68e35ffe25be6814ff2
+--index96 --build-receipt <above> --output <new unique census-case output>.
+That helper is UNEXECUTED. Preserve previous attempt data. Root owns all work;
+standby read-only, no full baseline or Donate generation launched.
+
 ### Endpoint gate alone INSUFFICIENT — actual native96 guard12:23:49
 
 Root finite waiter1038 actualrc1. Driver794760, GDB794834 andinferior are absent.
