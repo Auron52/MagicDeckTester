@@ -65,3 +65,12 @@ Existing exact fixture now exercises32small append joins with interleaved fans
 and checks every position, payload price and full-list cache price. No new flag.
 UNVERIFIED/UNADOPTED. Next official incremental development build/native tests
 and one bounded actual96; no full1000 until the measured failure is resolved.
+
+Collector-growth build ACTUALLY passed12:40:50 (peak4,750,594,048bytes), but fresh
+native run12:42:07 failed1/945: the new repeated-append oracle. No native96 or
+adoption. Its fixture reused moved-from tail plans via copy assignment, which
+can grow string capacity differently from the initial copy-constructed reference.
+Use a fresh copy-constructed tail/layout on each iteration, matching the actual
+base list contract; preserve full equality and per-entry/full-cache price checks.
+Failure evidence preserved in R/plan-owned-build-6a77fee00512-collector-growth/.
+Rebuild and recheck; do not waive the failing price oracle.

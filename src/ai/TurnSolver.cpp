@@ -125700,8 +125700,8 @@ bool TurnSolver::LazyTutorRunStorageMatchesForTest(int variant)
         // interleaved fans, preserving payload capacity and full cache price.
         for (int i = 0; i != 32; ++i)
         {
-            tail = real; tail_lz = lz;
-            PbLazyAppend(joined, joined_lz, std::move(tail), std::move(tail_lz));
+            auto next_tail = real; auto next_lz = lz;
+            PbLazyAppend(joined, joined_lz, std::move(next_tail), std::move(next_lz));
             twice.insert(twice.end(), eager.begin(), eager.end());
         }
         if (!matches(joined, joined_lz, nullptr, twice)) { return false; }
