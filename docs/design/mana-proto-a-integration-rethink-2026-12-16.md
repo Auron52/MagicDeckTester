@@ -92,6 +92,18 @@ one each. Their raw win turns establish play gains, but do not by
 themselves identify whether a payment line or search order caused them.
 The first narrower comparison must retain these gains before claiming
 that it preserves the prototype's useful capability.
+
+**December 17 inventory:** the [original-arm exact d8/b0 replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-original-unlimited-fresh1542000-complete/report.md)
+completed all 34 fresh A-earlier games. Original search still misses A's play
+win turn in **28** (all 18 Elves, four Alchemist, three EDF, and one each in
+Bruna, Beasts and Niv); it reaches the same turn in six. This is a stronger
+preservation control than the play rows alone. It does not yet attribute each
+miss to a distinct payment; rank-addressed breakpoint composites can also
+change with the expanded menu. The first private, default-off same-node
+priced-stream experiment interleaves old-admitted and A-added candidates
+within existing win/provider-priority tiers while charging every candidate
+through the normal search loop. It must pass the focused controls below
+before a broad quality/cost run.
 Use the existing 69-deck same-seed and fresh paired harness, all known
 changed-win-turn witnesses, and exact depth-8 recovery as the acceptance
 tests for the narrower prototype. Compare same-cohort thread CPU and

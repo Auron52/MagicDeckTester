@@ -1,0 +1,119 @@
+{
+  "same_seed_inflight": 0,
+  "jobs": [
+    {
+      "name": "old__AccomplishedAlchemist_alpha_bloom_c19_d8b0_1542196",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1542196,
+      "game_index": 1542196,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "old__AccomplishedAlchemist_alpha_bloom_c27_d8b0_1542276",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1542276,
+      "game_index": 1542276,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "old__AccomplishedAlchemist_alpha_bloom_c32_d8b0_1542327",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1542327,
+      "game_index": 1542327,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "old__AccomplishedAlchemist_alpha_bloom_c34_d8b0_1542347",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1542347,
+      "game_index": 1542347,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "old__AccomplishedAlchemist_alpha_bloom_c82_d8b0_1542829",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1542829,
+      "game_index": 1542829,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "old__AccomplishedAlchemist_alpha_bloom_c93_d8b0_1542938",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1542938,
+      "game_index": 1542938,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false
+      },
+      "starting_life": 20,
+      "opponent_heads": 1,
+      "max_turns": 8,
+      "same_seed_inflight": 0,
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    }
+  ]
+}

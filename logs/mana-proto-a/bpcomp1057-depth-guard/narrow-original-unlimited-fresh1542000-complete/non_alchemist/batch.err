@@ -1,0 +1,43 @@
+[play] old__Beasts_alpha_bloom_c52_d8b0_1542528 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Beasts
+[play] old__BloodSun_alpha_bloom_c37_d8b0_1542373 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=BloodSun
+[play] old__Bruna_alpha_bloom_c11_d8b0_1542114 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Bruna
+[play] old__Bruna_alpha_bloom_c63_d8b0_1542632 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Bruna
+[play] old__EldraziDisplacerFlicker_alpha_bloom_c21_d8b0_1542216 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] old__EldraziDisplacerFlicker_alpha_bloom_c26_d8b0_1542264 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] old__EldraziDisplacerFlicker_alpha_bloom_c48_d8b0_1542488 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] old__EldraziDisplacerFlicker_alpha_bloom_c55_d8b0_1542553 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] old__EldraziDisplacerFlicker_alpha_bloom_c80_d8b0_1542807 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=EldraziFlicker
+[play] old__Elves_alpha_bloom_c0_d8b0_1542009 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c15_d8b0_1542159 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c18_d8b0_1542183 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c31_d8b0_1542315 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c35_d8b0_1542358 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c37_d8b0_1542373 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c40_d8b0_1542409 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c44_d8b0_1542447 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c49_d8b0_1542495 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c50_d8b0_1542507 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c51_d8b0_1542517 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c53_d8b0_1542537 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c72_d8b0_1542729 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c74_d8b0_1542747 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c78_d8b0_1542783 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c82_d8b0_1542824 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c85_d8b0_1542857 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__Elves_alpha_bloom_c91_d8b0_1542919 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Elves
+[play] old__NivMizzetCombo_alpha_bloom_c36_d8b0_1542367 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=NivMizzetCombo
+[batch] workers=8 (hw_concurrency=32, affinity=32, requested=8)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=30.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[batch] heartbeat: 1/8 workers busy (12%)  slowest 0.17h old__BloodSun_alpha_bloom_c37_d8b0_1542373  [RUNNING] gi=1542373  rss=0.3G fsl=0M/0M(of 6434M) plan=4M/73M(of 3200M)  -> logs/batch/heartbeat.txt
+[goldfish] SLOW-GAME 705880ms  job=old__BloodSun_alpha_bloom_c37_d8b0_1542373 gi=1542373 wt=6 units=35946225  repro: --seed 1542373 --game-index 1542373 --games 1
+[batch] heartbeat: 0/8 workers busy (0%)  slowest 0.20h old__BloodSun_alpha_bloom_c37_d8b0_1542373 gi=1542373  rss=0.2G fsl=0M/0M(of 6434M) plan=0M/73M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=774 win_stores=26 nowin_stores=8783 widened=2032 full_refusals=0
+[game-line-cache] win_hits=9 nowin_hits=323594 stores=16444 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=3422 cur_hits=3 prev_hits=0
+[tier1] refusals (deterministic, per-thread fixed allocations): tt=2744769 (8 MB)
+[rollout-game-cache] lookups=220585 hits=85260 win_hits=0 stores=248498 full_refusals=0
+[enum-memo] hits=1877 misses=84741 clears=5
+[solve-memo] hits=2653738 misses=5631021 clears=343
+[leaf-eval] published=1829652 ties=1143891 flips=16156 life-equal-ties=920303
+[pb-lazy-cands] lazy_lists=614 clones_not_materialised=13737 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=252 entries_not_materialised=799 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

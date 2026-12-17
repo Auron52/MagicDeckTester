@@ -1,0 +1,30 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__EldraziDisplacerFlicker_alpha_bloom_c55_d8b0_1542553: played=1 avg=4.0000 digest=6d268b0196a0ae2a ms=350 units=6933 cpu=326
+old__EldraziDisplacerFlicker_alpha_bloom_c48_d8b0_1542488: played=1 avg=4.0000 digest=54a5fd43f89f54a8 ms=410 units=3792 cpu=388
+old__Elves_alpha_bloom_c0_d8b0_1542009: played=1 avg=4.0000 digest=bae09e3d7cbb7e70 ms=46 units=1990 cpu=41
+old__Elves_alpha_bloom_c15_d8b0_1542159: played=1 avg=4.0000 digest=c01c260f9da0c5a5 ms=16 units=616 cpu=13
+old__Elves_alpha_bloom_c18_d8b0_1542183: played=1 avg=4.0000 digest=dfd4d85e90a13905 ms=17 units=470 cpu=12
+old__Elves_alpha_bloom_c31_d8b0_1542315: played=1 avg=4.0000 digest=0b4c787bce7a6808 ms=43 units=2153 cpu=38
+old__EldraziDisplacerFlicker_alpha_bloom_c80_d8b0_1542807: played=1 avg=4.0000 digest=7908a8abbd03b670 ms=239 units=5280 cpu=227
+old__Elves_alpha_bloom_c35_d8b0_1542358: played=1 avg=4.0000 digest=bc86a6149bfd8e81 ms=45 units=2402 cpu=42
+old__Elves_alpha_bloom_c37_d8b0_1542373: played=1 avg=4.0000 digest=c13ee9d0a1b49a7f ms=15 units=498 cpu=13
+old__Elves_alpha_bloom_c44_d8b0_1542447: played=1 avg=4.0000 digest=4222abec8cd296a5 ms=18 units=805 cpu=15
+old__Elves_alpha_bloom_c49_d8b0_1542495: played=1 avg=4.0000 digest=c33839c9e59a0eae ms=17 units=766 cpu=15
+old__Elves_alpha_bloom_c40_d8b0_1542409: played=1 avg=4.0000 digest=0a11b620582f517e ms=53 units=2610 cpu=51
+old__Elves_alpha_bloom_c51_d8b0_1542517: played=1 avg=4.0000 digest=f329f6f98b65bfcd ms=20 units=736 cpu=15
+old__Elves_alpha_bloom_c50_d8b0_1542507: played=1 avg=4.0000 digest=987d97d7395ce6fa ms=39 units=1669 cpu=35
+old__Elves_alpha_bloom_c72_d8b0_1542729: played=1 avg=4.0000 digest=22751547bdd66eb0 ms=6 units=141 cpu=4
+old__Beasts_alpha_bloom_c52_d8b0_1542528: played=1 avg=6.0000 digest=5a8e1b48b3a5feda ms=731 units=27854 cpu=700
+old__Elves_alpha_bloom_c74_d8b0_1542747: played=1 avg=4.0000 digest=6cd1b3c3f9ca2552 ms=12 units=495 cpu=9
+old__Elves_alpha_bloom_c53_d8b0_1542537: played=1 avg=4.0000 digest=3414376323dbe3c1 ms=43 units=2172 cpu=39
+old__Elves_alpha_bloom_c82_d8b0_1542824: played=1 avg=4.0000 digest=adb55bb0331a6a1d ms=10 units=375 cpu=6
+old__Elves_alpha_bloom_c78_d8b0_1542783: played=1 avg=4.0000 digest=884730dc1a9fced3 ms=16 units=499 cpu=14
+old__Elves_alpha_bloom_c85_d8b0_1542857: played=1 avg=4.0000 digest=1cddfce2f4dda597 ms=22 units=1018 cpu=20
+old__Elves_alpha_bloom_c91_d8b0_1542919: played=1 avg=4.0000 digest=bdd6974d950b66e0 ms=66 units=3366 cpu=62
+old__EldraziDisplacerFlicker_alpha_bloom_c21_d8b0_1542216: played=1 avg=4.0000 digest=d6154d6cbe1ec43c ms=1544 units=51106 cpu=1492
+old__EldraziDisplacerFlicker_alpha_bloom_c26_d8b0_1542264: played=1 avg=4.0000 digest=2eb4840e633b6339 ms=1814 units=28026 cpu=1751
+old__NivMizzetCombo_alpha_bloom_c36_d8b0_1542367: played=1 avg=4.0000 digest=b9f527cf2b4b68ce ms=1482 units=51427 cpu=1433
+old__Bruna_alpha_bloom_c63_d8b0_1542632: played=1 avg=6.0000 digest=38865c58c716db4c ms=3369 units=99213 cpu=3253
+old__Bruna_alpha_bloom_c11_d8b0_1542114: played=1 avg=6.0000 digest=bc249e132d3a8f31 ms=5048 units=308761 cpu=4886
+old__BloodSun_alpha_bloom_c37_d8b0_1542373: played=1 avg=6.0000 digest=d17bf36c8b785279 ms=705880 units=35946225 cpu=682946 free_avg=0.0000 extra_avg=3.0000
+=== BATCH done (28 jobs, 28 games) ===

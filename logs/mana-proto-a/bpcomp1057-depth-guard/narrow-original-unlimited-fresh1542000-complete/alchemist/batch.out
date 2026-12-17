@@ -1,0 +1,8 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+old__AccomplishedAlchemist_alpha_bloom_c27_d8b0_1542276: played=1 avg=5.0000 digest=b43424fe2ea5203d ms=110 units=4156 cpu=99
+old__AccomplishedAlchemist_alpha_bloom_c19_d8b0_1542196: played=1 avg=4.0000 digest=4043d1c81615f050 ms=368 units=14503 cpu=353
+old__AccomplishedAlchemist_alpha_bloom_c32_d8b0_1542327: played=1 avg=5.0000 digest=d6fda70f811319a0 ms=449 units=16129 cpu=432
+old__AccomplishedAlchemist_alpha_bloom_c82_d8b0_1542829: played=1 avg=4.0000 digest=55176d15efbdeb78 ms=95 units=3721 cpu=90
+old__AccomplishedAlchemist_alpha_bloom_c93_d8b0_1542938: played=1 avg=5.0000 digest=11cc993b679c2057 ms=505 units=19242 cpu=485
+old__AccomplishedAlchemist_alpha_bloom_c34_d8b0_1542347: played=1 avg=5.0000 digest=bf79e6aab0af732e ms=5418 units=125064 cpu=5233
+=== BATCH done (6 jobs, 6 games) ===

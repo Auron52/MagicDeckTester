@@ -1,0 +1,30 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-17T00:05:56.730118+00:00",
+  "source_commit": "adeeac97fdbe3e37e0fdbc7f13a6a6fdcbf16f31",
+  "source_tree": "b686d64021ee8da4d445dd80f13f443af61205f5",
+  "binary_sha256": "ebc9fe9587c6d6acd8831b7d6ef89b28e7ba209dc5ccf5e9051ce4ed59f79a0d",
+  "fresh_manifest_sha256": "b6c836ad69eead1304be8f9b2d4abeb9caf09b240badc20fc1c21d3be692c698",
+  "fresh_result_sha256": "aa98ce5be4c597a042707d6ea99260dbb3397f57d35d8d7b67ba969edfc7aa50",
+  "runner_sha256": "a5e416c46743c33ead0ddff21ea97ddc0b2921eb2ddd2ee1512600a5328916a9",
+  "jobs": 34,
+  "groups": {
+    "non_alchemist": 28,
+    "alchemist": 6
+  },
+  "worker_limit_reason": "unlimited-depth games can use several GiB each",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "30",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "10"
+  },
+  "finished_utc": "2026-12-17T00:17:26.326694+00:00"
+}

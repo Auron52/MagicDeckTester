@@ -1,0 +1,14 @@
+[play] old__AccomplishedAlchemist_alpha_bloom_c19_d8b0_1542196 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[play] old__AccomplishedAlchemist_alpha_bloom_c27_d8b0_1542276 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[play] old__AccomplishedAlchemist_alpha_bloom_c32_d8b0_1542327 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[play] old__AccomplishedAlchemist_alpha_bloom_c34_d8b0_1542347 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[play] old__AccomplishedAlchemist_alpha_bloom_c82_d8b0_1542829 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[play] old__AccomplishedAlchemist_alpha_bloom_c93_d8b0_1542938 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=AccomplishedAlchemist
+[batch] workers=2 (hw_concurrency=32, affinity=32, requested=2)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=30.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[batch] heartbeat: 0/2 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/91M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=15 win_stores=5 nowin_stores=1941 widened=205 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=1939 stores=2976 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=433 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=2986 clears=0
+[solve-memo] hits=0 misses=0 clears=0
