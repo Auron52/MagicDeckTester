@@ -9,6 +9,22 @@ Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generatio
 through normal validation/adoption. Main-goal continuation/compaction retains
 ownership; no routine250K owner rotations. Backup agents are recovery only.
 
+### Endpoint candidate: build/native tests PASS; isolated96 running —12:21UTC
+
+Optimized development build ACTUALrc0 at12:21:15, peak7,623,073,792bytes;
+reviewed immutable snapshots under R/plan-owned-build-fe94532be070-endpoint/.
+Fresh native target ACTUALrc0 at12:21:33:945cases,3,402,804assertions,0skips.
+The new no-ready-untapper eager/lazy fixture passes and confirms actual storage
+compaction. development-terminal-reviewed.json/native-terminal-reviewed.json
+bind receipts, source/test and all three immutable images. No profile/adoption.
+
+Bounded native96 ACTUALLY running12:21:49: driver794760/start17262037,
+GDB794834/start17262386, unified47691, root finite completion waiterfunctions1038.
+R/triple-prepared-endpoint-native96-fe94532-20261217/receipt.json. Sourcefe94532,
+optimized DEVELOPMENT binary for this quick check; no PGO cost before evidence.
+One worker,12GiB cap/20minute wall guard. Registered exact observer jobs.json;
+verify actual heartbeat registration. Root remains soleowner; no third1000 yet.
+
 ### Current work: completed-endpoint storage candidate — 2026-12-17T12:10:44.475367+00:00
 
 Bounded native96 ACTUALLY reproduced the resource failure12:03:59 after132.8s,
