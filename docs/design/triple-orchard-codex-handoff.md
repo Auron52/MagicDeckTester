@@ -28,6 +28,9 @@ threshold/owner metadata from the old launcher. From BROAD, after scout review:
 `python3 -u docs/design/triple-standard-baseline-cap14-20261217-codex.py --build-receipt <absolute R>/plan-owned-build-aaba0cc64f97-tutor-runs2/pgo/receipt.json --output <absolute R>/triple-standard-baseline-aaba0cc64f97-cap14-20261217`.
 Register this new receipt in own dynamic11 jobs.json and verify actual driver/
 engine registrations, completion waiter and separate per-process2h timers.
+If ownership changes before launch, update the prepared launcher's owner field
+first; no live pinned runner may be edited. Preserve existing upcoming timer
+deadlines across replacement observers where practical (currently06:30 UTC).
 Only on actual rc0/full1000 and exact process absence, run the prepared terminal
 reviewer `docs/design/triple-standard-baseline-cap14-review-20261217-codex.py`.
 Then install/commit/push ONLY a complete reviewed real profile in PRIMARY and
@@ -37,7 +40,7 @@ return to the already prepared Donate canonical fast generation/normal validatio
 using its compatible probe/cache. Never use the old12GiB success reviewer for
 either the failed attempt or the new14GiB attempt.
 
-## Active continuation accepted — verified 2026-12-17 05:30 UTC
+## Active continuation accepted — verified 2026-12-17 05:59 UTC
 
 `/root/overnight_continuity_backup` accepted the explicit pushed transfer
 2c65253f8 and is SOLE ACTIVE owner of the exact original objective. Only its
@@ -46,16 +49,16 @@ usage counts toward its cumulative250K handoff trigger. The same original
 objective now has a fresh ACTIVE goal. No original unfinished objective was
 marked complete. Fresh standby continuity_replacement ACKed READ ONLY and
 remains physically verified707448/start14440472, functions5/unified13443,
-next05:00:34. Owner status was replaced and VERIFIED04:36:55 solely to correct
+ACTUAL latest check05:59:19/next06:27:34. Owner status was replaced and VERIFIED04:36:55 solely to correct
 the old preparation label: functions21/unified40220, PID708493/start14471144,
 R/overnight-owner-status/{launch-v2,heartbeat-v2}.json says SOLE_ACTIVE_OWNER.
 Original deadlines are preserved; only obsolete own707309 was retired after
 replacement verification. Exact11/707260 remains physically LIVE. Next owner
 29min04:59:58/global2h06:30:58; per-scout2h06:30:40. Observer paths below apply.
 
-Actual05:30:40 inspection: Donate scout RUNNING_SCOUT, 4,180,041,728bytes current,
-4,203,364,352peak, no guard. Native10200s floor heartbeat roll7=381742,
-journal381455 completed age0s, idle0%; no subtable work, terminal/projection/profile yet.
+Actual05:59:35 inspection: Donate scout RUNNING_SCOUT, 4,196,876,288bytes current,
+4,209,700,864peak, no guard. Native12000s: all426292size7 complete, sub24412/
+194242 (12.5%,51/s), journal450705 completed age0s, idle0%; no terminal/projection/profile yet.
 Exact driver681593/13763655 and analyzer681652/13764071 remain LIVE. Continue
 terminal-review -> archived runner/compiler cap2 preparation -> measured Triple
 14GiB baseline -> Donate fast/normal validation, as selected above; do not edit
@@ -70,11 +73,11 @@ engine, profile, reference or PRIMARY runtime mutation occurred. Current turn
 stays active; no closed-host wake guarantee exists. Remaining workflow and
 fixed recipe are unchanged below.
 
-Own29min timer ACTUALLY fired05:28:58.659; physical05:30:28 heartbeat verifies
-next05:57:58/global2h06:30:58. Exact observer heartbeat05:29:56 has both scout
+Own29min timer ACTUALLY fired05:57:58.549; physical05:59:28 heartbeat verifies
+next06:26:58/global2h06:30:58. Exact observer heartbeat05:59:12 has both scout
 identities LIVE/no terminal, per-process2h06:30:40. Backup707448 and protected
-viewer402729/401971 exact identities also physically match05:30. Cumulative
-meter at05:30: 41,610 fulfilled standby +146,362 active =187,972 processed,
+viewer402729/401971 exact identities also physically match05:59. Cumulative
+meter at05:59: 41,610 fulfilled standby +177,933 active =219,543 processed,
 below250K trigger. Read-only Triple inspection confirms GameRecord stores only
 result+kept hand, not whole search states; the earlier large-allocation trace
 is prepared-plan storage. No new failure diagnosis, source fix, build, engine
