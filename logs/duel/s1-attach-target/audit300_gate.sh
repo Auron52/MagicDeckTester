@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -u
 R=/workspaces/MagicDeckTester
-W=$R/build/scratch/duel/s1_attach_target_wt
+W=$R/build/scratch/duel/s1_attach_target_ci_fix_wt
 O=$R/build/scratch/duel/s1_attach_target_validation
-P=$R/build/scratch/duel/s1_attach_target_fast_gate
+P=$R/build/scratch/duel/s1_attach_target_ci_fix_fast_gate
 CARDS=$R/build/scratch/duel/tpland2/cards_wt.json
-PIN=2131e7955a64570e61a794acf71385bdbf4a064e
+PIN=0f462937a8e28b8dc74a7d9381a71ada6212ca7e
 SRC=775e11b4660ee339f8a265f726a427e56879dc18
-TEST=e2fdc4f6f018c299114e338cfa75765a667c83f6
+TEST=1fe9c7fb2846f32e55a043d3cf96ca7df89f00c4
 mkdir -p "$O"
 fail() { printf '%s\n' "$1" > "$O/STOPPED"; exit 1; }
 check() {

@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 set -u
 R=/workspaces/MagicDeckTester
-W=$R/build/scratch/duel/s1_attach_target_wt
+W=$R/build/scratch/duel/s1_attach_target_ci_fix_wt
 O=$R/build/scratch/duel/s1_attach_target_validation/id
-P=$R/build/scratch/duel/s1_attach_target_fast_gate
+P=$R/build/scratch/duel/s1_attach_target_ci_fix_fast_gate
 M=$R/build/scratch/duel/s0/m/id.json
 CARDS=$R/src/cards/data/cards.json
 SRC=775e11b4660ee339f8a265f726a427e56879dc18
 mkdir -p "$O/candidate"
 fail() { printf '%s\n' "$1" > "$O/STOPPED"; exit 1; }
 check() {
-    [ "$(git -C "$W" rev-parse HEAD)" = 2131e7955a64570e61a794acf71385bdbf4a064e ] &&
+    [ "$(git -C "$W" rev-parse HEAD)" = 0f462937a8e28b8dc74a7d9381a71ada6212ca7e ] &&
     [ "$(git -C "$W" rev-parse HEAD:src)" = "$SRC" ] &&
-    [ "$(git -C "$W" rev-parse HEAD:test)" = e2fdc4f6f018c299114e338cfa75765a667c83f6 ] &&
+    [ "$(git -C "$W" rev-parse HEAD:test)" = 1fe9c7fb2846f32e55a043d3cf96ca7df89f00c4 ] &&
     [ -z "$(git -C "$W" status --porcelain -- src test)" ] &&
     [ "$(sha256sum "$M" | cut -d' ' -f1)" = 1ee1a53cea0895f8ef37761c855e778ac6143696a3524871c9e305a545ca3139 ] &&
     [ "$(sha256sum "$CARDS" | cut -d' ' -f1)" = 32973138d1b73adbf30791a7cd31668659d21f411bc9125c6f4189797c5e6ea5 ]

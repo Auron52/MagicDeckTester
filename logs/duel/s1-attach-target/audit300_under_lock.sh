@@ -10,7 +10,7 @@ for arm in base candidate; do
         W=$R
         SRC=4db1d4e630796ad5ed00609a1141e2969ec2e1c3
     else
-        W=$R/build/scratch/duel/s1_attach_target_wt
+        W=$R/build/scratch/duel/s1_attach_target_ci_fix_wt
         SRC=775e11b4660ee339f8a265f726a427e56879dc18
     fi
     env -C "$W" bash ./build.sh pgo > "$O/$arm.pgo_build.log" 2>&1 || fail "$arm PGO build failed"

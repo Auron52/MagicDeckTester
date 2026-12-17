@@ -4,7 +4,7 @@ set -u
 R=/workspaces/MagicDeckTester
 W=$R/build/scratch/duel/s1_militia_priority_wt
 O=$R/build/scratch/duel/s1_militia_cumulative_gate
-P=$R/build/scratch/duel/s1_attach_target_fast_gate
+P=$R/build/scratch/duel/s1_attach_target_ci_fix_fast_gate
 PIN=1ca09710941936b5e860da1203003f1505b530b3
 SRC=0cf39a9daa34b811f716702f0bea0aec77925f36
 TEST=2dbaaf78ba8286cc148ff299ef62e6fb3e1ee23c
