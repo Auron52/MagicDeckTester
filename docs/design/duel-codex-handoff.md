@@ -7225,3 +7225,26 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   exchange can expose that deferred timing, so this child stays WIP until
   that interaction is reviewed and corrected, as well as passing identity,
   route and default-duel checks. No landing verdict is claimed.
+
+## 345. Jorn timing correction queued (2026-12-17 10:32 UTC)
+
+* The first Jorn point exposed a real timing issue: a blanket post-damage
+  untap would undo a snow permanent tapped by a later priority response.
+  Its local waiter was stopped **before any Linux build** and marked
+  `SUPERSEDED`/`STOPPED`; stale Windows run `50031058793` was canceled.
+* On the same pushed WIP branch, commit `19d19513f` changes the real-duel
+  path to untap snow permanents when each captured Jorn trigger resolves.
+  The combat core now suppresses its legacy late attacker tap only for snow
+  attackers present at that resolution and still untapped when damage is
+  dealt. A later tap stays tapped; the hook-null goldfish/rollout path keeps
+  its old behavior. The source tree is
+  `38b9aba67eed50934b0c0f683b1d773baab3e43e`, test tree
+  `93c310d277a5b6ea905d8a97a71452d2ccdba16f`.
+  The integration test now checks that a snow land untaps before the
+  after-attackers window, a later tap persists, and a surviving snow attacker
+  stays untapped. A direct two-damage-step test checks the same attacker tap
+  rule. These tests are written, not yet run locally.
+* Exact replacement Windows CI `50032264805` is pending. The replacement
+  source-pinned `timing_gate.sh` checks that the old waiter never built, then
+  waits for exact CI and Guide Linux before building Release and running full
+  and focused units. No corrected gate result or landing claim exists yet.
