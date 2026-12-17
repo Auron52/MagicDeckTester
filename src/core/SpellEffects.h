@@ -43178,10 +43178,9 @@ inline bool ResolveGyReanimate(GameState& state, int controller, int card_number
 // TARGETS are fixed as the triggers go on the stack (CR 603.3d): each trigger snapshots the legal graveyard
 // cards against its source's LIVE toughness then (LethalToughness: lords, counters); with none the trigger
 // is removed. On resolution the target must still be legal (CR 608.2b): still in the graveyard and still
-// below the source's toughness now (last known information when the source has left). Triggers resolve in
-// declared order; each picks among the snapshot cards still in the graveyard, so a later trigger never
-// re-targets an earlier return (choosing the same card would only make it fizzle -- returning a body that
-// is sacrificed at end step anyway is never worse than nothing against the passive opponent; disclosed).
+// below the source's toughness now (last known information when the source has left). In duels the
+// chosen card is fixed in the declaration batch; if it leaves, the trigger does not switch targets.
+// Hook-null goldfish keeps its older per-resolution rank selection.
 //
 // WHICH card is SEARCHED: GameState::scripted_attack_reanimate (Plan::attack_reanimate_choice), PACKED per
 // trigger ordinal, a RANK into AttackReanimateOptions -- one entry per distinct NAME (copies are the same
@@ -43292,13 +43291,17 @@ struct AttackReanimateTrigger
     int controller = 0;
     int source_toughness = 0;
     std::vector<int> legal_targets;
+    int chosen_target = 0;   // fixed when the trigger goes on the stack (CR 603.3d)
+    int chosen_champion = 0; // searched downstream enter choice; rechecked at resolution
 };
 
 inline std::vector<AttackReanimateTrigger> CaptureAttackReanimateTriggers(
-    const GameState& state, int controller, const std::vector<int>& atk_idx)
+    GameState& state, int controller, const std::vector<int>& atk_idx,
+    bool declaration_choice = false)
 {
     std::vector<AttackReanimateTrigger> triggers;
     if (!state.deck_has_attack_reanimate) { return triggers; }
+    const int pin = state.scripted_attack_reanimate;
     for (int i : atk_idx)
     {
         if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
@@ -43306,9 +43309,53 @@ inline std::vector<AttackReanimateTrigger> CaptureAttackReanimateTriggers(
         if (p.controller_index != controller || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr || !d->params.attack_trigger_reanimate) { continue; }
-        AttackReanimateTrigger t{ p.card, controller, LethalToughness(p, state), {} };
+        AttackReanimateTrigger t{ p.card, controller, LethalToughness(p, state), {}, 0, 0 };
         t.legal_targets = GyReanimateCandidates(
             state, controller, AttackReanimateFilter(d->params, t.source_toughness));
+        if (declaration_choice)
+        {
+            const std::vector<AttackReanimateOpt> opts = AttackReanimateOptions(
+                state, controller, d->params, t.source_toughness, &t.legal_targets);
+            if (!opts.empty())
+            {
+                int k = 0;
+                const int ordinal = static_cast<int>(triggers.size());
+                if (pin >= 0 && ordinal < kAttackReanimateMaxOrdinals)
+                { k = (pin >> (kAttackReanimatePinBits * ordinal)) & kAttackReanimatePinMask; }
+                const AttackReanimateOpt& chosen =
+                    opts[static_cast<std::size_t>(std::min(k, static_cast<int>(opts.size()) - 1))];
+                t.chosen_target = chosen.card;
+                t.chosen_champion = chosen.champion;
+            }
+            // In a real duel the human chooses the target NOW, before priority. The returned
+            // body's champion choice still belongs to its later enter event.
+            if (g_play_gy_return_one_chooser != nullptr && !g_tap_speculating
+                && !t.legal_targets.empty())
+            {
+                const std::vector<Card>& gy = state.players[static_cast<std::size_t>(controller)].graveyard;
+                std::vector<Card> cards;
+                int def = 0;
+                for (int num : t.legal_targets)
+                {
+                    for (const Card& c : gy)
+                    {
+                        if (c.m_number != num) { continue; }
+                        cards.push_back(c);
+                        if (def == 0 && num == t.chosen_target) { def = static_cast<int>(cards.size()); }
+                        break;
+                    }
+                }
+                if (def == 0) { def = 1; }
+                if (!cards.empty())
+                {
+                    int r = (*g_play_gy_return_one_chooser)(
+                        state, controller, t.source.m_name.str() + " (attack)", std::string(), cards, def);
+                    if (r < 1 || r > static_cast<int>(cards.size())) { r = def; }
+                    t.chosen_target = cards[static_cast<std::size_t>(r - 1)].m_number;
+                    t.chosen_champion = 0;
+                }
+            }
+        }
         triggers.push_back(std::move(t));
     }
     return triggers;
@@ -43317,6 +43364,7 @@ inline std::vector<AttackReanimateTrigger> CaptureAttackReanimateTriggers(
 inline void FireAttackReanimate(GameState& state, int controller, std::vector<int>& atk_idx, bool live,
                                 const std::vector<AttackReanimateTrigger>* captured = nullptr)
 {
+    const bool declaration_choice = captured != nullptr;
     const int pin = state.scripted_attack_reanimate;
     state.scripted_attack_reanimate = -1;   // consumed by this combat whatever happens below
     std::vector<AttackReanimateTrigger> live_scan;
@@ -43350,13 +43398,29 @@ inline void FireAttackReanimate(GameState& state, int controller, std::vector<in
             { EmitPlayEvent(state.turn_number, "trigger", source_name + " (attack): its target is gone -- nothing returns"); }
             continue;
         }
-        int k = 0;
-        if (pin >= 0 && static_cast<int>(j) < kAttackReanimateMaxOrdinals)
-        { k = (pin >> (kAttackReanimatePinBits * static_cast<int>(j))) & kAttackReanimatePinMask; }
-        k = std::min(k, static_cast<int>(opts.size()) - 1);
-        AttackReanimateOpt opt = opts[static_cast<std::size_t>(k)];
+        AttackReanimateOpt opt;
+        if (declaration_choice)
+        {
+            const std::vector<int> now_legal = GyReanimateCandidates(
+                state, controller, AttackReanimateFilter(d->params, cur), &t.legal_targets);
+            if (std::find(now_legal.begin(), now_legal.end(), t.chosen_target) == now_legal.end())
+            {
+                if (live && g_play_event_sink && !g_tap_speculating)
+                { EmitPlayEvent(state.turn_number, "trigger", source_name + " (attack): its chosen target is gone -- nothing returns"); }
+                continue;
+            }
+            opt = {t.chosen_target, t.chosen_champion};
+        }
+        else
+        {
+            int k = 0;
+            if (pin >= 0 && static_cast<int>(j) < kAttackReanimateMaxOrdinals)
+            { k = (pin >> (kAttackReanimatePinBits * static_cast<int>(j))) & kAttackReanimatePinMask; }
+            k = std::min(k, static_cast<int>(opts.size()) - 1);
+            opt = opts[static_cast<std::size_t>(k)];
+        }
         // Human play (`gy_return_one`, mandatory): every legal graveyard copy, unfolded.
-        if (live && g_play_gy_return_one_chooser != nullptr && !g_tap_speculating)
+        if (!declaration_choice && live && g_play_gy_return_one_chooser != nullptr && !g_tap_speculating)
         {
             const std::vector<int> per_copy = GyReanimateCandidates(
                 state, controller, AttackReanimateFilter(d->params, cur), &t.legal_targets);

@@ -1520,7 +1520,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         sac_fling_triggers = CaptureAttackSacFlingTriggers(state, state.active_player_index, atk_idx);
         put_from_hand_triggers = CaptureAttackPutFromHandTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
-        reanimate_triggers = CaptureAttackReanimateTriggers(state, state.active_player_index, atk_idx);
+        reanimate_triggers = CaptureAttackReanimateTriggers(state, state.active_player_index, atk_idx,
+                                                            /*declaration_choice=*/true);
         create_token_triggers = CaptureAttackCreateTokenTriggers(
             state, state.active_player_index, &atk_idx, static_cast<int>(atk_idx.size()));
         self_pump_triggers = CaptureAttackSelfPumpTriggers(
