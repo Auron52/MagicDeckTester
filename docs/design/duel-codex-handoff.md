@@ -6869,3 +6869,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   builds Linux Release and runs full and focused S1 units. `bash -n` passed
   before launch. This is WIP: Windows and Linux verdicts, identity, duel
   default audit and split-route parity remain required before landing.
+
+## 324. Gate scheduling and safety (2026-12-17 07:14 UTC)
+
+* The Ulamog Linux gate is live in unified exec session `40091`, PID
+  `3045223`, waiting on its exact Windows CI, cumulative Hydra Linux pass
+  and the combined Force lane release. Neither Windows nor Linux has a
+  verdict yet. The 207-worktree full reference safety scan passed with exit
+  0 after the Ulamog worktree was added.
+* The reanimation capture branch's Linux Release build and full units passed:
+  **4,754/4,754 cases**, **3,735,593/3,735,593 assertions**. The next six
+  capture-branch serial builds were still queued, with a zero-byte first
+  build log. They were superseded before starting because the cumulative
+  final-capture source has already passed **4,761/4,761 units** and 23/23
+  identity. The first waiter was stopped; its `SUPERSEDED` and `STOPPED`
+  markers propagated `STOPPED` through the descendants. Those markers record
+  canceled redundant builds, not engine failures. All branches remain
+  available for targeted diagnosis if the final 300-game audit finds drift.
+* Seed 21 in-process route replay completed 39 frames with `rc=0`; the
+  matching split replay is active. The remaining seeds 7 and 43 have not
+  run on the final-capture candidate. The K16 one-sided extension is still
+  running, with no complete report.
