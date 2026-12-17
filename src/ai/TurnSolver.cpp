@@ -36194,15 +36194,21 @@ struct PutBounceFold
         // 98.5% of the O(bucket^2) Plan== probes differing only in main_preparation).
         mix(p.main_preparation ? UpkeepResponseScriptKeyOf(*p.main_preparation) + 1 : 0);
         mix(p.upkeep_responses ? UpkeepResponseScriptKeyOf(*p.upkeep_responses) + 1 : 0);
-        if (p.main_preparation)
-        {
-            // These identity fields participate in the final Plan== and are
-            // never masked by this fold. Preparation tails contain millions
-            // of otherwise similar dig/breakpoint families; separate those
-            // buckets before reconstructing and comparing their full actions.
-            mix(static_cast<std::uint64_t>(p.dig_group));
-            mix(static_cast<std::uint64_t>(p.bp_base));
-        }
+        // These fields all participate in final Plan== and are never masked
+        // by this fold. Huge ordinary tails can remain after preparation has
+        // finished, so their dig/breakpoint identities need the same separation.
+        mix(static_cast<std::uint64_t>(p.dig_group));
+        mix(static_cast<std::uint64_t>(p.bp_base));
+        mix(static_cast<std::uint64_t>(p.value));
+        mix(static_cast<std::uint64_t>(p.tutor_choice));
+        mix(static_cast<std::uint64_t>(p.legend_keep_turn));
+        mix(static_cast<std::uint64_t>(p.dig_choice));
+        mix(static_cast<std::uint64_t>(p.putback_group));
+        mix(static_cast<std::uint64_t>(p.putback_choice));
+        mix(static_cast<std::uint64_t>(p.bp_at));
+        mix(static_cast<std::uint64_t>(p.bp_all));
+        mix(std::hash<std::string>{}(p.fetch_target));
+        for (const Action& action : p.actions) { mix(paycensus::ActSig(action)); }
         return h;
     }
     // IN-PLAN mode: the base (no in-plan pins) of each single-deviation in-plan variant -- Primeval

@@ -245,3 +245,18 @@ the enormous similarly shaped dig/breakpoint families before full comparisons.
 Existing4 storageoracles also compare exact in-planfold first-base maps for
 eager vscompressed interleaved pin fans. No new flag or new cohort. Unadopted.
 Next official incrementalbuild/native/bounded96, then officialPGO if successful.
+
+14:53 ACTUAL1f54363 paired30PASS alsoexact againstpriorc9dc:251nonwallrows,
+allwins/digests/work/cache identical, independently reviewed. Actual96 again
+passesmemorypoint (peak7,382,769,664bytes) but laterT7list hasZEROmain_preparation
+scripts. Two-second DWARF198samples confirm100% same in-planfold. The first
+hash change did not cover this ordinary tail. StoppedOWNdiagnostic14:54:07;
+all archivedpins/processabsence reviewed, NOgamecompletionclaim. Earlier user
+update overstated runtime progress: memory was better, laterfold still stalled.
+
+Extend identity hash to ordinary tails too and include other cheap compared
+fields (value,tutor/legend/dig/putback/breakpoint choices,fetch target) plus the
+existing exact-equality-compatible action fingerprint. None is a masked field;
+equalPlan matches necessarily keep the same hash and same firstmatchingbase.
+FullPlan equality still decides; no prunes, extra branches or new flags. Existing
+fold map oracle unchanged. Next actualbuild/native/bounded96, not another1000.
