@@ -16,6 +16,22 @@ live games keep their pinned binary; new games use the installed image. Evidence
 Current mtg SHA256: `7f5ba0d62531e83b9a1583fdd348bf4192ffbd609c6a8ec4622a3df9dc1ea37c`;
 current analyzer: `e82ac4035a8ff2debd5cf1fbcb8f72100fe49d977fec11d982ba03ae0da69573`.
 
+The exact integrated delivery head0f6bd455e7c096d4aedbbda9ebf7ad7f2981038c also
+passed Windows CI49923746737, independently reviewed on December17 at00:39:54UTC:
+Release build, unit tests, viewer line-build and reference-safety steps all passed.
+Evidence: `eleventh-backup-integrated-delivery-ci-0f6bd455e-recovery1/terminal-reviewed.json`
+under the evidence root below. An earlier watcher hit GitHub's shared API rate
+limit; its error is preserved separately and was not a CI failure.
+
+A seven-second isolated check of the current page, server route functions and
+pinned PGO engine passed Triple's manual opt-in opening path: keep,36-plan main
+menu, accepted fetch-land plan, tutor choice and return to the next main menu.
+It used the existing jsdom harness without a listener or reference saves; it
+was not a complete game or live HTTP playthrough. Four targeted human-priority
+cases also passed239 assertions with their required human/order configuration.
+Evidence: `triple-viewer-entry-aaba-20261217/terminal-reviewed.json` and
+`current-human-priority-protocol-aaba-20261217-ordered/terminal-reviewed.json`.
+
 Compact-storage verification:944 fresh native cases, a bounded30-game-per-arm
 comparison with exact outcomes/digests/work/cache charging, the original
 native48 memory witness under12GiB, and Windows CI49893548743 success at exact
