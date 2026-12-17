@@ -2,6 +2,26 @@
 
 ## USER COST HOLD — do not launch full generation (2026-12-17 08:30 UTC)
 
+### ETA provenance clarified — 2026-12-17 08:43 UTC
+
+User prefers generation within two days and asks whether the quoted ETA was
+measured or merely the printed projection. It was the PRINTED projection;
+there has been no completed full K18 or K17 generation. Actual scout floor
+elapsed was14637s (4h03m57s), covering620534 cell-sides at R1. Total scout
+process elapsed including setup/discovery was about4h15m10s.
+Frozen src/analyzer/ExhaustiveKeep.cpp:5224 computes complete_h as
+total_cells*40/floor_rate/3600, then fast_h=complete_h*0.5. Thus81.3h is a
+generic assumed half of the162.6h uniform-R40 extrapolation, NOT a measurement
+of Donate's adaptive refinement needs. It is not a firm lower bound or a
+calibrated ETA; current evidence cannot establish whether fast finishes within
+48h. Likewise K17's31.3% reduction is exact hand-space arithmetic, not measured
+wall-time savings, and55.9h is only that uncertain projection scaled by count.
+Do not represent an approximately four-day generation as established fact or
+require enough optimizations to cross48h from that projection alone. Preserve
+the cost hold and Blood Sun priority. No new run, policy or recipe change was
+made to answer this question. Normal validation cost is separate from this
+generation-only projection.
+
 Latest user: "When we have days available for generation I would probably
 prefer to do Blood Sun, which we have fought long and hard and is still
 expensive. Donate likely has some additional headroom or we could get more
