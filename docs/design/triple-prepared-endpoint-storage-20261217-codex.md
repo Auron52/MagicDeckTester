@@ -47,3 +47,21 @@ geometric thresholds, before the large join. Existing post-return BIGLIST cannot
 report a list that hits its guard while being constructed. Default-off logging
 changes no candidates, ordering, pricing or mana decisions. Rebuild incrementally
 then repeat only the bounded actual96 diagnosis; no new broad comparison.
+
+The composition diagnostic ACTUALLY failed12:32:36 at13,024,518,144bytes. Its
+independent failure review verifies all pins and absent processes. T5 reached
+6,399,726 full positions,3,193,850 real entries,capacity4,615,360,7222bases.
+Sampled tails contain no tutor axis; further tutor compaction is not justified.
+
+Next narrow candidate changes only the completed-tail collector's outer vector
+growth from library doubling to at most25% slack (or an incoming tail's exact
+size if larger). Native96's captured4.06GB range-insert allocation proves this
+collector growth contributes directly to the failure. Moves retain per-plan heap
+capacities, list contents/order and lazy fan positions. Base M1/M2 memo pricing
+occurs inside the base functions before this collector; downstream breakpoint
+cache explicitly shrink_to_fit()s the collected real array before pricing.
+No candidate, branch, mana choice, traversal work unit or cache price is added.
+Existing exact fixture now exercises32small append joins with interleaved fans
+and checks every position, payload price and full-list cache price. No new flag.
+UNVERIFIED/UNADOPTED. Next official incremental development build/native tests
+and one bounded actual96; no full1000 until the measured failure is resolved.

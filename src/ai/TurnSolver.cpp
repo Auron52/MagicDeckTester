@@ -125544,6 +125544,19 @@ inline void Merge(const Counts& c)
 // Append list (L2, lz2) after (L, lz) so the full list of the result is full(L, lz) followed by full(L2, lz2).
 // lz2's blocks and fans are re-based onto L's length, lz's fan count and lz's pin rows; a pin-row fan's
 // fan_pin_off is a pin_flat row (the pay-draw / Prophets kinds pack other data there).
+static void PreparationCollectorReserve(std::vector<TurnSolver::Plan>& plans, std::size_t incoming)
+{
+    if (incoming > plans.max_size() - plans.size()) { throw std::length_error("preparation plan list"); }
+    const std::size_t needed = plans.size() + incoming;
+    if (needed <= plans.capacity()) { return; }
+    // Native96's collector doubled a 2GB shell array while the old array and
+    // every plan's payload were still live. Grow by a quarter instead. This
+    // changes only temporary outer slack: base memo lists were already priced,
+    // and the breakpoint cache shrinks this result before pricing it.
+    const std::size_t extra = std::min(plans.capacity() / 4 + 1, plans.max_size() - plans.capacity());
+    plans.reserve(std::max(needed, plans.capacity() + extra));
+}
+
 static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
                          std::vector<TurnSolver::Plan>&& L2, PbLazyLayout&& lz2)
 {
@@ -125571,6 +125584,7 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         lz.pin_flat.insert(lz.pin_flat.end(), lz2.pin_flat.begin(), lz2.pin_flat.end());
         lz.active = lz.P > 0;
     }
+    PreparationCollectorReserve(L, L2.size());
     L.insert(L.end(), std::make_move_iterator(L2.begin()), std::make_move_iterator(L2.end()));
     if (verify)
     {
@@ -125680,6 +125694,18 @@ bool TurnSolver::LazyTutorRunStorageMatchesForTest(int variant)
     PbLazyAppend(joined, joined_lz, std::move(tail), std::move(tail_lz));
     auto twice = eager; twice.insert(twice.end(), eager.begin(), eager.end());
     if (!matches(joined, joined_lz, nullptr, twice)) { return false; }
+    if (variant == 0)
+    {
+        // Repeated small endpoint tails exercise collector reallocations with
+        // interleaved fans, preserving payload capacity and full cache price.
+        for (int i = 0; i != 32; ++i)
+        {
+            tail = real; tail_lz = lz;
+            PbLazyAppend(joined, joined_lz, std::move(tail), std::move(tail_lz));
+            twice.insert(twice.end(), eager.begin(), eager.end());
+        }
+        if (!matches(joined, joined_lz, nullptr, twice)) { return false; }
+    }
     auto expected = eager;
     for (std::size_t i = 0; i < expected.size(); ++i) { expected[i].bp_self = static_cast<int>(i); }
     if (s_move_order) { std::stable_sort(expected.begin(), expected.end(), MoveOrderLess); }
@@ -126081,7 +126107,11 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         }
         has_complete = has_complete || !tails.empty() || part.P > 0;
         if (lazy) { PbLazyAppend(plans, *lazy, std::move(tails), std::move(part)); }
-        else { plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end())); }
+        else
+        {
+            PreparationCollectorReserve(plans, tails.size());
+            plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
+        }
     };
     bool stop = false;
     while (!pending.empty())
