@@ -818,7 +818,8 @@ TEST_CASE("Duel S1 Thunderkin: a removed chosen target never retargets a second 
     REQUIRE(captured.size() == 1);
     CHECK(captured[0].legal_targets.size() == 2);
     const int chosen = captured[0].chosen_target;
-    CHECK(chosen == spark || chosen == hellspark);
+    const bool chosen_is_legal = chosen == spark || chosen == hellspark;
+    CHECK(chosen_is_legal);
     auto& gy = declared.players[0].graveyard;
     gy.erase(std::remove_if(gy.begin(), gy.end(), [chosen](const Card& c)
                             { return c.m_number == chosen; }), gy.end());
