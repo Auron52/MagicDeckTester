@@ -19,6 +19,16 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   digest moved db89d30b20d68bbf -> 5dbc257900352a77, so the stopped run2 journal cannot resume: mullgen restarts from
   scratch (`scripts/mullgen.sh run decks/Shades fast`). Keep-rollout throughput did NOT improve; the levers that
   would move it are USER-owned (part 8).
+- 2026-12-17 ~03:27 UTC (coordinator): MULLGEN RELAUNCHED from scratch on d356c8228.
+  - What it includes (Stage 5f, part 8): the USER's discard prune, the Thoughtseize+Hymn merge
+    (K=15, discovery cache pre-installed) and the max-X fold.
+  - The play digest is now 5dbc257900352a77. The run2 journal is in
+    `logs/shades/journal-backup/run2-digest-db89d30b20d68bbf/` and is not resumable.
+  - PGO rebuilds first, now linked with jemalloc (4ba5ad258).
+  - Wrapper PID in `logs/shades/mullgen.pid`; supervisor v2 watches it; DONE marker
+    `logs/shades/mullgen.DONE`.
+  - Speed is NOT fixed: 12.6 CPU-s per d1 b1 rollout on heavy hands. The levers are user-owned:
+    `MTG_SOLVE_CHARGE`, the 25x overrun ceiling, the generation setting, an X wave.
 - 2026-12-16 ~20:40 UTC (coordinator): GEN RUNNING. PGO build done; gen started 17:05 UTC.
   - Floor at 12,600 s: roll7=36,293 of 214,156; 2-5/s; idle 0%.
   - The generator's RSS RATCHETS ~0.3-0.5 GB/h (7.03 GB at 18:40 -> 8.14 GB at 20:20; trace in
