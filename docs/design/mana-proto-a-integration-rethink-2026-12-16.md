@@ -275,7 +275,9 @@ deficit. The completed depth-one published 69-deck screen has four newly
 earlier games and one newly later game versus A; 10 decks improve, 58
 tie and Treefolk alone is worse by one summed turn versus original.
 The 12-game exact-depth replay and Treefolk's separate exact recovery
-pass. The current prototype is
+pass. Goblins 1526322 also recovers its original T3 and digest at depth
+8/unlimited on the current source; its T4 play loss remains a finite-budget
+allocation problem. The current prototype is
 net +123 source lines since extraction and has several comparison flags;
 that control surface is part of the churn cost.
 
@@ -313,6 +315,15 @@ Blood Sun's useful T6 back to T7. Both Storage T6s survive. These
 settings move the loss among decks, so tuning a global split is not a
 convergence path. The next boundary must use evidence about the actual
 candidate and its cost, or preserve the baseline search independently.
+
+The fresh paired block has an additional interim warning: in the first 34
+complete decks, Unpredictable Cyclone 1542744 becomes T5 versus the archived
+A and original T4. Cadence off restores the same T4 digest on the current
+PGO binary, as does the late-three split; depth 8/unlimited also finds T4.
+The original arm reproduces all archived original rows in this partial
+cohort. The full 69-deck run is still in progress, so its deck count and CPU
+cost remain open. A second moved loss on a fresh seed weakens the case for
+further fixed-schedule tuning before the December 22 decision gate.
 
 ### Next source hypothesis after the depth-two rejection
 

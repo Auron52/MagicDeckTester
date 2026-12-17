@@ -189,10 +189,24 @@ def main():
     assert treefolk_exact['status'] == 'COMPLETE' and treefolk_exact['source_tree'] == TREE
     assert treefolk_exact['seed'] == 1541796 and treefolk_exact['win_turn'] == 5
     assert treefolk_exact['digest'] == '661fe8d9420aef87' and treefolk_exact['recovers']
+    goblins_exact = json.loads((ROOT / 'goblins_exact/result.json').read_text())
+    assert goblins_exact['status'] == 'COMPLETE' and goblins_exact['source_tree'] == TREE
+    assert goblins_exact['seed'] == 1526322 and goblins_exact['win_turn'] == 3
+    assert goblins_exact['digest'] == '34b1c87e556b9bf2' and goblins_exact['recovers']
+    cyclone = json.loads((ROOT / 'cyclone_fresh/result.json').read_text())
+    assert cyclone['status'] == 'COMPLETE' and cyclone['source_tree'] == TREE
+    assert cyclone['expected_a'] == {'wt': 4, 'digest': '6ba72dd324d98d39'}
+    assert [row['arm'] for row in cyclone['rows']] == [
+        'depth1', 'no_stream', 'a_schedule', 'tail3', 'exact']
+    for row in cyclone['rows']:
+        raw = one(f"cyclone_fresh/{row['arm']}", 'UnpredictableCyclone_1542744')
+        assert raw == (1542744, row['wt'], row['digest'], row['units'])
+        assert (row['wt'], row['digest']) == ((5, 'd87cc2efaae67949') if row['arm'] == 'depth1'
+                                             else (4, '6ba72dd324d98d39'))
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
-    print('verified: focused controls, 34 gains, 248 changed witnesses, both 12-game exact controls, 24 broad-loss ablations, Treefolk attribution, and Cyclone fixture')
+    print('verified: focused controls, 34 gains, 248 changed witnesses, exact controls, Treefolk and fresh Cyclone attribution, and Cyclone fixture')
 
 
 if __name__ == '__main__':

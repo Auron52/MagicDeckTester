@@ -1,0 +1,15 @@
+[play] trial__UnpredictableCyclone_1542744 depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Cyclone
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__UnpredictableCyclone_1542744 gi=0 seed=1542744 lever=2 binds=0 reads=309807 game_ns=4846887437 ggi=1542744 wt=4 fp=5262082261733501233 gate=25293/8/23448/1837/3335/32746052 rgate=0/48/3/0/0/450/0/21457/0 tgate=0/1593535/148304/0/0/15637370/0/5391969/9974874 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=25293/21457/7544/891 pc=22/22/0/0/22/3832904/0/0 repair=106/84/21486562 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[free-turn] job=trial__UnpredictableCyclone_1542744 gi=1542744 wt=4 free=1 raw=5 opp_slot=44 trait=1
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/13M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=7 win_stores=0 nowin_stores=82 widened=7 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=113 stores=177 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=22 cur_hits=0 prev_hits=0
+[enum-memo] hits=0 misses=177 clears=0
+[solve-memo] hits=0 misses=0 clears=0
+[pb-xbase] F5 groups=12 folded=12 | verify ok=0 MISMATCH=0
+[pb-exact-width] exact_fans=906 (of them tight-bound 906) bound_fans=715 exact_ranks=906 (upper bound would emit 0) | verify resolutions=0 MISMATCH=0 (of them emitted > real: 0)
+[pb-lazy-cands] lazy_lists=1203 clones_not_materialised=3733 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=799 entries_not_materialised=2285 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

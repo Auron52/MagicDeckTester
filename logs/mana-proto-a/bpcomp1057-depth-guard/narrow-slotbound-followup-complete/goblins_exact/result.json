@@ -1,0 +1,10 @@
+{
+  "status": "COMPLETE",
+  "source_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "binary_sha256": "1c134dd2511a9796a8e8bbdefcdb1761b885058426d392b9583218d68397e7eb",
+  "seed": 1526322,
+  "win_turn": 3,
+  "digest": "34b1c87e556b9bf2",
+  "expected_play_wt": 3,
+  "recovers": true
+}

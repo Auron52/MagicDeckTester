@@ -1,0 +1,17 @@
+[play] trial__UnpredictableCyclone_1542744 depth=6 budget=20ms source=value_play provider=Cyclone
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=trial__UnpredictableCyclone_1542744 gi=0 seed=1542744 lever=2 binds=121 reads=92208 game_ns=1187821452 ggi=1542744 wt=4 fp=5262082261733501233 gate=2240/0/2232/8/365/4701736 rgate=0/14/0/0/0/102/0/1759/0 tgate=0/357280/0/0/0/3099448/0/383817/861191 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=2240/1759/1320/421 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=24/24/24 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[free-turn] job=trial__UnpredictableCyclone_1542744 gi=1542744 wt=4 free=1 raw=5 opp_slot=44 trait=1
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/6M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=3 widened=0 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=4 stores=28 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=5 cur_hits=1 prev_hits=1
+[rollout-game-cache] lookups=151 hits=40 win_hits=6 stores=69 full_refusals=0
+[enum-memo] hits=0 misses=36 clears=0
+[solve-memo] hits=1955 misses=6553 clears=0
+[pb-xbase] F5 groups=6 folded=6 | verify ok=0 MISMATCH=0
+[pb-exact-width] exact_fans=655 (of them tight-bound 655) bound_fans=675 exact_ranks=655 (upper bound would emit 0) | verify resolutions=0 MISMATCH=0 (of them emitted > real: 0)
+[leaf-eval] published=2120 ties=1853 flips=76 life-equal-ties=1225
+[pb-lazy-cands] lazy_lists=846 clones_not_materialised=2687 materialised_on_demand=0 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=574 entries_not_materialised=1270 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

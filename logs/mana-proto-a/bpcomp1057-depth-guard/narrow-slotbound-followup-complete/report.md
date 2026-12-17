@@ -125,6 +125,9 @@ also has **zero** new later turns versus archived A and zero forecast
 divergences. It is earlier than archived original in 205 games and later
 in 38, one more later than the depth-two arm. That one is the known
 Goblins 1526322 T4 versus original T3; depth two recovers T3 there.
+The current-source depth-one candidate separately recovers that Goblins
+T3 and original digest at depth 8/unlimited. Its play-budget loss is
+therefore a search allocation issue, not missing reachability.
 
 The freshly built Release `mtg-test` target passes the funded Cyclone
 fixture, `resource solver: a verified cantrip continuation preserves filter
@@ -145,3 +148,17 @@ three bases restores Hydras T6 and Treefolk's exact T5 while retaining
 both Storage wins, but loses Blood Sun's useful T6 to T7. This rejects
 the fixed late split as a replacement schedule. Changing one global
 handoff point trades which deck loses; it does not close the issue list.
+
+## Fresh paired block: interim churn signal
+
+The same-source, same-PGO-binary paired 1542000 block is still running.
+Among its first 34 decks with both 1,000-game arms present, the original
+arm reproduces every archived original win turn and digest. The depth-one
+candidate has one newly later game than archived A: Unpredictable Cyclone
+1542744, T4 to T5. This makes Cyclone +1 versus original in that partial
+cohort. A same-binary focused replay repeats the T5 and shows that cadence
+off and the late-three split both restore the archived T4 digest. The
+candidate's depth-8/unlimited replay also restores that T4. This is another
+finite-budget scheduling loss introduced by the fixed cadence. The full
+69-deck classification and paired CPU totals are pending; the partial
+cohort is not a population verdict.
