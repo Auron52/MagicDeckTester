@@ -11,6 +11,15 @@ ownership; no routine250K owner rotations. Backup agents are recovery only.
 
 ### User cost limit — Donate full generation ON HOLD, 2026-12-17 08:30 UTC
 
+08:43 clarification: user prefers <=2 days and challenges ETA provenance.
+81.3h was ONLY native's printed projection, not an actual full generation:
+14637s R1 floor scaled to uniform R40, then generic fast multiplier0.5.
+Donate's actual adaptive refinement cost was not measured.31.3% is hand-space
+reduction, not measured runtime saving;55.9h is uncertain count scaling.
+We cannot establish whether actual fast generation exceeds48h from this alone.
+Exact source/formula and measured-vs-projected distinction recorded near top of
+Donate handoff. Cost hold/Blood Sun priority remain; no extra experiment.
+
 Latest user preference: when DAYS are available, prioritize BLOOD SUN rather
 than Donate. User says Donate may have performance headroom or tolerate more
 aggressive buckets. This reopens cheaper bucket proposals beyond17/18; no new
