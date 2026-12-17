@@ -7057,3 +7057,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and marked superseded before any build. The one-sided K16 batch is at
   437/630 jobs, and Hydra's cumulative build is at 259/521. All source trees
   remain pinned; no Linux verdict is claimed yet.
+
+## 334. Ulamog Windows pass (2026-12-17 08:46 UTC)
+
+* Exact Ulamog CI **49997509912** for `bce2005ed` completed successfully:
+  Windows Release, units, viewer line-build and reference safety all passed.
+  Its Linux gate has a source-pinned `WINDOWS.OK` and waits for the cumulative
+  Hydra Linux gate. Guide CI `50002385531` is also green but its Linux gate
+  waits for Ulamog Linux. Their identity and duel/route gates remain pending.
+* Current-base Force CI `49999031042` has completed Release build and is
+  running units. The corrected combined Force CI is already green and its
+  separate early Linux gate is building. K's one-sided extension is at
+  448/630; Hydra cumulative Linux is at 276/521. No landing decision follows
+  from these Windows passes alone.
