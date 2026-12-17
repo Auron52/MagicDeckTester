@@ -125719,10 +125719,10 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
         // PutBackFoldMemo's F4 smaller-line index deliberately addresses every
         // ordinary put-back base. Keep those entries in its real vector.
         if (p.putback_group != 0) { return false; }
-        // These legacy lookahead summaries find winning plans and arm folds
+        // These legacy lookahead summaries arm folds
         // through the real vector before materialising the full list. Preserve
         // every such witness there; only their storage representation is gated.
-        if (p.wins_this_turn || IsApplyEmptyPlan(p)
+        if (IsApplyEmptyPlan(p)
             || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0
             || p.combat_landfall_target_choice >= 0
             || p.etbcounter_choice >= 0 || SummitTwinFold::SummitAction(p) >= 0) { return false; }
@@ -125845,7 +125845,8 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
         {
             Plan p; p.land_decided = true; p.land_to_play = "Forest";
             p.value = family % 3; p.bp_base = family * 12; p.dig_group = family * 12 + k + 1;
-            if (variant == 2) { p.legend_keep_turn = family % 3 + 1; }
+            if (variant == 2)
+            { p.legend_keep_turn = family % 3 + 1; p.wins_this_turn = family % 2 == 0; }
             p.actions.reserve(variant == 3 ? 9 : 2);
             for (int a = 0; a < 2; ++a)
             {
@@ -150280,9 +150281,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     }
     // Candidates are sorted highest-value first, so the first winning plan
     // (if any) is also the highest-value winning plan.
-    for (const Plan& p : candidates)
+    for (std::size_t i = 0; i < cands.size(); ++i)
     {
-        if (p.wins_this_turn) { report(state.turn_number, depth - 1); return p; }
+        // Projected-win status is common to every fan kind, including prepared
+        // action rows. Inspect it without copying actions, then return the exact
+        // first winning entry in the unchanged complete candidate order.
+        const Plan* proto = cands.Proto(i);
+        if (proto != nullptr ? proto->wins_this_turn : cands.Shared(i).wins_this_turn)
+        { Plan win = cands[i]; report(state.turn_number, depth - 1); return win; }
     }
 
     // ---- THE SEARCH QUERIES THE COMBO OFF RULE (see EdfComboOffShortcut above) -----------------

@@ -215,3 +215,14 @@ prototypes like FSLineWin, preserving fold arming. Existing variant2 oracle now
 includes legend_keep_turn. Census reports retained pins/winners/putbacks.
 No candidate removal, search branch or mana allocation change. Unadopted.
 Next official incrementalbuild, native and one bounded96; no full1000 yet.
+
+14:25 ACTUAL5a5a native96 still fails12GiB, peak12947312640bytes;
+all pins and terminal processes independently reviewed. Real sizes IDENTICAL
+to79372; legend guard was not the decisive restriction. New retained counters
+show334/339 sampled retained plans project wins (other tails448/453,424/429).
+Allow projected-win rows and change SolveWithLookahead's first-win loop to
+the complete exact CandSeq order, inspecting common prototype win fields before
+materialising only the selected entry. FSLineWin has no projected-win shortcut.
+Legacy hosts still keep first representatives per equal group. Existing variant2
+oracle now includes projected wins and legend choices. No prune or extra search.
+Unadopted; next official incrementalbuild/native and one bounded96.
