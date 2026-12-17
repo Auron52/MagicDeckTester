@@ -32,6 +32,16 @@ separate2h due~08:55:25; dynamic heartbeat06:55:50/seen confirms identities.
 Adopted29min timer ACTUALLY advanced06:56:06,next07:24:58; global2h08:30:58.
 Standby remains recovery/read-only; no competing engine process is authorized.
 
+Root verified wait07:54:35: same exact driver/analyzer, both adopted timers,
+recovery standby and PRIMARY viewer identities physically LIVE. Receipt still
+RUNNING_STANDARD_BASELINE, no guard, peak7,467,536,384bytes. Native log confirms
+game15 completed945236ms and last logged slow game45 completed183726ms;
+short games are unlogged, so this is not an exact current game count or ETA.
+Timer actually advanced07:54:36,next08:22:58; root rechecked physical heartbeat
+07:56:01. Global2h08:30:58 / exact Triple2h08:55:25 remain armed. Root's
+functions877 completion waiter remains active. PRIMARY references clean07:54.
+This is a VERIFIED WAIT, not a blocked run or completed goal; do not restart.
+
 Donate evidence was actually copied and independently rehashed under scout
 preserved-before-next-stage/ (executed helper SHAdec32af8, probe/cache and both
 journal backups, manifest.json). After terminal review ONLY, future Donate
