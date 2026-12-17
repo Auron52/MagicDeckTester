@@ -21,6 +21,16 @@ peak4,025,999,360, no guard. Actual K18 check passed;213146size7 compositions /
 No projection/keep profile yet. K18 contract committed/pushed, generationd1/b1
 unchanged. Current Donate branch00b98c906, runner4311aa736.
 
+Documentation reconciled03:14: PRIMARY14d7b5bfc pushed personal delivery branch,
+TUTOR6f2e359e6 pushed; source/test/binaries unchanged. PRIMARY protected UI/server/
+CRLFdeck hashes still d7de28/da1858/b395ec, live402729 retained, src/test/tools/refs
+status clean. Ledger checkout intentionally retains older source; do not force
+source alignment/rebuild/reapply there. Scout03:14:25 healthy4,025,483,264bytes,
+peak4,025,999,360, no guard. Latest native2100s floorheartbeat roll7=52233,
+journal51946(age0s),idle0%,sub0. No terminal/projection/profile. Automation peek
+03:09 found0existing tasks and host exposes no create; closed-turn wake remains
+unavailable. Current turn stays active.
+
 **Next:** await actual scout terminal and driver/engine absence; independently
 review rc0, frozen pins, native K18/d1b1/digest7923f378bab85c02, projection, compatible
 cache/probe and no premature profile. Write scout/terminal-reviewed.json with
