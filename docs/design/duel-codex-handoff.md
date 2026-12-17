@@ -6616,4 +6616,5 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   after a battlefield index shift. Windows CI `49979185061` has started;
   `logs/duel/s1-double-team-priority/gate.sh` is queued after the attack-token
   full Linux gate. Neither has a verdict; real InlineTrigger menus remain
-  empty.
+  empty. The post-branch reference safety scan passed all **204** worktrees
+  with exit 0; a focused primary/Hydra scan also passed 2/2.
