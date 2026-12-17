@@ -3384,6 +3384,12 @@ CPU saving or a recovery verdict.
   An [isolated trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-wave-witness-trace-complete/report.md)
   shows Hydras's T6 wave win 386 units after its T6 reserve cut, while
   Storage's harmful cut is at T2 and Blood Sun's helpful cut is at T1.
+  A [depth-2 admission probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-depth2-probe-complete/report.md)
+  restores published Goblins 1526322 to its original T3 digest and keeps
+  the two Storage T6 controls, but leaves Hydras/Blood Sun T7 without the
+  reserve. It preserves all 34 flag-off gain win turns/digests at **+13%**
+  pooled units and **+4.4%** CPU on that selected sample; a global depth
+  increase is therefore not a demonstrated quality/cost closure.
   This ordering-only version is rejected before a broad block. The next
   comparison must price breakpoint waves at the node and separate charged
   continuation derivation from reusable construction. Adoption stays

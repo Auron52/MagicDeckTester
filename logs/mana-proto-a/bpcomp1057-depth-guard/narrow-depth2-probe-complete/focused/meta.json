@@ -1,0 +1,60 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-17T00:42:35.046387+00:00",
+  "source_tree": "b686d64021ee8da4d445dd80f13f443af61205f5",
+  "source_commit": "adeeac97fdbe3e37e0fdbc7f13a6a6fdcbf16f31",
+  "binary_sha256": "ebc9fe9587c6d6acd8831b7d6ef89b28e7ba209dc5ccf5e9051ce4ed59f79a0d",
+  "fresh_manifest_sha256": "b6c836ad69eead1304be8f9b2d4abeb9caf09b240badc20fc1c21d3be692c698",
+  "hydras_manifest_sha256": "8d4be62f3a2de1a6ba7659a426d3864207c2de2b08e604da2d534a30aea1eb26",
+  "goblins_manifest_sha256": "183c409fc5b9857e0b910b806118c8155edea9bd7fca9e5c063daefc80c4793e",
+  "runner_sha256": "547141073fec46a6bd7978fd0592d8e8ef782085025f9cee019d7a9670e38df6",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "12",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "0"
+  },
+  "workers": 2,
+  "targets": [
+    [
+      "Hydras",
+      1541284
+    ],
+    [
+      "StorageLands",
+      1542271
+    ],
+    [
+      "StorageLands",
+      1542473
+    ],
+    [
+      "BloodSun",
+      1542373
+    ],
+    [
+      "Goblins",
+      1526322
+    ],
+    [
+      "EldraziDisplacerFlicker",
+      1542488
+    ],
+    [
+      "Elves",
+      1542919
+    ]
+  ],
+  "depth1_pid": 1675801,
+  "depth1_exit": 0,
+  "depth2_pid": 1675817,
+  "depth2_exit": 0,
+  "finished_utc": "2026-12-17T00:42:40.809405+00:00"
+}

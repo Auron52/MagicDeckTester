@@ -130,6 +130,18 @@ on its independently replayed game. The next implementation must therefore
 handle an early-turn allocation as well as the final-turn Hydras wave; a
 single turn gate or reserve percentage cannot express the needed choice.
 
+An [existing-lever depth-2 probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-depth2-probe-complete/report.md)
+tests earlier admission without another source edit. With reserve off and the
+same PGO binary, `MTG_BP_DEPTH=2` restores published Goblins 1526322 from A
+T4 to the original T3 digest in 1,800 units, and keeps both Storage T6 wins.
+It leaves Hydras and Blood Sun T7. All 34 fresh A-earlier seeds keep their
+depth-1 win turns/digests, but their pooled units rise **13.0%** and CPU
+**4.4%** on this small selected sample. This is evidence that nested admission
+can repair one real deficit, and that a global depth increase spends broadly
+without closing the reserve conflict. The next design should admit the
+specific candidate as the node discovers it, with an explicit price, rather
+than globally increasing wave-0 fan-out.
+
 ### Next implementation seam (hypothesis, not yet tested)
 
 `FSLineWin` currently completes its base-plan loop before constructing
