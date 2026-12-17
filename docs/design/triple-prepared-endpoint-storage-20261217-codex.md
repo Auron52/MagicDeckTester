@@ -144,3 +144,17 @@ OutputR/triple-action-row-representatives-native96-187b2f0-20261217/receipt.json
 Same12GiB/20min/oneworker/native5215097, no profile. Dynamic observer registered.
 Next actualmemory result; only if success, short existing parity cohort then officialPGO.
 No adoption/full1000/Donate run yet.
+
+Actual187b native96 FAILED13:50:43 at13,147,967,488bytes; rootfailure-reviewed.json
+binds every pin and terminal driver816374/GDB816446. Still no full1000/adoption.
+Allocation stacks prove the giant list is in FSLineWin, which already walks
+the complete CandSeq view.38efb00a3/sourceeca0a05b6a3e9782e70a29518d799bdfde358b3d
+passes an internal prepared_full_view contract ONLY in that host. It can store
+all eligible rows including singleton groups, no duplicate real representatives.
+Legacy hosts retain their real representatives, fixing actualnative crash.
+FSLineWin's common-field summary checks cover prototypes, and action-sensitive
+node detection walks exact rows. Ordinary putback_group entries stay real because
+PutBackFoldMemo F4 smaller-line lookup directly indexes them. Existing4 exact
+oracles unchanged; no candidate removed, no search/mana branch.
+Official incrementalbuild started2026-12-17T13:54:04.401820+00:00, driver817686/start17815661, child817821, unified41157.
+OutputR/plan-owned-build-eca0a05b6a3e-prepared-full-view/; exactobserver registered. Next actualnative then bounded96.
