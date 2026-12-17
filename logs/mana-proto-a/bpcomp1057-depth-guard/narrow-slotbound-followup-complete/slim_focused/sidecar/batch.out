@@ -1,0 +1,47 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+depth1slots4__Goblins_fresh_c32_1526322_1526322: played=1 avg=4.0000 digest=b95f67a257af89bc ms=3683 units=109782 cpu=3219
+gain__Bruna_1542632: played=1 avg=5.0000 digest=16143955dc5cba89 ms=1002 units=9081 cpu=914
+depth1slots4__Elves_alpha_bloom_c91_1542919: played=1 avg=3.0000 digest=2f5be4a7d36098d8 ms=86 units=521 cpu=78
+gain__Elves_1542009: played=1 avg=3.0000 digest=d397a8933072d480 ms=11 units=62 cpu=10
+gain__Elves_1542159: played=1 avg=3.0000 digest=eaad162363c5b367 ms=17 units=101 cpu=16
+gain__Elves_1542183: played=1 avg=3.0000 digest=03bca38c55929007 ms=11 units=69 cpu=10
+gain__Elves_1542315: played=1 avg=3.0000 digest=e5fd2f2609b0e926 ms=68 units=580 cpu=63
+gain__Elves_1542358: played=1 avg=3.0000 digest=6199408b49aaa80f ms=16 units=104 cpu=14
+gain__Elves_1542373: played=1 avg=3.0000 digest=71dd2b3e75605c07 ms=13 units=57 cpu=12
+gain__Elves_1542409: played=1 avg=3.0000 digest=c102d3d5c932b35d ms=77 units=558 cpu=71
+gain__Elves_1542447: played=1 avg=3.0000 digest=fa60e8bbfc3a3a25 ms=430 units=5794 cpu=373
+gain__Elves_1542495: played=1 avg=3.0000 digest=5c3e5571d0417de9 ms=10 units=47 cpu=9
+gain__Elves_1542507: played=1 avg=3.0000 digest=7c445362815b2718 ms=17 units=48 cpu=16
+gain__Elves_1542517: played=1 avg=3.0000 digest=92e56c5750de2181 ms=19 units=96 cpu=17
+gain__Elves_1542537: played=1 avg=3.0000 digest=960de6eef167ef2e ms=185 units=1119 cpu=170
+gain__Elves_1542729: played=1 avg=3.0000 digest=7b1f78776c9529e3 ms=36 units=98 cpu=33
+gain__Elves_1542747: played=1 avg=3.0000 digest=95f48c44aaef9c1f ms=16 units=60 cpu=15
+gain__Elves_1542783: played=1 avg=3.0000 digest=e9c3fad0762c8f7a ms=10 units=28 cpu=9
+gain__Elves_1542824: played=1 avg=3.0000 digest=ede4ec6f9eda0ccb ms=9 units=58 cpu=8
+gain__Elves_1542857: played=1 avg=3.0000 digest=4636280fa4b6c011 ms=15 units=81 cpu=14
+gain__Elves_1542919: played=1 avg=3.0000 digest=2f5be4a7d36098d8 ms=76 units=521 cpu=70
+gain__Bruna_1542114: played=1 avg=6.0000 digest=091f6f4a4b29a43f ms=6097 units=49709 cpu=4964
+compound__UnpredictableCyclone_1542744: played=1 avg=4.0000 digest=b7b27da0a3ce350a ms=2420 units=47036 cpu=2220 free_avg=1.0000 extra_avg=1.0000
+gain__Beasts_1542528: played=1 avg=5.0000 digest=26ee85cfd915f6c5 ms=2529 units=15013 cpu=2277
+gain__AccomplishedAlchemist_1542276: played=1 avg=4.0000 digest=f8a6e707cd728c4b ms=90 units=745 cpu=83
+gain__AccomplishedAlchemist_1542327: played=1 avg=4.0000 digest=46ebb41e04d2cc9a ms=63 units=345 cpu=58
+gain__AccomplishedAlchemist_1542196: played=1 avg=4.0000 digest=4043d1c81615f050 ms=1541 units=13666 cpu=1391
+gain__AccomplishedAlchemist_1542829: played=1 avg=3.0000 digest=27e1fb5569a0f63f ms=52 units=155 cpu=47
+gain__AccomplishedAlchemist_1542938: played=1 avg=4.0000 digest=7ab07048552afdf3 ms=171 units=1523 cpu=157
+gain__AccomplishedAlchemist_1542347: played=1 avg=5.0000 digest=2e0346bd3c7e2e4f ms=3391 units=33704 cpu=3064
+depth1slots4__BloodSun_alpha_bloom_c37_1542373: played=1 avg=6.0000 digest=22cc327e981faa48 ms=16834 units=124447 cpu=15161 free_avg=0.0000 extra_avg=3.0000
+publoss__BloodSun_1541874: played=1 avg=6.0000 digest=5dc634eb66c9479a ms=16072 units=262680 cpu=13788 free_avg=0.0000 extra_avg=4.0000
+depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488: played=1 avg=3.0000 digest=7e828cbcdb9d38f9 ms=498 units=650 cpu=273
+gain__EldraziDisplacerFlicker_1542216: played=1 avg=4.0000 digest=facc265ce51bd4e3 ms=7867 units=25769 cpu=6717
+gain__EldraziDisplacerFlicker_1542264: played=1 avg=4.0000 digest=c6d674bbeff5931e ms=5456 units=27822 cpu=4570
+gain__EldraziDisplacerFlicker_1542488: played=1 avg=3.0000 digest=7e828cbcdb9d38f9 ms=219 units=650 cpu=198
+gain__EldraziDisplacerFlicker_1542553: played=1 avg=3.0000 digest=899782e5d8f41d4b ms=84 units=113 cpu=76
+gain__EldraziDisplacerFlicker_1542807: played=1 avg=3.0000 digest=f9d0b616c9c76dcf ms=68 units=239 cpu=61
+gain__BloodSun_1542373: played=1 avg=6.0000 digest=22cc327e981faa48 ms=16959 units=124447 cpu=14717 free_avg=0.0000 extra_avg=3.0000
+compound__MazesEnd_1541424: played=1 avg=5.0000 digest=186fea2733a7c7e5 ms=3684 units=62851 cpu=3327
+depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284: played=1 avg=6.0000 digest=9b50e3cf1d1c2bdc ms=7180 units=77744 cpu=5893
+gain__NivMizzetCombo_1542367: played=1 avg=3.0000 digest=edb4315a9bb8bbbf ms=2301 units=19995 cpu=1872
+depth1slots4__StorageLands_alpha_bloom_c47_1542473: played=1 avg=6.0000 digest=67f9d72897203d32 ms=1413 units=32090 cpu=1193
+compound__Treefolk_1541796: played=1 avg=5.0000 digest=1534de28b9431161 ms=419 units=10196 cpu=361
+depth1slots4__StorageLands_alpha_bloom_c27_1542271: played=1 avg=6.0000 digest=f3a128275771ee21 ms=3525 units=53978 cpu=2588
+=== BATCH done (45 jobs, 45 games) ===

@@ -358,7 +358,7 @@ not warranted. The focused controls had missed the Blood Sun seed.
 | Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse; read-only sidecar: **none worse on the published cohort** (both displaced wins traced to one mechanism, probe writes into base search state) | No worse deck or new A-only forecast divergence on a fresh paired block |
 | Known deficits | Read-only sidecar (`fe300fd68`) passes the published screen: Hydras 1541284 T6, Mazes End 1541424 T5 and Blood Sun 1541874 T6 together, 0 worse decks, 0 later games; published Goblins T3 remains open (phase-5 candidate) | Hold this on a fresh paired held-out block; close Goblins without reopening another line |
 | Cost | Fixed depth one +10.50% paired CPU for +0.093% units; compound published A-only +11.38% CPU across runs for +0.136% units | Demonstrate falling CPU premium on the same source and cohort |
-| Code churn | Four observed-slot probes failed; isolated sidecar is +120/−8 solver lines versus frozen source, up from +92/−8 for the shared-walker rule | Establish a passing population gate, then remove rejected levers and shrink the retained change |
+| Code churn | Passing read-only sidecar slimmed to **+120/−3** solver lines on frozen prior A `adeeac97f` (experimental branch +504/−255), one default-off switch, focused-identical | Confirm the slim build is byte-identical on the full published cohort |
 
 The **fixed global schedule, shared-walker compound rule, and isolated-walker
 sidecar are rejected**. Each compound rule passed its focused gate but moved
@@ -465,6 +465,17 @@ T7→T6, at the original's digest `912008e578e5db59`. No game is later than prio
 no A-only forecast divergence. Mazes End 1541424 keeps T5 and Blood Sun 1541874 keeps T6. This is the first
 compound candidate to pass the published no-new-loss gate. 4,493 rows change only their unit count, and
 A-only units are 1,594,806,776 (prior isolated walker 1,594,607,760). That is not a paired cost.
+
+**Slimmed source.** Branch `wip/mana-proto-a-sidecar-slim-20261217`, commit `be7f67573` (`HEAD:src`
+`5d68a43dfaac`), rebuilds the passing sidecar directly on frozen prior-A source `adeeac97f`. It drops every
+rejected lever (wave tail, cadence, persistent walker, burst/early-pct flags, depth-turn scope, observed
+nested admission, the moved deferred-wave block), after checking in the code that each was inert at its
+passing value. Two values that are not inert are hard-coded: 16 handouts and a 1%-of-budget allowance per probe
+pass, and the reserve bounds (at most one unscanned base, at most four known slots). The reserve bounds are
+active only with `MTG_BP_WAVE_RESERVE_PCT` > 0. One default-off switch remains, `MTG_MANA_COMPOUND_SIDECAR`.
+The retained change is **+120/−3** solver lines against `adeeac97f`; the experimental branch was +504/−255.
+The [slim focused gate](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/slim_focused/result.json)
+matches the `fe300fd68` focused result on 45/45 games in both arms in win turn, digest **and** units.
 
 Next: the same-binary `off` and `original` arms on the published cohort (running serially, 11:14 UTC on)
 give the probe's paired incremental cost and the A premium on this source. Then come exact-depth recovery

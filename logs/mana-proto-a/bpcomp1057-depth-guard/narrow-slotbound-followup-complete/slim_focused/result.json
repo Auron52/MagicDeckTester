@@ -1,0 +1,930 @@
+{
+  "started_utc": "2026-12-17T11:43:58.406435+00:00",
+  "source_commit": "be7f6757333130fd70ad132e770adc5dbe2f551d",
+  "source_tree": "5d68a43dfaac9d03e07a31eb0f6b735992ea86f1",
+  "binary": "/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-sidecar-slim/build/Release/mtg",
+  "binary_sha256": "ec6c052eee6f5118503baa9a82a98bce30028851fb5e87f5bf2103519dfb6495",
+  "manifest_sha256": "1a9c3302ed0c3ead8d62eb5c45bbef4e926e1192ef657145f1748da27b92fead",
+  "runner_sha256": "b4a292ca72ae9ac1547234504990c463a7f5ce61d51409273033afb2b3ab74d9",
+  "threads": 2,
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "30",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "10",
+    "MTG_BP_DEPTH": "1",
+    "MTG_BP_DEPTH_ONLY_TURN": "0",
+    "MTG_MANA_WAVE_TAIL": "0",
+    "MTG_MANA_WAVE_CADENCE": "0",
+    "MTG_MANA_COMPOUND_EARLY": "1",
+    "MTG_MANA_COMPOUND_SIDECAR": "1",
+    "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+    "MTG_MANA_WAVE_BURST": "16",
+    "MTG_MANA_WAVE_EARLY_PCT": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+    "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4"
+  },
+  "arms": {
+    "off": {
+      "depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284": {
+        "seed": 1541284,
+        "wt": 7,
+        "digest": "5caf0d1c9843aa2f",
+        "units": 77389
+      },
+      "depth1slots4__StorageLands_alpha_bloom_c27_1542271": {
+        "seed": 1542271,
+        "wt": 6,
+        "digest": "699575d473fd57ca",
+        "units": 53978
+      },
+      "depth1slots4__StorageLands_alpha_bloom_c47_1542473": {
+        "seed": 1542473,
+        "wt": 6,
+        "digest": "cbf48f3bec04f8a2",
+        "units": 32090
+      },
+      "depth1slots4__BloodSun_alpha_bloom_c37_1542373": {
+        "seed": 1542373,
+        "wt": 6,
+        "digest": "42fd91ddb226de5c",
+        "units": 124447
+      },
+      "depth1slots4__Goblins_fresh_c32_1526322_1526322": {
+        "seed": 1526322,
+        "wt": 4,
+        "digest": "123984371a199488",
+        "units": 109782
+      },
+      "depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488": {
+        "seed": 1542488,
+        "wt": 3,
+        "digest": "95cce60d132babd5",
+        "units": 650
+      },
+      "depth1slots4__Elves_alpha_bloom_c91_1542919": {
+        "seed": 1542919,
+        "wt": 3,
+        "digest": "eeb1f059eee06ee1",
+        "units": 521
+      },
+      "compound__Treefolk_1541796": {
+        "seed": 1541796,
+        "wt": 5,
+        "digest": "661fe8d9420aef87",
+        "units": 10196
+      },
+      "compound__UnpredictableCyclone_1542744": {
+        "seed": 1542744,
+        "wt": 4,
+        "digest": "6ba72dd324d98d39",
+        "units": 46494
+      },
+      "compound__MazesEnd_1541424": {
+        "seed": 1541424,
+        "wt": 5,
+        "digest": "393fc7072cd37a15",
+        "units": 62531
+      },
+      "publoss__BloodSun_1541874": {
+        "seed": 1541874,
+        "wt": 6,
+        "digest": "50f8c718dd4045e0",
+        "units": 262458
+      },
+      "gain__AccomplishedAlchemist_1542196": {
+        "seed": 1542196,
+        "wt": 4,
+        "digest": "e1da1d7168d5bb90",
+        "units": 13666
+      },
+      "gain__AccomplishedAlchemist_1542276": {
+        "seed": 1542276,
+        "wt": 4,
+        "digest": "a70e8a87e017447d",
+        "units": 745
+      },
+      "gain__AccomplishedAlchemist_1542327": {
+        "seed": 1542327,
+        "wt": 4,
+        "digest": "6eb440a122241098",
+        "units": 345
+      },
+      "gain__AccomplishedAlchemist_1542347": {
+        "seed": 1542347,
+        "wt": 5,
+        "digest": "a7929cf88afbbc72",
+        "units": 33704
+      },
+      "gain__AccomplishedAlchemist_1542829": {
+        "seed": 1542829,
+        "wt": 3,
+        "digest": "65da2166a9352b6f",
+        "units": 155
+      },
+      "gain__AccomplishedAlchemist_1542938": {
+        "seed": 1542938,
+        "wt": 4,
+        "digest": "95fb6c0fe770076f",
+        "units": 1523
+      },
+      "gain__Beasts_1542528": {
+        "seed": 1542528,
+        "wt": 5,
+        "digest": "e725366604b46ad4",
+        "units": 15013
+      },
+      "gain__BloodSun_1542373": {
+        "seed": 1542373,
+        "wt": 6,
+        "digest": "42fd91ddb226de5c",
+        "units": 124447
+      },
+      "gain__Bruna_1542114": {
+        "seed": 1542114,
+        "wt": 6,
+        "digest": "6a6f3c99add43221",
+        "units": 49709
+      },
+      "gain__Bruna_1542632": {
+        "seed": 1542632,
+        "wt": 5,
+        "digest": "ae75aede088b0086",
+        "units": 9081
+      },
+      "gain__EldraziDisplacerFlicker_1542216": {
+        "seed": 1542216,
+        "wt": 4,
+        "digest": "df69925ab631a510",
+        "units": 25769
+      },
+      "gain__EldraziDisplacerFlicker_1542264": {
+        "seed": 1542264,
+        "wt": 4,
+        "digest": "837241f293dfb849",
+        "units": 27822
+      },
+      "gain__EldraziDisplacerFlicker_1542488": {
+        "seed": 1542488,
+        "wt": 3,
+        "digest": "95cce60d132babd5",
+        "units": 650
+      },
+      "gain__EldraziDisplacerFlicker_1542553": {
+        "seed": 1542553,
+        "wt": 3,
+        "digest": "80f8e6f88055674e",
+        "units": 113
+      },
+      "gain__EldraziDisplacerFlicker_1542807": {
+        "seed": 1542807,
+        "wt": 3,
+        "digest": "109ee82f754e9781",
+        "units": 239
+      },
+      "gain__Elves_1542009": {
+        "seed": 1542009,
+        "wt": 3,
+        "digest": "1cb1f0562acc878b",
+        "units": 62
+      },
+      "gain__Elves_1542159": {
+        "seed": 1542159,
+        "wt": 3,
+        "digest": "f9f50d80bb5d9227",
+        "units": 101
+      },
+      "gain__Elves_1542183": {
+        "seed": 1542183,
+        "wt": 3,
+        "digest": "9d88b4bc7f6ee3e5",
+        "units": 69
+      },
+      "gain__Elves_1542315": {
+        "seed": 1542315,
+        "wt": 3,
+        "digest": "a5b1df75bddad85a",
+        "units": 580
+      },
+      "gain__Elves_1542358": {
+        "seed": 1542358,
+        "wt": 3,
+        "digest": "d8707a04b2300810",
+        "units": 104
+      },
+      "gain__Elves_1542373": {
+        "seed": 1542373,
+        "wt": 3,
+        "digest": "343b5acd818f7e52",
+        "units": 57
+      },
+      "gain__Elves_1542409": {
+        "seed": 1542409,
+        "wt": 3,
+        "digest": "f34dd60166909d40",
+        "units": 558
+      },
+      "gain__Elves_1542447": {
+        "seed": 1542447,
+        "wt": 3,
+        "digest": "7510a26a6adbe58b",
+        "units": 5794
+      },
+      "gain__Elves_1542495": {
+        "seed": 1542495,
+        "wt": 3,
+        "digest": "4090448fd2100560",
+        "units": 47
+      },
+      "gain__Elves_1542507": {
+        "seed": 1542507,
+        "wt": 3,
+        "digest": "d1f0bf118c170d9c",
+        "units": 48
+      },
+      "gain__Elves_1542517": {
+        "seed": 1542517,
+        "wt": 3,
+        "digest": "2da6a1dbef0b1049",
+        "units": 96
+      },
+      "gain__Elves_1542537": {
+        "seed": 1542537,
+        "wt": 3,
+        "digest": "6fef8c3aaf8845cb",
+        "units": 1119
+      },
+      "gain__Elves_1542729": {
+        "seed": 1542729,
+        "wt": 3,
+        "digest": "c32dd9b103d0ad24",
+        "units": 98
+      },
+      "gain__Elves_1542747": {
+        "seed": 1542747,
+        "wt": 3,
+        "digest": "a0d8d3214f0d48c4",
+        "units": 60
+      },
+      "gain__Elves_1542783": {
+        "seed": 1542783,
+        "wt": 3,
+        "digest": "18b21096ec6be200",
+        "units": 28
+      },
+      "gain__Elves_1542824": {
+        "seed": 1542824,
+        "wt": 3,
+        "digest": "7740445b6346554a",
+        "units": 58
+      },
+      "gain__Elves_1542857": {
+        "seed": 1542857,
+        "wt": 3,
+        "digest": "d38c8ca73fec88f1",
+        "units": 81
+      },
+      "gain__Elves_1542919": {
+        "seed": 1542919,
+        "wt": 3,
+        "digest": "eeb1f059eee06ee1",
+        "units": 521
+      },
+      "gain__NivMizzetCombo_1542367": {
+        "seed": 1542367,
+        "wt": 3,
+        "digest": "58f4ea5d9150ca3e",
+        "units": 19813
+      }
+    },
+    "sidecar": {
+      "depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284": {
+        "seed": 1541284,
+        "wt": 6,
+        "digest": "912008e578e5db59",
+        "units": 77744
+      },
+      "depth1slots4__StorageLands_alpha_bloom_c27_1542271": {
+        "seed": 1542271,
+        "wt": 6,
+        "digest": "699575d473fd57ca",
+        "units": 53978
+      },
+      "depth1slots4__StorageLands_alpha_bloom_c47_1542473": {
+        "seed": 1542473,
+        "wt": 6,
+        "digest": "cbf48f3bec04f8a2",
+        "units": 32090
+      },
+      "depth1slots4__BloodSun_alpha_bloom_c37_1542373": {
+        "seed": 1542373,
+        "wt": 6,
+        "digest": "42fd91ddb226de5c",
+        "units": 124447
+      },
+      "depth1slots4__Goblins_fresh_c32_1526322_1526322": {
+        "seed": 1526322,
+        "wt": 4,
+        "digest": "123984371a199488",
+        "units": 109782
+      },
+      "depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488": {
+        "seed": 1542488,
+        "wt": 3,
+        "digest": "95cce60d132babd5",
+        "units": 650
+      },
+      "depth1slots4__Elves_alpha_bloom_c91_1542919": {
+        "seed": 1542919,
+        "wt": 3,
+        "digest": "eeb1f059eee06ee1",
+        "units": 521
+      },
+      "compound__Treefolk_1541796": {
+        "seed": 1541796,
+        "wt": 5,
+        "digest": "661fe8d9420aef87",
+        "units": 10196
+      },
+      "compound__UnpredictableCyclone_1542744": {
+        "seed": 1542744,
+        "wt": 4,
+        "digest": "6ba72dd324d98d39",
+        "units": 47036
+      },
+      "compound__MazesEnd_1541424": {
+        "seed": 1541424,
+        "wt": 5,
+        "digest": "393fc7072cd37a15",
+        "units": 62851
+      },
+      "publoss__BloodSun_1541874": {
+        "seed": 1541874,
+        "wt": 6,
+        "digest": "50f8c718dd4045e0",
+        "units": 262680
+      },
+      "gain__AccomplishedAlchemist_1542196": {
+        "seed": 1542196,
+        "wt": 4,
+        "digest": "e1da1d7168d5bb90",
+        "units": 13666
+      },
+      "gain__AccomplishedAlchemist_1542276": {
+        "seed": 1542276,
+        "wt": 4,
+        "digest": "a70e8a87e017447d",
+        "units": 745
+      },
+      "gain__AccomplishedAlchemist_1542327": {
+        "seed": 1542327,
+        "wt": 4,
+        "digest": "6eb440a122241098",
+        "units": 345
+      },
+      "gain__AccomplishedAlchemist_1542347": {
+        "seed": 1542347,
+        "wt": 5,
+        "digest": "a7929cf88afbbc72",
+        "units": 33704
+      },
+      "gain__AccomplishedAlchemist_1542829": {
+        "seed": 1542829,
+        "wt": 3,
+        "digest": "65da2166a9352b6f",
+        "units": 155
+      },
+      "gain__AccomplishedAlchemist_1542938": {
+        "seed": 1542938,
+        "wt": 4,
+        "digest": "95fb6c0fe770076f",
+        "units": 1523
+      },
+      "gain__Beasts_1542528": {
+        "seed": 1542528,
+        "wt": 5,
+        "digest": "e725366604b46ad4",
+        "units": 15013
+      },
+      "gain__BloodSun_1542373": {
+        "seed": 1542373,
+        "wt": 6,
+        "digest": "42fd91ddb226de5c",
+        "units": 124447
+      },
+      "gain__Bruna_1542114": {
+        "seed": 1542114,
+        "wt": 6,
+        "digest": "6a6f3c99add43221",
+        "units": 49709
+      },
+      "gain__Bruna_1542632": {
+        "seed": 1542632,
+        "wt": 5,
+        "digest": "ae75aede088b0086",
+        "units": 9081
+      },
+      "gain__EldraziDisplacerFlicker_1542216": {
+        "seed": 1542216,
+        "wt": 4,
+        "digest": "df69925ab631a510",
+        "units": 25769
+      },
+      "gain__EldraziDisplacerFlicker_1542264": {
+        "seed": 1542264,
+        "wt": 4,
+        "digest": "837241f293dfb849",
+        "units": 27822
+      },
+      "gain__EldraziDisplacerFlicker_1542488": {
+        "seed": 1542488,
+        "wt": 3,
+        "digest": "95cce60d132babd5",
+        "units": 650
+      },
+      "gain__EldraziDisplacerFlicker_1542553": {
+        "seed": 1542553,
+        "wt": 3,
+        "digest": "80f8e6f88055674e",
+        "units": 113
+      },
+      "gain__EldraziDisplacerFlicker_1542807": {
+        "seed": 1542807,
+        "wt": 3,
+        "digest": "109ee82f754e9781",
+        "units": 239
+      },
+      "gain__Elves_1542009": {
+        "seed": 1542009,
+        "wt": 3,
+        "digest": "1cb1f0562acc878b",
+        "units": 62
+      },
+      "gain__Elves_1542159": {
+        "seed": 1542159,
+        "wt": 3,
+        "digest": "f9f50d80bb5d9227",
+        "units": 101
+      },
+      "gain__Elves_1542183": {
+        "seed": 1542183,
+        "wt": 3,
+        "digest": "9d88b4bc7f6ee3e5",
+        "units": 69
+      },
+      "gain__Elves_1542315": {
+        "seed": 1542315,
+        "wt": 3,
+        "digest": "a5b1df75bddad85a",
+        "units": 580
+      },
+      "gain__Elves_1542358": {
+        "seed": 1542358,
+        "wt": 3,
+        "digest": "d8707a04b2300810",
+        "units": 104
+      },
+      "gain__Elves_1542373": {
+        "seed": 1542373,
+        "wt": 3,
+        "digest": "343b5acd818f7e52",
+        "units": 57
+      },
+      "gain__Elves_1542409": {
+        "seed": 1542409,
+        "wt": 3,
+        "digest": "f34dd60166909d40",
+        "units": 558
+      },
+      "gain__Elves_1542447": {
+        "seed": 1542447,
+        "wt": 3,
+        "digest": "7510a26a6adbe58b",
+        "units": 5794
+      },
+      "gain__Elves_1542495": {
+        "seed": 1542495,
+        "wt": 3,
+        "digest": "4090448fd2100560",
+        "units": 47
+      },
+      "gain__Elves_1542507": {
+        "seed": 1542507,
+        "wt": 3,
+        "digest": "d1f0bf118c170d9c",
+        "units": 48
+      },
+      "gain__Elves_1542517": {
+        "seed": 1542517,
+        "wt": 3,
+        "digest": "2da6a1dbef0b1049",
+        "units": 96
+      },
+      "gain__Elves_1542537": {
+        "seed": 1542537,
+        "wt": 3,
+        "digest": "6fef8c3aaf8845cb",
+        "units": 1119
+      },
+      "gain__Elves_1542729": {
+        "seed": 1542729,
+        "wt": 3,
+        "digest": "c32dd9b103d0ad24",
+        "units": 98
+      },
+      "gain__Elves_1542747": {
+        "seed": 1542747,
+        "wt": 3,
+        "digest": "a0d8d3214f0d48c4",
+        "units": 60
+      },
+      "gain__Elves_1542783": {
+        "seed": 1542783,
+        "wt": 3,
+        "digest": "18b21096ec6be200",
+        "units": 28
+      },
+      "gain__Elves_1542824": {
+        "seed": 1542824,
+        "wt": 3,
+        "digest": "7740445b6346554a",
+        "units": 58
+      },
+      "gain__Elves_1542857": {
+        "seed": 1542857,
+        "wt": 3,
+        "digest": "d38c8ca73fec88f1",
+        "units": 81
+      },
+      "gain__Elves_1542919": {
+        "seed": 1542919,
+        "wt": 3,
+        "digest": "eeb1f059eee06ee1",
+        "units": 521
+      },
+      "gain__NivMizzetCombo_1542367": {
+        "seed": 1542367,
+        "wt": 3,
+        "digest": "58f4ea5d9150ca3e",
+        "units": 19995
+      }
+    }
+  },
+  "summary": {
+    "off": {
+      "units": 1112811,
+      "focused": {
+        "depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284": {
+          "wt": 7,
+          "digest": "5caf0d1c9843aa2f",
+          "units": 77389,
+          "prior": {
+            "off": [
+              7,
+              "5caf0d1c9843aa2f"
+            ],
+            "isolated_sidecar": [
+              6,
+              "912008e578e5db59"
+            ]
+          }
+        },
+        "depth1slots4__StorageLands_alpha_bloom_c27_1542271": {
+          "wt": 6,
+          "digest": "699575d473fd57ca",
+          "units": 53978,
+          "prior": {
+            "off": [
+              6,
+              "699575d473fd57ca"
+            ],
+            "isolated_sidecar": [
+              6,
+              "699575d473fd57ca"
+            ]
+          }
+        },
+        "depth1slots4__StorageLands_alpha_bloom_c47_1542473": {
+          "wt": 6,
+          "digest": "cbf48f3bec04f8a2",
+          "units": 32090,
+          "prior": {
+            "off": [
+              6,
+              "cbf48f3bec04f8a2"
+            ],
+            "isolated_sidecar": [
+              6,
+              "cbf48f3bec04f8a2"
+            ]
+          }
+        },
+        "depth1slots4__BloodSun_alpha_bloom_c37_1542373": {
+          "wt": 6,
+          "digest": "42fd91ddb226de5c",
+          "units": 124447,
+          "prior": {
+            "off": [
+              6,
+              "42fd91ddb226de5c"
+            ],
+            "isolated_sidecar": [
+              6,
+              "42fd91ddb226de5c"
+            ]
+          }
+        },
+        "depth1slots4__Goblins_fresh_c32_1526322_1526322": {
+          "wt": 4,
+          "digest": "123984371a199488",
+          "units": 109782,
+          "prior": {
+            "off": [
+              4,
+              "123984371a199488"
+            ],
+            "isolated_sidecar": [
+              4,
+              "123984371a199488"
+            ]
+          }
+        },
+        "depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488": {
+          "wt": 3,
+          "digest": "95cce60d132babd5",
+          "units": 650,
+          "prior": {
+            "off": [
+              3,
+              "95cce60d132babd5"
+            ],
+            "isolated_sidecar": [
+              3,
+              "95cce60d132babd5"
+            ]
+          }
+        },
+        "depth1slots4__Elves_alpha_bloom_c91_1542919": {
+          "wt": 3,
+          "digest": "eeb1f059eee06ee1",
+          "units": 521,
+          "prior": {
+            "off": [
+              3,
+              "eeb1f059eee06ee1"
+            ],
+            "isolated_sidecar": [
+              3,
+              "eeb1f059eee06ee1"
+            ]
+          }
+        },
+        "compound__Treefolk_1541796": {
+          "wt": 5,
+          "digest": "661fe8d9420aef87",
+          "units": 10196,
+          "prior": {
+            "off": [
+              5,
+              "661fe8d9420aef87"
+            ],
+            "isolated_sidecar": [
+              5,
+              "661fe8d9420aef87"
+            ]
+          }
+        },
+        "compound__UnpredictableCyclone_1542744": {
+          "wt": 4,
+          "digest": "6ba72dd324d98d39",
+          "units": 46494,
+          "prior": {
+            "off": [
+              4,
+              "6ba72dd324d98d39"
+            ],
+            "isolated_sidecar": [
+              4,
+              "6ba72dd324d98d39"
+            ]
+          }
+        },
+        "compound__MazesEnd_1541424": {
+          "wt": 5,
+          "digest": "393fc7072cd37a15",
+          "units": 62531,
+          "prior": {
+            "off": [
+              5,
+              "393fc7072cd37a15"
+            ],
+            "isolated_sidecar": [
+              5,
+              "393fc7072cd37a15"
+            ]
+          }
+        },
+        "publoss__BloodSun_1541874": {
+          "wt": 6,
+          "digest": "50f8c718dd4045e0",
+          "units": 262458,
+          "prior": {
+            "off": [
+              6,
+              "50f8c718dd4045e0"
+            ],
+            "isolated_sidecar": [
+              7,
+              "ba60031a9a000fe2"
+            ]
+          }
+        }
+      },
+      "gains_turn_kept": 34,
+      "gains_digest_kept": 34,
+      "gains_lost": []
+    },
+    "sidecar": {
+      "units": 1114432,
+      "focused": {
+        "depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284": {
+          "wt": 6,
+          "digest": "912008e578e5db59",
+          "units": 77744,
+          "prior": {
+            "off": [
+              7,
+              "5caf0d1c9843aa2f"
+            ],
+            "isolated_sidecar": [
+              6,
+              "912008e578e5db59"
+            ]
+          }
+        },
+        "depth1slots4__StorageLands_alpha_bloom_c27_1542271": {
+          "wt": 6,
+          "digest": "699575d473fd57ca",
+          "units": 53978,
+          "prior": {
+            "off": [
+              6,
+              "699575d473fd57ca"
+            ],
+            "isolated_sidecar": [
+              6,
+              "699575d473fd57ca"
+            ]
+          }
+        },
+        "depth1slots4__StorageLands_alpha_bloom_c47_1542473": {
+          "wt": 6,
+          "digest": "cbf48f3bec04f8a2",
+          "units": 32090,
+          "prior": {
+            "off": [
+              6,
+              "cbf48f3bec04f8a2"
+            ],
+            "isolated_sidecar": [
+              6,
+              "cbf48f3bec04f8a2"
+            ]
+          }
+        },
+        "depth1slots4__BloodSun_alpha_bloom_c37_1542373": {
+          "wt": 6,
+          "digest": "42fd91ddb226de5c",
+          "units": 124447,
+          "prior": {
+            "off": [
+              6,
+              "42fd91ddb226de5c"
+            ],
+            "isolated_sidecar": [
+              6,
+              "42fd91ddb226de5c"
+            ]
+          }
+        },
+        "depth1slots4__Goblins_fresh_c32_1526322_1526322": {
+          "wt": 4,
+          "digest": "123984371a199488",
+          "units": 109782,
+          "prior": {
+            "off": [
+              4,
+              "123984371a199488"
+            ],
+            "isolated_sidecar": [
+              4,
+              "123984371a199488"
+            ]
+          }
+        },
+        "depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488": {
+          "wt": 3,
+          "digest": "95cce60d132babd5",
+          "units": 650,
+          "prior": {
+            "off": [
+              3,
+              "95cce60d132babd5"
+            ],
+            "isolated_sidecar": [
+              3,
+              "95cce60d132babd5"
+            ]
+          }
+        },
+        "depth1slots4__Elves_alpha_bloom_c91_1542919": {
+          "wt": 3,
+          "digest": "eeb1f059eee06ee1",
+          "units": 521,
+          "prior": {
+            "off": [
+              3,
+              "eeb1f059eee06ee1"
+            ],
+            "isolated_sidecar": [
+              3,
+              "eeb1f059eee06ee1"
+            ]
+          }
+        },
+        "compound__Treefolk_1541796": {
+          "wt": 5,
+          "digest": "661fe8d9420aef87",
+          "units": 10196,
+          "prior": {
+            "off": [
+              5,
+              "661fe8d9420aef87"
+            ],
+            "isolated_sidecar": [
+              5,
+              "661fe8d9420aef87"
+            ]
+          }
+        },
+        "compound__UnpredictableCyclone_1542744": {
+          "wt": 4,
+          "digest": "6ba72dd324d98d39",
+          "units": 47036,
+          "prior": {
+            "off": [
+              4,
+              "6ba72dd324d98d39"
+            ],
+            "isolated_sidecar": [
+              4,
+              "6ba72dd324d98d39"
+            ]
+          }
+        },
+        "compound__MazesEnd_1541424": {
+          "wt": 5,
+          "digest": "393fc7072cd37a15",
+          "units": 62851,
+          "prior": {
+            "off": [
+              5,
+              "393fc7072cd37a15"
+            ],
+            "isolated_sidecar": [
+              5,
+              "393fc7072cd37a15"
+            ]
+          }
+        },
+        "publoss__BloodSun_1541874": {
+          "wt": 6,
+          "digest": "50f8c718dd4045e0",
+          "units": 262680,
+          "prior": {
+            "off": [
+              6,
+              "50f8c718dd4045e0"
+            ],
+            "isolated_sidecar": [
+              7,
+              "ba60031a9a000fe2"
+            ]
+          }
+        }
+      },
+      "gains_turn_kept": 34,
+      "gains_digest_kept": 34,
+      "gains_lost": []
+    }
+  },
+  "finished_utc": "2026-12-17T11:45:45.414494+00:00"
+}
