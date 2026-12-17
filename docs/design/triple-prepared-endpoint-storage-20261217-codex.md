@@ -260,3 +260,14 @@ existing exact-equality-compatible action fingerprint. None is a masked field;
 equalPlan matches necessarily keep the same hash and same firstmatchingbase.
 FullPlan equality still decides; no prunes, extra branches or new flags. Existing
 fold map oracle unchanged. Next actualbuild/native/bounded96, not another1000.
+
+D12011 build ACTUALPASS14:59:29, native ACTUALPASS14:59:49:946cases/
+3,402,808assertions/0skips. Native96 ACTUAL15:00:10 driver832848, GDB832942,
+root1408/unified99817, R/triple-exact-fold-fields-native96-d12011d-20261217/.
+Current15:07 continues past priorT7fold, peak7,540,396,032bytes, current~0.81GB.
+Not yetcompleted; do notclaimruntimefixed until actualreturn. Paired30ACTUAL
+PASS15:05:20 and independently reviewed: exact outcomes/digests/work/cache and
+251nonwallrows versus bothcurrentarms AND priorc9dc. Separate immutable
+terminal-reviewed.json in R/triple-exact-fold-fields-runtime-pair-d12011d-20261217/.
+No newcohort, sourceadoption/full1000/PGO/Donate run. Nextactualnative terminal,
+then officialPGO ifpass.
