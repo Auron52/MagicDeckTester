@@ -34,6 +34,34 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: narrow direct-index pin protection build —14:19UTC
+
+79372 native96 ACTUALLY failed14:14:14, peak13,051,912,192bytes. All archived
+pins and terminal driver822343/GDB822415/inferior822425 verified, failure-reviewed.
+T5 real3,128,861/6,399,726; broad PlanHasCombatPin excludes legend variants.
+Candidate b1e2267b1/source5a5a84695f19057827aed95d8332725afcaed5a1 protects
+only the three real CP direct-index fields; exact prototype pin_fold_here scan
+preserves other common pin arming. Existing variant2 includes legend_keep_turn.
+Census now reports retained combat pins/winners/putback groups. No candidates
+removed, mana branch added or adoption. Build started14:18:50.711436,
+driver823588, child823723/start17964704, root1336/unified1729,
+R/plan-owned-build-5a5a84695f19-narrow-pin-storage/. Observer registration written.
+Next actual build/native then bounded96; still no full1000/PGO/Donate run.
+14:11 ownerstatus fire and14:12 standby fire reviewed. Status16/unified18570,
+standby5/unified13443 and ROOTobserver1291/unified98344 stay active.
+PRIMARY references clean14:19; viewer untouched. Main goal ACTIVE root owns.
+
+### Current: proven lookahead native96 running —14:12UTC
+
+14:12 ACTUAL79372 developmentbuild/native PASS:946cases/3,402,808assertions/0skips.
+Immutable reviews/images in R/plan-owned-build-79372f8ef9e7-prepared-lookahead-view/.
+Bounded actual96 started2026-12-17T14:12:19.883116+00:00, driver822343/start17925122, GDB822415/start17925469.
+OutputR/triple-prepared-lookahead-view-native96-79372f8-20261217/receipt.json, unified73292/rootfinitewaiter1324.
+Both FSLineWin and the proven SolveWithLookahead caller now use complete rows
+while legacy summary/fold witnesses stay real. Exactobserver1291 registered.
+Same12GiB/20min/oneworker/native5215097. No full1000/PGO/adoption/Donate run yet.
+Next actualmemory terminal review; if pass existing30game parity then officialPGO.
+
 ### Current: proven lookahead collector storage build —14:08UTC
 
 14:05 ACTUAL collector-stack diagnostic PASS rc0, peak4,729,073,664bytes.
