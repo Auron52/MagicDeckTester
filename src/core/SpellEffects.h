@@ -5449,10 +5449,49 @@ inline std::vector<AttackDoubleTeamTrigger> CaptureAttackDoubleTeamTriggers(
 
 inline int ApplyAttackDoubleTeamCounters(GameState& state, int controller, const std::vector<int>& atk_idx,
                                          int declared_n,
-                                         const std::vector<AttackDoubleTeamTrigger>* captured = nullptr)
+                                         const std::vector<AttackDoubleTeamTrigger>* captured = nullptr,
+                                         bool* priority_changed = nullptr)
 {
     int triggers = 0;
     std::string src_name;
+    auto resolve_one = [&state, controller](const std::string& source_name)
+    {
+        int added = 0;
+        int bodies = 0;
+        for (Permanent& q : state.battlefield)   // DoublePlusCounters never reallocates the battlefield
+        {
+            if (q.controller_index != controller) { continue; }
+            if (!q.card.IsCreature() && !q.is_animated) { continue; }
+            const int a = DoublePlusCounters(state, q);
+            if (a > 0) { added += a; ++bodies; }
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          source_name + " -- attack: doubled the +1/+1 counters on " + std::to_string(bodies)
+                          + " creature" + (bodies == 1 ? "" : "s") + " (+" + std::to_string(added) + ")");
+        }
+    };
+    if (captured != nullptr && duelhook::t_priority != nullptr)
+    {
+        for (const AttackDoubleTeamTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = trigger.source;
+            object.controller_index = controller;
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            const bool changed = duelhook::t_priority(state, site);
+            if (priority_changed != nullptr) { *priority_changed |= changed; }
+            if (duelhook::TurnOver()) { return triggers; }
+            ++triggers;
+            resolve_one(trigger.source.m_name.str());
+        }
+        return triggers;
+    }
     if (captured != nullptr)
     {
         for (const AttackDoubleTeamTrigger& trigger : *captured)
@@ -5476,24 +5515,7 @@ inline int ApplyAttackDoubleTeamCounters(GameState& state, int controller, const
             { ++triggers; src_name = a.card.m_name.str(); }
         }
     }
-    for (int t = 0; t < triggers; ++t)
-    {
-        int added = 0;
-        int bodies = 0;
-        for (Permanent& q : state.battlefield)   // DoublePlusCounters never reallocates the battlefield
-        {
-            if (q.controller_index != controller) { continue; }
-            if (!q.card.IsCreature() && !q.is_animated) { continue; }
-            const int a = DoublePlusCounters(state, q);
-            if (a > 0) { added += a; ++bodies; }
-        }
-        if (g_play_event_sink && !g_tap_speculating)
-        {
-            EmitPlayEvent(state.turn_number, "trigger",
-                          src_name + " -- attack: doubled the +1/+1 counters on " + std::to_string(bodies)
-                          + " creature" + (bodies == 1 ? "" : "s") + " (+" + std::to_string(added) + ")");
-        }
-    }
+    for (int t = 0; t < triggers; ++t) { resolve_one(src_name); }
     return triggers;
 }
 

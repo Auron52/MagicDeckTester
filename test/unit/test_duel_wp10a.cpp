@@ -1638,6 +1638,119 @@ TEST_CASE("Duel S1: Kalonian Hydra's team doubling survives its attacker leaving
     CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(Find(s, 20))]) == 2);
 }
 
+TEST_CASE("Duel S1: each Kalonian Hydra priority point doubles the live team")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Kalonian Hydra", 10);
+    put(s, "Kalonian Hydra", 20);
+    put(s, "Llanowar Elves", 30);
+    AddPlusCounters(s.battlefield[static_cast<std::size_t>(Find(s, 30))], 1);
+    const std::vector<int> declared{Find(s, 10), Find(s, 20)};
+    const auto captured = CaptureAttackDoubleTeamTriggers(s, 0, declared);
+    REQUIRE(captured.size() == 2);
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->targets.empty());
+        const int source = site.object->source.m_number;
+        CHECK(source == (g_attack_priority_points == 0 ? 10 : 20));
+        ++g_attack_priority_points;
+        if (source == 10)
+        {
+            Erase(state, 20);   // its already-created trigger still opens next
+            Permanent& late = Body(state, "Late creature", 40, 2, 2);
+            AddPlusCounters(late, 1);
+        }
+        else
+        {
+            CHECK(Find(state, 20) < 0);
+            REQUIRE(Find(state, 30) >= 0);
+            AddPlusCounters(state.battlefield[static_cast<std::size_t>(Find(state, 30))], 1);
+        }
+        return true;
+    };
+    bool changed = false;
+    const int fired = ApplyAttackDoubleTeamCounters(s, 0, declared, 2, &captured, &changed);
+    duelhook::t_priority = nullptr;
+    CHECK(fired == 2);
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 2);
+    CHECK(Find(s, 20) < 0);
+    REQUIRE(Find(s, 30) >= 0);
+    REQUIRE(Find(s, 40) >= 0);
+    CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(Find(s, 30))]) == 6);
+    CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(Find(s, 40))]) == 4);
+}
+
+TEST_CASE("Duel S1: Kalonian Hydra response re-finds surviving attackers")
+{
+    Load();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Kalonian Hydra", 10);
+    put(s, "Llanowar Elves", 20);
+    AddPlusCounters(s.battlefield[static_cast<std::size_t>(Find(s, 10))], 4);
+    AddPlusCounters(s.battlefield[static_cast<std::size_t>(Find(s, 20))], 1);
+    g_attack_priority_points = 0;
+    g_declared_recount = -1;
+    g_real = &s;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (&state != g_real) { return false; }
+        if (site.kind == duelhook::PrioritySite::Kind::Window
+            && site.window == duelhook::Window::AfterAttackers)
+        {
+            g_declared_recount = site.declared_n;
+            REQUIRE(site.atk_idx != nullptr);
+            REQUIRE(site.atk_idx->size() == 1);
+            CHECK(state.battlefield[static_cast<std::size_t>(site.atk_idx->front())].card.m_number == 20);
+            return false;
+        }
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger || site.object == nullptr
+            || site.object->source.m_number != 10) { return false; }
+        ++g_attack_priority_points;
+        Erase(state, 10);
+        return true;
+    };
+    MtgTestSeam::GeCombatPhase(eng, s);
+    duelhook::t_priority = nullptr;
+    g_real = nullptr;
+    CHECK(g_attack_priority_points == 1);
+    CHECK(g_declared_recount == 1);
+    CHECK(Find(s, 10) < 0);
+    REQUIRE(Find(s, 20) >= 0);
+    CHECK(PlusCountersOn(s.battlefield[static_cast<std::size_t>(Find(s, 20))]) == 2);
+}
+
 TEST_CASE("Duel S1: Ulamog's library exile survives its attacker leaving")
 {
     Load();

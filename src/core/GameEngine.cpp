@@ -1730,8 +1730,28 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Kalonian Hydra: each DECLARED copy doubles the +1/+1 counters on every creature we control, after
     // every counter-putting attack trigger above (CR 603.3b, doubling-last dominant) and before anything
     // reads power. Mirrors SimulateOneCombatAfterTitan (lockstep, ONE shared helper). Param-gated inert.
+    std::vector<int> double_attack_nums;
+    if (duelhook::t_priority != nullptr && !double_team_triggers.empty())
+    {
+        double_attack_nums = declaration_nums;
+        for (int i : atk_idx)
+        {
+            if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(double_attack_nums.begin(), double_attack_nums.end(), num) == double_attack_nums.end())
+            { double_attack_nums.push_back(num); }
+        }
+    }
+    bool double_changed = false;
     ApplyAttackDoubleTeamCounters(state, state.active_player_index, atk_idx, declared_n,
-                                  duelhook::t_priority != nullptr ? &double_team_triggers : nullptr);
+                                  duelhook::t_priority != nullptr ? &double_team_triggers : nullptr,
+                                  &double_changed);
+    if (double_changed)
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, double_attack_nums, original_declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
 
     // Goblins attack-trigger self-pumps (Piledriver +2/+0 per other attacking Goblin; Muxus +1/+1
     // per other Goblin you control): applied at declare-attackers BEFORE the damage loop reads power,
