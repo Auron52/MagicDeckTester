@@ -1484,10 +1484,10 @@ inline std::vector<AttackLandSearchTrigger> CaptureAttackLandSearchTriggers(
     return out;
 }
 
-inline void FireAttackLandSearch(GameState& state, int controller, std::vector<int>& atk_idx,
+inline bool FireAttackLandSearch(GameState& state, int controller, std::vector<int>& atk_idx,
                                  const std::vector<AttackLandSearchTrigger>* captured)
 {
-    if (!state.deck_has_land_search) { return; }   // deck stamp: no land-search source can exist
+    if (!state.deck_has_land_search) { return false; }   // deck stamp: no land-search source can exist
     ++combatpin::t_reads;   // reads scripted_attack_land_search (GameState.h, COMBAT-PIN READ WITNESS)
     std::vector<int> nums;
     nums.reserve(atk_idx.size());
@@ -1503,16 +1503,31 @@ inline void FireAttackLandSearch(GameState& state, int controller, std::vector<i
         { any = true; }
     }
     if (captured != nullptr) { any = !captured->empty(); }
-    if (!any) { return; }
-    const CombatLandfallTargetScope _clt(state);   // the combat landfalls' target rank (above)
+    if (!any) { return false; }
     int attack_ordinal = 0;   // the packed stream's ordinal (the put-bounce probe's key)
     if (captured != nullptr)
     {
         // Every search was triggered at declaration. A response can remove its Titan before this
         // helper runs, but the trigger still searches using that source's recorded characteristics.
+        bool priority_changed = false;
         for (const AttackLandSearchTrigger& trigger : *captured)
         {
             if (trigger.controller != controller) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
+            // A response has fully resolved before this search begins. Its landfalls must not
+            // inherit the attack plan's target pin from this trigger.
+            const CombatLandfallTargetScope _clt(state);
             const int pin = ConsumePackedLandSearchPin(state.scripted_attack_land_search);
             PutBounceProbe* const probe = (g_put_bounce_probe != nullptr && g_put_bounce_probe->target == &state)
                                         ? g_put_bounce_probe : nullptr;
@@ -1522,11 +1537,12 @@ inline void FireAttackLandSearch(GameState& state, int controller, std::vector<i
             ++attack_ordinal;
         }
         atk_idx = RefindByNumberInOrder(state, nums);
-        return;
+        return priority_changed;
     }
     // Re-found only after a search: PerformLandSearch is the one call below that touches the
     // battlefield, so between searches `now` cannot change (re-finding per attacker made a wide swing
     // cubic -- see RefindByNumberInOrder).
+    const CombatLandfallTargetScope _clt(state);   // the combat landfalls' target rank (above)
     std::vector<int> now = RefindByNumberInOrder(state, nums);
     for (std::size_t ai = 0; ai < nums.size(); ++ai)
     {
@@ -1550,6 +1566,7 @@ inline void FireAttackLandSearch(GameState& state, int controller, std::vector<i
     // Repair the attacker indices (a Karoo bounce erased a slot; appended lands shifted nothing
     // before them, but the erase may have).
     atk_idx = RefindByNumberInOrder(state, nums);
+    return false;
 }
 
 // Is `p` a counter-costed land-search source (Khalni Heart Expedition) -- and is it crackable NOW?

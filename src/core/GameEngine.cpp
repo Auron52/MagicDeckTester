@@ -1614,8 +1614,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared helper). Param-gated inert.
     m_ai.DecideAttackLand(state, atk_idx, additional,
                           duelhook::t_priority != nullptr ? &land_search_triggers : nullptr);
-    FireAttackLandSearch(state, state.active_player_index, atk_idx,
-                         duelhook::t_priority != nullptr ? &land_search_triggers : nullptr);
+    if (FireAttackLandSearch(state, state.active_player_index, atk_idx,
+                             duelhook::t_priority != nullptr ? &land_search_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
     // ...then the IN-COMBAT Khalni Heart Expedition crack: an Expedition the trigger's landfalls
     // filled can be activated before damage (it has no timing restriction), so its two lands' landfall
     // reaches the attacking Plants too. Searched (Plan::combat_crack_choice); the human is asked.

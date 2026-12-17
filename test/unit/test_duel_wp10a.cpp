@@ -1743,6 +1743,58 @@ TEST_CASE("Duel S1: Primeval Titan's attack search survives its source leaving")
     CHECK(no_attackers.empty());
 }
 
+TEST_CASE("Duel S1: Primeval Titan's attack search resolves after its priority response")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    s.deck_has_land_search = true;
+    const CardDefinition* titan = CardDatabase::Instance().Lookup("Primeval Titan");
+    const CardDefinition* forest = CardDatabase::Instance().Lookup("Forest");
+    const CardDefinition* mountain = CardDatabase::Instance().Lookup("Mountain");
+    REQUIRE(titan != nullptr);
+    REQUIRE(forest != nullptr);
+    REQUIRE(mountain != nullptr);
+    Permanent p;
+    p.card = titan->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    s.players[0].library = Library{};
+    Card land = forest->card;
+    land.m_number = 100;
+    s.players[0].library.push_back(land);
+    land = mountain->card;
+    land.m_number = 101;
+    s.players[0].library.push_back(land);
+    std::vector<int> declared{Find(s, 10)};
+    const auto triggered = CaptureAttackLandSearchTriggers(s, 0, declared);
+    REQUIRE(triggered.size() == 1);
+
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 10);
+        CHECK(site.object->targets.empty());
+        CHECK(state.players[0].library.size() == 2);
+        ++g_attack_priority_points;
+        Erase(state, 10);
+        return true;
+    };
+    const bool changed = FireAttackLandSearch(s, 0, declared, &triggered);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    CHECK(Find(s, 10) < 0);
+    CHECK(Find(s, 100) >= 0);
+    CHECK(Find(s, 101) >= 0);
+    CHECK(declared.empty());
+}
+
 TEST_CASE("Duel S1: Flinger's attack trigger sacrifices after its source leaves")
 {
     Load();
