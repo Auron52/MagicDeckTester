@@ -6650,6 +6650,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   opposing real hand view is stale until `SYNC`. The owner's real library/hand
   effects are applied there (`DuelChannel.cpp`, ExileUntilMv/ExileName). The
   guide avoids describing the projected cards as real hand exiles.
+* All 17 live-zone overlap notes were traced: six repeat one Merfolk card
+  appearing in stale graveyard and live exile until owner `SYNC`; eleven are
+  the Mill hand/exile overlaps just described. An independent conservation
+  check at every owner `SYNC` found 555/565 complete 60-card snapshots; the
+  remaining ten are each short one card in Burn/Giants staged-exile games.
+  No owner synchronization snapshot had a larger deficit. The review guide
+  records this evidence; it still makes no claim that every intermediate
+  transition has been audited.
 * The one-sided K16 extension remains live at 312/630 jobs, B fixed K8. The
   fixed final-capture Linux build is at 355/521 and the separate reanimation
   build near 288/521. Attack-token Windows advanced to full unit tests while

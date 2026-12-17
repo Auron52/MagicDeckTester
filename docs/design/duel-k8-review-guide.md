@@ -46,3 +46,14 @@ snapshot remains authoritative until `SYNC`. The owner's real library and hand
 receive those effects at synchronization. These notes identify checker
 attribution limits; they do not establish that a real hand card moved at the
 listed frame.
+
+All 17 live-zone overlap notes were also checked. Six are the same Master of
+the Pearl Trident shown in both B's exile and stale graveyard across one A
+turn; eleven are the Mill hand/exile overlaps above. Each overlap ends at the
+next owner `SYNC`.
+
+As a cross-check, 555 of 565 owner `SYNC` snapshots conserve all 60 deck
+cards. The other ten are each one card short, all in Burn or Giants games with
+staged exile effects. Larger card-count gaps occur between synchronization
+points, when the active side's live board has advanced ahead of the owner's
+hidden zones.
