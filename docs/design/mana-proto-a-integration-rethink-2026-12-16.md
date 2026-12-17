@@ -142,7 +142,30 @@ without closing the reserve conflict. The next design should admit the
 specific candidate as the node discovers it, with an explicit price, rather
 than globally increasing wave-0 fan-out.
 
-### Next implementation seam (hypothesis, not yet tested)
+### First bounded wave scheduling comparison
+
+The [default-off, two-tranche wave probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-wave-tail-probe-complete/report.md)
+tests the boundary with the existing base order and search price. Moving the
+deferred wave walk just before the last three base plans restores Hydras
+1541284 T6 while keeping both Storage T6 digests and all 34 fresh A-earlier
+win turns/digests. The selected gain set costs 0.77% more search units.
+Flag off exactly matches the prior seven focused rows. This is useful
+convergence evidence for the boundary: one lost line recovers without
+moving the two previously fragile wins.
+
+The fixed split is insufficient. Blood Sun remains T7 and Goblins remains
+T4. Adding reserve 10 moves both Storage wins to T7; adding depth two
+recovers Goblins T3 but returns Hydras to T7. The three levers together
+still lose both Storage wins and Hydras. These interactions rule out the
+coarse split as a complete repair. A candidate-level admission rule must
+use the actual price and discovery of each breakpoint slot. Do not screen
+the full 69-deck cohort for this failed combination; first pass the
+focused controls below. The next Dec 22 gate should report how many of
+the remaining focused losses that rule closes, whether it retains the 34
+gains, and its CPU cost. Repeated migration of the losses by that date is
+evidence to rethink the integration boundary.
+
+### Next implementation seam (candidate-level hypothesis)
 
 `FSLineWin` currently completes its base-plan loop before constructing
 `BpWaveWalker` and scoring deferred continuation ranks. An order-only change
