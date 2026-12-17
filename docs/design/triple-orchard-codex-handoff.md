@@ -21,6 +21,33 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: collector growth insufficient; action-sharing census building —12:57UTC
+
+Bounded native96 d81d2fe ACTUALLY failed12:50:32 at13,133,164,544bytes (117.3s),
+root waiter1123rc1. Driver801803/GDB801873/inferior801886 absent; all pins verified
+in R/triple-collector-growth-native96-d81d2fe-20261217/failure-reviewed.json.
+25% growth lowers real capacity at6.4Mfull from4.615M to3.287M, but does not fix
+actual96. No full1000 or adoption. Further allocation-only retries not justified.
+
+Print-only ee269fb99, source6fdce2930488e0d306e583b41068eb3b8adc5a1b,test7f64,
+measures exact contiguous runs differing ONLY in actions, with every other field,
+clone price and per-entry price equal, respecting old fan boundaries/live bases.
+Reports action_runs/action_shells in existing PREP_CENSUS4. No action fan yet:
+existing Proto/Shared/FanEnd/filter consumers assume shared actions; any real
+representation needs those audited. MoveOrderLess itself ignores actions, so
+constant-value action-only runs keep the existing sort key. No behavior/search
+change in this census. PaymentOwned collection already excludes native land
+mana permutations in UpkeepPriority.h; do not reopen settled mana branching.
+
+Official incremental engines+units build ACTUALLY running 2026-12-17T12:56:01.486111+00:00:
+driver803396/start17467352,child803575/start17467762,unified16933,
+finite root waiterfunctions1143. Output
+R/plan-owned-build-6fdce2930488-action-census/engines-and-units.json.
+Two compileworkers/14GiBcap, solebigjob. Exactobserver jobs added, verifyactual
+registration. Next actualbuild/native review, then bounded96 for census ONLY
+before choosing a storage design. No blind1000, no Donate run. Root soleowner;
+latest user sequence at top remains Triple→easyDonateprunes→K17generation.
+
 ### Current: collector-growth native96 running —12:48UTC
 
 Source d81d2fe1f95c0c8f9a9a77171b0f12327470f291 optimized development build ACTUAL
