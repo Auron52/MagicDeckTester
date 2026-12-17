@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Existing progress / Donate admission reviewed — 2026-12-17 01:09 UTC
+
+Root sole ACTIVE owner, baseline and profile objective unfinished. Baseline
+626727/626800 physically healthy01:08:45, current8,699,301,888bytes /
+peak11,562,094,592; no100checkpoint, guard, result or profile. Confirmed totals
+50 and slow completions through57 only. Existing cap-context captures live game
+counters, but read-only /proc626800/mem is denied by the host. No debugger,
+signal, pause, process write, new run or instrumentation change was made. Do not
+infer exact livegi from the last slow log. Actual source/binaries remain frozen.
+
+Root212 global2h ACTUALLY fired00:43:52, checked00:44/45; next02:43:52.
+Root29min ACTUALLY fired01:00:52, heartbeat checked01:07/08, next01:29:52.
+Baseline-specific2h next01:19:31; dynamic observer265 remains live. Standby22
+actually checked ownership00:42:46, next01:11:46; current own ACTIVEgoal157,176
+at00:43 below250K. CI watches all closed/reviewedPASS, no API retries required.
+
+Reviewed whether Donate K discovery could fit the small lane while waiting:
+NO. Its preserved actual K20 phase log shows400probes x22cards=8,800 PLAYd5
+rollouts,694seconds on32cores. This is not a few-game small job; keep it queued
+for the box alone. Added this measured rationale to Donate's handoff, docs-only
+commit/push; no new native discovery/scout/generation or cache/signature reuse.
+Historical total scout7h8m13s and694second discovery are not new K17/18 forecasts.
+This review changes no priority, recipe, source or gate. Continue actual Triple
+baseline -> independent review -> real profile install/push/normal viewer entry;
+then user references and Donate discovery/scout/gen alone. No extra quality or
+performance project, broad cohort, reapply/rebuild or legacy alignment gate.
+
 ## Exact integrated Windows CI passed — 2026-12-17 00:42 UTC
 
 Root sole ACTIVE owner; objective unfinished. Integration Windowsrun49923746737
