@@ -1,5 +1,33 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Triple baseline stopped at memory guard; Donate fallback — 2026-12-17 02:24 UTC
+
+Root remains sole active owner. Actual baseline guard fired02:22:43.793933 at
+13,014,011,904bytes (>12GiB). Exact driver626727/start11847580 and analyzer626800/
+start11847930 are ABSENT, dynamic observer registered their terminals. Actual
+slow completions throughgi95 prove AT LEAST96/1000 completed; exact failinggi is
+unknown because short games are not logged. No100checkpoint, result or profile.
+All frozen input/binary/helper hashes still match. Failure independently reviewed
+in R/triple-standard-baseline-aaba0cc64f97/failure-reviewed.json. No partial
+profile is installable and no success-terminal reviewer was run. Do not retry
+1000 blindly or infer the failing game is96. The earlier native48/representation
+proofs are valid bounded evidence, not proof all1000 fit memory.
+
+Coin Flip remains mulligan-ready, Orchard/source delivery and all4 Windows CI
+checks complete. Triple source/PGO remains delivered in PRIMARY; manual viewer
+access uses Options -> Allow decks awaiting a profile. Normal picker still needs
+its real baseline. Triple memory use during generation remains unresolved.
+
+Use the explicitly authorized fallback now: Donate native bucket discovery with
+the prepared two-role K18 policy, then inspect actual17/18 classes and canonical
+scout/generation on the box alone. No new comparison cohort, source mutation,
+viewer restart or blind Triple retry. Root212/265 and acknowledged eleventh_backup
+remain live; next29min02:27:52 and global2h02:43:52. Old baseline-specific2h is
+retired automatically by exact terminal detection. Current turn stays active;
+no closed-conversation continuation guarantee. Root goal API still shows old
+blocked status with no supported active transition; operational objective remains
+unfinished, never falsely complete.
+
 ## Long baseline game61 completed — updated 2026-12-17 02:00 UTC
 
 Root remains sole ACTIVE owner. Actual stderr inspected01:39:19 now includes
