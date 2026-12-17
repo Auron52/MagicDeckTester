@@ -134076,6 +134076,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         static_cast<int>(EnvInt("MTG_BP_WAVE_RESERVE_PCT", 0))));   // experiment, DEFAULT OFF
     static const int s_bp_wave_reserve_max_turn = std::max(0,
         static_cast<int>(EnvInt("MTG_BP_WAVE_RESERVE_MAX_TURN", 0)));   // 0 = unrestricted comparison
+    static const int s_bp_wave_reserve_max_unscanned = std::max(0,
+        static_cast<int>(EnvInt("MTG_BP_WAVE_RESERVE_MAX_UNSCANNED", 0)));   // 0 = unrestricted comparison
     // The scheduling debt comes from A's wider enumeration. Keep the
     // comparison original arm on its published decision schedule.
     const long long bp_wave_reserve = manasolve::play::AugmentGenerationOn()
@@ -134170,6 +134172,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // can skip a useful base that needs no further charged work.
         if (bp_wave_reserve > 0 && scanned > 0 && !bp_known_n.empty()
             && pre_n - scanned <= bp_known_n.size()
+            && (s_bp_wave_reserve_max_unscanned == 0
+                || pre_n - scanned <= static_cast<std::size_t>(s_bp_wave_reserve_max_unscanned))
             && budget->Remaining() > 0
             && budget->Remaining() <= bp_wave_reserve)
         {
