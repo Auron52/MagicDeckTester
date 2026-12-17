@@ -6972,3 +6972,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   K16 extension's big-run lock; no default-duel identity claim is made yet.
 * After adding the Guide worktree, the full reference-safety scan passed
   **209/209** worktrees with exit 0 and no unprotected reference game.
+
+## 329. Queued hook-null identity for priority children (2026-12-17 07:56 UTC)
+
+* `logs/duel/s1-exile-top-priority/identity23_gate.sh` now pins Ulamog's exact
+  source/test trees, the 23-job manifest and card JSON, and the shared verifier
+  hash. After the Ulamog Linux gate passes, it runs the goldfish/control batch
+  through a two-slot lane and requires 23/23 byte-identical `.wins` files
+  against the final-capture candidate's green identity batch.
+* `logs/duel/s1-guide-priority/identity23_gate.sh` uses the same fixture and
+  verifier. It waits for both Guide Linux and Ulamog identity success, then
+  requires Guide's 23/23 `.wins` to match Ulamog's. The comparison tool is
+  `logs/duel/s1-priority-identity/verify23.py`. These gates are prepared and
+  syntax-checked; no identity result is claimed yet. Default-duel and route
+  checks still follow for either child before landing.
