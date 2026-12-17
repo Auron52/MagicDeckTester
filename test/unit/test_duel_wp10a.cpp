@@ -1088,6 +1088,54 @@ TEST_CASE("Duel S1: a modal attack trigger keeps its declaration mode and surviv
     CHECK(lethal.players[1].life == 0);   // The source left, but its already-created trigger resolves.
 }
 
+TEST_CASE("Duel S1: Tectonic Giant keeps its declaration mode across its priority response")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    const CardDefinition* giant = CardDatabase::Instance().Lookup("Tectonic Giant");
+    const CardDefinition* mountain = CardDatabase::Instance().Lookup("Mountain");
+    REQUIRE(giant != nullptr);
+    REQUIRE(mountain != nullptr);
+    Permanent p;
+    p.card = giant->card;
+    p.card.m_number = 30;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    for (int n : { 40, 41 })
+    {
+        Card card = mountain->card;
+        card.m_number = n;
+        s.players[0].library.push_back(card);
+    }
+    const auto modal = CaptureAttackModalTriggers(s, 0, { Find(s, 30) });
+    REQUIRE(modal.size() == 1);
+    CHECK(modal[0].mode == 1);  // impulse exile was chosen while opponent was at 20 life
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 30);
+        CHECK(site.object->targets.empty());
+        CHECK(state.players[0].hand.empty());  // effect has not resolved yet
+        ++g_attack_priority_points;
+        Erase(state, 30);
+        state.players[1].life = 2;             // mode must not change to damage at resolution
+        return true;
+    };
+    const bool changed = ApplyAttackModalTriggers(s, 0, { 0 }, &modal);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    CHECK(Find(s, 30) < 0);
+    CHECK(s.players[1].life == 2);
+    CHECK(s.players[0].hand.size() == 1);
+    CHECK(s.exile.size() == 2);  // Giant plus the unchosen library card
+}
+
 TEST_CASE("Duel S1: a hone trigger survives its attacking source")
 {
     Load();

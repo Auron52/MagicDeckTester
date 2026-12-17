@@ -1588,8 +1588,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Tectonic Giant's modal attack trigger ("choose one -- 3 damage to each opponent; or exile
     // the top two and play one"). Same CR 508.4 position as the two calls above. The MODE is the
     // searched Plan::tectonic_mode_choice pin. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackModalTriggers(state, state.active_player_index, atk_idx,
-                             duelhook::t_priority != nullptr ? &modal_triggers : nullptr);
+    if (ApplyAttackModalTriggers(state, state.active_player_index, atk_idx,
+                                 duelhook::t_priority != nullptr ? &modal_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
     // Elder Gargaroth's "choose one" attack trigger (token / life / draw): same CR 508.4 point, the searched
     // GameState::scripted_attack_choose_mode pin. Mirrors TurnSolver's SimulateOneCombat (lockstep, ONE shared
     // helper). Deck-gated inert.
