@@ -1,0 +1,37 @@
+{
+  "depth1slots4__Hydras_alpha_bloom_c28_1541284_1541284": {
+    "seed": 1541284,
+    "wt": 7,
+    "digest": "5caf0d1c9843aa2f"
+  },
+  "depth1slots4__StorageLands_alpha_bloom_c27_1542271": {
+    "seed": 1542271,
+    "wt": 6,
+    "digest": "699575d473fd57ca"
+  },
+  "depth1slots4__StorageLands_alpha_bloom_c47_1542473": {
+    "seed": 1542473,
+    "wt": 6,
+    "digest": "cbf48f3bec04f8a2"
+  },
+  "depth1slots4__BloodSun_alpha_bloom_c37_1542373": {
+    "seed": 1542373,
+    "wt": 6,
+    "digest": "42fd91ddb226de5c"
+  },
+  "depth1slots4__Goblins_fresh_c32_1526322_1526322": {
+    "seed": 1526322,
+    "wt": 4,
+    "digest": "123984371a199488"
+  },
+  "depth1slots4__EldraziDisplacerFlicker_alpha_bloom_c48_1542488": {
+    "seed": 1542488,
+    "wt": 3,
+    "digest": "95cce60d132babd5"
+  },
+  "depth1slots4__Elves_alpha_bloom_c91_1542919": {
+    "seed": 1542919,
+    "wt": 3,
+    "digest": "eeb1f059eee06ee1"
+  }
+}

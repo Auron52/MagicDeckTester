@@ -306,6 +306,14 @@ global fan-out pattern, the current search schedule has failed this gate.
 The December 29 decision needs a measured path to the adoption bar, even
 if final integration takes longer; January 6 is the latest decision date.
 
+An isolated same-PGO-binary comparison now shows the fixed split's limit:
+cadence off restores Treefolk but returns Hydras T6 to T7; handing waves
+out before the last three bases restores Hydras and Treefolk, but takes
+Blood Sun's useful T6 back to T7. Both Storage T6s survive. These
+settings move the loss among decks, so tuning a global split is not a
+convergence path. The next boundary must use evidence about the actual
+candidate and its cost, or preserve the baseline search independently.
+
 ### Next source hypothesis after the depth-two rejection
 
 `MTG_BP_DEPTH=2` currently makes `AppendBreakpointVariants` fan out a

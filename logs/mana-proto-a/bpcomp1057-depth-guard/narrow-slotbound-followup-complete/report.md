@@ -134,5 +134,14 @@ fuel` (one test case, 22 assertions), on this source tree.
 candidate that needs it, or repair Goblins' charged continuation work
 independently. A global turn-three depth increase spends the node's finite
 budget in unrelated decks and fails the churn/convergence gate. The
-fixed-cadence stream also remains an experimental schedule; it still needs
-the full depth-one quality and CPU screen before a positive readout.
+fixed-cadence stream also remains an experimental schedule; the completed
+published quality screen leaves Treefolk worse, and the fresh paired CPU
+and quality screen is in progress.
+
+The same-PGO-binary cadence-off replay of the seven focused controls
+retains Blood Sun T6, both Storage T6s, EDF T3 and Elves T3, but returns
+Hydras to T7; Goblins remains T4. A late wave handoff before the last
+three bases restores Hydras T6 and Treefolk's exact T5 while retaining
+both Storage wins, but loses Blood Sun's useful T6 to T7. This rejects
+the fixed late split as a replacement schedule. Changing one global
+handoff point trades which deck loses; it does not close the issue list.

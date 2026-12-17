@@ -143,6 +143,15 @@ def main():
         matched = [value for name, value in depth1_gains.items()
                    if name.startswith(row['deck'] + '_alpha_bloom_c') and value[0] == row['seed']]
         assert len(matched) == 1 and matched[0][1:3] == (row['trial_wt'], row['trial_digest']), row
+    assert len(rows('depth1_nostream_focused')) == 7
+    assert one('depth1_nostream_focused', 'Hydras')[1] == 7
+    assert one('depth1_nostream_focused', 'BloodSun')[1] == 6
+    assert one('depth1_nostream_focused', 'StorageLands_alpha_bloom_c27')[1] == 6
+    assert one('depth1_nostream_focused', 'StorageLands_alpha_bloom_c47')[1] == 6
+    assert len(rows('depth1_tail3_focused')) == 8
+    assert one('depth1_tail3_focused', 'Hydras')[1:3] == (6, '912008e578e5db59')
+    assert one('depth1_tail3_focused', 'BloodSun')[1] == 7
+    assert one('depth1_tail3_focused', 'Treefolk')[1:3] == (5, '661fe8d9420aef87')
     partial = json.loads((ROOT / 'depth1_partial_losses/result.json').read_text())
     assert len(partial) == 16 and all(row['matches_prior_a'] for row in partial)
     assert len(rows('depth1_partial_losses')) == 16
