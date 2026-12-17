@@ -745,6 +745,194 @@ re-pricing, inert at unlimited budget, needing engine work and an A/B).
 * Keep-gen speed (ruling 3): the provider-scope folds did not raise d1 b1 throughput. The candidates above
   (`MTG_SOLVE_CHARGE`, the overrun ceiling, the generation setting, an X wave) are the USER's to pick.
 
+## Stage 5f, part 9: the USER's prune round 2 -- four rules, the extort-excess fixes, the discard-into-X fold, the tutor rule's readings (2026-12-17)
+
+Commits on `wip/shades-analysis`: ac88b02c7 (the four rules + tests), c3f10164f (extort-excess fix 1 + test),
+1ea8e13de (the discard-into-X fold + test), a44267f51 (EX fix 2), 31a8401a4 (EX fix 3 + the win-turn reading),
+e2dff6331 + fa0c5691f (win-turn projection fixes), 0d4eac083 / e180dd01b (the wasted-ritual fold, reverted),
+69af8749c (castable-now the default reading), 91c63294b (smoke + regression GT for shades, shades2hg). Outputs:
+`logs/shades/speed2/` (rules round), `logs/shades/speed3/` (fix 1, fold, fix 2), `logs/shades/speed4/` (fix 3, the
+readings, the final measurements, regression, accept). All arms
+MTG_PGO=0, Release, 12 threads. Base for the A/B = 1acc524ae src (the part 8 tree, play digest 5dbc257900352a77).
+
+USER rulings this part implements (verbatim, 2026-12-17; the second came mid-part, on the tutor rule):
+> "Let's discuss what is on the table. Exsanguinate should just max x if used so that should not be a serious branch.
+> Same with pumps for Nirkana Revenant. Extort should be designed to use only excess mana as well. Liliana modes should
+> be straightforward for the most part. We could probably get away with +1 all of the time unless we have lethal with the
+> -3 or 6 or more counters. That could drop the cost. Tutors I would be up for pruning further if we need to. For example,
+> if exsanguinate doesn't give lethal this turn or ensure lethal next turn and Nirkana revenant could be played I would
+> take the Revenant, since it can do more damage next turn via pump + 4 power. We could also drop the Exsanguinate option
+> if low on mana and doublers."
+
+> "I guess one option for the prune would be to calculate win-turn. That is the surefire way to avoid any edge cases."
+
+**(1) The four rules** (ac88b02c7; each `EnvOn(..., true)`, restrict-only, never in human play or under MTG_UNPRUNED):
+* `MTG_SHADES_X_ALWAYS_MAX`: the max-X fold with C = 0 (no hand-entry exception).
+* `MTG_SHADES_EXTORT_EXCESS`: `DecisionProvider::ExtortExcessOnly`. The extort axis offers no fan: every plan with a
+  trigger is set IN PLACE to its pay-when-spare form, reserve = the plan's non-cast spends + per tutor cast the largest
+  mana value it can fetch, per fetched card.
+* `MTG_SHADES_LILIANA_LETHAL_ONLY`: the entry-turn -3 lethal bound (a combat step ahead, an own attacker) on every turn.
+* `MTG_SHADES_TUTOR_LETHAL` (as first shipped; superseded by the readings of (7)): the tutors fetch Exsanguinate only when it is lethal this turn (an upper bound on the turn's
+  mana and combat) or next turn (this board untapped, no draws); else Nirkana Revenant when next turn's mana casts it;
+  else {Nirkana, Ghast}.
+* Nirkana's pump: checked, never a searched branch (no flag).
+* "Drop the Exsanguinate option if low on mana and doublers": not implemented as a separate rule; the tutor rule (TL)
+  already drops the Exsanguinate fetch unless it is lethal this turn or next.
+
+**(2) The extort-excess defect and its fix 1** (c3f10164f). The rules round's held-out A/B had two 2HG games slower that did
+not recover at d8 b0 (gi 334 T4 -> T5, gi 258 T5 -> T6); `MTG_SHADES_EXTORT_EXCESS=0` alone restored both.
+* gi 334, T2, root dump (`MTG_FS_ROOT_DUMP=2 MTG_FS_ROOT_DUMP_SIM=1`): the Diabolic Tutor -> Crypt Ghast continuation
+  scored "no win by T4" (rollout from T3 with hand Exsanguinate, Ambition, Ghast, Swamp), where the flag-off tree had
+  found the T4 win (T3: Swamp + second Ghast + crack Myriad Landscape; T4: Exsanguinate X = 13, 26 drain in 2HG).
+* Unit replay of that T3 board: under the rule, "Swamp + Crypt Ghast + crack Myriad" applied as "Swamp + Crypt Ghast +
+  extort paid" with the Myriad UNCRACKED (2 Swamps short on T4). The spare probe (`PayDrawPlayoutSpare`) asks whether
+  the rest of the line stays payable on the board as it stands, and it counted the untapped Myriad's {C}, though the
+  plan's own {2},{T},sacrifice crack taps it. So the trigger paid {W/B} out of the crack's {2} and the crack failed. With
+  the decline-all base removed by the rule, no variant of that plan cracked the Myriad, so the line was unfindable.
+* Fix: in the excess-only block (`AppendSubdecisionAxes`, TurnSolver.cpp), each activation whose cost taps an untapped
+  mana source of ours adds that source's yield (`PermanentManaYield`) to the spare reserve. This offsets exactly what the
+  probe over-counts. The USER's rule still holds: one variant per plan, paying only from excess mana.
+* Result: gi 334 T4 and gi 258 T5 again at d5 b20, byte-identical digests to the flag-off run (gi 258 5.6 s instead of
+  88.7 s). Unit test "a {T}-cost activation's mana source is not spare": on the pre-fix tree it fails (Myriad stays
+  uncracked, opponent 28 -> 27).
+* Not fixed, noted: the beyond-horizon greedy playout (`MarkPlayoutPayDraw`) uses the same reserve rule, so a playout's
+  extort / Leaf-Crowned Visionary payment can still starve a {T}-source activation. It has the decline-free shape only
+  beyond the horizon (a permitted greedy); changing it moves other decks' play (Elves), so it is left for a separate,
+  measured change.
+
+**(3) The discard-into-X fold** (1ea8e13de; `MTG_SHADES_DISCARD_XDRAIN_FOLD`, DEFAULT ON, a sound fold). A plan P casting
+Thoughtseize / Hymn to Tourach at the opponent and ONE Exsanguinate at X = a is dropped when the same plan without the
+discard(s) is admitted at its class's top X = m with m >= a + c (c = the discards' mana value) or m lethal.
+* Proof (in the code comment). Let F = what the board can still make minus what the rest of the line owes minus the spare
+  reserve. Casts leave F unchanged, rituals and lands add the same to both plans, and an unpinned extort payment costs 1
+  and happens only while F >= 1 (pay-when-spare) or never (decline-all). The start gap is F_P - F_Q = m - a - c >= 0 and
+  moves only when exactly one plan pays, so drain_P - drain_Q = -c - F_P,end + F_Q,end. If P pays nothing, drain_P = a <=
+  m - c. If it pays, F_P,end >= 0, and F_Q,end <= 0 because m is the top payable X and only land-search activations
+  (tapped lands) may follow Q's Exsanguinate; so drain_P <= drain_Q - c. Lethal m wins at the resolution. Whatever P keeps
+  is matched point for point by Q's extra drain, and kept mana buys nothing better here (the max-X fold's argument).
+* 2HG: an X point and an extort payment each cost one mana and drain every head, so the argument holds per head; the
+  discard drains nothing itself.
+* The check found one hole in the old "nothing reads the opponent's hand" argument: the passive opponent PLAYS LANDS from
+  its hand, so a Hymn can bin a gain land (or the opponent's oldest-first cleanup shed can move one), which changes its
+  life. Guard: the fold runs only when no card in either head's hand or library has a land face that changes life when
+  played (`etb_lifegain`, a fetch). Further guards: no discard watcher / spawn land gate; P has no hand entry, draw,
+  loyalty activation or late land; Q's hand ends the turn at <= 7.
+* Unit test (1v1; 2HG at team life 30; lethal; an opposing Blossoming Sands disables it); fails with the flag at 0
+  (`logs/shades/speed3/flag_off_checks.log`). Unit tests 76/76 (mini-link of test_shades_cards).
+* Surfaced: the existing opponent-discard fold (part 8, the USER's ruling 2) carries the same unguarded assumption
+  ("nothing reads the opponent's hand"); a Hymn at the opponent with no Ghast can, in principle, bin a gain land. It is
+  a USER-ruled prune, so it is unchanged; noted here.
+
+**(4) Measurements** (base = 1acc524ae; "rules" = ac88b02c7; "new" = 1ea8e13de):
+
+d1 b1 keep rollouts (`rb.sh`, mullgen's settings, MTG_KEEP_BENCH, 12 threads; same 120 random + 24 slowest):
+
+| arm | 120 random: wall | rollouts/s | per-rollout sum | user CPU | RSS | win-turn sum | 24 slowest: wall | sum | turns |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 23.6 s | 5.1 | 244.3 s | 292 s | 645 MB | 789 | 88.3 s | 935.6 s | 187 |
+| rules | 10.1 s | 11.9 | 113.2 s | 160 s | 369 MB | 785 | 39.6 s | 380.8 s | 171 |
+| new | 10.0 s | **12.0** | 112.2 s | 139 s | 355 MB | 785 | 40.6 s | 398.4 s | 171 |
+
+The fix and the fold leave every bench rollout's win turn unchanged (0 changed vs rules). Play digest (d1/b1 battery)
+5dbc257900352a77 -> 4713cd6f6d7ee886 (rules) -> **0b5eb88fbe8b286b** (new). At 12.0 rollouts/s the 1.5M-rollout fast
+table projects to ~35 h at 12 threads (within the 10-15/s target).
+
+d5 b20 held-out A/B, 360 games (240 std + 120 2HG, seed 23270000+i, gi 3000+i, `held360.json`):
+
+| arm | turn sum | vs base | slower / faster | mean CPU / game | units | batch wall |
+|---|---|---|---|---|---|---|
+| base | 2035 | | | 12.84 s | 41.3M | 434 s |
+| rules | 2022 | -13 | 5 / 17 | 9.81 s | 19.4M | 331 s |
+| new | **2019** | **-16** (std -15, 2HG -1) | 2 / 17 | 9.77 s | 19.3M | 330 s |
+
+New vs rules: 3 faster (gi 256, 258, 334, all 2HG), 0 slower, 13 digests differ.
+
+d8 b0, new binary, every slower game: gi 208 T7 at d5 (base T6) plays **T6** at d8 b0; gi 351 T6 at d5 (base T5)
+plays **T5**. Both recover. (gi 256, 258, 334 are no longer slower.)
+
+**(5) Extort-excess fix 2** (a44267f51). A plan whose line opens a breakpoint continuation this phase (a tutor or draw,
+a planeswalker cast or loyalty activation, or a walker of ours in play) also holds the mana value of every nonland hand
+card it does not cast and every flashback cost in our graveyard. Regression d5 s3003 gi1 T4: "Liliana" paid extort from
+the third Swamp's spare {B}; after her +1 found a Swamp the continuation had 3 mana for the second Ghast's 4, and the T5
+kill was unfindable. d8 b0: gi1 T7 -> T5, regression d0 s2002 gi585 T6 -> T5.
+
+**(6) Extort-excess fix 3: the hold is soft** (31a8401a4). Fix 2's hold made smoke d5 gi67 slower (T5 -> T6, not
+recovered at d8 b0). Cause, confirmed by a unit replay on a44267f51: T4 plan "Swamp + Crypt Ghast + Increasing Ambition"
+held 10 (6 per fetch for a Nirkana + 4 for the Ghast the plan itself casts, matched by a post-land hand index that pointed
+at the wrong card), the leftover was 1-4, so every trigger declined; the T5 kill (X = 13 + 4 combat) was one drain short.
+Fix: (a) continuation hand items are matched by card NAME against the plan's casts; (b) the hold is soft
+(`MihailPayChoices::res_hold` = the items' sum, `spare_flags` bits 2-5 = the cheapest item): `PayDrawPlayoutSpare` adds the
+hold only when the line's bill plus the cheapest item is payable before the payment. Mana that buys no held card is
+excess. Unit test "the hold is soft (gi67 T4)" fails on the old code (opponent stays at 20).
+
+**(7) The tutor rule's readings** (TL, inside `MTG_SHADES_TUTOR_LETHAL`; all lossy, the USER's rule). Three readings:
+* **next-turn Nirkana** (ac88b02c7 as shipped; `MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1`): Exsanguinate if lethal this turn or
+  next, else Nirkana alone when next turn's mana casts it, else {Nirkana, Ghast}. It lost 8 games that did not recover
+  at d8 b0 (smoke gi40, gi67, regression gi835, gi980, gi388, gi677, gi24, 2HG gi0).
+* **castable-now** (DEFAULT, 69af8749c): "could be played" = castable THIS turn after the tutor resolves (mana now +
+  rituals + rocks + an open land drop >= its mana value); else every (T) name.
+* **win-turn** (`MTG_SHADES_TUTOR_WINTURN=1`; the USER's second suggestion): for each (T) name, a deterministic projection
+  (known hand, NO DRAWS, horizon this turn + 4) of the earliest kill with that card added: one land drop per turn, Swamp
+  yield + Ghast / Nirkana / Gauntlet doublers, rituals and rocks, Exsanguinate at max X (from hand, or via a tutor in hand /
+  Ambition's flashback), extort from leftover mana, Nirkana attacking with leftover-mana pumps from the turn after its
+  cast, creature power, Liliana (-3 kill, -6 emblem, else +1 finding a Swamp), 2HG per-head drains. Every name tying the
+  minimum is kept; none within the horizon keeps every name. At a non-resolution read (the axis's turn-start sizing) it
+  returns the union of the "all of this turn's mana left" and "none left" projections, so sizing never undercounts.
+  Fixes found on the way: library Cards carry no subtypes until looked up (held-out gi388: no Swamp for Liliana's +1),
+  Liliana's -6 (gi835), a ritual burned on an unaffordable deploy (held-out gi144).
+  **No-draw caveat:** the projection ignores draws, so a find that is best only after a likely draw is not preferred.
+* `tutorpin::t_resolving` marks a real resolution; `tutorpin::t_fetch_count` gives the rule the fetch's real card count
+  (a hand Ambition finds 1, the flashback package 2).
+
+| reading | 8 games d5 / d8 b0 | 360 sum (net vs 2035) | slower | not recovered at d8 b0 | CPU s/game |
+|---|---|---|---|---|---|
+| next-turn Nirkana (v4) | 8 lost / 8 lost | 2021 (-14) | 4 | the 8 games | 11.87 |
+| castable-now (v5) | all at GT | **2021 (-14)** | 3 (126, 315, 351) | **none** | 13.02 |
+| win-turn (v6) | all at GT | 2024 (-11) | 6 (6, 26, 285, 315, 327, 351) | gi 26 (T7 vs base T6) | 11.63 |
+
+Win-turn vs castable-now: +3 turns (4 slower, 2 faster). The coordinator's bar was "replaces castable-now only if it beats
+or matches it", so castable-now ships. Win-turn costs ~9-11% less CPU per A/B game. Its two extra losses (gi 3026,
+gi 3144 at v6) start with a T1 TIE-BREAK, not the rule: every root plan reads "no win by T9" (the search sees no draws), and
+the committed plan was "Swamp + Dark Ritual", the ritual cast into nothing. In gi 3026 the real T3 resolution kept all
+three names under both readings, and the search took Exsanguinate (castable-now's search took the Ghast).
+
+**(8) The wasted-ritual fold: built, measured, reverted** (0d4eac083, reverted e180dd01b). A plan casting a Dark Ritual
+whose mana its line never spends is dominated by the same plan without it. The guards were: no extort, no X, no
+breakpoint, no combat pump and a hand of 7 or fewer. The fold is sound and removed the T1 waste (gi 3144 recovered). But
+the 360 moved the wrong way under both readings (win-turn 2024 -> 2026, castable-now 2021 -> 2023), and smoke d5 gi67
+played T6 at d5 and at d8 b0 (GT T5). The fold changed the mulligan's bottom playouts, and gi67 kept a different 5 cards.
+It is a proposal for the USER, not shipped.
+
+**(9) Throughput.** The "2x" fix-2 regression the sequential benches showed was host noise: the same binary ran 10 s ->
+13 s -> 22 s on different occasions (this box shares its CPU with another container). A paired bench runs the arms
+CONCURRENTLY on three 4-cpu sets, rotated over three rounds (`build/scratch/shades/speed4/latin.sh`). Per-rollout ms sums,
+120 random keeps at d1 b1: 1ea8e13de 468k, castable-now 516k, win-turn 518k (+10% from fixes 2-3; win-turns identical).
+Final paired bench (same design, final binary): 1ea8e13de 521k, castable-now 602k (+15.5%), win-turn 575k (+10.5%),
+win-turn sums identical (785). On a quiet box 1ea8e13de ran 12.0 rollouts/s at 12 threads, so the final binary projects to
+~10.4/s (win-turn ~10.9/s), inside the 10-15/s target.
+
+**(10) Final binary** (69af8749c; castable-now, fixes 1-3, no ritual fold):
+* 360 held-out A/B: **2021 vs 2035, net -14** (std 1365 -> 1352, 2HG 670 -> 669), 3 slower / 16 faster, digests
+  identical to the castable-now v5 arm (0 differ). Mean CPU 12.95 s/game vs base 12.84 and 9.77 for 1ea8e13de (a
+  sequential measurement on a shared host; units 23.9M vs 41.3M base).
+* d8 b0 on every slower game: gi 3126 T7 (base T7), gi 3315 T6 (base T6), gi 3351 T5 (base T5): all recover. gi 3001
+  plays T5 at d5 (= base, not slower). Smoke d5 gi67 plays T5 at d5 and d8 b0 (GT T5); all eight tutor-rule games at GT.
+
+**(11) Smoke + regression GT** (`MTG_PGO=0 bash test/regression.sh --both --deck=shades,shades2hg`):
+every case's average is equal or faster (e.g. shades2hg regression d5 5.6667 -> 5.5733, smoke d5 5.7600 -> 5.7300).
+12 games slower, 8 of them at d0. Four smoke d0 games went from a win to UNWON at max turns: gi 227, 230, 370 and 919.
+Regression d0 gi 96 also went unwon. All 12 play at or under GT at d8 b0 (`logs/shades/speed4/slower.txt`; d8 run
+`build/scratch/shades/speed4/d8_gt.out`), so no flag-off attribution was needed. Accepted both tiers (91c63294b).
+`check_gt_logs.py`: consistent 1798, stale 0, missing 0. The d0 games that are now unwon are the greedy runner's (a
+lighter bar). They are noted, not chased.
+
+**Open for the USER:**
+* The tutor rule's reading: castable-now ships (360 -14, nothing unrecovered); win-turn (-11, gi 3026 unrecovered, ~10%
+  cheaper) is behind `MTG_SHADES_TUTOR_WINTURN=1`. The no-draw caveat applies to win-turn.
+* The wasted-ritual fold (sound; reverted because the measured noise went against it). Ship it or not?
+* In Garruk's Wake never cast (lossy; from part 8, still open).
+* The remaining metered work is the uncharged greedy subset walk (`MTG_SOLVE_CHARGE`, USER-owned; part 8).
+
 ## Stage 5: verification (2026-12-16)
 
 Code under test: `443abe115` (the landed tree; HEAD `591dc4fba` adds only the ledger), binary `build/Release/mtg`
