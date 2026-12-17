@@ -51,7 +51,10 @@ H = P/'build/scratch/claude-triple-fold/rb/combined-source-20261214/revised-top-
 assert sha(H) == '5b4ae8de7694d325c289362fd0e941bba34fd24132034f920d3daaf2cb94457c'
 spec = importlib.util.spec_from_file_location('guard', H)
 guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
-pins = {str(p): sha(p) for p in (Path(__file__), a.build_receipt,
+launcher_archive=O/'launcher-original.py'
+shutil.copyfile(Path(__file__),launcher_archive)
+launcher_archive.chmod(0o444)
+pins = {str(p): sha(p) for p in (launcher_archive, a.build_receipt,
         a.build_receipt.with_name('development-terminal-reviewed.json'),
         a.build_receipt.with_name('native-terminal-reviewed.json'), image, H, script, *inputs.iterdir())}
 env = {k:v for k,v in os.environ.items()
