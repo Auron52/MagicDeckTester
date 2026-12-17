@@ -36,6 +36,23 @@ and finite completion waiters provide continuation, no detached-wake claim.
 
 ### Current: reviewed PGO complete; genuine standard1000 running —16:34 UTC
 
+Actual17:37 checkpoint: first50/1000 complete (stderr exact progress line).
+Native48 elapsed510775ms; whole peak8,059,871,232bytes (~7.5GiB), current6.38GB,
+host14.6GB available, no guard. Same original run/inputs/source; no profile yet.
+Do not infer an ETA from these first50: previously expensive61 and failed96
+remain ahead in this run. Actual status17:34:20 and standby17:35:17 confirmed;
+next status18:02:58/global18:30:58/standby18:03:34. Exact observer separately
+fired CI process2h17:31:35 (deadline advanced7200, heartbeat verified); CI now
+Windows Release build, no terminal result. Baseline per-process2h18:33:32.
+Root remains soleowner; no new runtime, source, PRIMARY or Donate changes.
+
+Donate preparation is read-only: prior Ponder/Preordain, control-X, targets,
+main-2 and cache trials reviewed to avoid repeating failures; Brainstorm/Dig
+reductions are already on. No additional measured saving claimed. Old Donate
+source82fe9 differs from current de473 in shared engine code (52source files);
+do not silently reuse old sidecars across that source/policy change. Choose and
+freeze the actual post-Triple generation source before K17, preserving K18 archive.
+
 Official PGO ACTUALLY completed16:32:58.356605 rc0, whole peak5,563,187,200bytes.
 Independent review16:33:03.539987 verified all13pins, source/test/scripts/CMake,
 96training games, flags from actual build/pgo-work/build.ninja, both immutable
