@@ -7175,3 +7175,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   are clean. The one-sided K16 extension is at **499/630** jobs, Hydra
   cumulative Linux at **469/521** Release build steps, and combined Force
   early Linux at **209/521**. None has a terminal result yet.
+
+## 342. Combined Force identity gate prepared (2026-12-17 10:06 UTC)
+
+* `logs/duel/m1-force-final-ci-fix/identity23_gate.sh` pins the corrected
+  combined Force source/test trees, the 23-job manifest, card JSON and
+  verifier. It waits for its exact Linux gate, verifies the candidate binary
+  provenance, then runs 23 goldfish/control jobs through a two-slot lane and
+  requires byte-identical `.wins` files against the green final-capture
+  baseline. Bash syntax and all fixture hash checks passed. This identity
+  stage is prepared, with no batch result yet; route and paired duel audits
+  still follow before any landing decision.
