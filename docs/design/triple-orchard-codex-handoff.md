@@ -24,8 +24,10 @@ from discovery-only d5 digestb014e081cca066fc: native cache correctly refuses
 that incompatible fingerprint and re-discovers; do not force cache reuse or
 change recipe. Scout's own compatible cache/probe can then serve generation.
 No table written yet. Observer265 physical heartbeat02:38:56 verified driver/
-engine recurring2h timers due04:38:56. Root29min next02:56:52/global2h02:43:52;
-standby read-only. Next actual scoutterminal -> independent recipe/K/digest/
+engine recurring2h timers due04:38:56. Root29min next02:56:52. Global2h ACTUALLY fired02:43:52, physicalheartbeat
+02:44:37 confirms next04:43:52; standby read-only. Scoutreceipt02:44:42
+healthy,3,443,011,584bytes current /3,489,013,760peak, no guard; native discovery
+progress42% at270seconds, not yet floor/projection/generation. Next actual scoutterminal -> independent recipe/K/digest/
 projection/process/evidence review -> canonical mullgen.sh run fast + normal
 validation/adoption. No oldK20artifactreuse or ranking screen repetition.
 Triple baseline remains failed at12GiB/no profile; manual viewer option available.
