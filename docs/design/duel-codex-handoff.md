@@ -6673,7 +6673,7 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   exact-source Windows run `49979185061` is still compiling. No priority tip
   is ready to land from this result alone.
 
-## 313. Cumulative Linux tip gate prepared (2026-12-17 05:34 UTC)
+## 313. Cumulative Linux tip gate prepared (2026-12-17 05:31 UTC)
 
 * `logs/duel/s1-double-team-priority/cumulative_gate.sh` pins the Kalonian
   Hydra tip (`095ad7f5c`, `src` `e67cb27bb4a246d467daf4ee6fb9d540a10966b6`,
