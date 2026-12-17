@@ -181,3 +181,21 @@ the repair for these two controls. A narrower admission experiment must
 measure the second breakpoint that the base actually reaches and price that
 candidate at its node. The global depth-two screen has already shown that
 emitting rank `0@1` for every eligible base moves many unrelated wins.
+
+## Exact coverage across all fresh A gains
+
+The current-source depth-one candidate completed depth 8/unlimited replays
+of all **34** fresh A-earlier games. It keeps A's play win turn in **34/34**;
+30 exact game digests match the play line, while four choose a different
+line on the same turn. Against the archived original-arm depth-8/unlimited
+replay on the same `(deck, seed)` pairs, the candidate is earlier in **28/34**
+and ties in six. Thus the narrower candidate still exposes useful win turns
+that original search cannot reach even at unlimited budget on these controls.
+This does not prove that each of the 28 depends on a distinct A payment;
+expanded continuation menus can also change reachable composites.
+
+The engine completed all 34 jobs. Its first post-processing script failed
+because it keyed original exact rows by seed alone, colliding across decks;
+the separate checker reconciles the unchanged raw files by `(deck, seed)`.
+Blood Sun 1542373 alone used 2,040,040 ms of exact replay thread CPU, so
+this unlimited-depth cohort is a coverage control, not a play-cost estimate.

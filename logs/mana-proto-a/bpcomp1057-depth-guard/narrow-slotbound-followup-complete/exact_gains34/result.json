@@ -1,0 +1,694 @@
+{
+  "status": "COMPLETE",
+  "source_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "binary_sha256": "1c134dd2511a9796a8e8bbdefcdb1761b885058426d392b9583218d68397e7eb",
+  "manifest_sha256": "9ace3f2554aa662619cadb639a4c78934926b2250d5c1b4f39a0a2ee6eb15c8a",
+  "launch_runner_sha256": "607f20ec9504914190d8012fe6bf739e37ee5ca02da6ec3ec94e7f9227593a4b",
+  "checker_sha256": "f96027bd14d81a14bef56e88145b25f4b41091a4449e5c5414d7a254f3c8e5ae",
+  "rows": [
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1542196,
+      "play_a_wt": 4,
+      "play_a_digest": "e1da1d7168d5bb90",
+      "original_exact": {
+        "wt": 4,
+        "digest": "e1da1d7168d5bb90"
+      },
+      "candidate_exact": {
+        "wt": 4,
+        "digest": "e1da1d7168d5bb90",
+        "units": 14904
+      },
+      "cpu_ms": 1307
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1542276,
+      "play_a_wt": 4,
+      "play_a_digest": "a70e8a87e017447d",
+      "original_exact": {
+        "wt": 5,
+        "digest": "643da7e6fdc26f38"
+      },
+      "candidate_exact": {
+        "wt": 4,
+        "digest": "a70e8a87e017447d",
+        "units": 745
+      },
+      "cpu_ms": 42
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1542327,
+      "play_a_wt": 4,
+      "play_a_digest": "6eb440a122241098",
+      "original_exact": {
+        "wt": 5,
+        "digest": "2fb131d7468e4e65"
+      },
+      "candidate_exact": {
+        "wt": 4,
+        "digest": "6eb440a122241098",
+        "units": 345
+      },
+      "cpu_ms": 31
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1542347,
+      "play_a_wt": 5,
+      "play_a_digest": "a7929cf88afbbc72",
+      "original_exact": {
+        "wt": 5,
+        "digest": "179def110a5b04d8"
+      },
+      "candidate_exact": {
+        "wt": 5,
+        "digest": "a7929cf88afbbc72",
+        "units": 31292
+      },
+      "cpu_ms": 1741
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1542829,
+      "play_a_wt": 3,
+      "play_a_digest": "65da2166a9352b6f",
+      "original_exact": {
+        "wt": 4,
+        "digest": "deb60383aace3f4c"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "65da2166a9352b6f",
+        "units": 155
+      },
+      "cpu_ms": 32
+    },
+    {
+      "deck": "AccomplishedAlchemist",
+      "seed": 1542938,
+      "play_a_wt": 4,
+      "play_a_digest": "95fb6c0fe770076f",
+      "original_exact": {
+        "wt": 5,
+        "digest": "b9da0f91f6f9429c"
+      },
+      "candidate_exact": {
+        "wt": 4,
+        "digest": "95fb6c0fe770076f",
+        "units": 1523
+      },
+      "cpu_ms": 91
+    },
+    {
+      "deck": "Beasts",
+      "seed": 1542528,
+      "play_a_wt": 5,
+      "play_a_digest": "e725366604b46ad4",
+      "original_exact": {
+        "wt": 6,
+        "digest": "47bcad2a9552994b"
+      },
+      "candidate_exact": {
+        "wt": 5,
+        "digest": "e725366604b46ad4",
+        "units": 4485
+      },
+      "cpu_ms": 424
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1542373,
+      "play_a_wt": 6,
+      "play_a_digest": "42fd91ddb226de5c",
+      "original_exact": {
+        "wt": 6,
+        "digest": "168c24db05d613af"
+      },
+      "candidate_exact": {
+        "wt": 6,
+        "digest": "168c24db05d613af",
+        "units": 35946225
+      },
+      "cpu_ms": 2040040
+    },
+    {
+      "deck": "Bruna",
+      "seed": 1542114,
+      "play_a_wt": 6,
+      "play_a_digest": "6a6f3c99add43221",
+      "original_exact": {
+        "wt": 6,
+        "digest": "54040c6ef4126b57"
+      },
+      "candidate_exact": {
+        "wt": 6,
+        "digest": "105cf62c5e0dcc37",
+        "units": 155616
+      },
+      "cpu_ms": 9895
+    },
+    {
+      "deck": "Bruna",
+      "seed": 1542632,
+      "play_a_wt": 5,
+      "play_a_digest": "ae75aede088b0086",
+      "original_exact": {
+        "wt": 6,
+        "digest": "68a6b43b4e68b9bb"
+      },
+      "candidate_exact": {
+        "wt": 5,
+        "digest": "ae75aede088b0086",
+        "units": 7828
+      },
+      "cpu_ms": 610
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1542216,
+      "play_a_wt": 4,
+      "play_a_digest": "df69925ab631a510",
+      "original_exact": {
+        "wt": 4,
+        "digest": "64b3128c3f918e74"
+      },
+      "candidate_exact": {
+        "wt": 4,
+        "digest": "db1033bf69f34c27",
+        "units": 26950
+      },
+      "cpu_ms": 5941
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1542264,
+      "play_a_wt": 4,
+      "play_a_digest": "837241f293dfb849",
+      "original_exact": {
+        "wt": 4,
+        "digest": "9ee58cae60f30ad2"
+      },
+      "candidate_exact": {
+        "wt": 4,
+        "digest": "cdc0f26ae55c681d",
+        "units": 17490
+      },
+      "cpu_ms": 3319
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1542488,
+      "play_a_wt": 3,
+      "play_a_digest": "95cce60d132babd5",
+      "original_exact": {
+        "wt": 4,
+        "digest": "ca3cc9369768d613"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "95cce60d132babd5",
+        "units": 650
+      },
+      "cpu_ms": 225
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1542553,
+      "play_a_wt": 3,
+      "play_a_digest": "80f8e6f88055674e",
+      "original_exact": {
+        "wt": 4,
+        "digest": "4cc0e8f3e478dab8"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "80f8e6f88055674e",
+        "units": 113
+      },
+      "cpu_ms": 57
+    },
+    {
+      "deck": "EldraziDisplacerFlicker",
+      "seed": 1542807,
+      "play_a_wt": 3,
+      "play_a_digest": "109ee82f754e9781",
+      "original_exact": {
+        "wt": 4,
+        "digest": "1874b8cee939848b"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "109ee82f754e9781",
+        "units": 239
+      },
+      "cpu_ms": 47
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542009,
+      "play_a_wt": 3,
+      "play_a_digest": "1cb1f0562acc878b",
+      "original_exact": {
+        "wt": 4,
+        "digest": "112529c352ac0fe6"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "1cb1f0562acc878b",
+        "units": 62
+      },
+      "cpu_ms": 13
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542159,
+      "play_a_wt": 3,
+      "play_a_digest": "f9f50d80bb5d9227",
+      "original_exact": {
+        "wt": 4,
+        "digest": "a4ab4e60f0b4677a"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "f9f50d80bb5d9227",
+        "units": 101
+      },
+      "cpu_ms": 16
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542183,
+      "play_a_wt": 3,
+      "play_a_digest": "9d88b4bc7f6ee3e5",
+      "original_exact": {
+        "wt": 4,
+        "digest": "c21549be6d8d50ca"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "9d88b4bc7f6ee3e5",
+        "units": 69
+      },
+      "cpu_ms": 9
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542315,
+      "play_a_wt": 3,
+      "play_a_digest": "a5b1df75bddad85a",
+      "original_exact": {
+        "wt": 4,
+        "digest": "dc50e6d85dc9d8df"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "a5b1df75bddad85a",
+        "units": 580
+      },
+      "cpu_ms": 51
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542358,
+      "play_a_wt": 3,
+      "play_a_digest": "d8707a04b2300810",
+      "original_exact": {
+        "wt": 4,
+        "digest": "f97b9602e9721d28"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "d8707a04b2300810",
+        "units": 104
+      },
+      "cpu_ms": 10
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542373,
+      "play_a_wt": 3,
+      "play_a_digest": "343b5acd818f7e52",
+      "original_exact": {
+        "wt": 4,
+        "digest": "6fd94f7afa188dca"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "343b5acd818f7e52",
+        "units": 57
+      },
+      "cpu_ms": 10
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542409,
+      "play_a_wt": 3,
+      "play_a_digest": "f34dd60166909d40",
+      "original_exact": {
+        "wt": 4,
+        "digest": "5dae568e6838723a"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "f34dd60166909d40",
+        "units": 558
+      },
+      "cpu_ms": 47
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542447,
+      "play_a_wt": 3,
+      "play_a_digest": "7510a26a6adbe58b",
+      "original_exact": {
+        "wt": 4,
+        "digest": "c52b606342fde129"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "7510a26a6adbe58b",
+        "units": 1091
+      },
+      "cpu_ms": 172
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542495,
+      "play_a_wt": 3,
+      "play_a_digest": "4090448fd2100560",
+      "original_exact": {
+        "wt": 4,
+        "digest": "1af395e5afe8606f"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "4090448fd2100560",
+        "units": 47
+      },
+      "cpu_ms": 8
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542507,
+      "play_a_wt": 3,
+      "play_a_digest": "d1f0bf118c170d9c",
+      "original_exact": {
+        "wt": 4,
+        "digest": "9cd4d36c7ae9e766"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "d1f0bf118c170d9c",
+        "units": 48
+      },
+      "cpu_ms": 15
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542517,
+      "play_a_wt": 3,
+      "play_a_digest": "2da6a1dbef0b1049",
+      "original_exact": {
+        "wt": 4,
+        "digest": "d07a9d1a342ca7c0"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "2da6a1dbef0b1049",
+        "units": 96
+      },
+      "cpu_ms": 14
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542537,
+      "play_a_wt": 3,
+      "play_a_digest": "6fef8c3aaf8845cb",
+      "original_exact": {
+        "wt": 4,
+        "digest": "96d79bb3136a05fd"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "6fef8c3aaf8845cb",
+        "units": 1119
+      },
+      "cpu_ms": 94
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542729,
+      "play_a_wt": 3,
+      "play_a_digest": "c32dd9b103d0ad24",
+      "original_exact": {
+        "wt": 4,
+        "digest": "ff33a4c3dfcd5be3"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "c32dd9b103d0ad24",
+        "units": 98
+      },
+      "cpu_ms": 33
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542747,
+      "play_a_wt": 3,
+      "play_a_digest": "a0d8d3214f0d48c4",
+      "original_exact": {
+        "wt": 4,
+        "digest": "ac31d7677855116c"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "a0d8d3214f0d48c4",
+        "units": 60
+      },
+      "cpu_ms": 9
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542783,
+      "play_a_wt": 3,
+      "play_a_digest": "18b21096ec6be200",
+      "original_exact": {
+        "wt": 4,
+        "digest": "4d24cf0e211fd4a0"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "18b21096ec6be200",
+        "units": 28
+      },
+      "cpu_ms": 9
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542824,
+      "play_a_wt": 3,
+      "play_a_digest": "7740445b6346554a",
+      "original_exact": {
+        "wt": 4,
+        "digest": "f4389822d29e6755"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "7740445b6346554a",
+        "units": 58
+      },
+      "cpu_ms": 8
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542857,
+      "play_a_wt": 3,
+      "play_a_digest": "d38c8ca73fec88f1",
+      "original_exact": {
+        "wt": 4,
+        "digest": "85d27de4957e3786"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "d38c8ca73fec88f1",
+        "units": 81
+      },
+      "cpu_ms": 13
+    },
+    {
+      "deck": "Elves",
+      "seed": 1542919,
+      "play_a_wt": 3,
+      "play_a_digest": "eeb1f059eee06ee1",
+      "original_exact": {
+        "wt": 4,
+        "digest": "40bcc4d2a9b0439f"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "eeb1f059eee06ee1",
+        "units": 521
+      },
+      "cpu_ms": 65
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 1542367,
+      "play_a_wt": 3,
+      "play_a_digest": "58f4ea5d9150ca3e",
+      "original_exact": {
+        "wt": 4,
+        "digest": "8af5c273c89ed956"
+      },
+      "candidate_exact": {
+        "wt": 3,
+        "digest": "58f4ea5d9150ca3e",
+        "units": 507
+      },
+      "cpu_ms": 57
+    }
+  ],
+  "job_checksums": {
+    "candidate__AccomplishedAlchemist_1542196_d8b0": {
+      "wins": "469a302cc871cf7b4c19a7e1362fbc3a9f96debd2ee791350706cb1c8a29fe2f",
+      "units": "7769e13d89f6e7886294024d4f47b4806d2ac49c6059f14ddfc5ec66517f4e06"
+    },
+    "candidate__AccomplishedAlchemist_1542276_d8b0": {
+      "wins": "85aaddddf6214d1a5c7761028a5a090a525585f4200cf01fca8516946a706579",
+      "units": "d9cc984cff75ae65bd9d697580053c952878490a59f04357ff3894cd51b3fc2e"
+    },
+    "candidate__AccomplishedAlchemist_1542327_d8b0": {
+      "wins": "6f2bf462dc2a1cd32aec6eb4a95d8739df80a0ab4834894a42870e8cc2543c76",
+      "units": "0cff8129ff42e84320badf6ea96bbfcf9be4760b08d7b7ef9dbbd6a5918fc025"
+    },
+    "candidate__AccomplishedAlchemist_1542347_d8b0": {
+      "wins": "021b80bb0400dd742b8da579995dcda8aba8806a5e37950c39088cfdf9a07396",
+      "units": "f2b1cc311ac32f5f9a7b53288555a6ff5a18bd75d712405256ff0555eb795cd1"
+    },
+    "candidate__AccomplishedAlchemist_1542829_d8b0": {
+      "wins": "b9f8b27090900317a28998ea2962b89ee6a65ff29fc22b54233c5877c383302b",
+      "units": "be23e3ba2d673e5b63fd6b562ce91faecccea0e072fc55f1f47a3cb393f40d7c"
+    },
+    "candidate__AccomplishedAlchemist_1542938_d8b0": {
+      "wins": "a93d71f604a9d63ad5acb3e49647a39b19aca9f6a6d30cf1303b5799e051b344",
+      "units": "a89d1491bdab8257cdaf5f9691824d9669a681dd3c02c6b9d3c9027c22ec55f4"
+    },
+    "candidate__Beasts_1542528_d8b0": {
+      "wins": "719ce4c059be9be19a0df1e47f0f7ab0c84a57607ba8a09f05d8c9fd88ac7dd2",
+      "units": "cae8a95f4823b61aabb4de6ca4323177b2287f59db3a8e3b44327deab7a63393"
+    },
+    "candidate__BloodSun_1542373_d8b0": {
+      "wins": "bcdbceb0041c078a56672ac0c5b2f2f6bc418e813cf913ddb1b70c9a2609c9f6",
+      "units": "71c086991a8acf584f2c3b5c973311a09f990d590075f6e38dec9a8d86e9e954"
+    },
+    "candidate__Bruna_1542114_d8b0": {
+      "wins": "9d4d53d8c5c8234fa9f63c7c37492feebced7ed0737fade464919605fd46c174",
+      "units": "196692312aacf10093f2e2d9d173dd6daf16c060a086ea609b9c543318ec727e"
+    },
+    "candidate__Bruna_1542632_d8b0": {
+      "wins": "ebf4a80783370519b6ef985fdc84fcb2754aa333d9b45dea542a19379e5d52cc",
+      "units": "20823b1872060fa1d6bf1e2b9eb60b4881623a6021155ccef4da17d843242198"
+    },
+    "candidate__EldraziDisplacerFlicker_1542216_d8b0": {
+      "wins": "87078669afe9d5c67e014bb9c20934483017bb82b2040e67cdd828188fd1ae67",
+      "units": "cb01675ef703111c38d69453a1f6b8c31a874cfddc86f20a8c05feb8d5a04208"
+    },
+    "candidate__EldraziDisplacerFlicker_1542264_d8b0": {
+      "wins": "cebd702215f5b6681c6831d7f9e16ae791a6bd24cd8e9b9f312b9b4329cb9cfb",
+      "units": "05dda1c2feb6816d5cea35482fb94175deccd9a5dbe5dc7ca0f7c360778f8eaf"
+    },
+    "candidate__EldraziDisplacerFlicker_1542488_d8b0": {
+      "wins": "7aeaeb34b21fe74d492205390103b8aa294031a37d0f5a7c049e9fe39b793639",
+      "units": "8b45e5b402a57e1c6a266dd85f2f493bbcaeb5a6fd5eea1f48b381c0b2af768e"
+    },
+    "candidate__EldraziDisplacerFlicker_1542553_d8b0": {
+      "wins": "4910836acdd49d00f26b1b836c80cda042dd024b5baca21379bfbca3d16cabf7",
+      "units": "7536ff8437278d719ad0acbd63587f35fbedbd11e47a32b390a5a39435a29e7a"
+    },
+    "candidate__EldraziDisplacerFlicker_1542807_d8b0": {
+      "wins": "971b940be65a4a1d873d44ca664166a6804e1377acb80ea54106e1b7b1a16b92",
+      "units": "bf84e268f59865958104de753e21bedc2bb1fe389833bb3c43e142e792e95e47"
+    },
+    "candidate__Elves_1542009_d8b0": {
+      "wins": "01d01fceeeb31fc2437f591a1b7c46133483844d020411b926232e8dbe5e747f",
+      "units": "8312a89ddab2e740fd55f519351d7b061dd52e9b5cea26ef2d02bfef9f4acb54"
+    },
+    "candidate__Elves_1542159_d8b0": {
+      "wins": "912040d14f8b477c33e8e68ecd09598d0d37e019542ec8e765d464604d539b68",
+      "units": "9f9e188ddbf5c85b8207ef1b4b8334f587bd76cfc3f53b57f926b1e721531d30"
+    },
+    "candidate__Elves_1542183_d8b0": {
+      "wins": "3cd6eb183ea26a0c8b7a0dedbed543482941b8b00d7a88f4908934698ea6601d",
+      "units": "b74e373e81a6e6e090f91a4f97877f5e32275b18e7bb438ebdc89fff4a7f9bd4"
+    },
+    "candidate__Elves_1542315_d8b0": {
+      "wins": "5d985726b9daa07a696f884df4eee9438ebf971d6f30ac5331ade680b2271374",
+      "units": "2bbde0595faccf3c050ecac149dded68d56a22b70077644b1c75311095058f50"
+    },
+    "candidate__Elves_1542358_d8b0": {
+      "wins": "ae932dd11e7508e1be7f725bc6fe78a55b4fa0be38cb66931434217d8d5f8d8f",
+      "units": "bb2a1534096df4c83c458443f2e3b648cd95eb6d4191077e0d236a80932dffd5"
+    },
+    "candidate__Elves_1542373_d8b0": {
+      "wins": "1e1482a830b0d0f07b603f41ab64ac77526cca202f2aa60e7f6084fc65de18d3",
+      "units": "fdf52b0da6ea8ba1bd7118865158338e787ac377f4f63ad4256f2410f6ce5b9d"
+    },
+    "candidate__Elves_1542409_d8b0": {
+      "wins": "4847754810fa6ebb9e29cfa8ad2f449ad579d75cbeedcfc7efee072e101d658b",
+      "units": "a824e02e8dc2da6f2934acd185c18d3f9aa78efe4be52d49e09b73295231b743"
+    },
+    "candidate__Elves_1542447_d8b0": {
+      "wins": "0a5925f7642f25f9da389c14d249d22d0f62dcb155e38d848d3f5fb3f9ad2b6b",
+      "units": "86871c7216fd3c224d1d66d8a0fae558b02098611906e63b37555be6f9f73d42"
+    },
+    "candidate__Elves_1542495_d8b0": {
+      "wins": "3d49b8caef03e461cab6dfc4568bdef9c1bfdfd8dffa44ec2a849c53c7962715",
+      "units": "95daffd253b9e40087f9a4f54d7f00ee3e3912f5719c7117023d0fbef3fe86e7"
+    },
+    "candidate__Elves_1542507_d8b0": {
+      "wins": "525424d33525cea707629740308045ab35ec0e2813d14475ab08449d067c6bc1",
+      "units": "e45c8c09f2d106c5b41f493fb16686d798af5cb6dcdab55c514a171bb19bd1ae"
+    },
+    "candidate__Elves_1542517_d8b0": {
+      "wins": "a077355629775f90d1ad7b09d8b727064814bf93f99e33daa52330c547905763",
+      "units": "5a2955dac9750ad57666bfd03f47e9029ad57ac49f262cbd02bd65c5511a1761"
+    },
+    "candidate__Elves_1542537_d8b0": {
+      "wins": "267edd1b55380e7fec4d3a6900bfdb1a70ad470c4fce97c77a561e3f51049815",
+      "units": "3c90731e1191398eb8bcd40feb782c7033bdddac4043a1fdc52cc493a5b6f1f5"
+    },
+    "candidate__Elves_1542729_d8b0": {
+      "wins": "0d686936a0eef817cc5ff8c31798ddf7404d1f1683e21a80b05fc07c639b9ae9",
+      "units": "8b24201027b35901e6f44cbbe81c6ef7dcf593ffe72b40a963247ba1356a8c9b"
+    },
+    "candidate__Elves_1542747_d8b0": {
+      "wins": "6330c41ef1ea9d33d44731174157e5ad5c8c8c3733c1d668b28930c504167148",
+      "units": "41e2b34aa57f337e2f3b51dfd3b78981d0ca7beda9936c1c50f96c06f78a4f4e"
+    },
+    "candidate__Elves_1542783_d8b0": {
+      "wins": "05ebf0a619c9e9034402e82b9dedcda7f6520719c02ad3971ab77e6977c22710",
+      "units": "e84e502cfb985d81f6536c49c2a6f2a22064349475cbeb3dd1c2668a9d76ab37"
+    },
+    "candidate__Elves_1542824_d8b0": {
+      "wins": "5318d59d733a0e15decad401ac81db49c575636f309fec3a5c26a3c794dc0cbf",
+      "units": "dba21c35cbef756524bc886a89d4cf4e07409f80c07ba66f047db4d222220f05"
+    },
+    "candidate__Elves_1542857_d8b0": {
+      "wins": "30bc635e61dad3d55e01d9e2f4680f38df14e605457a7f6c2a1e2c1b37f23946",
+      "units": "32b3a624012169044811e1a03c2272b44f8dc09ab8d9b2c4441dc14159c6fbc0"
+    },
+    "candidate__Elves_1542919_d8b0": {
+      "wins": "896205f6eacb448e1ef2b5bbdd4d4886df057ac1d20e85592c3dbaddf258402e",
+      "units": "e2916392c0811f3ad1606a09c74e887b1eb2c5f97120563591739e7ec4c965cc"
+    },
+    "candidate__NivMizzetCombo_1542367_d8b0": {
+      "wins": "c9a2f65fc682c095845668fcefee8e07e141be77c78e1e4142a4e1cf8f37b4ca",
+      "units": "eebd0d5a83bde11d4c69f299be402c7babcee4d4e2e1e4f11192c2ce44d839cb"
+    }
+  },
+  "candidate_keeps_play_turn": 34,
+  "candidate_beats_original_exact": 28
+}

@@ -2,6 +2,7 @@
 """Verify focused slot-bound outcomes and the 34 gain-preservation rows."""
 
 import gzip
+import hashlib
 import json
 from pathlib import Path
 
@@ -230,10 +231,45 @@ def main():
         assert tag['fd_plan_tags'] == [line for line in raw_lines
                                         if line.startswith('[fd-plan] T') and 'mana_added=' in line]
         assert tag['bp_wave_probe'] == [line for line in raw_lines if line.startswith('[bp-waves]')]
+    exact_root = ROOT / 'exact_gains34'
+    exact_meta = json.loads((exact_root / 'meta.json').read_text())
+    exact = json.loads((exact_root / 'result.json').read_text())
+    exact_jobs = json.loads((exact_root / 'manifest.json').read_text())['jobs']
+    digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    assert exact_meta['status'] == 'ENGINE_COMPLETE' and exact_meta['engine_exit'] == 0
+    assert exact_meta['source_tree'] == exact['source_tree'] == TREE
+    assert digest(exact_root / 'manifest.json') == exact_meta['manifest_sha256'] == exact['manifest_sha256']
+    assert digest(ROOT / 'run-narrow-depth1-exact-gains34-launched.py') == exact_meta['runner_sha256']
+    assert digest(ROOT / 'check-narrow-depth1-exact-gains34.py') == exact['checker_sha256']
+    assert len(exact_jobs) == len(exact['rows']) == len(exact['job_checksums']) == 34
+    original_exact = {}
+    for group in ('non_alchemist', 'alchemist'):
+        for path in (ROOT.parent / 'narrow-original-unlimited-fresh1542000-complete' / group / 'wins').glob('*.wins'):
+            deck = path.stem.split('__', 1)[1].split('_alpha_bloom_c', 1)[0]
+            seed, turn, original_digest = path.read_text().split()
+            original_exact[(deck, int(seed))] = (int(turn), original_digest)
+    assert len(original_exact) == 34
+    for job, row in zip(exact_jobs, exact['rows']):
+        name = job['name']
+        assert (row['deck'], row['seed']) in original_exact
+        assert job['seed'] == job['game_index'] == row['seed']
+        assert job['depth'] == 8 and job['budget_ms'] == 0 and job['ignore_play_profile']
+        win_path = exact_root / 'wins' / (name + '.wins')
+        unit_path = exact_root / 'wins' / (name + '.units')
+        assert exact['job_checksums'][name] == {'wins': digest(win_path), 'units': digest(unit_path)}
+        seed, turn, exact_digest = win_path.read_text().split()
+        unit_seed, units = unit_path.read_text().split()
+        assert int(seed) == int(unit_seed) == row['seed']
+        assert row['candidate_exact'] == {'wt': int(turn), 'digest': exact_digest, 'units': int(units)}
+        assert (row['original_exact']['wt'], row['original_exact']['digest']) == original_exact[(row['deck'], row['seed'])]
+    assert exact['candidate_keeps_play_turn'] == sum(
+        0 < row['candidate_exact']['wt'] <= row['play_a_wt'] for row in exact['rows']) == 34
+    assert exact['candidate_beats_original_exact'] == sum(
+        row['candidate_exact']['wt'] < row['original_exact']['wt'] for row in exact['rows']) == 28
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
-    print('verified: focused controls, 34 gains, 248 changed witnesses, exact controls, Treefolk and fresh Cyclone attribution, and Cyclone fixture')
+    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, Treefolk and fresh Cyclone attribution, and Cyclone fixture')
 
 
 if __name__ == '__main__':

@@ -281,6 +281,13 @@ allocation problem. The current prototype is
 net +123 source lines since extraction and has several comparison flags;
 that control surface is part of the churn cost.
 
+The candidate's complete 34-game exact replay keeps every fresh A-earlier
+play win turn. It is earlier than original-arm depth-8/unlimited search on
+28 of those same `(deck, seed)` pairs and ties on six. This confirms that
+the narrower candidate preserves the observed useful coverage on this
+cohort; it does not yet identify which individual wins require a distinct
+payment rather than a changed continuation composite.
+
 Use December 19 for the first broader quality readout, December 22 for a
 decisive candidate boundary check, and around December 29 for a go/rethink
 decision. January 6 is the **outside limit** for this design direction,
@@ -297,7 +304,7 @@ window. A focused pass alone does not meet it.
 | Previously useful A lines retained | All 34 selected fresh A-earlier wins and digests survive depth one; its 248 changed-turn replay has no new later A turn and zero forecast divergences | No new later A game on the fresh paired block; review the one published Treefolk loss as an open regression |
 | New losses caused by the proposed repair | Global depth two: 24 newly later/lost A games and 9 worse decks; depth one: 1 new later A game and Treefolk alone worse among 69 decks in 69,000 published games | Close the Treefolk scheduling loss without moving it to another deck; require no worse deck on fresh held-out |
 | Known useful deficits closed | Depth one retains Hydras, Blood Sun and both Storage wins, with Goblins T3 still open | Admit a second breakpoint only for a measured candidate or find another contained Goblins repair; preserve the depth-one screen |
-| Exact-depth recoverability | Both global depth two and depth one pass 12/12 expected turns; their game digests match on all 12; Treefolk's moved T5 is exact-recoverable | Every A-later game still recoverable at depth 8/unlimited |
+| Exact-depth recoverability | Depth one passes 12/12 selected controls, plus all 34 fresh A-earlier play turns at depth 8/unlimited; Treefolk, Goblins and fresh Cyclone losses recover exactly | Every A-later game still recoverable at depth 8/unlimited, including any new heldout loss |
 | Cost and code surface | Selected 34 depth-one games use the same 332,275 units as same-source A; source is net +123 lines since extraction with several comparison flags | Fresh paired population CPU and unit cost are acceptable; remove experiment-only controls before integration |
 
 At the December 22 gate, count **open useful deficits, new later games,
