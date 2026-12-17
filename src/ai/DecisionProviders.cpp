@@ -28699,9 +28699,218 @@ static int ShadesXDrainInHand(const GameState& s)
     }
     return n;
 }
+// THE EXSANGUINATE MAX-X FOLD (MTG_SHADES_XDRAIN_MAXX, DEFAULT ON; =0 keeps every X; 2026-12-17, USER ruling 3: "this
+// seems too slow"). The X branch offers every X 0..max (CollectActions' EXSANGUINATE branch), so every plan with an
+// Exsanguinate is repeated once per X: on the slowest keep rollouts a 285K-plan list was ~15 X values times each cast set.
+// A plan P casting ONE Exsanguinate at X = a is DOMINATED by the same plan at X = a + 1 (same land, same other actions in
+// the same order, the same plan fields; it is in the list, so it is payable) whenever the one mana P keeps has no use the
+// drain does not match. Each X point is "each opponent loses 1, we gain 1", and the mana P keeps can buy only:
+//   * an extort payment: the same drain and gain for the same 1 mana (the extort x-drain absorption's argument);
+//   * Nirkana Revenant's {B}: +1/+1 in combat: at most 1 damage, no gain (the extort spare fold's argument);
+//   * a main-2 cast of a card P does not cast: castable in this main as part of the superset plan (same argument);
+//   * a second Exsanguinate in a continuation: X' costs X' + 2, dominated by the same mana in this X (the
+//     single-Exsanguinate fold's argument);
+//   * a BREAKPOINT CONTINUATION's casts after a hand entry in P (Diabolic Tutor, Increasing Ambition and its
+//     flashback, Liliana's +1, a draw): the found card and anything else left in hand. This is the one real use,
+//     bounded by C(P): the mana value of every nonland, non-Exsanguinate card in hand that P does not cast, every
+//     flashback card in our graveyard, every land-search activation of ours ({2}: Wayfarer's Bauble, Myriad Landscape),
+//     and, per hand-entry action, the largest mana value the fetch can find (TutorCandidates: the tutor prune's names
+//     when it is live; a Swamp for Liliana's +1 costs nothing) times the cards it fetches. A fetch that can find another
+//     hand-entry card, or a draw, makes C unbounded (no fold). C = 0 for a plan with no hand entry.
+// With m the largest X among P's siblings, P at X = a keeps at least m - a mana more than its X = m sibling, so at X = a + 1
+// it still keeps m - a - 1 >= C: everything the continuation could buy is affordable there too, and the extra point is
+// one more drain. So X = a is dropped when its X = a + 1 sibling is admitted and m - a - 1 >= C(P). Sound for this card
+// pool; restricts only, never in human play or under MTG_UNPRUNED (the engine's gates). It reads plan fields, so lazy
+// views are skipped (never dropped). Applied before the axes too (PlanListFilterBeforeAxes): every axis variant of P at
+// X = a (extort pins, tutor targets, breakpoint choices) has its counterpart on the X = a + 1 sibling.
+static bool ShadesXDrainMaxXOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_XDRAIN_MAXX", true);   // DEFAULT ON; =0 keeps every X
+    return on;
+}
+static bool ShadesIsHandEntrySource(const CardDefinition* d)
+{
+    return d != nullptr && (IsLibraryTutor(d->params) || d->params.tutor_to_hand || d->params.tutor_count_from_graveyard > 0
+                            || d->params.draw > 0 || d->params.cast_draw > 0);
+}
+static bool ShadesIsLilianaDarkRealms(const CardDefinition* d, int* plus_one);
+static void ShadesXDrainMaxXAdmit(const ShadesProvider& prov, const GameState& s,
+                                  const std::vector<DecisionProvider::PlanView>& plans, std::vector<char>& admit)
+{
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    constexpr int kInf = 1 << 20;
+    // The plan-independent part of C: the graveyard flashbacks and the land-search activations.
+    int c_fixed = 0;
+    for (const Card& c : pl.graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.flashback_cost.has_value()) { c_fixed += d->params.flashback_cost->ManaValue(); }
+    }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.land_search_activation_cost.has_value())
+        { c_fixed += d->params.land_search_activation_cost->ManaValue(); }
+    }
+    // The largest mana value one fetch of this tutor can find; kInf if it can find a hand-entry card.
+    auto fetch_bound = [&](const CardParams& pp) -> int
+    {
+        int best = 0;
+        for (const std::string& nm : prov.TutorCandidates(s, me, pp))
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+            if (d == nullptr) { return kInf; }
+            if (d->card.IsLand() || d->params.x_drain_each_opponent) { continue; }
+            if (ShadesIsHandEntrySource(d) || !d->params.loyalty_abilities.empty()) { return kInf; }
+            best = std::max(best, d->card.m_mana_cost.ManaValue());
+        }
+        return best;
+    };
+    int fetch1 = -1, fetchfb = -1;   // memo: a hand-cast tutor (one card), the flashback package (two cards)
+    auto bound_of = [&](const std::vector<Action>& acts) -> int
+    {
+        int c = 0;
+        bool entry = false;
+        std::vector<int> cast_idx;
+        for (const Action& a : acts)
+        {
+            if (a.kind == Action::Kind::CastFromHand && a.hand_index >= 0) { cast_idx.push_back(a.hand_index); }
+            if (a.is_draw) { return kInf; }
+            if (a.kind == Action::Kind::ActivateLoyalty)
+            {
+                // Liliana's +1 finds a Swamp (no mana to cast); her other abilities find nothing. A loyalty ability of
+                // any other walker: unknown, no fold.
+                const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
+                if (d == nullptr || !ShadesIsLilianaDarkRealms(d, nullptr)) { return kInf; }
+                entry = true;
+                continue;
+            }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+            if (d == nullptr) { return kInf; }
+            if (!ShadesIsHandEntrySource(d)) { continue; }
+            entry = true;
+            if (d->params.draw > 0 || d->params.cast_draw > 0) { return kInf; }
+            if (a.kind == Action::Kind::CastFromGraveyard && d->params.tutor_count_from_graveyard > 0)
+            {
+                if (fetchfb < 0) { const int f = fetch_bound(d->params); fetchfb = f >= kInf ? kInf : 2 * f; }
+                if (fetchfb >= kInf) { return kInf; }
+                c += fetchfb;
+            }
+            else
+            {
+                if (fetch1 < 0) { fetch1 = fetch_bound(d->params); }
+                if (fetch1 >= kInf) { return kInf; }
+                c += fetch1;
+            }
+        }
+        if (!entry) { return 0; }
+        for (int hi = 0; hi < static_cast<int>(pl.hand.size()); ++hi)
+        {
+            if (std::find(cast_idx.begin(), cast_idx.end(), hi) != cast_idx.end()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pl.hand[static_cast<std::size_t>(hi)]);
+            if (d == nullptr || d->card.IsLand() || d->params.x_drain_each_opponent) { continue; }
+            c += d->card.m_mana_cost.ManaValue();
+        }
+        return c + c_fixed;
+    };
+    // Group the one-Exsanguinate plans by everything but that X.
+    auto key_of = [](const std::string& land, const std::vector<Action>& acts)
+    {
+        std::uint64_t h = 1469598103934665603ull;
+        auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+        mix(std::hash<std::string>{}(land));
+        for (const Action& a : acts)
+        {
+            const bool xd = ShadesIsXDrainCast(a);
+            mix(static_cast<std::uint64_t>(a.kind));
+            mix(reinterpret_cast<std::uintptr_t>(a.card_name.c_str()));
+            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(xd ? -7 : a.chosen_x)));
+            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.hand_index)));
+            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.player_target)));
+        }
+        return h;
+    };
+    auto same_but_x = [](const std::vector<Action>& x, const std::vector<Action>& y)
+    {
+        if (x.size() != y.size()) { return false; }
+        for (std::size_t k = 0; k < x.size(); ++k)
+        {
+            const Action& a = x[k];
+            const Action& b = y[k];
+            if (a.kind != b.kind || a.card_name != b.card_name || a.hand_index != b.hand_index
+                || (!ShadesIsXDrainCast(a) && a.chosen_x != b.chosen_x) || a.player_target != b.player_target
+                || a.tutor_target != b.tutor_target || a.enchant_target != b.enchant_target
+                || a.sac_source_id != b.sac_source_id || a.sac_victim_id != b.sac_victim_id
+                || a.ability_mode != b.ability_mode || a.phyrexian_life != b.phyrexian_life)
+            { return false; }
+        }
+        return true;
+    };
+    auto blank = [](const TurnSolver::Plan& p)
+    {
+        TurnSolver::Plan b = p;
+        b.actions.clear();
+        b.value = 0; b.wins_this_turn = false; b.land_tie_key = -1; b.bp_base = -1; b.bp_self = -1;
+        b.would_drop.clear(); b.move_tier = 0; b.pump_waste = false; b.atk_forfeit = false;
+        return b;
+    };
+    struct Item { std::size_t i; int x; };
+    std::unordered_map<std::uint64_t, std::vector<Item>> groups;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (!admit[i] || plans[i].actions == nullptr || plans[i].plan == nullptr || plans[i].lazy != nullptr) { continue; }
+        int n = 0, x = 0;
+        for (const Action& a : *plans[i].actions) { if (ShadesIsXDrainCast(a)) { ++n; x = a.chosen_x; } }
+        if (n != 1) { continue; }
+        groups[key_of(*plans[i].land, *plans[i].actions)].push_back(Item{ i, x });
+    }
+    std::size_t n_seen = 0, n_drop = 0, n_inf = 0;
+    for (auto& kv : groups)
+    {
+        std::vector<Item>& g = kv.second;
+        if (g.size() < 2) { continue; }
+        // Split the hash bucket into exact classes (same actions but X, same plan fields).
+        std::vector<char> done(g.size(), 0);
+        for (std::size_t u = 0; u < g.size(); ++u)
+        {
+            if (done[u]) { continue; }
+            std::vector<Item> cls{ g[u] };
+            done[u] = 1;
+            const TurnSolver::Plan& pu = *static_cast<const TurnSolver::Plan*>(plans[g[u].i].plan);
+            const TurnSolver::Plan bu = blank(pu);
+            for (std::size_t v = u + 1; v < g.size(); ++v)
+            {
+                if (done[v] || *plans[g[v].i].land != *plans[g[u].i].land
+                    || !same_but_x(*plans[g[u].i].actions, *plans[g[v].i].actions)) { continue; }
+                if (blank(*static_cast<const TurnSolver::Plan*>(plans[g[v].i].plan)) == bu) { cls.push_back(g[v]); done[v] = 1; }
+            }
+            n_seen += cls.size();
+            if (cls.size() < 2) { continue; }
+            const int c = bound_of(*plans[g[u].i].actions);
+            if (c >= kInf) { ++n_inf; continue; }
+            int m = cls[0].x;
+            for (const Item& it : cls) { m = std::max(m, it.x); }
+            for (const Item& it : cls)
+            {
+                if (m - it.x - 1 < c) { continue; }
+                const bool next = std::any_of(cls.begin(), cls.end(), [&](const Item& o) { return o.x == it.x + 1; });
+                if (next) { admit[it.i] = 0; ++n_drop; }
+            }
+        }
+    }
+    static const bool s_census = EnvOn("MTG_AXIS_CENSUS");   // diagnostic, DEFAULT OFF
+    if (s_census && n_seen >= 200)
+    {
+        std::fprintf(stderr, "[shades-maxx] plans=%zu one_x=%zu dropped=%zu unbounded_classes=%zu\n",
+                     plans.size(), n_seen, n_drop, n_inf);
+    }
+}
 bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 {
-    return (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2) || ShadesOppDiscardPlanLive(s);
+    return (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2) || ShadesOppDiscardPlanLive(s)
+        || (ShadesXDrainMaxXOn() && ShadesXDrainInHand(s) >= 1);
 }
 // THE SINGLE-EXSANGUINATE FOLD (MTG_SHADES_XDRAIN_SINGLE, DEFAULT ON; =0 keeps them; 2026-12-15). A plan casting two
 // Exsanguinates, X = a and X = b, is DOMINATED by the same plan casting ONE of them at the same place with X = a + b + 2
@@ -28827,6 +29036,9 @@ void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanVie
                          plans.size(), singles.size(), doubles.size(), n_key, n_acts, n_drop);
         }
     }
+    // After the single-Exsanguinate fold: that fold needs the exact X = a + b + 2 single still admitted, and the max-X
+    // fold then drops that single in favour of a larger X (a chain whose top stays admitted, so dominance is transitive).
+    if (ShadesXDrainMaxXOn() && ShadesXDrainInHand(s) >= 1) { ShadesXDrainMaxXAdmit(*this, s, plans, admit); }
 }
 // THE EXTORT SPARE FOLD (MTG_SHADES_EXTORT_SPARE, DEFAULT ON; =0 keeps the "pay the last m" fan; 2026-12-15). Each
 // extort trigger is "pay {W/B}: each opponent loses 1, you gain 1". For THIS card pool, a plan's extort payments are

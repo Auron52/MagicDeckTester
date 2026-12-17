@@ -1175,3 +1175,42 @@ TEST_CASE("Shades Myriad max: a Swamp-only land search keeps its leading maximal
     CHECK(prov.LandSearchPickWidth(s, 0, 1, 0, true, false, 0, one) == 1);
     CHECK(prov.LandSearchPickWidth(s, 0, 2, 1, true, true, 0, sorted) == 3);   // a to-hand pick: untouched
 }
+
+TEST_CASE("Shades max-X fold: an Exsanguinate plan keeps only its largest X unless a continuation could use the mana")
+{
+    // 2026-12-17 (USER ruling 3, "this seems too slow"): X = a is dominated by its X = a + 1 sibling when the mana kept
+    // has no use the drain does not match. No hand entry: only the largest X of each plan survives.
+    const ShadesProvider prov;
+    auto xs_of = [](const GameState& s, bool with_tutor)
+    {
+        std::set<int> xs;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (ShCasts(p, "Diabolic Tutor") != with_tutor) { continue; }
+            for (const Action& a : p.actions)
+            { if (a.card_name.str() == "Exsanguinate") { xs.insert(a.chosen_x); } }
+        }
+        return xs;
+    };
+    {
+        GameState s = ShBase(6);
+        s.m_provider = &prov;
+        s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
+        ShLibrary(s, {"Swamp", "Swamp"});
+        const std::set<int> xs = xs_of(s, false);
+        REQUIRE(!xs.empty());
+        CHECK(xs.size() == 1);
+        CHECK(*xs.begin() == 4);   // six Swamps: {X}{B}{B} with X = 4
+    }
+    {   // a Diabolic Tutor in the plan: its continuation may cast the found card (Nirkana Revenant, 6) with the mana
+        // the drain leaves, so the smaller X stay
+        GameState s = ShBase(12);
+        s.m_provider = &prov;
+        s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
+        s.players[0].hand.push_back(ShCard("Diabolic Tutor", 401));
+        ShLibrary(s, {"Swamp", "Nirkana Revenant", "Crypt Ghast", "Exsanguinate"});
+        const std::set<int> xs = xs_of(s, true);
+        CHECK(xs.size() > 1);
+        CHECK(xs.count(0) == 1);
+    }
+}

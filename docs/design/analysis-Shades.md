@@ -762,7 +762,8 @@ max_turns 8, unwon scored 9.
 | MTG_SHADES_LILIANA_NOIDLE (ON, USER) | a turn never ends with Liliana unactivated (end-of-last-main +1) | USER rule; dominance with one stated assumption (the +1's shuffle is equal in expectation) | a line that wanted the library order kept (gi 35 recovered at d8 b0) |
 | MTG_SHADES_LILIANA_M3_FOLD (ON) | -3 only as +X/+X on an attack-ready own creature pre-combat, or at an opposing creature | sound fold | nothing (no toughness/death readers) |
 | MTG_SHADES_GAUNTLET_BLACK (ON) | Gauntlet colour = black while the list proves no other colour matters (runtime-checked) | sound fold | nothing |
-| MTG_SHADES_OPP_DISCARD_FOLD (ON) | Thoughtseize / Hymn at the opponent only while an extort trigger is reachable | sound fold | nothing (no reader of the opponent's hand) |
+| MTG_SHADES_OPP_DISCARD_FOLD (ON, USER 2026-12-17) | Thoughtseize / Hymn at the opponent only with a Crypt Ghast on our battlefield at the cast (on the battlefield at the root, or cast earlier in the same plan) | USER prune; sound for a goldfish without a tutored Ghast | a Ghast tutored mid-turn then a discard cast in the continuation (the continuation re-roots and sees it) -- nothing at the root |
+| MTG_SHADES_XDRAIN_MAXX (ON) | an Exsanguinate plan keeps only its largest X unless a hand entry this turn could spend the spare mana (bound C) | sound fold | nothing (unused mana has no reader; guarded by C) |
 | MTG_SHADES_DISCARD_PRUNE (ON) | self-targeted Thoughtseize / Hymn only to bin Increasing Ambition (flashback) | sound fold | nothing (no graveyard / hand-size reader) |
 | MTG_SHADES_XDRAIN_SINGLE (ON) | a two-Exsanguinate plan folds onto the one-cast plan with X = a+b+2 when that plan exists | sound fold | nothing (guarded on self-loss) |
 | MTG_SHADES_EXTORT_SPARE (ON) | extort payments: the pay-when-spare variant replaces the latest-m fan (except tutor / loyalty / late-land plans) | sound fold for this pool | nothing |
