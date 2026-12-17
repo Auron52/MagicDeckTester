@@ -243,7 +243,7 @@ TEST_CASE("Duel M1: Force of Vigor at AfterCast offers each Remedy target set an
     for (int n = 10; n < 14; ++n) { Put(b.own, "Forest", n); }
     b.own.players[0].hand.push_back(C10("Force of Vigor", 30));
     b.own.players[0].hand.push_back(C10("Force of Vigor", 31));
-    b.own.players[0].hand.push_back(C10("Opalescence", 32));
+    b.own.players[0].hand.push_back(C10("Wild Growth", 32));
     Put(b.act, "Tainted Remedy", 50);
     Put(b.act, "Tainted Remedy", 51);
     ProjectOwn(b);
@@ -263,7 +263,7 @@ TEST_CASE("Duel M1: Force of Vigor at AfterCast offers each Remedy target set an
     };
     INFO(Labels(m));
     CHECK(f(30, "(mana)", "Tainted Remedy, Tainted Remedy") != nullptr);
-    CHECK(f(31, "pitch Opalescence", "Tainted Remedy, Tainted Remedy") != nullptr);
+    CHECK(f(31, "pitch Wild Growth", "Tainted Remedy, Tainted Remedy") != nullptr);
     CHECK(f(30, "pitch Force of Vigor", "Tainted Remedy, Tainted Remedy") != nullptr);
     const duelresp::Option* mana = f(30, "(mana)", "Tainted Remedy, Tainted Remedy");
     REQUIRE(mana != nullptr);
@@ -292,7 +292,7 @@ TEST_CASE("Duel M1: a countered pitched Force spends its cards; a later window s
     for (int n = 10; n < 14; ++n) { Put(b.own, "Forest", n); }
     b.own.players[0].hand.push_back(C10("Force of Vigor", 30));
     b.own.players[0].hand.push_back(C10("Force of Vigor", 31));
-    b.own.players[0].hand.push_back(C10("Opalescence", 32));
+    b.own.players[0].hand.push_back(C10("Wild Growth", 32));
     Put(b.act, "Tainted Remedy", 50);
     Put(b.act, "Tainted Remedy", 51);
     ProjectOwn(b);
@@ -304,7 +304,7 @@ TEST_CASE("Duel M1: a countered pitched Force spends its cards; a later window s
     const duelresp::Option* pitch = nullptr;
     for (const duelresp::Option& o : first)
     {
-        if (o.spell_number == 30 && o.label.find("pitch Opalescence") != std::string::npos
+        if (o.spell_number == 30 && o.label.find("pitch Wild Growth") != std::string::npos
             && o.label.find("Tainted Remedy, Tainted Remedy") != std::string::npos)
         { pitch = &o; break; }
     }
