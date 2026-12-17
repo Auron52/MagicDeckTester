@@ -7324,3 +7324,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   attacks and correctly rejected the newer set4 line with no Jorn attack.
   These batch probes establish trigger execution; the separate route parity
   checks transport consistency. Neither is claimed to prove the other.
+* The obsolete `trigger_coverage_gate.sh` entrypoint now exits with a
+  superseded message pointing to the batch probe. It cannot silently run
+  the invalid interactive-trace assertion again.
