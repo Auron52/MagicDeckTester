@@ -15,8 +15,8 @@ a = p.parse_args()
 O = a.receipt.parent
 r = json.loads(a.receipt.read_text())
 W = Path(r['worktree'])
-SOURCE = 'd12011d93a07ab72a540c6a1af530357efdb70a7'
-TEST = 'a69b6e56d5ab6b696247e48b6a635cf5977a7335'
+SOURCE = 'de473bf8db2d7102e069c52dc60a0baee83d0f25'
+TEST = 'ecc50a497ebcf9798f40d4bb45627066a7d886ee'
 sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
 git = lambda *args: subprocess.check_output(['git', *args], cwd=W, text=True).strip()
 

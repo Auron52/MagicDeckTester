@@ -34,6 +34,30 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: reproduced lazy-tutor mismatch, correction building — 15:32 UTC
+
+Actual native run a7e5c0663b35 failed only the new interleaved lazy-tutor fixture
+variant4: eager folding armed, compressed folding did not. Other945cases passed,
+0skips. Immutable native-failure-reviewed.json binds all images/log/process
+absence under R/plan-owned-build-a7e5c0663b35-lazy-tutor-hash-repro/.
+
+Correction commitac639ee56/source de473bf8db2d7102e069c52dc60a0baee83d0f25
+changes one base read Shared(i) to At(i,scratch), matching the equality probe.
+Frozen TESTecc50a497ebcf9798f40d4bb45627066a7d886ee. No new candidate or branch.
+Build RUNNING15:30:09 or earlier, driver840178/child840313; root1475/unified77735,
+R/plan-owned-build-de473bf8db2d-exact-base-hash/. Two compiler workers reflect
+measured RAM, actual nproc32. Observer registration verified at next heartbeat.
+Source and correction documentation pushed16cb125dc. Exact WindowsCI run
+50089241809 pending behind older in-progress50079450123; root1480/unified66677,
+driver840710/start18398860, child840711/start18398862, interval60. Superseded
+queued d12011 CI50081955368 cancelled; reviewed as UNRUN, not a build failure.
+
+Next fresh native tests, same existing30/arm exact comparison, targeted native96,
+then fresh officialPGO and genuine standard1000 if all pass. No broad quality
+cohort, PRIMARY change, profile adoption or Donate run. Root remains soleowner;
+existing status/2h timers and standby remain in force. Prior d12011 PGO was
+intentionally stopped and fully reviewed before these source edits.
+
 ### Current: focused lazy-tutor hash regression — 15:25 UTC
 
 Root remains the sole owner. The d12011 native96 game genuinely passed, but
