@@ -6346,3 +6346,30 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   at 450/521 objects, and Thunderkin-target fast build at 300/521. The fixed
   Windows reruns and cumulative S1 Windows runs remain in progress. No new
   outcome or win-rate conclusion is claimed.
+
+## 295. Militia's Pride priority and cumulative gate replacement (2026-12-17 02:42 UTC)
+
+* `wip/duel-s1-militia-priority` at `1ca097109` (source
+  `0cf39a9daa34b811f716702f0bea0aec77925f36`, test
+  `2dbaaf78ba8286cc148ff299ef62e6fb3e1ee23c`) is a **WIP** child of
+  the declaration-count fix. Every captured Pride/attacker trigger opens an
+  InlineTrigger point before its optional {W} payment, including a planned
+  decline. After a response the helper re-finds attackers by stable card
+  numbers; if paid, it appends only its own tapped attacking tokens. The
+  `GameEngine` caller then recounts the original declaration prefix while
+  retaining those new tokens. A focused test removes Pride and its attacker
+  at the point for both decline and pay pins, checking the point, surviving
+  token and post-response payment. Exact-source Windows CI `49961318897` is
+  in progress. This is scaffold: the real InlineTrigger responder menu is
+  still empty.
+* The queued recount-tip cumulative Linux gate was terminated **before lane
+  admission** (`s1_refind_cumulative_gate/SUPERSEDED`); it had no build log or
+  test result. New `logs/duel/s1-militia-priority/cumulative_gate.sh` pins the
+  Militia tip and waits the final-capture fast gate, then performs one full
+  Release build and full-unit suite. Its durable result will be
+  `s1_militia_cumulative_gate/ALL.DONE` or `STOPPED`. The older serial
+  source-pinned branch gates are unchanged. Avoid concurrent builds on a
+  shared worktree if one later catches up.
+* K16's one-sided extension is live at 210/630 jobs. Utvara capture and
+  Thunderkin-target fast Linux builds are at 470/521 and 327/521. The
+  post-Militia reference scan of 199 worktrees is running.
