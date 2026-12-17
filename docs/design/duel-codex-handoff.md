@@ -6427,3 +6427,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   consistency check with zero errors. The one-sided K16 extension is still
   running (228/630 jobs at the last check); no full-pair win-rate result is
   available.
+
+## 298. Overnight gate progress (2026-12-17 03:12 UTC)
+
+* The cumulative S1 priority branch through Elder Gargaroth, with the
+  doctest test-syntax fix (`eabf88dfa`), passed exact-source Windows CI
+  `49953618570` at 03:02 UTC. This validates that tip on Windows; later
+  land-search, Pride, Raggadragga and other child points still have their
+  own CI runs pending.
+* The Utvara declaration-capture parent Linux Release build completed
+  521/521 with `build.DONE=rc=0`. Its full-unit suite is running; no full
+  Linux pass is claimed. The corrected final-capture Linux build is compiling
+  separately (18/521 at the last check). Its dependent identity, split-viewer
+  parity, 300-game audit and cumulative Raggadragga gates still wait.
+* The one-sided K16 extension is live at 236/630 jobs with B fixed K8.
+  The 105 K8 viewer review replays remain live, 105/105 replay-consistent.
