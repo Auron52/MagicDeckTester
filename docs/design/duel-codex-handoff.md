@@ -7369,3 +7369,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   the K32 choice more often than away, but there is no strict per-state
   convergence; K32 is a sample-size comparator, not a correctness oracle.
   The one-sided K16 game batch still lacks its full matched-pair outcome.
+
+## 355. Full K8 replay-note audit (2026-12-17 12:04 UTC)
+
+* Re-running `check_replay` over all 105 set4 merged traces found **zero
+  errors** and the same 929 nonfatal notes: 888 card-count, 24 unnamed-hand,
+  and 17 live-zone overlap notes. Of the card-count notes, 873 are deficits
+  and 15 are surpluses. The largest deficits occur in three Landfall games
+  (17, 17, and 14 cards) and one Elementals game (11 cards). In each case the
+  missing B permanents are all present in B's graveyard at the next owner
+  `SYNC` (17/17, 17/17, 14/14, and 11/11). The review guide now names these
+  examples precisely; this audit does not classify every other note.
+* Of 565 owner `SYNC` snapshots, the ten with a card-count note are each one
+  card short and occur only in Burn/Giants variants with staged exile. The
+  guide's 555/565 conservation claim remains correct. This is a replay
+  accounting observation, not a complete game-rules proof.
