@@ -7327,3 +7327,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The obsolete `trigger_coverage_gate.sh` entrypoint now exits with a
   superseded message pointing to the batch probe. It cannot silently run
   the invalid interactive-trace assertion again.
+
+## 351. Replacement attack probes live (2026-12-17 11:07 UTC)
+
+* The corrected Guide/Ulamog batch coverage waiter is live as PID `3163586`,
+  unified exec session `29656`; the Jorn Snow cohort waiter is live as PID
+  `3163585`, session `22442`. Both passed syntax and exact source/fixture
+  preflight and wait for their respective Linux gates. The historical
+  Guide/Ulamog three-replay preflight found three Guide attacks and four
+  Ulamog attacks, each with the exile-top-20 effect; those are fixture
+  checks, not candidate results.
+* The invalid interactive coverage entrypoint has been retired in a separate
+  commit. K16 is still incomplete and no child landing verdict changed.
