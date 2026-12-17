@@ -1606,6 +1606,17 @@ static const char* kNames[kSiteCount] = {
 };
 static std::atomic<long long> g_units[kSiteCount];
 }   // namespace unitsite
+// MTG_AUG_ALLOWANCE thread-level bookkeeping (see AugAllowanceScope below). t_open counts the allowance scopes open
+// on this thread across EVERY budget object, so "inside the allowance" is one test whichever budget a charge hits.
+// MTG_AUG_LEAK_TRACE (diagnostic, print-only, DEFAULT OFF): one [lt] line per unit charged OUTSIDE every allowance
+// scope, with the decision budget's used units, so an original run and an allowance run can be diffed charge by
+// charge to find the first base charge that differs. Never read by play.
+namespace augtrace
+{
+inline thread_local int       t_open = 0;
+inline thread_local long long t_gw_at_open = 0;
+inline bool On() { static const bool v = EnvOn("MTG_AUG_LEAK_TRACE"); return v; }
+}
 // MTG_P17_LEDGER (P17 diagnostic, print-only, default OFF; needs MTG_P16_TRACE): thread-local mirrors of the per-site
 // unit census and of the search's cache traffic, snapshotted per pass into the [p17] decision line so a work ledger
 // can be reconciled pass by pass and site by site between two shapes. Never read by play.
@@ -2160,6 +2171,13 @@ static inline void PricedTraceEv(const char* what, long long v)   // same range 
     if (r.first < 0 || gamework::t_used < r.first || gamework::t_used > r.second) { return; }
     std::fprintf(stderr, "[pe] u=%lld p=%lld mute=%d %s %lld\n", gamework::t_used, workctr::t_priced, workctr::t_mute, what, v);
 }
+// MTG_AUG_LEAK_TRACE (print-only): a base charge. d = the decision budget's used units, b = this budget object's.
+static void AugLeakTraceCharge(SearchBudget* budget, int site, long long n)
+{
+    SearchBudget* const d = TurnSolver::DecisionBudget();
+    std::fprintf(stderr, "[lt] c s=%d n=%lld d=%lld b=%lld same=%d\n", site, n, d != nullptr ? d->Used() : -1LL,
+                 budget->Used(), d == budget ? 1 : 0);
+}
 static inline void ConsumeAt(SearchBudget* budget, unitsite::Site site)
 {
     if (budget == nullptr) { if (pricedbudget::On()) { pricedbudget::Drop(); } return; }
@@ -2168,6 +2186,7 @@ static inline void ConsumeAt(SearchBudget* budget, unitsite::Site site)
     const long long u = PricedUnits(budget, 1);
     budget->Consume(u);
     PricedTraceAt(static_cast<int>(site), u);
+    if (augtrace::On() && augtrace::t_open == 0) { AugLeakTraceCharge(budget, static_cast<int>(site), u); }
     if (s_rollout_stats) { unitsite::g_units[site].fetch_add(u, std::memory_order_relaxed); }
     if (p17::On()) { p17::t_site[site] += u; }
     if (p17::t_capwatch && budget->OverrunQuiet()) { p17::t_after[site] += u; }
@@ -2224,6 +2243,7 @@ static inline void ConsumeAtN(SearchBudget* budget, unitsite::Site site, long lo
     const long long u = bill ? PricedUnits(budget, n) : n;
     budget->Consume(u);
     PricedTraceAt(static_cast<int>(site), u);
+    if (augtrace::On() && augtrace::t_open == 0) { AugLeakTraceCharge(budget, static_cast<int>(site), u); }
     if (s_rollout_stats) { unitsite::g_units[site].fetch_add(u, std::memory_order_relaxed); }
     if (p17::On()) { p17::t_site[site] += u; }
     if (p17::t_capwatch && budget->OverrunQuiet()) { p17::t_after[site] += u; }
@@ -13415,6 +13435,9 @@ static bool FsRootDumpSimOn() { static const bool v = EnvOn("MTG_FS_ROOT_DUMP_SI
 static thread_local int g_fs_sim_trace = 0;
 // MTG_FSW_PATH dig instrument (see FSLineWin): the root-to-node plan path, per thread.
 static thread_local std::string g_fsw_path;
+static inline bool FswTurnIn(int t, int lo)   // print-only trace range (MTG_FSW_TURN..MTG_FSW_TURN_MAX)
+{ static const int hi = EnvInt("MTG_FSW_TURN_MAX", 0); return t == lo || (hi > 0 && t >= lo && t <= hi); }
+static inline long long FswUsed() { SearchBudget* b = TurnSolver::DecisionBudget(); return b ? b->Used() : -1; }
 struct FsSimTraceScope
 {
     bool on;
@@ -104300,6 +104323,7 @@ static bool BpDigFanoutForPlan(const GameState& state, int sites, const TurnSolv
 //
 // This is WAVE 0. It reaches ranks 0..W-1 of the continuation list only; the deferred wave phase
 // (BpWaveWalker) walks ranks W.. afterwards, so no rank is unreachable at an unbounded budget.
+static bool AugAllowanceMenuSplit();   // MTG_AUG_ALLOWANCE (defined with augallow, below)
 static void AppendBreakpointVariants(const GameState& state, std::vector<TurnSolver::Plan>& plans)
 {
     const int w = BpSearchWidth();
@@ -104318,6 +104342,12 @@ static void AppendBreakpointVariants(const GameState& state, std::vector<TurnSol
     const int  chain_slots = BpChainSlots(state);
     std::vector<TurnSolver::Plan> variants;
     int fanned = 0;
+    // MTG_AUG_ALLOWANCE: the MAXBASE cap is counted twice -- an old-admitted plan by its place among the OLD plans
+    // (exactly the bases the original engine fans), an A-added plan by its place among ALL plans (exactly the bases
+    // prior A fans). So A's additions never take an old plan's wave-0 fan; they only add their own. Without the
+    // switch (and at an unlimited budget) the one count below is unchanged.
+    const bool split = s_max_base > 0 && AugAllowanceMenuSplit();
+    int fanned_old = 0;
     for (std::size_t base_i = 0; base_i < plans.size(); ++base_i)
     {
         TurnSolver::Plan& p = plans[base_i];
@@ -104330,7 +104360,15 @@ static void AppendBreakpointVariants(const GameState& state, std::vector<TurnSol
         // and is not reached by this mask at all.
         if (!dig_bp && !BpDigFanoutForPlan(state, sites, p)
             && (PlanOpensBreakpoint(state, p) & sites) == 0) { continue; }
-        if (s_max_base > 0 && fanned++ >= s_max_base) { break; }
+        if (split)
+        {
+            const bool all_ok = fanned++ < s_max_base;
+            const bool old_ok = fanned_old < s_max_base;
+            if (!p.mana_solver_added) { ++fanned_old; }
+            if (!all_ok && !old_ok) { break; }
+            if (!(p.mana_solver_added ? all_ok : old_ok)) { continue; }
+        }
+        else if (s_max_base > 0 && fanned++ >= s_max_base) { break; }
         p.bp_wave0 = true;   // covered by wave 0; the wave phase starts this plan at rank W, not 0
         for (int at = 0; at < BpSearchDepth(); ++at)
         {
@@ -130380,9 +130418,22 @@ inline bool Refuses(const SearchBudget* b, const TurnSolver::Plan& p)
 {
     if (!Outer(b, p) || b->AllowanceLeft(Cap(b)) > 0) { return false; }
     ++gamework::t_allow_refused;
+    if (augtrace::On() && augtrace::t_open == 0) { std::fprintf(stderr, "[lt] refuse b=%lld\n", b->Used()); }
     return true;
 }
 }
+// MTG_AUG_LEAK_TRACE (print-only): a plan about to be scored outside every allowance scope (see augtrace).
+static void AugLeakTracePlan(const char* where, const GameState& st, int depth, const TurnSolver::Plan& p,
+                             int best, int cutoff)
+{
+    if (!augtrace::On() || augtrace::t_open != 0) { return; }
+    SearchBudget* const dd = TurnSolver::DecisionBudget();
+    std::fprintf(stderr, "[lt] p %s d=%lld T%d dp%d best=%d cut=%d aug=%d bp=%d@%d %s\n", where,
+                 dd != nullptr ? dd->Used() : -1LL, st.turn_number, depth, best, cutoff, p.mana_solver_added ? 1 : 0,
+                 p.bp_choice, p.bp_at, DupeSig(p).c_str());
+}
+static bool AugAllowanceMenuSplit()
+{ return augallow::SwitchOn() && manasolve::play::AugmentOn() && TurnSolver::DecisionBudget() != nullptr; }
 struct AugAllowanceScope
 {
     SearchBudget* b = nullptr;
@@ -130395,9 +130446,20 @@ struct AugAllowanceScope
         if (!aug_plan || !augallow::Live(budget)) { return; }
         b = budget;
         outer = !b->InAllowance();
+        if (augtrace::t_open++ == 0)
+        {   // the thread's outermost scope: the game's allowance tally is the per-game meter's delta while any
+            // scope is open, whichever budget objects the work charged (print-only; see [aug-allow])
+            ++gamework::t_allow_scopes;
+            augtrace::t_gw_at_open = gamework::t_used;
+            if (augtrace::On())
+            {
+                SearchBudget* const dd = TurnSolver::DecisionBudget();
+                std::fprintf(stderr, "[lt] open d=%lld b=%lld left=%lld\n", dd != nullptr ? dd->Used() : -1LL, b->Used(),
+                             b->AllowanceLeft(augallow::Cap(b)));
+            }
+        }
         if (outer)
         {
-            ++gamework::t_allow_scopes;
             trunc = g_fs_trunc_events; binds = budgetbind::t_binds; drops = g_condemn_drops;
             defers = g_sibling_defer_skips; cut_reads = g_lt_cut_reads; hexits = g_fs_hexits;
             leaves = g_fs_leaf_evals; cuts = g_fs_cut_prunes; wtsum = g_fs_leaf_wt_sum;
@@ -130412,9 +130474,18 @@ struct AugAllowanceScope
     {
         if (b == nullptr) { return; }
         if (d != nullptr) { (void)d->LeaveAllowance(); }
-        const long long spent = b->LeaveAllowance();
+        (void)b->LeaveAllowance();
+        if (--augtrace::t_open == 0)
+        {
+            gamework::t_allow_units += gamework::t_used - augtrace::t_gw_at_open;
+            if (augtrace::On())
+            {
+                SearchBudget* const dd = TurnSolver::DecisionBudget();
+                std::fprintf(stderr, "[lt] close d=%lld b=%lld spent=%lld\n", dd != nullptr ? dd->Used() : -1LL, b->Used(),
+                             gamework::t_used - augtrace::t_gw_at_open);
+            }
+        }
         if (!outer) { return; }
-        gamework::t_allow_units += spent;
         if (decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned()) { return; }
         g_fs_trunc_events = trunc; budgetbind::t_binds = binds; g_condemn_drops = drops;
         g_sibling_defer_skips = defers; g_lt_cut_reads = cut_reads; g_fs_hexits = hexits;
@@ -130984,6 +131055,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             // MTG_AUG_ALLOWANCE: an A-added plan opens an allowance scope (or is not scored once it is spent).
             const bool aug_outer = augallow::Outer(budget, q);
             if (aug_outer && augallow::Refuses(budget, q)) { if (beam_here) { --_beam_i; } continue; }
+            AugLeakTracePlan("m2", state, depth, q, -1, cutoff);   // MTG_AUG_LEAK_TRACE (print-only)
             const AugAllowanceScope _aas(budget, aug_outer);
             ConsumeAt(budget, unitsite::kFsMain2);   // one interior node (plan applied)
             pbsite::Note(pbsite::kFsM2, q, budget);
@@ -131473,6 +131545,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     // MTG_AUG_ALLOWANCE (see the m1 wave loop): billed to the allowance, or retired unscored once spent.
                     const bool aug_outer_w = augallow::Outer(budget, v);
                     if (aug_outer_w && augallow::Refuses(budget, v)) { (void)walker.Report(post, 0, 0, 0); continue; }
+                    AugLeakTracePlan("m2wave", state, depth, v, -1, cutoff);   // MTG_AUG_LEAK_TRACE (print-only)
                     const AugAllowanceScope _aas_w(budget, aug_outer_w);
                     ConsumeAt(budget, unitsite::kFsM2Wave);   // one interior node (plan applied)
                     nodekind::Scope _nk(v);   // MTG_NODE_KIND_ATTRIB (diagnostic)
@@ -131694,6 +131767,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                 {
                     const bool aug_outer_t = augallow::Outer(budget, q);   // MTG_AUG_ALLOWANCE (see the m2 loop)
                     if (aug_outer_t && augallow::Refuses(budget, q)) { continue; }
+                    AugLeakTracePlan("tranche", state, depth, q, -1, cutoff);   // MTG_AUG_LEAK_TRACE (print-only)
                     const AugAllowanceScope _aas_t(budget, aug_outer_t);
                     ConsumeAt(budget, unitsite::kFsTranche);
                     nodekind::Scope _nk(q);   // MTG_NODE_KIND_ATTRIB (diagnostic)
@@ -131935,14 +132009,14 @@ static void FswDeclinedTrace(const GameState& state, int depth, const TurnSolver
 {
     static const bool s_fsw = EnvOn("MTG_FSW_TRACE");
     static const int  s_fsw_turn = EnvInt("MTG_FSW_TURN", 2);
-    if (!s_fsw || state.turn_number != s_fsw_turn) { return; }
+    if (!s_fsw || !FswTurnIn(state.turn_number, s_fsw_turn)) { return; }
     std::string sum, cont, hand;
     if (p.land_decided) { sum += "land=" + p.land_to_play + ";"; }
     for (const Action& a : p.actions) { sum += a.card_name; sum += ","; }
     for (const Action& a : bp) { cont += "k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name + ","; }
     for (const Card& c : s3.ActivePlayer().hand) { hand += c.m_name.str(); hand += ","; }
-    std::fprintf(stderr, "[fsw-skip] T%d d%d oppL=%d p=%s %s bp=%d@%d cont=[%s] after=%d tail=%d best=%d hand=[%s]\n",
-                 state.turn_number, depth, state.players[1 - state.active_player_index].life,
+    std::fprintf(stderr, "[fsw-skip] u=%lld aug=%d T%d d%d oppL=%d p=%s %s bp=%d@%d cont=[%s] after=%d tail=%d best=%d hand=[%s]\n",
+                 FswUsed(), p.mana_solver_added ? 1 : 0, state.turn_number, depth, state.players[1 - state.active_player_index].life,
                  sum.c_str(), what, p.bp_choice, p.bp_at, cont.c_str(), s3.players[1 - s3.active_player_index].life,
                  tail, best, hand.c_str());
 }
@@ -132379,6 +132453,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                         FSLineCache* lc, SearchBudget* budget)
 {
     const heavyfangate::Frame _hfg(state);
+    if (augtrace::On() && augtrace::t_open == 0)   // MTG_AUG_LEAK_TRACE (print-only)
+    {
+        SearchBudget* const dd = TurnSolver::DecisionBudget();
+        std::fprintf(stderr, "[lt] n d=%lld T%d dp%d cut=%d nest=%d\n", dd != nullptr ? dd->Used() : -1LL,
+                     state.turn_number, depth, cutoff, g_fsline_nest);
+    }
     if (state.turn_number > max_turns) { return { max_turns + 1, {} }; }
     if (state.turn_number > cutoff)    { ++g_fs_cut_prunes; return { max_turns + 1, {} }; }  // can't beat incumbent
     if (p17::On()) { ++p17::t_nodes; }   // MTG_P17_LEDGER (print-only)
@@ -134343,6 +134423,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             FswDeclinedTrace(state, depth, p, "aug-allowance-spent", {}, state, -1, best.win_turn);
             continue;
         }
+        AugLeakTracePlan("pre", state, depth, p, best.win_turn, cutoff);   // MTG_AUG_LEAK_TRACE (print-only)
         const AugAllowanceScope _aas(budget, aug_outer);
         LandTwinSet& twins_here = aug_outer ? aug_twins : bp_twins;
         const bool fb_fold_free = pin_fold_here && ((p.fb_hold_choice >= 0 && FbHoldFoldFreeOn())
@@ -135162,7 +135243,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         {
             static const bool s_fsw = EnvOn("MTG_FSW_TRACE");
             static const int  s_fsw_turn = EnvInt("MTG_FSW_TURN", 2);
-            if (s_fsw && state.turn_number == s_fsw_turn)
+            if (s_fsw && FswTurnIn(state.turn_number, s_fsw_turn))
             {
                 std::string sum;
                 if (p.land_decided) { sum += "land=" + p.land_to_play + ";"; }
@@ -135178,8 +135259,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     if (a.mint_gain > 0)       { sum += "m" + std::to_string(a.mint_gain); }
                     sum += ",";
                 }
-                std::fprintf(stderr, "[fsw] %s T%d d%d oppL=%d tc=%d p=%s fresh=%d after=%d tail=%d best=%d cutoff=%d\n",
-                             g_fsw_path.c_str(),
+                std::fprintf(stderr, "[fsw] u=%lld aug=%d %s T%d d%d oppL=%d tc=%d p=%s fresh=%d after=%d tail=%d best=%d cutoff=%d\n",
+                             FswUsed(), p.mana_solver_added ? 1 : 0, g_fsw_path.c_str(),
                              state.turn_number, depth,
                              state.players[1 - state.active_player_index].life,
                              p.tutor_choice,
@@ -135354,6 +135435,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 // allowance is spent its slot retires unapplied (reported as an empty list) and is not scored.
                 const bool aug_outer_w = augallow::Outer(budget, v);
                 if (aug_outer_w && augallow::Refuses(budget, v)) { (void)walker.Report(pre_view, 0, 0, 0); continue; }
+                AugLeakTracePlan("wave", state, depth, v, best.win_turn, cutoff);   // MTG_AUG_LEAK_TRACE (print-only)
                 const AugAllowanceScope _aas_w(budget, aug_outer_w);
                 LandTwinSet& twins_w = aug_outer_w ? aug_twins : bp_twins;
                 ConsumeAt(budget, unitsite::kFsBpWave);   // one interior node (plan applied)
@@ -135469,7 +135551,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 {
                     static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
                     static const int  s_fsw_wt = EnvInt("MTG_FSW_TURN", 2);
-                    if (s_fsw_w && state.turn_number == s_fsw_wt)
+                    if (s_fsw_w && FswTurnIn(state.turn_number, s_fsw_wt))
                     {
                         std::string sum, cont, node;
                         if (v.land_decided) { sum += "land=" + v.land_to_play + ";"; }
@@ -135479,8 +135561,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         for (const Permanent& q : state.battlefield)
                         { if (q.controller_index == state.active_player_index && q.card.IsLand())
                           { node += q.card.m_name.str(); node += ","; } }
-                        std::fprintf(stderr, "[fsw-wave] T%d d%d oppL=%d node=[%s] hand=%zu p=%s bp=%d@%d after=%d kill=%d cont=[%s]\n",
-                                     state.turn_number, depth,
+                        std::fprintf(stderr, "[fsw-wave] u=%lld aug=%d T%d d%d oppL=%d node=[%s] hand=%zu p=%s bp=%d@%d after=%d kill=%d cont=[%s]\n",
+                                     FswUsed(), v.mana_solver_added ? 1 : 0, state.turn_number, depth,
                                      state.players[1 - state.active_player_index].life, node.c_str(),
                                      state.ActivePlayer().hand.size(),
                                      sum.empty() ? "(pass)" : sum.c_str(), v.bp_choice, v.bp_at,
@@ -135520,10 +135602,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 {
                     static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
                     static const int  s_fsw_wt = EnvInt("MTG_FSW_TURN", 2);
-                    if (s_fsw_w && state.turn_number == s_fsw_wt)
+                    if (s_fsw_w && FswTurnIn(state.turn_number, s_fsw_wt))
                     {
-                        std::fprintf(stderr, "[fsw-wave]   ^ bp=%d@%d tail=%d best=%d\n",
-                                     v.bp_choice, v.bp_at, tail.win_turn, best.win_turn);
+                        std::fprintf(stderr, "[fsw-wave]   ^ u=%lld bp=%d@%d tail=%d best=%d\n",
+                                     FswUsed(), v.bp_choice, v.bp_at, tail.win_turn, best.win_turn);
                     }
                 }
                 if (tail.win_turn < best.win_turn)
@@ -135632,6 +135714,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                   return false; }
                 const bool aug_outer_g = augallow::Outer(budget, v);   // MTG_AUG_ALLOWANCE (see the bp-wave loop)
                 if (aug_outer_g && augallow::Refuses(budget, v)) { return true; }
+                AugLeakTracePlan("group", state, depth, v, best.win_turn, cutoff);   // MTG_AUG_LEAK_TRACE (print-only)
                 const AugAllowanceScope _aas_g(budget, aug_outer_g);
                 ConsumeAt(budget, unitsite::kFsGroupWave);   // one interior node (plan applied)
                 nodekind::Scope _nk(v);   // MTG_NODE_KIND_ATTRIB (diagnostic)
@@ -135755,6 +135838,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             if (AnytimeStop(budget)) { ++g_fs_trunc_events; return false; }
             const bool aug_outer_r = augallow::Outer(budget, v);   // MTG_AUG_ALLOWANCE (see the bp-wave loop)
             if (aug_outer_r && augallow::Refuses(budget, v)) { return true; }
+            AugLeakTracePlan("rev", state, depth, v, best.win_turn, cutoff);   // MTG_AUG_LEAK_TRACE (print-only)
             const AugAllowanceScope _aas_r(budget, aug_outer_r);
             ConsumeAt(budget, unitsite::kFsGroupWave);   // one interior node (plan applied)
             GameState s = state;
