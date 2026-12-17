@@ -6442,3 +6442,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   parity, 300-game audit and cumulative Raggadragga gates still wait.
 * The one-sided K16 extension is live at 236/630 jobs with B fixed K8.
   The 105 K8 viewer review replays remain live, 105/105 replay-consistent.
+
+## 299. Harbin threshold priority point (2026-12-17 03:16 UTC)
+
+* `wip/duel-s1-harbin-priority` at `a0a11f462` (source
+  `0225079691a80c388447fad53610ba6fa8fc2bb4`, test
+  `f353aa3b4999217f5279ce93e18511fbeb68fbcd`) is a pushed **WIP** child
+  of the Raggadragga point. A declaration-captured Harbin threshold trigger
+  now opens an InlineTrigger point before pumping the live team. A changed
+  response drops the committed line and re-finds original declared attackers
+  and attacking tokens. Its focused test removes Harbin and one of the five
+  Soldiers at the point, adds a new creature, and requires the captured
+  five-Soldier event to pump the surviving live team. The null-hook path
+  retains the old helper behavior. The real InlineTrigger responder menu is
+  still empty. Exact-source Windows CI `49966147193` is in progress;
+  Linux verification is pending behind the active cumulative tip.
+* The Utvara declaration-capture Linux Release build passed 521/521 and its
+  full units remain live. The corrected final-capture build is compiling
+  separately. K16's one-sided extension is live at 240/630 jobs; no matched
+  full-report inference is warranted. The post-Harbin reference safety scan
+  of 201 worktrees is running.
