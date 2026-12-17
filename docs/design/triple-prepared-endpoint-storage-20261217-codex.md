@@ -28,3 +28,10 @@ whether evidence supports any further work. No blind third1000 baseline.
 
 The prior frozen TUTOR and PRIMARY/viewer trees are untouched. No Donate full
 generation is authorized while the user's cost hold remains.
+
+Actual12:21 optimized build passed (peak7.10GiB). Fresh native target passed945
+cases /3,402,804assertions /0skips, including the new endpoint fixture. Immutable
+build/unit reviews are in R/plan-owned-build-fe94532be070-endpoint/. Bounded
+native96 now running in R/triple-prepared-endpoint-native96-fe94532-20261217/,
+driver794760/start17262037, GDB794834/start17262386;root waiterfunctions1038.
+Candidate still unadopted; wait actual outcome before considering a large run.
