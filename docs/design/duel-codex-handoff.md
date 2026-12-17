@@ -7204,3 +7204,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checks passed; a preflight correctly refused the incomplete batch. This
   checks route parity only; any actual Force option taken still needs trace
   review before landing. No parity result is claimed yet.
+
+## 344. Jorn attack priority WIP (2026-12-17 10:26 UTC)
+
+* A child of the Guide priority branch is pushed as
+  `wip/duel-s1-jorn-priority` at `7986b8546` in
+  `build/scratch/duel/s1_jorn_priority_wt` (source
+  `ed49828d49c2acec377cbadcff7e7d79c2fc8581`, test
+  `8c2785f2af6a1c05265caac18780dd579886e011`). It opens one
+  `InlineTrigger` point per captured Jorn attack before the existing
+  `AttackUntapSnowFires` check, preserves the declaration source after
+  source removal, and re-finds surviving attackers after a changed response.
+  An integration test covers source removal, attacker refinding and the
+  retained snow untap. The hook-null path remains unchanged; the test has
+  not run locally yet. Exact Windows CI `50031058793` is in progress.
+* `logs/duel/s1-jorn-priority/gate.sh` is prepared with exact source/test
+  and Windows pins, waiting for Guide Linux before its own Release build,
+  full units and focused S1 units. The current engine applies Jorn's untap
+  after combat damage because it taps attackers there. A real priority
+  exchange can expose that deferred timing, so this child stays WIP until
+  that interaction is reviewed and corrected, as well as passing identity,
+  route and default-duel checks. No landing verdict is claimed.
