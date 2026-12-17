@@ -6847,3 +6847,25 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   reference safety last passed 206/206 worktrees after the combined worktree
   was created. Only the pre-existing user-owned `test/ref_bench.json` and
   untracked text files are dirty in primary.
+
+## 323. Ulamog attack-exile priority WIP (2026-12-17 07:07 UTC)
+
+* Branch `wip/duel-s1-exile-top-priority` at `bce2005ed` is pushed from the
+  cumulative Kalonian Hydra tip. Worktree:
+  `build/scratch/duel/s1_exile_top_priority_wt`; source tree
+  `21f4eda19aed0c57674ab653fb455fcd96cc01e4`, test tree
+  `52ceea8a68f9cc2741e1c63cf6fc10675b70b313`. Exact Windows CI
+  `49997509912` is building. The captured Ulamog attack-exile triggers now
+  each open an `InlineTrigger` priority point immediately before their own
+  library-exile effect; the declaration snapshot keeps a later trigger after
+  its source leaves. A changed response drops the committed line and re-finds
+  the declared and token attackers by card number. Goldfish's hook-null
+  path retains its previous effect order. Two new tests cover individual
+  resolution order with the later source removed and attacker re-finding in
+  `GameEngine::CombatPhase`.
+* `logs/duel/s1-exile-top-priority/gate.sh` pins that exact source and test
+  tree, polls the exact Windows run, waits for the Hydra Linux parent gate to
+  pass and the already queued combined Force build to release the lane, then
+  builds Linux Release and runs full and focused S1 units. `bash -n` passed
+  before launch. This is WIP: Windows and Linux verdicts, identity, duel
+  default audit and split-route parity remain required before landing.
