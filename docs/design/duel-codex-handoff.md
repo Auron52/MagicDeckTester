@@ -7042,3 +7042,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   running unit tests. Ulamog `49997509912` and current-base Force
   `49999031042` are still in Release build. The one-sided K16 extension has
   reached 436/630 jobs. No shared source landing is implied by CI success.
+
+## 333. Guide Windows pass and early M1 build live (2026-12-17 08:36 UTC)
+
+* Exact Guide CI **50002385531** for `221f98cf1` completed successfully:
+  Windows Release, units, viewer line-build and reference safety all passed.
+  Its source-pinned Linux gate has `WINDOWS.OK`, but it still waits for the
+  Ulamog Linux parent, then identity and duel/route gates. Ulamog Windows
+  `49997509912` and current-base Force `49999031042` remain in Release build.
+* The combined Force early Linux gate is live at PID `3088043`, unified exec
+  session `5031`. `build/scratch/duel/m1_force_final_ci_fix_early_gate/build.log`
+  shows the two-slot lane admitted it alongside Hydra's existing two-slot
+  build; memory available was about 24 GB. The old combined waiter is gone
+  and marked superseded before any build. The one-sided K16 batch is at
+  437/630 jobs, and Hydra's cumulative build is at 259/521. All source trees
+  remain pinned; no Linux verdict is claimed yet.
