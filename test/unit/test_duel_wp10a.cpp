@@ -1236,6 +1236,47 @@ TEST_CASE("Duel S1: a choose-one trigger keeps its mode after its attacker leave
     CHECK(s.battlefield.empty());   // The later pin could not change the captured life mode to a token.
 }
 
+TEST_CASE("Duel S1: Gargaroth's chosen attack mode resolves after priority removes its source")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    s.deck_has_attack_choose_one = true;
+    const CardDefinition* d = CardDatabase::Instance().Lookup("Elder Gargaroth");
+    REQUIRE(d != nullptr);
+    Permanent p;
+    p.card = d->card;
+    p.card.m_number = 10;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    s.battlefield.push_back(p);
+    const int life_mode[] = { 1 };
+    s.scripted_attack_choose_mode = static_cast<std::int16_t>(AttackChoosePackModes(life_mode, 1));
+    const std::vector<int> declared{Find(s, 10)};
+    const auto chosen = CaptureAttackChooseOneTriggers(s, 0, declared);
+    REQUIRE(chosen.size() == 1);
+
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 10);
+        CHECK(site.object->targets.empty());
+        CHECK(state.players[0].life == 20);
+        ++g_attack_priority_points;
+        Erase(state, 10);
+        return true;
+    };
+    const bool changed = ApplyAttackChooseOneTriggers(s, 0, declared, &chosen);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    CHECK(s.players[0].life == 23);
+    CHECK(s.battlefield.empty());
+}
+
 TEST_CASE("Duel S1: a nonattacking Pride watcher leaves but its trigger can still be paid")
 {
     Load();
