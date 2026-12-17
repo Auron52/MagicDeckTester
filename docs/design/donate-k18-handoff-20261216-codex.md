@@ -1,5 +1,27 @@
 # Donate K18 preparation
 
+## Scout complete; generation queued behind Triple — 2026-12-17 06:56 UTC
+
+Root's main conversation goal is ACTIVE and owns the workflow. Donate scout
+actually finished06:53:58 rc0/no guard; exact681593/681652 identities absent.
+Independent terminal reviewer PASS06:54:18 binds all620534 physical cell-sides,
+K18, source82fe9, digest7923f378bab85c02, profile/cache/probe/log. Review:
+R/donate-k18-scout-20261217/terminal-reviewed.json. Peak5,060,403,200bytes.
+Native FAST estimate81.3h / COMPLETE162.6h are rough guides. No table adopted.
+The executed runner (SHAdec32af8...), cache, complete probe and both journal
+backups were copied and independently rehashed under that scout directory's
+preserved-before-next-stage/; manifest.json records originals and backups.
+
+The user asked to finish Triple readiness first. Its same-source/resource-only
+14GiB standard baseline is now running, controlled by root; full Donate
+generation has NOT launched. Once Triple succeeds or genuinely fails again,
+use this checkout's existing phase helper with `generate --review` and the
+absolute reviewed scout path above. Future helper adds only MTG_BUILD_JOBS=2
+for normal validation compiler memory; simulation remains all available CPUs.
+Source, binary, bucket policy, profile and generation recipe are unchanged.
+Archive preserves the exact old helper required by the scout receipt's pins.
+No new discovery, scout or policy-ranking screen is needed.
+
 ## Donate K18 confirmed; actual scout running — 2026-12-17 02:39 UTC
 
 Root sole active owner. Native discovery ACTUALrc0,02:26:02.895->02:37:26.452
