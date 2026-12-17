@@ -133839,6 +133839,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         && BpSearchDepth() == 1 && BpDevSeqAllOn() && BpNestDiscover() && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
+    static const bool s_mana_compound_sidecar = EnvOn("MTG_MANA_COMPOUND_SIDECAR");   // comparison, DEFAULT OFF
+    const bool mana_compound_sidecar = s_mana_compound_sidecar && mana_compound_early;
     const bool mana_wave_persistent = mana_wave_cadence || mana_compound_early;
     std::optional<BpWaveWalker> persistent_wave;
     std::size_t wave_admitted = 0;
@@ -134189,8 +134191,17 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     ? early_cap : before + (early_cap - wave_early_used);
                 auto wave_result = score_deferred_waves(0, static_cast<std::size_t>(s_mana_wave_burst),
                                                         ceiling, false, true);
-                wave_early_used += budget->Used() - before;
-                if (wave_result) { return *wave_result; }
+                const long long early_spent = budget->Used() - before;
+                wave_early_used += early_spent;
+                if (mana_compound_sidecar)
+                {
+                    // The extra candidate keeps its real game/decision work price, but cannot
+                    // spend the allowance that the original base sequence still needs. A slower
+                    // early line remains an incumbent, not a reason to stop before the bases.
+                    budget->Refund(early_spent);
+                    if (wave_result && wave_result->win_turn < best.win_turn) { best = *wave_result; }
+                }
+                else if (wave_result) { return *wave_result; }
             }
         }
         // Admit only slots whose base plan the node already visited. Each
