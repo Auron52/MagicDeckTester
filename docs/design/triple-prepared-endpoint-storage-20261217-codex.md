@@ -26,8 +26,9 @@ UNADOPTED. Next: official optimized development build, focused and relevant
 native tests, then bounded native96 (20minute/resource limits), only then decide
 whether evidence supports any further work. No blind third1000 baseline.
 
-The prior frozen TUTOR and PRIMARY/viewer trees are untouched. No Donate full
-generation is authorized while the user's cost hold remains.
+The prior frozen TUTOR and PRIMARY/viewer trees are untouched. Latest user sequence is Triple readiness, then easy Donate provider prunes,
+then authorized17-bucket generation; the old full-generation hold is superseded
+conditionally by that sequence.
 
 Actual12:21 optimized build passed (peak7.10GiB). Fresh native target passed945
 cases /3,402,804assertions /0skips, including the new endpoint fixture. Immutable
@@ -89,3 +90,11 @@ lazy consumers assume actions are shared, so any implementation needs an explici
 consumer audit; no action fan is implemented. ExistingPREP_CENSUS=4 only, no new
 flag/search/behavior. PaymentOwned collection already excludes native mana source
 permutations (UpkeepPriority.h); this failure does not reopen settled mana rules.
+
+13:02 actual6fd print-only action census failed12GiB (12,987,473,920bytes).
+Its zero T5runs was confounded by the copy-price rejection; it does not disprove
+semantic sharing.693b4fab4/source4a74a1c02909 separates copy_unsafe from semantic
+runs and counts adjacent per-field differences on at most256pairs per sampled
+tail. Official development build started13:07:43 driver806104/child806239,
+R/plan-owned-build-4a74a1c02909-field-census/engines-and-units.json; root finite
+waiter1176/unified7617. No storage kind or prune introduced by this diagnostic.
