@@ -1460,3 +1460,63 @@ TEST_CASE("Shades USER rule EX: a {T}-cost activation's mana source is not spare
     }
     CHECK(found == 1);
 }
+
+TEST_CASE("Shades discard-into-X fold: no plan casts Thoughtseize / Hymn at the opponent beside an Exsanguinate")
+{
+    // Three Swamps under a Crypt Ghast: 6 mana. Thoughtseize ({B}) + Exsanguinate X = 3 is dominated by Exsanguinate
+    // X = 4 (the discard's mana is one more X point; its extort trigger buys at most what X buys).
+    const ShadesProvider prov;
+    GameState s = ShBase(3);
+    s.m_provider = &prov;
+    ShPut(s, "Crypt Ghast", 200);
+    s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+    s.players[0].hand.push_back(ShCard("Hymn to Tourach", 401));
+    s.players[0].hand.push_back(ShCard("Exsanguinate", 402));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp"});
+    auto census = [](const GameState& st, int* both, int* disc_only, int* x_only)
+    {
+        *both = *disc_only = *x_only = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(st, true))
+        {
+            bool disc = false, x = false;
+            for (const Action& a : p.actions)
+            {
+                if (a.kind == Action::Kind::CastFromHand && a.player_target == 1
+                    && (a.card_name.str() == "Thoughtseize" || a.card_name.str() == "Hymn to Tourach")) { disc = true; }
+                if (a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Exsanguinate") { x = true; }
+            }
+            *both += disc && x; *disc_only += disc && !x; *x_only += x && !disc;
+        }
+    };
+    int both = 0, disc_only = 0, x_only = 0;
+    census(s, &both, &disc_only, &x_only);
+    CHECK(both == 0);        // fails with MTG_SHADES_DISCARD_XDRAIN_FOLD=0
+    CHECK(disc_only > 0);    // the discard alone (no Exsanguinate) stays a line
+    CHECK(x_only > 0);       // the dominating Exsanguinate stays
+
+    SUBCASE("an opposing gain land in hand: the discard can change the opponent's life -- no fold")
+    {
+        GameState g = s;
+        g.opponent_plays_lands = true;
+        g.players[1].hand.push_back(ShCard("Blossoming Sands", 500000));
+        census(g, &both, &disc_only, &x_only);
+        CHECK(both > 0);
+    }
+    SUBCASE("2HG (team life 30, two heads): an X point and an extort payment both drain every head -- the fold holds")
+    {
+        ShHeadsScope heads(2);
+        GameState g = s;
+        g.players[1].life = 30;
+        census(g, &both, &disc_only, &x_only);
+        CHECK(both == 0);
+        CHECK(x_only > 0);
+    }
+    SUBCASE("lethal: the opponent at 4, every plan with a discard and an Exsanguinate folds onto the lethal X")
+    {
+        GameState g = s;
+        g.players[1].life = 4;
+        census(g, &both, &disc_only, &x_only);
+        CHECK(both == 0);
+        CHECK(x_only > 0);
+    }
+}

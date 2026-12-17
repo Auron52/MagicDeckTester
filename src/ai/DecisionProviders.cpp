@@ -28908,10 +28908,210 @@ static void ShadesXDrainMaxXAdmit(const ShadesProvider& prov, const GameState& s
                      plans.size(), n_seen, n_drop, n_inf);
     }
 }
+// THE DISCARD-INTO-X FOLD (MTG_SHADES_DISCARD_XDRAIN_FOLD, DEFAULT ON, a sound fold; 2026-12-17). A plan P that casts
+// Thoughtseize / Hymn to Tourach AT THE OPPONENT and ONE Exsanguinate (X = a) is DOMINATED by Q = the same plan without
+// the discard cast(s) at the LARGEST X its class offers, X = m (same land, same other actions in the same order, the same
+// plan fields; Q is admitted), whenever m >= a + c (c = the discards' mana value) or m is lethal.
+// WHY. In this goldfish a discard at the opponent does nothing but fire extort (the opponent-discard fold's argument:
+// no Tourach watcher, no spawn that needs the opponent's lands, the passive opponent never casts) -- with one exception
+// that argument does not cover and this fold must: the opponent PLAYS LANDS from its hand, a land's play can change its
+// life (an ETB life gain; a fetch's life payment), and both the discard itself (Hymn is random: it can bin a gain land)
+// and its effect on the opponent's cleanup shed (oldest first: a smaller hand sheds later) can change which lands it
+// plays. So the fold runs only when no card in either head's hand or library has a land face that changes life when
+// played (etb_lifegain, a fetch). Then the drain comparison, per opposing head (in 2HG an X point and an extort payment
+// both cost one mana and drain every head, so per head is the team's rate; the discard drains nothing itself):
+//   Let F = the mana the board can still make minus what the rest of the line owes (its casts) minus the spare reserve.
+//   A cast leaves F unchanged (it pays what it owed); a ritual or a land adds the same to P and Q; an extort payment
+//   costs 1 and, unpinned, happens only while F >= 1 (pay-when-spare, PayDrawPlayoutSpare) or never (decline-all). At the
+//   start F_P - F_Q = m - a - c =: d >= 0, and the gap moves only when exactly one of the two pays. So with e = payments,
+//   e_P - e_Q = d - (F_P,end - F_Q,end), and drain_P - drain_Q = (a + e_P) - (m + e_Q) = -c - F_P,end + F_Q,end.
+//   * e_P = 0: drain_P = a <= m - c <= drain_Q.
+//   * e_P > 0: each payment leaves F_P >= 0 and nothing lowers it after, so F_P,end >= 0, and drain_P - drain_Q <=
+//     F_Q,end - c. F_Q,end <= 0 here: m is the largest X the subset payer admitted (the menu offers every X up to an
+//     upper bound; the lethal fold below), so Exsanguinate at X = m + 1 is unpayable -- no free mana is left once it is
+//     paid -- and we require that nothing after Q's Exsanguinate can make mana (only land-search activations follow it;
+//     their lands enter tapped). Hence drain_P <= drain_Q - c.
+//   * m lethal (X >= ceil(opp life / heads) -- the menu folds every lethal X onto that one): Q wins at the resolution.
+//   Whatever P keeps besides (F_P,end - F_Q,end = drain_Q - drain_P - c) is matched point for point by Q's extra drain,
+//   and kept mana buys nothing better here: an extort payment is the same rate, Nirkana's combat {B} at most 1 damage
+//   and no gain, a main-2 cast is castable in this main as part of a superset plan (with its own discard-free sibling),
+//   a second Exsanguinate is dominated (the single-Exsanguinate fold) -- the max-X fold's argument, verbatim.
+// The rest of Q's state is P's plus: the discard card in hand (no reader of our hand size; we require Q's hand to end
+// the turn at <= 7, so no cleanup discard), 2 life (Thoughtseize; Q only gains, so no own-death case), one card fewer in
+// our graveyard (no reader in this pool). EXCLUDED (no fold): a hand entry or a draw (a tutor, Increasing Ambition, its
+// flashback -- the breakpoint continuation re-plans with the mana), a loyalty activation (Liliana's +1 / -6 make mana or
+// cards), a land played after the casts (land_slot != 0), and lazy axis views. Restricts only; never in human play or
+// under MTG_UNPRUNED (the engine's gates). Runs before the max-X fold, which keeps every class's top X admitted.
+static bool ShadesDiscardXDrainFoldOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_DISCARD_XDRAIN_FOLD", true);   // DEFAULT ON; =0 keeps those plans
+    return on;
+}
+static bool ShadesDiscardInHand(const GameState& s)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && IsDiscardTargetPlayerSpell(d->params)) { return true; }
+    }
+    return false;
+}
+// No opposing land whose PLAY changes life: an ETB life gain or a fetch (its life payment), in either head's hand or
+// library (an MDFC's land face counts). Vacuous when the opponent plays no lands.
+static bool ShadesOppLandsLifeInert(const GameState& s)
+{
+    if (!s.opponent_plays_lands) { return true; }
+    auto live = [](const Card& c)
+    {
+        const CardDefinition* f = LandFaceDefOf(CardDatabase::Instance().LookupCached(c));
+        return f != nullptr && (f->params.etb_lifegain > 0 || !f->params.fetch_land_types.empty()
+                                || f->params.land_search_activation_life_cost > 0);
+    };
+    const Player& opp = s.players[1];
+    for (const Card& c : opp.hand) { if (live(c)) { return false; } }
+    for (const Card& c : opp.library) { if (live(c)) { return false; } }
+    for (const Card& c : s.opponent2_hand) { if (live(c)) { return false; } }
+    for (const Card& c : s.opponent2_library) { if (live(c)) { return false; } }
+    return true;
+}
+static void ShadesDiscardXDrainAdmit(const GameState& s, const std::vector<DecisionProvider::PlanView>& plans,
+                                     std::vector<char>& admit)
+{
+    const int me = s.active_player_index;
+    if (OpponentDiscardWatcherCount(s, me) > 0 || freeturn::SpawnNeedsLand(s)) { return; }
+    const int heads = std::max(1, gamesetup::OpponentHeads());
+    const int opp_life = s.players[static_cast<std::size_t>(1 - me)].life;
+    const int lethal = opp_life <= 0 ? 0 : (opp_life + heads - 1) / heads;
+    const int hand_n = static_cast<int>(s.players[static_cast<std::size_t>(me)].hand.size());
+    auto def_of = [](const Action& a) { return a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name); };
+    // The class key: land + every action, Exsanguinate's X and hand copy blanked (two copies are interchangeable).
+    auto key_of = [](const std::string& land, const std::vector<Action>& acts)
+    {
+        std::uint64_t h = 1469598103934665603ull;
+        auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+        mix(std::hash<std::string>{}(land));
+        for (const Action& a : acts)
+        {
+            const bool xd = ShadesIsXDrainCast(a);
+            mix(static_cast<std::uint64_t>(a.kind));
+            mix(reinterpret_cast<std::uintptr_t>(a.card_name.c_str()));
+            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(xd ? -7 : a.chosen_x)));
+            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(xd ? -7 : a.hand_index)));
+            mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(a.player_target)));
+        }
+        return h;
+    };
+    auto same_but_x = [](const std::vector<Action>& x, const std::vector<Action>& y)
+    {
+        if (x.size() != y.size()) { return false; }
+        for (std::size_t k = 0; k < x.size(); ++k)
+        {
+            const Action& a = x[k];
+            const Action& b = y[k];
+            const bool xd = ShadesIsXDrainCast(a);
+            if (xd != ShadesIsXDrainCast(b) || a.kind != b.kind || a.card_name != b.card_name
+                || (!xd && (a.hand_index != b.hand_index || a.chosen_x != b.chosen_x)) || a.player_target != b.player_target
+                || a.tutor_target != b.tutor_target || a.enchant_target != b.enchant_target
+                || a.sac_source_id != b.sac_source_id || a.sac_victim_id != b.sac_victim_id
+                || a.ability_mode != b.ability_mode || a.phyrexian_life != b.phyrexian_life)
+            { return false; }
+        }
+        return true;
+    };
+    auto blank = [](const TurnSolver::Plan& p)
+    {
+        TurnSolver::Plan b = p;
+        b.actions.clear();
+        b.value = 0; b.wins_this_turn = false; b.land_tie_key = -1; b.bp_base = -1; b.bp_self = -1;
+        b.would_drop.clear(); b.move_tier = 0; b.pump_waste = false; b.atk_forfeit = false;
+        return b;
+    };
+    auto x_of = [](const std::vector<Action>& acts, std::size_t* at)
+    {
+        int n = 0, x = -1;
+        for (std::size_t k = 0; k < acts.size(); ++k)
+        { if (ShadesIsXDrainCast(acts[k])) { ++n; x = acts[k].chosen_x; if (at) { *at = k; } } }
+        return n == 1 ? x : -1;
+    };
+    // P's shape: no hand entry, draw or loyalty activation; the land (if any) first.
+    auto plain = [&](const TurnSolver::Plan& p)
+    {
+        if (!p.land_to_play.empty() && p.land_slot != 0) { return false; }
+        for (const Action& a : p.actions)
+        {
+            if (a.is_draw || a.kind == Action::Kind::ActivateLoyalty || a.kind == Action::Kind::CastFromGraveyard) { return false; }
+            const CardDefinition* d = def_of(a);
+            if (d == nullptr || ShadesIsHandEntrySource(d)) { return false; }
+        }
+        return true;
+    };
+    std::vector<std::size_t> cand;
+    std::unordered_multimap<std::uint64_t, std::size_t> qs;   // one-Exsanguinate plans with no opponent discard
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (plans[i].actions == nullptr || plans[i].plan == nullptr || plans[i].lazy != nullptr) { continue; }
+        const std::vector<Action>& acts = *plans[i].actions;
+        if (x_of(acts, nullptr) < 0) { continue; }
+        const bool disc = std::any_of(acts.begin(), acts.end(), ShadesIsOppDiscardCast);
+        if (disc) { if (admit[i]) { cand.push_back(i); } }
+        else { qs.emplace(key_of(*plans[i].land, acts), i); }
+    }
+    if (cand.empty() || !ShadesOppLandsLifeInert(s)) { return; }
+    std::size_t n_drop = 0;
+    for (const std::size_t i : cand)
+    {
+        const TurnSolver::Plan& p = *static_cast<const TurnSolver::Plan*>(plans[i].plan);
+        if (!plain(p)) { continue; }
+        std::vector<Action> target;
+        int c = 0, used = p.land_to_play.empty() || p.land_from_top ? 0 : 1;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind == Action::Kind::CastFromHand) { ++used; }
+            if (ShadesIsOppDiscardCast(a)) { const CardDefinition* d = def_of(a); c += d ? d->card.m_mana_cost.ManaValue() : 0; }
+            else { target.push_back(a); }
+        }
+        if (c <= 0) { continue; }
+        // Q keeps the discard card(s): its hand must still end the turn at <= 7 (no hand entry, so no other growth).
+        const int discards = static_cast<int>(p.actions.size() - target.size());
+        if (hand_n - used + discards > 7) { continue; }
+        const int a_x = x_of(p.actions, nullptr);
+        const TurnSolver::Plan bp = blank(p);
+        // The class of Q: every plan with the target's actions (any X), the same land and plan fields. Its top X m.
+        int m = -1;
+        std::size_t qm = 0;
+        const auto range = qs.equal_range(key_of(*plans[i].land, target));
+        for (auto it = range.first; it != range.second; ++it)
+        {
+            const std::size_t q = it->second;
+            if (*plans[q].land != *plans[i].land || !same_but_x(target, *plans[q].actions)) { continue; }
+            if (!(blank(*static_cast<const TurnSolver::Plan*>(plans[q].plan)) == bp)) { continue; }
+            const int x = x_of(*plans[q].actions, nullptr);
+            if (x > m) { m = x; qm = q; }
+        }
+        if (m < 0 || !admit[qm]) { continue; }
+        bool dominated = lethal > 0 && m >= lethal;
+        if (!dominated && m >= a_x + c)
+        {
+            // Nothing after Q's Exsanguinate may make mana: only land-search activations (tapped lands) follow it.
+            std::size_t at = 0;
+            x_of(*plans[qm].actions, &at);
+            dominated = true;
+            for (std::size_t k = at + 1; k < plans[qm].actions->size(); ++k)
+            { if (!TurnSolver::IsLandSearchActivation((*plans[qm].actions)[k])) { dominated = false; break; } }
+        }
+        if (dominated) { admit[i] = 0; ++n_drop; }
+    }
+    static const bool s_census = EnvOn("MTG_AXIS_CENSUS");   // diagnostic, DEFAULT OFF
+    if (s_census && cand.size() >= 50)
+    {
+        std::fprintf(stderr, "[shades-discard-x] plans=%zu candidates=%zu dropped=%zu\n", plans.size(), cand.size(), n_drop);
+    }
+}
 bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 {
     return (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2) || ShadesOppDiscardPlanLive(s)
-        || ((ShadesXDrainMaxXOn() || XAlwaysMaxRuleOn()) && ShadesXDrainInHand(s) >= 1);
+        || ((ShadesXDrainMaxXOn() || XAlwaysMaxRuleOn()) && ShadesXDrainInHand(s) >= 1)
+        || (ShadesDiscardXDrainFoldOn() && ShadesXDrainInHand(s) >= 1 && ShadesDiscardInHand(s));
 }
 // THE SINGLE-EXSANGUINATE FOLD (MTG_SHADES_XDRAIN_SINGLE, DEFAULT ON; =0 keeps them; 2026-12-15). A plan casting two
 // Exsanguinates, X = a and X = b, is DOMINATED by the same plan casting ONE of them at the same place with X = a + b + 2
@@ -29039,6 +29239,9 @@ void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanVie
     }
     // After the single-Exsanguinate fold: that fold needs the exact X = a + b + 2 single still admitted, and the max-X
     // fold then drops that single in favour of a larger X (a chain whose top stays admitted, so dominance is transitive).
+    // The discard-into-X fold needs each class's top X still admitted, which the max-X fold below never drops.
+    if (ShadesDiscardXDrainFoldOn() && ShadesXDrainInHand(s) >= 1 && ShadesDiscardInHand(s))
+    { ShadesDiscardXDrainAdmit(s, plans, admit); }
     if ((ShadesXDrainMaxXOn() || XAlwaysMaxRuleOn()) && ShadesXDrainInHand(s) >= 1)
     { ShadesXDrainMaxXAdmit(*this, s, plans, admit); }
 }
