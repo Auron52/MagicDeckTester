@@ -357,7 +357,7 @@ not warranted. The focused controls had missed the Blood Sun seed.
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
 | Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse; read-only sidecar: **none worse on the published cohort** (both displaced wins traced to one mechanism, probe writes into base search state) | No worse deck or new A-only forecast divergence on a fresh paired block |
 | Known deficits | Read-only sidecar (`fe300fd68`) passes the published screen: Hydras 1541284 T6, Mazes End 1541424 T5 and Blood Sun 1541874 T6 together, 0 worse decks, 0 later games; published Goblins T3 remains open (phase-5 candidate) | Hold this on a fresh paired held-out block; close Goblins without reopening another line |
-| Cost | Same source, same binary, published cohort: read-only sidecar adds +0.079% units and no measurable CPU; the A premium over original is +8.30% CPU for +0.199% units (unchanged from +8.36% earlier) | The sidecar is cost-neutral; the A per-node premium itself still has no falling path |
+| Cost | Same source, same binary, published cohort: read-only sidecar adds +0.079% units and no measurable CPU; the A premium over original is +8.30% CPU for +0.199% units (unchanged from +8.36% earlier) | The sidecar is cost-neutral. Profile: ~50% of the A premium is WalkExtra rebuilds plus ask-key overhead, both cuttable play-identically (in progress) |
 | Code churn | Passing read-only sidecar slimmed to **+120/−3** solver lines on frozen prior A `adeeac97f` (experimental branch +504/−255), one default-off switch, focused-identical | Done: slim build byte-identical to the passing candidate on all 69,000 published games |
 
 The **fixed global schedule, shared-walker compound rule, and isolated-walker
@@ -509,6 +509,19 @@ files are byte-identical to the `fe300fd68` sidecar arm (win turn, digest and un
 forecast-divergence lines match. Thread CPU is 104,096,897 ms against 103,971,479 (+0.12%, noise). The slimmed source
 therefore *is* the passing candidate ([archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_slim_sidecar_sidecar/result.json),
 checked by `verify-slim-sidecar-published.py`).
+
+**Where A's CPU premium goes.** A [function-level profile](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/cpu_premium_profile/report.md)
+of the slim source (Profile binary; seven top-excess decks plus Blood Sun; every job reproduced its published digests in both arms)
+shows instructions **+9.0%** for units +0.18%: real extra work, not contention or memo misses. Shares of the excess:
+`ResourceAugmentWalkExtra` rebuilding a board context and per-candidate summaries on **every** plan enumeration **~33%** (its cache
+holds one entry and its key changes every enumeration; ~245M rebuilds over the published run, about five per enumeration-memo miss);
+A's per-subset asks **~17%** (much of it string-keyed memo work); the original mana-check chain running on the extra subsets A exposes
+~12%; paying the extra lines A finds ~10%; the rest spread. Gods, Melira Pod, Landfall and Prevent Damage pay 8–16% with almost no asks,
+which is pure WalkExtra overhead. The first two look cuttable **without changing play** (cache the board summary by board part, memoise
+per (board part, candidates), collision-free compact ask keys), a plausible path from ~8.3% toward ~4–5%. That is the first concrete
+falling-cost path. A play-identical cut of those two is being implemented on `wip/mana-proto-a-cpu-cut-20261217` (identity gate:
+every game's win turn, digest **and** units unchanged). A separate finding: `MTG_AUGMENT_NO_PLAN_PRICE` refunds 95M plan-less
+A-added positions, so "units +0.2%" understates A's extra search width.
 
 Running now (started 14:01 UTC, about 2 h): a **fresh paired held-out block at seeds 1543000–1543999** on the slim
 binary, with original and A pooled in one batch. This block has never been used; the 1542000 block supplied the

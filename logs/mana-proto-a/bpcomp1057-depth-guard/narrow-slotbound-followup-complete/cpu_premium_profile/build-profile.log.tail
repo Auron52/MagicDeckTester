@@ -1,0 +1,45 @@
+ester/.claude/worktrees/mana-proto-a-sidecar-slim/src/ai/DecisionProviders.cpp: In function 'constexpr bool {anonymous}::AaV2EveryStepOnce()':
+/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-sidecar-slim/src/ai/DecisionProviders.cpp:61480:35: warning: arithmetic between different enumeration types '{anonymous}::AaOrderSlot' and '{anonymous}::AaV2Act' is deprecated [-Wdeprecated-enum-enum-conversion]
+61480 |     return kAaV2Steps == kAaSlots + kAaActs;
+      |                          ~~~~~~~~~^~~~~~~~~
+[5/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/GameEngine.cpp.o
+[6/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/SpellEffects.cpp.o
+[7/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/GameLogger.cpp.o
+[8/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/TurnSolver.cpp.o
+[9/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/deck/DeckLoader.cpp.o
+[10/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/EffectHandler.cpp.o
+[11/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/ProviderHeuristicRequired.cpp.o
+[12/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/AIEngine.cpp.o
+[13/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/ManaPayment.cpp.o
+[14/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/ManaOracle.cpp.o
+[15/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/manasolve/EngineSolver.cpp.o
+[16/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/manasolve/Certificate.cpp.o
+[17/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/manasolve/Shadow.cpp.o
+[18/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/manasolve/LineQuery.cpp.o
+[19/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/manasolve/Play.cpp.o
+[20/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/manasolve/SolverList.cpp.o
+[21/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/PlanContext.cpp.o
+[22/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/manasolve/ResourceSolver.cpp.o
+[23/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/LandPlay.cpp.o
+[24/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/KeepModel.cpp.o
+[25/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/ai/Combat.cpp.o
+[26/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/runner/GoldFishRunner.cpp.o
+[27/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/runner/BatchPartial.cpp.o
+[28/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/cards/CardDatabase.cpp.o
+[29/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/NameRegistry.cpp.o
+[30/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/PoolAllocator.cpp.o
+[31/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/FlagRegistry.cpp.o
+[32/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/runner/BatchRunner.cpp.o
+[33/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/Tier2Overflow.cpp.o
+[34/44] Building CXX object CMakeFiles/mtg-core.dir/Profile/src/core/MemBudget.cpp.o
+[35/44] Building CXX object CMakeFiles/mtg-analyze.dir/Profile/src/analyzer/main.cpp.o
+[36/44] Building CXX object CMakeFiles/mtg-analyze.dir/Profile/src/analyzer/AnalyzerEngine.cpp.o
+[37/44] Building CXX object CMakeFiles/mtg-analyze.dir/Profile/src/analyzer/KeepModelTrainer.cpp.o
+[38/44] Building CXX object CMakeFiles/mtg.dir/Profile/src/main.cpp.o
+[39/44] Building CXX object CMakeFiles/mtg-analyze.dir/Profile/src/analyzer/EquivalenceDiscovery.cpp.o
+[40/44] Linking CXX static library _deps/pugixml-build/Profile/libpugixml.a
+[41/44] Linking CXX static library Profile/libmtg-core.a
+[42/44] Linking CXX executable Profile/mtg
+[43/44] Building CXX object CMakeFiles/mtg-analyze.dir/Profile/src/analyzer/ExhaustiveKeep.cpp.o
+[44/44] Linking CXX executable Profile/mtg-analyze
+>>> done: build/Profile/  (config=Profile, optimized)
