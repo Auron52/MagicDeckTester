@@ -1,0 +1,6 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+depth2turn3__LandfallElementals_1541205: played=1 avg=5.0000 digest=4f7fbd6929ca39b6 ms=2357 units=79275 cpu=2117
+depth2turn3__PreventDamage_1541318: played=1 avg=9.0000 digest=9906b6712b61fe2e ms=9494 units=218121 cpu=8218
+depth2turn3__StompySurprise_1541937: played=1 avg=4.0000 digest=c5e1faf76ecaeca9 ms=2122 units=42818 cpu=1902
+depth2turn3__UnpredictableCyclone_1541030: played=1 avg=6.0000 digest=797fabe2aa554561 ms=3999 units=84106 cpu=3218 free_avg=1.0000 extra_avg=1.0000
+=== BATCH done (4 jobs, 4 games) ===

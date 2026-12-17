@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Verify focused slot-bound outcomes and the 34 gain-preservation rows."""
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+TREE = '649ea39a2f463d8833a38f248a164fee7be05c55'
+
+
+def rows(group):
+    result = {}
+    for path in (ROOT / group / 'wins').glob('*.wins'):
+        seed, turn, digest = path.read_text().split()
+        unit_seed, units = path.with_suffix('.units').read_text().split()
+        assert seed == unit_seed
+        name = path.stem.split('__', 1)[-1]
+        result[name] = (int(seed), int(turn), digest, int(units))
+    return result
+
+
+def one(group, prefix):
+    found = [value for name, value in rows(group).items() if name.startswith(prefix)]
+    assert len(found) == 1, (group, prefix, len(found))
+    return found[0]
+
+
+def main():
+    for group, commit in (
+        ('unscanned', '69b47fd1c'), ('depthturn', '42f61037a'),
+        ('depthturn3_gains', '42f61037a'), ('slotbound', '17ad75418'),
+        ('slotbound_gains', '17ad75418'), ('trial34', '17ad75418')):
+        meta = json.loads((ROOT / group / 'meta.json').read_text())
+        assert meta['status'] == 'ENGINE_COMPLETE', group
+        assert meta['source_tree'] == TREE if group in ('slotbound', 'slotbound_gains', 'trial34') else True
+        assert meta['source_commit'].startswith(commit), group
+        assert all(value == 0 for key, value in meta.items() if key.endswith('_exit')), group
+
+    for arm, expected in (
+        ('reserve0', (6, 3, 7, 6, 6)),
+        ('slots0', (6, 3, 6, 6, 7)),
+        ('slots4', (6, 3, 6, 6, 6)),
+        ('slots5', (6, 3, 6, 6, 6)),
+        ('slots6', (6, 3, 6, 6, 7)),
+        ('slots4uncapped', (6, 3, 7, 6, 6))):
+        group = 'slotbound/' + arm
+        assert len(rows(group)) == 7
+        actual = tuple(one(group, prefix)[1] for prefix in
+                       ('Hydras', 'Goblins', 'BloodSun',
+                        'StorageLands_alpha_bloom_c27',
+                        'StorageLands_alpha_bloom_c47'))
+        assert actual == expected, (group, actual, expected)
+        assert one(group, 'EldraziDisplacerFlicker')[1:3] == (3, '95cce60d132babd5')
+        assert one(group, 'Elves')[1:3] == (3, 'eeb1f059eee06ee1')
+    assert one('slotbound/slots4', 'Hydras')[1:3] == (6, '912008e578e5db59')
+    assert one('slotbound/slots4', 'Goblins')[1:3] == (3, '34b1c87e556b9bf2')
+    assert one('slotbound/slots4', 'BloodSun')[1:3] == (6, '42fd91ddb226de5c')
+    assert one('slotbound/slots4', 'StorageLands_alpha_bloom_c27')[1:3] == (6, '699575d473fd57ca')
+    assert one('slotbound/slots4', 'StorageLands_alpha_bloom_c47')[1:3] == (6, 'cbf48f3bec04f8a2')
+    assert one('unscanned/depth1max1', 'StorageLands_alpha_bloom_c47')[1] == 7
+    assert one('depthturn/onlyturn3', 'Goblins')[1:3] == (3, '34b1c87e556b9bf2')
+    assert one('depthturn/onlyturn1', 'Goblins')[1] == 4
+    assert one('depthturn/onlyturn2', 'Goblins')[1] == 4
+
+    a = rows('depthturn3_gains/baseline')
+    b = rows('depthturn3_gains/candidate')
+    assert len(a) == len(b) == 34 and set(a) == set(b)
+    assert all(a[key][:3] == b[key][:3] for key in a)
+    assert sum(value[3] for value in a.values()) == 283254
+    assert sum(value[3] for value in b.values()) == 291095
+
+    a = rows('slotbound_gains/baseline')
+    b = rows('slotbound_gains/candidate')
+    c = rows('trial34')
+    assert len(a) == len(b) == len(c) == 34 and set(a) == set(b) == set(c)
+    assert all(b[key][:3] == c[key][:3] for key in b)
+    assert sum(value[3] for value in a.values()) == 283254
+    assert sum(value[3] for value in b.values()) == 338669
+    assert sum(value[3] for value in c.values()) == 332275
+    fresh = json.loads((ROOT.parent / 'bp-wave-balanced-positive-fresh1542000-complete/result.json').read_text())
+    gains = [row for row in fresh['changes'] if row['delta'] < 0]
+    assert len(gains) == 34
+    for row in gains:
+        matched = [value for name, value in b.items()
+                   if name.startswith(row['deck'] + '_alpha_bloom_c') and value[0] == row['seed']]
+        assert len(matched) == 1, row
+        assert matched[0][1:3] == (row['trial_wt'], row['trial_digest']), row
+
+    exact = rows('exact_depth2')
+    expected_exact = {1542056: 5, 1542070: 5, 1542268: 5, 1542291: 7,
+                      1542699: 5, 1542778: 5, 1542828: 4, 1542271: 6,
+                      1542473: 6, 1519243: 5, 1519309: 3, 1519700: 5}
+    assert len(exact) == 12
+    assert {value[0]: value[1] for value in exact.values()} == expected_exact
+    assert json.loads((ROOT / 'exact_depth2/meta.json').read_text())['status'] == 'ENGINE_COMPLETE'
+    exact_depth1 = rows('exact_depth1')
+    assert len(exact_depth1) == 12
+    assert {value[0]: value[1] for value in exact_depth1.values()} == expected_exact
+    assert {value[0]: value[2] for value in exact_depth1.values()} == {
+        value[0]: value[2] for value in exact.values()}
+    assert json.loads((ROOT / 'exact_depth1/meta.json').read_text())['status'] == 'ENGINE_COMPLETE'
+    changed = json.loads((ROOT / 'changed248/result.json').read_text())
+    assert changed['status'] == 'COMPLETE' and changed['jobs'] == 248
+    assert changed['new_later_vs_archived_a'] == changed['fd_reports'] == 0
+    assert len(rows('changed248')) == 248
+
+    assert one('soldiers_ablation/published_A', 'Soldiers')[1:3] == (4, '2830b429fb988ed5')
+    assert one('soldiers_ablation/candidate', 'Soldiers')[1] == 5
+    assert one('soldiers_ablation/no_depth2', 'Soldiers')[1:3] == (4, '2830b429fb988ed5')
+    for arm in ('no_stream', 'no_reserve', 'no_slotbound', 'no_early_cap'):
+        assert one('soldiers_ablation/' + arm, 'Soldiers')[1] == 5
+    for prefix, turn, digest in (
+        ('PreventDamage', 8, '1b5a76bbb7a5ab8c'),
+        ('LandfallElementals', 4, '75edf8292db82b7a'),
+        ('StompySurprise', 3, '9edea7db8a34229b'),
+        ('UnpredictableCyclone', 5, '9636cd3ca5e3a312')):
+        assert one('loss4_depth/depth1', prefix)[1:3] == (turn, digest)
+        assert one('loss4_depth/depth2turn3', prefix)[1] > turn or one('loss4_depth/depth2turn3', prefix)[1] == -1
+
+    focused = 'depth1_focused/depth1slots4'
+    assert len(rows(focused)) == 7
+    for prefix, turn, digest in (
+        ('Hydras', 6, '912008e578e5db59'),
+        ('BloodSun', 6, '42fd91ddb226de5c'),
+        ('StorageLands_alpha_bloom_c27', 6, '699575d473fd57ca'),
+        ('StorageLands_alpha_bloom_c47', 6, 'cbf48f3bec04f8a2'),
+        ('Goblins', 4, '123984371a199488'),
+        ('EldraziDisplacerFlicker', 3, '95cce60d132babd5'),
+        ('Elves', 3, 'eeb1f059eee06ee1')):
+        assert one(focused, prefix)[1:3] == (turn, digest)
+    depth1_gains = rows('depth1_gains/candidate')
+    assert len(depth1_gains) == 34
+    assert sum(value[3] for value in depth1_gains.values()) == 332275
+    for row in gains:
+        matched = [value for name, value in depth1_gains.items()
+                   if name.startswith(row['deck'] + '_alpha_bloom_c') and value[0] == row['seed']]
+        assert len(matched) == 1 and matched[0][1:3] == (row['trial_wt'], row['trial_digest']), row
+    partial = json.loads((ROOT / 'depth1_partial_losses/result.json').read_text())
+    assert len(partial) == 16 and all(row['matches_prior_a'] for row in partial)
+    assert len(rows('depth1_partial_losses')) == 16
+    all_losses = json.loads((ROOT / 'depth1_all_new_losses/result.json').read_text())
+    assert len(all_losses) == 24
+    assert sum(row['matches_prior_a'] for row in all_losses) == 23
+    assert {(row['deck'], row['seed']) for row in all_losses if not row['matches_prior_a']} == {('Treefolk', 1541796)}
+    assert len(rows('depth1_all_new_losses')) == 24
+    treefolk = json.loads((ROOT / 'treefolk_ablation/result.json').read_text())
+    assert treefolk['status'] == 'COMPLETE'
+    assert treefolk['source_tree'] == TREE
+    assert len(treefolk['rows']) == 7
+    arm_rows = {row['arm']: row for row in treefolk['rows']}
+    assert set(arm_rows) == {'depth1', 'a_schedule', 'no_stream', 'no_reserve',
+                             'no_early_cap', 'no_slot_bound', 'no_unscanned_bound'}
+    assert (arm_rows['a_schedule']['wt'], arm_rows['a_schedule']['digest']) == (5, '661fe8d9420aef87')
+    assert (arm_rows['no_stream']['wt'], arm_rows['no_stream']['digest']) == (5, '661fe8d9420aef87')
+    for arm in ('depth1', 'no_reserve', 'no_early_cap', 'no_slot_bound', 'no_unscanned_bound'):
+        assert (arm_rows[arm]['wt'], arm_rows[arm]['digest']) == (6, '3f2b09dedfbb703d')
+    unit_output = (ROOT / 'unit-cyclone.out').read_text()
+    assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
+    assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
+    print('verified: focused controls, 34 gains, 248 changed witnesses, both 12-game exact controls, 24 broad-loss ablations, Treefolk attribution, and Cyclone fixture')
+
+
+if __name__ == '__main__':
+    main()

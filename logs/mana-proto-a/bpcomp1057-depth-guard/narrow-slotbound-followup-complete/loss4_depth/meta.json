@@ -1,0 +1,133 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-17T02:51:15.658253+00:00",
+  "source_commit": "17ad75418cd6053b466bec03f68bfc61dea9cf6e",
+  "source_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "binary_sha256": "1c134dd2511a9796a8e8bbdefcdb1761b885058426d392b9583218d68397e7eb",
+  "source_manifest_sha256": "94100feee27cf3d47818da28cc50aa3c618d8601105c73caff3d3a442a89de2d",
+  "runner_sha256": "a048150915096d805d5bec9531c4c24a3261104a01d6e40ee10c9d66ed0f7b07",
+  "seeds": [
+    [
+      "PreventDamage",
+      1541318
+    ],
+    [
+      "LandfallElementals",
+      1541205
+    ],
+    [
+      "StompySurprise",
+      1541937
+    ],
+    [
+      "UnpredictableCyclone",
+      1541030
+    ]
+  ],
+  "arms": {
+    "depth1": {
+      "status": "COMPLETE",
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+        "MTG_LA_START_ALPHA_PCT": "126",
+        "MTG_FD_ORACLE": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_RSS_CAP_GB": "6",
+        "MTG_AUGMENT_WALK_CUT": "0",
+        "MTG_BP_WAVE_RESERVE_PCT": "10",
+        "MTG_MANA_WAVE_TAIL": "0",
+        "MTG_MANA_WAVE_CADENCE": "3",
+        "MTG_MANA_WAVE_BURST": "16",
+        "MTG_MANA_WAVE_EARLY_PCT": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+        "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+        "MTG_BP_DEPTH": "1",
+        "MTG_BP_DEPTH_ONLY_TURN": "0"
+      },
+      "manifest_sha256": "669e235b3802cff548a82d5c6fc3a843ea2e28a83b81526747b3b6bd5e8cb68f",
+      "engine_pid": 1715415,
+      "exit": 0,
+      "rows": {
+        "PreventDamage_1541318": {
+          "win_turn": 8,
+          "digest": "1b5a76bbb7a5ab8c",
+          "units": 249311
+        },
+        "LandfallElementals_1541205": {
+          "win_turn": 4,
+          "digest": "75edf8292db82b7a",
+          "units": 53132
+        },
+        "StompySurprise_1541937": {
+          "win_turn": 3,
+          "digest": "9edea7db8a34229b",
+          "units": 18000
+        },
+        "UnpredictableCyclone_1541030": {
+          "win_turn": 5,
+          "digest": "9636cd3ca5e3a312",
+          "units": 72044
+        }
+      },
+      "finished_utc": "2026-12-17T02:51:31.718074+00:00"
+    },
+    "depth2turn3": {
+      "status": "COMPLETE",
+      "flags": {
+        "MTG_BP_DEV_SEQ_ALL": "1",
+        "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+        "MTG_AUGMENT_HASTE_SPLIT": "1",
+        "MTG_EDF_EMPTY_M2_MIRROR": "1",
+        "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+        "MTG_LA_START_ALPHA_PCT": "126",
+        "MTG_FD_ORACLE": "1",
+        "MTG_DUMP_UNITS": "1",
+        "MTG_RSS_CAP_GB": "6",
+        "MTG_AUGMENT_WALK_CUT": "0",
+        "MTG_BP_WAVE_RESERVE_PCT": "10",
+        "MTG_MANA_WAVE_TAIL": "0",
+        "MTG_MANA_WAVE_CADENCE": "3",
+        "MTG_MANA_WAVE_BURST": "16",
+        "MTG_MANA_WAVE_EARLY_PCT": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+        "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+        "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+        "MTG_BP_DEPTH": "2",
+        "MTG_BP_DEPTH_ONLY_TURN": "3"
+      },
+      "manifest_sha256": "14c4cfcfc01a3e3f316307e5fac5f4fe81f28b887f7f85ae7672db59cb842fb2",
+      "engine_pid": 1715491,
+      "exit": 0,
+      "rows": {
+        "PreventDamage_1541318": {
+          "win_turn": -1,
+          "digest": "4ffb90adca66351d",
+          "units": 218121
+        },
+        "LandfallElementals_1541205": {
+          "win_turn": 5,
+          "digest": "7a98bd567e8179f2",
+          "units": 79275
+        },
+        "StompySurprise_1541937": {
+          "win_turn": 4,
+          "digest": "047f107730422f7d",
+          "units": 42818
+        },
+        "UnpredictableCyclone_1541030": {
+          "win_turn": 6,
+          "digest": "682f9fa641ca39c4",
+          "units": 84106
+        }
+      },
+      "finished_utc": "2026-12-17T02:51:50.408511+00:00"
+    }
+  },
+  "workers": 1,
+  "finished_utc": "2026-12-17T02:51:50.409126+00:00"
+}

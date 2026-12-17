@@ -1,0 +1,18 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+depth1__Soldiers_1541909: played=1 avg=4.0000 digest=73096e0fe83630d0 ms=3333 units=46701 cpu=2913
+depth1__LandfallElementals_1541205: played=1 avg=4.0000 digest=975d762d4b87ef74 ms=1663 units=53132 cpu=1516
+depth1__PreventDamage_1541318: played=1 avg=8.0000 digest=b30c842b31b47890 ms=12103 units=249311 cpu=9996
+depth1__StompySurprise_1541937: played=1 avg=3.0000 digest=3db40ccff98f8fa2 ms=1118 units=18000 cpu=885
+depth1__UnpredictableCyclone_1541030: played=1 avg=5.0000 digest=6b5cad85a1587d97 ms=2364 units=72044 cpu=2100 free_avg=0.0000 extra_avg=2.0000
+depth1__UnpredictableCyclone_1541530: played=1 avg=4.0000 digest=4c1cddbe676341b0 ms=3699 units=81724 cpu=3256 free_avg=0.0000 extra_avg=1.0000
+depth1__UnpredictableCyclone_1541780: played=1 avg=4.0000 digest=15bfe49df541e6ff ms=1444 units=29904 cpu=1184 free_avg=0.0000 extra_avg=2.0000
+depth1__Worldfire_1541038: played=1 avg=3.0000 digest=228b837404ab17fe ms=1236 units=18001 cpu=1131 free_avg=2.0000 extra_avg=0.0000
+depth1__Worldfire_1541762: played=1 avg=5.0000 digest=661c50b59cb2c46f ms=1558 units=38764 cpu=1082 free_avg=6.0000 extra_avg=0.0000
+depth1__Worldfire_1541897: played=1 avg=4.0000 digest=9788ab7e138d9ff8 ms=1299 units=25391 cpu=1058 free_avg=1.0000 extra_avg=0.0000
+depth1__Worldfire_1541987: played=1 avg=3.0000 digest=ddbf9f1285668a9d ms=1561 units=18004 cpu=1046 free_avg=3.0000 extra_avg=0.0000
+depth1__Zombies_1541079: played=1 avg=4.0000 digest=afa475e08199154b ms=375 units=8026 cpu=312
+depth1__CreatureGiving_1541061: played=1 avg=4.0000 digest=a24af05c7e9024ef ms=690 units=13489 cpu=599
+depth1__CreatureGiving_1541160: played=1 avg=5.0000 digest=2ad8af7fd45c5978 ms=1322 units=31974 cpu=1257
+depth1__CreatureGiving_1541533: played=1 avg=5.0000 digest=9087e4e742d7e9fd ms=3743 units=68334 cpu=2819
+depth1__Hinata_1541295: played=1 avg=5.0000 digest=42f8bed9f01f4a3d ms=14198 units=273723 cpu=13264
+=== BATCH done (16 jobs, 16 games) ===

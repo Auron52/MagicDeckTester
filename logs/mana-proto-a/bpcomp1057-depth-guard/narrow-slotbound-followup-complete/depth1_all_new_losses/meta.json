@@ -1,0 +1,303 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-17T03:23:53.153623+00:00",
+  "source_commit": "17ad75418cd6053b466bec03f68bfc61dea9cf6e",
+  "source_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "binary_sha256": "1c134dd2511a9796a8e8bbdefcdb1761b885058426d392b9583218d68397e7eb",
+  "published_all_games_sha256": "85ad2919ac7ad1cb3145fa544484ec519c723b624322e7bd4f407e107fd75240",
+  "source_manifest_sha256": "94100feee27cf3d47818da28cc50aa3c618d8601105c73caff3d3a442a89de2d",
+  "manifest_sha256": "93c7209be38a123f55a28607f544555a43b34ce24c3b71165d8a05c7a1acc2e0",
+  "runner_sha256": "952f46a56933ad05907ea51dba64c5c9ad8c3cecce796c70c2fa96e48a9d3bb7",
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "6",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "10",
+    "MTG_BP_DEPTH": "1",
+    "MTG_BP_DEPTH_ONLY_TURN": "0",
+    "MTG_MANA_WAVE_TAIL": "0",
+    "MTG_MANA_WAVE_CADENCE": "3",
+    "MTG_MANA_WAVE_BURST": "16",
+    "MTG_MANA_WAVE_EARLY_PCT": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+    "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4"
+  },
+  "workers": 1,
+  "losses": [
+    {
+      "deck": "BloodSun",
+      "seed": 1541052,
+      "prior_a": {
+        "digest": "229a0b5a1cd1c7d8",
+        "units": 1296832,
+        "wt": 6
+      },
+      "depth2_wt": 7,
+      "depth2_digest": "7e7785beb7e2adf1"
+    },
+    {
+      "deck": "BloodSun",
+      "seed": 1541112,
+      "prior_a": {
+        "digest": "783fb3abfcf75c64",
+        "units": 1602181,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "f6668c9e042d2be0"
+    },
+    {
+      "deck": "CreatureGiving",
+      "seed": 1541061,
+      "prior_a": {
+        "digest": "13d205409a2b5025",
+        "units": 13489,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "91e5c4bb5b1071a2"
+    },
+    {
+      "deck": "CreatureGiving",
+      "seed": 1541160,
+      "prior_a": {
+        "digest": "cf1d2d69b298c958",
+        "units": 31974,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "e028b734bc6da8d8"
+    },
+    {
+      "deck": "CreatureGiving",
+      "seed": 1541533,
+      "prior_a": {
+        "digest": "f8463702eb4b3da2",
+        "units": 68332,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "f1172b2e85529f1c"
+    },
+    {
+      "deck": "Hinata",
+      "seed": 1541295,
+      "prior_a": {
+        "digest": "6703b6add58099a7",
+        "units": 273719,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "70ba92dcf5bec677"
+    },
+    {
+      "deck": "Landfall",
+      "seed": 1541467,
+      "prior_a": {
+        "digest": "cb65eaea11c88143",
+        "units": 18508,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "a834ac12fea935db"
+    },
+    {
+      "deck": "LandfallElementals",
+      "seed": 1541205,
+      "prior_a": {
+        "digest": "75edf8292db82b7a",
+        "units": 53132,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "7a98bd567e8179f2"
+    },
+    {
+      "deck": "MazesEnd",
+      "seed": 1541336,
+      "prior_a": {
+        "digest": "e7fad0d14f7b721e",
+        "units": 28374,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "9da9befd56dd7e24"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 1541013,
+      "prior_a": {
+        "digest": "ff19aaa4d96bd34a",
+        "units": 57321,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "b1c795b6310ceb7e"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 1541346,
+      "prior_a": {
+        "digest": "2e6c74e764b078fc",
+        "units": 14572,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "0880bfac1bf13aca"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 1541660,
+      "prior_a": {
+        "digest": "297dbbc79e5bf03f",
+        "units": 59567,
+        "wt": 6
+      },
+      "depth2_wt": 7,
+      "depth2_digest": "af7a68f627032d4d"
+    },
+    {
+      "deck": "PreventDamage",
+      "seed": 1541318,
+      "prior_a": {
+        "digest": "1b5a76bbb7a5ab8c",
+        "units": 249311,
+        "wt": 8
+      },
+      "depth2_wt": -1,
+      "depth2_digest": "4ffb90adca66351d"
+    },
+    {
+      "deck": "Soldiers",
+      "seed": 1541909,
+      "prior_a": {
+        "digest": "2830b429fb988ed5",
+        "units": 46671,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "bb29b19b9328e0ff"
+    },
+    {
+      "deck": "StompySurprise",
+      "seed": 1541937,
+      "prior_a": {
+        "digest": "9edea7db8a34229b",
+        "units": 18000,
+        "wt": 3
+      },
+      "depth2_wt": 4,
+      "depth2_digest": "047f107730422f7d"
+    },
+    {
+      "deck": "Treefolk",
+      "seed": 1541796,
+      "prior_a": {
+        "digest": "661fe8d9420aef87",
+        "units": 10196,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "3f2b09dedfbb703d"
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541030,
+      "prior_a": {
+        "digest": "9636cd3ca5e3a312",
+        "units": 60538,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "682f9fa641ca39c4"
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541530,
+      "prior_a": {
+        "digest": "a03f42ff37a6e41a",
+        "units": 81717,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "8b331944b1818119"
+    },
+    {
+      "deck": "UnpredictableCyclone",
+      "seed": 1541780,
+      "prior_a": {
+        "digest": "c1b71e8151b20c7a",
+        "units": 29898,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "4b3ab79f4e4a6425"
+    },
+    {
+      "deck": "Worldfire",
+      "seed": 1541038,
+      "prior_a": {
+        "digest": "bec1bb47511f0440",
+        "units": 18001,
+        "wt": 3
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "0de848ade3775ea1"
+    },
+    {
+      "deck": "Worldfire",
+      "seed": 1541762,
+      "prior_a": {
+        "digest": "86049b7ecede905d",
+        "units": 38764,
+        "wt": 5
+      },
+      "depth2_wt": 6,
+      "depth2_digest": "b01132c43683887a"
+    },
+    {
+      "deck": "Worldfire",
+      "seed": 1541897,
+      "prior_a": {
+        "digest": "8603841f118d7601",
+        "units": 25391,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "73ed13a52cdc1e3f"
+    },
+    {
+      "deck": "Worldfire",
+      "seed": 1541987,
+      "prior_a": {
+        "digest": "929c948a015c4b10",
+        "units": 18004,
+        "wt": 3
+      },
+      "depth2_wt": 4,
+      "depth2_digest": "ec8f6221fdc5efd6"
+    },
+    {
+      "deck": "Zombies",
+      "seed": 1541079,
+      "prior_a": {
+        "digest": "b7759bab6df8ae43",
+        "units": 8010,
+        "wt": 4
+      },
+      "depth2_wt": 5,
+      "depth2_digest": "a5247b8d11b6c527"
+    }
+  ],
+  "engine_pid": 1721831,
+  "engine_exit": 0,
+  "finished_utc": "2026-12-17T03:28:37.485682+00:00"
+}

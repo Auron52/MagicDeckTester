@@ -1,0 +1,23 @@
+[play] depth2turn3__PreventDamage_1541318 depth=6 budget=20ms source=value_play provider=PreventDamage
+[play] depth2turn3__LandfallElementals_1541205 depth=6 budget=20ms source=value_play provider=LandfallElementals
+[play] depth2turn3__StompySurprise_1541937 depth=6 budget=20ms source=value_play provider=Stompy
+[play] depth2turn3__UnpredictableCyclone_1541030 depth=6 budget=20ms source=value_play provider=Cyclone
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=depth2turn3__LandfallElementals_1541205 gi=0 seed=1541205 lever=2 binds=391 reads=130904 game_ns=2117463935 ggi=1541205 wt=5 fp=3197313623231544579 gate=31207/0/20544/10663/9912/29769044 rgate=0/27/0/0/0/830/0/20438/0 tgate=0/814393/0/0/0/15035279/0/5127503/8791869 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=31207/20438/10176/727 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=19093/19093/19093 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=depth2turn3__PreventDamage_1541318 gi=0 seed=1541318 lever=2 binds=3351 reads=462300 game_ns=8218871879 ggi=1541318 wt=-1 fp=1184220427077757224 gate=20524/0/20524/0/0/11575120 rgate=0/0/0/0/0/0/0/20524/0 tgate=0/0/0/0/0/0/0/11575120/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=20524/20524/32562/2279 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=depth2turn3__StompySurprise_1541937 gi=0 seed=1541937 lever=2 binds=34 reads=85447 game_ns=1902068968 ggi=1541937 wt=4 fp=5215631762024353649 gate=794/0/794/0/391/2003024 rgate=0/36/0/0/0/1/0/366/0 tgate=0/1307553/0/0/0/41330/0/109965/544176 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=794/366/6603/1010 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[mana-play] job=depth2turn3__UnpredictableCyclone_1541030 gi=0 seed=1541030 lever=2 binds=309 reads=345255 game_ns=3218224981 ggi=1541030 wt=6 fp=17876730736437927698 gate=75383/0/61151/14232/11855/101159483 rgate=0/11/0/0/0/2442/0/61075/0 tgate=0/473654/0/0/0/66097321/0/17355623/17232885 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=75383/61075/24158/7825 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=24275/24275/24275 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[free-turn] job=depth2turn3__UnpredictableCyclone_1541030 gi=1541030 wt=6 free=1 raw=7 opp_slot=30 trait=1
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.1G fsl=0M/0M(of 6434M) plan=0M/28M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=5 win_stores=1 nowin_stores=1624 widened=238 full_refusals=0
+[game-line-cache] win_hits=19 nowin_hits=2035 stores=2164 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=778 cur_hits=209 prev_hits=47
+[rollout-game-cache] lookups=400 hits=50 win_hits=3 stores=790 full_refusals=0
+[enum-memo] hits=174 misses=6275 clears=0
+[solve-memo] hits=1421 misses=18443 clears=0
+[pb-fold-x] tables=3 | F3 mirror: groups=0 folded=0 verify ok=0 MISMATCH=0 | F4 strand: groups=0 folded=0 verify same=0 payment-only=0 MISMATCH=0 unmatched=0
+[pb-exact-width] exact_fans=4002 (of them tight-bound 4002) bound_fans=1510 exact_ranks=4002 (upper bound would emit 0) | verify resolutions=0 MISMATCH=0 (of them emitted > real: 0)
+[leaf-eval] published=13242 ties=11667 flips=904 life-equal-ties=3430
+[pb-lazy-cands] lazy_lists=2999 clones_not_materialised=10674 materialised_on_demand=7 | verify lists=0 entries=0 MISMATCH=0
+[pb-lazy-cands] bp-cache lazy_lists=2574 entries_not_materialised=9257 m2-memo lazy_lists=0 | bp verify lists=0 entries=0 MISMATCH=0

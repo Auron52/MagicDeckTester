@@ -245,3 +245,77 @@ No default, profile, ground truth, clean-deck ledger or shared branch
 changes follow from this review. A positive prototype decision is distinct
 from adoption, which still requires every deck net no worse on a large
 held-out sample and every A-later game recoverable at depth 8/unlimited.
+
+## December 17 convergence checkpoint and time limit
+
+The [slot-bounded follow-up](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/report.md)
+now closes Hydras, Goblins, Blood Sun and both Storage Lands focused losses
+while preserving all 34 earlier A wins in the fresh selected block. Its
+incremental deterministic work on those 34 games is +1.92% versus the
+same-source, gain-preserving A trial. This is credible focused progress,
+but the four-slot reserve threshold was selected against these witnesses.
+Its completed published 69-deck, 69,000-game screen finds 24 new A losses
+and 9 decks worse overall. With only the global second-breakpoint depth
+removed, 23/24 losses recover their published A turn and digest; Treefolk
+1541796 remains T6 versus A T5. A same-binary ablation attributes that
+loss to stream cadence: cadence off restores exact T5, while removing
+reserve, early cap, slot bound or unscanned bound individually leaves T6.
+Thus the global
+turn-three depth increase is rejected despite its focused pass.
+The depth-one stream retains Hydras, Blood Sun and both Storage wins,
+plus all 34 A-earlier gains at exactly the same selected deterministic
+work as the A trial. Goblins remains a separate charged-continuation
+deficit. The depth-one component still needs its own full 69-deck and
+exact-depth verdict. The current prototype is
+net +123 source lines since extraction and has several comparison flags;
+that control surface is part of the churn cost.
+
+Use December 19 for the first broader quality readout, December 22 for a
+decisive candidate boundary check, and around December 29 for a go/rethink
+decision. January 6 is the **outside limit** for this design direction,
+about three weeks from the current checkpoint, not an invitation to keep
+patching until then. If the paired sample moves the loss to another deck,
+the exact controls fail, or measured CPU makes the useful gains too costly,
+rethink the scheduling boundary instead of stacking another exception.
+Continued work needs a falling count of unresolved useful cases and fewer
+diagnostic levers, with a credible path to the per-deck bar inside that
+window. A focused pass alone does not meet it.
+
+| Convergence measure | December 17 measured state | Next required movement |
+|---|---|---|
+| Previously useful A lines retained | All 34 selected fresh A-earlier wins and digests survive depth one; the known 248 changed-turn witnesses have no new later turn | No new later A game on the full published cohort and the fresh paired block |
+| New losses caused by the proposed repair | Global depth two: 24 newly later/lost A games and 9 worse decks in 69,000 published games; 23/24 recover with depth one, while Treefolk 1541796 remains later due to stream cadence | Count every new loss on the full depth-one screen; a moved loss is an open issue, not a tie |
+| Known useful deficits closed | Depth one retains Hydras, Blood Sun and both Storage wins, with Goblins T3 still open | Admit a second breakpoint only for a measured candidate or find another contained Goblins repair; preserve the depth-one screen |
+| Exact-depth recoverability | Both global depth two and depth one pass 12/12 expected turns; their game digests match on all 12 | Every A-later game still recoverable at depth 8/unlimited |
+| Cost and code surface | Selected 34 depth-one games use the same 332,275 units as same-source A; source is net +123 lines since extraction with several comparison flags | Paired population CPU and unit cost are acceptable; remove experiment-only controls before integration |
+
+At the December 22 gate, count **open useful deficits, new later games,
+worse decks, CPU change, and shared-logic rework** together. A lower count
+of old deficits with the same or more displaced wins is not convergence.
+If the full depth-one screen or a candidate-specific follow-up repeats the
+global fan-out pattern, the current search schedule has failed this gate.
+The December 29 decision needs a measured path to the adoption bar, even
+if final integration takes longer; January 6 is the latest decision date.
+
+### Next source hypothesis after the depth-two rejection
+
+`MTG_BP_DEPTH=2` currently makes `AppendBreakpointVariants` fan out a
+second rank-zero breakpoint for every wave-zero-eligible base before the
+base is applied. The Soldiers ablation and four other new-loss replays
+show this global fan-out moves finite-budget decisions. The Goblins T3
+witness shows one such earlier nested candidate can be valuable. The
+next isolated comparison should record what a base actually reaches,
+then admit and price its second-breakpoint rank at the same node only
+when that base offers a real second breakpoint. Test whether the
+persistent walker can hand it out early enough for Goblins without
+changing the original base subsequence. Keep unlimited-depth search
+at its existing depth-one behavior; the exact-depth A gains already
+work there.
+
+This is a hypothesis, not an implementation decision. First run the
+full depth-one stream quality and CPU gates. If they pass, test the
+measured nested admission against Goblins, the seven focused controls,
+the 34 A gains, all new losses found in the depth-two broad screen,
+the 248 changed-turn witnesses and a fresh paired 69-deck block. A
+new moved loss rejects that admission rule; do not add a deck-specific
+or turn-specific exception to make the focused set green.

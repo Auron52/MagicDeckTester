@@ -1,0 +1,110 @@
+# Slot-bounded candidate stream: focused convergence checkpoint
+
+**2026-12-17.** Private source branch
+`wip/mana-proto-a-candidate-stream-20261217` at `17ad75418` (source tree
+`649ea39a2f463d8833a38f248a164fee7be05c55`) extends the
+[first persistent-stream probe](../narrow-candidate-stream-probe-complete/report.md).
+The new comparison-only levers limit reserve to nodes with at most one
+unscanned base and at most four known breakpoint slots, and limit the second
+breakpoint depth to search turn three. The tested stream uses cadence 3,
+burst 16, a 1% cap on early wave work, and a 10% reserve. These settings
+are default off. The source branch is private and pushed; no shipped default
+or shared branch changed.
+
+| Focused source and setting | Hydras 1541284 | Goblins 1526322 | Blood Sun 1542373 | Storage 1542271 / 1542473 |
+|---|---:|---:|---:|---:|
+| Reserve off, depth 2 only on turn 3 | T6 | T3 | T7 | T6 / T6 |
+| Reserve 10%, unrestricted known slots | T6 | T3 | T6 | T6 / **T7** |
+| Reserve 10%, at most 4 known slots | **T6** | **T3** | **T6** | **T6 / T6** |
+| Same, at most 5 known slots | T6 | T3 | T6 | T6 / T6 |
+| Same, at most 6 known slots | T6 | T3 | T6 | T6 / **T7** |
+| Four slots, without early wave cap | T6 | T3 | **T7** | T6 / T6 |
+
+The four-slot arm also preserves sampled EDF T3 and Elves T3. Every
+focused win digest matches the corresponding previously verified winning
+line. The failures at six slots and without the early cap demonstrate that
+both bounds matter on these selected seeds. The threshold was chosen from
+the focused controls and may overfit them.
+
+Restricting reserve to one unscanned base alone does not close Storage
+1542473: it delays the reserve from base 53/55 to 54/55 but still turns
+its T6 into T7. Restricting depth two to turn three restores the original
+Goblins T3 digest with 1,657 work units, versus 1,802 with global depth
+two. On the 34 A-earlier fresh seeds this turn scope preserves all A win
+turns and digests and costs 291,095 versus 283,254 units (+2.77%) against
+reserve-off A. These are focused scheduling diagnostics, not a broad CPU
+result.
+
+The final four-slot setting preserves **all 34** archived A-earlier win
+turns and digests, including Blood Sun T6. On the same current source and
+binary, the A trial with its original cadence-off reserve uses 332,275
+units; the candidate uses 338,669 (+1.92%). The reserve-off baseline
+uses 283,254 but loses the Blood Sun T6, so it is not the right
+gain-preserving cost comparator. Short Release `cpu=` sums are excluded
+from a cost verdict because these small arms ran at different times during
+PGO build co-load.
+
+This checkpoint passes the seven focused controls and 34 gain seeds. It
+does **not** establish a useful-coverage rate. A candidate recommendation requires the
+known changed-win-turn set and fresh paired 69-deck sample; a focused
+threshold that moves the deficit to another deck fails the convergence
+gate. The prototype has added several diagnostic flags and 123 net lines
+since the extraction checkpoint, all in `TurnSolver.cpp`; that control
+surface must shrink before integration.
+
+Raw manifests, `.wins`/`.units` rows, batch output and runner scripts are
+stored here. Run `python3 verify.py` and `sha256sum -c SHA256SUMS` after the
+archive is finalized.
+
+## Broad-screen falsification and depth-one separation
+
+The global depth-two setting is **rejected** by the completed published
+69-deck, 69,000-game screen: 24 games became later or lost relative to A,
+and 9 decks became worse overall. A same-PGO-binary replay of the first
+16 losses with only `MTG_BP_DEPTH=1` restores every
+published A win turn and digest. The five initially examined losses include
+Soldiers 1541909, Landfall Elementals 1541205, Stompy Surprise 1541937,
+Unpredictable Cyclone 1541030 and Prevent Damage 1541318. On Soldiers,
+removing the stream, reserve, slot bound or early cap individually does
+not restore T4; removing the second breakpoint depth does. The
+remaining 8 new losses were included in the complete 24-game depth-one
+ablation: **23/24** recover the exact published A turn and digest. The
+exception is Treefolk 1541796 (A T5, depth one T6). A same-PGO-binary
+ablation restores the exact T5 line when the stream cadence is disabled;
+disabling reserve, early cap, slot bound, or unscanned bound individually
+leaves T6. This is a direct example of repair
+churn: the focused Goblins gain displaced previously correct lines in
+unrelated decks under the same finite budget, and the depth-one stream
+still has one residual moved loss.
+
+Depth one with the same stream/cap/reserve/slot settings passes Hydras T6,
+Blood Sun T6, both Storage T6s, sampled EDF T3 and Elves T3. Goblins
+returns to its pre-existing A T4 loss; it needs a separate charged
+continuation repair. All 34 fresh A-earlier win turns and digests are
+preserved, at **332,275 units**, exactly matching the same-source A trial
+on those games. This is a coherent narrower component, not yet a full
+per-deck quality or CPU result. Its PGO exact-depth replay and the full
+published 69-deck screen are the next gates.
+
+The independent 248-game replay of every previously changed-win-turn
+witness finds zero new later turns versus archived A and zero forecast
+divergences. It does not cover the previously unchanged games where the
+global depth-two regression appeared. The 12-game depth-two exact-depth
+diagnostic also retains every expected win turn, including all nine
+fresh A-later recoveries and three EDF gain seeds. The same-PGO-binary
+depth-one exact replay also passes **12/12** expected win turns, with all
+12 game digests matching the depth-two replay. Several unlimited Release
+replays are slow compared with the archived PGO runs, so that
+cross-compiler comparison is only a cost warning. The depth-one full published screen is running
+on the same source tree and PGO binary as the rejected depth-two arm.
+
+The freshly built Release `mtg-test` target passes the funded Cyclone
+fixture, `resource solver: a verified cantrip continuation preserves filter
+fuel` (one test case, 22 assertions), on this source tree.
+
+**Design consequence:** scope second-breakpoint admission to the
+candidate that needs it, or repair Goblins' charged continuation work
+independently. A global turn-three depth increase spends the node's finite
+budget in unrelated decks and fails the churn/convergence gate. The
+fixed-cadence stream also remains an experimental schedule; it still needs
+the full depth-one quality and CPU screen before a positive readout.

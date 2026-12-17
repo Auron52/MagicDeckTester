@@ -1,0 +1,12 @@
+[play] depth1__Treefolk_1541796 depth=5 budget=20ms source=default provider=Treefolk
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=6.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[mana-play] job=depth1__Treefolk_1541796 gi=0 seed=1541796 lever=2 binds=4 reads=13480 game_ns=261992153 ggi=1541796 wt=5 fp=8825361753810292925 gate=0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 srm=0/0/0/0/0/0/0 pf=0/0/75/57 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 walk_price=0/0/0 bill=0/0/0/0/0/0 life=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=15 widened=0 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=0 stores=15 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=4 cur_hits=2 prev_hits=0
+[rollout-game-cache] lookups=171 hits=66 win_hits=7 stores=372 full_refusals=0
+[enum-memo] hits=0 misses=21 clears=0
+[solve-memo] hits=431 misses=2758 clears=0
+[leaf-eval] published=55 ties=28 flips=1 life-equal-ties=0

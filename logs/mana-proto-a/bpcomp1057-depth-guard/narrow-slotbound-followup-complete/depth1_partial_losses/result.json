@@ -1,0 +1,242 @@
+[
+  {
+    "deck": "CreatureGiving",
+    "seed": 1541061,
+    "prior_a": {
+      "digest": "13d205409a2b5025",
+      "units": 13489,
+      "wt": 4
+    },
+    "depth2_wt": 5,
+    "depth2_digest": "91e5c4bb5b1071a2",
+    "depth1_wt": 4,
+    "depth1_digest": "13d205409a2b5025",
+    "depth1_units": 13489,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "CreatureGiving",
+    "seed": 1541160,
+    "prior_a": {
+      "digest": "cf1d2d69b298c958",
+      "units": 31974,
+      "wt": 5
+    },
+    "depth2_wt": 6,
+    "depth2_digest": "e028b734bc6da8d8",
+    "depth1_wt": 5,
+    "depth1_digest": "cf1d2d69b298c958",
+    "depth1_units": 31974,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "CreatureGiving",
+    "seed": 1541533,
+    "prior_a": {
+      "digest": "f8463702eb4b3da2",
+      "units": 68332,
+      "wt": 5
+    },
+    "depth2_wt": 6,
+    "depth2_digest": "f1172b2e85529f1c",
+    "depth1_wt": 5,
+    "depth1_digest": "f8463702eb4b3da2",
+    "depth1_units": 68334,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "Hinata",
+    "seed": 1541295,
+    "prior_a": {
+      "digest": "6703b6add58099a7",
+      "units": 273719,
+      "wt": 5
+    },
+    "depth2_wt": 6,
+    "depth2_digest": "70ba92dcf5bec677",
+    "depth1_wt": 5,
+    "depth1_digest": "6703b6add58099a7",
+    "depth1_units": 273723,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "LandfallElementals",
+    "seed": 1541205,
+    "prior_a": {
+      "digest": "75edf8292db82b7a",
+      "units": 53132,
+      "wt": 4
+    },
+    "depth2_wt": 5,
+    "depth2_digest": "7a98bd567e8179f2",
+    "depth1_wt": 4,
+    "depth1_digest": "75edf8292db82b7a",
+    "depth1_units": 53132,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "PreventDamage",
+    "seed": 1541318,
+    "prior_a": {
+      "digest": "1b5a76bbb7a5ab8c",
+      "units": 249311,
+      "wt": 8
+    },
+    "depth2_wt": -1,
+    "depth2_digest": "4ffb90adca66351d",
+    "depth1_wt": 8,
+    "depth1_digest": "1b5a76bbb7a5ab8c",
+    "depth1_units": 249311,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "Soldiers",
+    "seed": 1541909,
+    "prior_a": {
+      "digest": "2830b429fb988ed5",
+      "units": 46671,
+      "wt": 4
+    },
+    "depth2_wt": 5,
+    "depth2_digest": "bb29b19b9328e0ff",
+    "depth1_wt": 4,
+    "depth1_digest": "2830b429fb988ed5",
+    "depth1_units": 46701,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "StompySurprise",
+    "seed": 1541937,
+    "prior_a": {
+      "digest": "9edea7db8a34229b",
+      "units": 18000,
+      "wt": 3
+    },
+    "depth2_wt": 4,
+    "depth2_digest": "047f107730422f7d",
+    "depth1_wt": 3,
+    "depth1_digest": "9edea7db8a34229b",
+    "depth1_units": 18000,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "UnpredictableCyclone",
+    "seed": 1541030,
+    "prior_a": {
+      "digest": "9636cd3ca5e3a312",
+      "units": 60538,
+      "wt": 5
+    },
+    "depth2_wt": 6,
+    "depth2_digest": "682f9fa641ca39c4",
+    "depth1_wt": 5,
+    "depth1_digest": "9636cd3ca5e3a312",
+    "depth1_units": 72044,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "UnpredictableCyclone",
+    "seed": 1541530,
+    "prior_a": {
+      "digest": "a03f42ff37a6e41a",
+      "units": 81717,
+      "wt": 4
+    },
+    "depth2_wt": 5,
+    "depth2_digest": "8b331944b1818119",
+    "depth1_wt": 4,
+    "depth1_digest": "a03f42ff37a6e41a",
+    "depth1_units": 81724,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "UnpredictableCyclone",
+    "seed": 1541780,
+    "prior_a": {
+      "digest": "c1b71e8151b20c7a",
+      "units": 29898,
+      "wt": 4
+    },
+    "depth2_wt": 5,
+    "depth2_digest": "4b3ab79f4e4a6425",
+    "depth1_wt": 4,
+    "depth1_digest": "c1b71e8151b20c7a",
+    "depth1_units": 29904,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "Worldfire",
+    "seed": 1541038,
+    "prior_a": {
+      "digest": "bec1bb47511f0440",
+      "units": 18001,
+      "wt": 3
+    },
+    "depth2_wt": 6,
+    "depth2_digest": "0de848ade3775ea1",
+    "depth1_wt": 3,
+    "depth1_digest": "bec1bb47511f0440",
+    "depth1_units": 18001,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "Worldfire",
+    "seed": 1541762,
+    "prior_a": {
+      "digest": "86049b7ecede905d",
+      "units": 38764,
+      "wt": 5
+    },
+    "depth2_wt": 6,
+    "depth2_digest": "b01132c43683887a",
+    "depth1_wt": 5,
+    "depth1_digest": "86049b7ecede905d",
+    "depth1_units": 38764,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "Worldfire",
+    "seed": 1541897,
+    "prior_a": {
+      "digest": "8603841f118d7601",
+      "units": 25391,
+      "wt": 4
+    },
+    "depth2_wt": 5,
+    "depth2_digest": "73ed13a52cdc1e3f",
+    "depth1_wt": 4,
+    "depth1_digest": "8603841f118d7601",
+    "depth1_units": 25391,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "Worldfire",
+    "seed": 1541987,
+    "prior_a": {
+      "digest": "929c948a015c4b10",
+      "units": 18004,
+      "wt": 3
+    },
+    "depth2_wt": 4,
+    "depth2_digest": "ec8f6221fdc5efd6",
+    "depth1_wt": 3,
+    "depth1_digest": "929c948a015c4b10",
+    "depth1_units": 18004,
+    "matches_prior_a": true
+  },
+  {
+    "deck": "Zombies",
+    "seed": 1541079,
+    "prior_a": {
+      "digest": "b7759bab6df8ae43",
+      "units": 8010,
+      "wt": 4
+    },
+    "depth2_wt": 5,
+    "depth2_digest": "a5247b8d11b6c527",
+    "depth1_wt": 4,
+    "depth1_digest": "b7759bab6df8ae43",
+    "depth1_units": 8026,
+    "matches_prior_a": true
+  }
+]

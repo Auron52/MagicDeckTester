@@ -1,0 +1,14 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+candidate__AccomplishedAlchemist_alpha_bloom_c5_d8b0_1542056: played=1 avg=5.0000 digest=a7c3679243e13062 ms=4789 units=42980 cpu=4005
+candidate__AccomplishedAlchemist_alpha_bloom_c7_d8b0_1542070: played=1 avg=5.0000 digest=2457cc422765ec3c ms=1849051 units=105426 cpu=1659035
+candidate__AccomplishedAlchemist_alpha_bloom_c26_d8b0_1542268: played=1 avg=5.0000 digest=3e72e7c43b35d332 ms=15136 units=149183 cpu=13403
+candidate__AccomplishedAlchemist_alpha_bloom_c29_d8b0_1542291: played=1 avg=7.0000 digest=2f3eb2f5cffb2601 ms=59333 units=73877 cpu=52407
+candidate__AccomplishedAlchemist_alpha_bloom_c69_d8b0_1542699: played=1 avg=5.0000 digest=dfdd3723b0e44e03 ms=114695 units=341991 cpu=100614
+candidate__AccomplishedAlchemist_alpha_bloom_c77_d8b0_1542778: played=1 avg=5.0000 digest=f60a3326add5ba3b ms=4535 units=34861 cpu=4152
+candidate__EldraziDisplacerFlicker_alpha_bloom_c82_d8b0_1542828: played=1 avg=4.0000 digest=93f4b008e27db659 ms=438590 units=514 cpu=396238
+candidate__EldraziDisplacerFlicker_1519700_d8b0: played=1 avg=5.0000 digest=c1ea1ed3c6493e3f ms=27437 units=235822 cpu=25709
+candidate__EldraziDisplacerFlicker_1519243_d8b0: played=1 avg=5.0000 digest=e71b56698433e86c ms=1680 units=17312 cpu=1599
+candidate__EldraziDisplacerFlicker_1519309_d8b0: played=1 avg=3.0000 digest=fc43b6380cc621f7 ms=271 units=714 cpu=258
+candidate__StorageLands_alpha_bloom_c27_d8b0_1542271: played=1 avg=6.0000 digest=f3a128275771ee21 ms=70380 units=1633151 cpu=65191
+candidate__StorageLands_alpha_bloom_c47_d8b0_1542473: played=1 avg=6.0000 digest=c37cd02502f40b10 ms=34932 units=1129868 cpu=32199
+=== BATCH done (12 jobs, 12 games) ===
