@@ -72,10 +72,19 @@ ablation: **23/24** recover the exact published A turn and digest. The
 exception is Treefolk 1541796 (A T5, depth one T6). A same-PGO-binary
 ablation restores the exact T5 line when the stream cadence is disabled;
 disabling reserve, early cap, slot bound, or unscanned bound individually
-leaves T6. This is a direct example of repair
+leaves T6. The full-game traces agree through turn one's actions and
+diverge at turn two's first main phase: with cadence, the AI only plays
+Forest; without cadence, it forestcycles Generous Ent, casts Treefolk
+Harbinger and puts Dungrove Elder on top, then wins on turn five. This is
+a finite-budget scheduling loss in an already-correct play line, not an
+unavailable payment. It is a direct example of repair
 churn: the focused Goblins gain displaced previously correct lines in
 unrelated decks under the same finite budget, and the depth-one stream
 still has one residual moved loss.
+The depth-one candidate replays Treefolk 1541796 at depth 8/unlimited
+to the exact published A T5 win and digest. Thus this one slower play game
+passes the recoverability requirement, while its finite-budget churn
+remains open.
 
 Depth one with the same stream/cap/reserve/slot settings passes Hydras T6,
 Blood Sun T6, both Storage T6s, sampled EDF T3 and Elves T3. Goblins
@@ -95,8 +104,27 @@ fresh A-later recoveries and three EDF gain seeds. The same-PGO-binary
 depth-one exact replay also passes **12/12** expected win turns, with all
 12 game digests matching the depth-two replay. Several unlimited Release
 replays are slow compared with the archived PGO runs, so that
-cross-compiler comparison is only a cost warning. The depth-one full published screen is running
-on the same source tree and PGO binary as the rejected depth-two arm.
+cross-compiler comparison is only a cost warning.
+
+The completed depth-one published screen uses the same source tree, PGO
+binary and 69-deck, 69,000-game manifest as the rejected depth-two arm.
+Relative to published A it has **four newly earlier games** (Blood Sun,
+Bruna, Hydras and Unpredictable Cyclone) and **one newly later game**
+(Treefolk 1541796). Against the published original arm, 10 decks are
+better, 58 tie and Treefolk alone is worse by one summed turn. There are
+no new forecast divergences. The older published A result was 7 better,
+61 tied and Hydras alone worse; thus this stream closes Hydras and
+improves three additional games while moving the one-deck deficit to
+Treefolk. That is a much smaller churn surface than global depth two,
+but it still misses the per-deck no-worse bar. The published A CPU result
+comes from an earlier source revision, so the fresh same-source paired
+block must decide causal CPU cost.
+
+The separate depth-one replay of those same 248 changed-turn witnesses
+also has **zero** new later turns versus archived A and zero forecast
+divergences. It is earlier than archived original in 205 games and later
+in 38, one more later than the depth-two arm. That one is the known
+Goblins 1526322 T4 versus original T3; depth two recovers T3 there.
 
 The freshly built Release `mtg-test` target passes the funded Cyclone
 fixture, `resource solver: a verified cantrip continuation preserves filter

@@ -260,13 +260,22 @@ removed, 23/24 losses recover their published A turn and digest; Treefolk
 1541796 remains T6 versus A T5. A same-binary ablation attributes that
 loss to stream cadence: cadence off restores exact T5, while removing
 reserve, early cap, slot bound or unscanned bound individually leaves T6.
+Full-game traces first diverge in turn two's main phase: the A schedule
+forestcycles Generous Ent and casts Treefolk Harbinger, setting up Dungrove
+  Elder; the stream schedule only plays Forest. This is a moved finite-budget
+choice in a previously correct game. At depth 8/unlimited, the depth-one
+candidate restores Treefolk's exact A T5 win and digest; recoverability
+does not erase the finite-budget churn.
 Thus the global
 turn-three depth increase is rejected despite its focused pass.
 The depth-one stream retains Hydras, Blood Sun and both Storage wins,
 plus all 34 A-earlier gains at exactly the same selected deterministic
 work as the A trial. Goblins remains a separate charged-continuation
-deficit. The depth-one component still needs its own full 69-deck and
-exact-depth verdict. The current prototype is
+deficit. The completed depth-one published 69-deck screen has four newly
+earlier games and one newly later game versus A; 10 decks improve, 58
+tie and Treefolk alone is worse by one summed turn versus original.
+The 12-game exact-depth replay and Treefolk's separate exact recovery
+pass. The current prototype is
 net +123 source lines since extraction and has several comparison flags;
 that control surface is part of the churn cost.
 
@@ -283,11 +292,11 @@ window. A focused pass alone does not meet it.
 
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|
-| Previously useful A lines retained | All 34 selected fresh A-earlier wins and digests survive depth one; the known 248 changed-turn witnesses have no new later turn | No new later A game on the full published cohort and the fresh paired block |
-| New losses caused by the proposed repair | Global depth two: 24 newly later/lost A games and 9 worse decks in 69,000 published games; 23/24 recover with depth one, while Treefolk 1541796 remains later due to stream cadence | Count every new loss on the full depth-one screen; a moved loss is an open issue, not a tie |
+| Previously useful A lines retained | All 34 selected fresh A-earlier wins and digests survive depth one; its 248 changed-turn replay has no new later A turn and zero forecast divergences | No new later A game on the fresh paired block; review the one published Treefolk loss as an open regression |
+| New losses caused by the proposed repair | Global depth two: 24 newly later/lost A games and 9 worse decks; depth one: 1 new later A game and Treefolk alone worse among 69 decks in 69,000 published games | Close the Treefolk scheduling loss without moving it to another deck; require no worse deck on fresh held-out |
 | Known useful deficits closed | Depth one retains Hydras, Blood Sun and both Storage wins, with Goblins T3 still open | Admit a second breakpoint only for a measured candidate or find another contained Goblins repair; preserve the depth-one screen |
-| Exact-depth recoverability | Both global depth two and depth one pass 12/12 expected turns; their game digests match on all 12 | Every A-later game still recoverable at depth 8/unlimited |
-| Cost and code surface | Selected 34 depth-one games use the same 332,275 units as same-source A; source is net +123 lines since extraction with several comparison flags | Paired population CPU and unit cost are acceptable; remove experiment-only controls before integration |
+| Exact-depth recoverability | Both global depth two and depth one pass 12/12 expected turns; their game digests match on all 12; Treefolk's moved T5 is exact-recoverable | Every A-later game still recoverable at depth 8/unlimited |
+| Cost and code surface | Selected 34 depth-one games use the same 332,275 units as same-source A; source is net +123 lines since extraction with several comparison flags | Fresh paired population CPU and unit cost are acceptable; remove experiment-only controls before integration |
 
 At the December 22 gate, count **open useful deficits, new later games,
 worse decks, CPU change, and shared-logic rework** together. A lower count

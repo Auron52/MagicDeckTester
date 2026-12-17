@@ -103,6 +103,14 @@ def main():
     assert changed['status'] == 'COMPLETE' and changed['jobs'] == 248
     assert changed['new_later_vs_archived_a'] == changed['fd_reports'] == 0
     assert len(rows('changed248')) == 248
+    depth1_changed = json.loads((ROOT / 'depth1_changed248/result.json').read_text())
+    assert depth1_changed['status'] == 'COMPLETE' and depth1_changed['jobs'] == 248
+    assert depth1_changed['new_later_vs_archived_a'] == depth1_changed['fd_reports'] == 0
+    assert depth1_changed['earlier_vs_archived_original'] == 205
+    assert depth1_changed['later_vs_archived_original'] == 38
+    assert len(rows('depth1_changed248')) == 248
+    assert any(row['name'] == 'candidate__Goblins_1526322' and row['candidate']['wt'] == 4
+               for row in depth1_changed['later_original_rows'])
 
     assert one('soldiers_ablation/published_A', 'Soldiers')[1:3] == (4, '2830b429fb988ed5')
     assert one('soldiers_ablation/candidate', 'Soldiers')[1] == 5
@@ -154,6 +162,24 @@ def main():
     assert (arm_rows['no_stream']['wt'], arm_rows['no_stream']['digest']) == (5, '661fe8d9420aef87')
     for arm in ('depth1', 'no_reserve', 'no_early_cap', 'no_slot_bound', 'no_unscanned_bound'):
         assert (arm_rows[arm]['wt'], arm_rows[arm]['digest']) == (6, '3f2b09dedfbb703d')
+    trace_meta = json.loads((ROOT / 'treefolk_trace/result.json').read_text())
+    assert trace_meta['status'] == 'COMPLETE' and trace_meta['source_tree'] == TREE
+    stream_trace = json.loads((ROOT / 'treefolk_trace/stream/trace' /
+                               trace_meta['arms']['stream']['trace_file']).read_text())
+    base_trace = json.loads((ROOT / 'treefolk_trace/no_stream/trace' /
+                             trace_meta['arms']['no_stream']['trace_file']).read_text())
+    assert stream_trace['openingHand'] == base_trace['openingHand']
+    assert stream_trace['turns'][:4] == base_trace['turns'][:4]
+    assert stream_trace['turns'][4]['turn'] == base_trace['turns'][4]['turn'] == 2
+    assert stream_trace['turns'][4]['phase'] == base_trace['turns'][4]['phase'] == 'MAIN_1'
+    assert [x['cardName'] for x in stream_trace['turns'][4]['actions']] == ['Forest']
+    assert [x['cardName'] for x in base_trace['turns'][4]['actions'] if 'cardName' in x] == [
+        'Forest', 'Generous Ent', 'Treefolk Harbinger']
+    assert stream_trace['result']['turn'] == 6 and base_trace['result']['turn'] == 5
+    treefolk_exact = json.loads((ROOT / 'treefolk_exact/result.json').read_text())
+    assert treefolk_exact['status'] == 'COMPLETE' and treefolk_exact['source_tree'] == TREE
+    assert treefolk_exact['seed'] == 1541796 and treefolk_exact['win_turn'] == 5
+    assert treefolk_exact['digest'] == '661fe8d9420aef87' and treefolk_exact['recovers']
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output

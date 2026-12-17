@@ -1,0 +1,6132 @@
+{
+  "status": "COMPLETE",
+  "source_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "binary_sha256": "1c134dd2511a9796a8e8bbdefcdb1761b885058426d392b9583218d68397e7eb",
+  "jobs": 248,
+  "changed_vs_archived_a": 219,
+  "new_later_vs_archived_a": 0,
+  "earlier_vs_archived_original": 205,
+  "later_vs_archived_original": 38,
+  "fd_reports": 0,
+  "new_later_rows": [],
+  "later_original_rows": [
+    {
+      "name": "candidate__AccomplishedAlchemist_1524012",
+      "population": "full-complete",
+      "seed": 1524012,
+      "old": {
+        "wt": 5,
+        "digest": "48e63fc65a924dcc",
+        "units": 59008,
+        "fp": "18298963713399117098",
+        "cpu_ns": 3869161866
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "5315d2a61b53933b",
+        "units": 62348,
+        "fp": "15787725648754112493",
+        "cpu_ns": 5569691084
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "5315d2a61b53933b",
+        "units": 62348
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524063",
+      "population": "full-complete",
+      "seed": 1524063,
+      "old": {
+        "wt": 5,
+        "digest": "1ececdadf341d799",
+        "units": 41091,
+        "fp": "17980310819245449575",
+        "cpu_ns": 8006471806
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "473c5f7fa3fb268d",
+        "units": 106500,
+        "fp": "16215975190574302732",
+        "cpu_ns": 167518536273
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "473c5f7fa3fb268d",
+        "units": 106640
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524479",
+      "population": "full-complete",
+      "seed": 1524479,
+      "old": {
+        "wt": 5,
+        "digest": "3ce9a1eddf2df99b",
+        "units": 18000,
+        "fp": "442566672936850380",
+        "cpu_ns": 2081727136
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "4cc362d5c1725365",
+        "units": 74231,
+        "fp": "1590248776844655202",
+        "cpu_ns": 16157158109
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "4cc362d5c1725365",
+        "units": 74247
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524804",
+      "population": "full-complete",
+      "seed": 1524804,
+      "old": {
+        "wt": 4,
+        "digest": "7f602b7a0b9db571",
+        "units": 18000,
+        "fp": "2388920671366999003",
+        "cpu_ns": 1815029667
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "f1d8c1ee0fbb5232",
+        "units": 37811,
+        "fp": "758304231032202996",
+        "cpu_ns": 3069583610
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "f1d8c1ee0fbb5232",
+        "units": 37812
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524885",
+      "population": "full-complete",
+      "seed": 1524885,
+      "old": {
+        "wt": 4,
+        "digest": "853aa8c600062b16",
+        "units": 20300,
+        "fp": "3072549346570572317",
+        "cpu_ns": 2030227988
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "5bbcb95146bd3d8f",
+        "units": 57024,
+        "fp": "10210964800463687562",
+        "cpu_ns": 6206490221
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "5bbcb95146bd3d8f",
+        "units": 57029
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524845",
+      "population": "full-complete",
+      "seed": 1524845,
+      "old": {
+        "wt": 3,
+        "digest": "a08d5b3adcf68345",
+        "units": 16608,
+        "fp": "17458862198379646389",
+        "cpu_ns": 2322349786
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "c447ef42bf029e63",
+        "units": 19681,
+        "fp": "14010729305863479042",
+        "cpu_ns": 3594483243
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "c447ef42bf029e63",
+        "units": 19681
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525006",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525006,
+      "old": {
+        "wt": 4,
+        "digest": "ea224ac366e94091",
+        "units": 49065,
+        "fp": "8865849308029528413",
+        "cpu_ns": 7017936427
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "82565348450b8cff",
+        "units": 74811,
+        "fp": "825104676401164998",
+        "cpu_ns": 17003102781
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "82565348450b8cff",
+        "units": 74798
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525162",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525162,
+      "old": {
+        "wt": 6,
+        "digest": "b778875083ac732a",
+        "units": 30509,
+        "fp": "15643889733580575433",
+        "cpu_ns": 2338030632
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "86178e3ac20ddb44",
+        "units": 67630,
+        "fp": "9614618532169057791",
+        "cpu_ns": 20371944730
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "86178e3ac20ddb44",
+        "units": 67634
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525190",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525190,
+      "old": {
+        "wt": 7,
+        "digest": "10a9449f96ca93b0",
+        "units": 72267,
+        "fp": "10603083601940096177",
+        "cpu_ns": 5142608817
+      },
+      "prior_a": {
+        "wt": 8,
+        "digest": "d54f1fa4313a8c4a",
+        "units": 110968,
+        "fp": "4374428805146662357",
+        "cpu_ns": 10628514018
+      },
+      "candidate": {
+        "wt": 8,
+        "digest": "d54f1fa4313a8c4a",
+        "units": 110968
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525208",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525208,
+      "old": {
+        "wt": 5,
+        "digest": "83369c243dea7cbe",
+        "units": 58999,
+        "fp": "4158422725780539754",
+        "cpu_ns": 4879990010
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "955573a78fd58c6d",
+        "units": 84507,
+        "fp": "1918539736889831520",
+        "cpu_ns": 6502080019
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "955573a78fd58c6d",
+        "units": 84507
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525219",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525219,
+      "old": {
+        "wt": 4,
+        "digest": "1fd1137accf1c7fc",
+        "units": 31619,
+        "fp": "12455062020600380867",
+        "cpu_ns": 1073653080
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "83c3bc83c6d4108d",
+        "units": 36981,
+        "fp": "6813362113708345571",
+        "cpu_ns": 1539566759
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "83c3bc83c6d4108d",
+        "units": 36981
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525464",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525464,
+      "old": {
+        "wt": 5,
+        "digest": "1a93497673f82045",
+        "units": 38612,
+        "fp": "15812849854476122169",
+        "cpu_ns": 3440989100
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "26f2c03e1bc0fea1",
+        "units": 57463,
+        "fp": "14775475436912212052",
+        "cpu_ns": 4558765106
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "26f2c03e1bc0fea1",
+        "units": 57463
+      }
+    },
+    {
+      "name": "candidate__Dragonstorm_1525305",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525305,
+      "old": {
+        "wt": 4,
+        "digest": "1db78f009f54950c",
+        "units": 29954,
+        "fp": "9628086492431584704",
+        "cpu_ns": 12595333378
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 36212,
+        "fp": "13884551951334187860",
+        "cpu_ns": 10734799870
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 36212
+      }
+    },
+    {
+      "name": "candidate__NivMizzetCombo_1525603",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525603,
+      "old": {
+        "wt": 5,
+        "digest": "9bea94906cafd0d5",
+        "units": 143830,
+        "fp": "14946753224709273702",
+        "cpu_ns": 12231740194
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "d93d592189452c26",
+        "units": 172409,
+        "fp": "7033861320616184930",
+        "cpu_ns": 13636198607
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "d93d592189452c26",
+        "units": 172627
+      }
+    },
+    {
+      "name": "candidate__UnpredictableCyclone_1525752",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525752,
+      "old": {
+        "wt": 4,
+        "digest": "0eb78f17b970f192",
+        "units": 17600,
+        "fp": "9170993344926911818",
+        "cpu_ns": 504818032
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "f59fcb64e7db3f7f",
+        "units": 18007,
+        "fp": "17032314486347344810",
+        "cpu_ns": 596283532
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "f59fcb64e7db3f7f",
+        "units": 18009
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526678",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526678,
+      "old": {
+        "wt": 5,
+        "digest": "53ad42f688e26c8f",
+        "units": 44480,
+        "fp": "7981196080945207698",
+        "cpu_ns": 4848974171
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "3278db7bdbe12a71",
+        "units": 64348,
+        "fp": "11508533255526874574",
+        "cpu_ns": 8094484615
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "3278db7bdbe12a71",
+        "units": 64348
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526728",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526728,
+      "old": {
+        "wt": 4,
+        "digest": "4fc6d66eac470d3a",
+        "units": 17815,
+        "fp": "11016706208639505648",
+        "cpu_ns": 660250567
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "510e1a4add1f169f",
+        "units": 17884,
+        "fp": "9765128693056827983",
+        "cpu_ns": 810685705
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "510e1a4add1f169f",
+        "units": 17884
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526772",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526772,
+      "old": {
+        "wt": 5,
+        "digest": "2b8f6840898db2f5",
+        "units": 70404,
+        "fp": "4170021510031454964",
+        "cpu_ns": 11169604081
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "55b6086d5334b4b6",
+        "units": 112210,
+        "fp": "7220678005870746606",
+        "cpu_ns": 19937179975
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "55b6086d5334b4b6",
+        "units": 112015
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1526635",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526635,
+      "old": {
+        "wt": 3,
+        "digest": "e2e51122642650e5",
+        "units": 15699,
+        "fp": "4935770371219270944",
+        "cpu_ns": 2644635589
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "c1c98f2fe7ad8545",
+        "units": 37173,
+        "fp": "9532148683035243359",
+        "cpu_ns": 4252812380
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "c1c98f2fe7ad8545",
+        "units": 37173
+      }
+    },
+    {
+      "name": "candidate__Goblins_1526322",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526322,
+      "old": {
+        "wt": 3,
+        "digest": "34b1c87e556b9bf2",
+        "units": 103185,
+        "fp": "16849894623185560492",
+        "cpu_ns": 2118545687
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "123984371a199488",
+        "units": 109782,
+        "fp": "8539551865692308024",
+        "cpu_ns": 2235567401
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "123984371a199488",
+        "units": 109783
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532750",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532750,
+      "old": {
+        "wt": 5,
+        "digest": "b396896167daf3c9",
+        "units": 48138,
+        "fp": "8753260958199844657",
+        "cpu_ns": 1794563147
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "768edd5faa32e9fc",
+        "units": 93270,
+        "fp": "1136827370863985342",
+        "cpu_ns": 3793262000
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "768edd5faa32e9fc",
+        "units": 93270
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532759",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532759,
+      "old": {
+        "wt": 4,
+        "digest": "643181ebb178fe6e",
+        "units": 826,
+        "fp": "9179917773694825464",
+        "cpu_ns": 197729683
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "a90eb4119b2786c9",
+        "units": 30717,
+        "fp": "12084192600651370575",
+        "cpu_ns": 3725606058
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "a90eb4119b2786c9",
+        "units": 30717
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533153",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533153,
+      "old": {
+        "wt": 4,
+        "digest": "500f6df1c6cfbda4",
+        "units": 11115,
+        "fp": "12491490228215990303",
+        "cpu_ns": 1364385196
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "62bd9b83a8a051fe",
+        "units": 18000,
+        "fp": "13679559848477407156",
+        "cpu_ns": 3227914593
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "62bd9b83a8a051fe",
+        "units": 18000
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533165",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533165,
+      "old": {
+        "wt": 5,
+        "digest": "b2274b1e42b469d3",
+        "units": 48104,
+        "fp": "5268095309862028435",
+        "cpu_ns": 3036062683
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "8aa67f8858317f19",
+        "units": 58823,
+        "fp": "12864008717976726735",
+        "cpu_ns": 3840429370
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "8aa67f8858317f19",
+        "units": 58823
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533463",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533463,
+      "old": {
+        "wt": 5,
+        "digest": "5b3d8b40a9c36e02",
+        "units": 18000,
+        "fp": "6712702287034783067",
+        "cpu_ns": 1817056613
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "1e94127e6100d0ed",
+        "units": 144929,
+        "fp": "12937124703572418492",
+        "cpu_ns": 22811806195
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "1e94127e6100d0ed",
+        "units": 144939
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533526",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533526,
+      "old": {
+        "wt": 5,
+        "digest": "dc9f11db0abc9442",
+        "units": 16736,
+        "fp": "1636469436204562521",
+        "cpu_ns": 1332591777
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "4a63f4ff5055226d",
+        "units": 157865,
+        "fp": "7610706100889992799",
+        "cpu_ns": 21249288692
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "2fc76d927d94760f",
+        "units": 157491
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533538",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533538,
+      "old": {
+        "wt": 5,
+        "digest": "3dc1e8d163533170",
+        "units": 58428,
+        "fp": "18018838738945785820",
+        "cpu_ns": 5122047086
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "904c25a357ed3d0f",
+        "units": 58638,
+        "fp": "16035975907344937990",
+        "cpu_ns": 7236664530
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "904c25a357ed3d0f",
+        "units": 58638
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533689",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533689,
+      "old": {
+        "wt": 4,
+        "digest": "fe59ef2313491ff7",
+        "units": 17855,
+        "fp": "2698105060929150921",
+        "cpu_ns": 3713294801
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "fca384d06d30b68e",
+        "units": 18000,
+        "fp": "13300649587776662774",
+        "cpu_ns": 5160631900
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "fca384d06d30b68e",
+        "units": 18000
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533838",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533838,
+      "old": {
+        "wt": 5,
+        "digest": "3a94f951ebdd52fc",
+        "units": 57391,
+        "fp": "9302234048685024020",
+        "cpu_ns": 5224541447
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "9d693d61482e4ac1",
+        "units": 121505,
+        "fp": "3212301952806029126",
+        "cpu_ns": 13921270057
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "9d693d61482e4ac1",
+        "units": 121505
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1533865",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533865,
+      "old": {
+        "wt": 8,
+        "digest": "f00dca8d1315ebbc",
+        "units": 186955,
+        "fp": "5190956259521060723",
+        "cpu_ns": 15564758688
+      },
+      "prior_a": {
+        "wt": -1,
+        "digest": "e9c83ff9e32f6a25",
+        "units": 202667,
+        "fp": "17921135121426435282",
+        "cpu_ns": 16732106730
+      },
+      "candidate": {
+        "wt": -1,
+        "digest": "e9c83ff9e32f6a25",
+        "units": 202679
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1533883",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533883,
+      "old": {
+        "wt": 4,
+        "digest": "6f8b372fbea7f094",
+        "units": 32559,
+        "fp": "13756080796200065420",
+        "cpu_ns": 4261890533
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "af0e21b21ce5c499",
+        "units": 41471,
+        "fp": "5481428368991178484",
+        "cpu_ns": 8559858777
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "af0e21b21ce5c499",
+        "units": 41471
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534061",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534061,
+      "old": {
+        "wt": 4,
+        "digest": "a2c2e0254631dc0e",
+        "units": 17940,
+        "fp": "1951718853835419642",
+        "cpu_ns": 1700295444
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "80bfe026565335cb",
+        "units": 18000,
+        "fp": "4257713745918136935",
+        "cpu_ns": 2259826097
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "80bfe026565335cb",
+        "units": 18000
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534487",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534487,
+      "old": {
+        "wt": 4,
+        "digest": "5383fbfe3f5a2cb8",
+        "units": 17095,
+        "fp": "16091782787587768814",
+        "cpu_ns": 1171395048
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "61ed08e9b701c7a7",
+        "units": 26300,
+        "fp": "4140324809244034785",
+        "cpu_ns": 2480642650
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "61ed08e9b701c7a7",
+        "units": 26300
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534798",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534798,
+      "old": {
+        "wt": 4,
+        "digest": "8760ab80b9603a61",
+        "units": 14018,
+        "fp": "15299677152848186482",
+        "cpu_ns": 8759718274
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "39e0f6d2979f8f3f",
+        "units": 39139,
+        "fp": "4633690423173660644",
+        "cpu_ns": 34554652626
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "39e0f6d2979f8f3f",
+        "units": 39139
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1541077",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541077,
+      "old": {
+        "digest": "b015b6c7db2176fd",
+        "units": 24588,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "a30b1a834774d17c",
+        "units": 64098,
+        "wt": 5
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "a30b1a834774d17c",
+        "units": 64099
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1541749",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541749,
+      "old": {
+        "digest": "9780a67e38a76807",
+        "units": 2422,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "8fbdc713bcd8a5fa",
+        "units": 38192,
+        "wt": 5
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "8fbdc713bcd8a5fa",
+        "units": 38192
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1541798",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541798,
+      "old": {
+        "digest": "b8977e4e3e99c3db",
+        "units": 13381,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "8c5402bbcb0fafa0",
+        "units": 76030,
+        "wt": 6
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "8c5402bbcb0fafa0",
+        "units": 76032
+      }
+    },
+    {
+      "name": "candidate__Elves_1541515",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541515,
+      "old": {
+        "digest": "9bc82bbb8e5a4b62",
+        "units": 4450,
+        "wt": 3
+      },
+      "prior_a": {
+        "digest": "a4c3040cb30c0797",
+        "units": 11739,
+        "wt": 4
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "a4c3040cb30c0797",
+        "units": 11739
+      }
+    }
+  ],
+  "changed_rows": [
+    {
+      "name": "candidate__AccomplishedAlchemist_1524012",
+      "population": "full-complete",
+      "seed": 1524012,
+      "old": {
+        "wt": 5,
+        "digest": "48e63fc65a924dcc",
+        "units": 59008,
+        "fp": "18298963713399117098",
+        "cpu_ns": 3869161866
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "5315d2a61b53933b",
+        "units": 62348,
+        "fp": "15787725648754112493",
+        "cpu_ns": 5569691084
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "5315d2a61b53933b",
+        "units": 62348
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524063",
+      "population": "full-complete",
+      "seed": 1524063,
+      "old": {
+        "wt": 5,
+        "digest": "1ececdadf341d799",
+        "units": 41091,
+        "fp": "17980310819245449575",
+        "cpu_ns": 8006471806
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "473c5f7fa3fb268d",
+        "units": 106500,
+        "fp": "16215975190574302732",
+        "cpu_ns": 167518536273
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "473c5f7fa3fb268d",
+        "units": 106640
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524113",
+      "population": "full-complete",
+      "seed": 1524113,
+      "old": {
+        "wt": 4,
+        "digest": "ba54078898c34688",
+        "units": 18000,
+        "fp": "1236513970497399994",
+        "cpu_ns": 3677584482
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "22209d2df34bb066",
+        "units": 28673,
+        "fp": "16937600423496166400",
+        "cpu_ns": 6199090379
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "22209d2df34bb066",
+        "units": 28673
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524479",
+      "population": "full-complete",
+      "seed": 1524479,
+      "old": {
+        "wt": 5,
+        "digest": "3ce9a1eddf2df99b",
+        "units": 18000,
+        "fp": "442566672936850380",
+        "cpu_ns": 2081727136
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "4cc362d5c1725365",
+        "units": 74231,
+        "fp": "1590248776844655202",
+        "cpu_ns": 16157158109
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "4cc362d5c1725365",
+        "units": 74247
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524567",
+      "population": "full-complete",
+      "seed": 1524567,
+      "old": {
+        "wt": 5,
+        "digest": "09c075abffaebbb3",
+        "units": 6310,
+        "fp": "6361198722830987449",
+        "cpu_ns": 241461757
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "6846c83a44fb38a2",
+        "units": 156,
+        "fp": "276472835621793168",
+        "cpu_ns": 17467041
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "6846c83a44fb38a2",
+        "units": 156
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524795",
+      "population": "full-complete",
+      "seed": 1524795,
+      "old": {
+        "wt": 5,
+        "digest": "5089cd5c63228e97",
+        "units": 18022,
+        "fp": "12271270518373270672",
+        "cpu_ns": 235011230
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "c3268bc995fd4943",
+        "units": 328,
+        "fp": "11725669474384385041",
+        "cpu_ns": 80087427
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "c3268bc995fd4943",
+        "units": 328
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524804",
+      "population": "full-complete",
+      "seed": 1524804,
+      "old": {
+        "wt": 4,
+        "digest": "7f602b7a0b9db571",
+        "units": 18000,
+        "fp": "2388920671366999003",
+        "cpu_ns": 1815029667
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "f1d8c1ee0fbb5232",
+        "units": 37811,
+        "fp": "758304231032202996",
+        "cpu_ns": 3069583610
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "f1d8c1ee0fbb5232",
+        "units": 37812
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524878",
+      "population": "full-complete",
+      "seed": 1524878,
+      "old": {
+        "wt": 6,
+        "digest": "c367c0958b0ce153",
+        "units": 36930,
+        "fp": "11167160940158638945",
+        "cpu_ns": 1410067638
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "60febbc837e92799",
+        "units": 1652,
+        "fp": "15515464941508057003",
+        "cpu_ns": 164529995
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "60febbc837e92799",
+        "units": 1652
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524885",
+      "population": "full-complete",
+      "seed": 1524885,
+      "old": {
+        "wt": 4,
+        "digest": "853aa8c600062b16",
+        "units": 20300,
+        "fp": "3072549346570572317",
+        "cpu_ns": 2030227988
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "5bbcb95146bd3d8f",
+        "units": 57024,
+        "fp": "10210964800463687562",
+        "cpu_ns": 6206490221
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "5bbcb95146bd3d8f",
+        "units": 57029
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1524970",
+      "population": "full-complete",
+      "seed": 1524970,
+      "old": {
+        "wt": 5,
+        "digest": "1d4d41f29615692a",
+        "units": 18021,
+        "fp": "1389530557444342081",
+        "cpu_ns": 553613273
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "4687346cc98bb937",
+        "units": 762,
+        "fp": "4786564457080123854",
+        "cpu_ns": 91586742
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "4687346cc98bb937",
+        "units": 762
+      }
+    },
+    {
+      "name": "candidate__Bruna_1524497",
+      "population": "full-complete",
+      "seed": 1524497,
+      "old": {
+        "wt": -1,
+        "digest": "e973e314b341bc11",
+        "units": 91787,
+        "fp": "8172140850092668026",
+        "cpu_ns": 5423825478
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "00e3fb6efb60512c",
+        "units": 15833,
+        "fp": "15786983785258699728",
+        "cpu_ns": 3149582605
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "00e3fb6efb60512c",
+        "units": 15833
+      }
+    },
+    {
+      "name": "candidate__Bruna_1524572",
+      "population": "full-complete",
+      "seed": 1524572,
+      "old": {
+        "wt": 7,
+        "digest": "17a274472b29ae04",
+        "units": 82976,
+        "fp": "8886662881481129610",
+        "cpu_ns": 4836679985
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "3c3359304d7abd6d",
+        "units": 61201,
+        "fp": "16622472250409245710",
+        "cpu_ns": 4288714168
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "3c3359304d7abd6d",
+        "units": 61201
+      }
+    },
+    {
+      "name": "candidate__Bruna_1524863",
+      "population": "full-complete",
+      "seed": 1524863,
+      "old": {
+        "wt": 8,
+        "digest": "cff379234e764c77",
+        "units": 74845,
+        "fp": "12615443437976906250",
+        "cpu_ns": 5648953143
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "4b618eb3d5c70c4f",
+        "units": 32653,
+        "fp": "11080766563422722855",
+        "cpu_ns": 7915905835
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "4b618eb3d5c70c4f",
+        "units": 32653
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524334",
+      "population": "full-complete",
+      "seed": 1524334,
+      "old": {
+        "wt": 6,
+        "digest": "b05b87a3e7d73306",
+        "units": 79590,
+        "fp": "1291394316199822420",
+        "cpu_ns": 12399766372
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "a94d67060005c235",
+        "units": 74073,
+        "fp": "17025204442939840624",
+        "cpu_ns": 13678707769
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "a94d67060005c235",
+        "units": 74079
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524336",
+      "population": "full-complete",
+      "seed": 1524336,
+      "old": {
+        "wt": 5,
+        "digest": "7855e81bd90ae4ae",
+        "units": 18195,
+        "fp": "11607505738952187919",
+        "cpu_ns": 1966748717
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "4361b9371126a6f2",
+        "units": 5448,
+        "fp": "528093273075088587",
+        "cpu_ns": 1175269701
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "4361b9371126a6f2",
+        "units": 5448
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524375",
+      "population": "full-complete",
+      "seed": 1524375,
+      "old": {
+        "wt": 4,
+        "digest": "61ef618576652910",
+        "units": 2051,
+        "fp": "3422834458002199012",
+        "cpu_ns": 6620084393
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "9cc48af9214b03db",
+        "units": 202,
+        "fp": "1837979620586007242",
+        "cpu_ns": 114353713
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "9cc48af9214b03db",
+        "units": 202
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524554",
+      "population": "full-complete",
+      "seed": 1524554,
+      "old": {
+        "wt": 5,
+        "digest": "1d1c702e940825c6",
+        "units": 21114,
+        "fp": "4604273525210580086",
+        "cpu_ns": 3466058714
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "e415f6858b653385",
+        "units": 1541,
+        "fp": "13377296294246868868",
+        "cpu_ns": 416953449
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "e415f6858b653385",
+        "units": 1541
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524584",
+      "population": "full-complete",
+      "seed": 1524584,
+      "old": {
+        "wt": 4,
+        "digest": "92319d98332c6306",
+        "units": 9092,
+        "fp": "2602962822691222211",
+        "cpu_ns": 1495294224
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "f87492410cc6b90f",
+        "units": 52,
+        "fp": "1331009807727453135",
+        "cpu_ns": 30430780
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "f87492410cc6b90f",
+        "units": 52
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524741",
+      "population": "full-complete",
+      "seed": 1524741,
+      "old": {
+        "wt": 5,
+        "digest": "c5ed693feae84398",
+        "units": 44136,
+        "fp": "3529858050639400634",
+        "cpu_ns": 7144817006
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "5fcccb4b76e8f205",
+        "units": 8666,
+        "fp": "2196741540554509169",
+        "cpu_ns": 1815824097
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "5fcccb4b76e8f205",
+        "units": 8666
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524755",
+      "population": "full-complete",
+      "seed": 1524755,
+      "old": {
+        "wt": 5,
+        "digest": "49e2aeee8fe9ae67",
+        "units": 37836,
+        "fp": "2811750552063589045",
+        "cpu_ns": 4694594422
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "dd8065d76a7cf0aa",
+        "units": 9754,
+        "fp": "15380923042673421181",
+        "cpu_ns": 6585646836
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "dd8065d76a7cf0aa",
+        "units": 9754
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524791",
+      "population": "full-complete",
+      "seed": 1524791,
+      "old": {
+        "wt": 4,
+        "digest": "0a57d3c06896b5b9",
+        "units": 37138,
+        "fp": "10350705543346432166",
+        "cpu_ns": 3685975240
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "abf074c227b78cfa",
+        "units": 720,
+        "fp": "16020618279832906461",
+        "cpu_ns": 881905580
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "abf074c227b78cfa",
+        "units": 720
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524845",
+      "population": "full-complete",
+      "seed": 1524845,
+      "old": {
+        "wt": 3,
+        "digest": "a08d5b3adcf68345",
+        "units": 16608,
+        "fp": "17458862198379646389",
+        "cpu_ns": 2322349786
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "c447ef42bf029e63",
+        "units": 19681,
+        "fp": "14010729305863479042",
+        "cpu_ns": 3594483243
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "c447ef42bf029e63",
+        "units": 19681
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1524848",
+      "population": "full-complete",
+      "seed": 1524848,
+      "old": {
+        "wt": 6,
+        "digest": "a91b057c815b7815",
+        "units": 30900,
+        "fp": "17802615878785855869",
+        "cpu_ns": 178903817268
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "72b546278aa29401",
+        "units": 912,
+        "fp": "11186246217081270931",
+        "cpu_ns": 138264752
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "b762e9ed686622eb",
+        "units": 910
+      }
+    },
+    {
+      "name": "candidate__Elves_1524003",
+      "population": "full-complete",
+      "seed": 1524003,
+      "old": {
+        "wt": 5,
+        "digest": "77971f3a64d12c82",
+        "units": 1951,
+        "fp": "15271516669432479872",
+        "cpu_ns": 147631358
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "8c88da377ea4bc2c",
+        "units": 327,
+        "fp": "11843744375626903764",
+        "cpu_ns": 28020041
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "8c88da377ea4bc2c",
+        "units": 327
+      }
+    },
+    {
+      "name": "candidate__Elves_1524043",
+      "population": "full-complete",
+      "seed": 1524043,
+      "old": {
+        "wt": 4,
+        "digest": "5e5c2930f963b7ad",
+        "units": 1461,
+        "fp": "13260268403758950137",
+        "cpu_ns": 69917637
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "dae2616df9b1e46e",
+        "units": 53,
+        "fp": "12522071891151886983",
+        "cpu_ns": 10437233
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "dae2616df9b1e46e",
+        "units": 53
+      }
+    },
+    {
+      "name": "candidate__Elves_1524116",
+      "population": "full-complete",
+      "seed": 1524116,
+      "old": {
+        "wt": 5,
+        "digest": "a18c252bb9c03959",
+        "units": 575,
+        "fp": "720075174403051871",
+        "cpu_ns": 46924293
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "36b16be59a10d2ac",
+        "units": 329,
+        "fp": "5386242871835305965",
+        "cpu_ns": 30004288
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "36b16be59a10d2ac",
+        "units": 329
+      }
+    },
+    {
+      "name": "candidate__Elves_1524152",
+      "population": "full-complete",
+      "seed": 1524152,
+      "old": {
+        "wt": 4,
+        "digest": "7335778872fd01cb",
+        "units": 920,
+        "fp": "9009070146169058869",
+        "cpu_ns": 63072697
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "621b726e98b5602d",
+        "units": 101,
+        "fp": "13591146329668119227",
+        "cpu_ns": 14332118
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "621b726e98b5602d",
+        "units": 101
+      }
+    },
+    {
+      "name": "candidate__Elves_1524246",
+      "population": "full-complete",
+      "seed": 1524246,
+      "old": {
+        "wt": 4,
+        "digest": "62b043e4021d7ee9",
+        "units": 857,
+        "fp": "13001120317259401239",
+        "cpu_ns": 52767783
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "4bd2b2e9c192f293",
+        "units": 82,
+        "fp": "9709959942509902361",
+        "cpu_ns": 11553322
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "4bd2b2e9c192f293",
+        "units": 82
+      }
+    },
+    {
+      "name": "candidate__Elves_1524340",
+      "population": "full-complete",
+      "seed": 1524340,
+      "old": {
+        "wt": 4,
+        "digest": "772c5932a6e05e91",
+        "units": 2949,
+        "fp": "15180508903046160895",
+        "cpu_ns": 123359697
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "cf4d26751985eeaa",
+        "units": 374,
+        "fp": "17579514797221567160",
+        "cpu_ns": 42003383
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "cf4d26751985eeaa",
+        "units": 374
+      }
+    },
+    {
+      "name": "candidate__Elves_1524344",
+      "population": "full-complete",
+      "seed": 1524344,
+      "old": {
+        "wt": 8,
+        "digest": "5c52c7c094e91d10",
+        "units": 3010,
+        "fp": "1147568537357970192",
+        "cpu_ns": 318018823
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "713f77be655dde5a",
+        "units": 2609,
+        "fp": "5018858481201112656",
+        "cpu_ns": 1119206887
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "713f77be655dde5a",
+        "units": 2609
+      }
+    },
+    {
+      "name": "candidate__Elves_1524353",
+      "population": "full-complete",
+      "seed": 1524353,
+      "old": {
+        "wt": 4,
+        "digest": "6dda6589dd0468ba",
+        "units": 1231,
+        "fp": "2159190506100102832",
+        "cpu_ns": 75465676
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "9e4dfe4517367f8a",
+        "units": 132,
+        "fp": "1609890006585266547",
+        "cpu_ns": 16447686
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "9e4dfe4517367f8a",
+        "units": 132
+      }
+    },
+    {
+      "name": "candidate__Elves_1524519",
+      "population": "full-complete",
+      "seed": 1524519,
+      "old": {
+        "wt": 4,
+        "digest": "dd7b9eb874a43a1d",
+        "units": 329,
+        "fp": "7861167029615110438",
+        "cpu_ns": 26584692
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "3cc3226d70595608",
+        "units": 59,
+        "fp": "11180328668596367515",
+        "cpu_ns": 25386777
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "3cc3226d70595608",
+        "units": 59
+      }
+    },
+    {
+      "name": "candidate__Elves_1524523",
+      "population": "full-complete",
+      "seed": 1524523,
+      "old": {
+        "wt": 4,
+        "digest": "25773b20099a873a",
+        "units": 969,
+        "fp": "15749893481110576379",
+        "cpu_ns": 65864454
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "5b67ecf840984917",
+        "units": 297,
+        "fp": "18371457130716462474",
+        "cpu_ns": 34666907
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "5b67ecf840984917",
+        "units": 297
+      }
+    },
+    {
+      "name": "candidate__Elves_1524587",
+      "population": "full-complete",
+      "seed": 1524587,
+      "old": {
+        "wt": 4,
+        "digest": "f6ceec669b780b13",
+        "units": 1917,
+        "fp": "16407347617365959620",
+        "cpu_ns": 111552889
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "e1e6c22be644b6a2",
+        "units": 470,
+        "fp": "1879905296886827182",
+        "cpu_ns": 50114840
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "e1e6c22be644b6a2",
+        "units": 470
+      }
+    },
+    {
+      "name": "candidate__Elves_1524593",
+      "population": "full-complete",
+      "seed": 1524593,
+      "old": {
+        "wt": 4,
+        "digest": "1c9f858f6af910c0",
+        "units": 1245,
+        "fp": "14395381749990645318",
+        "cpu_ns": 81108898
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "2942c6f851cb6dd7",
+        "units": 359,
+        "fp": "15424023718255195876",
+        "cpu_ns": 43907623
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "2942c6f851cb6dd7",
+        "units": 361
+      }
+    },
+    {
+      "name": "candidate__Elves_1524607",
+      "population": "full-complete",
+      "seed": 1524607,
+      "old": {
+        "wt": 4,
+        "digest": "7d075a9e4349121a",
+        "units": 336,
+        "fp": "12939874113891694201",
+        "cpu_ns": 20652696
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "a9331489eba912ea",
+        "units": 41,
+        "fp": "11239560445580365952",
+        "cpu_ns": 6954292
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "a9331489eba912ea",
+        "units": 41
+      }
+    },
+    {
+      "name": "candidate__Elves_1524704",
+      "population": "full-complete",
+      "seed": 1524704,
+      "old": {
+        "wt": 4,
+        "digest": "b48009239aac3fc5",
+        "units": 1778,
+        "fp": "2070155303626011872",
+        "cpu_ns": 111780707
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "dbd232125d2dc261",
+        "units": 313,
+        "fp": "11658000252870589360",
+        "cpu_ns": 40030541
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "dbd232125d2dc261",
+        "units": 313
+      }
+    },
+    {
+      "name": "candidate__Elves_1524967",
+      "population": "full-complete",
+      "seed": 1524967,
+      "old": {
+        "wt": 4,
+        "digest": "5eab53e010a0591c",
+        "units": 466,
+        "fp": "7839513685920470583",
+        "cpu_ns": 28273990
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "9da78ae7cc050f97",
+        "units": 60,
+        "fp": "7874078497602595381",
+        "cpu_ns": 9603452
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "9da78ae7cc050f97",
+        "units": 60
+      }
+    },
+    {
+      "name": "candidate__Elves_1524985",
+      "population": "full-complete",
+      "seed": 1524985,
+      "old": {
+        "wt": 5,
+        "digest": "3973933f8c771dc0",
+        "units": 3904,
+        "fp": "16322525020678107310",
+        "cpu_ns": 265344334
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "d768a85b7d0dceaf",
+        "units": 194,
+        "fp": "12851710689741150753",
+        "cpu_ns": 23868880
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "d768a85b7d0dceaf",
+        "units": 194
+      }
+    },
+    {
+      "name": "candidate__NivMizzetCombo_1524028",
+      "population": "full-complete",
+      "seed": 1524028,
+      "old": {
+        "wt": 6,
+        "digest": "98295ca4aeec152f",
+        "units": 105761,
+        "fp": "10144993269055513930",
+        "cpu_ns": 8926768831
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "d5eed55edf6438e0",
+        "units": 77849,
+        "fp": "16871763050572249106",
+        "cpu_ns": 5923709116
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "d5eed55edf6438e0",
+        "units": 77841
+      }
+    },
+    {
+      "name": "candidate__NivMizzetCombo_1524215",
+      "population": "full-complete",
+      "seed": 1524215,
+      "old": {
+        "wt": 5,
+        "digest": "1fa84aac0e0dfd2a",
+        "units": 52684,
+        "fp": "8041079215457876325",
+        "cpu_ns": 4553161792
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "d546344d4702b54f",
+        "units": 51313,
+        "fp": "6316940423095746198",
+        "cpu_ns": 3363965825
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "d546344d4702b54f",
+        "units": 51242
+      }
+    },
+    {
+      "name": "candidate__UnpredictableCyclone_1524587",
+      "population": "full-complete",
+      "seed": 1524587,
+      "old": {
+        "wt": 6,
+        "digest": "a94dfc7ac0b8eec4",
+        "units": 101662,
+        "fp": "11545636828747685555",
+        "cpu_ns": 6619743057
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "317cec30391ab8ff",
+        "units": 76740,
+        "fp": "2685618563367072743",
+        "cpu_ns": 5562681586
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "317cec30391ab8ff",
+        "units": 76742
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525005",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525005,
+      "old": {
+        "wt": 5,
+        "digest": "be140b430a12c59e",
+        "units": 59376,
+        "fp": "2412680152026196706",
+        "cpu_ns": 3350809151
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "14499c131d90622a",
+        "units": 4187,
+        "fp": "6746044828267775316",
+        "cpu_ns": 330128178
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "14499c131d90622a",
+        "units": 4187
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525006",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525006,
+      "old": {
+        "wt": 4,
+        "digest": "ea224ac366e94091",
+        "units": 49065,
+        "fp": "8865849308029528413",
+        "cpu_ns": 7017936427
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "82565348450b8cff",
+        "units": 74811,
+        "fp": "825104676401164998",
+        "cpu_ns": 17003102781
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "82565348450b8cff",
+        "units": 74798
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525155",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525155,
+      "old": {
+        "wt": 6,
+        "digest": "7fdb347e7b9f8955",
+        "units": 62131,
+        "fp": "498480995848357126",
+        "cpu_ns": 6858046129
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "dc579eaa8f1be85f",
+        "units": 31566,
+        "fp": "16479097605949723759",
+        "cpu_ns": 4416489334
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "dc579eaa8f1be85f",
+        "units": 31566
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525162",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525162,
+      "old": {
+        "wt": 6,
+        "digest": "b778875083ac732a",
+        "units": 30509,
+        "fp": "15643889733580575433",
+        "cpu_ns": 2338030632
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "86178e3ac20ddb44",
+        "units": 67630,
+        "fp": "9614618532169057791",
+        "cpu_ns": 20371944730
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "86178e3ac20ddb44",
+        "units": 67634
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525190",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525190,
+      "old": {
+        "wt": 7,
+        "digest": "10a9449f96ca93b0",
+        "units": 72267,
+        "fp": "10603083601940096177",
+        "cpu_ns": 5142608817
+      },
+      "prior_a": {
+        "wt": 8,
+        "digest": "d54f1fa4313a8c4a",
+        "units": 110968,
+        "fp": "4374428805146662357",
+        "cpu_ns": 10628514018
+      },
+      "candidate": {
+        "wt": 8,
+        "digest": "d54f1fa4313a8c4a",
+        "units": 110968
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525205",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525205,
+      "old": {
+        "wt": 6,
+        "digest": "16033b992b59c2b9",
+        "units": 37504,
+        "fp": "7706570656354988662",
+        "cpu_ns": 1610476559
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "c14655fa2609e0a1",
+        "units": 3617,
+        "fp": "541829671230079255",
+        "cpu_ns": 283552305
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "c14655fa2609e0a1",
+        "units": 3617
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525208",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525208,
+      "old": {
+        "wt": 5,
+        "digest": "83369c243dea7cbe",
+        "units": 58999,
+        "fp": "4158422725780539754",
+        "cpu_ns": 4879990010
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "955573a78fd58c6d",
+        "units": 84507,
+        "fp": "1918539736889831520",
+        "cpu_ns": 6502080019
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "955573a78fd58c6d",
+        "units": 84507
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525219",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525219,
+      "old": {
+        "wt": 4,
+        "digest": "1fd1137accf1c7fc",
+        "units": 31619,
+        "fp": "12455062020600380867",
+        "cpu_ns": 1073653080
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "83c3bc83c6d4108d",
+        "units": 36981,
+        "fp": "6813362113708345571",
+        "cpu_ns": 1539566759
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "83c3bc83c6d4108d",
+        "units": 36981
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525363",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525363,
+      "old": {
+        "wt": 5,
+        "digest": "a9dbb3e5c09433e1",
+        "units": 18026,
+        "fp": "242957039111260748",
+        "cpu_ns": 480924097
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "7f770205e96d0774",
+        "units": 6234,
+        "fp": "4769742726288131052",
+        "cpu_ns": 1370114658
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "7f770205e96d0774",
+        "units": 6234
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525464",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525464,
+      "old": {
+        "wt": 5,
+        "digest": "1a93497673f82045",
+        "units": 38612,
+        "fp": "15812849854476122169",
+        "cpu_ns": 3440989100
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "26f2c03e1bc0fea1",
+        "units": 57463,
+        "fp": "14775475436912212052",
+        "cpu_ns": 4558765106
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "26f2c03e1bc0fea1",
+        "units": 57463
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525506",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525506,
+      "old": {
+        "wt": 6,
+        "digest": "4d46622c563f07ed",
+        "units": 69070,
+        "fp": "17938512609431575453",
+        "cpu_ns": 9718732025
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "87b26aaebdac4aae",
+        "units": 46877,
+        "fp": "16325440594857311161",
+        "cpu_ns": 7520949506
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "87b26aaebdac4aae",
+        "units": 46877
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525670",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525670,
+      "old": {
+        "wt": 5,
+        "digest": "e9bde439e28f1ea9",
+        "units": 18021,
+        "fp": "17417671204907991585",
+        "cpu_ns": 769411980
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "6a9f5079523724a9",
+        "units": 1487,
+        "fp": "10911598874826340752",
+        "cpu_ns": 226300421
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "6a9f5079523724a9",
+        "units": 1487
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525813",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525813,
+      "old": {
+        "wt": 5,
+        "digest": "62932da58705a59a",
+        "units": 37717,
+        "fp": "14693152443338523464",
+        "cpu_ns": 1387193864
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "29e26df2874789e3",
+        "units": 28555,
+        "fp": "13285565655759946863",
+        "cpu_ns": 2381814317
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "29e26df2874789e3",
+        "units": 28555
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1525875",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525875,
+      "old": {
+        "wt": 5,
+        "digest": "4f7104135ce4a528",
+        "units": 38429,
+        "fp": "8276978474054976354",
+        "cpu_ns": 3112204763
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "9bd27ae9d34ec1d4",
+        "units": 18002,
+        "fp": "6184298554676388602",
+        "cpu_ns": 2151920866
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "9bd27ae9d34ec1d4",
+        "units": 18002
+      }
+    },
+    {
+      "name": "candidate__Bruna_1525724",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525724,
+      "old": {
+        "wt": 7,
+        "digest": "d50a90757aded978",
+        "units": 54835,
+        "fp": "2652059093585660961",
+        "cpu_ns": 3103987979
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "2557458e9b8c6a28",
+        "units": 43516,
+        "fp": "15133306108700984765",
+        "cpu_ns": 4431178396
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "2557458e9b8c6a28",
+        "units": 51869
+      }
+    },
+    {
+      "name": "candidate__Dragonstorm_1525305",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525305,
+      "old": {
+        "wt": 4,
+        "digest": "1db78f009f54950c",
+        "units": 29954,
+        "fp": "9628086492431584704",
+        "cpu_ns": 12595333378
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 36212,
+        "fp": "13884551951334187860",
+        "cpu_ns": 10734799870
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "617abd1977ed82ef",
+        "units": 36212
+      }
+    },
+    {
+      "name": "candidate__Dragonstorm_1525413",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525413,
+      "old": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 15026,
+        "fp": "6215932873210172005",
+        "cpu_ns": 7771393266
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "0d8c92ca96709aba",
+        "units": 58705,
+        "fp": "5609869682686694475",
+        "cpu_ns": 24679546571
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "e6dd84a21e861709",
+        "units": 976
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1525080",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525080,
+      "old": {
+        "wt": 8,
+        "digest": "84f01e7c42e8db61",
+        "units": 146004,
+        "fp": "3349406499931129444",
+        "cpu_ns": 46996567637
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "c53974dde4d17632",
+        "units": 82950,
+        "fp": "16481970323729030132",
+        "cpu_ns": 36551492945
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "c53974dde4d17632",
+        "units": 82953
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1525273",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525273,
+      "old": {
+        "wt": 6,
+        "digest": "650da0f5cf21a64b",
+        "units": 40418,
+        "fp": "16279763884379496353",
+        "cpu_ns": 2813273425
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "265d3bd52bba43d4",
+        "units": 21892,
+        "fp": "17683339111816255666",
+        "cpu_ns": 3161814595
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "211aadf3e366c86c",
+        "units": 14207
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1525690",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525690,
+      "old": {
+        "wt": 4,
+        "digest": "0f1f131853f74d20",
+        "units": 18262,
+        "fp": "7181305887251523226",
+        "cpu_ns": 1405482425
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "cfbd7e969d4e1aa9",
+        "units": 111,
+        "fp": "15317746066729365018",
+        "cpu_ns": 42671917
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "cfbd7e969d4e1aa9",
+        "units": 111
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1525738",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525738,
+      "old": {
+        "wt": 4,
+        "digest": "8bba96f3f6d0a977",
+        "units": 132,
+        "fp": "8773504875311865516",
+        "cpu_ns": 49272196
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "67043beab652935c",
+        "units": 39,
+        "fp": "15714706340997529261",
+        "cpu_ns": 136958991
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "67043beab652935c",
+        "units": 39
+      }
+    },
+    {
+      "name": "candidate__Elves_1525128",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525128,
+      "old": {
+        "wt": 4,
+        "digest": "83f123be41e2f7ad",
+        "units": 1154,
+        "fp": "13264911711748606655",
+        "cpu_ns": 80970503
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "04a6124c1310e96c",
+        "units": 3249,
+        "fp": "12335244570780391946",
+        "cpu_ns": 285836262
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "04a6124c1310e96c",
+        "units": 3249
+      }
+    },
+    {
+      "name": "candidate__Elves_1525146",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525146,
+      "old": {
+        "wt": 4,
+        "digest": "f0b8b44428974a78",
+        "units": 769,
+        "fp": "16636784869451718328",
+        "cpu_ns": 48474138
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "293b2f0018ea3482",
+        "units": 107,
+        "fp": "1081498067178660097",
+        "cpu_ns": 14347708
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "293b2f0018ea3482",
+        "units": 107
+      }
+    },
+    {
+      "name": "candidate__Elves_1525179",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525179,
+      "old": {
+        "wt": 4,
+        "digest": "991801485345c374",
+        "units": 1834,
+        "fp": "6138056478565538971",
+        "cpu_ns": 112893013
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "1dc8d89acca26b3c",
+        "units": 57,
+        "fp": "4870623576009746010",
+        "cpu_ns": 13486568
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "1dc8d89acca26b3c",
+        "units": 57
+      }
+    },
+    {
+      "name": "candidate__Elves_1525252",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525252,
+      "old": {
+        "wt": 4,
+        "digest": "0aaefeaf8d740007",
+        "units": 210,
+        "fp": "5770640864318541218",
+        "cpu_ns": 16123969
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "71d3e0187d11d434",
+        "units": 128,
+        "fp": "17849250606413176492",
+        "cpu_ns": 26486579
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "71d3e0187d11d434",
+        "units": 128
+      }
+    },
+    {
+      "name": "candidate__Elves_1525268",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525268,
+      "old": {
+        "wt": 4,
+        "digest": "1b34abba9b7c9036",
+        "units": 149,
+        "fp": "3794811280558801539",
+        "cpu_ns": 16512892
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "db8ef30ffcf09e17",
+        "units": 34,
+        "fp": "16801246372947904619",
+        "cpu_ns": 12140321
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "db8ef30ffcf09e17",
+        "units": 34
+      }
+    },
+    {
+      "name": "candidate__Elves_1525285",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525285,
+      "old": {
+        "wt": 4,
+        "digest": "518819f0372a27d4",
+        "units": 2179,
+        "fp": "4984209393762051820",
+        "cpu_ns": 180157308
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "507a09e892d0baeb",
+        "units": 274,
+        "fp": "16076200714690980774",
+        "cpu_ns": 42488619
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "507a09e892d0baeb",
+        "units": 274
+      }
+    },
+    {
+      "name": "candidate__Elves_1525286",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525286,
+      "old": {
+        "wt": 4,
+        "digest": "6009a192d8bab052",
+        "units": 1870,
+        "fp": "10331460038175553384",
+        "cpu_ns": 133610088
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "fca81862662dab4c",
+        "units": 144,
+        "fp": "8996242022425814147",
+        "cpu_ns": 20349215
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "fca81862662dab4c",
+        "units": 144
+      }
+    },
+    {
+      "name": "candidate__Elves_1525321",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525321,
+      "old": {
+        "wt": 4,
+        "digest": "200db40aa5a70463",
+        "units": 805,
+        "fp": "589525529775524847",
+        "cpu_ns": 69896484
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "d393036bded0b4d4",
+        "units": 65,
+        "fp": "17089462932587060456",
+        "cpu_ns": 10740359
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "d393036bded0b4d4",
+        "units": 65
+      }
+    },
+    {
+      "name": "candidate__Elves_1525405",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525405,
+      "old": {
+        "wt": 4,
+        "digest": "427339b47cfe4847",
+        "units": 382,
+        "fp": "9907489962628448486",
+        "cpu_ns": 26138515
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "3ac30a0a8e86f4b8",
+        "units": 56,
+        "fp": "18405454756850060158",
+        "cpu_ns": 6026170
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "3ac30a0a8e86f4b8",
+        "units": 56
+      }
+    },
+    {
+      "name": "candidate__Elves_1525436",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525436,
+      "old": {
+        "wt": 4,
+        "digest": "d14f9a97e24b5d59",
+        "units": 708,
+        "fp": "17231038269642774282",
+        "cpu_ns": 53038207
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "f6733f62276474a7",
+        "units": 78,
+        "fp": "4422689917035582157",
+        "cpu_ns": 10841050
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "f6733f62276474a7",
+        "units": 78
+      }
+    },
+    {
+      "name": "candidate__Elves_1525474",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525474,
+      "old": {
+        "wt": 4,
+        "digest": "035f7c42116e6906",
+        "units": 1206,
+        "fp": "1035292790112050506",
+        "cpu_ns": 87239677
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "72dce6d070811872",
+        "units": 54,
+        "fp": "8138559639896754323",
+        "cpu_ns": 25589526
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "72dce6d070811872",
+        "units": 54
+      }
+    },
+    {
+      "name": "candidate__Elves_1525577",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525577,
+      "old": {
+        "wt": 4,
+        "digest": "9e6020a1b0a52eb6",
+        "units": 367,
+        "fp": "15397544117125109433",
+        "cpu_ns": 25953230
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "1fbcc793e109d709",
+        "units": 153,
+        "fp": "16210190690576270804",
+        "cpu_ns": 34634492
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "1fbcc793e109d709",
+        "units": 153
+      }
+    },
+    {
+      "name": "candidate__Elves_1525627",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525627,
+      "old": {
+        "wt": 4,
+        "digest": "3ffef219e29b3110",
+        "units": 722,
+        "fp": "16960528772410580555",
+        "cpu_ns": 51503677
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "f3d445785b24fa42",
+        "units": 100,
+        "fp": "1718715230252425524",
+        "cpu_ns": 19097732
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "f3d445785b24fa42",
+        "units": 100
+      }
+    },
+    {
+      "name": "candidate__Elves_1525657",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525657,
+      "old": {
+        "wt": 4,
+        "digest": "68bc46befa976bcc",
+        "units": 2236,
+        "fp": "891258340391454839",
+        "cpu_ns": 125353779
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "aa42ba51ebf04a5e",
+        "units": 140,
+        "fp": "3029691097638269477",
+        "cpu_ns": 16184164
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "aa42ba51ebf04a5e",
+        "units": 140
+      }
+    },
+    {
+      "name": "candidate__Elves_1525658",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525658,
+      "old": {
+        "wt": 4,
+        "digest": "7c91cd8b50f7f36e",
+        "units": 1351,
+        "fp": "11201402900806805487",
+        "cpu_ns": 98532506
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "1a0695703aa2007c",
+        "units": 113,
+        "fp": "11120776138416738248",
+        "cpu_ns": 14120706
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "1a0695703aa2007c",
+        "units": 113
+      }
+    },
+    {
+      "name": "candidate__Elves_1525679",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525679,
+      "old": {
+        "wt": 4,
+        "digest": "4536f16fcf9f90b2",
+        "units": 409,
+        "fp": "7569613210310578391",
+        "cpu_ns": 30271446
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "56038bceedc1cfcf",
+        "units": 45,
+        "fp": "2379001537594295663",
+        "cpu_ns": 7929231
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "56038bceedc1cfcf",
+        "units": 45
+      }
+    },
+    {
+      "name": "candidate__Elves_1525731",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525731,
+      "old": {
+        "wt": 4,
+        "digest": "b84de186af00841c",
+        "units": 1362,
+        "fp": "15023483600209582335",
+        "cpu_ns": 78482699
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "cc4f017597d1b58e",
+        "units": 355,
+        "fp": "17873903903903792857",
+        "cpu_ns": 51058681
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "cc4f017597d1b58e",
+        "units": 355
+      }
+    },
+    {
+      "name": "candidate__Elves_1525784",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525784,
+      "old": {
+        "wt": 4,
+        "digest": "7114306b756d8513",
+        "units": 136,
+        "fp": "12678536692137495021",
+        "cpu_ns": 14111706
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "b0e032addf45dc99",
+        "units": 43,
+        "fp": "6455677922330885630",
+        "cpu_ns": 19460660
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "b0e032addf45dc99",
+        "units": 43
+      }
+    },
+    {
+      "name": "candidate__Elves_1525856",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525856,
+      "old": {
+        "wt": 4,
+        "digest": "02a25205d1179885",
+        "units": 1223,
+        "fp": "5329161723892891706",
+        "cpu_ns": 79849577
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "0aaa786dcc40fa0c",
+        "units": 374,
+        "fp": "14785329628850452793",
+        "cpu_ns": 39565115
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "0aaa786dcc40fa0c",
+        "units": 374
+      }
+    },
+    {
+      "name": "candidate__Elves_1525865",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525865,
+      "old": {
+        "wt": 4,
+        "digest": "0d1b331c8c0936f2",
+        "units": 327,
+        "fp": "11412296508918731109",
+        "cpu_ns": 25615482
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "fe1701960ee720a7",
+        "units": 49,
+        "fp": "4743801574112631412",
+        "cpu_ns": 8904865
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "fe1701960ee720a7",
+        "units": 49
+      }
+    },
+    {
+      "name": "candidate__Elves_1525871",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525871,
+      "old": {
+        "wt": 4,
+        "digest": "f8a3a4aa07378a53",
+        "units": 857,
+        "fp": "6067499736976969053",
+        "cpu_ns": 50078158
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "99eb1cb2be50e1c7",
+        "units": 63,
+        "fp": "14952385559139258062",
+        "cpu_ns": 92606938
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "99eb1cb2be50e1c7",
+        "units": 65
+      }
+    },
+    {
+      "name": "candidate__Elves_1525932",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525932,
+      "old": {
+        "wt": 4,
+        "digest": "61f9d6a20cfb438c",
+        "units": 149,
+        "fp": "4729875335792803356",
+        "cpu_ns": 12193879
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "1a6e71de7fd2af24",
+        "units": 63,
+        "fp": "5283379824922722341",
+        "cpu_ns": 10682881
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "1a6e71de7fd2af24",
+        "units": 63
+      }
+    },
+    {
+      "name": "candidate__NivMizzetCombo_1525577",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525577,
+      "old": {
+        "wt": 4,
+        "digest": "a4ddd0e39f686c84",
+        "units": 34610,
+        "fp": "11349039487703712202",
+        "cpu_ns": 1754841442
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "32625582567916a5",
+        "units": 15782,
+        "fp": "4650786935571413430",
+        "cpu_ns": 1117314398
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "32625582567916a5",
+        "units": 15782
+      }
+    },
+    {
+      "name": "candidate__NivMizzetCombo_1525603",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525603,
+      "old": {
+        "wt": 5,
+        "digest": "9bea94906cafd0d5",
+        "units": 143830,
+        "fp": "14946753224709273702",
+        "cpu_ns": 12231740194
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "d93d592189452c26",
+        "units": 172409,
+        "fp": "7033861320616184930",
+        "cpu_ns": 13636198607
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "d93d592189452c26",
+        "units": 172627
+      }
+    },
+    {
+      "name": "candidate__UnpredictableCyclone_1525042",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525042,
+      "old": {
+        "wt": 5,
+        "digest": "159baa341793bc82",
+        "units": 77757,
+        "fp": "13788150246799423668",
+        "cpu_ns": 4480656550
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "e08e36af4a92f795",
+        "units": 55343,
+        "fp": "4982332022997343861",
+        "cpu_ns": 2957607722
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "e08e36af4a92f795",
+        "units": 55350
+      }
+    },
+    {
+      "name": "candidate__UnpredictableCyclone_1525752",
+      "population": "full-b24-1525000-complete",
+      "seed": 1525752,
+      "old": {
+        "wt": 4,
+        "digest": "0eb78f17b970f192",
+        "units": 17600,
+        "fp": "9170993344926911818",
+        "cpu_ns": 504818032
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "f59fcb64e7db3f7f",
+        "units": 18007,
+        "fp": "17032314486347344810",
+        "cpu_ns": 596283532
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "f59fcb64e7db3f7f",
+        "units": 18009
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526558",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526558,
+      "old": {
+        "wt": 6,
+        "digest": "17952ee3513b3085",
+        "units": 57511,
+        "fp": "11002698272482812122",
+        "cpu_ns": 2990291361
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "b47fff6d0a7ee2ba",
+        "units": 44341,
+        "fp": "15193435945727248914",
+        "cpu_ns": 3813473784
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "b47fff6d0a7ee2ba",
+        "units": 44341
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526678",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526678,
+      "old": {
+        "wt": 5,
+        "digest": "53ad42f688e26c8f",
+        "units": 44480,
+        "fp": "7981196080945207698",
+        "cpu_ns": 4848974171
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "3278db7bdbe12a71",
+        "units": 64348,
+        "fp": "11508533255526874574",
+        "cpu_ns": 8094484615
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "3278db7bdbe12a71",
+        "units": 64348
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526728",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526728,
+      "old": {
+        "wt": 4,
+        "digest": "4fc6d66eac470d3a",
+        "units": 17815,
+        "fp": "11016706208639505648",
+        "cpu_ns": 660250567
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "510e1a4add1f169f",
+        "units": 17884,
+        "fp": "9765128693056827983",
+        "cpu_ns": 810685705
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "510e1a4add1f169f",
+        "units": 17884
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526772",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526772,
+      "old": {
+        "wt": 5,
+        "digest": "2b8f6840898db2f5",
+        "units": 70404,
+        "fp": "4170021510031454964",
+        "cpu_ns": 11169604081
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "55b6086d5334b4b6",
+        "units": 112210,
+        "fp": "7220678005870746606",
+        "cpu_ns": 19937179975
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "55b6086d5334b4b6",
+        "units": 112015
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526811",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526811,
+      "old": {
+        "wt": 5,
+        "digest": "83e01ac01c62489b",
+        "units": 62278,
+        "fp": "3513461057870784360",
+        "cpu_ns": 6822655703
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "1486dfc5c77128ef",
+        "units": 4011,
+        "fp": "17116244163448852367",
+        "cpu_ns": 810048874
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "1486dfc5c77128ef",
+        "units": 4011
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1526971",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526971,
+      "old": {
+        "wt": 5,
+        "digest": "143daac29e411031",
+        "units": 58895,
+        "fp": "13762657907696331851",
+        "cpu_ns": 4582177526
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "deee25640ee9e06c",
+        "units": 3365,
+        "fp": "7840797685630336800",
+        "cpu_ns": 336519336
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "deee25640ee9e06c",
+        "units": 3365
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1526554",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526554,
+      "old": {
+        "wt": 5,
+        "digest": "17e59fa80af8eb1b",
+        "units": 514,
+        "fp": "12543624011870320355",
+        "cpu_ns": 1272789913
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "e2770909c20fd311",
+        "units": 437,
+        "fp": "2975041266964093025",
+        "cpu_ns": 914851531
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "e2770909c20fd311",
+        "units": 437
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1526635",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526635,
+      "old": {
+        "wt": 3,
+        "digest": "e2e51122642650e5",
+        "units": 15699,
+        "fp": "4935770371219270944",
+        "cpu_ns": 2644635589
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "c1c98f2fe7ad8545",
+        "units": 37173,
+        "fp": "9532148683035243359",
+        "cpu_ns": 4252812380
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "c1c98f2fe7ad8545",
+        "units": 37173
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1526921",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526921,
+      "old": {
+        "wt": 5,
+        "digest": "695c9c529b5aef35",
+        "units": 57461,
+        "fp": "6275403229034973092",
+        "cpu_ns": 10698363879
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "0627cbb2e246da8e",
+        "units": 27809,
+        "fp": "15192475232847231661",
+        "cpu_ns": 6664077486
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "0627cbb2e246da8e",
+        "units": 27809
+      }
+    },
+    {
+      "name": "candidate__Elves_1526044",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526044,
+      "old": {
+        "wt": 4,
+        "digest": "309c1dc687177542",
+        "units": 254,
+        "fp": "9949175128997240999",
+        "cpu_ns": 19135447
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "af5027c7782bc69b",
+        "units": 48,
+        "fp": "639356594090274777",
+        "cpu_ns": 9628749
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "af5027c7782bc69b",
+        "units": 48
+      }
+    },
+    {
+      "name": "candidate__Elves_1526048",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526048,
+      "old": {
+        "wt": 4,
+        "digest": "59e35a05a97a20c0",
+        "units": 3901,
+        "fp": "10399527891150523733",
+        "cpu_ns": 226754874
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "374bc79646c9aee0",
+        "units": 321,
+        "fp": "3788732630830150641",
+        "cpu_ns": 39970661
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "374bc79646c9aee0",
+        "units": 321
+      }
+    },
+    {
+      "name": "candidate__Elves_1526109",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526109,
+      "old": {
+        "wt": 4,
+        "digest": "236e4b0f04892a48",
+        "units": 1169,
+        "fp": "8651831776584180789",
+        "cpu_ns": 62474261
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "6cf957496fda15b9",
+        "units": 786,
+        "fp": "6060580182110673205",
+        "cpu_ns": 94883166
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "6cf957496fda15b9",
+        "units": 786
+      }
+    },
+    {
+      "name": "candidate__Elves_1526199",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526199,
+      "old": {
+        "wt": 4,
+        "digest": "5bd490be5fcb122b",
+        "units": 1880,
+        "fp": "6294974276584862851",
+        "cpu_ns": 123696105
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "633b577db5424856",
+        "units": 100,
+        "fp": "5012067260549977153",
+        "cpu_ns": 14226898
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "633b577db5424856",
+        "units": 100
+      }
+    },
+    {
+      "name": "candidate__Elves_1526369",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526369,
+      "old": {
+        "wt": 5,
+        "digest": "d184f6984aeba625",
+        "units": 415,
+        "fp": "13499668026709275606",
+        "cpu_ns": 36374406
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "cdeb35e26374ea09",
+        "units": 139,
+        "fp": "1106693162310830749",
+        "cpu_ns": 48755735
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "cdeb35e26374ea09",
+        "units": 139
+      }
+    },
+    {
+      "name": "candidate__Elves_1526375",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526375,
+      "old": {
+        "wt": 4,
+        "digest": "e0b2ccd3ec8baa9c",
+        "units": 906,
+        "fp": "249058596410744571",
+        "cpu_ns": 59546252
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "3dfb604d18a15029",
+        "units": 332,
+        "fp": "9085077621682814081",
+        "cpu_ns": 41007109
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "3dfb604d18a15029",
+        "units": 332
+      }
+    },
+    {
+      "name": "candidate__Elves_1526487",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526487,
+      "old": {
+        "wt": 4,
+        "digest": "fa4f88240fc3ce22",
+        "units": 7099,
+        "fp": "8763507468190564652",
+        "cpu_ns": 469047418
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "c89840bb2a00071c",
+        "units": 115,
+        "fp": "11384447958945506070",
+        "cpu_ns": 17541631
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "c89840bb2a00071c",
+        "units": 115
+      }
+    },
+    {
+      "name": "candidate__Elves_1526523",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526523,
+      "old": {
+        "wt": 4,
+        "digest": "f5d0501c9c74ee53",
+        "units": 288,
+        "fp": "7272462989609940695",
+        "cpu_ns": 19261748
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "b6c5c4290f9ab3a3",
+        "units": 108,
+        "fp": "9588018466931265250",
+        "cpu_ns": 13485641
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "b6c5c4290f9ab3a3",
+        "units": 108
+      }
+    },
+    {
+      "name": "candidate__Elves_1526961",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526961,
+      "old": {
+        "wt": 4,
+        "digest": "37691ca470c91a26",
+        "units": 11850,
+        "fp": "2879772431312330993",
+        "cpu_ns": 744246259
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "ceed082bfd7282d8",
+        "units": 915,
+        "fp": "15222062669702197007",
+        "cpu_ns": 116560934
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "ceed082bfd7282d8",
+        "units": 915
+      }
+    },
+    {
+      "name": "candidate__Goblins_1526322",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526322,
+      "old": {
+        "wt": 3,
+        "digest": "34b1c87e556b9bf2",
+        "units": 103185,
+        "fp": "16849894623185560492",
+        "cpu_ns": 2118545687
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "123984371a199488",
+        "units": 109782,
+        "fp": "8539551865692308024",
+        "cpu_ns": 2235567401
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "123984371a199488",
+        "units": 109783
+      }
+    },
+    {
+      "name": "candidate__NivMizzetCombo_1526385",
+      "population": "full-b24-1526000-complete",
+      "seed": 1526385,
+      "old": {
+        "wt": 6,
+        "digest": "f9f420ffd4b13606",
+        "units": 133522,
+        "fp": "14626103186832291729",
+        "cpu_ns": 8059492643
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "883395114989eb2a",
+        "units": 132376,
+        "fp": "12025467398316187092",
+        "cpu_ns": 7738846301
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "883395114989eb2a",
+        "units": 132376
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532092",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532092,
+      "old": {
+        "wt": 6,
+        "digest": "b5dd22f44d489695",
+        "units": 19758,
+        "fp": "2861065105950525872",
+        "cpu_ns": 1048952691
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "5a90b2939efefa26",
+        "units": 883,
+        "fp": "10056654366529954503",
+        "cpu_ns": 108661047
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "5a90b2939efefa26",
+        "units": 883
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532472",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532472,
+      "old": {
+        "wt": 5,
+        "digest": "50992ef4777e8eb7",
+        "units": 8535,
+        "fp": "13743052454116116433",
+        "cpu_ns": 266474405
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "e39bb763975cff36",
+        "units": 2906,
+        "fp": "16691182389852659024",
+        "cpu_ns": 221076707
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "e39bb763975cff36",
+        "units": 2906
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532571",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532571,
+      "old": {
+        "wt": 5,
+        "digest": "5cb27a67a22651a7",
+        "units": 76388,
+        "fp": "18420808518863707913",
+        "cpu_ns": 7574856589
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "adeac14e59ef097f",
+        "units": 63539,
+        "fp": "5807639693528841126",
+        "cpu_ns": 8812979162
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "adeac14e59ef097f",
+        "units": 63539
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532608",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532608,
+      "old": {
+        "wt": 6,
+        "digest": "862d373c9bf7865e",
+        "units": 36945,
+        "fp": "12937926424108302710",
+        "cpu_ns": 675357192
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "4eb9516bab26b367",
+        "units": 13681,
+        "fp": "13610711426367764368",
+        "cpu_ns": 782557723
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "4eb9516bab26b367",
+        "units": 13681
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532680",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532680,
+      "old": {
+        "wt": 5,
+        "digest": "c09738427b38175a",
+        "units": 37618,
+        "fp": "1500435295698229593",
+        "cpu_ns": 1615419570
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "cb6b58dd1e4ab027",
+        "units": 23808,
+        "fp": "18263724614406262623",
+        "cpu_ns": 4100255182
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "cb6b58dd1e4ab027",
+        "units": 23808
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532750",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532750,
+      "old": {
+        "wt": 5,
+        "digest": "b396896167daf3c9",
+        "units": 48138,
+        "fp": "8753260958199844657",
+        "cpu_ns": 1794563147
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "768edd5faa32e9fc",
+        "units": 93270,
+        "fp": "1136827370863985342",
+        "cpu_ns": 3793262000
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "768edd5faa32e9fc",
+        "units": 93270
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532759",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532759,
+      "old": {
+        "wt": 4,
+        "digest": "643181ebb178fe6e",
+        "units": 826,
+        "fp": "9179917773694825464",
+        "cpu_ns": 197729683
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "a90eb4119b2786c9",
+        "units": 30717,
+        "fp": "12084192600651370575",
+        "cpu_ns": 3725606058
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "a90eb4119b2786c9",
+        "units": 30717
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1532948",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532948,
+      "old": {
+        "wt": 5,
+        "digest": "c393e68ee12a9e71",
+        "units": 18020,
+        "fp": "16858454285550826234",
+        "cpu_ns": 534764598
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "a5abed862eb6d36b",
+        "units": 430,
+        "fp": "3414502519784443188",
+        "cpu_ns": 31959612
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "a5abed862eb6d36b",
+        "units": 430
+      }
+    },
+    {
+      "name": "candidate__Bruna_1532597",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532597,
+      "old": {
+        "wt": -1,
+        "digest": "d33f6cc09ebe56e9",
+        "units": 78227,
+        "fp": "17936983054893600218",
+        "cpu_ns": 6413205263
+      },
+      "prior_a": {
+        "wt": 8,
+        "digest": "058362cc04087729",
+        "units": 32278,
+        "fp": "12800273833616471299",
+        "cpu_ns": 13871790970
+      },
+      "candidate": {
+        "wt": 8,
+        "digest": "058362cc04087729",
+        "units": 32278
+      }
+    },
+    {
+      "name": "candidate__Bruna_1532684",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532684,
+      "old": {
+        "wt": 8,
+        "digest": "1586ebac58586eae",
+        "units": 113650,
+        "fp": "16190737992803620478",
+        "cpu_ns": 8356358655
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "2fded7bb8fbf30b3",
+        "units": 94558,
+        "fp": "12819659334160825850",
+        "cpu_ns": 9225840335
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "2fded7bb8fbf30b3",
+        "units": 94558
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1532728",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532728,
+      "old": {
+        "wt": 7,
+        "digest": "249848e16427160a",
+        "units": 39990,
+        "fp": "993193201338875407",
+        "cpu_ns": 3383305720
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "fe65e35184d5b277",
+        "units": 34515,
+        "fp": "12040211950087349311",
+        "cpu_ns": 2889357277
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "fe65e35184d5b277",
+        "units": 34515
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1532988",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532988,
+      "old": {
+        "wt": 4,
+        "digest": "f4fa5714ce243345",
+        "units": 15354,
+        "fp": "9135090743212951080",
+        "cpu_ns": 849662487
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "3c3e9996217c51ac",
+        "units": 153,
+        "fp": "17028558589982282194",
+        "cpu_ns": 189905742
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "3c3e9996217c51ac",
+        "units": 153
+      }
+    },
+    {
+      "name": "candidate__Elves_1532156",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532156,
+      "old": {
+        "wt": 4,
+        "digest": "dfea832db2a4dd8b",
+        "units": 1971,
+        "fp": "10769142099605354361",
+        "cpu_ns": 128381271
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "bc1ffa3a94208b40",
+        "units": 347,
+        "fp": "16514437304782432048",
+        "cpu_ns": 36780006
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "bc1ffa3a94208b40",
+        "units": 347
+      }
+    },
+    {
+      "name": "candidate__Elves_1532168",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532168,
+      "old": {
+        "wt": 4,
+        "digest": "a90711a363974605",
+        "units": 1197,
+        "fp": "9274827358182610219",
+        "cpu_ns": 92677927
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "0dc561a6ff52efcf",
+        "units": 1806,
+        "fp": "15444212914712309358",
+        "cpu_ns": 212865235
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "0dc561a6ff52efcf",
+        "units": 1806
+      }
+    },
+    {
+      "name": "candidate__Elves_1532183",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532183,
+      "old": {
+        "wt": 4,
+        "digest": "26fc6f3b161faa47",
+        "units": 1577,
+        "fp": "15472930869272306804",
+        "cpu_ns": 103637085
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "7a57728a6b0f9175",
+        "units": 1925,
+        "fp": "843641301169946090",
+        "cpu_ns": 193849576
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "7a57728a6b0f9175",
+        "units": 1925
+      }
+    },
+    {
+      "name": "candidate__Elves_1532196",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532196,
+      "old": {
+        "wt": 4,
+        "digest": "1b8b82228d73846d",
+        "units": 254,
+        "fp": "6899369302502187082",
+        "cpu_ns": 18754083
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "25c71fe4750b0e95",
+        "units": 39,
+        "fp": "17280583838690253116",
+        "cpu_ns": 6069021
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "25c71fe4750b0e95",
+        "units": 39
+      }
+    },
+    {
+      "name": "candidate__Elves_1532197",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532197,
+      "old": {
+        "wt": 4,
+        "digest": "8d1ea3a5a3947898",
+        "units": 5356,
+        "fp": "14506775067098034789",
+        "cpu_ns": 203834754
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "a2286b67201f3337",
+        "units": 649,
+        "fp": "2686648791155521291",
+        "cpu_ns": 101718912
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "a2286b67201f3337",
+        "units": 649
+      }
+    },
+    {
+      "name": "candidate__Elves_1532427",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532427,
+      "old": {
+        "wt": 4,
+        "digest": "d360fe79f71d6561",
+        "units": 414,
+        "fp": "8012743302041642706",
+        "cpu_ns": 27910155
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "a80f3154b8a61210",
+        "units": 59,
+        "fp": "18421431964422355439",
+        "cpu_ns": 14116842
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "a80f3154b8a61210",
+        "units": 59
+      }
+    },
+    {
+      "name": "candidate__Elves_1532513",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532513,
+      "old": {
+        "wt": 4,
+        "digest": "5193f2fd7d8f92d0",
+        "units": 245,
+        "fp": "3494648952907184367",
+        "cpu_ns": 36632993
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "d6bebafc893d034f",
+        "units": 118,
+        "fp": "5723860842406233205",
+        "cpu_ns": 28090036
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "d6bebafc893d034f",
+        "units": 118
+      }
+    },
+    {
+      "name": "candidate__Elves_1532515",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532515,
+      "old": {
+        "wt": 4,
+        "digest": "41689b01a25abfdb",
+        "units": 1260,
+        "fp": "7558326650421869524",
+        "cpu_ns": 93800575
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "f2e05bea07bdddd0",
+        "units": 111,
+        "fp": "9910589988835778408",
+        "cpu_ns": 15897972
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "f2e05bea07bdddd0",
+        "units": 111
+      }
+    },
+    {
+      "name": "candidate__Elves_1532517",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532517,
+      "old": {
+        "wt": 4,
+        "digest": "ff896a183d29a868",
+        "units": 1702,
+        "fp": "14936366705719111865",
+        "cpu_ns": 167411709
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "3e98cce95e235a17",
+        "units": 122,
+        "fp": "14615383320499459286",
+        "cpu_ns": 15826635
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "3e98cce95e235a17",
+        "units": 122
+      }
+    },
+    {
+      "name": "candidate__Elves_1532523",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532523,
+      "old": {
+        "wt": 4,
+        "digest": "e2f267441c3e773a",
+        "units": 615,
+        "fp": "8987911797144774625",
+        "cpu_ns": 62434414
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "cd990800a093366b",
+        "units": 75,
+        "fp": "14934232713086182141",
+        "cpu_ns": 29223600
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "cd990800a093366b",
+        "units": 75
+      }
+    },
+    {
+      "name": "candidate__Elves_1532552",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532552,
+      "old": {
+        "wt": 4,
+        "digest": "a6e75af91e294e72",
+        "units": 1133,
+        "fp": "4524674175249011748",
+        "cpu_ns": 118046868
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "842bf56047abbbbc",
+        "units": 84,
+        "fp": "5433798071056613065",
+        "cpu_ns": 14903875
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "842bf56047abbbbc",
+        "units": 84
+      }
+    },
+    {
+      "name": "candidate__Elves_1532623",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532623,
+      "old": {
+        "wt": 4,
+        "digest": "b35531c5d992358a",
+        "units": 2593,
+        "fp": "5727089324697163521",
+        "cpu_ns": 184126860
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "73bc329a2b4f691c",
+        "units": 356,
+        "fp": "16360373429532428951",
+        "cpu_ns": 49934598
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "73bc329a2b4f691c",
+        "units": 356
+      }
+    },
+    {
+      "name": "candidate__Elves_1532737",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532737,
+      "old": {
+        "wt": 4,
+        "digest": "3db962c5e6c2ad4d",
+        "units": 4235,
+        "fp": "8440109564176207285",
+        "cpu_ns": 180697904
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "5f65d311ba505b1a",
+        "units": 9840,
+        "fp": "6927736714655513617",
+        "cpu_ns": 585991753
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "5f65d311ba505b1a",
+        "units": 9840
+      }
+    },
+    {
+      "name": "candidate__Elves_1532761",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532761,
+      "old": {
+        "wt": 4,
+        "digest": "bf9ad3cad60e38f0",
+        "units": 1370,
+        "fp": "16271679119647715119",
+        "cpu_ns": 116490705
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "90fe32ce973c5e8b",
+        "units": 201,
+        "fp": "9447665260788873127",
+        "cpu_ns": 41705258
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "90fe32ce973c5e8b",
+        "units": 201
+      }
+    },
+    {
+      "name": "candidate__Elves_1532857",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532857,
+      "old": {
+        "wt": 4,
+        "digest": "86caf826ea67174f",
+        "units": 1798,
+        "fp": "12250675782989703638",
+        "cpu_ns": 203751669
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "01a9af2342bfea48",
+        "units": 80,
+        "fp": "13086008679761096387",
+        "cpu_ns": 15940605
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "01a9af2342bfea48",
+        "units": 80
+      }
+    },
+    {
+      "name": "candidate__Elves_1532906",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532906,
+      "old": {
+        "wt": 4,
+        "digest": "858b1ff3af98ff2e",
+        "units": 315,
+        "fp": "10940865313877048809",
+        "cpu_ns": 30685223
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "b708a9716bfa5469",
+        "units": 39,
+        "fp": "8887199589410947126",
+        "cpu_ns": 10424159
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "b708a9716bfa5469",
+        "units": 39
+      }
+    },
+    {
+      "name": "candidate__Fungus_1532821",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532821,
+      "old": {
+        "wt": 4,
+        "digest": "cd5eaa5467f65875",
+        "units": 9384,
+        "fp": "12039255671516843071",
+        "cpu_ns": 708886871
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "719d928702bc8736",
+        "units": 2898,
+        "fp": "16806283711135434681",
+        "cpu_ns": 190300307
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "719d928702bc8736",
+        "units": 2898
+      }
+    },
+    {
+      "name": "candidate__TreasureHunt_1532833",
+      "population": "full-shipped-1532000-complete",
+      "seed": 1532833,
+      "old": {
+        "wt": 5,
+        "digest": "457b9434a2558dbd",
+        "units": 47285,
+        "fp": "1054839231086735138",
+        "cpu_ns": 2285161714
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "ec4cb7b1bb179e54",
+        "units": 4879,
+        "fp": "17196249918786837044",
+        "cpu_ns": 389541499
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "ec4cb7b1bb179e54",
+        "units": 4880
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533026",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533026,
+      "old": {
+        "wt": 5,
+        "digest": "cfd269b2d55a2b88",
+        "units": 61290,
+        "fp": "10312464001709955686",
+        "cpu_ns": 5071277633
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "10d03e70052b243a",
+        "units": 5266,
+        "fp": "15178537870338835893",
+        "cpu_ns": 1201507918
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "10d03e70052b243a",
+        "units": 5266
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533137",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533137,
+      "old": {
+        "wt": 5,
+        "digest": "c85b8814bf111e7c",
+        "units": 38380,
+        "fp": "11473813269122993519",
+        "cpu_ns": 2686921869
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "0a7f9b60da413724",
+        "units": 26622,
+        "fp": "8418623245219504189",
+        "cpu_ns": 3616663803
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "0a7f9b60da413724",
+        "units": 26622
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533153",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533153,
+      "old": {
+        "wt": 4,
+        "digest": "500f6df1c6cfbda4",
+        "units": 11115,
+        "fp": "12491490228215990303",
+        "cpu_ns": 1364385196
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "62bd9b83a8a051fe",
+        "units": 18000,
+        "fp": "13679559848477407156",
+        "cpu_ns": 3227914593
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "62bd9b83a8a051fe",
+        "units": 18000
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533165",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533165,
+      "old": {
+        "wt": 5,
+        "digest": "b2274b1e42b469d3",
+        "units": 48104,
+        "fp": "5268095309862028435",
+        "cpu_ns": 3036062683
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "8aa67f8858317f19",
+        "units": 58823,
+        "fp": "12864008717976726735",
+        "cpu_ns": 3840429370
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "8aa67f8858317f19",
+        "units": 58823
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533249",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533249,
+      "old": {
+        "wt": 5,
+        "digest": "5b4777ddbf7f1050",
+        "units": 18187,
+        "fp": "3576212113063738958",
+        "cpu_ns": 379063833
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "0ebbb59a565efcbd",
+        "units": 11866,
+        "fp": "12655702436681067975",
+        "cpu_ns": 740813008
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "0ebbb59a565efcbd",
+        "units": 11866
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533316",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533316,
+      "old": {
+        "wt": 7,
+        "digest": "17464f185714eede",
+        "units": 48024,
+        "fp": "16215238619910227339",
+        "cpu_ns": 2723879510
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "59ee5ec8d34d628a",
+        "units": 11954,
+        "fp": "12280502494500957273",
+        "cpu_ns": 933598056
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "59ee5ec8d34d628a",
+        "units": 11954
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533463",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533463,
+      "old": {
+        "wt": 5,
+        "digest": "5b3d8b40a9c36e02",
+        "units": 18000,
+        "fp": "6712702287034783067",
+        "cpu_ns": 1817056613
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "1e94127e6100d0ed",
+        "units": 144929,
+        "fp": "12937124703572418492",
+        "cpu_ns": 22811806195
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "1e94127e6100d0ed",
+        "units": 144939
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533526",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533526,
+      "old": {
+        "wt": 5,
+        "digest": "dc9f11db0abc9442",
+        "units": 16736,
+        "fp": "1636469436204562521",
+        "cpu_ns": 1332591777
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "4a63f4ff5055226d",
+        "units": 157865,
+        "fp": "7610706100889992799",
+        "cpu_ns": 21249288692
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "2fc76d927d94760f",
+        "units": 157491
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533538",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533538,
+      "old": {
+        "wt": 5,
+        "digest": "3dc1e8d163533170",
+        "units": 58428,
+        "fp": "18018838738945785820",
+        "cpu_ns": 5122047086
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "904c25a357ed3d0f",
+        "units": 58638,
+        "fp": "16035975907344937990",
+        "cpu_ns": 7236664530
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "904c25a357ed3d0f",
+        "units": 58638
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533541",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533541,
+      "old": {
+        "wt": 5,
+        "digest": "43ac9ea91d69f9e7",
+        "units": 37857,
+        "fp": "14831079656955424761",
+        "cpu_ns": 1322168848
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "9c978369bbb8486d",
+        "units": 2139,
+        "fp": "15075298830219797860",
+        "cpu_ns": 303650149
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "9c978369bbb8486d",
+        "units": 2139
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533546",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533546,
+      "old": {
+        "wt": 6,
+        "digest": "c87d3df04dd77dd9",
+        "units": 36717,
+        "fp": "11240174153825419053",
+        "cpu_ns": 1509817501
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "1843f8dba56c1ba8",
+        "units": 27377,
+        "fp": "15312703583588213835",
+        "cpu_ns": 1671137679
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "1843f8dba56c1ba8",
+        "units": 27377
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533637",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533637,
+      "old": {
+        "wt": 5,
+        "digest": "cd378c6178c6a012",
+        "units": 59502,
+        "fp": "6079857995478719299",
+        "cpu_ns": 5875848623
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "15c30cc46eafc4b3",
+        "units": 1014,
+        "fp": "13747110952497220367",
+        "cpu_ns": 119710162
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "15c30cc46eafc4b3",
+        "units": 1014
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533689",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533689,
+      "old": {
+        "wt": 4,
+        "digest": "fe59ef2313491ff7",
+        "units": 17855,
+        "fp": "2698105060929150921",
+        "cpu_ns": 3713294801
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "fca384d06d30b68e",
+        "units": 18000,
+        "fp": "13300649587776662774",
+        "cpu_ns": 5160631900
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "fca384d06d30b68e",
+        "units": 18000
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1533838",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533838,
+      "old": {
+        "wt": 5,
+        "digest": "3a94f951ebdd52fc",
+        "units": 57391,
+        "fp": "9302234048685024020",
+        "cpu_ns": 5224541447
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "9d693d61482e4ac1",
+        "units": 121505,
+        "fp": "3212301952806029126",
+        "cpu_ns": 13921270057
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "9d693d61482e4ac1",
+        "units": 121505
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1533037",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533037,
+      "old": {
+        "wt": 4,
+        "digest": "1c720c9a1449fd14",
+        "units": 4164,
+        "fp": "8387572615855595787",
+        "cpu_ns": 10260892923
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "5dcd56f2df9e6421",
+        "units": 413,
+        "fp": "6643456005732462907",
+        "cpu_ns": 77685304
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "5dcd56f2df9e6421",
+        "units": 413
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1533437",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533437,
+      "old": {
+        "wt": 4,
+        "digest": "8be402e819dbc63c",
+        "units": 37246,
+        "fp": "9748908271151885444",
+        "cpu_ns": 2836037400
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "7de90410c51f3489",
+        "units": 1139,
+        "fp": "17702661050459283747",
+        "cpu_ns": 221800324
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "7de90410c51f3489",
+        "units": 1139
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1533548",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533548,
+      "old": {
+        "wt": 4,
+        "digest": "d1ec49d5630739be",
+        "units": 37570,
+        "fp": "1223190754274812981",
+        "cpu_ns": 2914503976
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "26c7fafd1d287f34",
+        "units": 539,
+        "fp": "7551220393363940077",
+        "cpu_ns": 127294624
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "26c7fafd1d287f34",
+        "units": 539
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1533865",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533865,
+      "old": {
+        "wt": 8,
+        "digest": "f00dca8d1315ebbc",
+        "units": 186955,
+        "fp": "5190956259521060723",
+        "cpu_ns": 15564758688
+      },
+      "prior_a": {
+        "wt": -1,
+        "digest": "e9c83ff9e32f6a25",
+        "units": 202667,
+        "fp": "17921135121426435282",
+        "cpu_ns": 16732106730
+      },
+      "candidate": {
+        "wt": -1,
+        "digest": "e9c83ff9e32f6a25",
+        "units": 202679
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1533883",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533883,
+      "old": {
+        "wt": 4,
+        "digest": "6f8b372fbea7f094",
+        "units": 32559,
+        "fp": "13756080796200065420",
+        "cpu_ns": 4261890533
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "af0e21b21ce5c499",
+        "units": 41471,
+        "fp": "5481428368991178484",
+        "cpu_ns": 8559858777
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "af0e21b21ce5c499",
+        "units": 41471
+      }
+    },
+    {
+      "name": "candidate__Elves_1533021",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533021,
+      "old": {
+        "wt": 5,
+        "digest": "1598cb5525d53ba6",
+        "units": 3458,
+        "fp": "850617614946500416",
+        "cpu_ns": 186790322
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "805fcb46c731ba4c",
+        "units": 698,
+        "fp": "17704046467942343199",
+        "cpu_ns": 55533244
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "805fcb46c731ba4c",
+        "units": 698
+      }
+    },
+    {
+      "name": "candidate__Elves_1533031",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533031,
+      "old": {
+        "wt": 4,
+        "digest": "8058b3fbb57f14f6",
+        "units": 10534,
+        "fp": "18009195145608171107",
+        "cpu_ns": 341936268
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "d2b85ec6a3741c38",
+        "units": 91,
+        "fp": "7369734944208378938",
+        "cpu_ns": 14750703
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "d2b85ec6a3741c38",
+        "units": 91
+      }
+    },
+    {
+      "name": "candidate__Elves_1533041",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533041,
+      "old": {
+        "wt": 4,
+        "digest": "0410b4c1cb2d790c",
+        "units": 17611,
+        "fp": "15304916467271618889",
+        "cpu_ns": 202182945
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "98ce9ffc159af114",
+        "units": 76,
+        "fp": "17502469782486499876",
+        "cpu_ns": 15387562
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "98ce9ffc159af114",
+        "units": 76
+      }
+    },
+    {
+      "name": "candidate__Elves_1533149",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533149,
+      "old": {
+        "wt": 4,
+        "digest": "60fe1793b053ab9f",
+        "units": 3110,
+        "fp": "16790257824193139008",
+        "cpu_ns": 194247393
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "8ac35942cc531459",
+        "units": 6346,
+        "fp": "1137693085339449957",
+        "cpu_ns": 343977117
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "8ac35942cc531459",
+        "units": 6346
+      }
+    },
+    {
+      "name": "candidate__Elves_1533260",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533260,
+      "old": {
+        "wt": 4,
+        "digest": "714510c0c2927795",
+        "units": 458,
+        "fp": "10692729386349722628",
+        "cpu_ns": 24030901
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "87bc3b72f967f5f9",
+        "units": 266,
+        "fp": "15312295427834978000",
+        "cpu_ns": 30356548
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "87bc3b72f967f5f9",
+        "units": 266
+      }
+    },
+    {
+      "name": "candidate__Elves_1533277",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533277,
+      "old": {
+        "wt": 4,
+        "digest": "4c5ff9bb84d89da7",
+        "units": 14597,
+        "fp": "8657247142722329859",
+        "cpu_ns": 312779684
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "f293fea137133a08",
+        "units": 60,
+        "fp": "7587310651203470866",
+        "cpu_ns": 15488876
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "f293fea137133a08",
+        "units": 60
+      }
+    },
+    {
+      "name": "candidate__Elves_1533295",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533295,
+      "old": {
+        "wt": 4,
+        "digest": "725b573adce5646e",
+        "units": 591,
+        "fp": "8010243808631784301",
+        "cpu_ns": 39312112
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "73cc553d202ea38a",
+        "units": 76,
+        "fp": "5323738951506939654",
+        "cpu_ns": 15160260
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "73cc553d202ea38a",
+        "units": 76
+      }
+    },
+    {
+      "name": "candidate__Elves_1533336",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533336,
+      "old": {
+        "wt": 4,
+        "digest": "ab802e057d008360",
+        "units": 324,
+        "fp": "11967995987938902877",
+        "cpu_ns": 21832396
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "73240d5b25385695",
+        "units": 45,
+        "fp": "16855353727070899921",
+        "cpu_ns": 15180749
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "73240d5b25385695",
+        "units": 45
+      }
+    },
+    {
+      "name": "candidate__Elves_1533463",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533463,
+      "old": {
+        "wt": 4,
+        "digest": "90ea7d9ad0167e2c",
+        "units": 1508,
+        "fp": "1635622811384995166",
+        "cpu_ns": 86573662
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "8607fc5f91ac4ea5",
+        "units": 93,
+        "fp": "10831703186881160362",
+        "cpu_ns": 12881001
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "8607fc5f91ac4ea5",
+        "units": 93
+      }
+    },
+    {
+      "name": "candidate__Elves_1533539",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533539,
+      "old": {
+        "wt": 7,
+        "digest": "997f23f05a21d7d2",
+        "units": 862,
+        "fp": "17739606967819634932",
+        "cpu_ns": 55571007
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "6508e04974dcb4d8",
+        "units": 211,
+        "fp": "8001173610217934928",
+        "cpu_ns": 358294224
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "6508e04974dcb4d8",
+        "units": 211
+      }
+    },
+    {
+      "name": "candidate__Elves_1533567",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533567,
+      "old": {
+        "wt": 4,
+        "digest": "6ff9acc41b5ead64",
+        "units": 551,
+        "fp": "15563680926028501348",
+        "cpu_ns": 29371567
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "27023a9b9725bb98",
+        "units": 44,
+        "fp": "9677487660673820654",
+        "cpu_ns": 11357151
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "27023a9b9725bb98",
+        "units": 44
+      }
+    },
+    {
+      "name": "candidate__Elves_1533588",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533588,
+      "old": {
+        "wt": 4,
+        "digest": "7c979a11f7ce038f",
+        "units": 10360,
+        "fp": "13624705663569765319",
+        "cpu_ns": 428702714
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "409ca1d672405a6a",
+        "units": 117,
+        "fp": "9524198297316496631",
+        "cpu_ns": 16908759
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "409ca1d672405a6a",
+        "units": 119
+      }
+    },
+    {
+      "name": "candidate__Elves_1533608",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533608,
+      "old": {
+        "wt": 4,
+        "digest": "23cd093c1b99e8c8",
+        "units": 8242,
+        "fp": "16553193963546577655",
+        "cpu_ns": 463561101
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "f8ed73a60cbb1ceb",
+        "units": 564,
+        "fp": "11066385093451252048",
+        "cpu_ns": 60645808
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "f8ed73a60cbb1ceb",
+        "units": 564
+      }
+    },
+    {
+      "name": "candidate__Elves_1533726",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533726,
+      "old": {
+        "wt": 4,
+        "digest": "123b42cfaa9e4739",
+        "units": 888,
+        "fp": "4339832103131494991",
+        "cpu_ns": 46440495
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "3a6f530e7110d10d",
+        "units": 292,
+        "fp": "6118336398330791669",
+        "cpu_ns": 32937248
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "3a6f530e7110d10d",
+        "units": 294
+      }
+    },
+    {
+      "name": "candidate__Elves_1533865",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533865,
+      "old": {
+        "wt": 4,
+        "digest": "0ab978558d3607d5",
+        "units": 322,
+        "fp": "10636906789736375738",
+        "cpu_ns": 31609715
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "e6e9c50eb7bf6567",
+        "units": 46,
+        "fp": "2507742763717608350",
+        "cpu_ns": 10218657
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "e6e9c50eb7bf6567",
+        "units": 46
+      }
+    },
+    {
+      "name": "candidate__Elves_1533888",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533888,
+      "old": {
+        "wt": 4,
+        "digest": "3d15773019ed3c5d",
+        "units": 7089,
+        "fp": "14446506489772331414",
+        "cpu_ns": 433517085
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "dd463bcef1600d5d",
+        "units": 124,
+        "fp": "1248978092696160974",
+        "cpu_ns": 15292782
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "dd463bcef1600d5d",
+        "units": 124
+      }
+    },
+    {
+      "name": "candidate__Elves_1533931",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533931,
+      "old": {
+        "wt": 4,
+        "digest": "5b6addde5a4fade2",
+        "units": 2168,
+        "fp": "1371931176389467436",
+        "cpu_ns": 131737195
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "3a8026a65bdd03fc",
+        "units": 77,
+        "fp": "11611464154751496963",
+        "cpu_ns": 9999447
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "3a8026a65bdd03fc",
+        "units": 77
+      }
+    },
+    {
+      "name": "candidate__Fungus_1533524",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533524,
+      "old": {
+        "wt": 5,
+        "digest": "84dcdbee91b860b5",
+        "units": 2202,
+        "fp": "16889151405331766726",
+        "cpu_ns": 62734515
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "bda0becbb1dcea15",
+        "units": 900,
+        "fp": "4095740011178405974",
+        "cpu_ns": 37903566
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "bda0becbb1dcea15",
+        "units": 900
+      }
+    },
+    {
+      "name": "candidate__JumboCactuar_1533316",
+      "population": "full-shipped-1533000-complete",
+      "seed": 1533316,
+      "old": {
+        "wt": 4,
+        "digest": "e86970e6e7cc2183",
+        "units": 5610,
+        "fp": "12822283711035633531",
+        "cpu_ns": 79217065
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "b894adeecfddb782",
+        "units": 19520,
+        "fp": "13709361506603702377",
+        "cpu_ns": 277811183
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "e86970e6e7cc2183",
+        "units": 12446
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534061",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534061,
+      "old": {
+        "wt": 4,
+        "digest": "a2c2e0254631dc0e",
+        "units": 17940,
+        "fp": "1951718853835419642",
+        "cpu_ns": 1700295444
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "80bfe026565335cb",
+        "units": 18000,
+        "fp": "4257713745918136935",
+        "cpu_ns": 2259826097
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "80bfe026565335cb",
+        "units": 18000
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534103",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534103,
+      "old": {
+        "wt": 5,
+        "digest": "7c5b30d8d6716077",
+        "units": 18054,
+        "fp": "9966726143728915155",
+        "cpu_ns": 947037603
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "891697e10e091768",
+        "units": 1229,
+        "fp": "11276061211516035616",
+        "cpu_ns": 107059084
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "891697e10e091768",
+        "units": 1229
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534292",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534292,
+      "old": {
+        "wt": 7,
+        "digest": "11fe762750dcb3e4",
+        "units": 17270,
+        "fp": "2219352346694917253",
+        "cpu_ns": 1065548032
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "8ec9629d6b8f3495",
+        "units": 5674,
+        "fp": "7766006863484953077",
+        "cpu_ns": 248361196
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "8ec9629d6b8f3495",
+        "units": 5674
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534339",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534339,
+      "old": {
+        "wt": 5,
+        "digest": "2001c598e420ad83",
+        "units": 37359,
+        "fp": "11246061333595569717",
+        "cpu_ns": 3062631568
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "66b9622c4f34b792",
+        "units": 1200,
+        "fp": "10546542684643849869",
+        "cpu_ns": 116772121
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "66b9622c4f34b792",
+        "units": 1200
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534368",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534368,
+      "old": {
+        "wt": 5,
+        "digest": "db5956f890a6fd24",
+        "units": 14950,
+        "fp": "11018586096350787858",
+        "cpu_ns": 606089991
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "fc0d316f9fba5a34",
+        "units": 302,
+        "fp": "9094975500095456774",
+        "cpu_ns": 54947451
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "fc0d316f9fba5a34",
+        "units": 302
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534424",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534424,
+      "old": {
+        "wt": 5,
+        "digest": "66d72b6056f40e01",
+        "units": 98881,
+        "fp": "10392679042365117351",
+        "cpu_ns": 6409916089
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "200b6c51bb927fc8",
+        "units": 60786,
+        "fp": "9029895866282379873",
+        "cpu_ns": 5324861291
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "200b6c51bb927fc8",
+        "units": 60788
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534430",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534430,
+      "old": {
+        "wt": 6,
+        "digest": "ca98a3a5dbfbd6e8",
+        "units": 36780,
+        "fp": "7069008855904440582",
+        "cpu_ns": 842523512
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "88ac8da85f41cca1",
+        "units": 341,
+        "fp": "4380687192067406509",
+        "cpu_ns": 41726623
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "88ac8da85f41cca1",
+        "units": 341
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534487",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534487,
+      "old": {
+        "wt": 4,
+        "digest": "5383fbfe3f5a2cb8",
+        "units": 17095,
+        "fp": "16091782787587768814",
+        "cpu_ns": 1171395048
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "61ed08e9b701c7a7",
+        "units": 26300,
+        "fp": "4140324809244034785",
+        "cpu_ns": 2480642650
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "61ed08e9b701c7a7",
+        "units": 26300
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534573",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534573,
+      "old": {
+        "wt": 6,
+        "digest": "ff0a95df28e412fe",
+        "units": 38594,
+        "fp": "17373742342312730710",
+        "cpu_ns": 1950671508
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "7f8755e22cab953e",
+        "units": 23149,
+        "fp": "2939794701680182700",
+        "cpu_ns": 2437238249
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "7f8755e22cab953e",
+        "units": 23149
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1534865",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534865,
+      "old": {
+        "wt": 6,
+        "digest": "ba7719702cc549c6",
+        "units": 77229,
+        "fp": "9905983589441458224",
+        "cpu_ns": 11655119647
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "79fd03f7e92f72c7",
+        "units": 37504,
+        "fp": "9235725577567155377",
+        "cpu_ns": 8851002396
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "79fd03f7e92f72c7",
+        "units": 37505
+      }
+    },
+    {
+      "name": "candidate__Bruna_1534126",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534126,
+      "old": {
+        "wt": 8,
+        "digest": "ea3a4927242aa5bb",
+        "units": 57850,
+        "fp": "5283459732724187002",
+        "cpu_ns": 4411841529
+      },
+      "prior_a": {
+        "wt": 7,
+        "digest": "c98fc4370877a2b9",
+        "units": 63692,
+        "fp": "7140161555112123823",
+        "cpu_ns": 6436558755
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "c98fc4370877a2b9",
+        "units": 63693
+      }
+    },
+    {
+      "name": "candidate__Dragonstorm_1534607",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534607,
+      "old": {
+        "wt": 5,
+        "digest": "bb259f0b97515d5a",
+        "units": 20454,
+        "fp": "6378297892249814922",
+        "cpu_ns": 7909697062
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "0ece83f46b34a5b2",
+        "units": 549,
+        "fp": "9326715887289204273",
+        "cpu_ns": 166015914
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "0ece83f46b34a5b2",
+        "units": 549
+      }
+    },
+    {
+      "name": "candidate__Dragonstorm_1534904",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534904,
+      "old": {
+        "wt": 7,
+        "digest": "65e7f85dfebdb38d",
+        "units": 46753,
+        "fp": "14079545729673920307",
+        "cpu_ns": 3666362586
+      },
+      "prior_a": {
+        "wt": -1,
+        "digest": "9c02c8132daa2c40",
+        "units": 36908,
+        "fp": "10227653345833299485",
+        "cpu_ns": 2838735750
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "65e7f85dfebdb38d",
+        "units": 50556
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534093",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534093,
+      "old": {
+        "wt": 5,
+        "digest": "a453b9d6dd21d28b",
+        "units": 59957,
+        "fp": "18153718679204690219",
+        "cpu_ns": 26884938313
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "b2fb952e69f874ce",
+        "units": 18172,
+        "fp": "1620997920278079454",
+        "cpu_ns": 2475814850
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "b2fb952e69f874ce",
+        "units": 18172
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534356",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534356,
+      "old": {
+        "wt": 7,
+        "digest": "55d8e57ae194916b",
+        "units": 81222,
+        "fp": "948391078697900949",
+        "cpu_ns": 9546397759
+      },
+      "prior_a": {
+        "wt": 6,
+        "digest": "9be565f432e23464",
+        "units": 75805,
+        "fp": "9854932049525019004",
+        "cpu_ns": 11364020368
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "9be565f432e23464",
+        "units": 75815
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534357",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534357,
+      "old": {
+        "wt": 6,
+        "digest": "3601c78694274b8c",
+        "units": 62006,
+        "fp": "3475781659391651596",
+        "cpu_ns": 7397944758
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "b5aa2259dea8ad07",
+        "units": 22314,
+        "fp": "17946566088080358958",
+        "cpu_ns": 2909044351
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "b5aa2259dea8ad07",
+        "units": 22314
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534621",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534621,
+      "old": {
+        "wt": 6,
+        "digest": "944815d14d3b6cbf",
+        "units": 19158,
+        "fp": "9184051921863677692",
+        "cpu_ns": 1483909046
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "bd0783773797fabc",
+        "units": 10975,
+        "fp": "16831653390693007125",
+        "cpu_ns": 3896688537
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "bd0783773797fabc",
+        "units": 10975
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534694",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534694,
+      "old": {
+        "wt": 6,
+        "digest": "07028429e0a3b167",
+        "units": 55740,
+        "fp": "6974265925200011649",
+        "cpu_ns": 3953237263
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "27872d3de0cf55b4",
+        "units": 29992,
+        "fp": "12571693654185851957",
+        "cpu_ns": 2972783720
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "27872d3de0cf55b4",
+        "units": 29992
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534798",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534798,
+      "old": {
+        "wt": 4,
+        "digest": "8760ab80b9603a61",
+        "units": 14018,
+        "fp": "15299677152848186482",
+        "cpu_ns": 8759718274
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "39e0f6d2979f8f3f",
+        "units": 39139,
+        "fp": "4633690423173660644",
+        "cpu_ns": 34554652626
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "39e0f6d2979f8f3f",
+        "units": 39139
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534854",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534854,
+      "old": {
+        "wt": 5,
+        "digest": "3813de2e0841b987",
+        "units": 33723,
+        "fp": "14865702349767779063",
+        "cpu_ns": 4251713524
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "6084feccf71b2258",
+        "units": 6469,
+        "fp": "3610966815553853196",
+        "cpu_ns": 1750010220
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "6084feccf71b2258",
+        "units": 6469
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534909",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534909,
+      "old": {
+        "wt": 5,
+        "digest": "c4af6183c86264eb",
+        "units": 7302,
+        "fp": "10869049324106516581",
+        "cpu_ns": 1059630200
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "37fd423bbdef1355",
+        "units": 1013,
+        "fp": "3661916090317607582",
+        "cpu_ns": 216288452
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "37fd423bbdef1355",
+        "units": 1013
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1534977",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534977,
+      "old": {
+        "wt": 3,
+        "digest": "69b7d8d4406565e5",
+        "units": 2233,
+        "fp": "12215403718277407829",
+        "cpu_ns": 918097219
+      },
+      "prior_a": {
+        "wt": 4,
+        "digest": "8a3ac248fdf21b83",
+        "units": 4881,
+        "fp": "8069705885668513869",
+        "cpu_ns": 4738161274
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "69b7d8d4406565e5",
+        "units": 145
+      }
+    },
+    {
+      "name": "candidate__Elves_1534249",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534249,
+      "old": {
+        "wt": 4,
+        "digest": "db3b893a822cd56f",
+        "units": 13388,
+        "fp": "17699514594741822044",
+        "cpu_ns": 1001292538
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "b73c052366aca963",
+        "units": 1149,
+        "fp": "16608701622310570127",
+        "cpu_ns": 148197517
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "b73c052366aca963",
+        "units": 1149
+      }
+    },
+    {
+      "name": "candidate__Elves_1534314",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534314,
+      "old": {
+        "wt": 4,
+        "digest": "d98969edbec30458",
+        "units": 3132,
+        "fp": "5342545005997887311",
+        "cpu_ns": 234833500
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "4bcda596aacf2309",
+        "units": 203,
+        "fp": "6383767328912446676",
+        "cpu_ns": 29562902
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "4bcda596aacf2309",
+        "units": 203
+      }
+    },
+    {
+      "name": "candidate__Elves_1534327",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534327,
+      "old": {
+        "wt": 4,
+        "digest": "9adff19d40912493",
+        "units": 1207,
+        "fp": "3385402832475801524",
+        "cpu_ns": 91508753
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "4516fd8e98a9d5da",
+        "units": 111,
+        "fp": "14405992381009309179",
+        "cpu_ns": 14062907
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "4516fd8e98a9d5da",
+        "units": 111
+      }
+    },
+    {
+      "name": "candidate__Elves_1534439",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534439,
+      "old": {
+        "wt": 4,
+        "digest": "62c1fcabbd98ca92",
+        "units": 1240,
+        "fp": "12753583287808829691",
+        "cpu_ns": 85995782
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "69a620e574b6bc9d",
+        "units": 166,
+        "fp": "1876122341045005468",
+        "cpu_ns": 24870715
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "69a620e574b6bc9d",
+        "units": 166
+      }
+    },
+    {
+      "name": "candidate__Elves_1534509",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534509,
+      "old": {
+        "wt": 4,
+        "digest": "569436579ab5d5ba",
+        "units": 1229,
+        "fp": "13788769121995578146",
+        "cpu_ns": 80258911
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "60a1c46d3020f157",
+        "units": 1426,
+        "fp": "2884050671780747554",
+        "cpu_ns": 131680897
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "60a1c46d3020f157",
+        "units": 1426
+      }
+    },
+    {
+      "name": "candidate__Elves_1534711",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534711,
+      "old": {
+        "wt": 4,
+        "digest": "4bc87918853158ad",
+        "units": 7735,
+        "fp": "16054062836000370153",
+        "cpu_ns": 203941322
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "0bea7ecd08e97f9b",
+        "units": 197,
+        "fp": "16231935734895280520",
+        "cpu_ns": 29307842
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "0bea7ecd08e97f9b",
+        "units": 197
+      }
+    },
+    {
+      "name": "candidate__Elves_1534886",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534886,
+      "old": {
+        "wt": 4,
+        "digest": "66a506b5a5c5b82f",
+        "units": 3652,
+        "fp": "6746935127427627359",
+        "cpu_ns": 217728633
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "6b4387e093899c99",
+        "units": 9031,
+        "fp": "10502188256104754283",
+        "cpu_ns": 484265119
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "6b4387e093899c99",
+        "units": 9031
+      }
+    },
+    {
+      "name": "candidate__Elves_1534920",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534920,
+      "old": {
+        "wt": 4,
+        "digest": "8f5a5b2569eb94f0",
+        "units": 691,
+        "fp": "17260103224433329027",
+        "cpu_ns": 40804674
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "a14a64697ce2bdbf",
+        "units": 236,
+        "fp": "2666078913082068063",
+        "cpu_ns": 28024743
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "a14a64697ce2bdbf",
+        "units": 236
+      }
+    },
+    {
+      "name": "candidate__Elves_1534961",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534961,
+      "old": {
+        "wt": 4,
+        "digest": "b51a5933e97ab45f",
+        "units": 333,
+        "fp": "11071279702899596802",
+        "cpu_ns": 25244294
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "a8a43e462398c873",
+        "units": 99,
+        "fp": "1422037289352398246",
+        "cpu_ns": 25914897
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "a8a43e462398c873",
+        "units": 99
+      }
+    },
+    {
+      "name": "candidate__Fungus_1534823",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534823,
+      "old": {
+        "wt": 4,
+        "digest": "f98b513e3351da90",
+        "units": 18595,
+        "fp": "9195654977077718947",
+        "cpu_ns": 1348450089
+      },
+      "prior_a": {
+        "wt": 3,
+        "digest": "889e69759ea4b400",
+        "units": 7550,
+        "fp": "1860997981986997934",
+        "cpu_ns": 605662015
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "889e69759ea4b400",
+        "units": 7550
+      }
+    },
+    {
+      "name": "candidate__MerfolkTurns_1534487",
+      "population": "full-shipped-1534000-complete",
+      "seed": 1534487,
+      "old": {
+        "wt": 6,
+        "digest": "3c2ab17ce166e326",
+        "units": 41300,
+        "fp": "13793753442486651095",
+        "cpu_ns": 2593173649
+      },
+      "prior_a": {
+        "wt": 5,
+        "digest": "be0137cc5bb5993d",
+        "units": 8586,
+        "fp": "10936473673121193853",
+        "cpu_ns": 606918120
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "be0137cc5bb5993d",
+        "units": 8586
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1541077",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541077,
+      "old": {
+        "digest": "b015b6c7db2176fd",
+        "units": 24588,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "a30b1a834774d17c",
+        "units": 64098,
+        "wt": 5
+      },
+      "candidate": {
+        "wt": 5,
+        "digest": "a30b1a834774d17c",
+        "units": 64099
+      }
+    },
+    {
+      "name": "candidate__AccomplishedAlchemist_1541434",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541434,
+      "old": {
+        "digest": "02f30888b07c96b5",
+        "units": 236114,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "b7e38ebcf1a81068",
+        "units": 219733,
+        "wt": 6
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "b7e38ebcf1a81068",
+        "units": 219767
+      }
+    },
+    {
+      "name": "candidate__Beasts_1541115",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541115,
+      "old": {
+        "digest": "970df7e1c9d6f117",
+        "units": 14730,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "72e32c0992a84e88",
+        "units": 14021,
+        "wt": 4
+      },
+      "candidate": {
+        "wt": 4,
+        "digest": "72e32c0992a84e88",
+        "units": 14029
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1541126",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541126,
+      "old": {
+        "digest": "2b695d728b21866a",
+        "units": 4546,
+        "wt": 7
+      },
+      "prior_a": {
+        "digest": "3d491e7007665844",
+        "units": 4605,
+        "wt": 6
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "3d491e7007665844",
+        "units": 4606
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1541277",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541277,
+      "old": {
+        "digest": "4456cba042fabbf0",
+        "units": 142991,
+        "wt": 8
+      },
+      "prior_a": {
+        "digest": "dabb44db1db4da0b",
+        "units": 81221,
+        "wt": 7
+      },
+      "candidate": {
+        "wt": 7,
+        "digest": "dabb44db1db4da0b",
+        "units": 81226
+      }
+    },
+    {
+      "name": "candidate__EldraziDisplacerFlicker_1541798",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541798,
+      "old": {
+        "digest": "b8977e4e3e99c3db",
+        "units": 13381,
+        "wt": 5
+      },
+      "prior_a": {
+        "digest": "8c5402bbcb0fafa0",
+        "units": 76030,
+        "wt": 6
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "8c5402bbcb0fafa0",
+        "units": 76032
+      }
+    },
+    {
+      "name": "candidate__Elves_1541735",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541735,
+      "old": {
+        "digest": "913b1164b34a64b4",
+        "units": 10489,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "07a1251f4ecf782f",
+        "units": 287,
+        "wt": 3
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "07a1251f4ecf782f",
+        "units": 289
+      }
+    },
+    {
+      "name": "candidate__Elves_1541942",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541942,
+      "old": {
+        "digest": "9dfbc4af20e918e7",
+        "units": 739,
+        "wt": 4
+      },
+      "prior_a": {
+        "digest": "e8ff8fda42564450",
+        "units": 240,
+        "wt": 3
+      },
+      "candidate": {
+        "wt": 3,
+        "digest": "e8ff8fda42564450",
+        "units": 242
+      }
+    },
+    {
+      "name": "candidate__Hydras_1541284",
+      "population": "full-alpha-bloom-1541000-complete",
+      "seed": 1541284,
+      "old": {
+        "digest": "912008e578e5db59",
+        "units": 69279,
+        "wt": 6
+      },
+      "prior_a": {
+        "digest": "5caf0d1c9843aa2f",
+        "units": 77389,
+        "wt": 7
+      },
+      "candidate": {
+        "wt": 6,
+        "digest": "912008e578e5db59",
+        "units": 67040
+      }
+    }
+  ]
+}
