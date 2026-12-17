@@ -1,5 +1,52 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Current Triple viewer entry checked; CI observer recovered — 2026-12-17 00:19 UTC
+
+Root remains sole ACTIVE owner. Sourceaaba and actual PGO images are delivered in
+PRIMARY0f6; real baseline626727/626800 remains RUNNING, current8,699,301,888bytes /
+peak11,562,094,592, no guard/result/profile. Last total50/1000 and slow completions
+throughgi57; exact livegi unknown. CPU user ticks1062241 at00:18:46, still advancing.
+No recipe/source/allocator changes or extra broad cohort. Finish actual baseline,
+use prepared terminal review, install/push real profile, verify normal viewer entry;
+then Donate native discovery/scout/generation alone. Coin stays mulligan-ready.
+
+Small isolated CURRENT-engine viewer-entry check PASS at00:17:30 (7seconds),
+R/triple-viewer-entry-aaba-20261217/terminal-reviewed.json SHA
+6be7f86e0ca1bb5f2cca616c255cc593c0cade60a6c50d89c028eab0fcfad48f.
+Reused existing jsdom harness functions, real PRIMARY page/server route functions
+and pinned official PGO7f5 image, no listener/live HTTP mutation/reference save.
+Verified Triple disabled normally, Options opt-in enables it; seed1 opening keep ->
+36-plan main menu -> accepted plan -> fetched-land tutor choice -> next main menu.
+This proves opening entry/protocol/rendering only, not a complete game or new
+human reference. Protected page/server/linebuild/harness pins unchanged; live
+viewer402729/start8489564 preserved, PRIMARY references status clean.
+
+Four guarded native human-priority cases NOW actually ran with HUMAN_PLAY=1 and
+SEARCH_ORDER=1:4/4 cases,239/239 assertions PASS (00:18:11), immutable freshly-built
+current-source unit61faa7. Review R/current-human-priority-protocol-aaba-20261217-ordered/
+terminal-reviewed.json SHA38eaf5bbbed02f027a5e875b013f6d014adc3b699a98f8f7c9e3e3e7959dea9b.
+Initial wrong positional filter ran unrelated cases under human mode and failed;
+corrected filter alone exposed the fixture's requirement for searched orderings.
+One matching preserved47 fixture reproduced the same two bolt_first assertions;
+OrderingSearchEnabled explicitly needs SEARCH_ORDER or unpruned, not HUMAN_PLAY
+alone. Correct configuration passes all intended cases. Preserve failed-attempt
+receipts (current-human-priority-protocol-aaba-20261217, ...-filtered, and
+human-menu-fixture-provenance-47-20261217); no product patch/new gate selected.
+
+IntegrationCI49923746737 verdict remains UNKNOWN: old observer641408 ended00:09:54
+on HTTP403/shared core rate exhaustion, not a CI failure. Error independently
+reviewed in its original directory. Actual run endpoint headers00:10:54 showed
+core0/5000/reset00:39:17UTC; no retries before reset. Backup-owned replacement
+656209/start12879717 verified WAITING until00:39:27; exactcompletion58/unified46318
+and separate2h59 verified at00:11:46, directory
+R/eleventh-backup-integrated-delivery-ci-0f6bd455e-recovery1. Actual CI never canceled.
+Obsolete completion46 returned and ONLY its obsolete passive2h47 was retired.
+Root212 actually fired00:02:52 next00:31:52; global2h00:43:52; baseline2h01:19:31.
+Standby22 actually checked sole ownership00:13:46, next00:42:46; own activegoal
+latest returned137,206processed, below250K. No closed-conversation wake guarantee;
+current turn stays active. Host root goal API still reports old blocked objective
+and cannot resume it through available schema; operational objective unfinished.
+
 
 ## Midnight continuity and Donate launch clarification — 2026-12-17 00:04 UTC
 
