@@ -1,9 +1,9 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-## Existing progress / Donate admission reviewed — 2026-12-17 01:09 UTC
+## Existing progress / Donate admission reviewed — updated 2026-12-17 01:21 UTC
 
 Root sole ACTIVE owner, baseline and profile objective unfinished. Baseline
-626727/626800 physically healthy01:08:45, current8,699,301,888bytes /
+626727/626800 physically healthy01:20:21, current8,699,301,888bytes /
 peak11,562,094,592; no100checkpoint, guard, result or profile. Confirmed totals
 50 and slow completions through57 only. Existing cap-context captures live game
 counters, but read-only /proc626800/mem is denied by the host. No debugger,
@@ -12,9 +12,12 @@ infer exact livegi from the last slow log. Actual source/binaries remain frozen.
 
 Root212 global2h ACTUALLY fired00:43:52, checked00:44/45; next02:43:52.
 Root29min ACTUALLY fired01:00:52, heartbeat checked01:07/08, next01:29:52.
-Baseline-specific2h next01:19:31; dynamic observer265 remains live. Standby22
-actually checked ownership00:42:46, next01:11:46; current own ACTIVEgoal157,176
-at00:43 below250K. CI watches all closed/reviewedPASS, no API retries required.
+Baseline-specific2h ACTUALLY fired01:19:31: all3 exact registered identities
+advanced two_hour_due132880.8 ->140080.8, physical heartbeat01:20:10 verified.
+Next03:19:31. Analyzer user ticks1429934 at01:20:21, still advancing. Dynamic
+observer265 remains live. Standby22 actually checked ownership01:11:46, next
+01:40:46; own ACTIVEgoal160,145 at01:12 below250K. CI watches all closed and
+reviewedPASS, no API retries required.
 
 Reviewed whether Donate K discovery could fit the small lane while waiting:
 NO. Its preserved actual K20 phase log shows400probes x22cards=8,800 PLAYd5
