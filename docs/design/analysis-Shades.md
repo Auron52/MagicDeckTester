@@ -14,6 +14,11 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-17 ~03:00 UTC (speed agent): Stage 5f part 8 DONE (below). The USER's discard rulings and bucket merge
+  are in (e7c33596f, 10967334a), plus the max-X fold (1a418fe03); Shades GT accepted (1ecd0fee8). The d1/b1 play
+  digest moved db89d30b20d68bbf -> 5dbc257900352a77, so the stopped run2 journal cannot resume: mullgen restarts from
+  scratch (`scripts/mullgen.sh run decks/Shades fast`). Keep-rollout throughput did NOT improve; the levers that
+  would move it are USER-owned (part 8).
 - 2026-12-16 ~20:40 UTC (coordinator): GEN RUNNING. PGO build done; gen started 17:05 UTC.
   - Floor at 12,600 s: roll7=36,293 of 214,156; 2-5/s; idle 0%.
   - The generator's RSS RATCHETS ~0.3-0.5 GB/h (7.03 GB at 18:40 -> 8.14 GB at 20:20; trace in
@@ -612,6 +617,107 @@ flag off) and "Myriad max" (fails with =0).
 * at b1 the 25x pass overrun ceiling, not the 900-unit budget, bounds a decision;
 * 12-thread scaling ~2.5x (memory-bound; Plan 848 B, Action 640 B, GameState 1,920 B);
 * mana payment (TapForCostShared) ~20% of the profile.
+
+## Stage 5f, part 8: the USER's discard rulings, the bucket merge, keep-gen speed (2026-12-17)
+
+Commits on `wip/shades-analysis`: e7c33596f (discard fold + test), 10967334a (buckets.json merge, expected K 15),
+1a418fe03 (max-X fold + test), 1ecd0fee8 (smoke + regression GT for shades, shades2hg). Outputs: `logs/shades/speed/`
+(build, unit-test, regression and accept logs; `wide/` A/B outputs). All arms MTG_PGO=0, Release, 12 threads unless
+stated. Base = 9538209a0 (play digest db89d30b20d68bbf).
+
+USER rulings this part implements (verbatim, 2026-12-17):
+1. *"We should probably merge Thoughtseize and Hymn if they do nothing. Their only usage seems to be to trigger the life
+   drain from Ghast."*
+2. *"If we haven't pruned those discard spells we probably should. They are only castable with the Ghast prune in
+   Goldfishing."*
+3. *"Overall, this seems too slow, though, even for this machine. 16 buckets is not that large."*
+
+**(1) Opponent discard only with a Crypt Ghast in play at the cast** (`MTG_SHADES_OPP_DISCARD_FOLD`, ON; ruling 2).
+* Where the check lives. `OffersDiscardSpellTarget` is asked once, by `CollectActions` at the enumeration ROOT, and
+  every plan is a subset of those root actions, so the hook sees the plan root, not the cast-time state. So the check
+  is split: the root hook keeps Thoughtseize / Hymn at the opponent while a Ghast is on our battlefield OR in hand, and
+  `PlanListAdmit` then drops any plan that casts one at the opponent with no Ghast on the battlefield at the root and
+  no Ghast cast in the same plan. Generic cast order (creature tier 10 before sorcery tier 20) puts that Ghast first.
+* The old tutor clause is gone: a tutored Ghast reaches the battlefield only in a breakpoint continuation, which
+  re-roots and sees it in hand / in play, so nothing is lost by refusing the discard at the outer root.
+* Unchanged: the watcher clause (`OpponentDiscardWatcherCount`), `SpawnNeedsLand`, and the self-target fold (bin a
+  flashback card). In Garruk's Wake is untouched (question below).
+* Soundness argument is in the code comment: in a goldfish the only effect of a discard at the opponent is the extort
+  trigger; with no extort permanent there is no trigger, and nothing reads the opponent's hand.
+* Unit test "Shades opponent-discard fold" (nothing: not offered; Ghast in play: offered and planned; Ghast in hand:
+  every discard plan casts the Ghast; tutor / Ambition alone: not offered). It fails with the flag at 0.
+
+**(2) Bucket merge** (ruling 1). `decks/Shades/Shades.buckets.json` merges Thoughtseize + Hymn to Tourach, `why` quoting
+the ruling. `value_play.expected_buckets` 16 -> 15. K CHECK (discovery run with the final binary on a deck copy, 3131 s at 12 threads): "16 raw buckets ... force-merge
+applied: -> 15 buckets ... K check OK: K=15 matches value_play.expected_buckets". The fresh discovery cache (play digest
+5dbc257900352a77, policy_fp = the merge) was installed as `decks/Shades/Shades.keepmodel.gencache.json` (gitignored; the
+old db89 cache kept at `logs/shades/speed/gencache-db89-old.json`), so the next `mullgen.sh run` should skip the ~50 min
+discovery if its binary reproduces the digest (PGO is byte-identical to Release).
+
+**(3) Speed of a d1 b1 keep rollout** (ruling 3).
+Where the time goes (perf over 96 typical rollouts, inclusive): ApplyPlanDirectBody 52% (applying plans in the
+lookahead and playouts), SimulateToEnd 40%, EnumeratePlansWithLand 25%, FSLineWin 20%, TapForCostShared (mana payment)
+18%, BpEnumEntryFor / continuation lists 11%, the greedy walk (SolveUncachedBody) 9%, CollectActions 7%, the sub-decision
+axes 5%, operator new 4%. The flat profile is diffuse: no single hot function. Single-thread census (30 rollouts):
+of the metered units the greedy subset walk is 52% and is metered but NOT charged to the budget, the plan-list price
+31%, lookahead candidates 11%. 98.9% of wall is in the FullSearchLineHybrid root at pre-combat main 1, and 67% of wall
+sits in decisions of 100 ms-1 s, i.e. at the 25x overrun ceiling. 12 threads give ~2.5x one thread on this i5-1235U
+(2 P + 8 E cores, 15 W): hardware-bound.
+* The slowest lists (up to 285K plans) are built by hands holding Increasing Ambition / Diabolic Tutor / Liliana:
+  62K plans before the sub-decision axes, 280K after; the multiplier per cast set is Exsanguinate's X fan (0..14) x
+  the Thoughtseize target x axis variants.
+* **Max-X fold** (`MTG_SHADES_XDRAIN_MAXX`, ON, a sound fold; 1a418fe03). Within an exact class of one-Exsanguinate
+  plans (same land, same actions but X, same plan fields), X = a is dropped when X = a + 1 is in the class and the mana
+  left above X = a + 1 is at least C, an upper bound on what a breakpoint continuation this turn could spend: C = 0
+  with no hand entry; otherwise uncast hand + graveyard flashback + land-search costs + per-tutor fetch bounds;
+  unbounded (no fold) on a draw, a non-Liliana loyalty ability, or a fetch that can reach a hand entry. Unused mana
+  has no reader. It runs AFTER the single-Exsanguinate fold, which needs its exact X = a + b + 2 sibling still
+  admitted (a first build ran it before and blocked that fold: caught by the existing unit tests). Unit test added
+  (6 Swamps: X set {4}; tutor plans keep several X); it fails with the flag at 0. It drops ~11% of plans over 30
+  sampled rollouts, but almost nothing on the biggest lists, where tutors / Ambition leave C unbounded.
+* Repeated identical enumerations seen in the dump (one T7 list of 35,215 plans built 7x) are all inside the 64-game
+  play-digest battery, not the keep rollouts: no memo miss to fix.
+
+d1 b1 keep rollouts, same 120 rollouts (the 24 slowest logged + 96 sampled; `bench.sh`, 12 threads; includes the
+~10 s battery):
+
+| arm | user CPU | wall | rollouts/s | CPU-s / rollout | sample mean | peak RSS | win-turn sum |
+|---|---|---|---|---|---|---|---|
+| base 9538209a0 | 1517 s | 150.6 s | 0.80 | 12.6 | 2.71 s | 6.04 GB | 835 |
+| + discard fold | 1454 s | 146.7 s | 0.82 | 12.1 | 3.08 s | 4.81 GB | 827 |
+| + max-X fold (shipped) | 1528 s | 161.3 s | 0.74 | 12.7 | 2.71 s | 6.10 GB | **823** (0 slower, 11 faster vs base) |
+
+**The keep-rollout throughput did not move**, within the noise of a 12-thread memory-bound run. At d1 b1 the work per
+decision is set by the budget, the 25x overrun ceiling and the uncharged greedy walk, not by the list sizes: freed
+budget is spent searching deeper (the win-turn sum falls 835 -> 823). Per the USER's collapse rule that is the budget
+being spent better, but it does not answer ruling 3. The levers that would move it are all outside provider scope and
+USER-owned (reported, not changed): `MTG_SOLVE_CHARGE` (charge the greedy walk, about half the metered work); the 25x
+overrun ceiling, which ends most decisions; the generation setting itself (d1 b1); and a budget-staged X wave (a
+re-pricing, inert at unlimited budget, needing engine work and an A/B).
+
+**(4) Validation.**
+* Unit tests (mini-link of test_shades_cards): 69/69 cases, 3161 assertions pass.
+* Held-out A/B, d5 b20, 240 games never used before (seed 23262215+i, game_index 1000+i;
+  `build/scratch/shades/wide/held240.json`): base turn sum 1345 -> 1341; **0 slower**, 4 faster (gi 69, 77, 148,
+  158); 18 digests differ; units 25.36M -> 21.66M (-14.6%); mean CPU 13.1 -> 11.6 s per game (-12%); batch wall
+  308 -> 274 s; peak RSS 845 -> 788 MB.
+* Smoke + regression, `--both --deck=shades,shades2hg` (one pooled batch, 2610 games, makespan 23 min):
+  smoke d0 6.964 -> 6.966, d3 5.82 -> 5.80, d5 5.79 -> 5.76, 2HG 6.00 -> 5.92; regression d0 6.911 -> 6.913,
+  d3 5.72 = 5.72, d5 s2002 5.553 -> 5.540, d5 s3003 5.540 -> 5.533, 2HG 5.667 = 5.667. Net turn total -5.
+  Searched depths: smoke 0 slower / 6 faster, regression 1 slower / 4 faster.
+* Every slower game, at `--depth 8 --budget-ms 0`: shades2hg regression gi67 (T6 -> T7; draws diverge from T4, a
+  fetch/shuffle) plays T6; shades smoke d0 gi233 (T7 -> loss) plays T5; shades regression d0 gi881 (T6 -> T8)
+  plays T5. All recover.
+* Checked by hand: regression d5 gi65's new "Thoughtseize -> ?" is a self-target that bins Increasing Ambition for
+  flashback (the trace shows the target "you"), not an opponent discard without a Ghast.
+* GT accepted (1ecd0fee8); `test/check_gt_logs.py` consistent.
+
+**Open for the USER:**
+* In Garruk's Wake (2 copies) is a 9-mana one-sided wrath, dead in the goldfish (it hits only opposing creatures and
+  walkers; the spawns never block). Should it get the same treatment as the discard spells: never cast, and merged
+  into a "dead card" bucket? Default: left unchanged, as briefed.
+* Keep-gen speed (ruling 3): the provider-scope folds did not raise d1 b1 throughput. The candidates above
+  (`MTG_SOLVE_CHARGE`, the overrun ceiling, the generation setting, an X wave) are the USER's to pick.
 
 ## Stage 5: verification (2026-12-16)
 
