@@ -1,0 +1,4 @@
+A-added allowance build 8b5be3187 (HEAD:src b722b88fbcec, main-2 scoped, MTG_AUG_ALLOWANCE_PCT=50, sidecar on), Release, published cohort 1541000, old__ and trial__ pooled in ONE batch (13,800 jobs, 32 workers). The leak agent's 2-slot lane jobs ran alongside, affecting both arms alike.
+Identity: 27,600 / 27,600 .wins+.units files byte-identical to published_allowance_p50 (trial__) and published_pure_sidecar_original (old__).
+Same-batch cost: original units 1,591,633,618, CPU 99,294,782 ms; A units 1,595,477,420, CPU 105,984,842 ms -> A premium +6.74% CPU, +0.242% units.
+For comparison: the CPU-cut build c5c499e24 (slim source plus play-identical cuts, no allowance) measured +6.20% CPU / +0.199% units in its own same-batch run. The allowance source does not carry those cuts.

@@ -653,5 +653,7 @@ equal the original's in every game where no A-added plan wins", including those 
 Running for pooling: paired blocks 1544000 and 1545000 (`run-allowance-block.py`, both arms, play settings, allowance build). Their
 original arms stay reusable for later A candidates.
 
-CPU: the two screens ran without a same-batch original arm, so no premium is quoted. The A arms used 104.20M CPU-ms (published) and
-103.76M CPU-ms (fresh). Slim A's fresh block A arm used 106.49M, but that batch shared the box with lane jobs.
+CPU: a [paired same-batch run](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_allowance_p50_paired/summary.txt)
+on the published cohort (original and allowance A in one batch, 27,600/27,600 result files byte-identical to the screens) gives an A
+premium of **+6.74% CPU for +0.242% units**. The allowance source does not carry the play-identical CPU cuts; the cut build measured
++6.20% in its own same-batch run.
