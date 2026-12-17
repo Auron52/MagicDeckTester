@@ -310,10 +310,33 @@ def main():
     assert sum(observed_rows[name]['units'] != no_stream[name]['units'] for name in cadence) == 2
     assert next(row for row in observed_rows.values() if 'Hydras' in row['name'])['wt'] == 7
     assert next(row for row in observed_rows.values() if 'Goblins' in row['name'])['wt'] == 4
+    hosted_root = ROOT / 'hosted_nested_focused'
+    hosted_meta = json.loads((hosted_root / 'meta.json').read_text())
+    hosted = json.loads((hosted_root / 'result.json').read_text())
+    assert hosted_meta['status'] == hosted['status'] == 'COMPLETE'
+    assert hosted_meta['base_tree'] == hosted['base_tree'] == TREE
+    assert digest(hosted_root / 'manifest.json') == hosted_meta['manifest_sha256'] == hosted['manifest_sha256']
+    assert hashlib.sha256(gzip.decompress((hosted_root / 'source.diff.gz').read_bytes())).hexdigest() == hosted_meta['source_diff_sha256']
+    assert digest(ROOT / 'run-narrow-hosted-nested-focused.py') == hosted_meta['runner_sha256'] == hosted['runner_sha256']
+    assert hosted_meta['jobs'] == 9 and set(hosted['arms']) == {'cadence', 'no_stream', 'hosted'}
+    for arm, details in hosted['arms'].items():
+        assert len(details['rows']) == 9
+        raw = rows('hosted_nested_focused/' + arm)
+        assert len(raw) == 9
+        for row in details['rows']:
+            assert raw[row['name'].split('__', 1)[1]] == (row['seed'], row['wt'], row['digest'], row['units'])
+    hosted_off = {r['name']: r for r in hosted['arms']['no_stream']['rows']}
+    hosted_rows = {r['name']: r for r in hosted['arms']['hosted']['rows']}
+    assert set(hosted_off) == set(hosted_rows)
+    assert all((hosted_rows[name]['wt'], hosted_rows[name]['digest']) ==
+               (hosted_off[name]['wt'], hosted_off[name]['digest']) for name in hosted_off)
+    assert sum(hosted_rows[name]['units'] != hosted_off[name]['units'] for name in hosted_off) == 2
+    assert next(row for row in hosted_rows.values() if 'Hydras' in row['name'])['wt'] == 7
+    assert next(row for row in hosted_rows.values() if 'Goblins' in row['name'])['wt'] == 4
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
-    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, observed nested rejection, and Cyclone fixture')
+    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, observed and hosted nested rejections, and Cyclone fixture')
 
 
 if __name__ == '__main__':

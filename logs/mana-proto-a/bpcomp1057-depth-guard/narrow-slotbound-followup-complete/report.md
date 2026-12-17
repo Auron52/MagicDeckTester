@@ -232,3 +232,16 @@ Sun and Cyclone change charged units (−10 and +27 respectively).
 The probe does fire, but this root rank-zero observation point does not
 deliver the required `0@1` lines. It fails the focused gate; no broad run
 is warranted. Its source remains private and comparison-only.
+
+## Hosted-child second-slot probe: focused rejection
+
+A second private default-off comparison admits rank zero of the next
+breakpoint only when a node-hosted base's searched first child reports it.
+The same Release binary again tests current cadence, cadence off and the
+new rule on the nine controls. Cadence reproduces all prior win turns and
+digests. The hosted arm has exactly the cadence-off win turns and digests
+on all nine. It changes units only in Blood Sun (124447→124424) and
+Cyclone (46494→46512), confirming that admission fired, but Hydras stays
+T7 and Goblins stays T4. This node-host observation point also fails the
+focused gate. The next causal check should examine the ordinary base
+apply's second-breakpoint reach, rather than another global schedule.

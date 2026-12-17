@@ -280,7 +280,10 @@ admits a nested rank only after a rank-zero wave actually reaches it.
 It fires on two of nine focused cases, but every observed-arm win turn
 and digest equals cadence off. Hydras remains T7 and Goblins remains T4.
 This root observation point fails the focused gate, so it should receive
-no broad screen. The winning Hydras and Goblins controls both use
+no broad screen. A separate [node-hosted child probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/hosted_nested_focused/result.json)
+also fires in two cases but has the same nine win turns and digests as
+cadence off; Hydras and Goblins remain open. The winning Hydras and
+Goblins controls both use
 breakpoint `0@1` on base plans tagged `mana_added=0`; filtering only
 A-added bases would miss them.
 
@@ -326,9 +329,9 @@ base entered the menu, not whether its continuation later uses A's payment
 proof. Admission has to follow the second breakpoint a base actually reaches,
 without globally multiplying every eligible base before it is tried.
 
-The first observed-root admission experiment is now rejected by its
-focused controls: it changes search units in two cases without restoring
-Hydras or Goblins. The full depth-one stream quality and CPU gates are
+The observed-root and node-hosted admission experiments are rejected by
+their focused controls: each changes search units in two cases without
+restoring Hydras or Goblins. The full depth-one stream quality and CPU gates are
 also complete and reject fixed cadence. The remaining hypothesis is a
 candidate-level queue at the search node with explicit prices and the
 original base access protected. First show that it restores the focused
