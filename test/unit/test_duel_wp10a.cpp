@@ -2359,6 +2359,64 @@ TEST_CASE("Duel S1: Jorn's snow untap trigger survives its attacker leaving")
     CHECK(AttackUntapSnowFires(s, 0, declared, 1, &triggered));
 }
 
+TEST_CASE("Duel S1: Jorn's attack point keeps the untap and re-finds surviving attackers")
+{
+    Load();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    const CardDefinition* jorn = CardDatabase::Instance().Lookup("Jorn, God of Winter");
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Llanowar Elves");
+    const CardDefinition* snow = CardDatabase::Instance().Lookup("Snow-Covered Forest");
+    REQUIRE(jorn != nullptr);
+    REQUIRE(elf != nullptr);
+    REQUIRE(snow != nullptr);
+    auto put = [&](const CardDefinition* def, int number, bool tapped)
+    {
+        Permanent p;
+        p.card = def->card;
+        p.card.m_number = number;
+        p.controller_index = p.owner_index = 0;
+        p.entered_this_turn = false;
+        p.tapped = tapped;
+        s.battlefield.push_back(p);
+    };
+    put(jorn, 10, false);
+    put(elf, 20, false);
+    put(snow, 30, true);
+    g_attack_priority_points = 0;
+    g_declared_recount = -1;
+    g_real = &s;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (&state != g_real) { return false; }
+        if (site.kind == duelhook::PrioritySite::Kind::Window
+            && site.window == duelhook::Window::AfterAttackers)
+        {
+            g_declared_recount = site.declared_n;
+            REQUIRE(site.atk_idx != nullptr);
+            REQUIRE(site.atk_idx->size() == 1);
+            CHECK(state.battlefield[static_cast<std::size_t>(site.atk_idx->front())].card.m_number == 20);
+            return false;
+        }
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger || site.object == nullptr
+            || site.object->source.m_number != 10) { return false; }
+        CHECK(site.object->targets.empty());
+        CHECK(state.battlefield[static_cast<std::size_t>(Find(state, 30))].tapped);
+        ++g_attack_priority_points;
+        Erase(state, 10);
+        return true;
+    };
+    MtgTestSeam::GeCombatPhase(eng, s);
+    duelhook::t_priority = nullptr;
+    g_real = nullptr;
+    CHECK(g_attack_priority_points == 1);
+    CHECK(g_declared_recount == 1);
+    CHECK(Find(s, 10) < 0);
+    CHECK(Find(s, 20) >= 0);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 30))].tapped);
+}
+
 TEST_CASE("Duel S1: battle cry keeps removed sources and excludes the surviving source")
 {
     Load();
