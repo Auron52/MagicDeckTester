@@ -6481,3 +6481,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   reanimate-capture child build is at 7/521, and the frozen one-sided K16
   extension is at 249/630 jobs. The latter has no strict matched-pair report
   yet. Militia, Raggadragga and Harbin Windows CI runs remain in progress.
+
+## 301. Bogbeast priority point (2026-12-17 03:31 UTC)
+
+* `wip/duel-s1-bogbeast-priority` at `ccf8f8f2f` (source
+  `403e7697d9cc0468fd7f4be3e914826dad1bfc08`, test
+  `d670bfb291d9e73e35c79446df018030b66ce3f8`) is a pushed **WIP**
+  child of Harbin. Each captured Blossoming Bogbeast attack trigger opens an
+  InlineTrigger point before its gain-two-then-pump effect. A changed
+  response drops the committed line and re-finds original declared attackers
+  plus attacking tokens. The focused test removes Bogbeast at its point,
+  gains three life and adds a creature, then requires the source-independent
+  trigger to gain two more life and pump the current team by five while
+  leaving the opponent's creature unchanged. Hook-null behavior is retained.
+  Real InlineTrigger responder menus remain empty. Exact-source Windows CI
+  `49968062237` is in progress.
+* `logs/duel/s1-bogbeast-priority/gate.sh` is launched and waits for the
+  source-pinned Harbin full Linux gate, then builds/tests this exact Bogbeast
+  tip. It has no result yet. The frozen one-sided K16 extension has reached
+  252/630 jobs. The corrected final-capture build is at 114/521 and the
+  reanimate-capture child at 12/521. The post-Bogbeast reference safety scan
+  of 202 worktrees is running.
