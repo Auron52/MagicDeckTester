@@ -9,6 +9,22 @@ Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generatio
 through normal validation/adoption. Main-goal continuation/compaction retains
 ownership; no routine250K owner rotations. Backup agents are recovery only.
 
+### Endpoint gate alone INSUFFICIENT — actual native96 guard12:23:49
+
+Root finite waiter1038 actualrc1. Driver794760, GDB794834 andinferior are absent.
+Peak12,981,993,472bytes; no profile. Candidate native96 failure independently
+reviewed under R/triple-prepared-endpoint-native96-fe94532-20261217/.
+The945native tests and inactive-endpoint fixture PASS, but this does not solve
+the actual memory failure. No adoption and NO third1000 baseline.
+
+Existing trace shows a T5 depth1/narrow1 preparation with11,739raw completed
+endpoints before pool dominance; the surviving tails still join into a giant
+array. Next bounded diagnostic adds only incoming-tail composition/progress
+logging at geometric thresholds under existing PREP_CENSUS=4. This will report
+before the allocation that prevents the normal post-return BIGLIST report.
+Root owns candidate checkout; frozen TUTOR and PRIMARY remain untouched.
+Donate full generation stays on cost HOLD. Do not substitute another giant run.
+
 ### Endpoint candidate: build/native tests PASS; isolated96 running —12:21UTC
 
 Optimized development build ACTUALrc0 at12:21:15, peak7,623,073,792bytes;
