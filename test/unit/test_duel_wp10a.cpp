@@ -102,6 +102,7 @@ struct Seen
 std::vector<Seen> g_seen;
 int g_upkeep_seen = 0;
 std::vector<bool> g_damage_steps;
+int g_utvara_points = 0;
 const GameState* g_real = nullptr;   // the windows open on the REAL state only (the driver's hook checks the same)
 bool Record(GameState& s, duelhook::PrioritySite& site)
 {
@@ -177,7 +178,7 @@ TEST_CASE("Duel S1: Utvara attack tokens survive source or attacker removal afte
     const std::vector<int> attackers{ 1 };
     const auto captured = CaptureUtvaraAttackTriggers(declared, 0, attackers);
     REQUIRE(captured.size() == 1);
-    CHECK(captured[0].source_number == 11);
+    CHECK(captured[0].source.m_number == 11);
     CHECK(captured[0].attacker_number == 12);
     CHECK(captured[0].controller == 0);
     CHECK(captured[0].token_count == 1);
@@ -209,6 +210,67 @@ TEST_CASE("Duel S1: Utvara attack tokens survive source or attacker removal afte
     put(late, *utvara, 11);  // entered after declaration: no retroactive attack trigger
     FireUtvaraAttackTokens(late, 0, { 0 }, &no_watcher);
     CHECK(late.battlefield.size() == 2);
+}
+
+TEST_CASE("Duel S1: Utvara opens one declaration trigger point per Dragon and survives a response")
+{
+    Load();
+    const CardDefinition* utvara = CardDatabase::Instance().Lookup("Utvara Hellkite");
+    const CardDefinition* dragon = CardDatabase::Instance().Lookup("Glorybringer");
+    REQUIRE(utvara != nullptr);
+    REQUIRE(dragon != nullptr);
+    GameState s = Fresh();
+    auto put = [](GameState& state, const CardDefinition& d, int number)
+    {
+        Permanent p;
+        p.card = d.card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, *utvara, 11);
+    put(s, *dragon, 12);
+    put(s, *dragon, 13);
+    const std::vector<int> declared{Find(s, 12), Find(s, 13)};
+    const auto triggers = CaptureUtvaraAttackTriggers(s, 0, declared);
+    REQUIRE(triggers.size() == 2);
+    g_utvara_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->type == StackEntry::EntryType::Triggered);
+        CHECK(site.object->source.m_number == 11);
+        CHECK(site.object->controller_index == 0);
+        CHECK(site.object->targets.empty());
+        ++g_utvara_points;
+        if (g_utvara_points == 1)
+        {
+            Erase(state, 11);
+            Erase(state, 12);
+            return true;
+        }
+        return false;
+    };
+    const bool changed = FireUtvaraAttackTokens(s, 0, declared, &triggers);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK_FALSE(duelhook::TurnOver());
+    CHECK(g_utvara_points == 2);
+    REQUIRE(s.battlefield.size() == 3);
+    std::vector<int> live_attackers = declared;
+    int live_declared_n = 2;
+    duelhook::RefindAttackers(s, { 12, 13 }, live_declared_n, live_attackers, live_declared_n);
+    REQUIRE(live_attackers.size() == 1);
+    CHECK(live_attackers[0] == 0);
+    CHECK(live_declared_n == 1);
+    for (std::size_t i = 1; i < s.battlefield.size(); ++i)
+    {
+        CHECK(s.battlefield[i].card.m_power == 6);
+        CHECK(s.battlefield[i].card.m_toughness == 6);
+        CHECK(CardHasSubtype(s.battlefield[i].card, "Dragon"));
+    }
 }
 
 TEST_CASE("Duel S1: combat damage opens one empty point per damage step")
