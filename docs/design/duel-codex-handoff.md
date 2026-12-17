@@ -5961,3 +5961,38 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   untracked or modified hand-played reference is on origin or the autosave
   branch. The primary checkout's pre-existing `test/ref_bench.json` edit and
   untracked text files were not touched.
+
+## 278. Overnight S1 attack-token and self-pump children (2026-12-17 00:10 UTC)
+
+* The integrated S1 scaffold's source-pinned viewer route gate has now passed
+  seed 21 and seed 7 in-process/split parity. Seed 43 is still running. Its
+  23/23 goldfish/control identity and full Linux and Windows unit gates had
+  already passed. This is still a partial declaration-capture scaffold.
+* `wip/duel-s1-attack-tokens-capture` at `1f30085b7` (source tree
+  `69b8bbf543e399634d4af4d6cc128c4b0cee6158`, test tree
+  `6fb80d4ced93d2c4802e07339e5686246d197c7e`) extends the Thunderkin
+  child. It snapshots each Adeline, Hero of Bladehold and Geist of Saint Traft
+  token trigger at attack declaration, including count, token specification
+  and Geist's delayed exile. A source leaving before resolution retains the
+  trigger; a late watcher gains none. The focused unit also checks Hero's two
+  Soldiers and Geist's end-of-combat exile. Its exact-source Windows CI
+  **49937763226** is running. The source-pinned Linux full build and unit
+  gate waits on its Thunderkin parent gate. Scripts are in
+  `logs/duel/s1-attack-tokens-capture/`.
+* `wip/duel-s1-self-pumps-capture` at `47d585fca` (source tree
+  `a9407ab12f66f8509c9f305e644ef1863ca91825`, test tree
+  `f8c3b95100ccd3c75849c62f52bbf61dd7483ec7`) extends that token child.
+  It snapshots Piledriver, Muxus and similar self-pump sources plus each
+  Kragma Warcaller watcher trigger at declaration. It keeps the original
+  helper for hook-null play; under the duel hook, the effect re-finds a target
+  by card number and counts matching attackers/permanents at resolution.
+  The focused unit removes Warcaller after declaration, adds Warcaller too
+  late, and lets an additional Goblin join combat before Piledriver resolves.
+  Exact-source Windows CI **49938449549** is running; the Linux full build
+  and unit gate waits on the attack-token gate. Scripts are in
+  `logs/duel/s1-self-pumps-capture/`. Both branches remain WIP, with no
+  priority point or S1 landing claimed.
+* The one-sided K16/K8 versus K8/K8 extension is still running from the
+  frozen pilot binary, with B fixed at K8. At this checkpoint 76/630
+  interleaved jobs have completed; no partial completion-order win-rate
+  inference is warranted. The primary K8 viewer review set remains live.
