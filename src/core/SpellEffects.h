@@ -8032,7 +8032,17 @@ inline int RecountDeclared(const GameState& state, const std::vector<int>& atk, 
 // shared enter cascade (Puresteel's equipment-ETB draw fires). WHICH card and WHICH host are
 // provider-owned (AttackDigPutCandidates / AttackDigAttachHost, human-overridable via the dig /
 // attach-host choosers). Rest bottomed in examined order (approved deterministic collapse).
-void FireAttackDigAttach(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1);
+struct AttackDigAttachTrigger
+{
+    int source_number = 0;
+    int controller = 0;
+    int look_count = 0;
+    std::string source_name;
+};
+std::vector<AttackDigAttachTrigger> CaptureAttackDigAttachTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1);
+void FireAttackDigAttach(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1,
+                         const std::vector<AttackDigAttachTrigger>* captured = nullptr);
 // FireAttackAttachEquipment -- body in SpellEffects.cpp. Raubahn, Bull of Ala Mhigo's attack trigger
 // (CardParams::attack_attach_equipment): "whenever Raubahn attacks, attach up to one target Equipment
 // you control to target attacking creature". Called from GameEngine::CombatPhase AND the rollout's
