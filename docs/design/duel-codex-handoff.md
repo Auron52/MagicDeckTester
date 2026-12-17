@@ -7148,3 +7148,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   are clean. The one-sided K16 extension is at **492/630** jobs; Hydra
   cumulative Linux is at **436/521** build steps and combined Force early
   Linux at **185/521**. No terminal gate changed during this continuation.
+
+## 340. Attack-trigger coverage queued (2026-12-17 09:55 UTC)
+
+* The Guide/Ulamog route comparison could pass without exercising either
+  attack, so `logs/duel/s1-priority-route/verify_trigger_coverage.py` now
+  checks each in-process and split trace for the exact B seed/game index and
+  a B attack declaration containing the intended creature. Ulamog also
+  requires the corresponding `exile-top 20` effect in the same round. This
+  checker passed against the historical set3 fixtures (three Guide attacks
+  and two Ulamog attacks per copied route), and Python and shell syntax
+  checks passed. `trigger_coverage_gate.sh` waits for the source-pinned
+  parity route gate before checking its actual output. No result on the new
+  Guide/Ulamog candidate is claimed yet.
