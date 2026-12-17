@@ -34,6 +34,28 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: corrected native tests pass; bounded checks running — 15:36 UTC
+
+Source de473bf8db2d7102e069c52dc60a0baee83d0f25 built successfully at15:34:00,
+peak4,766,019,584 bytes. All946 native cases /3,402,809 assertions /0 skips
+passed at15:34:19, including the new lazy-tutor fold regression. Independent
+build/native reviews verified current source/test, every image and terminal
+process absence; reviews are read-only in the build output directory.
+
+Both bounded checks started15:35 with root completion waiter1488:
+- native96: unified82899, driver841604/start18421916, GDB841704/start18422358,
+  R/triple-exact-base-hash-native96-de473bf-20261217/.
+- existing30games/arm runtime pair: unified69156, driver841606/start18421917,
+  R/triple-exact-base-hash-runtime-pair-de473bf-20261217/.
+One big12GiB native witness plus the2GiB one-slot small lane; actual nproc32,
+single workers isolate measured memory/counters. No new quality cohort.
+Both receipts registered with the root exact observer, including nested arm
+children. Corrected-source CI50089241809 watch1480/unified66677 remains live.
+
+Next review actual pair/native96 terminals, then fresh officialPGO and genuine
+standard1000. Terminal reviewer pins now match this source/test. Root remains
+sole active owner; no PRIMARY source/profile/image change or Donate run.
+
 ### Current: reproduced lazy-tutor mismatch, correction building — 15:32 UTC
 
 Actual native run a7e5c0663b35 failed only the new interleaved lazy-tutor fixture
