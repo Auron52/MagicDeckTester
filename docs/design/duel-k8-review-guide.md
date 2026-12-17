@@ -26,3 +26,13 @@ the headless checker at 105/105 with zero errors. That checker also emitted
 so the check does not prove every zone transition. S1 InlineTrigger responder
 menus are still WIP, so these games show the current response surface rather
 than the planned full stack.
+
+Spot checks explain two prominent note patterns. An expired Light Up the Stage
+card is deliberately dropped from the engine's playable zones and carried as
+`limbo` in the split protocol; this leaves a persistent one-card count deficit
+in some Burn and Giants frames. In a Landfall game, 17 permanents disappear from
+the live battlefield during an Opalescence interaction and appear in the
+opponent's graveyard at the next `SYNC`; the intermediate frames report a
+17-card deficit. These are trace timing and zone-model limitations, not
+evidence that those cards stayed in play. The remaining notes have not all been
+traced individually.

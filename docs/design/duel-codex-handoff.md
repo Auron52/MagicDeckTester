@@ -6629,3 +6629,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and the later attack-token/Kalonian tips remain pending. K16's one-sided
   comparison is still live (305/630 jobs at the last check), with no complete
   matched-pair result.
+
+## 311. K8 replay note attribution (2026-12-17 05:22 UTC)
+
+* The 105-game set4 checker still passes 105/105 with zero errors and 929
+  nonfatal notes. A read-only audit found 651 of the 888 card-count notes are
+  exactly one card short. Spot checks of Burn and Giants show an expired staged
+  card from Light Up the Stage or a similar effect: the engine deliberately
+  drops it from playable zones and exports it as split-protocol `limbo`
+  (`test/unit/test_duel_proc.cpp` covers that representation). In a Landfall
+  replay, the live board loses 17 permanents at an Opalescence interaction;
+  the opposing hidden graveyard receives them at the next `SYNC`, accounting
+  for that transient 17-card deficit. The review guide now names those
+  limitations while retaining the warning that all 929 notes have not been
+  individually audited.
+* The one-sided K16 extension remains live at 312/630 jobs, B fixed K8. The
+  fixed final-capture Linux build is at 355/521 and the separate reanimation
+  build near 288/521. Both pending attack-token and Kalonian Windows jobs are
+  still in Release compilation. No gate or K16 win-rate verdict changed.
