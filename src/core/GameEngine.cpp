@@ -1819,6 +1819,33 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Jorn, God of Winter (attack_untap_snow_permanents): did it attack? The untap itself is applied
     // AFTER ResolveCombatDamage, which is where attackers get tapped -- see AttackUntapSnowFires.
     // Mirrors TurnSolver::SimulateCombat (same two shared helpers, same two points).
+    if (duelhook::t_priority != nullptr && !untap_snow_triggers.empty())
+    {
+        std::vector<int> attacking_nums = declaration_nums;
+        for (int i : atk_idx)
+        {
+            if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(attacking_nums.begin(), attacking_nums.end(), num) == attacking_nums.end())
+            { attacking_nums.push_back(num); }
+        }
+        for (const AttackUntapSnowTrigger& trigger : untap_snow_triggers)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = trigger.source;
+            object.controller_index = trigger.controller;
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            if (duelhook::t_priority(state, site))
+            {
+                m_ai.DropCommittedLineForCtrlInject();
+                duelhook::RefindAttackers(state, attacking_nums, original_declared_n, atk_idx, declared_n);
+            }
+            if (duelhook::TurnOver()) { return; }
+        }
+    }
     const bool jorn_untap = AttackUntapSnowFires(
         state, state.active_player_index, atk_idx, declared_n,
         duelhook::t_priority != nullptr ? &untap_snow_triggers : nullptr);
