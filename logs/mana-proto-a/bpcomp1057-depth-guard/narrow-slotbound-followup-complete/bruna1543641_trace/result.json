@@ -1,0 +1,9 @@
+{
+ "game": "Bruna 1543641 max_turns 8, slim 5d68a43dfaac, sidecar.env flags",
+ "instrumented_binary": "worktree bruna1543641-trace (wip/bruna1543641-trace-20261217), print-only; reproduces old T5 f703b82e1a6cf31a 39229u and A T6 1f7c5c6a79d26699 63918u",
+ "divergence": "T2 main-1 root FullSearchLine, ladder pass 4 (limit 18000 units)",
+ "old": {"pass1_3_used": 129, "cand1_PilgrimSolRingPilgrim_done_at": 16908, "cand1_units": 16779, "cand2_PilgrimPilgrim_done_at": 17216, "cand2_units": 308, "cand2_tail": 5},
+ "A": {"cand1_done_at": 18000, "cand1_units": 17871, "cand2": "never scored (budget exhausted)", "result": "pass4 win=9 -> unverified escalation H1 win=6 -> FALLBACK lookahead"},
+ "cand1_excess_attribution": {"drift_total": 1093, "in_inserted_hunks": 1087, "in_common_tree": 6, "inserted_lines_all_at": "T5 d1 (last in-window turn)", "A_added_scored": 223, "A_added_post_apply_dupe": 317, "A_added_stillborn": 102, "A_added_waves": 74, "A_added_tail_wins": 0, "all_A_added_contain": "Troyan, Gutsy Explorer"},
+ "budget_sweep_ms": {"A_20": "T6", "A_21_to_30": "T5 exact original digest", "old_20": "T5", "old_18": "T6 (A's T6 digest)", "old_16": "T6"}
+}

@@ -550,3 +550,23 @@ controls are retained (focused gate), and cost and units are measured on one sou
 
 Running now: the sidecar-**off** A arm on the same 1543000 seeds (A jobs only, slim binary), to find any game the sidecar
 changes that is not already in the change list (a prior-A loss it repairs to a tie, or a tie it breaks).
+
+**Bruna 1543641 diagnosis (the held-out loss): budget starvation by A-added plans in an earlier, losing sibling.**
+[Trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/bruna1543641_trace/result.json)
+on a print-only build that reproduces both digests and unit totals (branch `wip/bruna1543641-trace-20261217`, `b2269e76b`).
+The arms first differ at the turn-2 main-1 root search, ladder pass 4 (18,000 units). Both enumerate the same root menu in the same
+order. In the original, candidate 1 (Pilgrim, Sol Ring, Pilgrim) finishes at 16,908 units without a win, and candidate 2 (Pilgrim,
+Pilgrim) finds the T5 win in **308** units. In A, candidate 1 costs **1,093 units more** and hits the cap, so candidate 2 is never scored
+and A falls back to T6. 1,087 of the 1,093 are lines only A has, all at turn 5 with one ply left (the widest ply), all A-added plans
+containing Troyan, Gutsy Explorer that A's payment model admits above the old scalar ceiling: 223 scored (none wins), 317 landing on an
+already-scored state, 74 breakpoint waves. A's overhead on shared nodes is only 6 units, so `NO_PLAN_PRICE` works where it applies.
+Budget sweep: A wins T5 with the original's exact digest at 21–40 ms; the original loses the same way, to A's exact T6 digest, at 18 ms.
+Both arms sit about 5% from the same edge. This is the Hydras 1541284 residual's family (`mana-proto-a-adoption-review.md`), not the
+shared-state kind the sidecar fixed. The general rule: A's extra lines land on the frontier ply of every subtree, so under a fixed
+per-decision budget spent in candidate order, a losing early sibling consumes what a later winning sibling needed.
+
+Remedy assessment (nothing implemented). Pruning these plans is lossy, because they are A's gains. Making them free just raises
+CPU. The budget-sound shape is the boundary this doc already asks for: **charge A-added plans to a separate, capped allowance**, so
+the base search keeps the original's sequence and full budget. That allowance is unlimited at budget 0, so nothing becomes unfindable. It is
+read-only toward base state, like the sidecar, but an A-added win must still tighten the base cutoff. Catching the 317 duplicate-state
+A-added plans before they are applied is a sound collapse worth ~29% of the excess here, but not enough on its own (317 left vs 308 needed).

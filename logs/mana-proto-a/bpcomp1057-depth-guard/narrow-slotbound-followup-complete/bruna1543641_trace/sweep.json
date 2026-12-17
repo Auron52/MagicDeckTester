@@ -1,0 +1,248 @@
+{
+ "same_seed_inflight": 0,
+ "jobs": [
+  {
+   "name": "trial_b20",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true,
+    "MTG_MANA_NATIVE_TAIL": true,
+    "MTG_AUGMENT_NONBINDING_BOUND": true,
+    "MTG_AUGMENT_NO_PLAN_PRICE": true,
+    "MTG_AUGMENT_LAZY_CAND_RESET": true
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "trial_b21",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true,
+    "MTG_MANA_NATIVE_TAIL": true,
+    "MTG_AUGMENT_NONBINDING_BOUND": true,
+    "MTG_AUGMENT_NO_PLAN_PRICE": true,
+    "MTG_AUGMENT_LAZY_CAND_RESET": true
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 21
+  },
+  {
+   "name": "trial_b22",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true,
+    "MTG_MANA_NATIVE_TAIL": true,
+    "MTG_AUGMENT_NONBINDING_BOUND": true,
+    "MTG_AUGMENT_NO_PLAN_PRICE": true,
+    "MTG_AUGMENT_LAZY_CAND_RESET": true
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 22
+  },
+  {
+   "name": "trial_b23",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true,
+    "MTG_MANA_NATIVE_TAIL": true,
+    "MTG_AUGMENT_NONBINDING_BOUND": true,
+    "MTG_AUGMENT_NO_PLAN_PRICE": true,
+    "MTG_AUGMENT_LAZY_CAND_RESET": true
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 23
+  },
+  {
+   "name": "trial_b24",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true,
+    "MTG_MANA_NATIVE_TAIL": true,
+    "MTG_AUGMENT_NONBINDING_BOUND": true,
+    "MTG_AUGMENT_NO_PLAN_PRICE": true,
+    "MTG_AUGMENT_LAZY_CAND_RESET": true
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 24
+  },
+  {
+   "name": "trial_b26",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true,
+    "MTG_MANA_NATIVE_TAIL": true,
+    "MTG_AUGMENT_NONBINDING_BOUND": true,
+    "MTG_AUGMENT_NO_PLAN_PRICE": true,
+    "MTG_AUGMENT_LAZY_CAND_RESET": true
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 26
+  },
+  {
+   "name": "trial_b30",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true,
+    "MTG_MANA_NATIVE_TAIL": true,
+    "MTG_AUGMENT_NONBINDING_BOUND": true,
+    "MTG_AUGMENT_NO_PLAN_PRICE": true,
+    "MTG_AUGMENT_LAZY_CAND_RESET": true
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 30
+  },
+  {
+   "name": "trial_b40",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true,
+    "MTG_MANA_NATIVE_TAIL": true,
+    "MTG_AUGMENT_NONBINDING_BOUND": true,
+    "MTG_AUGMENT_NO_PLAN_PRICE": true,
+    "MTG_AUGMENT_LAZY_CAND_RESET": true
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 40
+  },
+  {
+   "name": "old_b20",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 20
+  },
+  {
+   "name": "old_b18",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 18
+  },
+  {
+   "name": "old_b16",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 1,
+   "seed": 1543641,
+   "game_index": 1543641,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false
+   },
+   "starting_life": 20,
+   "opponent_heads": 1,
+   "max_turns": 8,
+   "same_seed_inflight": 0,
+   "budget_ms": 16
+  }
+ ]
+}
