@@ -6553,3 +6553,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   cumulative gate. Neither has a verdict yet; real InlineTrigger responder
   menus remain empty. The one-sided K16 batch remains active with B fixed K8.
   The post-branch reference safety scan passed all **203** worktrees (exit 0).
+
+## 305. K8 review-replay audit (2026-12-17 04:04 UTC)
+
+* Independently parsed all 105 `set4_child_human/trace/*_duel.json` files:
+  **48 A wins / 57 B wins**, rounds **3–13**, median **91** replay steps
+  (maximum 197). There are **127 RESPONSE steps in 66 games**, so the review
+  set contains actual interaction rather than only pass-through goldfish turns.
+  The deterministic replay checker still reports **105/105 consistent, zero
+  errors**.
+* Its **929 nonfatal notes** comprise 888 temporary card-count differences,
+  24 hand moves without a named same-step action, and 17 live-zone overlaps
+  awaiting cross-side SYNC. A sampled 120-note Giants outlier includes a cast
+  followed by a draw while the cast is in flight. These notes are not an
+  independent proof of every individual zone transition; they are separate
+  from the zero-error replay consistency gate. The set remains suitable for
+  the user's qualitative log-viewer review, with the S1 WIP menus still empty.
