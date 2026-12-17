@@ -309,3 +309,13 @@ This adds no candidate or search branch. Current build uses the normal guarded
 functions1475/unified77735; outputR/plan-owned-build-de473bf8db2d-exact-base-hash/.
 Next: native tests, existing30/arm parity, targeted native96, then fresh PGO if
 all pass. No broad quality cohort, profile adoption or Donate launch.
+
+
+Corrected de473 source: all946native/3,402,809assertions/0skips PASS15:34:19;
+existing30/arm pair PASS15:40:36 and exact against priorc9dc, including251non-wall
+rows and all7cache accounting lines. Native96 ACTUALLY PASS15:43:57,win_turn5,
+529.494s,peak7,557,021,696bytes; all10pins and session absence independently
+reviewed. Immutable reviews in the exact-base-hash run directories.
+Official same96-game PGO started15:44:51,driver843527/child843586,root1501/
+unified47767; source/test/scripts/CMake frozen. No further standalone witnesses
+or broad comparisons. Next actualPGO review then genuine1000, still unadopted.
