@@ -1178,6 +1178,54 @@ TEST_CASE("Shades always-land: pre-combat with the drop open every non-idle plan
     }
 }
 
+TEST_CASE("Shades always-land, Swamp in hand: Liliana no longer keeps the no-land plans (MTG_SHADES_ALWAYS_LAND_SWAMP)")
+{
+    // Liliana's +1 can only bring a basic Swamp, so with a basic Swamp already in hand the drop has nothing better to
+    // wait for: every non-idle plan plays a land. Fails with MTG_SHADES_ALWAYS_LAND_SWAMP=0 (the Liliana clause then
+    // keeps the no-land plans, as in the test above).
+    const ShadesProvider prov;
+    auto plans_without_land = [](GameState& s)
+    {
+        int n = 0, all = 0, idle = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            ++all;
+            if (p.land_to_play.empty() && !p.actions.empty()) { ++n; }
+            if (p.land_to_play.empty() && p.actions.empty()) { ++idle; }
+        }
+        CHECK(all > 0);
+        return n;
+    };
+    auto base = [&](bool liliana_on_battlefield)
+    {
+        GameState s = ShBase(4);
+        s.m_provider = &prov;
+        s.players[0].lands_played_this_turn = 0;
+        s.players[0].hand.push_back(ShCard("Swamp", 400));
+        s.players[0].hand.push_back(ShCard("Myriad Landscape", 401));
+        s.players[0].hand.push_back(ShCard("Wayfarer's Bauble", 402));
+        if (liliana_on_battlefield) { ShPut(s, "Liliana of the Dark Realms", 404); }
+        else { s.players[0].hand.push_back(ShCard("Liliana of the Dark Realms", 403)); }
+        ShLibrary(s, {"Swamp", "Swamp", "Exsanguinate", "Crypt Ghast"});
+        return s;
+    };
+    {
+        GameState s = base(false);
+        CHECK(plans_without_land(s) == 0);
+    }
+    {
+        GameState s = base(true);
+        CHECK(plans_without_land(s) == 0);
+    }
+    {
+        // No basic Swamp in hand (only the Myriad): Liliana's +1 can still bring a better land, so the deferral stays.
+        GameState s = base(false);
+        auto& h = s.players[0].hand;
+        h.erase(std::remove_if(h.begin(), h.end(), [](const Card& c) { return c.m_name == "Swamp"; }), h.end());
+        CHECK(plans_without_land(s) > 0);
+    }
+}
+
 TEST_CASE("Shades Myriad max: a Swamp-only land search keeps its leading maximal picks; any other shape keeps the fan")
 {
     const ShadesProvider prov;
@@ -1750,4 +1798,61 @@ TEST_CASE("Shades USER rule TL (win-turn reading): a ritual is spent only when i
     const std::vector<std::string> c = prov.TutorCandidates(s, 0, ShDef("Diabolic Tutor").params);
     REQUIRE(c.size() == 1);
     CHECK(c[0] == "Nirkana Revenant");
+}
+
+TEST_CASE("Shades wipe fold: In Garruk's Wake with nothing to destroy is cast only for extort (MTG_SHADES_WIPE_FOLD)")
+{
+    // Nine Swamps pay {7}{B}{B}. With no opposing creature / planeswalker and no extort source, no plan casts the wipe;
+    // with Crypt Ghast in hand only the plans that also cast the Ghast keep it; with Ghast in play or an opposing
+    // creature on the battlefield the plain cast stays. Fails with MTG_SHADES_WIPE_FOLD=0 (the cast is always offered).
+    const ShadesProvider prov;
+    auto count = [](GameState& s, int* with_ghast)
+    {
+        int n = 0, g = 0;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (!ShCasts(p, "In Garruk's Wake")) { continue; }
+            ++n;
+            if (ShCasts(p, "Crypt Ghast")) { ++g; }
+        }
+        if (with_ghast != nullptr) { *with_ghast = g; }
+        return n;
+    };
+    auto base = [&]()
+    {
+        GameState s = ShBase(9);
+        s.m_provider = &prov;
+        s.players[0].hand.push_back(ShCard("In Garruk's Wake", 400));
+        s.players[0].hand.push_back(ShCard("Wayfarer's Bauble", 401));
+        ShLibrary(s, {"Swamp", "Swamp", "Exsanguinate"});
+        return s;
+    };
+    {
+        GameState s = base();
+        CHECK(count(s, nullptr) == 0);
+        CHECK(prov.OffersCastNow(s, 0, ShDef("In Garruk's Wake")) == false);
+    }
+    {
+        GameState s = base();
+        s.players[0].hand.push_back(ShCard("Crypt Ghast", 402));
+        ShPut(s, "Swamp", 120);
+        ShPut(s, "Swamp", 121);
+        ShPut(s, "Swamp", 122);
+        ShPut(s, "Swamp", 123);
+        int with_ghast = 0;
+        const int n = count(s, &with_ghast);
+        CHECK(n > 0);
+        CHECK(n == with_ghast);   // every surviving wipe plan casts the Ghast (first, in canonical order)
+    }
+    {
+        GameState s = base();
+        ShPut(s, "Crypt Ghast", 403);
+        CHECK(count(s, nullptr) > 0);
+    }
+    {
+        GameState s = base();
+        ShPutBear(s, 404, 1);
+        CHECK(count(s, nullptr) > 0);
+        CHECK(prov.OffersCastNow(s, 0, ShDef("In Garruk's Wake")) == true);
+    }
 }
