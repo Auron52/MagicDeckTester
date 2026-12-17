@@ -382,6 +382,32 @@ TEST_CASE("Bruna: the attack trigger gathers Auras from battlefield, hand and gr
     CHECK(b.CombatPower(bruna) == 5 + 2 + 20 + 7);
 }
 
+TEST_CASE("Duel S1: Bruna gathers only if her attack trigger existed at declaration")
+{
+    BoardBr declared;
+    const int bruna = declared.Put("Bruna, Light of Alabaster");
+    const int aura = declared.Hand("Unflinching Courage");
+    const std::vector<int> attackers{ 0 };
+    const auto fired = CaptureAttackGatherAuraTriggers(declared.s, 0, attackers, 1);
+    REQUIRE(fired.size() == 1);
+    CHECK(fired[0].source_number == bruna);
+    FireAttackGatherAuras(declared.s, 0, attackers, 1, &fired);
+    REQUIRE(declared.ByNum(aura) != nullptr);
+    CHECK(declared.ByNum(aura)->aura_attached_to == bruna);
+
+    BoardBr late;
+    late.Put("Birds of Paradise");
+    const int late_aura = late.Hand("Unflinching Courage");
+    const std::vector<int> one_attacker{ 0 };
+    const auto none = CaptureAttackGatherAuraTriggers(late.s, 0, one_attacker, 1);
+    CHECK(none.empty());
+    late.Put("Bruna, Light of Alabaster");  // put attacking after declaration
+    const std::vector<int> now_attacking{ 0, 1 };
+    FireAttackGatherAuras(late.s, 0, now_attacking, 2, &none);
+    CHECK(late.ByNum(late_aura) == nullptr);
+    CHECK(late.s.players[0].hand.size() == 1);
+}
+
 TEST_CASE("Bruna: a main-phase Colossification cast on a ready attacker stops it attacking")
 {
     BoardBr b;
