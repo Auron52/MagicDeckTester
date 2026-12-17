@@ -105290,16 +105290,20 @@ public:
         }
     }
 
-    // Comparison-only early admission: the node host's searched first child
-    // reached a second occurrence. The ordinary walker still owns later ranks.
-    void AdmitObservedHosted(const CandSeq& plans, std::size_t idx, int pend_at, int seen)
+    // Comparison-only early admission: the ordinary base apply itself reached
+    // a second occurrence. The ordinary walker still owns later ranks.
+    void AdmitObservedBase(const CandSeq& plans, std::size_t idx, int seen)
     {
-        if (seen <= pend_at + 1 || idx >= plans.size()) { return; }
-        AddHostedNested(plans, idx, pend_at, std::min(seen, pend_at + 2));
+        if (seen <= 1 || idx >= plans.size()) { return; }
+        std::size_t bi = m_bases.size();
+        for (std::size_t j = 0; j < m_bases.size(); ++j)
+        { if (m_bases[j] == idx) { bi = j; break; } }
+        if (bi == m_bases.size()) { return; }
+        AddSlots(plans, bi, std::min(seen, 2));
         for (std::size_t si = 0; si < m_slots.size(); ++si)
         {
             const Slot& slot = m_slots[si];
-            if (slot.base != idx || slot.at != pend_at + 1 || slot.k_next != 0 || slot.done) { continue; }
+            if (slot.base != idx || slot.at != 1 || slot.k_next != 0 || slot.done) { continue; }
             if (std::find(m_observed_slots.begin(), m_observed_slots.end(), si) == m_observed_slots.end())
             { m_observed_slots.push_back(si); }
         }
@@ -133829,13 +133833,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const bool mana_wave_cadence = s_mana_wave_cadence > 0 && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
-    static const bool s_mana_hosted_nested = EnvOn("MTG_MANA_HOSTED_NESTED");   // comparison, DEFAULT OFF
-    const bool mana_hosted_nested = s_mana_hosted_nested && s_mana_wave_cadence == 0
-        && BpSearchDepth() == 1 && BpNodeNestedSlotsOn() && manasolve::play::AugmentGenerationOn()
+    static const bool s_mana_base_observed = EnvOn("MTG_MANA_BASE_OBSERVED");   // comparison, DEFAULT OFF
+    const bool mana_base_observed = s_mana_base_observed && s_mana_wave_cadence == 0
+        && BpSearchDepth() == 1 && BpNestDiscover() && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
-    const bool mana_wave_persistent = mana_wave_cadence || mana_hosted_nested;
-    std::size_t hosted_admitted = 0;
+    const bool mana_wave_persistent = mana_wave_cadence || mana_base_observed;
+    std::map<std::size_t, int> observed_bases;
     std::optional<BpWaveWalker> persistent_wave;
     std::size_t wave_admitted = 0;
     std::vector<std::pair<uint32_t, uint32_t>> wave_slot_tally;
@@ -133867,13 +133871,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             begin = wave_admitted;
             persistent_wave->AdmitRange(state, pre_view, begin, scanned, nullptr, node_host_here,
                                         m1_canon_bases.empty() ? nullptr : &m1_canon_bases);
-            if (mana_hosted_nested)
+            if (mana_base_observed)
             {
-                for (; hosted_admitted < node_nested.size(); ++hosted_admitted)
+                for (auto it = observed_bases.begin(); it != observed_bases.end(); )
                 {
-                    const NodeNested& nn = node_nested[hosted_admitted];
-                    if (nn.idx >= scanned) { break; }
-                    persistent_wave->AdmitObservedHosted(pre_view, nn.idx, nn.pend_at, nn.want);
+                    if (it->first >= scanned) { ++it; continue; }
+                    persistent_wave->AdmitObservedBase(pre_view, it->first, it->second);
+                    it = observed_bases.erase(it);
                 }
             }
             wave_admitted = scanned;
@@ -134175,13 +134179,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     bool mana_wave_started = false;
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
-        if (mana_hosted_nested)
+        if (mana_base_observed)
         {
             bool ready = persistent_wave && persistent_wave->HasObserved();
             if (!ready)
-            { for (std::size_t ni = hosted_admitted; ni < node_nested.size(); ++ni)
-              { const NodeNested& nn = node_nested[ni];
-                if (nn.idx < scanned && nn.want > nn.pend_at + 1) { ready = true; break; } } }
+            { for (const auto& [base, seen] : observed_bases)
+              { if (base < scanned && seen > 1) { ready = true; break; } } }
             const long long early_cap = s_mana_wave_early_pct > 0
                 ? (budget->Limit() / 100) * s_mana_wave_early_pct
                 : std::numeric_limits<long long>::max();
@@ -134640,9 +134643,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // MTG_BP_DEV_SEQ: a variant this loop applies (a wave-0 rank) has no walker slot to report
         // through, so its reach is read here and seeded into the walker below.
         const bool m1_dvs = m1_devseq && p.bp_choice >= 0 && !p.bp_all;
-        if (m1_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
+        const bool observed_base = mana_base_observed && p.bp_choice < 0;
+        if (m1_dvs || observed_base) { g_bp_seen_last = 0; }
+        if (m1_dvs) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
         const unsigned long long dvs_lat_apply0 = g_devseq_latent_n;   // MTG_DEV_SEQ_TAIL_SKIP (the apply skip)
         ApplyPlanDirect(s, p, true, &bp, node_host_here ? &node_snap : nullptr);
+        if (observed_base && !node_snap.pending && g_bp_seen_last > 1)
+        { observed_bases[pre_i] = std::min(2, g_bp_seen_last); }
         const bool dvs_apply_latent = g_devseq_latent_n != dvs_lat_apply0;
         const int  dvs_apply_n = g_bp_cands_last, dvs_apply_m = g_bp_demoted_last;
         if (m1_dvs && !node_snap.pending && DevSeqSeedWorth(p.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
