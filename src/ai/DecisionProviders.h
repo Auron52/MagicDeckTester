@@ -5754,6 +5754,9 @@ public:
     // per-plan drop of that survivor lost the Ambition line too (test_shades_cards "self-target discard", 2026-12-15).
     bool OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell, bool at_opponent) const override;
     bool OffersSelfDiscardName(const GameState& s, const CardDefinition& spell, const std::string& name) const override;
+    //   (W) MTG_SHADES_WIPE_FOLD (DEFAULT ON, a sound fold): In Garruk's Wake with no opposing creature / planeswalker is
+    //       cast only for extort (the opponent-discard fold's shape; definition in DecisionProviders.cpp).
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
     // THE EXTORT SPARE FOLD (MTG_SHADES_EXTORT_SPARE; see DecisionProvider::ExtortSpareFold and the definition).
     bool ExtortSpareFold(const GameState& s) const override;
     bool PlanListFilterLive(const GameState& s) const override;

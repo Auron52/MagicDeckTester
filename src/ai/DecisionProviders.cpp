@@ -28678,6 +28678,88 @@ bool ShadesProvider::OffersSelfDiscardName(const GameState&, const CardDefinitio
     if (!ShadesDiscardPruneOn()) { return true; }
     return ShadesFlashbackCard(CardDatabase::Instance().Lookup(name));
 }
+// (W) IN GARRUK'S WAKE WITH NOTHING TO DESTROY IS CAST ONLY FOR EXTORT (MTG_SHADES_WIPE_FOLD, DEFAULT ON, a sound fold;
+// =0 always offers the cast; 2026-12-17, docs/design/analysis-Shades.md Stage 5f part 10). The opponent-discard fold's
+// shape, applied to the list's other no-effect spell. "Destroy all creatures you don't control and all planeswalkers you
+// don't control" (ResolveDestroyOppCreaturesPlaneswalkers): with no creature (an animated land included) and no
+// planeswalker controlled by another player, its resolution changes nothing, so the cast is {7}{B}{B} and a card for
+// whatever reads a CAST. In this list that is extort and nothing else: no storm or spell-count payoff, no graveyard
+// reader but Increasing Ambition's own flashback, no hand-size reader (a held card is only cleanup-discard exposure, and
+// the cleanup can bin it -- the same end state as having cast it). Our own spells and abilities never give an opponent
+// a creature or a planeswalker, and the passive opponent acts only in its own turn, so the root's "nothing to destroy"
+// holds at every cast of the turn. Hence, exactly as for Thoughtseize / Hymn at the opponent:
+//   * at CollectActions (OffersCastNow; search, breakpoint lists, rollouts and greedy re-solves alike) the cast is not
+//     offered while no extort permanent is ours AND no extort card is in hand (a plan that casts Crypt Ghast first keeps
+//     it);
+//   * in a searched plan list (PlanListAdmit), with no extort permanent at the root, a plan that casts the wipe is
+//     dropped unless the same plan also casts an extort card -- the canonical order casts the creature (tier 10) before
+//     the sorcery (tier 20), so that Ghast is in play at the wipe's cast. A tutor's find is cast only in the breakpoint
+//     continuation, which re-enumerates and asks both halves again.
+// The same plan without the wipe is in the list (every subset of payable casts is enumerated; "do nothing" stays), and
+// it has every mana the wipe plan has. Restricts only; human play and MTG_UNPRUNED never ask (the engine's gates).
+static bool ShadesWipeFoldOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_WIPE_FOLD", true);   // DEFAULT ON; =0 always offers In Garruk's Wake
+    return on;
+}
+static bool ShadesIsWipe(const CardDefinition* d) { return d != nullptr && d->params.destroy_opp_creatures_planeswalkers; }
+static bool ShadesWipeHasTarget(const GameState& s, int me)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == me) { continue; }
+        if (p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker)) { return true; }
+    }
+    return false;
+}
+static bool ShadesIsWipeCast(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand) { return false; }
+    return ShadesIsWipe(a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name));
+}
+// Is the plan-list half live at this root? The fold is on, the wipe has nothing to destroy, no extort permanent is ours
+// yet, an extort card is in hand (else the cast half already refused the wipe) and a wipe is in hand.
+static bool ShadesWipePlanLive(const GameState& s)
+{
+    if (!ShadesWipeFoldOn() || ShadesWipeHasTarget(s, s.active_player_index) || ShadesExtortOnBattlefield(s)
+        || !ShadesExtortInHand(s))
+    { return false; }
+    for (const Card& c : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    { if (ShadesIsWipe(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    return false;
+}
+static void ShadesWipeAdmit(const std::vector<DecisionProvider::PlanView>& plans, std::vector<char>& admit)
+{
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        if (!admit[i] || plans[i].actions == nullptr) { continue; }
+        bool wipe = false, extort = false;
+        for (const Action& a : *plans[i].actions)
+        {
+            if (ShadesIsWipeCast(a)) { wipe = true; }
+            else if (ShadesIsExtortCast(a)) { extort = true; }
+        }
+        if (wipe && !extort) { admit[i] = 0; }
+    }
+}
+// MTG_SHADES_WIPE_NEVER (DEFAULT OFF; a LOSSY measurement lever for the USER's open question "should In Garruk's Wake
+// be never cast?", 2026-12-17): =1 never offers the wipe, so the extort-only cast (k drains for {7}{B}{B} + k with k
+// Ghasts in play) is gone too. Not adopted; the default is the USER's call.
+static bool ShadesWipeNeverOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_WIPE_NEVER");
+    return on;
+}
+bool ShadesProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    // A provider prune: human play and MTG_UNPRUNED see the cast (CollectActions does not gate this hook itself).
+    if (!ShadesIsWipe(&def) || HumanPlayActive() || DecisionUnpruned()) { return DeckProvider::OffersCastNow(s, controller, def); }
+    if (ShadesWipeNeverOn()) { return false; }
+    if (ShadesWipeFoldOn() && controller == s.active_player_index
+        && !ShadesWipeHasTarget(s, controller) && !ShadesExtortOnBattlefield(s) && !ShadesExtortInHand(s))
+    { return false; }
+    return DeckProvider::OffersCastNow(s, controller, def);
+}
 static bool ShadesXDrainSinglePruneOn()
 {
     static const bool on = EnvOn("MTG_SHADES_XDRAIN_SINGLE", true);   // DEFAULT ON; =0 keeps two-Exsanguinate plans
@@ -29109,7 +29191,7 @@ static void ShadesDiscardXDrainAdmit(const GameState& s, const std::vector<Decis
 }
 bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 {
-    return (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2) || ShadesOppDiscardPlanLive(s)
+    return (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2) || ShadesOppDiscardPlanLive(s) || ShadesWipePlanLive(s)
         || ((ShadesXDrainMaxXOn() || XAlwaysMaxRuleOn()) && ShadesXDrainInHand(s) >= 1)
         || (ShadesDiscardXDrainFoldOn() && ShadesXDrainInHand(s) >= 1 && ShadesDiscardInHand(s));
 }
@@ -29130,6 +29212,7 @@ bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const
 {
     if (ShadesOppDiscardPlanLive(s)) { ShadesOppDiscardAdmit(plans, admit); }
+    if (ShadesWipePlanLive(s)) { ShadesWipeAdmit(plans, admit); }   // (W): the wipe's cast-time half
     if (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2)
     {
         const int me = s.active_player_index;
@@ -30058,18 +30141,35 @@ static bool ShadesAlwaysLandOn()
     static const bool on = EnvOn("MTG_SHADES_ALWAYS_LAND", true);   // DEFAULT ON; =0 offers every no-land plan
     return on;
 }
+// (DS) A SWAMP IN HAND IS ALREADY THE LAND LILIANA WOULD BRING (MTG_SHADES_ALWAYS_LAND_SWAMP, DEFAULT ON, a sound
+// fold; =0 restores the plain Liliana exception above; 2026-12-17, docs/design/analysis-Shades.md Stage 5f part 10).
+// Liliana's +1 puts a basic Swamp into hand -- an untapped Swamp, nothing better. When a basic Swamp is ALREADY in
+// hand, the land the deferral waits for is a copy of one the drop can take now: every land the continuation could
+// play is in hand at the root (the fetched Swamp is identical to the held one), a search shuffles without revealing a
+// draw, and the land plan that plays the held Swamp first has every mana the no-land plan has, sooner (the same
+// continuation then holds the fetched Swamp instead of the played one: isomorphic). So with a Swamp in hand the
+// Liliana clause no longer keeps the no-land plans; the tutor clause below is unchanged (a fallback tutor can reach
+// a Myriad Landscape, which a held Swamp does not stand in for). Restricts only; human play keeps every plan.
+static bool ShadesAlwaysLandSwampOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_ALWAYS_LAND_SWAMP", true);   // DEFAULT ON; =0 -> Liliana always defers
+    return on;
+}
 bool ShadesProvider::OffersLandDeferral(const GameState& s) const
 {
     if (!ShadesAlwaysLandOn()) { return true; }
     const int me = s.active_player_index;
     const Player& ap = s.players[static_cast<std::size_t>(me)];
-    bool tutor = false;
+    bool tutor = false, liliana = false, swamp_in_hand = false;
     for (const Card& c : ap.hand)
     {
+        if (c.m_is_staged) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { continue; }
-        if (ShadesIsLilianaDarkRealms(d)) { return true; }
+        if (ShadesIsLilianaDarkRealms(d)) { liliana = true; }
         if (d->params.tutor_to_hand) { tutor = true; }
+        if (d->card.IsLand() && IsBasicLandCard(*d) && ShadesIsSwampLand(c) && !d->params.enters_tapped)
+        { swamp_in_hand = true; }
     }
     for (const Card& c : ap.graveyard)
     {
@@ -30079,8 +30179,9 @@ bool ShadesProvider::OffersLandDeferral(const GameState& s) const
     for (const Permanent& q : s.battlefield)
     {
         if (q.controller_index != me) { continue; }
-        if (ShadesIsLilianaDarkRealms(CardDatabase::Instance().LookupCached(q.card))) { return true; }
+        if (ShadesIsLilianaDarkRealms(CardDatabase::Instance().LookupCached(q.card))) { liliana = true; }
     }
+    if (liliana && !(swamp_in_hand && ShadesAlwaysLandSwampOn())) { return true; }
     if (tutor)
     {
         if (!ShadesTutorPruneLive()) { return true; }

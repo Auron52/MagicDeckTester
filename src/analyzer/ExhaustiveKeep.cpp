@@ -2327,7 +2327,11 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
     // carry: a prior whose play_digest matches this run's is byte-identical play, so its ENTIRE table is
     // reusable with zero fresh rollouts.
     std::string play_digest;
-    if (!cfg.out_profile.empty() || !cfg.out_raw.empty())
+    // MTG_KEEP_SKIP_DIGEST=1 (DIAGNOSTIC ONLY, honoured only together with MTG_KEEP_BENCH, which already ignores the
+    // digest at the equivalence-cache gate): skip the 64-game battery. A replay / bench diagnostic on a deck copy
+    // never writes a profile, and the battery is ~2 CPU-minutes of every such run (2026-12-17, Shades cost work).
+    const bool skip_digest = EnvOn("MTG_KEEP_SKIP_DIGEST") && EnvInt("MTG_KEEP_BENCH", 0) > 0;
+    if ((!cfg.out_profile.empty() || !cfg.out_raw.empty()) && !skip_digest)
     {
         const auto t_dig = std::chrono::steady_clock::now();
         play_digest = RolloutConfigDigest(deck, profile, cfg.depth, cfg.budget_ms, cfg.max_turns,
@@ -3578,6 +3582,15 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
         // (docs/design/edf-slow-rollout-tail-2026-10-17.md).
         const int rl_depth  = EnvInt("MTG_KEEP_BENCH_DEPTH", cfg.depth);
         const int rl_budget = EnvInt("MTG_KEEP_BENCH_BUDGET", cfg.budget_ms);
+        auto replay_thread_cpu_ms = []() -> double
+        {
+#if defined(_WIN32)
+            return 0.0;   // no per-thread CPU clock wired on Windows; the wall column still reports
+#else
+            timespec ts{}; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+            return 1000.0 * static_cast<double>(ts.tv_sec) + static_cast<double>(ts.tv_nsec) / 1.0e6;
+#endif
+        };
         auto worker = [&]()
         {
             AIEngine ai(rollout_profile, rl_depth, rl_budget);
@@ -3588,14 +3601,21 @@ void RunExhaustiveKeep(std::ostream& os, const Decklist& deck, const MulliganPro
                 if (k >= items.size()) { break; }
                 const RItem& it = items[k];
                 const auto t0 = std::chrono::steady_clock::now();
+                const double c0 = replay_thread_cpu_ms();
+                const long long u0 = gamework::Used();
                 const double wt = it.own ? run_rs(ai, it.H, it.comp, it.pd, it.r, it.seed, nullptr)
                                          : run_one(ai, it.w, it.pd, it.r);
                 const double ms = std::chrono::duration<double, std::milli>(
                                       std::chrono::steady_clock::now() - t0).count();
+                const double cms = replay_thread_cpu_ms() - c0;
+                const long long du = gamework::Used() - u0;
                 std::lock_guard<std::mutex> lk(out_mtx);
                 total_ms += ms; total_logged += it.logged_ms;
+                // cpu_ms (this thread's CPU time) is the load-robust cost: on a shared box the wall `ms` also
+                // counts the time another process held the core.
                 std::cout << "[replay-list] ms=" << static_cast<long long>(ms) << " logged_ms=" << it.logged_ms
-                          << " win_turn=" << wt << "  " << it.line << "\n" << std::flush;
+                          << " win_turn=" << wt << " cpu_ms=" << static_cast<long long>(cms) << " units=" << du
+                          << "  " << it.line << "\n" << std::flush;
             }
         };
         std::vector<std::thread> pool;
