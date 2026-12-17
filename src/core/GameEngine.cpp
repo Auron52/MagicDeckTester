@@ -1452,7 +1452,9 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
 
     if (m_logger) { m_logger->StartPhase(state.turn_number, "COMBAT", state.in_extra_turn ? state.extra_turns_taken : 0); }
 
-    state.step = Step::CombatDamage;
+    // Attack triggers and their priority points resolve in the declare-attackers step.
+    // Goldfish keeps the existing step value until the virtual stack migration is complete.
+    if (duelhook::t_priority == nullptr) { state.step = Step::CombatDamage; }
     Player& opp = state.Opponent();
 
     // Convert the declared attackers to stable indices BEFORE any token creation (which
@@ -1466,6 +1468,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     }
     // Moraug's "for each time it has attacked this turn": the DECLARED attackers (before any token joins).
     NoteAttacksDeclared(state, state.active_player_index, atk_idx);
+    const std::vector<int> declaration_nums = DeclaredNumbers(state, atk_idx, static_cast<int>(atk_idx.size()));
+    int declared_n = static_cast<int>(atk_idx.size());
     // These two categories are the first consumers of the declaration batch. Capture both before
     // either helper resolves: a later response to Beastmaster Ascension cannot erase Inferno
     // Titan's already-triggered damage by removing the Titan from combat or the battlefield.
@@ -1542,8 +1546,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Utvara resolves first as before, but the duel has already frozen every attack trigger's
     // declaration facts. Its tokens enter before the other triggers resolve and before blockers;
     // later removal of Utvara or a declared Dragon cannot undo the token trigger.
-    FireUtvaraAttackTokens(state, state.active_player_index, atk_idx,
-                           duelhook::t_priority != nullptr ? &utvara_triggers : nullptr);
+    if (FireUtvaraAttackTokens(state, state.active_player_index, atk_idx,
+                               duelhook::t_priority != nullptr ? &utvara_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
 
     // Beastmaster Ascension's quest counters: one trigger per DECLARED attacker, resolving in the
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
@@ -1587,7 +1596,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // reaches the attacking Plants too. Searched (Plan::combat_crack_choice); the human is asked.
     FireCombatLandSearchCracks(state, state.active_player_index, atk_idx);
 
-    int declared_n = static_cast<int>(atk_idx.size());   // CR 508.4: before tokens join (Ilharg's put may shrink it)
+    declared_n = static_cast<int>(atk_idx.size());   // CR 508.4: before tokens join (Ilharg's put may shrink it)
     const int exalted_at_declare = ExaltedAtDeclare(state, state.active_player_index, declared_n);   // CR 506.5
     NotePlayCombatDeclared(state, atk_idx);   // display-only hint (PlayCombatDisplay): never read by play
     // Mavren Fein, Dusk Apostle: "whenever one or more nontoken Vampires you control attack, create a
@@ -1827,6 +1836,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     if (duelhook::t_combat_response != nullptr && duelhook::t_combat_response(state, atk_idx, exalted_bonus, declared_n))
     { m_ai.DropCommittedLineForCtrlInject(); }
     ctrlblock::DuelForceScope duel_blocks(state, atk_idx, exalted_bonus, declared_n);
+    state.step = Step::CombatDamage;
     const CombatDamageResult combat =
         ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);
     if (combat.priority_changed) { m_ai.DropCommittedLineForCtrlInject(); }

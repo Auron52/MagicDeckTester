@@ -29173,7 +29173,7 @@ inline bool ApplyEternalize(GameState& state, int controller, const std::string&
 // an attacker later cannot erase an already-created trigger.
 struct AttackUtvaraTrigger
 {
-    int source_number = 0;
+    Card source;
     int attacker_number = 0;
     int controller = 0;
     int token_count = 0;
@@ -29207,7 +29207,7 @@ inline std::vector<AttackUtvaraTrigger> CaptureUtvaraAttackTriggers(
                 if (CardHasSubtype(atk.card, req)) { matching = true; }
             }
             if (!matching) { continue; }
-            triggers.push_back({ src.card.m_number, atk.card.m_number, controller,
+            triggers.push_back({ src.card, atk.card.m_number, controller,
                                  sdef->params.attack_per_matching_creates_tokens,
                                  sdef->params.attack_per_token_power,
                                  sdef->params.attack_per_token_toughness,
@@ -29218,10 +29218,12 @@ inline std::vector<AttackUtvaraTrigger> CaptureUtvaraAttackTriggers(
     return triggers;
 }
 
-inline void FireUtvaraAttackTokens(GameState& state, int controller,
+inline bool FireUtvaraAttackTokens(GameState& state, int controller,
                                    const std::vector<int>& attackers,
                                    const std::vector<AttackUtvaraTrigger>* captured = nullptr)
 {
+    bool priority_changed = false;
+    const bool virtual_points = captured != nullptr && duelhook::t_priority != nullptr;
     std::vector<AttackUtvaraTrigger> live_scan;
     if (captured == nullptr)
     {
@@ -29231,6 +29233,18 @@ inline void FireUtvaraAttackTokens(GameState& state, int controller,
     for (const AttackUtvaraTrigger& trigger : *captured)
     {
         if (trigger.controller != controller) { continue; }
+        if (virtual_points)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = trigger.source;
+            object.controller_index = controller;
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            priority_changed |= duelhook::t_priority(state, site);
+            if (duelhook::TurnOver()) { return priority_changed; }
+        }
         for (int k = 0; k < trigger.token_count; ++k)
         {
             // untapped; pings via FireEtbWatchers (and, with a Dragon Tempest out, gains haste)
@@ -29238,6 +29252,7 @@ inline void FireUtvaraAttackTokens(GameState& state, int controller,
                         trigger.token_subtypes, std::string(), trigger.token_keywords);
         }
     }
+    return priority_changed;
 }
 
 // Shroofus Sproutsire: "Whenever a Saproling you control deals combat damage to a player, create
