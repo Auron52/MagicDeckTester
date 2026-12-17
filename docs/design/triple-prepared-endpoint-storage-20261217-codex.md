@@ -158,3 +158,22 @@ PutBackFoldMemo F4 smaller-line lookup directly indexes them. Existing4 exact
 oracles unchanged; no candidate removed, no search/mana branch.
 Official incrementalbuild started2026-12-17T13:54:04.401820+00:00, driver817686/start17815661, child817821, unified41157.
 OutputR/plan-owned-build-eca0a05b6a3e-prepared-full-view/; exactobserver registered. Next actualnative then bounded96.
+
+13:58 ACTUAL eca0 developmentbuild/native PASS:946cases/3,402,808assertions/0skips;
+original crash and all4 storage variants pass. Immutable reviews in
+R/plan-owned-build-eca0a05b6a3e-prepared-full-view/.
+Bounded96 started2026-12-17T13:58:25.152317+00:00, driver818972/start17841643, GDB819041/start17841995.
+OutputR/triple-prepared-full-view-native96-eca0a05-20261217/receipt.json; unified44113/rootfinitewaiter1298.
+Exact observer1291 registered via NEWfolder root-exact-observer-restart-20261217-1355.
+Same12GiB/20min/native5215097. Next actualmemory result then existing30game parity
+only if successful; nofull1000/PGO/adoption/Donate yet. Root owns all stages.
+
+14:00 ACTUAL eca0 full-view96 still failed12GiB at13,092,204,544bytes; allpins
+and terminal driver818972/GDB819041 independently verified. Exact real counts
+matched187b, indicating the failing collector is reached through another host.
+No new source edit yet: use existing immutable eca0 image under GDB to capture
+PbLazyAppend actual caller once real collector exceeds1,000,000,000bytes, then
+quit, no game/profile claim. Helper679be2ff4 adds --collector-stack-only.
+Actualdiagnostic started2026-12-17T14:02:24.409775+00:00, driver819690/start17865278, child819829/start17865921.
+OutputR/triple-actual-collector-stack96-eca0a05-20261217/; unified24436/rootfinitewaiter1308.
+Newexactobserver1291 registered. Root owns stackreview and nextimplementation.
