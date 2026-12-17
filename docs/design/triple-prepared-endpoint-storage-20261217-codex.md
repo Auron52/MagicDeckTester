@@ -124,3 +124,14 @@ and prototypes stay ordered. Existing four oracle variants retained unchanged.
 Official incremental build ACTUAL13:36:59 driver813123/start17713168,
 child813258/start17713578,unified4938/rootfinitewaiter1243. Exactobserver registered.
 Next actualbuild/native review then bounded96. Still UNVERIFIED/UNADOPTED.
+
+13:42 actual518 native failed SIGSEGV, 894cases passed before crash. Exact
+focused GDB points to SolveWithLookahead candidates.front() copying an empty real
+list. Native failure independently reviewed; no96/gen/adoption. Revisedc8d4f8003
+(source187b2f0b12a68d50ce2d09a60341e6dc38e98405) preserves each run first
+real representative, following existing fan contracts. It still interns rows
+for groups of TWO or more (oldfirstversionrequired4), removes duplicate prototype
+actions, and does not protect obsolete axis indices. Singleton plans remain real.
+Native four oracle variants unchanged. Incremental officialbuild started 2026-12-17T13:44:09.519051+00:00
+outputR/plan-owned-build-187b2f0b12a6-action-row-representatives/engines-and-units.json; driver815080, child815215.
+Next actualbuild/native then bounded96; no full1000 until actualproof.
