@@ -6686,3 +6686,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   cumulative gate so the same tip does not incur five redundant full builds.
   If a serial branch gate has already started building, assess its progress
   before superseding it; do not cancel a live build blindly.
+
+## 314. Cumulative tip gate waiter live (2026-12-17 05:34 UTC)
+
+* The source-pinned `s1-double-team-priority/cumulative_gate.sh` is now live
+  in unified exec session `33743`, PID `2997322`, waiting for its exact Windows
+  success marker (`build/scratch/duel/s1_double_team_cumulative_gate/WINDOWS.OK`).
+  It has no `build.log`, `ALL.DONE`, or `STOPPED`; no Linux verdict is claimed.
+  The earlier `nohup` attempt exited without running the script, and its stale
+  `watch.pid` was corrected to the verified live PID. Once Windows CI is
+  terminal, write the exact marker only if it succeeded. Before doing so,
+  inspect the Raggadragga serial gate PID `2905699`; if still only waiting,
+  supersede that chain to avoid duplicate full builds. The final-capture fast
+  gate, K batch and viewer remain live.
