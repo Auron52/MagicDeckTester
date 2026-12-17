@@ -18,6 +18,31 @@ profile/viewer readiness BEFORE full Donate generation. Prepared14GiB attempt
 remains UNEXECUTED and must be reviewed against actual headroom before launch.
 No invented comparison/search branches/new builds/replays are requested.
 
+### Donate scout completed; Triple profile is next — 2026-12-17 06:54 UTC
+
+Root's exact finite waiter actually completed06:54:03. Donate driver681593 and
+analyzer681652 exact identities are absent; receipt terminal rc0, no guard.
+Prepared terminal reviewer actually PASS06:54:18: all620534 cell-sides have
+one sample, K18/policy/source/play identity and frozen pins verified. Peak
+5,060,403,200bytes. R/donate-k18-scout-20261217/terminal-reviewed.json binds the
+complete native probe/cache/log/profile. Native projected FAST81.3h and
+COMPLETE162.6h are rough guides, not guarantees or adoption evidence.
+Preserve/reuse this scout; full Donate generation has NOT launched.
+
+Next authorized stage: same-source/same-PGO standard Triple1000, measured
+resource-only14GiB retry. Root preflight06:54:27 found32 CPUs,19.14GiB available
+RAM/23.17GiB free swap, big lock FREE, no native engine/compiler process.
+Launcher's independent entry check still requires18GiB available at launch.
+Command from this checkout:
+`python3 -u docs/design/triple-standard-baseline-cap14-20261217-codex.py --build-receipt /workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216/plan-owned-build-aaba0cc64f97-tutor-runs2/pgo/receipt.json --output /workspaces/MagicDeckTester/build/scratch/claude-orchard/current-recovery-20261216/triple-standard-baseline-aaba0cc64f97-cap14-20261217`
+One worker is the recorded measured memory exception. This repeats the full
+canonical1000 because the failed12GiB attempt has no resumable card-score
+checkpoint. No extra comparison, game-search branch, build or witness.
+On actual success run cap14 terminal reviewer, install the real profile in
+PRIMARY, protect/commit/push and GET the normal picker. On another guard failure
+preserve evidence, do not blindly retry, and return to authorized Donate fast.
+Prepared cap14 output is NOT success evidence; main goal remains ACTIVE.
+
 06:38 root re-read the unexecuted14GiB launcher and its terminal reviewer.
 Updated only its receipt owner to /root; the same frozen PGO binary, standard
 1000-game recipe, single-worker memory exception and existing evidence remain.
