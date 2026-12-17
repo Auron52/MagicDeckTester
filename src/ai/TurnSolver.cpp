@@ -135041,6 +135041,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         (*rec_map)[key] = std::move(node_vals);
     }
 
+    // Keep the existing wave scorer callable as one node operation before changing when the
+    // node admits wave candidates. This first extraction leaves its only call in the old place.
+    auto score_deferred_waves = [&]() -> std::optional<TurnSolver::SearchLine>
+    {
     // ---- DEFERRED CONTINUATION WAVES (see BpWaveWalker) ------------------------------------------
     // Wave 0 above reached only ranks 0..W-1 of each breakpoint's RANKED continuation list; walk the
     // rest here. Deliberately AFTER the loop and AFTER node_vals is stored, and node_vals is never
@@ -135290,6 +135294,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             }
         }
     }
+
+    return std::nullopt;
+    };
+    if (auto wave_result = score_deferred_waves()) { return *wave_result; }
 
     // ---- DEFERRED GROUP WAVES (see groupwave / CapGroupsBySituationalRank) -----------------------
     // Wave 0's enumeration kept only the top-`cap` groups by situational rank; each tranche below
