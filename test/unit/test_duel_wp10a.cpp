@@ -103,6 +103,7 @@ std::vector<Seen> g_seen;
 int g_upkeep_seen = 0;
 std::vector<bool> g_damage_steps;
 int g_utvara_points = 0;
+int g_attack_priority_points = 0;
 const GameState* g_real = nullptr;   // the windows open on the REAL state only (the driver's hook checks the same)
 bool Record(GameState& s, duelhook::PrioritySite& site)
 {
@@ -859,6 +860,99 @@ TEST_CASE("Duel S1: declaration captures quest and damage triggers before either
     Erase(s, 20);
     ApplyAttackTriggerDamage(s, 0, declared, &damage);
     CHECK(s.players[1].life == 17);
+}
+
+TEST_CASE("Duel S1: response to Beastmaster does not erase Titan's attack trigger")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Beastmaster Ascension", 10);
+    put(s, "Inferno Titan", 20);
+    const std::vector<int> declared{Find(s, 20)};
+    const auto quests = CaptureAttackQuestTriggers(s, 0, declared);
+    const auto damage = CaptureAttackDamageTriggers(s, 0, declared);
+    REQUIRE(quests.size() == 1);
+    REQUIRE(damage.size() == 1);
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 10);
+        CHECK(site.object->targets.empty());
+        ++g_attack_priority_points;
+        Erase(state, 20);
+        return true;
+    };
+    const bool changed = ApplyAttackQuestCounters(s, 0, declared, &quests);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 10))].quest_counters == 1);
+    ApplyAttackTriggerDamage(s, 0, declared, &damage);
+    CHECK(s.players[1].life == 17);
+}
+
+TEST_CASE("Duel S1: response to Titan does not erase Giant's modal attack trigger")
+{
+    Load();
+    GameState s = Fresh();
+    s.step = Step::DeclareAttackers;
+    s.players[1].life = 10;
+    s.scripted_tectonic_mode = 0;  // choose the damage mode before the defender gets priority
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Inferno Titan", 20);
+    put(s, "Tectonic Giant", 30);
+    const std::vector<int> declared{Find(s, 20), Find(s, 30)};
+    const auto damage = CaptureAttackDamageTriggers(s, 0, declared);
+    const auto modal = CaptureAttackModalTriggers(s, 0, declared);
+    REQUIRE(damage.size() == 1);
+    REQUIRE(modal.size() == 1);
+    CHECK(modal[0].mode == 0);
+    g_attack_priority_points = 0;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(site.kind == duelhook::PrioritySite::Kind::InlineTrigger);
+        REQUIRE(site.object != nullptr);
+        CHECK(site.object->source.m_number == 20);
+        REQUIRE(site.object->targets.size() == 1);
+        CHECK(site.object->targets[0].type == Target::Type::Player);
+        CHECK(site.object->targets[0].player_index == 1);
+        ++g_attack_priority_points;
+        Erase(state, 30);
+        return true;
+    };
+    const bool changed = ApplyAttackTriggerDamage(s, 0, declared, &damage);
+    duelhook::t_priority = nullptr;
+    CHECK(changed);
+    CHECK(g_attack_priority_points == 1);
+    CHECK(s.players[1].life == 7);
+    ApplyAttackModalTriggers(s, 0, declared, &modal);
+    CHECK(s.players[1].life == 4);
 }
 
 TEST_CASE("Duel S1: a modal attack trigger keeps its declaration mode and survives its source")

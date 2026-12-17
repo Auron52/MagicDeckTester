@@ -1558,8 +1558,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // declare-attackers step so the +5/+5 applies to this same combat. Fired BEFORE the Adeline
     // token block below, because tokens PUT onto the battlefield attacking were never declared
     // (CR 508.4) and must not trigger it. Mirrors TurnSolver::SimulateCombat (lockstep). Gated inert.
-    ApplyAttackQuestCounters(state, state.active_player_index, atk_idx,
-                             duelhook::t_priority != nullptr ? &quest_triggers : nullptr);
+    if (ApplyAttackQuestCounters(state, state.active_player_index, atk_idx,
+                                duelhook::t_priority != nullptr ? &quest_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
     ApplyAttackHoneCounters(state, state.active_player_index, atk_idx,
                             duelhook::t_priority != nullptr ? &hone_triggers : nullptr);
 
@@ -1567,8 +1572,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // 3 to the opponent's face per attacking copy. Fired HERE, before the Adeline token block, for
     // the same CR 508.4 reason the quest counters above are -- a token PUT onto the battlefield
     // attacking was never declared and must not trigger it. Mirrors TurnSolver::SimulateCombat.
-    ApplyAttackTriggerDamage(state, state.active_player_index, atk_idx,
-                             duelhook::t_priority != nullptr ? &damage_triggers : nullptr);
+    if (ApplyAttackTriggerDamage(state, state.active_player_index, atk_idx,
+                                 duelhook::t_priority != nullptr ? &damage_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
 
     // Tectonic Giant's modal attack trigger ("choose one -- 3 damage to each opponent; or exile
     // the top two and play one"). Same CR 508.4 position as the two calls above. The MODE is the

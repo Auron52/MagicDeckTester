@@ -29443,14 +29443,27 @@ inline std::vector<AttackQuestTrigger> CaptureAttackQuestTriggers(
     return out;
 }
 
-inline void ApplyAttackQuestCounters(GameState& state, int controller,
+inline bool ApplyAttackQuestCounters(GameState& state, int controller,
                                      const std::vector<int>& declared_attacker_indices,
                                      const std::vector<AttackQuestTrigger>* captured = nullptr)
 {
     if (captured != nullptr)
     {
+        bool priority_changed = false;
         for (const AttackQuestTrigger& trigger : *captured)
         {
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
             for (Permanent& src : state.battlefield)
             {
                 if (src.card.m_number != trigger.source.m_number) { continue; }
@@ -29458,9 +29471,9 @@ inline void ApplyAttackQuestCounters(GameState& state, int controller,
                 break;
             }
         }
-        return;
+        return priority_changed;
     }
-    if (declared_attacker_indices.empty()) { return; }
+    if (declared_attacker_indices.empty()) { return false; }
     // Count the declared attackers this player controls, then fire one trigger each. Counting first
     // keeps the loop safe: PutQuestCounters takes a reference into the battlefield vector, which
     // nothing here reallocates, but the attacker list is indices into that same vector.
@@ -29471,7 +29484,7 @@ inline void ApplyAttackQuestCounters(GameState& state, int controller,
         if (idx < 0 || idx >= bf_size) { continue; }
         if (state.battlefield[idx].controller_index == controller) { ++attackers; }
     }
-    if (attackers <= 0) { return; }
+    if (attackers <= 0) { return false; }
     for (Permanent& src : state.battlefield)
     {
         if (src.controller_index != controller) { continue; }
@@ -29480,6 +29493,7 @@ inline void ApplyAttackQuestCounters(GameState& state, int controller,
         for (int t = 0; t < attackers; ++t)
         { PutQuestCounters(state, src, d->params.quest_counter_per_attacker); }
     }
+    return false;
 }
 
 struct AttackSelfPumpTrigger
@@ -30593,15 +30607,32 @@ inline std::vector<AttackDamageTrigger> CaptureAttackDamageTriggers(
     return out;
 }
 
-inline void ApplyAttackTriggerDamage(GameState& state, int controller,
+inline bool ApplyAttackTriggerDamage(GameState& state, int controller,
                                      const std::vector<int>& attacker_indices,
                                      const std::vector<AttackDamageTrigger>* captured = nullptr)
 {
     if (captured != nullptr)
     {
+        bool priority_changed = false;
         const int opp = 1 - controller;
         for (const AttackDamageTrigger& trigger : *captured)
         {
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                Target target;
+                target.type = Target::Type::Player;
+                target.player_index = opp;
+                object.targets.push_back(target);
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
             const int dmg = trigger.amount;
             state.players[opp].life -= dmg;
             state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
@@ -30612,9 +30643,9 @@ inline void ApplyAttackTriggerDamage(GameState& state, int controller,
                               + std::to_string(dmg) + " to opponent");
             }
         }
-        return;
+        return priority_changed;
     }
-    if (attacker_indices.empty()) { return; }
+    if (attacker_indices.empty()) { return false; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int opp = 1 - controller;
     for (int idx : attacker_indices)
@@ -30634,6 +30665,7 @@ inline void ApplyAttackTriggerDamage(GameState& state, int controller,
                           + std::to_string(dmg) + " to opponent");
         }
     }
+    return false;
 }
 
 // ---- Tectonic Giant: modal attack trigger ------------------------------------------------------
