@@ -775,12 +775,14 @@ TEST_CASE("Duel S1 Thunderkin: attack trigger keeps declaration targets when its
     const int awakener = AwakenerAttacking(declared);
     const int spark = GyTk(declared, "Spark Elemental");
     const std::vector<int> attackers{ BfNum(declared, awakener) };
-    const auto captured = CaptureAttackReanimateTriggers(declared, 0, attackers);
+    const auto captured = CaptureAttackReanimateTriggers(declared, 0, attackers,
+                                                         /*declaration_choice=*/true);
     REQUIRE(captured.size() == 1);
     CHECK(captured[0].source.m_number == awakener);
     CHECK(captured[0].controller == 0);
     CHECK(captured[0].source_toughness == 2);
     CHECK(captured[0].legal_targets == std::vector<int>{ spark });
+    CHECK(captured[0].chosen_target == spark);
 
     GameState source_gone = declared;
     source_gone.battlefield.erase(source_gone.battlefield.begin() + BfNum(source_gone, awakener));
@@ -802,6 +804,29 @@ TEST_CASE("Duel S1 Thunderkin: attack trigger keeps declaration targets when its
     std::vector<int> target_attackers = attackers;
     FireAttackReanimate(target_gone, 0, target_attackers, /*live=*/true, &captured);
     CHECK(BfNum(target_gone, spark) < 0);
+}
+
+TEST_CASE("Duel S1 Thunderkin: a removed chosen target never retargets a second legal card")
+{
+    GameState declared = BoardRe();
+    const int awakener = AwakenerAttacking(declared);
+    const int spark = GyTk(declared, "Spark Elemental");
+    const int hellspark = GyTk(declared, "Hellspark Elemental");
+    const std::vector<int> attackers{ BfNum(declared, awakener) };
+    const auto captured = CaptureAttackReanimateTriggers(declared, 0, attackers,
+                                                         /*declaration_choice=*/true);
+    REQUIRE(captured.size() == 1);
+    CHECK(captured[0].legal_targets.size() == 2);
+    const int chosen = captured[0].chosen_target;
+    CHECK(chosen == spark || chosen == hellspark);
+    auto& gy = declared.players[0].graveyard;
+    gy.erase(std::remove_if(gy.begin(), gy.end(), [chosen](const Card& c)
+                            { return c.m_number == chosen; }), gy.end());
+    std::vector<int> now_attacking = attackers;
+    FireAttackReanimate(declared, 0, now_attacking, /*live=*/true, &captured);
+    CHECK(BfNum(declared, spark) < 0);
+    CHECK(BfNum(declared, hellspark) < 0);
+    CHECK(gy.size() == 1);
 }
 
 TEST_CASE("Thunderkin Awakener: the card returns TAPPED and ATTACKING, doomed, not unearthed; no trigger of its own")
