@@ -284,3 +284,39 @@ wave is reached, not the existence of a payment line. The earlier
 base, hosted-child, and first-rank probes did not hand out this winning
 candidate soon enough; the next design comparison must trace its actual
 slot creation and price across search passes.
+
+## Winning slot type: compound sequence, not ordinary nesting
+
+A default-off print-only probe preserves the exact cadence T6 and
+cadence-off T7 digests. Both arms report the same 18 ordinary nested-slot
+origin records on turn 6. The cadence arm's only `0@1` handout is instead
+`compound=1`, with slot `at=1 pre=[7,]`, on the Search for Tomorrow /
+Garruk base. It means choice 7 at the first breakpoint followed by choice
+0 at the second. Cadence off never hands out that compound slot on turn 6.
+The four earlier admission probes promoted ordinary second-site slots,
+which could not reach this candidate. The next bounded comparison should
+promote a **measured compound seed** when its prior searched apply creates
+it, price its rank-zero handout at the same node, and leave all other
+ranks in the ordinary walk. It must preserve Storage and the other known
+wins on fresh seeds; this trace alone cannot predict that outcome.
+
+## Priced compound-seed comparison: focused pass, broad gate pending
+
+A private, default-off variant promotes rank zero of a compound slot
+created by a scored host predecessor, then prices that handout through
+the ordinary wave scorer before the next base candidate. Later ranks
+and EMPTY remain in the walker. With cadence off, the same Release binary
+tests nine controls. It restores Hydras 1541284 T6 with its exact cadence
+digest in **65,561 units**, versus 67,040 for cadence and 77,389 for
+cadence off. Both Storage Lands seeds stay T6 with their original digests;
+Blood Sun stays T6. Treefolk restores T5 and Cyclone restores T4 with
+their prior A digests. EDF and Elves remain T3. Goblins stays T4 because
+its winning `0@1` occurs in phase 5, beyond this root-only comparison.
+
+All **34/34** fresh A-earlier control games retain their A play win turn
+and digest under this variant, with **332,275** total search units, equal
+to the prior depth-one gain-preserving candidate. This is the first
+focused repair that improves the Hydras line without moving Treefolk,
+Cyclone or Storage in the selected set. It is not a population result:
+the published 69-deck screen and fresh paired CPU/quality block remain
+required before claiming convergence.

@@ -1,0 +1,3 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trace__Hydras_1541284: played=1 avg=6.0000 digest=9b50e3cf1d1c2bdc ms=2178 units=67040 cpu=2042
+=== BATCH done (1 jobs, 1 games) ===

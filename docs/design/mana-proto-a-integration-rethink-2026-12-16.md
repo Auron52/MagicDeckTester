@@ -303,19 +303,35 @@ while cadence off never scores that wave in its turn-6 search. Their
 22 committed plan records from turns 1–5 match. Goblins' `0@1` remains
 a separate phase-5 case. The next prototype needs to account for both
 phase placement and the actual slot creation order across search passes.
+The [slot-type trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/hydras_slot_type/result.json)
+identifies the Hydras winner as a **compound** slot, `at=1 pre=[7,]`:
+searched choice 7 at occurrence 0, then rank 0 at occurrence 1. Both
+arms create the same 18 ordinary nested-slot records; only cadence
+hands out this compound candidate. This explains why promoting ordinary
+second-site slots failed. A [priced compound-seed comparison](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/compound_early_focused/result.json)
+now admits rank zero of a compound slot created by an actually scored
+predecessor, with a normal search price and the base candidate subsequence
+preserved. It recovers Hydras T6 at the original digest in 65,561 units;
+cadence took 67,040 and cadence off took 77,389. Storage, Blood Sun,
+Treefolk, Cyclone, EDF and Elves keep their selected control wins. The
+[34 fresh A-earlier games](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/compound_early_gains34/result.json)
+retain all 34 win turns and digests. Goblins T3 remains open because its
+candidate is in phase 5. This is a focused improvement; the 69-deck
+screen and fresh paired CPU block are pending.
 
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
 | Repair churn | Global depth two: nine worse decks on published screen; fixed depth one: three worse decks on fresh heldout and one A-only forecast divergence | No worse deck or new A-only forecast divergence on a fresh paired block |
-| Known deficits | Storage restored, but fresh Hydras, Mazes End and Cyclone displaced; published Goblins T3 still open | Close the actual finite-budget deficits without reopening another line |
+| Known deficits | Priced compound admission restores selected Hydras, Treefolk and Cyclone wins; Mazes End and published Goblins T3 remain open; broad effects unknown | Close the remaining finite-budget deficits without reopening another line |
 | Cost | Fixed depth one +10.50% CPU for +0.093% units; prior A +10.44% CPU | Demonstrate falling CPU premium on the same source and cohort |
-| Code churn | Several comparison flags and repeated shared scheduling changes; observed-slot probe fails focused gate | Remove rejected levers and show fewer open cases per source revision |
+| Code churn | Four observed-slot probes failed; one compound admission rule recovers three selected wins and retains 34/34 gains | Confirm the rule on broad cohorts, then remove rejected levers |
 
-The **fixed global schedule is rejected now**. The December 19 readout
-should test a structurally different candidate-level boundary against
-the focused controls, not retune cadence, reserve percentage or a turn
-threshold. By December 22, require a measured reduction in open useful
+The **fixed global schedule is rejected now**. The priced compound rule
+passes its focused gate, which is early evidence of convergence in repair
+churn. The December 19 readout must test its broad quality and cost,
+including whether it moves any other wins. By December 22, require a
+measured reduction in open useful
 deficits and displaced wins, with a plausible CPU path; otherwise make
 the rethink decision then. Around December 29 is the planned go/rethink
 point, and January 6 is the outside limit. The user asked for a decision
@@ -348,11 +364,10 @@ without globally multiplying every eligible base before it is tried.
 
 The observed-root and node-hosted admission experiments are rejected by
 their focused controls: each changes search units in two cases without
-restoring Hydras or Goblins. The full depth-one stream quality and CPU gates are
-also complete and reject fixed cadence. The remaining hypothesis is a
-candidate-level queue at the search node with explicit prices and the
-original base access protected. First show that it restores the focused
-losses, retains the 34 gains, and reduces control surface. Then run the
-69-deck fresh paired gate. A new displaced loss rejects the admission
-rule; do not add a deck-specific or turn-specific exception to make the
-focused set green.
+restoring Hydras or Goblins. The full depth-one stream quality and CPU gates
+also reject fixed cadence. The priced compound admission rule now clears
+the focused Hydras, Treefolk, Cyclone, Storage, Blood Sun, EDF and Elves
+controls and retains all 34 fresh A gains. Run the 69-deck published
+screen and fresh paired gate before treating this as convergence. A new
+displaced loss rejects the admission rule; do not add a deck-specific or
+turn-specific exception to make the focused set green.

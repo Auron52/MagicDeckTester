@@ -1,0 +1,17 @@
+{
+  "status": "COMPLETE",
+  "started_utc": "2026-12-17T06:40:25.259452+00:00",
+  "base_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "source_file_sha256": "d2b856a08690bdf048749c990700f4ddca4ab045e9e1e9108b6b17135c153b6e",
+  "source_diff_sha256": "c938188996b993d54e1a130fde0a200b7f39eabdfc176c3e25ab57b793ad7ab9",
+  "binary_sha256": "feac2770151e2b062f788eed58d6a4ceffb62e303b0139f1aae5909c07a67b92",
+  "manifest_sha256": "54d428bc3458494ee4e1124703ac62d232b4e39ee818b572e5fc254370e9dd0a",
+  "runner_sha256": "455c3243d7fef7e28fdb39617f2977cb54564e568f6d716c37914618447ba489",
+  "jobs": 9,
+  "arms": [
+    "cadence",
+    "no_stream",
+    "compound_early"
+  ],
+  "finished_utc": "2026-12-17T06:40:59.273498+00:00"
+}

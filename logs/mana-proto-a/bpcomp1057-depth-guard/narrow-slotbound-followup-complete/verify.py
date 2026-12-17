@@ -401,10 +401,82 @@ def main():
     assert len(trace['arms']['cadence']['wave_target']) == 1
     assert 'kill=1' in trace['arms']['cadence']['wave_target'][0]
     assert trace['arms']['no_stream']['wave_target'] == []
+    for group, runner in (('hydras_slot_origin', 'run-narrow-hydras-slot-origin.py'),
+                          ('hydras_slot_type', 'run-narrow-hydras-slot-type.py')):
+        slot_root = ROOT / group
+        slot_meta = json.loads((slot_root / 'meta.json').read_text())
+        slot = json.loads((slot_root / 'result.json').read_text())
+        assert slot_meta == slot and slot['status'] == 'COMPLETE' and slot['source_tree'] == TREE
+        assert digest(slot_root / 'manifest.json') == slot['manifest_sha256']
+        assert digest(ROOT / runner) == slot['runner_sha256']
+        assert hashlib.sha256(gzip.decompress((slot_root / 'source.diff.gz').read_bytes())).hexdigest() == slot['source_diff_sha256']
+        assert set(slot['arms']) == {'cadence', 'no_stream'}
+        for arm, detail in slot['arms'].items():
+            arm_root = slot_root / arm
+            err = gzip.decompress((arm_root / 'batch.err.gz').read_bytes())
+            lines = err.decode().splitlines()
+            assert hashlib.sha256(err).hexdigest() == detail['batch_err_sha256']
+            assert digest(arm_root / 'batch.out') == detail['batch_out_sha256']
+            assert detail['slot_origin'] == [line for line in lines if line.startswith('[slot-origin]')]
+            if group == 'hydras_slot_type':
+                assert detail['slot_handout'] == [line for line in lines if line.startswith('[slot-handout]')]
+            assert one(group + '/' + arm, 'Hydras') == (
+                1541284, detail['win_turn'], detail['digest'], detail['units'])
+        assert (slot['arms']['cadence']['win_turn'], slot['arms']['no_stream']['win_turn']) == (6, 7)
+        assert slot['arms']['cadence']['slot_origin'] == slot['arms']['no_stream']['slot_origin']
+    type_result = json.loads((ROOT / 'hydras_slot_type/result.json').read_text())
+    assert len(type_result['arms']['cadence']['slot_handout']) == 1
+    assert 'compound=1' in type_result['arms']['cadence']['slot_handout'][0]
+    assert 'at=1 pre=[7,]' in type_result['arms']['cadence']['slot_handout'][0]
+    assert type_result['arms']['no_stream']['slot_handout'] == []
+    compound_root = ROOT / 'compound_early_focused'
+    compound_meta = json.loads((compound_root / 'meta.json').read_text())
+    compound = json.loads((compound_root / 'result.json').read_text())
+    assert compound_meta['status'] == compound['status'] == 'COMPLETE'
+    assert compound_meta['base_tree'] == compound['base_tree'] == TREE
+    assert digest(compound_root / 'manifest.json') == compound_meta['manifest_sha256'] == compound['manifest_sha256']
+    assert hashlib.sha256(gzip.decompress((compound_root / 'source.diff.gz').read_bytes())).hexdigest() == compound_meta['source_diff_sha256']
+    assert digest(ROOT / 'run-narrow-compound-early-focused.py') == compound_meta['runner_sha256'] == compound['runner_sha256']
+    assert compound_meta['jobs'] == 9 and set(compound['arms']) == {'cadence', 'no_stream', 'compound_early'}
+    for arm, detail in compound['arms'].items():
+        raw = rows('compound_early_focused/' + arm)
+        assert len(detail['rows']) == len(raw) == 9
+        for row in detail['rows']:
+            assert raw[row['name'].split('__', 1)[1]] == (row['seed'], row['wt'], row['digest'], row['units'])
+    new_rows = {r['name']: r for r in compound['arms']['compound_early']['rows']}
+    assert next(r for r in new_rows.values() if 'Hydras' in r['name'])['wt'] == 6
+    assert next(r for r in new_rows.values() if 'Goblins' in r['name'])['wt'] == 4
+    assert next(r for r in new_rows.values() if 'Treefolk' in r['name'])['wt'] == 5
+    assert next(r for r in new_rows.values() if 'UnpredictableCyclone' in r['name'])['wt'] == 4
+    assert [r['wt'] for r in new_rows.values() if 'StorageLands' in r['name']] == [6, 6]
+    assert next(r for r in new_rows.values() if 'BloodSun' in r['name'])['wt'] == 6
+    gain_root = ROOT / 'compound_early_gains34'
+    gain_meta = json.loads((gain_root / 'meta.json').read_text())
+    gain = json.loads((gain_root / 'result.json').read_text())
+    assert gain_meta['status'] == 'ENGINE_COMPLETE' and gain_meta['compound_early_exit'] == 0
+    assert gain['status'] == 'COMPLETE' and gain['source_commit'] == gain_meta['source_commit']
+    assert gain['source_file_sha256'] == gain_meta['source_file_sha256'] == compound_meta['source_file_sha256']
+    assert gain['binary_sha256'] == gain_meta['binary_sha256'] == compound_meta['binary_sha256']
+    assert digest(ROOT / 'run-narrow-compound-early-gains34.py') == gain_meta['runner_sha256'] == gain['runner_sha256']
+    assert digest(ROOT / 'check-narrow-compound-gains34.py') == gain['checker_sha256']
+    assert digest(gain_root / 'compound_early/manifest.json') == gain['manifest_sha256']
+    assert len(gain['rows']) == len(gain['job_checksums']) == 34
+    assert gain['preserved_turns'] == gain['preserved_digests'] == 34 and gain['total_units'] == 332275
+    gain_jobs = json.loads((gain_root / 'compound_early/manifest.json').read_text())['jobs']
+    for job, row in zip(gain_jobs, gain['rows']):
+        name = job['name']
+        win = gain_root / 'compound_early/wins' / (name + '.wins')
+        unit = gain_root / 'compound_early/wins' / (name + '.units')
+        assert gain['job_checksums'][name] == {'wins': digest(win), 'units': digest(unit)}
+        seed, turn, win_digest = win.read_text().split()
+        unit_seed, units = unit.read_text().split()
+        assert int(seed) == int(unit_seed) == row['seed'] == job['seed']
+        assert (int(turn), win_digest, int(units)) == (row['win_turn'], row['digest'], row['units'])
+        assert (row['win_turn'], row['digest']) == (row['a_win_turn'], row['a_digest'])
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
-    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, four nested probes, Hydras wave trace, and Cyclone fixture')
+    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, compound-slot traces and focused repair, and Cyclone fixture')
 
 
 if __name__ == '__main__':
