@@ -281,6 +281,53 @@ TEST_CASE("Adeline's trigger is PLAYER-scoped: she makes her token without attac
     CHECK(TokensCreated(s, "Human") == 1);              // her token is made even so
 }
 
+TEST_CASE("Duel S1: attack-token triggers retain declaration sources and delayed exile")
+{
+    EnsureCardsLoaded();
+    GameState adeline = Fresh();
+    Put(adeline, "Adeline, Resplendent Cathar", 0, 11);  // nonattacking watcher
+    const int knight = Put(adeline, "Venerable Knight", 0, 12);
+    const std::vector<int> attacking_knight{ knight };
+    const auto adeline_trigger = CaptureAttackCreateTokenTriggers(adeline, 0, &attacking_knight, 1);
+    REQUIRE(adeline_trigger.size() == 1);
+    CHECK(adeline_trigger[0].source_number == 11);
+    CHECK(adeline_trigger[0].token_count == 1);
+    adeline.battlefield.erase(adeline.battlefield.begin());  // source leaves after declaration
+    FireAttackCreateTokens(adeline, 0, &attacking_knight, 1, nullptr, &adeline_trigger);
+    CHECK(TokensCreated(adeline, "Human") == 1);
+
+    GameState late = Fresh();
+    const int late_knight = Put(late, "Venerable Knight", 0, 12);
+    const std::vector<int> late_attackers{ late_knight };
+    const auto no_watcher = CaptureAttackCreateTokenTriggers(late, 0, &late_attackers, 1);
+    CHECK(no_watcher.empty());
+    Put(late, "Adeline, Resplendent Cathar", 0, 11);  // too late to trigger
+    FireAttackCreateTokens(late, 0, &late_attackers, 1, nullptr, &no_watcher);
+    CHECK(TokensCreated(late, "Human") == 0);
+
+    GameState hero = Fresh();
+    const int hero_idx = Put(hero, "Hero of Bladehold", 0, 21);
+    const std::vector<int> attacking_hero{ hero_idx };
+    const auto hero_trigger = CaptureAttackCreateTokenTriggers(hero, 0, &attacking_hero, 1);
+    REQUIRE(hero_trigger.size() == 1);
+    hero.battlefield.clear();
+    FireAttackCreateTokens(hero, 0, &attacking_hero, 1, nullptr, &hero_trigger);
+    CHECK(TokensCreated(hero, "Soldier") == 2);
+
+    GameState geist = Fresh();
+    const int geist_idx = Put(geist, "Geist of Saint Traft", 0, 31);
+    const std::vector<int> attacking_geist{ geist_idx };
+    const auto geist_trigger = CaptureAttackCreateTokenTriggers(geist, 0, &attacking_geist, 1);
+    REQUIRE(geist_trigger.size() == 1);
+    geist.battlefield.clear();
+    std::vector<int> exile_at_end_of_combat;
+    FireAttackCreateTokens(geist, 0, &attacking_geist, 1, &exile_at_end_of_combat, &geist_trigger);
+    CHECK(TokensCreated(geist, "Angel") == 1);
+    REQUIRE(exile_at_end_of_combat.size() == 1);
+    ExileEndOfCombatTokens(geist, exile_at_end_of_combat);
+    CHECK(TokensCreated(geist, "Angel") == 0);
+}
+
 TEST_CASE("Hero of Bladehold's token count is FLAT; Adeline's scales per opponent (2HG)")
 {
     EnsureCardsLoaded();
