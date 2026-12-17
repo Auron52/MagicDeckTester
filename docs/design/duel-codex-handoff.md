@@ -6589,3 +6589,13 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   safety. Raggadragga had already passed exact-source Windows CI. The
   Bogbeast and attack-token Windows runs and all cumulative Linux/duel gates
   remain pending, so none of these WIP priority tips is a landing claim.
+
+## 308. Direct K8 review links (2026-12-17 04:31 UTC)
+
+* `docs/design/duel-k8-review-guide.md` gives seven direct links into the
+  first K8 viewer set: Spirits, Boars, Cyclone, Dragons, Snow, Merfolk Turns
+  and Merfolk. The selection spans both outcomes and the current Force,
+  Parallax Wave, cycle and annihilator event surfaces. Every linked replay
+  API request returned HTTP 200. The guide states the 105/105 zero-error
+  checker result and its 929 nonfatal notes separately, and makes no claim
+  that S1's planned InlineTrigger response menus are already live.
