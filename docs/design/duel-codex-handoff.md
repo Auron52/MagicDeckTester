@@ -6600,3 +6600,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   API request returned HTTP 200. The guide states the 105/105 zero-error
   checker result and its 929 nonfatal notes separately, and makes no claim
   that S1's planned InlineTrigger response menus are already live.
+
+## 309. Kalonian Hydra priority point (2026-12-17 04:54 UTC)
+
+* `wip/duel-s1-double-team-priority` at `095ad7f5c` (source
+  `e67cb27bb4a246d467daf4ee6fb9d540a10966b6`, test
+  `bde0c137c8ba0f3bed0d9bf48a55c76181df40b4`) is a pushed WIP child of
+  the attack-token point. Each declaration-captured Kalonian Hydra trigger
+  opens an InlineTrigger point, then doubles counters on the team that exists
+  at resolution. A changed response drops the committed line and re-finds
+  declared attackers plus already-created attacking tokens by card number.
+  The hook-null path retains the original trigger count and effect order.
+  Focused tests remove a later Hydra source before its own point, add a
+  countered creature between resolutions, and check the surviving attacker
+  after a battlefield index shift. Windows CI `49979185061` has started;
+  `logs/duel/s1-double-team-priority/gate.sh` is queued after the attack-token
+  full Linux gate. Neither has a verdict; real InlineTrigger menus remain
+  empty.
