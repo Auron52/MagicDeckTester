@@ -21,6 +21,30 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: collector-growth native96 running —12:48UTC
+
+Source d81d2fe1f95c0c8f9a9a77171b0f12327470f291 optimized development build ACTUAL
+rc0 at12:47:21, peak4,752,691,200bytes. Fresh native units ACTUALrc0 at12:47:58:
+945cases/3,402,804assertions/0skips. Repeated fresh-tail append equality/per-plan
+price/full-cache price checks now PASS. Independent immutable reviews under
+R/plan-owned-build-d81d2fe1f95c-collector-oracle/. No source adopted yet.
+
+ONE bounded actualnative96 ACTUALLY started 2026-12-17T12:48:35.225582+00:00:
+driver801803/start17422626,GDB801873/start17422977,unified85260,
+root finite waiterfunctions1118. Output
+R/triple-collector-growth-native96-d81d2fe-20261217/receipt.json.
+Same one-worker12GiB20minute diagnosis, seed5215097, first RunGame only; no
+profile or full1000. Exact observer registered jobs; verify actual heartbeat.
+Next actual terminal/pin/process review and choose from that evidence.
+Current generic launcher command is previous --source/--index96 recipe with
+source d81d2fe1f95c0c8f9a9a77171b0f12327470f291 and actual `--index 96`.
+
+Status timer ACTUALLY fired12:44:05; standby ACTUAL12:45:03. Root and standby
+physical checks match current build/passive timer identities; status next
+13:12:58/global2h14:30:58, standby next13:13:34. Root remains sole active owner.
+User latest sequence above applies: Triplefirst, Donateeasyproviderprunes then
+K17generation; old cost hold below is superseded conditionally. No Donate run.
+
 ### Current: collector growth oracle rebuild —12:44UTC
 
 Source6a77's actual build PASS12:40:50; native tests FAILED12:42:07,1/945: new
