@@ -133764,6 +133764,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     static const int s_mana_wave_cadence = std::max(0, static_cast<int>(EnvInt("MTG_MANA_WAVE_CADENCE", 0)));   // experiment, DEFAULT OFF
     static const int s_mana_wave_burst = std::max(1, std::min(512,
         static_cast<int>(EnvInt("MTG_MANA_WAVE_BURST", 1))));   // handouts per cadence boundary, DEFAULT 1
+    static const int s_mana_wave_early_pct = std::max(0, std::min(50,
+        static_cast<int>(EnvInt("MTG_MANA_WAVE_EARLY_PCT", 0))));   // early wave work cap, DEFAULT OFF
     const bool mana_wave_cadence = s_mana_wave_cadence > 0 && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
@@ -133772,10 +133774,11 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     std::vector<std::pair<uint32_t, uint32_t>> wave_slot_tally;
     std::unordered_map<uint64_t, BpPrefixSnap> wave_prefix_cache;
     std::unordered_map<TranspositionTable::Key, int64_t, TranspositionTable::KeyHash> wave_dvs_origin;
+    long long wave_early_used = 0;
     // Reuse the same wave scorer at an optional boundary in the base queue. The default
     // path still calls it once, after the complete base loop.
     auto score_deferred_waves = [&](std::size_t begin, std::size_t handout_limit,
-                                    bool final) -> std::optional<TurnSolver::SearchLine>
+                                    long long unit_ceiling, bool final) -> std::optional<TurnSolver::SearchLine>
     {
     // ---- DEFERRED CONTINUATION WAVES (see BpWaveWalker) ------------------------------------------
     // Wave 0 reached only ranks 0..W-1 of each breakpoint's ranked continuation list.
@@ -133844,7 +133847,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             // capped so a pathological node cannot hold hundreds of GameState copies.
             static const bool s_wave_prefix_cache = !EnvOn("MTG_NO_BP_PREFIX_CACHE");
             std::size_t handouts = 0;
-            while (handouts < handout_limit && walker.Next(pre_view, v))
+            while (handouts < handout_limit
+                   && (budget == nullptr || budget->Used() < unit_ceiling)
+                   && walker.Next(pre_view, v))
             {
                 ++handouts;
                 // Anytime: a variant only ever wins on a STRICTLY better win turn, so stopping here
@@ -134091,14 +134096,26 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         if (mana_wave_cadence && scanned > wave_admitted
             && scanned - wave_admitted >= static_cast<std::size_t>(s_mana_wave_cadence))
         {
-            if (auto wave_result = score_deferred_waves(0, static_cast<std::size_t>(s_mana_wave_burst), false))
-            { return *wave_result; }
+            const long long early_cap = s_mana_wave_early_pct > 0
+                ? (budget->Limit() / 100) * s_mana_wave_early_pct
+                : std::numeric_limits<long long>::max();
+            if (wave_early_used < early_cap)
+            {
+                const long long before = budget->Used();
+                const long long ceiling = early_cap == std::numeric_limits<long long>::max()
+                    ? early_cap : before + (early_cap - wave_early_used);
+                auto wave_result = score_deferred_waves(0, static_cast<std::size_t>(s_mana_wave_burst),
+                                                        ceiling, false);
+                wave_early_used += budget->Used() - before;
+                if (wave_result) { return *wave_result; }
+            }
         }
         if (mana_wave_stream && !mana_wave_started && pre_i == mana_wave_split)
         {
             mana_wave_scanned = scanned;
             mana_wave_started = true;
-            if (auto wave_result = score_deferred_waves(0, std::numeric_limits<std::size_t>::max(), false))
+            if (auto wave_result = score_deferred_waves(0, std::numeric_limits<std::size_t>::max(),
+                                                        std::numeric_limits<long long>::max(), false))
             { return *wave_result; }
         }
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
@@ -135379,7 +135396,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     }
 
     if (auto wave_result = score_deferred_waves(mana_wave_started ? mana_wave_scanned : 0,
-                                                std::numeric_limits<std::size_t>::max(), true))
+                                                std::numeric_limits<std::size_t>::max(),
+                                                std::numeric_limits<long long>::max(), true))
     { return *wave_result; }
 
     // ---- DEFERRED GROUP WAVES (see groupwave / CapGroupsBySituationalRank) -----------------------
