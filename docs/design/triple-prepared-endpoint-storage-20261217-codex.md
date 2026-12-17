@@ -195,3 +195,23 @@ No candidate/prune/mana branch added. Existing4 exact storage oracles unchanged.
 Official incrementalbuild ACTUAL2026-12-17T14:07:39.398175+00:00, driver821019/start17897166, child821156/start17897566.
 R/plan-owned-build-79372f8ef9e7-prepared-lookahead-view/; unified60824, finitewaiter pending.
 Exactobserver1291 registered in replacementfolder. Next actualnative then bounded96.
+
+14:12 ACTUAL79372 developmentbuild/native PASS:946cases/3,402,808assertions/0skips.
+Immutable reviews/images in R/plan-owned-build-79372f8ef9e7-prepared-lookahead-view/.
+Bounded actual96 started2026-12-17T14:12:19.883116+00:00, driver822343/start17925122, GDB822415/start17925469.
+OutputR/triple-prepared-lookahead-view-native96-79372f8-20261217/receipt.json, unified73292/rootfinitewaiter1324.
+Both FSLineWin and the proven SolveWithLookahead caller now use complete rows
+while legacy summary/fold witnesses stay real. Exactobserver1291 registered.
+Same12GiB/20min/oneworker/native5215097. No full1000/PGO/adoption/Donate run yet.
+Next actualmemory terminal review; if pass existing30game parity then officialPGO.
+
+14:14 ACTUAL79372 native96 still failed12GiB, peak13,051,912,192bytes.
+failure-reviewed.json verifies every archived pin and terminal driver822343,
+GDB822415/inferior822425. T5 real3,128,861/6,399,726 positions; broad
+PlanHasCombatPin eligibility retains legend_keep_turn entries unnecessarily.
+Narrow storage protection to the three CP direct-index witnesses only; other
+combat pin fields stay exact in prototypes. Lookahead pin_fold_here now reads
+prototypes like FSLineWin, preserving fold arming. Existing variant2 oracle now
+includes legend_keep_turn. Census reports retained pins/winners/putbacks.
+No candidate removal, search branch or mana allocation change. Unadopted.
+Next official incrementalbuild, native and one bounded96; no full1000 yet.

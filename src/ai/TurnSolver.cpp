@@ -125722,7 +125722,9 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
         // These legacy lookahead summaries find winning plans and arm folds
         // through the real vector before materialising the full list. Preserve
         // every such witness there; only their storage representation is gated.
-        if (p.wins_this_turn || IsApplyEmptyPlan(p) || PlanHasCombatPin(p)
+        if (p.wins_this_turn || IsApplyEmptyPlan(p)
+            || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0
+            || p.combat_landfall_target_choice >= 0
             || p.etbcounter_choice >= 0 || SummitTwinFold::SummitAction(p) >= 0) { return false; }
         if (p.actions.capacity() > static_cast<std::size_t>(INT_MAX)
             || p.actions.size() > static_cast<std::size_t>(INT_MAX - 2)) { return false; }
@@ -125843,6 +125845,7 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
         {
             Plan p; p.land_decided = true; p.land_to_play = "Forest";
             p.value = family % 3; p.bp_base = family * 12; p.dig_group = family * 12 + k + 1;
+            if (variant == 2) { p.legend_keep_turn = family % 3 + 1; }
             p.actions.reserve(variant == 3 ? 9 : 2);
             for (int a = 0; a < 2; ++a)
             {
@@ -126416,12 +126419,15 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         if (prepcensus::Level() >= 4 && collected + incoming >= next_emit_trace)
         {
             std::size_t tutor = 0, cast_trigger = 0, land_search = 0, actions = 0;
+            std::size_t combat_pin = 0, winners = 0, putbacks = 0;
             for (const auto& tail : tails)
             {
                 tutor += tail.tutor_choice != -1;
                 cast_trigger += tail.cast_trigger_target_choice >= 0;
                 land_search += !tail.land_search_pins.empty();
                 actions += tail.actions.size();
+                combat_pin += PlanHasCombatPin(tail);
+                winners += tail.wins_this_turn; putbacks += tail.putback_group != 0;
             }
             // Measure exact action-only runs before introducing any new lazy
             // representation. Existing fan boundaries and live bases split runs.
@@ -126454,6 +126460,8 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 child.turn_number, static_cast<unsigned long long>(census.base_calls), collected,
                 plans.size(), plans.capacity(), incoming, tails.size(), part.P, tutor,
                 cast_trigger, land_search, actions, owned->choices.size(), action_runs, action_shells, copy_unsafe);
+            std::fprintf(stderr, "[prep-census] REAL_RETAIN T%d combat_pin=%zu winners=%zu putbacks=%zu\n",
+                         child.turn_number, combat_pin, winners, putbacks);
             if (child.turn_number >= 5)
             {
                 std::fprintf(stderr, "[prep-census] FIELD_DIFF T%d pairs=%zu", child.turn_number,
@@ -151023,6 +151031,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         bool pin_fold_here = false;
         if (is_pre_combat && CombatPinFoldOn())
         { for (const Plan& p : candidates) { if (PlanHasCombatPin(p)) { pin_fold_here = true; break; } } }
+        if (!pin_fold_here && is_pre_combat && CombatPinFoldOn() && cands.Lazy())
+        { for (const auto& p : pb_lazy.protos) { if (PlanHasCombatPin(p)) { pin_fold_here = true; break; } } }
         std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> pin_fold_seen;
         // The put-bounce fold (see PutBounceFold): rides the combat-pin share and the fold above.
         PutBounceFold put_fold;
