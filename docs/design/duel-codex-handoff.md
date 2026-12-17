@@ -5996,3 +5996,45 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   frozen pilot binary, with B fixed at K8. At this checkpoint 76/630
   interleaved jobs have completed; no partial completion-order win-rate
   inference is warranted. The primary K8 viewer review set remains live.
+
+## 279. S1 direct-helper snapshots and route parity (2026-12-17 00:23 UTC)
+
+* The integrated S1 scaffold's exact-source viewer gate completed with
+  `routes/ALL.DONE=rc=0`: seed 21 matched **39/39** frames, seed 7 **14/14**,
+  seed 43 **89/89**, each with identical result and trace in-process versus
+  split. The earlier 23/23 goldfish/control identity, full Linux units and
+  exact-source Windows CI also passed. This validates the partial scaffold,
+  not the later children or an opened attack priority point.
+* Four more isolated S1 children are pushed in a linear stack above the
+  self-pump child. `wip/duel-s1-dig-attach-capture` at `487c9a801` (source
+  `cc1143de643357cb9430ae5b07739906ede670ee`, test
+  `9dbe936c5762086c351a756c5394ac323198e1a7`) snapshots Armored
+  Skyhunter's source, name and top-card count, and keeps its source-independent
+  dig after removal. `wip/duel-s1-equip-dig-capture` at `d99635dfd` (source
+  `5eb545f1e1c3c55c2592535b325d64ca97107445`, test
+  `7cef53da42c922f5ca428eb622250feb3ef25af9`) snapshots Adaptive
+  Omnitool and the attacking host, preserving a fired dig after detachment or
+  removal. `wip/duel-s1-gather-auras-capture` at `7bd71e9a5` (source
+  `43304e9d41fa969b7423e037a356e9ae6ebc7605`, test
+  `b0eb4991865391d76102399f4042029ad5d5b089`) captures Bruna's
+  declared-attack trigger before other helpers. `wip/duel-s1-attach-equipment-capture`
+  at `c0e295674` (source `24ca335e77310dfea8b6d9c6f38a9623a6099d41`,
+  test `a22b5524ebc36c559285d8c21e89da86632e18ac`) captures Raubahn's
+  source so a trigger remains after source removal. Focused units cover late
+  arrivals for Skyhunter, Omnitool and Bruna and the source-removed Raubahn
+  candidate. Each child has a source-pinned Linux build/full-unit gate queued
+  behind its parent in `logs/duel/s1-*/gate.sh`; Windows builds were triggered
+  by the pushed branches. They are WIP: no Linux or Windows verdict is yet
+  claimed for these four children.
+* All eight helper groups named in §275 now have a declaration source/event
+  snapshot on the WIP stack. The **specific target** for Thunderkin and the
+  **Equipment/attacker target pair** for Raubahn are still chosen inside their
+  resolvers; §3.3 requires those choices at stack placement. The cross-helper
+  source-removal tests, D300 and split-parity gates for the completed package
+  also remain. No S1 attack priority point is open and no S1 child has landed.
+* GitHub's API returned a user rate-limit error at 00:09 UTC. The concurrent
+  `gh run watch` commands ended with monitor `rc=1`; this is **not** a CI
+  failure verdict. Delayed, low-frequency status/discovery scripts are
+  running from `logs/duel/s1-ci-*-after-limit.sh`. Source-pinned local gates
+  continue. The one-sided K16 extension is at 95/630 completed jobs and has
+  no valid partial win-rate result.
