@@ -1,0 +1,30 @@
+# Triple Triad: compact completed preparation tails
+
+Owner: /root under the existing main conversation Codex goal. Authoritative
+continuity ledger is the sibling triple-triad-codex checkout's
+`docs/design/triple-orchard-codex-handoff.md`. Recovery standby remains read-only.
+
+The actual same-source standard1000 baseline failed twice, at12GiB and14GiB,
+after slow-game logs completedgi95. The bounded first-native-game96 reproduction
+with the same official PGO image failed its12GiB guard in132.8seconds;155large
+allocation stacks were captured. Largest allocation4,061,519,872bytes is the
+Plan-vector range insert in MainPreparationPlans' emit_end. Evidence:
+`build/scratch/claude-orchard/current-recovery-20261216/triple-native96-allocation-aaba-20261217/failure-reviewed.json`.
+This establishes a single-game memory failure without running another1000.
+
+Candidate: existing final tutor-run storage compaction currently requires
+MainPreparationLive(state). A completed endpoint can have tapped its final
+untapper and resolved its stack, making that false. Its fully enumerated tail
+still joins the preparation list. Use triad_rules_observable for this memory-only
+storage gate. No candidate, ordering, price, mana allocation or search branch is
+changed. Existing compaction's capacity checks and full-entry oracle remain.
+
+Add a regression fixture with a tapped Arbor Elf, no pending priority, one
+Enlightened Tutor and five eligible targets: exact eager/lazy positions must
+match and lazy storage must actually be smaller. Candidate is UNVERIFIED and
+UNADOPTED. Next: official optimized development build, focused and relevant
+native tests, then bounded native96 (20minute/resource limits), only then decide
+whether evidence supports any further work. No blind third1000 baseline.
+
+The prior frozen TUTOR and PRIMARY/viewer trees are untouched. No Donate full
+generation is authorized while the user's cost hold remains.

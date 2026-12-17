@@ -3753,3 +3753,29 @@ TEST_CASE("Triad tutor runs: final storage preserves entries, row offsets, order
         REQUIRE(TurnSolver::LazyTutorRunStorageMatchesForTest(variant));
     }
 }
+
+TEST_CASE("Triad tutor runs: completed preparation with no ready untapper stays compact")
+{
+    HumanPlaySuppress autonomous;
+    GameState s;
+    s.triad_rules_observable = true;
+    s.turn_number = 5;
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    s.battlefield = {UpkeepPermanent("Plains", 1), UpkeepPermanent("Forest", 2),
+                     UpkeepPermanent("Arbor Elf", 3, true)};
+    s.players[0].hand.push_back(TriadCard("Enlightened Tutor", 4));
+    int number = 10;
+    for (const char* name : {"Triple Triad", "Wild Growth", "Utopia Sprawl",
+                             "Overgrowth", "One with the Multiverse"})
+    { s.players[0].library.push_back(TriadCard(name, number++)); }
+    // No live untapper, fetch, stack or miracle remains. This is a completed
+    // endpoint, whose ordinary tail can still hold many tutor-target clones.
+    const auto eager = TurnSolver::EnumerateMainPlans(s, true);
+    auto lazy = TurnSolver::EnumerateMainPlansSeq(s, true);
+    REQUIRE(lazy.size() == eager.size());
+    REQUIRE(lazy.RealSize() < lazy.size());
+    TurnSolver::Plan storage;
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    { CHECK_MESSAGE(lazy.At(i, storage) == eager[i], "position ", i); }
+}

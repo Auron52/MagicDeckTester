@@ -121197,7 +121197,9 @@ static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
     AppendSubdecisionAxes(state, is_pre_combat, all, /*idle_pass=*/false, pb_lazy);
     const std::size_t after_axes = all.size() + ((pb_lazy != nullptr && pb_lazy->active) ? pb_lazy->P : 0);
     AppendSoulbondDeclineVariants(state, all, pb_lazy);
-    if (pb_lazy != nullptr && MainPreparationLive(state)) { PbLazyCompactTutorRuns(all, *pb_lazy); }
+    // A completed preparation may have tapped its final untapper, making
+    // MainPreparationLive false. Its tail still joins the preparation's list.
+    if (pb_lazy != nullptr && state.triad_rules_observable) { PbLazyCompactTutorRuns(all, *pb_lazy); }
     if (!verify) { return after_axes; }
     const int c1 = t_pb_group_counter;
     t_pb_group_counter = c0;
