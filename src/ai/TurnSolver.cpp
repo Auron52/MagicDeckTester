@@ -33665,6 +33665,14 @@ static std::size_t LackeyCandidateCountNow(const GameState& state)
     return n;
 }
 
+static thread_local int g_bp_depth_node_turn = 0;
+struct BpDepthTurnFrame
+{
+    int prior;
+    explicit BpDepthTurnFrame(int turn) : prior(g_bp_depth_node_turn) { g_bp_depth_node_turn = turn; }
+    ~BpDepthTurnFrame() { g_bp_depth_node_turn = prior; }
+};
+
 static int BpSearchDepth()
 {
     static const int d = []() -> int
@@ -33674,7 +33682,8 @@ static int BpSearchDepth()
         const int n = std::atoi(v);
         return n < 1 ? 1 : n;
     }();
-    return d;
+    static const int only_turn = std::max(0, static_cast<int>(EnvInt("MTG_BP_DEPTH_ONLY_TURN", 0)));   // 0 = unrestricted comparison
+    return only_turn > 0 && g_bp_depth_node_turn != only_turn ? 1 : d;
 }
 
 // Per-SITE enable mask (MTG_BP_SITES, default all but bit 3). Bit i == site i of kBpSiteName:
@@ -130310,6 +130319,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                                          std::vector<dominance::DomSnap>* dom_arch = nullptr,
                                          EotStateSet* eot_seen = nullptr)
 {
+    const BpDepthTurnFrame _bdt(state.turn_number);
     // Mid-pass overrun guard (see FSLineWin): abort the runaway pass -- or a VOID game's (see FSLineWin).
     if ((budget && budget->Overrun()) || gamework::Abandoned()) { ++g_fs_trunc_events; return { max_turns + 1, {} }; }
     // Extra Turns: a verified chain that wins in THIS scored round is optimal
@@ -132228,6 +132238,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                         int cutoff, bool second_main, TranspositionTable* tt,
                                         FSLineCache* lc, SearchBudget* budget)
 {
+    const BpDepthTurnFrame _bdt(state.turn_number);
     const heavyfangate::Frame _hfg(state);
     if (state.turn_number > max_turns) { return { max_turns + 1, {} }; }
     if (state.turn_number > cutoff)    { ++g_fs_cut_prunes; return { max_turns + 1, {} }; }  // can't beat incumbent
