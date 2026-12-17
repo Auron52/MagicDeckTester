@@ -105186,7 +105186,7 @@ public:
                  bool host_pends,
                  const std::unordered_set<std::size_t>* canon_bases = nullptr,
                  int rv_wave = 0, std::size_t begin = 0)
-        : m_known_n(known_n), m_node_key(node_key), m_rv_wave(rv_wave)
+        : m_known_n(known_n), m_node_key(node_key), m_rv_wave(rv_wave), m_trace_turn(state.turn_number)
     {
         // A SEARCHED apply: outside a playout and outside a continuation-list derivation, the two
         // places MTG_BP_BASE_CANON stands down (BpUnbranchedCanon). It is exactly where a base plan's
@@ -105492,6 +105492,12 @@ public:
                          int want)
     {
         if (idx >= plans.size() || pend_at < 0) { return; }
+        static const int s_origin_turn = EnvInt("MTG_MANA_SLOT_ORIGIN_TRACE_TURN", 0);   // print-only, DEFAULT OFF
+        if (s_origin_turn == m_trace_turn && want > pend_at + 1)
+        {
+            std::fprintf(stderr, "[slot-origin] T%d host=%d src=hosted base=%zu pend=%d seen=%d plan=[%s]\n",
+                         m_trace_turn, g_fsline_nest, idx, pend_at, want, FsPlanText(plans[idx]).c_str());
+        }
         std::size_t bi = m_bases.size();
         for (std::size_t j = 0; j < m_bases.size(); ++j) { if (m_bases[j] == idx) { bi = j; break; } }
         const bool fresh = (bi == m_bases.size());
@@ -105567,6 +105573,7 @@ public:
     // hand-outs is not retired at the end of its list -- Next() hands them out last.
     bool Report(const CandSeq& plans, int n, int seen, int m = -1)
     {
+        static const int s_origin_turn = EnvInt("MTG_MANA_SLOT_ORIGIN_TRACE_TURN", 0);   // print-only, DEFAULT OFF
         if (m_last_empty || m_last_demoted)
         {
             // The slot's EMPTY or one of its DEMOTED entries: a line to score. Neither enumerates
@@ -105578,6 +105585,12 @@ public:
             Slot& es = m_slots[m_last];
             if (was_empty && !(m_demote && es.m > 0)) { es.done = true; }
             const std::size_t ebi = es.base_slot;
+            if (s_origin_turn == m_trace_turn && seen > 1 && es.at < seen - 1 && es.base < plans.size())
+            {
+                std::fprintf(stderr, "[slot-origin] T%d host=%d src=%s base=%zu at=%d rank=%d seen=%d plan=[%s]\n",
+                             m_trace_turn, g_fsline_nest, was_empty ? "empty" : "demoted", es.base,
+                             es.at, m_last_k, seen, FsPlanText(plans[es.base]).c_str());
+            }
             // A compound slot's nesting is compound (DevSeqFromLast); AddSlots' canon-relative slots
             // belong to the ordinary slots of its base, which discover them themselves.
             if (seen > 0 && BpNestDiscover() && ebi != kCompoundBase) { AddSlots(plans, ebi, seen); }
@@ -105589,6 +105602,12 @@ public:
         if (m >= 0) { sl.m = m; }
         const std::size_t bi = sl.base_slot;
         const bool past_end = (n <= m_last_k);
+        if (s_origin_turn == m_trace_turn && seen > 1 && sl.at < seen - 1 && sl.base < plans.size())
+        {
+            std::fprintf(stderr, "[slot-origin] T%d host=%d src=wave base=%zu at=%d rank=%d n=%d seen=%d plan=[%s]\n",
+                         m_trace_turn, g_fsline_nest, sl.base, sl.at, m_last_k, n, seen,
+                         FsPlanText(plans[sl.base]).c_str());
+        }
         if (past_end)
         {
             // Retired -- unless its DEMOTED wave is still owed (MTG_BP_NEW_ONLY_DEMOTE).
@@ -105774,6 +105793,7 @@ private:
     const KnownLens*         m_known_n = nullptr;   // MTG_BP_WAVE_NSKIP; nullptr = off
     const TranspositionTable::Key* m_node_key = nullptr;   // MTG_BP_NSKIP_GLOBAL; nullptr = off
     int                      m_rv_wave = 0;      // Blood Sun step 6: > 0 = a continuation-wave walker (RevContWaves)
+    int                      m_trace_turn = 0;   // print-only slot-origin trace
     std::vector<Slot>        m_slots;
     std::size_t              m_slot_offset = 0;  // number of retired slots; compound cache ids stay unique
     std::vector<std::string> m_retired_desc;     // MTG_DEV_SEQ_STATS only
@@ -133863,6 +133883,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                    && walker.Next(pre_view, v))
             {
                 ++handouts;
+                static const int s_origin_turn = EnvInt("MTG_MANA_SLOT_ORIGIN_TRACE_TURN", 0);   // print-only, DEFAULT OFF
+                if (s_origin_turn == state.turn_number && v.bp_at == 1 && v.bp_choice == 0)
+                {
+                    std::fprintf(stderr, "[slot-handout] T%d host=%d compound=%d slot=%s plan=[%s]\n",
+                                 state.turn_number, g_fsline_nest, walker.LastIsCompound() ? 1 : 0,
+                                 walker.SlotDesc(walker.LastSlot()).c_str(), FsPlanText(v).c_str());
+                }
                 // Anytime: a variant only ever wins on a STRICTLY better win turn, so stopping here
                 // keeps `best` exactly as the search left it.
                 if (AnytimeStop(budget))
