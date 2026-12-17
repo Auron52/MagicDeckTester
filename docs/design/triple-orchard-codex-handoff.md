@@ -65,6 +65,19 @@ No invented comparison/search branches/new builds/replays are requested.
 
 ### Donate scout completed; Triple profile is next — 2026-12-17 06:54 UTC
 
+Material native progress observed11:15:41: gi61 COMPLETED10523623ms
+(2h55m23.6s) inside the actual standard baseline. The previous12GiB attempt's
+existing log records10439833ms for gi61 with the same source/recipe/seed/worker
+count; reading that existing evidence explained the quiet interval, without a
+new comparison or replay. No exact in-flight game was inferred. At11:18:02
+the same exact738271/738344 identities are LIVE, receipt still
+RUNNING_STANDARD_BASELINE/no guard, current7,727,865,856bytes and unchanged
+peak11,211,259,904bytes. Full1000/profile delivery remain unfinished.
+Functions877 remains the sole finite completion waiter. Owner29min actually
+advanced11:17 (next11:45:58); per-process2h actually fired10:55:27
+(next12:55:25), root rechecked the live run10:56:30. Global next12:30:58.
+PRIMARY references clean11:19. Preserve this run and Donate's cost hold.
+
 Verified wait10:31:59: exact driver738271/start15303005 and native738344/
 start15303370 remain LIVE; receipt RUNNING_STANDARD_BASELINE, no guard,
 current8,297,349,120/peak11,211,259,904bytes. Native worker738346 was physically
