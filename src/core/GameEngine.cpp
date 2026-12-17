@@ -1495,6 +1495,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackDigAttachTrigger> dig_attach_triggers;
     std::vector<AttackEquipDigHandTrigger> equip_dig_triggers;
     std::vector<AttackGatherAuraTrigger> gather_aura_triggers;
+    std::vector<AttackAttachEquipmentTrigger> attach_equipment_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1529,6 +1530,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         equip_dig_triggers = CaptureAttackEquipDigHandTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         gather_aura_triggers = CaptureAttackGatherAuraTriggers(
+            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
+        attach_equipment_triggers = CaptureAttackAttachEquipmentTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
@@ -1760,7 +1763,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // picks through two attach_host board-clicks). Repairs atk_idx (an attached Lizard Blades leaves
     // combat, CR 506.4). Immediately before the Skyhunter dig so the trigger order is one place in both
     // worlds. Mirrors TurnSolver::SimulateCombat (lockstep, ONE shared body). Param-gated inert.
-    FireAttackAttachEquipment(state, state.active_player_index, atk_idx, /*live=*/true, &declared_n);
+    FireAttackAttachEquipment(state, state.active_player_index, atk_idx, /*live=*/true, &declared_n,
+                              duelhook::t_priority != nullptr ? &attach_equipment_triggers : nullptr);
 
     // Armored Skyhunter attack-trigger dig-and-attach: fired AFTER attack pumps/draws and BEFORE
     // the damage loop reads power, so a put-and-attached Colossus Hammer swings this combat.

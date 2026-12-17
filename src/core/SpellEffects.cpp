@@ -2163,36 +2163,57 @@ void FireAttackDigAttach(GameState& state, int controller, const std::vector<int
 // ORDERS (AttackAttachCandidates), and the search branches over every entry (Plan::attack_attach_choice).
 // Legendary, so at most one trigger per combat; several would resolve in attacker order (the approved
 // battlefield-order collapse), the pin consumed by the first.
-void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int>& atk_idx, bool live,
-                               int* declared_n)
+std::vector<AttackAttachEquipmentTrigger> CaptureAttackAttachEquipmentTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
 {
-    if (!state.deck_has_attack_attach || atk_idx.empty()) { state.scripted_attack_attach = -1; return; }
-    std::vector<int> sources;
+    std::vector<AttackAttachEquipmentTrigger> sources;
+    if (!state.deck_has_attack_attach || atk_idx.empty()) { return sources; }
     // Sources: the DECLARED attackers only (CR 508.4). The repair below may drop a declared body (an attached Lizard
     // Blades leaves combat), so the caller's declared count is recounted by number at the end.
-    const std::vector<int> decl_nums = DeclaredNumbers(state, atk_idx, declared_n ? *declared_n : -1);
-    for (int k = 0; k < DeclaredSpan(atk_idx, declared_n ? *declared_n : -1); ++k)
+    for (int k = 0; k < DeclaredSpan(atk_idx, declared_n); ++k)
     {
         const int ai = atk_idx[static_cast<std::size_t>(k)];
         if (ai < 0 || ai >= static_cast<int>(state.battlefield.size())) { continue; }
         const Permanent& p = state.battlefield[static_cast<std::size_t>(ai)];
         if (p.controller_index != controller || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.attack_attach_equipment) { sources.push_back(p.card.m_number); }
+        if (d != nullptr && d->params.attack_attach_equipment)
+        { sources.push_back({p.card.m_number, controller, p.card.m_name.str()}); }
     }
-    if (sources.empty()) { state.scripted_attack_attach = -1; return; }
+    return sources;
+}
+
+void FireAttackAttachEquipment(GameState& state, int controller, std::vector<int>& atk_idx, bool live,
+                               int* declared_n,
+                               const std::vector<AttackAttachEquipmentTrigger>* captured)
+{
+    std::vector<AttackAttachEquipmentTrigger> live_triggers;
+    const bool live_scan = captured == nullptr;
+    if (live_scan)
+    {
+        live_triggers = CaptureAttackAttachEquipmentTriggers(
+            state, controller, atk_idx, declared_n ? *declared_n : -1);
+        captured = &live_triggers;
+    }
+    if (captured->empty()) { state.scripted_attack_attach = -1; return; }
+    const std::vector<int> decl_nums = DeclaredNumbers(state, atk_idx, declared_n ? *declared_n : -1);
     ++combatpin::t_reads;   // reads scripted_attack_attach (GameState.h, COMBAT-PIN READ WITNESS)
     using Cand = DecisionProvider::AttackAttachCand;
-    for (const int src : sources)
+    for (const AttackAttachEquipmentTrigger& trigger : *captured)
     {
-        std::string src_name;
-        bool attacking = false;
-        for (const int ai : atk_idx)
+        if (trigger.controller != controller) { continue; }
+        const int src = trigger.source_number;
+        std::string src_name = trigger.source_name;
+        if (live_scan)
         {
-            const Permanent& p = state.battlefield[static_cast<std::size_t>(ai)];
-            if (p.card.m_number == src) { attacking = true; src_name = p.card.m_name.str(); break; }
+            bool attacking = false;
+            for (const int ai : atk_idx)
+            {
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(ai)];
+                if (p.card.m_number == src) { attacking = true; src_name = p.card.m_name.str(); break; }
+            }
+            if (!attacking) { continue; }   // hook-null path keeps the existing live source check
         }
-        if (!attacking) { continue; }   // left the battlefield / combat mid-resolution
         // The attacking creatures -- the legal "target attacking creature" set before the shroud test.
         std::vector<int> atk_now;
         for (const int ai : atk_idx)

@@ -446,3 +446,40 @@ TEST_CASE("Duel S1: Skyhunter's attack dig survives source removal but not a lat
     FireAttackDigAttach(late, 0, late_attackers, 1, &none);
     CHECK(Find(late, 302) == nullptr);
 }
+
+TEST_CASE("Duel S1: Raubahn's attack trigger survives source removal")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Raubahn, Bull of Ala Mhigo", 10);
+    Put(s, "Kor Duelist", 20);
+    Put(s, "Colossus Hammer", 1);
+    const std::vector<int> declared = Idx(s, { 10, 20 });
+    const auto fired = CaptureAttackAttachEquipmentTriggers(s, 0, declared, 2);
+    REQUIRE(fired.size() == 1);
+    CHECK(fired[0].source_number == 10);
+    s.battlefield.erase(s.battlefield.begin());
+    bool moved = false;
+    for (int pin = 0; pin <= 1; ++pin)
+    {
+        GameState t = s;
+        t.scripted_attack_attach = static_cast<std::int16_t>(pin);
+        std::vector<int> attacking = Idx(t, { 20 });
+        int declared_n = 1;
+        FireAttackAttachEquipment(t, 0, attacking, /*live=*/false, &declared_n, &fired);
+        moved |= AttachedTo(t, 1) == 20;
+    }
+    CHECK(moved);
+
+    GameState late = Fresh();
+    Put(late, "Kor Duelist", 20);
+    Put(late, "Colossus Hammer", 1);
+    const std::vector<int> before = Idx(late, { 20 });
+    const auto none = CaptureAttackAttachEquipmentTriggers(late, 0, before, 1);
+    CHECK(none.empty());
+    Put(late, "Raubahn, Bull of Ala Mhigo", 10);
+    std::vector<int> now_attacking = Idx(late, { 20, 10 });
+    int late_declared_n = 2;
+    FireAttackAttachEquipment(late, 0, now_attacking, /*live=*/false, &late_declared_n, &none);
+    CHECK(AttachedTo(late, 1) == 0);
+}
