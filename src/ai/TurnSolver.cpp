@@ -126103,21 +126103,20 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             std::vector<char> fan_base(tails.size(), 0);
             for (const std::size_t base : part.fan_base)
             { if (base < fan_base.size()) { fan_base[base] = 1; } }
-            std::size_t action_runs = 0, action_shells = 0, block = 0;
+            std::size_t action_runs = 0, action_shells = 0, block = 0, copy_unsafe = 0;
             for (std::size_t i = 0; i < tails.size();)
             {
                 while (block < part.NumBlocks() && part.blk_at[block] <= i) { ++block; }
                 const std::size_t limit = block < part.NumBlocks() ? part.blk_at[block] : tails.size();
                 TurnSolver::Plan key = tails[i];
                 const std::size_t bytes = ApproxPlanBytes(tails[i]);
-                if (ApproxPlanBytes(key) != bytes) { ++i; continue; }
+                copy_unsafe += ApproxPlanBytes(key) != bytes;
                 key.actions.clear();
                 std::size_t j = i + 1;
                 for (; j < limit && !fan_base[j]; ++j)
                 {
                     TurnSolver::Plan next = tails[j];
-                    if (ApproxPlanBytes(next) != ApproxPlanBytes(tails[j])
-                        || ApproxPlanBytes(tails[j]) != bytes) { break; }
+                    copy_unsafe += ApproxPlanBytes(next) != ApproxPlanBytes(tails[j]);
                     next.actions.clear();
                     if (!(next == key)) { break; }
                 }
@@ -126126,10 +126125,146 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             }
             std::fprintf(stderr, "[prep-census] EMIT T%d bases=%llu collected=%zu real=%zu capacity=%zu "
                 "incoming=%zu tail_real=%zu tail_lazy=%zu tutor=%zu cast_trigger=%zu land_search=%zu actions=%zu script=%zu "
-                "action_runs=%zu action_shells=%zu\n",
+                "action_runs=%zu action_shells=%zu copy_unsafe=%zu\n",
                 child.turn_number, static_cast<unsigned long long>(census.base_calls), collected,
                 plans.size(), plans.capacity(), incoming, tails.size(), part.P, tutor,
-                cast_trigger, land_search, actions, owned->choices.size(), action_runs, action_shells);
+                cast_trigger, land_search, actions, owned->choices.size(), action_runs, action_shells, copy_unsafe);
+            if (child.turn_number >= 5)
+            {
+                std::fprintf(stderr, "[prep-census] FIELD_DIFF T%d pairs=%zu", child.turn_number,
+                    std::min<std::size_t>(tails.size() > 0 ? tails.size() - 1 : 0, 256));
+                const auto differences = [&](auto member)
+                {
+                    std::size_t n = 0;
+                    for (std::size_t i = 1; i < tails.size() && i <= 256; ++i)
+                    { n += !(tails[i].*member == tails[i - 1].*member); }
+                    return n;
+                };
+                const auto field = [&](const char* name, auto member)
+                { const auto n = differences(member); if (n) { std::fprintf(stderr, " %s=%zu", name, n); } };
+                field("actions", &TurnSolver::Plan::actions);
+                field("orchard_collection_prefix", &TurnSolver::Plan::orchard_collection_prefix);
+                field("main_setup_prefix", &TurnSolver::Plan::main_setup_prefix);
+                field("value", &TurnSolver::Plan::value);
+                field("land_tie_key", &TurnSolver::Plan::land_tie_key);
+                field("wins_this_turn", &TurnSolver::Plan::wins_this_turn);
+                field("combo_off_verified", &TurnSolver::Plan::combo_off_verified);
+                field("combo_off_offered", &TurnSolver::Plan::combo_off_offered);
+                field("early_ondemand_crack", &TurnSolver::Plan::early_ondemand_crack);
+                field("doth_put_choice", &TurnSolver::Plan::doth_put_choice);
+                field("combo_off_rule", &TurnSolver::Plan::combo_off_rule);
+                field("pump_waste", &TurnSolver::Plan::pump_waste);
+                field("atk_forfeit", &TurnSolver::Plan::atk_forfeit);
+                field("echo_choice", &TurnSolver::Plan::echo_choice);
+                field("atk_dork_release", &TurnSolver::Plan::atk_dork_release);
+                field("searched_order", &TurnSolver::Plan::searched_order);
+                field("wf_skerry_ponder_before_brainstorm", &TurnSolver::Plan::wf_skerry_ponder_before_brainstorm);
+                field("soulbond_decline", &TurnSolver::Plan::soulbond_decline);
+                field("cont_canon", &TurnSolver::Plan::cont_canon);
+                field("human_action_order", &TurnSolver::Plan::human_action_order);
+                field("human_sequence", &TurnSolver::Plan::human_sequence);
+                field("human_land_step", &TurnSolver::Plan::human_land_step);
+                field("human_seq_len", &TurnSolver::Plan::human_seq_len);
+                field("human_joint_pay", &TurnSolver::Plan::human_joint_pay);
+                field("human_pre_taps", &TurnSolver::Plan::human_pre_taps);
+                field("human_untap_need", &TurnSolver::Plan::human_untap_need);
+                field("landfall_target_choice", &TurnSolver::Plan::landfall_target_choice);
+                field("would_drop", &TurnSolver::Plan::would_drop);
+                field("land_decided", &TurnSolver::Plan::land_decided);
+                field("land_slot", &TurnSolver::Plan::land_slot);
+                field("land_from_top", &TurnSolver::Plan::land_from_top);
+                field("land_exile_number", &TurnSolver::Plan::land_exile_number);
+                field("land_to_play", &TurnSolver::Plan::land_to_play);
+                field("fetch_target", &TurnSolver::Plan::fetch_target);
+                field("land_face", &TurnSolver::Plan::land_face);
+                field("scry_choice", &TurnSolver::Plan::scry_choice);
+                field("rad_mode", &TurnSolver::Plan::rad_mode);
+                field("bounce_choice", &TurnSolver::Plan::bounce_choice);
+                field("bounce_group", &TurnSolver::Plan::bounce_group);
+                field("etbdig_choice", &TurnSolver::Plan::etbdig_choice);
+                field("tutor_choice", &TurnSolver::Plan::tutor_choice);
+                field("sac_pins", &TurnSolver::Plan::sac_pins);
+                field("land_search_pins", &TurnSolver::Plan::land_search_pins);
+                field("attack_land_search_choice", &TurnSolver::Plan::attack_land_search_choice);
+                field("upkeep_land_search_choice", &TurnSolver::Plan::upkeep_land_search_choice);
+                field("look_top_pins", &TurnSolver::Plan::look_top_pins);
+                field("champion_pins", &TurnSolver::Plan::champion_pins);
+                field("dredge_pins", &TurnSolver::Plan::dredge_pins);
+                field("keranos_targets", &TurnSolver::Plan::keranos_targets);
+                field("next_draw_dredge_choice", &TurnSolver::Plan::next_draw_dredge_choice);
+                field("eot_face_up_choice", &TurnSolver::Plan::eot_face_up_choice);
+                field("crossing_land_choice", &TurnSolver::Plan::crossing_land_choice);
+                field("next_draw_dredge_pins", &TurnSolver::Plan::next_draw_dredge_pins);
+                field("next_klothys_choice", &TurnSolver::Plan::next_klothys_choice);
+                field("next_keranos_choice", &TurnSolver::Plan::next_keranos_choice);
+                field("incinerator_targets", &TurnSolver::Plan::incinerator_targets);
+                field("reflect_targets", &TurnSolver::Plan::reflect_targets);
+                field("bp_pre", &TurnSolver::Plan::bp_pre);
+                field("combat_crack_choice", &TurnSolver::Plan::combat_crack_choice);
+                field("combat_transform_choice", &TurnSolver::Plan::combat_transform_choice);
+                field("militia_pride_pay_choice", &TurnSolver::Plan::militia_pride_pay_choice);
+                field("well_combat_pay", &TurnSolver::Plan::well_combat_pay);
+                field("mihail_pay_choice", &TurnSolver::Plan::mihail_pay_choice);
+                field("attack_put_choice", &TurnSolver::Plan::attack_put_choice);
+                field("legend_keep_turn", &TurnSolver::Plan::legend_keep_turn);
+                field("upkeep_legend_keep_choice", &TurnSolver::Plan::upkeep_legend_keep_choice);
+                field("land_search_act_slot", &TurnSolver::Plan::land_search_act_slot);
+                field("land_search_before_land", &TurnSolver::Plan::land_search_before_land);
+                field("combat_landfall_target_choice", &TurnSolver::Plan::combat_landfall_target_choice);
+                field("fb_hold_choice", &TurnSolver::Plan::fb_hold_choice);
+                field("cast_trigger_target_choice", &TurnSolver::Plan::cast_trigger_target_choice);
+                field("demon_trigger_choice", &TurnSolver::Plan::demon_trigger_choice);
+                field("prophets_sac_choice", &TurnSolver::Plan::prophets_sac_choice);
+                field("tapmode_choice", &TurnSolver::Plan::tapmode_choice);
+                field("freshmode_choice", &TurnSolver::Plan::freshmode_choice);
+                field("lackey_choice", &TurnSolver::Plan::lackey_choice);
+                field("fling_victim_choice", &TurnSolver::Plan::fling_victim_choice);
+                field("tectonic_mode_choice", &TurnSolver::Plan::tectonic_mode_choice);
+                field("tectonic_keep_choice", &TurnSolver::Plan::tectonic_keep_choice);
+                field("bruna_gather_choice", &TurnSolver::Plan::bruna_gather_choice);
+                field("combat_aura_swap_choice", &TurnSolver::Plan::combat_aura_swap_choice);
+                field("attack_attach_choice", &TurnSolver::Plan::attack_attach_choice);
+                field("attack_reanimate_choice", &TurnSolver::Plan::attack_reanimate_choice);
+                field("attack_choose_mode_choice", &TurnSolver::Plan::attack_choose_mode_choice);
+                field("combat_dig_choice", &TurnSolver::Plan::combat_dig_choice);
+                field("horizon_leaf", &TurnSolver::Plan::horizon_leaf);
+                field("looktake_choice", &TurnSolver::Plan::looktake_choice);
+                field("upkeep_gy_reanimate_choice", &TurnSolver::Plan::upkeep_gy_reanimate_choice);
+                field("upkeep_tutor_choice", &TurnSolver::Plan::upkeep_tutor_choice);
+                field("upkeep_responses", &TurnSolver::Plan::upkeep_responses);
+                field("main_preparation", &TurnSolver::Plan::main_preparation);
+                field("upkeep_horn_choice", &TurnSolver::Plan::upkeep_horn_choice);
+                field("miracle_choice", &TurnSolver::Plan::miracle_choice);
+                field("move_tier", &TurnSolver::Plan::move_tier);
+                field("suspend_tutor_choice", &TurnSolver::Plan::suspend_tutor_choice);
+                field("ponder_choice", &TurnSolver::Plan::ponder_choice);
+                field("putback_choice", &TurnSolver::Plan::putback_choice);
+                field("putback_group", &TurnSolver::Plan::putback_group);
+                field("etbcounter_choice", &TurnSolver::Plan::etbcounter_choice);
+                field("sweep_choice", &TurnSolver::Plan::sweep_choice);
+                field("le_fire_choice", &TurnSolver::Plan::le_fire_choice);
+                field("discard_choice", &TurnSolver::Plan::discard_choice);
+                field("vial_charge_choice", &TurnSolver::Plan::vial_charge_choice);
+                field("saga_target_choice", &TurnSolver::Plan::saga_target_choice);
+                field("grace_choice", &TurnSolver::Plan::grace_choice);
+                field("athreos_coin_choice", &TurnSolver::Plan::athreos_coin_choice);
+                field("saga_ch1_choice", &TurnSolver::Plan::saga_ch1_choice);
+                field("dig_choice", &TurnSolver::Plan::dig_choice);
+                field("breakpoint_actions", &TurnSolver::Plan::breakpoint_actions);
+                field("bp_choice", &TurnSolver::Plan::bp_choice);
+                field("bp_at", &TurnSolver::Plan::bp_at);
+                field("bp_all", &TurnSolver::Plan::bp_all);
+                field("bp_wave0", &TurnSolver::Plan::bp_wave0);
+                field("sacfod_admit", &TurnSolver::Plan::sacfod_admit);
+                field("sacfod_credit", &TurnSolver::Plan::sacfod_credit);
+                field("rv_cont_wave", &TurnSolver::Plan::rv_cont_wave);
+                field("rv_cont_at", &TurnSolver::Plan::rv_cont_at);
+                field("bp_sched", &TurnSolver::Plan::bp_sched);
+                field("bp_base", &TurnSolver::Plan::bp_base);
+                field("bp_self", &TurnSolver::Plan::bp_self);
+                field("dig_group", &TurnSolver::Plan::dig_group);
+                std::fprintf(stderr, "\n");
+            }
             while (next_emit_trace <= collected + incoming) { next_emit_trace *= 2; }
         }
         has_complete = has_complete || !tails.empty() || part.P > 0;
