@@ -1491,6 +1491,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackPutFromHandTrigger> put_from_hand_triggers;
     std::vector<AttackReanimateTrigger> reanimate_triggers;
     std::vector<AttackCreateTokenTrigger> create_token_triggers;
+    std::vector<AttackSelfPumpTrigger> self_pump_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1518,6 +1519,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         reanimate_triggers = CaptureAttackReanimateTriggers(state, state.active_player_index, atk_idx);
         create_token_triggers = CaptureAttackCreateTokenTriggers(
             state, state.active_player_index, &atk_idx, static_cast<int>(atk_idx.size()));
+        self_pump_triggers = CaptureAttackSelfPumpTriggers(
+            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
     }
@@ -1618,7 +1621,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Goblins attack-trigger self-pumps (Piledriver +2/+0 per other attacking Goblin; Muxus +1/+1
     // per other Goblin you control): applied at declare-attackers BEFORE the damage loop reads power,
     // as until-end-of-turn temp bonuses. Mirrors TurnSolver::SimulateCombat (lockstep). Gated inert.
-    ApplyAttackSelfPumps(state, state.active_player_index, atk_idx, declared_n);
+    ApplyAttackSelfPumps(state, state.active_player_index, atk_idx, declared_n,
+                         duelhook::t_priority != nullptr ? &self_pump_triggers : nullptr);
 
     // Battle cry (Accorder Paladin, Hero of Bladehold): each OTHER attacking creature gets +1/+0
     // per attacking battle-cry source. AFTER the token block above, so Hero's own Soldiers and
