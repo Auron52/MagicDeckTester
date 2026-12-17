@@ -72,6 +72,17 @@ divergent decision.
    and an A/B, because the tempo case makes the "short" situation sometimes right. "Our answers" means cards that can
    actually reach that permanent type at the speed needed (Force of Vigor, Oblivion Ring, Parallax Wave counters,
    Reverent Silence, and so on), including likely draws and tutors, discounted for how soon they come.
+   **And sometimes the threat must be answered now regardless (USER, verbatim: *"And other times the target is so
+   important that we need to risk not drawing another answer to the second copy. It kind of depends on what other
+   things we can deal with and how valuable they are."*).** So this is an ALLOCATION problem, not a per-target score.
+   Our answers are a shared pool. Each answer can reach some of their threats. Each threat has an importance
+   (the owner-declared tier) and an urgency (how soon it kills us or locks us out if left alone). Spending an answer
+   on a threat is right when that threat outranks what the answer would otherwise be saved for. That can be true
+   with no coverage of the second copy, when the first copy left alone loses the game sooner than the risk of not
+   drawing another answer. So the useful heuristic signal is the threat ranking plus a rough urgency, used to order
+   "answer X now" against "hold for Y". The trade-off itself (urgency against the odds of drawing another answer
+   against what else the answer could hit) is what the search evaluates. This is one more reason the feature stays
+   an ORDER with the decision searched, and any prune on it is a per-deck ruling.
 3. **Full prunes only where ruled.** Dropping lower-tier targets outright is lossy. The no-greedy rule allows a provider
    to RESTRICT options as a tested prune, so each one is a per-deck USER ruling with its own A/B. These are the
    goldfish-style prunes the USER refers to.
