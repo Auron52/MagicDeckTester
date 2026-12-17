@@ -23,7 +23,14 @@ seed1000000, recommendfloor1. Generation-config digest7923f378bab85c02 differs
 from discovery-only d5 digestb014e081cca066fc: native cache correctly refuses
 that incompatible fingerprint and re-discovers; do not force cache reuse or
 change recipe. Scout's own compatible cache/probe can then serve generation.
-No table written yet. Observer265 physical heartbeat02:38:56 verified driver/
+At02:50 native recipe discovery completed659seconds, raw20->force18 and
+K check OK against recorded18. It prints the actual requested merged buckets
+Toxic Deluge (+Innocent Blood) x5 and Thoughtseize (+Memory Lapse) x5, alongside
+fetchlands x10. Actual bounded hand space: size7=213146, size6=70329,
+size5=20457,size4=5103,size3=1048,size2=166,size1=18,total310267. Canonical floor
+RUNNING213146size7 +194242fused subtable batches on32threads. Prior K20 had
+398240size7; this is a native hand-count reduction, not a runtime ETA. No profile
+or generation-time projection yet. Observer265 physical heartbeat02:38:56 verified driver/
 engine recurring2h timers due04:38:56. Root29min next02:56:52. Global2h ACTUALLY fired02:43:52, physicalheartbeat
 02:44:37 confirms next04:43:52; standby read-only. Scoutreceipt02:44:42
 healthy,3,443,011,584bytes current /3,489,013,760peak, no guard; native discovery
