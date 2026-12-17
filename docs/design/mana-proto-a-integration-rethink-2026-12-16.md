@@ -357,7 +357,7 @@ not warranted. The focused controls had missed the Blood Sun seed.
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
 | Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse; read-only sidecar: **none worse on the published cohort** (both displaced wins traced to one mechanism, probe writes into base search state) | No worse deck or new A-only forecast divergence on a fresh paired block |
 | Known deficits | Read-only sidecar (`fe300fd68`) passes the published screen: Hydras 1541284 T6, Mazes End 1541424 T5 and Blood Sun 1541874 T6 together, 0 worse decks, 0 later games; published Goblins T3 remains open (phase-5 candidate) | Hold this on a fresh paired held-out block; close Goblins without reopening another line |
-| Cost | Same source, same binary, published cohort: read-only sidecar adds +0.079% units and no measurable CPU; the A premium over original is +8.30% CPU for +0.199% units (unchanged from +8.36% earlier) | The sidecar is cost-neutral. Profile: ~50% of the A premium is WalkExtra rebuilds plus ask-key overhead, both cuttable play-identically (in progress) |
+| Cost | Same source, same binary, published cohort: read-only sidecar adds +0.079% units and no measurable CPU; the A premium over original is +8.30% CPU for +0.199% units (unchanged from +8.36% earlier) | The sidecar is cost-neutral. Play-identical local cuts move the A instruction premium only +9.04% → +8.24%; the rest needs integer keys for A (a rewrite) |
 | Code churn | Passing read-only sidecar slimmed to **+120/−3** solver lines on frozen prior A `adeeac97f` (experimental branch +504/−255), one default-off switch, focused-identical | Done: slim build byte-identical to the passing candidate on all 69,000 published games |
 
 The **fixed global schedule, shared-walker compound rule, and isolated-walker
@@ -519,8 +519,16 @@ A's per-subset asks **~17%** (much of it string-keyed memo work); the original m
 ~12%; paying the extra lines A finds ~10%; the rest spread. Gods, Melira Pod, Landfall and Prevent Damage pay 8–16% with almost no asks,
 which is pure WalkExtra overhead. The first two look cuttable **without changing play** (cache the board summary by board part, memoise
 per (board part, candidates), collision-free compact ask keys), a plausible path from ~8.3% toward ~4–5%. That is the first concrete
-falling-cost path. A play-identical cut of those two is being implemented on `wip/mana-proto-a-cpu-cut-20261217` (identity gate:
-every game's win turn, digest **and** units unchanged). A separate finding: `MTG_AUGMENT_NO_PLAN_PRICE` refunds 95M plan-less
+falling-cost path, but the [measured cut](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/cpu_cut/handoff.md)
+recovers much less than that estimate. Branch `wip/mana-proto-a-cpu-cut-20261217` (`c5c499e24`, +235/−100 in `ResourceSolver.cpp` and
+`Play.cpp`) adds a faster exact hash for A's string-keyed maps (whole-key compare on hit, so no collision can change an answer), reaches the
+augment part through a pointer on the board-part cache entry, avoids fragment copies, reuses the fingerprint buffer, batches key writes, and reads
+ask clocks only under stats. On 15 top-excess jobs it is byte-identical in both arms (30/30 `.wins`+`.units` each) and moves the A-over-original
+**instruction** premium from **+9.04% to +8.24%**, about a tenth of it. The large term cannot be memoised exactly: each candidate's WalkExtra
+fragment reads hand and graveyard state that the board key does not cover, so any key cheaper than the fragments is not exact. The remainder sits
+in building and hashing A's string keys (`string::append`, `BoardFingerprint`, `StepKey`, `MakeStep`) and in the original chain and payment work
+on A's extra subsets. Closing most of the premium therefore needs a representation change (integer keys for A's board and step summaries),
+not a cache, and that is a larger rewrite than a local fix. A separate finding: `MTG_AUGMENT_NO_PLAN_PRICE` refunds 95M plan-less
 A-added positions, so "units +0.2%" understates A's extra search width.
 
 Running now (started 14:01 UTC, about 2 h): a **fresh paired held-out block at seeds 1543000–1543999** on the slim
