@@ -7070,3 +7070,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   separate early Linux gate is building. K's one-sided extension is at
   448/630; Hydra cumulative Linux is at 276/521. No landing decision follows
   from these Windows passes alone.
+
+## 335. Four exact Windows candidates green (2026-12-17 08:55 UTC)
+
+* Current-base Force CI **49999031042** for `be377f672` has completed
+  successfully: Windows Release, units, viewer line-build and reference
+  safety all passed. Together with combined Force/final capture CI
+  `49999187553`, Ulamog CI `49997509912`, and Guide CI `50002385531`, all
+  four corrected WIP Windows runs are green. Each is exact-commit pinned.
+* Hydra cumulative Linux is still compiling at 297/521. The combined Force
+  early Linux gate is compiling at 17/521 in the other two small-lane slots.
+  The one-sided K16 batch is at 455/630; its full paired report is pending.
+  Neither S1 child nor M1 is approved for landing by Windows CI alone.
