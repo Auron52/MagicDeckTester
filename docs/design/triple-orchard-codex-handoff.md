@@ -21,6 +21,17 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: corrected native96 running —13:48UTC
+
+13:48 ACTUAL187b build/native PASS:946cases/3,402,808assertions/0skips.
+Immutable build/native reviews in R/plan-owned-build-187b2f0b12a6-action-row-representatives/.
+Bounded actual96 started 2026-12-17T13:48:30.115145+00:00, driver816374/start17782135,
+GDB816446/start17782487, unified74509/rootfinitewaiter1270.
+OutputR/triple-action-row-representatives-native96-187b2f0-20261217/receipt.json.
+Same12GiB/20min/oneworker/native5215097, no profile. Dynamic observer registered.
+Next actualmemory result; only if success, short existing parity cohort then officialPGO.
+No adoption/full1000/Donate run yet.
+
 ### Current: preserve real representatives after native crash —13:46UTC
 
 Actual518 build passed13:40:49, but native13:42:19 failed SIGSEGV after894cases.
