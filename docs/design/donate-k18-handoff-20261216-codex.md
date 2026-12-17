@@ -74,3 +74,16 @@ the d1/b1 GENERATION pair. Assert that those measured generation fields remain
 unchanged after the byte-preserving K edit. If discovery finds a different K,
 resolve the actual classes before generation. No discovery or timing process
 has been launched by this documentation clarification.
+
+
+## Admission remains serial (2026-12-17)
+
+The prior actual K20 scout's `logs/Donate_mullgen/fallback-20261215/scout/phase.log`
+shows native discovery doing8,800 rollouts (400probes x22distinct cards) at PLAYd5,
+finishing in694seconds on32cores. Discovery is not just counting policy rows;
+it is too large to admit as a few-game small-lane task alongside Triple's
+baseline. Keep native discovery queued for the box alone, followed by the timed
+recommend scout and generation. No discovery/scout/generation was launched by
+this review, and no old K20 cache or signatures were reused for the new policy.
+The earlier694second discovery and7h8m13s total scout are historical measurements,
+not timing forecasts for the new K17/18 run.
