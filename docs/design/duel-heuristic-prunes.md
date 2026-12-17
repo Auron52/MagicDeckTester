@@ -93,6 +93,23 @@ divergent decision.
      duplicate discount applies; the ranking is by importance and urgency alone.
    Tag examples: Merfolk lords and Spirits anthems ADDITIVE; Unpredictable Cyclone REDUNDANT. A card the owner does not
    tag gets the generic removal value, with no discount.
+   **Some values are CONDITIONAL on the remover's board and the phase (USER, verbatim: *"There are a few cases where
+   the value is conditional. Striking Sliver for example is really good if you (the opponent of slivers) have a big
+   board or are on the attack because they can block easily. Galerider Sliver is a real problem if you have a board,
+   but not enough flying or reach. Occasionally those could be the best targets especially when in the attack phase
+   because you can suddenly mess up combat for your opponent."*).** So a tier is not always a constant. The owner
+   may declare a key card with a CONDITION evaluated against the state, from the remover's side:
+   * **Striking Sliver** (Slivers gain first strike): high when the remover has a big board or is attacking, since
+     first-strike blockers then win combat cheaply; low otherwise.
+   * **Galerider Sliver** (Slivers gain flying): high when the remover has a board but not enough flying or reach
+     to block a flying Sliver team; low when it has enough fliers or reach, or no board to race with.
+   * **Phase matters.** Removing a keyword lord DURING combat (after attackers or blockers are declared) can flip
+     the whole combat. First strike or flying vanishes from every Sliver at once, so blocks the opponent made, or
+     attacks it committed to, become bad. That is a TIMING choice (hold the instant-speed answer for combat rather
+     than cast it in main phase), which the duel response windows already search. The condition should raise these
+     targets in the order inside those combat windows, not only in main-phase removal.
+   Conditions are cheap state reads (board size, our fliers or reach against their evasive power, whose combat it
+   is). They feed the ORDER only. The search still evaluates the combat itself, which is where the real value shows.
 3. **Full prunes only where ruled.** Dropping lower-tier targets outright is lossy. The no-greedy rule allows a provider
    to RESTRICT options as a tested prune, so each one is a per-deck USER ruling with its own A/B. These are the
    goldfish-style prunes the USER refers to.
