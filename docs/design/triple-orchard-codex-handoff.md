@@ -22,9 +22,12 @@ Adopted existing passive status724711/start15042207 and exact724502/start1504057
 coverage, unchanged06:26:58/06:30:58/06:30:40 deadlines. READONLY acknowledged
 standby continuity_replacement707448/start14440472 next06:27:34. Root physically
 verified all these plus scout681593/13763655, analyzer681652/13764071 and PRIMARY
-viewer402729/8489564 LIVE06:16:49. Retiring previous owner may remove ONLY its
-obsolete708493/14471144 and707260/14435124 passives, finish its existing reference
-scan and report actual receipts. No actual engine/viewer was signaled. Legacy
+viewer402729/8489564 LIVE06:16:49. Previous owner retired ONLY its obsolete708493/14471144 and707260/14435124
+passives (audit R/overnight-owner-status/retired-owner-passives.json); both absent.
+Its actual224-tree reference scan rc0/0warnings/0unsafe was reviewed06:23:25; root
+independently rehashed receipt/log bindings. Evidence:
+R/overnight-owner-reference-scan-20261217/terminal-reviewed.json. Retired workflow
+agent interrupted after finite audits; recovery standby remains. No engine/viewer was signaled. Legacy
 passive role labels below are superseded by accepted root ownership.
 
 Latest scout receipt observed 2026-12-17T06:18:27.583883+00:00: RUNNING_SCOUT,
@@ -39,6 +42,14 @@ restart or competing workload. On both actual identities terminal it writes
 terminal.json and notifies this main goal to review actual scout output/ETA.
 Keep the goal ACTIVE while waiting; primary continuation does not depend on
 an agent doing the next workflow stage. Status/recovery passives remain below.
+
+Verified wait06:31:29: actual scout681593/681652, finite waiter730822,
+adopted724711/724502, recovery707448 and viewer402729 exact identities LIVE.
+Scout still RUNNING_SCOUT, no guard, current4,216,287,232 /peak4,250,107,904bytes;
+all426292size7 done, smaller-hand batches109596/194242(56.4%) at13800s monitor.
+Owner29min advance verified06:27:36,next06:55:58. Both separate per-process/global
+2h deadlines actually advanced; physical06:31:05/06:31:21 heartbeats verify
+next08:30:40/08:30:58. No new simulation or prepared14GiB attempt launched.
 
 ## Direct return to the main conversation's ACTIVE goal — 2026-12-17
 
