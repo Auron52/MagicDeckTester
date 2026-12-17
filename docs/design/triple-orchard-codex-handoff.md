@@ -21,6 +21,20 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: field-only native96 diagnosis —13:13UTC
+
+Developmentbuild4a74a1c ACTUALrc0 at13:11:30, peak4,754,157,568bytes. Fresh
+native ACTUALrc0 at13:12:11:945cases/3,402,804assertions/0skips. Immutable
+reviews/images in R/plan-owned-build-4a74a1c02909-field-census/.
+Field-only native96 ACTUALLY started13:12:39 driver807618/start17567032,
+GDB807691/start17567381,unified67195/root finitewaiter1195. Output
+R/triple-field-census-native96-4a74a1c-20261217/receipt.json.
+Launcher71caa8d81 stops this owned diagnostic immediately after the first actual
+T5 FIELD_DIFF, rather than running to the same known memory failure. A diagnostic
+completion explicitly is NOT game completion/profile readiness. Same12GiB20min
+outer guards retained. Exact observer registered both processes; root owns
+review and next memory decision. No new full1000/no Donate launch.
+
 ### Current: field census build —13:08UTC
 
 Prior6fd action census ACTUALLY failed13:02:37 at12,987,473,920bytes; root
