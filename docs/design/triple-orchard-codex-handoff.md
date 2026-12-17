@@ -1,5 +1,92 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Explicit next ownership transfer — 2026-12-17 04:33 UTC
+
+After this record is successfully pushed and eleventh_backup sends the explicit
+transfer message, `/root/overnight_continuity_backup` is SOLE ACTIVE repository/
+workflow owner of the SAME original objective verbatim below. Eleventh_backup
+then stops repository/source/engine actions and performs only the passive
+retirement audit. Root remains READ ONLY/completed; root cannot be resumed by
+child followup_task (host rejected targeting root). Do not depend on root wake.
+The original objective is unfinished and must remain ACTIVE in the successor's
+fresh goal; complete only its fulfilled standby goal. No objective completion
+is claimed. Mandatory cumulative250K trigger was257,550 at04:27:34, and actually
+304,359 at04:30:55 (226,241 fulfilled standby +78,118 owner); subsequent finite
+handoff work adds more. Successor must count its own fulfilled standby tokens.
+
+Successor replacement observers physically VERIFIED04:32:07: status functions13/
+unified52979 PID707309/start14436937, R/overnight-owner-status/{launch,heartbeat}.json,
+next29min04:59:58/global2h06:30:58. Exact completion functions11/unified60738
+PID707260/start14435124, R/overnight-owner-dynamic-completions, same observer
+SHA9200e340a82368e508b0f63a69540733f107226333f88d02408d8a6d963fb51a,
+actual scout driver/engine registered04:30:40, separate per-process2h06:30:40.
+Verify role metadata changes to ACTIVE after explicit transfer and register
+future generation/validation receipts before launch; verify actual identities.
+
+Fresh same-type shallow backup `/root/overnight_continuity_backup/continuity_replacement`
+ACKed repository/tools/CLAUDE/top and ACTIVE concrete standby goal, READ ONLY.
+Own physical recurring29min PID707448/start14440472, functions5/unified13443,
+R/continuity-replacement-20261217/heartbeat.json, armed04:31:34/next05:00:34.
+It checks successor ownership/progress and takes over only explicit handback or
+verified inactive/ended owner while objective unfinished. One active writer.
+No closed-host/conversation wake guarantee: keep active turns through all
+dependent stages. Successor's old standby706598 may retire only after its owner
+timer and this new standby are verified. Eleventh85/74 passives706012/705546
+remain until successor ACTIVE-goal/coverage ACK, then retire ONLY those exact
+passives and audit protected jobs unchanged.
+
+Current productive job unchanged:04:32:07 scout RUNNING_SCOUT, current
+4,126,158,848bytes/peak4,129,398,784, no guard; exact681593/start13763655 and
+681652/start13764071 LIVE. PRIMARY402729/start8489564 and watcher401971/
+start8481058 LIVE unchanged. No source/helper/profile/reference/UI/runtime
+mutation or duplicate engine was done during this finite handoff.
+
+NEXT is the concrete existing sequence documented immediately below: wait
+actual scout terminal/process absence, independent frozen-input/nativeK18/d1b1/
+digest/projection/cache-probe review, write terminal-reviewed.json; archive
+the exact executed phase helper BEFORE changing compiler-only MTG_BUILD_JOBS=2
+and owner metadata; canonical generate with normal validation; review actual
+results and commit/push validated artifacts, then remaining Triple work. No
+status-only stop, oldK20 reuse, new screen/cohort or blind Triple1000 retry.
+
+## Mandatory cumulative250K handoff preparation — 2026-12-17 04:30 UTC
+
+Original objective remains ACTIVE/UNFINISHED. Eleventh_backup remains SOLE owner
+until an explicit pushed transfer to `/root/overnight_continuity_backup`.
+The mandatory250K trigger is ACTUALLY met: fulfilled standby226,241 plus the
+first active-owner goal response31,309 =257,550 processed tokens at04:27:34;
+later preparation adds more. A new goal did not reset cumulative accounting.
+Finish this finite continuity checkpoint and transfer; do not falsely complete
+the original objective or launch replacement engines to make the handoff.
+
+Physical audit04:30:06 confirms exact scout681593/start13763655 and analyzer
+681652/start13764071 LIVE, RUNNING_SCOUT, current/peak4,126,527,488bytes, no guard.
+Native6600s heartbeat has roll7=239289, journal239002 age0s, idle0%, sub0.
+All source82fe9/PGO01eac/K18/d1b1/workX1000 pins and existing command below stay
+frozen. Scout completion, independent review, executed-runner archival,
+compiler-only MTG_BUILD_JOBS=2, canonical fast generation/normal validation and
+remaining Triple work are still authorized next stages, not a status-only stop.
+
+Own status85/PID706012/start14398413 and exact completion74/PID705546/
+start14384521 remain VERIFIED LIVE; next29min04:53:33/global2h06:24:33,
+per-scout2h06:22:14. Keep them until successor replacements are physically
+verified and acknowledged. Fresh standby timer was corrected BEFORE retiring
+its original: current functions8/unified52521, PID706598/start14415006,
+R/overnight-continuity-backup-20261217/heartbeat-v2.json; next04:51:57 then29min.
+It correctly names eleventh_backup ACTIVE and root READ ONLY. Old705700 retired.
+Root is arranging the next same-type shallow/tool-capable standby, so the fresh
+owner also has verified backup coverage before transfer. No closed-host wake
+guarantee exists; active turns provide current continuation.
+
+Retirement reconciliation: eleventh's OLD standby22/PID587618/start10979496
+ACTUALLY retired04:25:50 after85 verification, receipt
+R/eleventh-owner-status/retired-standby-timer.json. Root ACTUALLY retired ONLY
+its obsolete passive212/265 PIDs582610/592158 at04:26:44; audit
+R/root-passive-retirement-after-active-transfer-20261217.json. All actual scout
+and PRIMARY viewer402729/start8489564 + watcher401971/start8481058 identities
+remained live and unchanged. No engine, source, executed helper, profile,
+reference, UI/server or protected runtime file was changed during takeover.
+
 ## Twelfth continuity owner accepts explicit root transfer — 2026-12-17 04:25 UTC
 
 Original objective remains ACTIVE/UNFINISHED: "Resume docs/design/triple-orchard-codex-handoff.md on wip/triple-triad-codex and complete its remaining implementation and verification work."
