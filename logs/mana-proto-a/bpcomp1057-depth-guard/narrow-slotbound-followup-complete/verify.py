@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify focused slot-bound outcomes and the 34 gain-preservation rows."""
 
+import gzip
 import json
 from pathlib import Path
 
@@ -215,6 +216,20 @@ def main():
     assert stream['turns'][0]['actions'][2]['source'] == 'Ponder (shuffle)'
     assert no_stream['turns'][0]['actions'][2]['source'] == 'Ponder'
     assert stream['result']['turn'] == 5 and no_stream['result']['turn'] == 4
+    for group, seed, turn, digest in (
+        ('hydras_win_tag', 1541284, 6, '912008e578e5db59'),
+        ('goblins_win_tag', 1526322, 3, '34b1c87e556b9bf2')):
+        tag = json.loads((ROOT / group / 'result.json').read_text())
+        assert tag['status'] == 'COMPLETE' and tag['source_tree'] == TREE
+        assert (tag['win_turn'], tag['digest']) == (turn, digest)
+        assert tag['fd_plan_tags'] and all('mana_added=0' in line for line in tag['fd_plan_tags'])
+        assert ' bp=0@1 mana_added=0' in tag['fd_plan_tags'][-1]
+        assert len(tag['bp_wave_probe']) == 1
+        assert one(group, f"{group.split('_')[0].capitalize()}_{seed}")[:3] == (seed, turn, digest)
+        raw_lines = gzip.open(ROOT / group / 'batch.err.gz', 'rt').read().splitlines()
+        assert tag['fd_plan_tags'] == [line for line in raw_lines
+                                        if line.startswith('[fd-plan] T') and 'mana_added=' in line]
+        assert tag['bp_wave_probe'] == [line for line in raw_lines if line.startswith('[bp-waves]')]
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output

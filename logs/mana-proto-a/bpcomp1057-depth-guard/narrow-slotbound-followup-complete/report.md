@@ -168,3 +168,16 @@ turn one's Ponder reveal. The cadence arm shuffles away the revealed
 Scalding Tarn, Remand and Toxic Deluge, then draws Toxic Deluge and wins T5.
 Without cadence, Ponder keeps that order, draws Scalding Tarn and wins T4.
 The moved decision occurs at the first main phase, before the Cyclone payoff.
+
+## Winning-candidate origin check
+
+A same-binary `MTG_FD_TRACE` replay identifies the final useful Hydras
+1541284 T6 plan as breakpoint rank `0@1` on an old-admitted base plan
+(`mana_added=0`). The global depth-two Goblins 1526322 T3 control also
+commits breakpoint rank `0@1` on an old-admitted base. These tags describe
+the base plan, not whether a later continuation uses A's payment proof.
+They rule out an early-wave filter limited to `mana_solver_added` bases as
+the repair for these two controls. A narrower admission experiment must
+measure the second breakpoint that the base actually reaches and price that
+candidate at its node. The global depth-two screen has already shown that
+emitting rank `0@1` for every eligible base moves many unrelated wins.

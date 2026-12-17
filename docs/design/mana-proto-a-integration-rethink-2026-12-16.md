@@ -344,6 +344,14 @@ changing the original base subsequence. Keep unlimited-depth search
 at its existing depth-one behavior; the exact-depth A gains already
 work there.
 
+The focused plan-origin probe sharpens that rule: both Hydras 1541284's
+useful T6 and global depth-two Goblins 1526322's recovered T3 commit rank
+`0@1` on base plans tagged `mana_added=0`. A filter that advances only
+`mana_solver_added` bases would miss both controls. The tag says how the
+base entered the menu, not whether its continuation later uses A's payment
+proof. Admission has to follow the second breakpoint a base actually reaches,
+without globally multiplying every eligible base before it is tried.
+
 This is a hypothesis, not an implementation decision. First run the
 full depth-one stream quality and CPU gates. If they pass, test the
 measured nested admission against Goblins, the seven focused controls,

@@ -1,0 +1,21 @@
+{
+  "status": "COMPLETE",
+  "source_tree": "649ea39a2f463d8833a38f248a164fee7be05c55",
+  "binary_sha256": "1c134dd2511a9796a8e8bbdefcdb1761b885058426d392b9583218d68397e7eb",
+  "manifest_sha256": "081763a7d856f427ad82a61f7d4bdee02040320cf122eb6b958f678075d33499",
+  "source_manifest_sha256": "9abbcf902abb06530ca4a55494f582a7b8416f3a4b0ade221dc8c38550044195",
+  "runner_sha256": "df3eaa43d3201952f8d4ce15f3a10fb545d721e0b23418f3cb0cc1f2601482a2",
+  "win_turn": 3,
+  "digest": "34b1c87e556b9bf2",
+  "fd_plan_tags": [
+    "[fd-plan] T1 phase=0 land=Mountain: Goblin Lackey ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0",
+    "[fd-plan] T1 phase=1 land=(defer):  ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0",
+    "[fd-plan] T1 phase=2 land=Mountain: Skirk Prospector ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0",
+    "[fd-plan] T1 phase=3 land=(defer):  ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0",
+    "[fd-plan] T1 phase=4 land=(defer):  ordered=0 land_slot=0 tutor=-1 rad=-1 bp=-1@0 mana_added=0 pre_taps=0 untap_need=0 records=0",
+    "[fd-plan] T1 phase=5 land=(defer): Goblin Matron + Skirk Prospector ordered=0 land_slot=0 tutor=5 rad=-1 bp=0@1 mana_added=0 pre_taps=0 untap_need=0 records=3"
+  ],
+  "bp_wave_probe": [
+    "[bp-waves] nodes=9 no-slots=7 slots=52 scored=100 rolled=30 retired=23 dupstate=47(self=0 cross=0 w0=47) improved=0 budget-stopped=0 max-rank=3 nested-slots=110 nested-scored=130 max-at=1 | slots barren=1/29 applies barren=1 fertile=76 stillborn=132(dup=28 first-empty=104) nskip=9(nomemo=36 miss=0 live=3) nobp=0 | pre-plans dup=0/108 | lookahead-share scored=0 rolled=0 retired=0 dupstate=0 | dup_cross sameb=0 diffb=0 prefix-snaps=0 state-dup=0 | node plans total=198 distinct=198 src-blind-distinct=198 sac-blind=198 hand-blind=198"
+  ]
+}
