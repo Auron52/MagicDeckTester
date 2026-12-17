@@ -7339,3 +7339,13 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checks, not candidate results.
 * The invalid interactive coverage entrypoint has been retired in a separate
   commit. K16 is still incomplete and no child landing verdict changed.
+
+## 352. Final capture merge preflight refreshed (2026-12-17 11:15 UTC)
+
+* A read-only `git merge-tree --write-tree` of current primary
+  `feature/control-mode` with final-capture candidate `0f462937a` completed
+  without conflicts. The proposed tree's `src`, `test` and `decks` trees
+  exactly match that validated candidate (`775e11b4...`, `1fe9c7fb...`,
+  `01c14fa5...`), and `git diff --check` passed. The candidate's 300/arm
+  default-duel audit and changed-game trace review still wait behind K16;
+  this merge preflight alone is not a landing verdict.
