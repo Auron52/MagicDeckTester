@@ -7404,3 +7404,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `2cd4d4f82306bbef05edf4f69f0cbbb58df20c647242ae8486c97147619c94cf`);
   the archive passed gzip and member-count checks before the originals were
   removed. No live process or current gate script used those copies.
+
+## 357. Combined Force exact Linux and identity gates passed (2026-12-17 12:47 UTC)
+
+* Combined Force at `dc1d0a4e3` completed its exact Linux gate with
+  `ALL.DONE=rc=0`: **4,764/4,764** full cases and **3,735,955/3,735,955**
+  assertions, plus **4/4** focused M1 cases and **190/190** focused
+  assertions. The 23-game hook-null goldfish/control identity check then
+  passed **23/23 exact `.wins`** outcomes against the final-capture baseline.
+* Its pinned K8 in-process/split-route parity batch is running from that
+  Release binary. The 60-pair Force A/B with traces and chosen-action audit
+  remain queued behind parity. No Force performance or landing verdict yet.
+* The one-sided K16 extension had 605/630 outcomes written at this checkpoint
+  (310/315 K8 control, 295/315 K16). These are completion counts only; a
+  win-rate estimate from the partial batch would be biased by game duration.
