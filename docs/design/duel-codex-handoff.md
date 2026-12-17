@@ -7260,3 +7260,19 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   and worktrees. Every untracked or modified reference game is on origin or
   the autosave branch. The primary checkout's user-owned scratch files remain
   untouched.
+
+## 347. Combined Force causal K8 comparison prepared (2026-12-17 10:45 UTC)
+
+* The exact final-capture control binary at `0f462937a` has Release provenance
+  for source tree `775e11b4660ee339f8a265f726a427e56879dc18`. The
+  combined Force candidate differs from that source in four Force files;
+  the baseline has the same deck tree and card JSON. This provides a causal
+  control for the current combined Force change.
+* A frozen manifest of 60 matched K8 Anti-Lifegain games is at
+  `logs/duel/m1-force-final-ci-fix/ab60_manifest.json`. The source-pinned
+  `ab60_gate.sh` waits for Force's K8 in-process/split parity, checks both
+  Release binaries and the manifest/verifier hashes, runs both arms in the
+  two-slot lane and requires all 60 `.wins` and duel rows before reporting
+  paired win flips, interval and CPU ratio. The script passes shell syntax;
+  the verifier passes Python compile and correctly rejects the incomplete
+  candidate arm. This is a queued experiment, with no win-rate result yet.
