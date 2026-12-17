@@ -285,3 +285,27 @@ R/plan-owned-build-d12011d93a07-exact-fold-fields/pgo/. CoinFlip+Accomplished
 ExactWindowsCI50081955368/source d12011 is asynchronously watched with
 interval60, root1423/unified3193. Root remainsowner main goalACTIVE.
 Next actualPGO review then genuine1000; unadopted and PRIMARYuntouched.
+
+
+### Lazy base hash correction, 2026-12-17 15:30 UTC
+
+Before adoption, review found that the added hash fields varied in existing
+lazy tutor/put-back fans. BuildInPlanView hashed Shared(i), which returns those
+fans' prototypes. The focused interleaved tutor/land-search fixture reproduced
+an actual mismatch: the eager fold armed and the compressed fold did not.
+Native run on sourcea7e5c0663b35 failed only variant4; the other945 cases passed.
+R/plan-owned-build-a7e5c0663b35-lazy-tutor-hash-repro/native-failure-reviewed.json
+binds the images, log and process absence. First fixture compile error is
+separately preserved and reviewed in the9451 build directory.
+
+PGO on d12011 was intentionally stopped before source edits at15:22:28; its
+original pins and entire session absence were reviewed. No PGO/source/profile
+was adopted. The completed native96 memory witness remains valid for d12011.
+
+Commitac639ee56/source de473bf8db2d7102e069c52dc60a0baee83d0f25 changes the base
+hash read to At(i,scratch), so the exact entry is hashed as it is compared.
+This adds no candidate or search branch. Current build uses the normal guarded
+./build.sh release path, two measured RAM-limited compiler workers. Root
+functions1475/unified77735; outputR/plan-owned-build-de473bf8db2d-exact-base-hash/.
+Next: native tests, existing30/arm parity, targeted native96, then fresh PGO if
+all pass. No broad quality cohort, profile adoption or Donate launch.
