@@ -5962,9 +5962,10 @@ public:
     // an extort trigger is REPLACED IN PLACE by its pay-when-spare form (MihailPayChoices::SetPaySpare: each trigger
     // pays while the rest of the plan's line stays payable), with no decline-all base and none of ExtortSpareFold's
     // exclusions. The reserve is the plan's non-cast spends plus `*per_fetch` generic per card each mid-line tutor in the
-    // plan fetches (what the breakpoint continuation may need to cast the found card; 0 = hold nothing). Default false
-    // -> byte-identical. Never consulted in human play; a provider returns false under MTG_UNPRUNED.
-    virtual bool ExtortExcessOnly(const GameState&, int* /*per_fetch*/) const { return false; }
+    // plan fetches (what the breakpoint continuation may need to cast the found card; 0 = hold nothing), and
+    // `*fetch_min` the cheapest such find (the soft hold's affordability test, MihailPayChoices::res_hold). Default
+    // false -> byte-identical. Never consulted in human play; a provider returns false under MTG_UNPRUNED.
+    virtual bool ExtortExcessOnly(const GameState&, int* /*per_fetch*/, int* /*fetch_min*/ = nullptr) const { return false; }
     // SearchesShockLandPay -- does the autonomous land DROP search a shock land's "As this land enters, you may pay N
     // life. If you don't, it enters tapped." (etb_pay_life_to_untap) as two land options, pay / tapped (the land-entry
     // pin, LandShockPayPinned in SpellEffects.h), instead of the engine rule "pay whenever life stays above 0"?

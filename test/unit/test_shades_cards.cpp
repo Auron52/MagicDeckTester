@@ -868,8 +868,16 @@ TEST_CASE("Shades tutor prune: Diabolic Tutor / Increasing Ambition fetch Exsang
         GameState s = ShBase(8);
         s.m_provider = &prov;
         ShLibrary(s, {"Sol Ring", "Exsanguinate", "Gauntlet of Power"});
-        const std::vector<std::string> c = prov.TutorCandidates(s, 0, ShDef("Increasing Ambition").params);
+        std::vector<std::string> c;
+        {
+            const int saved = tutorpin::t_fetch_count;
+            tutorpin::t_fetch_count = 2;   // as inside TutorMultisetOptions (the flashback package finds two)
+            c = prov.TutorCandidates(s, 0, ShDef("Increasing Ambition").params);
+            tutorpin::t_fetch_count = saved;
+        }
         REQUIRE(c.size() == 3);
+        // A HAND-cast Increasing Ambition finds one card: the restriction holds, like Diabolic Tutor's.
+        CHECK(prov.TutorCandidates(s, 0, ShDef("Increasing Ambition").params) == std::vector<std::string>{ "Exsanguinate" });
         CHECK(c[0] == "Exsanguinate");
         CHECK_FALSE(TutorMultisetOptions(s, 0, ShDef("Increasing Ambition").params, 2).empty());
         const std::vector<std::string> d = prov.TutorCandidates(s, 0, ShDef("Diabolic Tutor").params);
@@ -1278,7 +1286,7 @@ TEST_CASE("Shades USER rule EX: one extort variant per plan, paying only mana th
     ShLibrary(s, {"Swamp", "Nirkana Revenant", "Crypt Ghast", "Exsanguinate"});
     int per_fetch = -1;
     REQUIRE(prov.ExtortExcessOnly(s, &per_fetch));
-    CHECK(per_fetch == 6);   // the tutor rule fetches Nirkana Revenant here (next turn's 8 mana casts it)
+    CHECK(per_fetch == 6);   // the largest non-Exsanguinate find the tutor rule can offer here (Nirkana Revenant)
     int spare = 0, tutor_only = 0;
     for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
     {
@@ -1289,7 +1297,7 @@ TEST_CASE("Shades USER rule EX: one extort variant per plan, paying only mana th
         CHECK(p.mihail_pay_choice.PaySpare());          // no decline-all base
         ++spare;
         const bool tutor = ShCasts(p, "Diabolic Tutor");
-        if (tutor) { CHECK(p.mihail_pay_choice.SpareReserve().generic >= 6); }
+        if (tutor) { CHECK(p.mihail_pay_choice.SpareReserve().generic + p.mihail_pay_choice.SoftHoldSum() >= 6); }
         if (!tutor && ShCasts(p, "Thoughtseize") && ShCasts(p, "Dark Ritual"))
         {
             GameState ro = s;
@@ -1363,7 +1371,9 @@ TEST_CASE("Shades USER rule LL: Liliana's -3 only where it could be lethal, ever
 
 TEST_CASE("Shades USER rule TL: the tutors fetch Exsanguinate only when lethal this turn or next, else Nirkana, else Nirkana/Ghast")
 {
-    const ShadesProvider prov;
+    // The ac88b02c7 reading (MTG_SHADES_TUTOR_WINTURN=0 MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1), pinned.
+    struct NextTurnNirkana : ShadesProvider { int TutorRuleReading() const override { return 2; } };
+    const NextTurnNirkana prov;
     const CardParams& dt = ShDef("Diabolic Tutor").params;
     auto make = [&](int swamps, int opp_life)
     {
@@ -1408,7 +1418,10 @@ TEST_CASE("Shades USER rule TL: the tutors fetch Exsanguinate only when lethal t
     }
     // The two-card package with one Exsanguinate left: the rule's name first, then the other restricted names.
     {
+        const int saved = tutorpin::t_fetch_count;
+        tutorpin::t_fetch_count = 2;   // as inside TutorMultisetOptions
         const V c = prov.TutorCandidates(make(7, 5), 0, ShDef("Increasing Ambition").params);
+        tutorpin::t_fetch_count = saved;
         REQUIRE(c.size() >= 2);
         CHECK(c[0] == "Exsanguinate");
     }
@@ -1543,10 +1556,145 @@ TEST_CASE("Shades USER rule EX: a plan with a continuation holds the mana its ha
         if (p.actions.size() != 1 || !ShCasts(p, "Liliana of the Dark Realms") || !p.land_to_play.empty()) { continue; }
         ++lone;
         CHECK(p.mihail_pay_choice.PaySpare());
-        CHECK(p.mihail_pay_choice.SpareReserve().generic >= 4);   // at least the Ghast in hand
+        CHECK(p.mihail_pay_choice.SoftHoldSum() >= 4);   // at least the Ghast in hand
         GameState ro = s;
         TurnSolver::ApplyPlan(ro, p, true);
         CHECK(ro.players[1].life == 20);   // declined: the Swamp's {B}{B} stays for the continuation's Ghast
     }
     CHECK(lone > 0);
+}
+
+TEST_CASE("Shades USER rule EX: the hold is soft -- mana that buys no held card is excess (gi67 T4: Ghast + Ambition)")
+{
+    // Smoke d5 s1001 gi67, T4 (2026-12-17): four Swamps under a Crypt Ghast, Swamp + Crypt Ghast + Increasing Ambition
+    // in hand. "Swamp + Crypt Ghast + Increasing Ambition" leaves 1 mana at the Ghast's trigger and 3-4 at Ambition's,
+    // and held 6 for a fetched Nirkana (plus the cast Ghast's 4, mis-held by a hand-index match), so every trigger
+    // declined; the T5 kill (Exsanguinate X = 13 + 4 combat) is exactly one drain short. The trigger must pay.
+    const ShadesProvider prov;
+    GameState s = ShBase(4);
+    s.turn_number = 4;
+    s.players[0].lands_played_this_turn = 0;
+    s.players[0].life = 18;
+    s.m_provider = &prov;
+    ShPut(s, "Phyrexian Arena", 200);
+    ShPut(s, "Crypt Ghast", 201);
+    int k = 400;
+    for (const char* n : {"Increasing Ambition", "Swamp", "Crypt Ghast"}) { s.players[0].hand.push_back(ShCard(n, k++)); }
+    s.players[0].graveyard.push_back(ShCard("Dark Ritual", 450));
+    s.players[0].graveyard.push_back(ShCard("Wayfarer's Bauble", 451));
+    ShLibrary(s, {"Thoughtseize", "Swamp", "Exsanguinate", "Nirkana Revenant", "Swamp", "Crypt Ghast",
+                  "Liliana of the Dark Realms", "Swamp", "Nirkana Revenant", "Sol Ring", "Swamp", "Diabolic Tutor"});
+    REQUIRE(prov.ExtortExcessOnly(s, nullptr));
+    int found = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!ShCasts(p, "Crypt Ghast") || !ShCasts(p, "Increasing Ambition") || p.land_to_play != "Swamp"
+            || p.actions.size() != 2 || p.tutor_choice != -1) { continue; }
+        ++found;
+        CHECK(p.mihail_pay_choice.PaySpare());
+        CHECK(p.mihail_pay_choice.SpareReserve().generic == 0);   // the cast Ghast is not held (name match)
+        CHECK(p.mihail_pay_choice.SoftHoldMin() >= 4);             // only a Ghast / Nirkana find is held
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, true);
+        CHECK(ro.players[1].life < 20);   // paid: no held card is castable with what is left
+    }
+    CHECK(found == 1);
+}
+
+namespace
+{
+// The gi40 T4 resolution state (smoke d5 s1001 gi40, 2026-12-17): five Swamps under a Crypt Ghast, Increasing Ambition
+// just cast (5 of the 10 mana spent), Exsanguinate in hand. The win-turn reading must keep Crypt Ghast: cast now with the
+// 5 left, it makes next turn's Exsanguinate X = 13 + 4 combat lethal; a second Exsanguinate or a Nirkana kills later.
+GameState ShGi40(const ShadesProvider& prov)
+{
+    GameState s = ShBase(5);
+    s.turn_number = 4;
+    s.m_provider = &prov;
+    ShPut(s, "Crypt Ghast", 200);
+    for (int i = 0; i < 3; ++i) { s.battlefield[static_cast<std::size_t>(i)].tapped = true; }
+    s.floating_mana.black = 1;
+    s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
+    s.players[0].graveyard.push_back(ShCard("Wayfarer's Bauble", 451));
+    ShLibrary(s, {"Thoughtseize", "Crypt Ghast", "Exsanguinate", "Nirkana Revenant", "Sol Ring", "Phyrexian Arena",
+                  "Liliana of the Dark Realms", "Nirkana Revenant", "Diabolic Tutor"});
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Shades USER rule TL (win-turn reading): the earliest-kill finds are kept, ties and all")
+{
+    const ShadesProvider prov;
+    const CardDefinition& amb = ShDef("Increasing Ambition");
+    SUBCASE("gi40: Crypt Ghast, castable now, is the earliest kill (and the old reading lost it)")
+    {
+        GameState s = ShGi40(prov);
+        tutorpin::ResolvingScope res;
+        const std::vector<std::string> c = prov.TutorCandidates(s, 0, amb.params);
+        std::string all;
+        for (const std::string& n : c) { all += n + ";"; }
+        INFO(all);
+        REQUIRE(c.size() == 1);
+        CHECK(c[0] == "Crypt Ghast");
+    }
+    SUBCASE("lethal Exsanguinate now: Exsanguinate alone")
+    {
+        GameState s = ShGi40(prov);
+        s.players[0].hand.clear();
+        for (Permanent& q : s.battlefield) { q.tapped = false; }   // 10 mana: X = 8 + 2 combat
+        s.players[1].life = 10;
+        tutorpin::ResolvingScope res;
+        const std::vector<std::string> c = prov.TutorCandidates(s, 0, amb.params);
+        REQUIRE(c.size() == 1);
+        CHECK(c[0] == "Exsanguinate");
+    }
+    SUBCASE("a tie keeps both: the opponent at 25 dies next turn to the fetched Exsanguinate or to a Nirkana's attack")
+    {
+        // Seven untapped Swamps under two Ghasts (21 mana), opponent at 25: Exsanguinate now is X = 19 + 4 = 23 (short);
+        // Nirkana now (6) then next turn's 28 mana of pumps + 8 power, or Exsanguinate next turn X = 19 + 4 -- both T+1.
+        GameState s = ShBase(7);
+        s.turn_number = 5;
+        s.m_provider = &prov;
+        ShPut(s, "Crypt Ghast", 200);
+        ShPut(s, "Crypt Ghast", 201);
+        s.players[1].life = 25;
+        ShLibrary(s, {"Crypt Ghast", "Exsanguinate", "Nirkana Revenant", "Swamp"});
+        tutorpin::ResolvingScope res;
+        const std::vector<std::string> c = prov.TutorCandidates(s, 0, amb.params);
+        CHECK(std::find(c.begin(), c.end(), "Exsanguinate") != c.end());
+        CHECK(std::find(c.begin(), c.end(), "Nirkana Revenant") != c.end());
+    }
+    SUBCASE("the ac88b02c7 reading on gi40 took Nirkana alone (next turn's 10 mana casts it): the Ghast line was unfindable")
+    {
+        struct NextTurnNirkana : ShadesProvider { int TutorRuleReading() const override { return 2; } };
+        const NextTurnNirkana nn;
+        GameState s = ShGi40(nn);
+        tutorpin::ResolvingScope res;
+        CHECK(nn.TutorCandidates(s, 0, amb.params) == std::vector<std::string>{ "Nirkana Revenant" });
+    }
+    SUBCASE("the castable-now reading (WINTURN=0) on gi40: Nirkana is not castable with 5 left -> every name")
+    {
+        struct CastableNow : ShadesProvider { int TutorRuleReading() const override { return 1; } };
+        const CastableNow cn;
+        GameState s = ShGi40(cn);
+        tutorpin::ResolvingScope res;
+        CHECK(cn.TutorCandidates(s, 0, amb.params).size() == 3);
+    }
+    SUBCASE("no kill within the horizon: every (T) name")
+    {
+        GameState s = ShBase(1);
+        s.turn_number = 2;
+        s.m_provider = &prov;
+        s.players[1].life = 200;
+        ShLibrary(s, {"Crypt Ghast", "Exsanguinate", "Nirkana Revenant", "Swamp"});
+        tutorpin::ResolvingScope res;
+        CHECK(prov.TutorCandidates(s, 0, amb.params).size() == 3);
+    }
+    SUBCASE("a turn-start read (the axis's sizing) is the union, never fewer names than a resolution read")
+    {
+        GameState s = ShGi40(prov);
+        const std::size_t at_sizing = prov.TutorCandidates(s, 0, amb.params).size();
+        tutorpin::ResolvingScope res;
+        CHECK(at_sizing >= prov.TutorCandidates(s, 0, amb.params).size());
+    }
 }

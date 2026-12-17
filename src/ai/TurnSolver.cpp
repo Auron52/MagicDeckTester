@@ -115496,8 +115496,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // rule): no fan, no decline-all base, no exclusions -- every plan with a trigger becomes its own pay-when-spare
             // form, in place. "Unspent" = the rest of the plan's line stays payable (PayDrawPlayoutSpare) after the
             // plan's non-cast spends and the provider's per-fetch hold for each mid-line tutor are reserved.
-            int excess_per_fetch = 0;
-            const bool excess_only = ResolveProvider(state).ExtortExcessOnly(state, &excess_per_fetch);
+            int excess_per_fetch = 0, excess_fetch_min = 0;
+            const bool excess_only = ResolveProvider(state).ExtortExcessOnly(state, &excess_per_fetch, &excess_fetch_min);
             auto spare_ok = [&](const TurnSolver::Plan& p) -> bool
             {
                 if (!p.land_to_play.empty() && p.land_slot != 0) { return false; }
@@ -115553,7 +115553,14 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     ManaCost reserve;
                     for (const Action& a : mp.actions) { AddManaCost(reserve, a.cost); }
                     SubManaCost(reserve, LineCastCostTotal(mp.actions));
-                    int hold = 0;
+                    // THE HOLD IS SOFT (2026-12-17 fix 3, smoke d5 gi67): it is mana for CARDS the turn may still cast,
+                    // so it counts only while it can buy one (MihailPayChoices::res_hold; PayDrawPlayoutSpare adds it only
+                    // when its cheapest item is affordable before the payment). `hold` = the items' sum, `hold_min` = the
+                    // cheapest item. An x-drain card (Exsanguinate) is never an item: every mana past its {B}{B} is one
+                    // more X, worth exactly one extort payment (each drains every head by 1), and an X = 0 cast drains
+                    // nothing, so a payment is never worse than holding for it.
+                    int hold = 0, hold_min = 0;
+                    auto hold_item = [&](int mv) { if (mv <= 0) { return; } hold += mv; hold_min = hold_min == 0 ? mv : std::min(hold_min, mv); };
                     for (const Action& a : mp.actions)
                     {
                         if (!is_cast(a)) { continue; }
@@ -115562,7 +115569,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                               || d->params.tutor_count_from_graveyard > 0)) { continue; }
                         const int cards = (a.kind == Action::Kind::CastFromGraveyard && d->params.tutor_count_from_graveyard > 0)
                                         ? d->params.tutor_count_from_graveyard : 1;
-                        hold += excess_per_fetch * cards;
+                        for (int c = 0; c < cards && excess_per_fetch > 0; ++c)
+                        {
+                            hold += excess_per_fetch;
+                            const int lo = excess_fetch_min > 0 ? excess_fetch_min : excess_per_fetch;
+                            hold_min = hold_min == 0 ? lo : std::min(hold_min, lo);
+                        }
                     }
                     // A CONTINUATION CAN ALSO SPEND IT ON A CARD ALREADY IN HAND (2026-12-17, regression d5 s3003 gi1 /
                     // d0 s2002 gi585 at d8 b0). A plan whose line can open a breakpoint continuation this phase -- a
@@ -115598,23 +115610,26 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     }
                     if (cont)
                     {
+                        // The plan's own hand casts are matched by NAME (a plan's hand_index addresses the post-land
+                        // hand, so an index match against this pre-land hand mis-held the cast Ghast in gi67).
+                        std::vector<InternedName> cast_names;
+                        for (const Action& a : mp.actions)
+                        { if (a.kind == Action::Kind::CastFromHand) { cast_names.push_back(a.card_name); } }
                         const Player& me_pl = state.players[static_cast<std::size_t>(state.active_player_index)];
-                        for (int hi = 0; hi < static_cast<int>(me_pl.hand.size()); ++hi)
+                        for (const Card& hc : me_pl.hand)
                         {
-                            bool cast_here = false;
-                            for (const Action& a : mp.actions)
-                            { if (a.kind == Action::Kind::CastFromHand && a.hand_index == hi) { cast_here = true; break; } }
-                            if (cast_here) { continue; }
-                            const CardDefinition* hd = CardDatabase::Instance().LookupCached(me_pl.hand[static_cast<std::size_t>(hi)]);
-                            if (hd != nullptr && !hd->card.IsLand()) { hold += hd->card.m_mana_cost.ManaValue(); }
+                            auto it = std::find(cast_names.begin(), cast_names.end(), hc.m_name);
+                            if (it != cast_names.end()) { cast_names.erase(it); continue; }
+                            const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+                            if (hd != nullptr && !hd->card.IsLand() && !hd->params.x_drain_each_opponent)
+                            { hold_item(hd->card.m_mana_cost.ManaValue()); }
                         }
                         for (const Card& c : me_pl.graveyard)
                         {
                             const CardDefinition* gd = CardDatabase::Instance().LookupCached(c);
-                            if (gd != nullptr && gd->params.flashback_cost.has_value()) { hold += gd->params.flashback_cost->ManaValue(); }
+                            if (gd != nullptr && gd->params.flashback_cost.has_value()) { hold_item(gd->params.flashback_cost->ManaValue()); }
                         }
                     }
-                    reserve.generic = std::min(255, reserve.generic + hold);
                     // A {T}-COST ACTIVATION'S SOURCE IS NOT SPARE MANA (2026-12-17, held-out 2HG gi 334 / gi 258). The
                     // spare probe (PayDrawPlayoutSpare) asks whether the rest of the line stays payable on the board as it
                     // stands, and that board still counts an untapped Myriad Landscape's {C} -- but the plan's own
@@ -115636,7 +115651,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                             break;
                         }
                     }
-                    mp.mihail_pay_choice.SetPaySpare(/*pre_combat=*/false, reserve);
+                    mp.mihail_pay_choice.SetPaySpare(/*pre_combat=*/false, reserve, hold, hold_min);
                     ++n_spare;
                     continue;
                 }

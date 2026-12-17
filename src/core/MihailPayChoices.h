@@ -21,16 +21,28 @@ struct MihailPayChoices
     // PACKED into the padding before `bits` (sizeof(Plan) / sizeof(GameState) are static-asserted and copied on
     // every node): one flag byte and a saturating per-field reserve (generic, {G}, {C} a byte each; W/U and B/R a
     // nibble each -- saturation can only under-reserve a colour past 15 pips of plan activations).
-    std::uint8_t spare_flags = 0;   // bit 0: pay_spare; bit 1: pre-combat
+    std::uint8_t spare_flags = 0;   // bit 0: pay_spare; bit 1: pre-combat; bits 2-5: the SOFT hold's smallest item
     std::uint8_t res_generic = 0, res_green = 0, res_colorless = 0, res_wu = 0, res_br = 0;
+    // THE SOFT HOLD (Shades extort excess-only rule, 2026-12-17 fix 3): generic mana held for CARDS the turn might
+    // still cast (a tutor's find, a continuation's hand cards), as opposed to the firm reserve above (the line's own
+    // spends). A card only needs its mana if the mana can buy it: PayDrawPlayoutSpare adds the soft hold only when
+    // its SMALLEST item is affordable before the payment (else no held card is castable at all, so the {W/B} is
+    // excess). res_hold = the items' sum (saturating), spare_flags bits 2-5 = the smallest item (saturating at 15).
+    // In the padding byte before `bits` (no size change).
+    std::uint8_t res_hold = 0;
 
     bool PaySpare() const { return (spare_flags & 1u) != 0; }
     bool SparePreCombat() const { return (spare_flags & 2u) != 0; }
-    void SetPaySpare(bool pre_combat, const ManaCost& r)
+    int SoftHoldSum() const { return res_hold; }
+    int SoftHoldMin() const { return (spare_flags >> 2) & 15u; }
+    void SetPaySpare(bool pre_combat, const ManaCost& r, int hold_sum = 0, int hold_min = 0)
     {
         auto b8 = [](int v) { return static_cast<std::uint8_t>(v < 0 ? 0 : (v > 255 ? 255 : v)); };
         auto n4 = [](int v) { return static_cast<std::uint8_t>(v < 0 ? 0 : (v > 15 ? 15 : v)); };
-        spare_flags   = static_cast<std::uint8_t>(1u | (pre_combat ? 2u : 0u));
+        if (hold_sum <= 0) { hold_sum = 0; hold_min = 0; }
+        else if (hold_min <= 0) { hold_min = 1; }
+        spare_flags   = static_cast<std::uint8_t>(1u | (pre_combat ? 2u : 0u) | (static_cast<unsigned>(n4(hold_min)) << 2));
+        res_hold      = b8(hold_sum);
         res_generic   = b8(r.generic);
         res_green     = b8(r.green);
         res_colorless = b8(r.colorless);
@@ -48,7 +60,8 @@ struct MihailPayChoices
     {
         return static_cast<std::uint64_t>(spare_flags) | (static_cast<std::uint64_t>(res_generic) << 8)
              | (static_cast<std::uint64_t>(res_green) << 16) | (static_cast<std::uint64_t>(res_colorless) << 24)
-             | (static_cast<std::uint64_t>(res_wu) << 32) | (static_cast<std::uint64_t>(res_br) << 40);
+             | (static_cast<std::uint64_t>(res_wu) << 32) | (static_cast<std::uint64_t>(res_br) << 40)
+             | (static_cast<std::uint64_t>(res_hold) << 48);
     }
     std::vector<std::uint8_t> bits;
 
@@ -64,7 +77,7 @@ struct MihailPayChoices
     void Clear()
     {
         pinned = false; bits.clear();
-        spare_flags = 0; res_generic = res_green = res_colorless = res_wu = res_br = 0;
+        spare_flags = 0; res_generic = res_green = res_colorless = res_wu = res_br = res_hold = 0;
     }
     void Pin(std::size_t count) { pinned = true; bits.assign(count, 0); }
 

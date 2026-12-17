@@ -5806,7 +5806,11 @@ public:
     virtual bool ExtortExcessRuleOn() const;
     virtual bool LilianaLethalOnlyRuleOn() const;
     virtual bool TutorLethalRuleOn() const;
-    bool ExtortExcessOnly(const GameState& s, int* per_fetch) const override;
+    // Which reading of the tutor rule's "could be played" is live (DecisionProviders.cpp, (TL) readings): 0 = win-turn
+    // (MTG_SHADES_TUTOR_WINTURN, default), 1 = castable-now (WINTURN=0), 2 = next-turn Nirkana (WINTURN=0 +
+    // MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1, the ac88b02c7 reading). Virtual so a test can pin one.
+    virtual int TutorRuleReading() const;
+    bool ExtortExcessOnly(const GameState& s, int* per_fetch, int* fetch_min = nullptr) const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).

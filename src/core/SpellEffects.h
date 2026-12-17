@@ -1574,6 +1574,24 @@ namespace tutorpin
 inline thread_local int       t_depth = 0;    // ScriptedTutor nesting depth on this thread
 inline thread_local int       t_watch = -1;   // depth whose pin value is watched (-1 = no witness armed)
 inline thread_local long long t_reads = 0;    // reads that could observe the watched value
+// THE RESOLUTION MOMENT (2026-12-17, the Shades tutor rule): > 0 while a tutor's candidate list is read AT ITS
+// RESOLUTION (PerformTutor's live list, the unpinned flashback package's option 0), 0 for every other read (the
+// tutor axis's turn-start sizing, a plan-time package, a provider's own look). A provider whose rule depends on
+// the mana left after the tutor (ShadesProvider::TutorCandidates) answers the exact question at resolution and an
+// over-approximating union elsewhere, so the axis's sizing never offers fewer indices than resolution can rank.
+inline thread_local int       t_resolving = 0;
+// THE FETCH COUNT of the candidate read in progress: > 0 inside TutorMultisetOptions (the multi-card package: Increasing
+// Ambition's flashback finds two), 0 for a one-card search (PerformTutor, the tutor index axis). A provider whose list
+// must hold enough copies for the fetch (ShadesProvider's (T) / (TL) fallback) reads it instead of assuming the card's
+// largest count (a HAND-cast Increasing Ambition finds ONE card).
+inline thread_local int       t_fetch_count = 0;
+struct ResolvingScope
+{
+    ResolvingScope() { ++t_resolving; }
+    ~ResolvingScope() { --t_resolving; }
+    ResolvingScope(const ResolvingScope&) = delete;
+    ResolvingScope& operator=(const ResolvingScope&) = delete;
+};
 // A read of the pin itself at the current depth.
 inline void NoteRead() { if (t_watch >= 0 && t_depth == t_watch) { ++t_reads; } }
 // A read whose provenance cannot be tied to a depth (a pin value restored from a capture): conservatively
@@ -8613,6 +8631,17 @@ inline bool PayDrawPlayoutSpare(const GameState& state, int controller, const Ma
     ManaCost bill = g_line_unpaid_cost;
     if (g_line_reducer_credit > 0) { bill.generic = std::max(0, bill.generic - g_line_reducer_credit); }
     if (!g_line_hold_has_acts) { AddManaCost(bill, choice.SpareReserve()); }
+    // THE SOFT HOLD (MihailPayChoices::res_hold; the Shades extort excess-only rule, 2026-12-17 fix 3): mana held for
+    // cards the turn might still cast. A held card needs the mana only if the mana can buy it, so the hold applies
+    // only when its CHEAPEST item is affordable now, before the payment. Smoke d5 gi67 T4 (five Swamps, two Ghasts):
+    // "Swamp + Crypt Ghast + Increasing Ambition" held 6 for a fetched Nirkana with 1-4 mana left, so every trigger
+    // declined and the T5 kill (X = 13 + 4 combat, one drain short) was lost. Mana that buys no held card is excess.
+    if (!g_line_hold_has_acts && choice.SoftHoldSum() > 0)
+    {
+        ManaCost cheapest = bill;
+        cheapest.generic += choice.SoftHoldMin();
+        if (LineBillPayableFor(state, cheapest, false)) { bill.generic += choice.SoftHoldSum(); }
+    }
     if (bill.ManaValue() > 0 && !LineBillPayableFor(probe, bill, false)) { return false; }
     if (!choice.SparePreCombat()) { return true; }
     // The combat pump units this board can spend leftover mana on.

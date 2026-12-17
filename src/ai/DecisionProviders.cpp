@@ -29352,17 +29352,18 @@ bool ShadesProvider::TutorLethalRuleOn() const
 // (EX) ONE extort variant per plan, paying only from EXCESS mana. "Unspent" (PayDrawPlayoutSpare, pre_combat = false) is
 // what leaves the rest of the plan's own line payable after the plan's non-cast spends are reserved, so a plan's own
 // later casts are never starved; and for each tutor the plan casts, the engine also holds `per_fetch` generic per fetched
-// card -- the largest mana value among the names the tutor can fetch now (TutorCandidates; a land is free, Exsanguinate's
-// {B}{B} is its floor: any further mana is its X, which matches a payment point for point) -- so the found card can still
-// be cast in the breakpoint continuation. No decline-all base, no fan, no exclusions: the USER's rule overrides the spare
+// card -- the largest mana value among the names the tutor can fetch now (TutorCandidates; a land is free, and so is
+// Exsanguinate: past its {B}{B} each mana is its X, which matches a payment point for point) -- so the found card can
+// still be cast in the breakpoint continuation. The hold is SOFT (fix 3, 2026-12-17): it applies only when its cheapest
+// item (`fetch_min` for a find) is affordable at the trigger, since mana that buys no held card is excess. No decline-all base, no fan, no exclusions: the USER's rule overrides the spare
 // fold's (a hand entry, a loyalty activation, a later land, a reachable own death -- a payment only gains life). Mana a
 // later land or Liliana's -6 brings is not seen by an earlier trigger, so those triggers decline (never starve).
-bool ShadesProvider::ExtortExcessOnly(const GameState& s, int* per_fetch) const
+bool ShadesProvider::ExtortExcessOnly(const GameState& s, int* per_fetch, int* fetch_min) const
 {
     if (!ExtortExcessRuleOn() || DecisionUnpruned() || HumanPlayActive()) { return false; }
     const int me = s.active_player_index;
     const Player& pl = s.players[static_cast<std::size_t>(me)];
-    int best = 0;
+    int best = 0, least = 0;
     std::vector<const CardDefinition*> seen;
     auto scan = [&](const CardDefinition* d)
     {
@@ -29372,8 +29373,12 @@ bool ShadesProvider::ExtortExcessOnly(const GameState& s, int* per_fetch) const
         for (const std::string& nm : TutorCandidates(s, me, d->params))
         {
             const CardDefinition* cd = CardDatabase::Instance().Lookup(nm);
-            if (cd == nullptr || cd->card.IsLand()) { continue; }
-            best = std::max(best, cd->card.m_mana_cost.ManaValue());
+            // An x-drain find (Exsanguinate) holds nothing: past its {B}{B} each mana is one X, worth exactly one
+            // extort payment, and an X = 0 cast drains nothing (2026-12-17 fix 3).
+            if (cd == nullptr || cd->card.IsLand() || cd->params.x_drain_each_opponent) { continue; }
+            const int mv = cd->card.m_mana_cost.ManaValue();
+            best = std::max(best, mv);
+            if (mv > 0) { least = least == 0 ? mv : std::min(least, mv); }
         }
     };
     for (const Card& c : pl.hand) { scan(CardDatabase::Instance().LookupCached(c)); }
@@ -29383,9 +29388,13 @@ bool ShadesProvider::ExtortExcessOnly(const GameState& s, int* per_fetch) const
         if (d != nullptr && d->params.flashback_cost.has_value()) { scan(d); }
     }
     if (per_fetch != nullptr) { *per_fetch = best; }
+    if (fetch_min != nullptr) { *fetch_min = least; }
     return true;
 }
-// (TL) THE TUTOR RULE, the mana and damage it reads. "Exsanguinate ... lethal this turn or ensure lethal next turn" --
+// (TL) THE TUTOR RULE, the mana and damage it reads. [Since 2026-12-17 (round 3) this is the NEXT-TURN NIRKANA reading,
+// kept for comparison behind MTG_SHADES_TUTOR_WINTURN=0 MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1; the live reading is the
+// WIN-TURN one, and the lethal bounds below are shared with the CASTABLE-NOW reading -- see "THE READINGS" below.]
+// "Exsanguinate ... lethal this turn or ensure lethal next turn" --
 // "and Nirkana revenant could be played I would take the Revenant". So, on the names the tutor prune (T) restricted to:
 //   1. Exsanguinate, if in the library and lethal THIS turn or NEXT turn:
 //      * THIS turn (an UPPER bound -- it must never under-count, or a provably lethal fetch is removed): heads x (M - 2) +
@@ -29553,6 +29562,386 @@ static std::vector<std::string> ShadesTutorRuleNames(const GameState& s, int me,
     if (ghast != nullptr) { out.push_back(*ghast); }
     return out;
 }
+// ---- (TL) THE READINGS OF "could be played" (2026-12-17, after the shipped reading measured 8 non-recovering slower
+// games) ------------------------------------------------------------------------------------------------------------
+// The USER (2026-12-17): "if exsanguinate doesn't give lethal this turn or ensure lethal next turn and Nirkana revenant
+// could be played I would take the Revenant, since it can do more damage next turn via pump + 4 power." and, on the
+// prune: "I guess one option for the prune would be to calculate win-turn. That is the surefire way to avoid any edge
+// cases." Three readings, one live at a time (all inside MTG_SHADES_TUTOR_LETHAL):
+//   * WIN-TURN (MTG_SHADES_TUTOR_WINTURN, DEFAULT ON): for each name (T) allows, the earliest turn a deterministic
+//     projection from this state kills with that card added to hand (ShadesWinTurn below); EVERY name tying for the
+//     earliest stays (the search chooses among them), and when none kills within the horizon, every (T) name stays.
+//   * CASTABLE-NOW (MTG_SHADES_TUTOR_WINTURN=0): Exsanguinate alone if lethal this turn or certain next turn; else
+//     Nirkana alone if it is castable THIS turn after the tutor resolves; else {Exsanguinate, Nirkana, Ghast}.
+//   * NEXT-TURN NIRKANA (MTG_SHADES_TUTOR_WINTURN=0 MTG_SHADES_TUTOR_NEXTTURN_NIRKANA=1): the reading shipped in
+//     ac88b02c7 (Nirkana alone when next turn's mana casts it; else {Nirkana, Ghast}), kept for comparison.
+// THE MOMENT. The first two depend on the mana left after the tutor, which is known only AT RESOLUTION
+// (tutorpin::t_resolving). Every other read -- the tutor axis's turn-start SIZING (how many index variants a plan
+// gets), a plan-time flashback package, the extort hold's look -- gets an over-approximating UNION, so the sizing
+// never offers fewer indices than resolution can rank (an index past the resolution list clamps onto its last name:
+// a duplicate line, never a lost one). Win-turn: the union of the projections with all of this turn's mana left and
+// with none; castable-now: every (T) name unless Exsanguinate is lethal on both.
+static bool ShadesTutorWinTurnOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_TUTOR_WINTURN", true);   // DEFAULT ON (the USER's rule); =0 castable-now
+    return on;
+}
+static bool ShadesTutorNextTurnNirkanaOn()
+{
+    static const bool on = EnvOn("MTG_SHADES_TUTOR_NEXTTURN_NIRKANA");   // DEFAULT OFF; =1 (with WINTURN=0) the ac88b02c7 reading
+    return on;
+}
+// THE WIN-TURN PROJECTION. Deterministic, no draws (the known hand only: a later draw can favour another find, the
+// stated caveat of the USER's rule), no opposing interaction (the passive opponent; a block is not modelled). Per
+// turn, from this state: Liliana's -3 if it kills, else her +1 (a Swamp to hand while the library holds one); the
+// land drop (a Swamp first); then LETHAL if the turn's damage reaches the opponent's (team) life, else DEPLOY and
+// carry the damage. Mana: untapped Swamps x the Swamp yield (1, 4 under the emblem, +1 per Ghast / Nirkana /
+// Gauntlet) + the other sources; a doubler cast mid-turn raises the yield of the Swamps still untapped (paid from
+// the other sources first, then the fewest Swamps); a ritual is cast when it buys a deploy, else held for the kill.
+// Damage per turn: combat (creatures that can attack: printed power + 1 per Gauntlet, the current turn's own
+// CombatPowerOf; combat only while a combat step is ahead), Exsanguinate at max X (heads x (mana - {B}{B}), from
+// hand, or fetched by a tutor in hand / Increasing Ambition's flashback at that tutor's cost while one is in the
+// library), extort (heads per trigger paid from leftover mana), Nirkana's pump (1 per leftover mana while it
+// attacks), Liliana's -3 (+Swamps to an attacker). Deploy: the cheapest affordable of rocks, Swamp doublers,
+// Gauntlet and Liliana, repeatedly. Exsanguinate is never cast short of a kill. Returns the turn offset of the kill
+// (0 = this turn), or horizon + 1.
+namespace
+{
+constexpr int kShWinHorizon = 4;   // this turn + 4 more
+struct ShWCard { int kind; int cost; int a; int b; };   // kind: see ShWKind
+enum ShWKind { kShWDoubler = 0, kShWGauntlet, kShWRock, kShWLiliana, kShWRitual, kShWExs, kShWTutor, kShWSwamp, kShWLand, kShWOther };
+struct ShWSnap
+{
+    int heads = 1, opp = 20;
+    int swamps = 0, swamps_untapped = 0, y = 1, other_now = 0, other_full = 0;
+    bool drop_now = false, combat_now = false;
+    int extort = 0, gauntlet = 0;
+    struct Cr { int power_now; int power; bool nirk; bool can_now; };
+    std::vector<Cr> creatures;
+    int lil_loyalty = -1;
+    bool lil_used = false;
+    std::vector<ShWCard> hand;   // nonland deployables + Exsanguinate + tutors + rituals (lands as kinds too)
+    int exs_lib = 0, swamps_lib = 0;
+};
+ShWCard ShWClassify(const CardDefinition* d, bool from_graveyard)
+{
+    ShWCard c{ kShWOther, 0, 0, 0 };
+    if (d == nullptr) { return c; }
+    c.cost = d->card.m_mana_cost.ManaValue();
+    if (from_graveyard)
+    {
+        if (d->params.flashback_cost.has_value() && d->params.tutor_to_hand && d->params.tutor_types.empty())
+        { c.kind = kShWTutor; c.cost = d->params.flashback_cost->ManaValue(); }
+        return c;
+    }
+    if (d->card.IsLand()) { c.kind = ShadesIsSwampLand(d->card) ? kShWSwamp : kShWLand; return c; }
+    if (d->params.x_drain_each_opponent) { c.kind = kShWExs; return c; }
+    if (ShadesIsLilianaDarkRealms(d, nullptr)) { c.kind = kShWLiliana; return c; }
+    if (d->params.ritual_floating_mana > 0) { c.kind = kShWRitual; c.a = d->params.ritual_floating_mana; return c; }
+    if (d->params.mana_rock) { c.kind = kShWRock; c.a = std::max(1, d->params.produces_amount); return c; }
+    if (d->params.land_tap_bonus > 0)
+    {
+        if (d->card.IsCreature())
+        {
+            c.kind = kShWDoubler;
+            c.a = std::max(0, d->card.m_power.value_or(0));
+            c.b = (d->params.firebreathing_cost.has_value() ? 1 : 0) | (std::max(0, d->params.extort) << 1);
+        }
+        else { c.kind = kShWGauntlet; }
+        return c;
+    }
+    if (d->params.tutor_to_hand && d->params.tutor_types.empty()) { c.kind = kShWTutor; }
+    return c;
+}
+// `skip_params`: the tutor being cast (not yet on the stack at a turn-start read): one copy of it is not in hand.
+ShWSnap ShWBuild(const GameState& s, int me, const CardParams* skip_params)
+{
+    ShWSnap w;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    w.heads = std::max(1, gamesetup::OpponentHeads());
+    w.opp = s.players[static_cast<std::size_t>(1 - me)].life;
+    w.combat_now = !(s.phase == Phase::Combat || s.phase == Phase::PostCombatMain || s.phase == Phase::Ending);
+    w.drop_now = pl.lands_played_this_turn == 0 && s.phase != Phase::Combat && s.phase != Phase::Ending;
+    int yb = pl.swamp_bbbb_emblem ? 4 : 1;
+    for (const Permanent& q : s.battlefield)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.land_tap_bonus > 0 && !(d->params.land_tap_bonus_you_only && q.controller_index != me))
+        {
+            yb += d->params.land_tap_bonus;
+            if (!d->card.IsCreature()) { ++w.gauntlet; }
+        }
+        if (q.controller_index != me) { continue; }
+        if (ShadesIsSwampLand(q.card)) { ++w.swamps; if (!q.tapped) { ++w.swamps_untapped; } }
+        if (d == nullptr) { continue; }
+        w.extort += std::max(0, d->params.extort);
+        if (q.card.IsCreature())
+        {
+            const bool can = w.combat_now && CanAttackFull(q, s.battlefield, me);
+            w.creatures.push_back(ShWSnap::Cr{ std::max(0, CombatPowerOf(q, s)), std::max(0, q.card.m_power.value_or(0)),
+                                               d->params.firebreathing_cost.has_value(), can });
+        }
+        if (ShadesIsLilianaDarkRealms(d, nullptr))
+        { w.lil_loyalty = std::max(w.lil_loyalty, q.loyalty); w.lil_used = w.lil_used || q.loyalty_activated_this_turn; }
+    }
+    w.y = yb;
+    const int now = static_cast<int>(AvailableManaPool(s).Total());   // the floating pools included
+    w.other_now = std::max(0, now - w.swamps_untapped * w.y);
+    GameState c = s;
+    for (Permanent& q : c.battlefield) { if (q.controller_index == me) { q.tapped = false; } }
+    c.floating_mana = ManaPool{};
+    c.floating_creature_mana = ManaPool{};
+    c.floating_bigspell_mana = ManaPool{};
+    w.other_full = std::max(0, static_cast<int>(AvailableManaPool(c).Total()) - w.swamps * w.y);
+    bool skipped = skip_params == nullptr;
+    for (const Card& hc : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(hc);
+        if (!skipped && d != nullptr && &d->params == skip_params) { skipped = true; continue; }
+        const ShWCard k = ShWClassify(d, false);
+        if (k.kind != kShWOther) { w.hand.push_back(k); }
+    }
+    for (const Card& gc : pl.graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(gc);
+        if (!skipped && d != nullptr && &d->params == skip_params) { skipped = true; continue; }
+        const ShWCard k = ShWClassify(d, true);
+        if (k.kind == kShWTutor) { w.hand.push_back(k); }
+    }
+    for (const Card& lc : pl.library)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(lc);
+        if (d != nullptr && d->params.x_drain_each_opponent) { ++w.exs_lib; }
+        if (ShadesIsSwampLand(lc)) { ++w.swamps_lib; }
+    }
+    return w;
+}
+// `mana_now_zero`: the low end of the union (no mana left this turn after the tutor).
+int ShadesWinTurn(const ShWSnap& snap, const CardDefinition* target, bool mana_now_zero)
+{
+    ShWSnap w = snap;
+    if (target != nullptr)
+    {
+        const ShWCard k = ShWClassify(target, false);
+        if (k.kind != kShWOther) { w.hand.push_back(k); }
+        if (target->params.x_drain_each_opponent) { w.exs_lib = std::max(0, w.exs_lib - 1); }
+        if (ShadesIsSwampLand(target->card)) { w.swamps_lib = std::max(0, w.swamps_lib - 1); }
+    }
+    int opp = w.opp;
+    int swamps = w.swamps, y = w.y, extort = w.extort, gauntlet = w.gauntlet;
+    int other_full = w.other_full;
+    struct Cr { int power; bool nirk; bool sick; };
+    std::vector<Cr> crs;
+    for (const ShWSnap::Cr& c : w.creatures) { crs.push_back(Cr{ c.power, c.nirk, false }); }
+    int lil = w.lil_loyalty;
+    std::vector<ShWCard> hand = w.hand;
+    auto count_kind = [&](int kind) { int n = 0; for (const ShWCard& c : hand) { if (c.kind == kind) { ++n; } } return n; };
+    auto take_kind = [&](int kind) { for (std::size_t i = 0; i < hand.size(); ++i) { if (hand[i].kind == kind) { hand.erase(hand.begin() + static_cast<std::ptrdiff_t>(i)); return true; } } return false; };
+    for (int t = 0; t <= kShWinHorizon; ++t)
+    {
+        const bool now = t == 0;
+        int u = now ? (mana_now_zero ? 0 : w.swamps_untapped) : swamps;
+        int o = now ? (mana_now_zero ? 0 : w.other_now) : other_full;
+        const bool combat = now ? w.combat_now : true;
+        bool lil_free = lil >= 0 && !(now && w.lil_used);
+        int P = 0;
+        bool nirk_att = false;
+        bool any_att = false;
+        for (std::size_t i = 0; i < crs.size(); ++i)
+        {
+            const bool can = now ? (i < w.creatures.size() && w.creatures[i].can_now) : !crs[i].sick;
+            if (!combat || !can) { continue; }
+            any_att = true;
+            P += now && i < w.creatures.size() ? w.creatures[i].power_now : crs[i].power + gauntlet;
+            nirk_att = nirk_att || crs[i].nirk;
+        }
+        int exs_e = 1 << 20;
+        if (count_kind(kShWExs) > 0) { exs_e = 2; }
+        else if (w.exs_lib > 0)
+        {
+            for (const ShWCard& c : hand) { if (c.kind == kShWTutor) { exs_e = std::min(exs_e, 2 + c.cost); } }
+        }
+        int ritual_net = 0;
+        for (const ShWCard& c : hand) { if (c.kind == kShWRitual) { ritual_net += std::max(0, c.a - c.cost); } }
+        auto spend = [&](int R, int trig) -> int
+        {
+            if (R <= 0) { return 0; }
+            const int x = R >= exs_e ? w.heads * (R - exs_e) : 0;
+            const int paid = std::min(trig, R);
+            const int e = w.heads * paid + (nirk_att ? R - paid : 0);
+            return std::max(x, e);
+        };
+        const bool drop_ok = now ? w.drop_now : true;
+        const int swamp_in_hand = count_kind(kShWSwamp);
+        // Liliana's -3 kill (the land drop from hand first).
+        if (lil_free && lil >= 3 && any_att)
+        {
+            const int s2 = swamps + (drop_ok && swamp_in_hand > 0 ? 1 : 0);
+            const int R = u * y + o + (drop_ok && swamp_in_hand > 0 ? y : 0) + ritual_net;
+            if (P + s2 + spend(R, 0) >= opp) { return t; }
+        }
+        if (lil_free)
+        {
+            ++lil;
+            if (w.swamps_lib > 0) { --w.swamps_lib; hand.push_back(ShWCard{ kShWSwamp, 0, 0, 0 }); }
+        }
+        if (drop_ok)
+        {
+            if (take_kind(kShWSwamp)) { ++swamps; ++u; }
+            else if (take_kind(kShWLand)) { ++other_full; }   // enters tapped (Myriad): mana from next turn
+        }
+        // LETHAL before deploying.
+        if (P + spend(u * y + o + ritual_net, 0) >= opp) { return t; }
+        // DEPLOY: the cheapest affordable rock / doubler / Gauntlet / Liliana, a ritual when it buys one.
+        int trig = 0;
+        auto pay = [&](int cost) -> bool
+        {
+            if (o >= cost) { o -= cost; return true; }
+            const int need = cost - o;
+            const int k = (need + y - 1) / y;
+            if (k > u) { return false; }
+            u -= k;
+            o = k * y - need;
+            return true;
+        };
+        for (;;)
+        {
+            int best = -1;
+            for (std::size_t i = 0; i < hand.size(); ++i)
+            {
+                const ShWCard& c = hand[i];
+                const bool dep = c.kind == kShWRock || c.kind == kShWDoubler || c.kind == kShWGauntlet
+                              || (c.kind == kShWLiliana && lil < 0);
+                if (!dep) { continue; }
+                if (best < 0 || c.cost < hand[static_cast<std::size_t>(best)].cost) { best = static_cast<int>(i); }
+            }
+            if (best < 0) { break; }
+            const ShWCard c = hand[static_cast<std::size_t>(best)];
+            while (u * y + o < c.cost)
+            {
+                int ri = -1;
+                for (std::size_t i = 0; i < hand.size(); ++i) { if (hand[i].kind == kShWRitual) { ri = static_cast<int>(i); break; } }
+                if (ri < 0) { break; }
+                const ShWCard r = hand[static_cast<std::size_t>(ri)];
+                hand.erase(hand.begin() + ri);
+                if (pay(r.cost)) { o += r.a; }
+                if (ri < best) { --best; }
+            }
+            if (u * y + o < c.cost || !pay(c.cost)) { break; }
+            hand.erase(hand.begin() + best);
+            trig += extort;
+            if (c.kind == kShWRock) { o += c.a; other_full += c.a; }
+            else if (c.kind == kShWDoubler) { ++y; extort += c.b >> 1; crs.push_back(Cr{ c.a, (c.b & 1) != 0, true }); }
+            else if (c.kind == kShWGauntlet) { ++y; ++gauntlet; }
+            else if (c.kind == kShWLiliana)
+            {
+                lil = 4;   // enters at 3, +1 now
+                if (w.swamps_lib > 0) { --w.swamps_lib; hand.push_back(ShWCard{ kShWSwamp, 0, 0, 0 }); }
+            }
+        }
+        ritual_net = 0;
+        for (const ShWCard& c : hand) { if (c.kind == kShWRitual) { ritual_net += std::max(0, c.a - c.cost); } }
+        if (P + spend(u * y + o + ritual_net, trig) >= opp) { return t; }
+        // Not lethal: extort from the leftover, then combat (Nirkana's pump with what remains).
+        int R = u * y + o;
+        static const bool s_trace = EnvOn("MTG_SHADES_WINTURN_TRACE");   // diagnostic only (prints)
+        if (s_trace)
+        {
+            std::fprintf(stderr, "[winturn] target=%s t=%d u=%d o=%d y=%d P=%d trig=%d exs_e=%d opp=%d\n",
+                         target != nullptr ? target->card.m_name.str().c_str() : "-", t, u, o, y, P, trig, exs_e, opp);
+        }
+        const int paid = std::min(trig, R);
+        opp -= w.heads * paid;
+        R -= paid;
+        opp -= P + (nirk_att ? R : 0);
+        for (Cr& c : crs) { c.sick = false; }
+    }
+    return kShWinHorizon + 1;
+}
+}   // namespace
+// The win-turn reading's names: `keep` = (T)'s ranked restricted names (rank order kept).
+static std::vector<std::string> ShadesTutorWinTurnNames(const GameState& s, int me, const CardParams& pp,
+                                                        const std::vector<std::pair<int, std::string>>& keep)
+{
+    const bool resolving = tutorpin::t_resolving > 0;
+    const ShWSnap snap = ShWBuild(s, me, resolving ? nullptr : &pp);
+    std::vector<char> in(keep.size(), 0);
+    for (int pass = 0; pass < (resolving ? 1 : 2); ++pass)
+    {
+        std::vector<int> wt(keep.size(), kShWinHorizon + 1);
+        int best = kShWinHorizon + 1;
+        for (std::size_t i = 0; i < keep.size(); ++i)
+        {
+            wt[i] = ShadesWinTurn(snap, CardDatabase::Instance().Lookup(keep[i].second), /*mana_now_zero=*/pass == 1);
+            best = std::min(best, wt[i]);
+        }
+        for (std::size_t i = 0; i < keep.size(); ++i) { if (best > kShWinHorizon || wt[i] == best) { in[i] = 1; } }
+    }
+    std::vector<std::string> out;
+    for (std::size_t i = 0; i < keep.size(); ++i)
+    { if (in[i] && std::find(out.begin(), out.end(), keep[i].second) == out.end()) { out.push_back(keep[i].second); } }
+    return out;
+}
+// The castable-now reading's names (see above).
+static std::vector<std::string> ShadesTutorCastableNowNames(const GameState& s, int me,
+                                                            const std::vector<std::pair<int, std::string>>& keep)
+{
+    const std::string* exs = nullptr;
+    const std::string* nirk = nullptr;
+    const std::string* ghast = nullptr;
+    for (const auto& k : keep)
+    {
+        if (k.first == 0 && exs == nullptr) { exs = &k.second; }
+        else if (k.first == 1 && nirk == nullptr) { nirk = &k.second; }
+        else if (k.first == 2 && ghast == nullptr) { ghast = &k.second; }
+    }
+    std::vector<std::string> full;
+    if (exs != nullptr) { full.push_back(*exs); }
+    if (nirk != nullptr) { full.push_back(*nirk); }
+    if (ghast != nullptr) { full.push_back(*ghast); }
+    const bool resolving = tutorpin::t_resolving > 0;
+    if (!resolving) { return full; }   // the union: the sizing never undercounts the resolution list
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    const int heads = std::max(1, gamesetup::OpponentHeads());
+    const int opp = s.players[static_cast<std::size_t>(1 - me)].life;
+    if (exs != nullptr)
+    {
+        int m = 0, c = 0;
+        ShadesThisTurnUpper(s, me, m, c);
+        if (m >= 2 && heads * (m - 2) + c >= opp) { return { *exs }; }
+        int nm = 0, nc = 0;
+        ShadesNextTurnMana(s, me, nm, nc);
+        // Liliana's +1 this turn is a certain Swamp for next turn's drop when no Swamp is in hand (a LOWER bound
+        // stays a lower bound: the found Swamp only adds).
+        int loy = 0;
+        if (!ShadesSwampInHand(pl) && ShadesLilianaCanActivate(s, me, &loy))
+        {
+            bool lib_swamp = false;
+            for (const Card& lc : pl.library) { if (ShadesIsSwampLand(lc)) { lib_swamp = true; break; } }
+            if (lib_swamp)
+            {
+                GameState u = s;
+                for (Permanent& q : u.battlefield) { if (q.controller_index == me) { q.tapped = false; } }
+                nm += ShadesSwampTapYield(u, me);
+            }
+        }
+        if (nm >= 2 && heads * (nm - 2) + nc >= opp) { return { *exs }; }
+    }
+    if (nirk != nullptr)
+    {
+        // Castable THIS turn after the tutor: the mana left now + the open drop's Swamp + in-hand rituals / rocks.
+        int left = static_cast<int>(AvailableManaPool(s).Total());   // the floating pools included
+        left += HinataRitualNetBonus(s, false) + ShadesHandRockNet(pl);
+        if (pl.lands_played_this_turn == 0 && ShadesSwampInHand(pl)) { left += ShadesSwampTapYield(s, me); }
+        const CardDefinition* nd = CardDatabase::Instance().Lookup(*nirk);
+        if (nd != nullptr && left >= nd->card.m_mana_cost.ManaValue()) { return { *nirk }; }
+    }
+    return full;
+}
+int ShadesProvider::TutorRuleReading() const
+{
+    return ShadesTutorWinTurnOn() ? 0 : (ShadesTutorNextTurnNirkanaOn() ? 2 : 1);
+}
 std::vector<std::string> ShadesProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
 {
     std::vector<std::string> all = GenericProvider::TutorCandidates(s, controller, pp);
@@ -29570,13 +29959,19 @@ std::vector<std::string> ShadesProvider::TutorCandidates(const GameState& s, int
     int copies = 0;
     for (const Card& c : ap.library)
     { if (ShadesTutorRank(CardDatabase::Instance().LookupCached(c)) >= 0) { ++copies; } }
-    const int need = std::min<int>(std::max(1, pp.tutor_count_from_graveyard), static_cast<int>(ap.library.size()));
+    // The copies the fetch needs: the package's count inside TutorMultisetOptions, else one (a hand-cast Increasing
+    // Ambition or Diabolic Tutor finds one card; 2026-12-17 -- before, a hand Ambition was treated as a two-card fetch,
+    // so (TL)'s single name always fell back to every (T) name).
+    const int need = std::min<int>(std::max(1, tutorpin::t_fetch_count), static_cast<int>(ap.library.size()));
     std::vector<std::string> out;
     out.reserve(all.size());
     // (TL) THE USER's TUTOR RULE (above): its names first, alone when the library holds enough copies of them.
     if (TutorLethalRuleOn())
     {
-        out = ShadesTutorRuleNames(s, controller, keep);
+        const int reading = TutorRuleReading();
+        out = reading == 0 ? ShadesTutorWinTurnNames(s, controller, pp, keep)
+            : reading == 2 ? ShadesTutorRuleNames(s, controller, keep)
+            : ShadesTutorCastableNowNames(s, controller, keep);
         if (!out.empty())
         {
             int rc = 0;

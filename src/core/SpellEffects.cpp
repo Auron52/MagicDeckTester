@@ -126,8 +126,11 @@ std::vector<std::vector<std::string>> TutorMultisetOptions(const GameState& stat
     const int n = std::min<int>(count, static_cast<int>(ap.library.size()));
     if (n <= 0) { return out; }
     std::vector<std::string> uniq;
+    const int saved_count = tutorpin::t_fetch_count;
+    tutorpin::t_fetch_count = n;
     for (const std::string& c : LiveTutorCandidates(state, controller, pp))
     { if (std::find(uniq.begin(), uniq.end(), c) == uniq.end()) { uniq.push_back(c); } }
+    tutorpin::t_fetch_count = saved_count;
     std::vector<int> caps(uniq.size(), 0);
     for (std::size_t k = 0; k < uniq.size(); ++k)
     {
@@ -158,6 +161,7 @@ void PerformTutorCountFromGraveyard(GameState& state, int controller, const Card
     std::vector<std::string> names = revpkg::DecodePackage(encoded);
     if (names.empty())
     {
+        tutorpin::ResolvingScope _res;
         const std::vector<std::vector<std::string>> opts = TutorMultisetOptions(state, controller, def.params, count);
         if (!opts.empty()) { names = opts.front(); }
     }
@@ -439,7 +443,7 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
     if (!taped && want.empty())
     {
         std::vector<std::string> cands;
-        { routetape::Suspend _rts; cands = LiveTutorCandidates(state, controller_index, pp); }   // not the link's own
+        { routetape::Suspend _rts; tutorpin::ResolvingScope _res; cands = LiveTutorCandidates(state, controller_index, pp); }   // not the link's own
         // Nothing legal to find. A required library search still shuffles (CR 701.19b; the fetch fix of
         // 2026-10-27, Q14) -- HumanFailToFindShuffles is exactly "a library was searched": not a "you MAY
         // search" (that one declines), not a wish (sideboard) or a regrowth (graveyard).
