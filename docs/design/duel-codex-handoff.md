@@ -6772,3 +6772,23 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   set. At 06:15 UTC, K16 extension had 339/630 completed jobs, the final
   capture Linux build had reached 501/521, and Kalonian plus both earlier M1
   Windows runs were still compiling. No new win-rate or landing verdict.
+
+## 319. Kalonian Windows pass; redundant serial gates superseded (2026-12-17 06:34 UTC)
+
+* Exact-source Windows CI `49979185061` completed **success** for the
+  cumulative Kalonian Hydra priority tip `095ad7f5c7f3b72643c9969ae3c8b8ee0b6b0480`:
+  Release build, full units, viewer line-build and reference safety all
+  passed. The exact `WINDOWS.OK` marker now releases
+  `s1-double-team-priority/cumulative_gate.sh` after the final-capture fast
+  gate passes. It has not built on Linux yet.
+* The older Raggadragga-to-Hydra serial Linux chain was still waiting, with
+  no `build.log` in any of its five gate directories. PID `2905699` was
+  stopped and its `SUPERSEDED` marker written; each downstream gate observed
+  the parent stop and wrote `STOPPED`. These markers mean the redundant
+  serial plan was replaced by the exact-tip cumulative gate, not that an
+  engine test failed. Cumulative gate PID `2997322` remains live.
+* The final S1 declaration candidate's Linux Release build passed at
+  521/521 (`build.DONE` `rc=0`); its full unit suite is running. Identity23,
+  split/in-process route parity and the 300-game audit still depend on that
+  full unit result. The K16 one-sided batch remains active; do not infer a
+  win-rate from its partial jobs.
