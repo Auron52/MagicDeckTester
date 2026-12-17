@@ -1,0 +1,28 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+trial__Elves_1543139: played=1 avg=3.0000 digest=6adb1fc3e1dcc287 ms=681 units=15135 cpu=619
+trial__Elves_1543163: played=1 avg=3.0000 digest=4504074aab0fe44a ms=36 units=553 cpu=33
+trial__Elves_1543203: played=1 avg=3.0000 digest=101ff7a9073a3068 ms=8 units=153 cpu=7
+trial__Elves_1543230: played=1 avg=3.0000 digest=9d2ca59d4583a3d9 ms=4 units=82 cpu=4
+trial__Elves_1543299: played=1 avg=4.0000 digest=64f6a219ba52b295 ms=31 units=712 cpu=28
+trial__Elves_1543333: played=1 avg=3.0000 digest=0a186e6f0fe2e34e ms=12 units=250 cpu=11
+trial__Elves_1543353: played=1 avg=3.0000 digest=fd8d4707b627333b ms=11 units=228 cpu=10
+trial__Elves_1543627: played=1 avg=3.0000 digest=4f792f374e23d0c1 ms=52 units=669 cpu=47
+trial__Elves_1543756: played=1 avg=3.0000 digest=618c659e0cecafee ms=5 units=102 cpu=5
+trial__Elves_1543762: played=1 avg=3.0000 digest=6d7933ed94265a4c ms=15 units=333 cpu=14
+trial__Elves_1543791: played=1 avg=3.0000 digest=895bef80ba84c0b7 ms=6 units=44 cpu=6
+trial__Elves_1543793: played=1 avg=3.0000 digest=47e889ee302e6b37 ms=8 units=184 cpu=7
+trial__Elves_1543967: played=1 avg=3.0000 digest=87ddcd8fb8d81013 ms=10 units=57 cpu=9
+trial__AccomplishedAlchemist_1543099: played=1 avg=5.0000 digest=b9f1e43d3affb453 ms=874 units=34448 cpu=794
+trial__AccomplishedAlchemist_1543227: played=1 avg=5.0000 digest=52badf26c8e56f94 ms=511 units=36906 cpu=464
+trial__Bruna_1543641: played=1 avg=6.0000 digest=f3b17e3903d72e66 ms=2401 units=63918 cpu=2183
+trial__AccomplishedAlchemist_1543239: played=1 avg=4.0000 digest=c0134327f86dbe61 ms=667 units=7862 cpu=606
+trial__AccomplishedAlchemist_1543337: played=1 avg=4.0000 digest=8391cad43c5fc496 ms=588 units=10069 cpu=534
+trial__AccomplishedAlchemist_1543525: played=1 avg=5.0000 digest=e3171795881fce1c ms=7757 units=96994 cpu=7063
+trial__AccomplishedAlchemist_1543596: played=1 avg=4.0000 digest=b00ed30dd95012b2 ms=90 units=1922 cpu=82
+trial__AccomplishedAlchemist_1543611: played=1 avg=4.0000 digest=38fcfbb789c92653 ms=253 units=11740 cpu=230
+trial__AccomplishedAlchemist_1543616: played=1 avg=6.0000 digest=e32ac97b2abe900f ms=323 units=8768 cpu=294
+trial__AccomplishedAlchemist_1543706: played=1 avg=4.0000 digest=6c4e56209670cfb9 ms=30 units=733 cpu=28
+trial__EldraziDisplacerFlicker_1543574: played=1 avg=6.0000 digest=dd22d5e3edb90f31 ms=2596 units=34338 cpu=2360
+trial__EldraziDisplacerFlicker_1543683: played=1 avg=3.0000 digest=b009397287d5c57b ms=48 units=352 cpu=44
+trial__AccomplishedAlchemist_1543419: played=1 avg=8.0000 digest=e1533856c82f890f ms=28695 units=202859 cpu=26095
+=== BATCH done (26 jobs, 26 games) ===

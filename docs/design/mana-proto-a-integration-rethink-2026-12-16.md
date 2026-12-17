@@ -531,7 +531,22 @@ on A's extra subsets. Closing most of the premium therefore needs a representati
 not a cache, and that is a larger rewrite than a local fix. A separate finding: `MTG_AUGMENT_NO_PLAN_PRICE` refunds 95M plan-less
 A-added positions, so "units +0.2%" understates A's extra search width.
 
-Running now (started 14:01 UTC, about 2 h): a **fresh paired held-out block at seeds 1543000–1543999** on the slim
-binary, with original and A pooled in one batch. This block has never been used; the 1542000 block supplied the
-focused controls, so it is not held out for this candidate. Every A-later game it shows then gets a d8 b0 replay
-(`recover-slim-sidecar-fresh1543000.py`).
+
+**Fresh held-out block 1543000 (slim binary, original and A pooled, 2026-12-17 14:01–16:00 UTC, 32 workers):**
+[archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/fresh1543000_slim_sidecar/block/result.json).
+3 better, 65 tied, **1 worse** (Bruna +1) of 69 decks; 21 games earlier and 5 later; **no A-only forecast divergence**.
+Net turns: Elves −13, Eldrazi Displacer Flicker −2, Accomplished Alchemist −1 (6 earlier, 4 later), Bruna +1 (one game).
+**All five A-later games recover at `--depth 8 --budget-ms 0`** to the original's turn (Alchemist 1543099/1543227/1543525 T4,
+1543419 T6; Bruna 1543641 T5). Replaying all 26 changed A games with the sidecar off gives the **same** turn and digest for
+every one ([ablation](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/fresh1543000_slim_sidecar/changed_off_ablation/manifest.json)):
+every held-out change, gain or loss, is prior-A behaviour, and the sidecar itself moves none of them. The Bruna loss is the
+same kind of residual prior A has shown on each fresh block: 1542000 had StorageLands +2 (and Bruna −2), 1543000 has Bruna +1.
+CPU in the same pooled batch: A **+6.83%** thread CPU for **+0.228%** units (99.69M vs 106.49M ms). The small lane ran beside it
+(profiling and cut builds, up to 4 cores), so both arms saw the same contention; the PGO 1542000 block measured +10.44%.
+
+Against the adoption bar: every A-later game recovers at exact depth, no A-only forecast divergence, the 34 fresh A-earlier
+controls are retained (focused gate), and cost and units are measured on one source and cohort. It **fails** the per-deck
+"net ≤ 0" bar on one deck (Bruna +1, one game, recoverable), as the prior-A 1542000 block did (StorageLands +2).
+
+Running now: the sidecar-**off** A arm on the same 1543000 seeds (A jobs only, slim binary), to find any game the sidecar
+changes that is not already in the change list (a prior-A loss it repairs to a tie, or a tie it breaks).
