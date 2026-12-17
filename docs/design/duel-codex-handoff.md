@@ -7082,3 +7082,37 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   early Linux gate is compiling at 17/521 in the other two small-lane slots.
   The one-sided K16 batch is at 455/630; its full paired report is pending.
   Neither S1 child nor M1 is approved for landing by Windows CI alone.
+
+## 336. Continuation checkpoint (2026-12-17 09:13 UTC)
+
+* All four corrected WIP Windows CI runs remain green. The final-capture
+  candidate has passed its own Windows/Linux full units, 23/23 identity and
+  all three in-process/split routes with 142/142 matching frames and zero
+  gaps. Its 300/arm K8 audit PID `2898765` and changed-game trace gate PID
+  `3078512` are queued behind the K batch. The batch remains active at
+  469/630 jobs, PID `2768539`, frozen one-sided A K8 versus K16 with B K8.
+* Hydra cumulative Linux gate PID `2997322` is building at 339/521; combined
+  Force early Linux gate PID `3088043` is building at 110/521. Ulamog and
+  Guide Linux gates and their 23-job identity gates are queued behind Hydra
+  and each other. None of those Linux gates has a terminal verdict. The
+  primary viewer remains on port 8080 with `/duel-replay` HTTP 200, and the
+  K8 review guide links to 105 already checked replays.
+* Primary shared source is unchanged at
+  `4db1d4e630796ad5ed00609a1141e2969ec2e1c3`. The only primary dirty
+  files remain the pre-existing user-owned `test/ref_bench.json` and untracked
+  text files; no new reference is dirty. A fresh 209-worktree full reference
+  scan passed with exit 0 and no unprotected reference. No worktree is being
+  removed. The next gate reader must use each branch's exact `ALL.DONE` or
+  `STOPPED` marker, then classify any changed duel before landing via the
+  shared branch push queue.
+
+## 337. Session checkpoint after full safety scan (2026-12-17 09:22 UTC)
+
+* The full reference scan passed **209/209** worktrees with exit 0. Primary
+  viewer HTTP `/duel-replay` remains 200, and primary `src` is unchanged.
+* One-sided K16 extension is at **475/630** jobs; its strict 420-pair report
+  has no terminal marker yet. The final-capture 300/arm audit and targeted
+  changed-game trace gate remain queued behind it. Hydra cumulative Linux
+  is building at **351/521**, combined Force early Linux at **128/521**.
+  Ulamog and Guide Windows runs are green, with their Linux and identity gates
+  queued in dependency order. No shared-source landing has occurred.
