@@ -7133,3 +7133,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   rejects any `[duel-split] GAP`. It pins source, tests, card data, deck lists,
   profiles and helper hashes. The fixture must still be inspected for actual
   trigger coverage; no parity or coverage result is claimed yet.
+
+## 339. Targeted route gate live and safety passed (2026-12-17 09:49 UTC)
+
+* The targeted Guide/Ulamog route gate is live, PID `3111690`, unified exec
+  session `38127`, waiting for Guide Linux. It has no route verdict yet.
+  The game-index-aware tracer passed Python syntax check; the gate passed
+  shell syntax and staged whitespace checks. The exact scripts and handoff
+  were committed on primary at `ffee6cb83` and pushed to the overnight
+  backup branch.
+* A fresh full reference-safety scan passed **209/209** worktrees with exit
+  0 and no unprotected reference. Primary `src` remains
+  `4db1d4e630796ad5ed00609a1141e2969ec2e1c3`, and primary references
+  are clean. The one-sided K16 extension is at **492/630** jobs; Hydra
+  cumulative Linux is at **436/521** build steps and combined Force early
+  Linux at **185/521**. No terminal gate changed during this continuation.
