@@ -6236,3 +6236,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * The reference safety scan passed for 193 worktrees before the two new CI
   fix worktrees were created. The one-sided K16 extension is live at
   157/630 jobs; no partial win-rate conclusion is used.
+
+## 288. Overnight terminal watcher (2026-12-17 01:58 UTC)
+
+* The inherited Thunderkin MSVC/doctest C2338 failure is also confirmed on
+  reanimate-target Windows run `49941628806`, at the same
+  `test_red_elementals.cpp:821` line. The two test-syntax-fix CI reruns
+  (`49953369884`, `49953618570`) remain active; no pass is claimed.
+* The reference safety scan passed **195** worktrees with exit 0 after both
+  CI-fix children were added. The primary viewer still serves the 105 K8
+  review games, and the landed K8 baseline Windows CI `49915071495` passed.
+  Utvara capture and reanimate-target fast Linux builds remain active. The
+  one-sided K16 extension reached 171/630 jobs with no terminal report.
+* A yielded Codex watcher is verified running. It checks the frozen K16 and
+  S1 gate terminal markers each minute and the two fixed Windows CI runs every
+  ten minutes; a terminal result notifies this conversation for continuation.
