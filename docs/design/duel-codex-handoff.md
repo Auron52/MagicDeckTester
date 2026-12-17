@@ -7248,3 +7248,15 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   source-pinned `timing_gate.sh` checks that the old waiter never built, then
   waits for exact CI and Guide Linux before building Release and running full
   and focused units. No corrected gate result or landing claim exists yet.
+
+## 346. Jorn identity waiter and reference safety (2026-12-17 10:38 UTC)
+
+* `logs/duel/s1-jorn-priority/identity23_gate.sh` is prepared for the
+  corrected `19d19513f` source and test trees. It waits for the corrected
+  Linux gate and the Guide identity baseline, then compares the same 23
+  hook-null outcomes using the pinned manifest, card data and verifier.
+  The script passes syntax and provenance preflight; no identity result yet.
+* The full reference safety scan passed over all **210** current checkouts
+  and worktrees. Every untracked or modified reference game is on origin or
+  the autosave branch. The primary checkout's user-owned scratch files remain
+  untouched.
