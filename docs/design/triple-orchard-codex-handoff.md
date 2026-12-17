@@ -1,5 +1,58 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Direct return to the main conversation's ACTIVE goal — 2026-12-17
+
+This section SUPERSEDES the conditional child transfer below, which NEVER
+became effective (no explicit transfer signal was sent). The user cleared the
+old blocked root goal and `/root` reports its main conversation goal VERIFIED
+ACTIVE, covering the remaining Coin/Orchard/Triple work and authorized Donate
+profile work. After successful push of this record and explicit handback,
+`/root` is SOLE ACTIVE workflow/repository owner; overnight_continuity_backup
+is READ ONLY, limited to obsolete-passive retirement and finishing the existing
+reference scan. No unfinished original goal is falsely completed.
+
+Latest user steering, relayed by root: "we don't need to do much while the
+mulligan profile is going. For now we'll let it run and try to get an ETA at
+some point." Keep the healthy current Donate scout unchanged; avoid busywork,
+competing runs, new witnesses or comparisons. On actual terminal, review its
+actual complete artifacts and native projection to obtain an ETA. ROOT'S MAIN
+GOAL then decides the next stage under this steering. The prepared Triple14
+launcher remains UNEXECUTED; the old automatic next-stage ordering below is
+not an instruction to launch it ahead of that main-goal decision.
+User preference explicitly stops routine owner rotation merely for inherited
+250K accounting: main-goal compaction/continuation retains root ownership.
+
+Root ADOPTS the already prepared passive coverage (no timer copies/restarts):
+status PID724711/start15042207, functions16/unified18570,
+R/replacement-owner-status/{launch,heartbeat}.json; next29min06:26:58 and
+global2h06:30:58. Exact observer PID724502/start15040578,
+functions14/unified6932, R/replacement-owner-dynamic-completions/{observer.py,
+jobs.json,inherited-heartbeat.json,launch.json,heartbeat.json}; same actual
+three scout identities and inherited monotonic per-process2h deadlines06:30:40.
+These processes were physically VERIFIED06:12:56; root verifies before ACK.
+Legacy preparation labels do not transfer active workflow ownership: root
+adopts these strictly as passive support to its own ACTIVE main goal. Reconcile
+ownership metadata without resetting deadlines or changing actual jobs.
+
+Existing tool-capable same-type standby
+`/root/overnight_continuity_backup/continuity_replacement` is nominated and
+ACKed READ ONLY to root; own29min PID707448/start14440472,
+functions5/unified13443, R/continuity-replacement-20261217/heartbeat.json,
+next06:27:34. No new agents/timers/builds are needed. Its childstandby remains
+READ ONLY; retire redundant passives only after accepted root handback.
+Retiring owner keeps21/708493 and11/707260 alive until root's acceptance, then
+may retire ONLY those exact obsolete passive identities, never scout/viewer.
+
+Actual scout681593/start13763655 +681652/start13764071 and protected8081
+viewer402729/start8489564 +watcher401971/start8481058 remain untouched.
+Coin/Orchard delivered; Triple standard12GiB failure and all original evidence
+preserved. Prepared terminal K18 reviewer000cf9dce launches no games and may run
+only on actual rc0/scout termination. No source/livehelper/binary/profile/ref
+changes or new engine jobs occurred in this handback. Existing all-tree
+reference scan724084/unified57153 is still monitored by retiring owner; actual
+result will be sent to root, never claimed early. No closed-host wake guarantee
+exists. Root keeps the main goal/turn active and acts on actual completion.
+
 ## Explicit next ownership transfer — 2026-12-17 06:14 UTC
 
 After this record is successfully pushed and overnight_continuity_backup sends
