@@ -3691,6 +3691,60 @@ static void MoveOrderPlans(std::vector<TurnSolver::Plan>& plans)
     StableSortPlans(plans, MoveOrderLess);
 }
 
+// MTG_MANA_PRICED_STREAM (comparison-only, DEFAULT OFF). The original and A-added plans
+// each retain their value order, but alternate within each move-priority tier at an
+// FSLineWin node. This is a bounded first test of a same-node candidate stream: every
+// entry is still scored by the normal loop and ConsumeAt, and an unlimited pass reaches
+// both lanes. The winning and provider-priority tiers retain their existing precedence.
+static bool ManaPricedStreamOn()
+{
+    static const bool on = EnvOn("MTG_MANA_PRICED_STREAM");   // DEFAULT OFF
+    return on;
+}
+
+static bool ManaPricedStreamSameTier(const TurnSolver::Plan& a, const TurnSolver::Plan& b)
+{
+    return a.wins_this_turn == b.wins_this_turn && a.sacfod_admit == b.sacfod_admit
+        && a.pump_waste == b.pump_waste && a.atk_forfeit == b.atk_forfeit
+        && a.move_tier == b.move_tier;
+}
+
+template <class T, class PlanOf>
+static void ManaPricedStreamInterleave(std::vector<T>& seq, PlanOf plan_of)
+{
+    if (!ManaPricedStreamOn() || !s_move_order || seq.size() < 2) { return; }
+    std::size_t n_added = 0;
+    for (const T& x : seq) { n_added += plan_of(x).mana_solver_added; }
+    if (n_added == 0 || n_added == seq.size()) { return; }
+    // The existing sort puts each priority tier in one contiguous run. Restrict
+    // the weave to that run so a nonlethal A plan cannot pass a lethal old plan.
+    std::vector<T> old, extra, ordered;
+    ordered.reserve(seq.size());
+    std::size_t lo = 0;
+    while (lo < seq.size())
+    {
+        std::size_t hi = lo + 1;
+        while (hi < seq.size() && ManaPricedStreamSameTier(plan_of(seq[lo]), plan_of(seq[hi]))) { ++hi; }
+        old.clear(); extra.clear();
+        bool take_added = plan_of(seq[lo]).mana_solver_added;
+        for (std::size_t i = lo; i < hi; ++i)
+        {
+            if (plan_of(seq[i]).mana_solver_added) { extra.push_back(std::move(seq[i])); }
+            else                                   { old.push_back(std::move(seq[i])); }
+        }
+        std::size_t oi = 0, ai = 0;
+        while (oi < old.size() || ai < extra.size())
+        {
+            if (take_added && ai < extra.size()) { ordered.push_back(std::move(extra[ai++])); }
+            else if (oi < old.size())              { ordered.push_back(std::move(old[oi++])); }
+            else                                   { ordered.push_back(std::move(extra[ai++])); }
+            take_added = !take_added;
+        }
+        lo = hi;
+    }
+    seq.swap(ordered);
+}
+
 // The continuation list's A tier (MTG_MANA_AUGMENT_ADDED_BEHIND >= 1): within each maximal run of entries that share
 // wins_this_turn, a STABLE partition puts the old-admitted entries ahead of A's additions. Nothing else moves -- the
 // list keeps the order its derivation gave it (MTG_BP_CANDS_ORDER is default OFF, so that order is the enumeration's
@@ -6013,6 +6067,7 @@ static void PbLazyOrderFs(std::vector<TurnSolver::Plan>& L, const PbLazyLayout& 
     {
         std::stable_sort(ord.perm.begin(), ord.perm.end(),
                          [&](std::uint32_t a, std::uint32_t b) { return MoveOrderLess(key_at(a), key_at(b)); });
+        ManaPricedStreamInterleave(ord.perm, [&](std::uint32_t i) -> const TurnSolver::Plan& { return key_at(i); });
     }
     if (!stamp) { return; }
     std::vector<int> remap(N, -1);   // full-list index -> position (every entry was stamped)
@@ -133194,6 +133249,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 if (nskip_remap)
                 { for (std::size_t i = 0; i < pre_full.size(); ++i) { pre_full[i].bp_self = static_cast<int>(i); } }
                 MoveOrderPlans(pre_full);
+                ManaPricedStreamInterleave(pre_full, [](const TurnSolver::Plan& p) -> const TurnSolver::Plan& { return p; });
                 if (nskip_remap)
                 {
                     std::vector<int> remap(pre_full.size(), -1);
@@ -133237,7 +133293,11 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             for (std::size_t i = 0; i < pre.size(); ++i)
             { pre[i].bp_self = static_cast<int>(i); }
         }
-        if (!pre_lazy.active) { MoveOrderPlans(pre); }   // lethal-looking / higher-value plans first -> earlier B&B cutoff
+        if (!pre_lazy.active)
+        {
+            MoveOrderPlans(pre);   // lethal-looking / higher-value plans first -> earlier B&B cutoff
+            ManaPricedStreamInterleave(pre, [](const TurnSolver::Plan& p) -> const TurnSolver::Plan& { return p; });
+        }
         if (nskip_remap && !pre_lazy.active)
         {
             std::vector<int> remap(pre.size(), -1);
