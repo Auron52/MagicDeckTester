@@ -108,6 +108,15 @@ struct ShHeadsScope
     explicit ShHeadsScope(int h) { gamesetup::t_setup.opponent_heads = h; }
     ~ShHeadsScope() { gamesetup::t_setup.opponent_heads = saved; }
 };
+// The Shades provider with the USER's rules of 2026-12-17 (XM / EX / LL / TL) pinned OFF: the earlier tests of the
+// folds those rules replace keep testing the fold machinery itself.
+struct ShadesPreRules : ShadesProvider
+{
+    bool XAlwaysMaxRuleOn() const override { return false; }
+    bool ExtortExcessRuleOn() const override { return false; }
+    bool LilianaLethalOnlyRuleOn() const override { return false; }
+    bool TutorLethalRuleOn() const override { return false; }
+};
 bool ShCasts(const TurnSolver::Plan& p, const char* name, Action::Kind kind = Action::Kind::CastFromHand)
 {
     for (const Action& a : p.actions) { if (a.kind == kind && a.card_name.str() == name) { return true; } }
@@ -624,7 +633,7 @@ TEST_CASE("Extort affordability bound: no variant pays more triggers than the pl
 
 TEST_CASE("Extort spare fold (Shades provider): one pay-when-spare variant; a tutor plan keeps the latest-m fan")
 {
-    const ShadesProvider prov;
+    const ShadesPreRules prov;   // the USER's rules of 2026-12-17 off: this tests the fold below them
     GameState s = ShBase(4);
     s.m_provider = &prov;
     ShPut(s, "Crypt Ghast", 200);
@@ -666,7 +675,7 @@ TEST_CASE("Extort wave: rank-major, billed per variant, rank >= 2 only while the
     // Two Ghasts: each cast fires two triggers, so a Tutor + Thoughtseize + Ritual line has six slots in one segment
     // (no reachable own death) and variants paying 1..6. Diabolic Tutor is a mid-line hand entry, so the Shades spare
     // fold leaves those plans their full latest-m fan; the tutor-free plans get one spare variant each.
-    const ShadesProvider prov;
+    const ShadesPreRules prov;   // the USER's rules of 2026-12-17 off: this tests the fold below them
     GameState s = ShBase(6);
     s.m_provider = &prov;
     ShPut(s, "Crypt Ghast", 200);
@@ -807,7 +816,7 @@ bool ShTutorTargetsWithin(const std::vector<std::string>& targets, const std::se
 
 TEST_CASE("Shades tutor prune: Diabolic Tutor / Increasing Ambition fetch Exsanguinate, Nirkana, Crypt Ghast only")
 {
-    const ShadesProvider prov;
+    const ShadesPreRules prov;   // the USER's rules of 2026-12-17 off: this tests the fold below them
     const std::set<std::string> allowed = {"Exsanguinate", "Nirkana Revenant", "Crypt Ghast"};
     // RESTRICTED + ORDERED: Exsanguinate, then Nirkana before Crypt Ghast, whatever the library order.
     {
@@ -1203,14 +1212,211 @@ TEST_CASE("Shades max-X fold: an Exsanguinate plan keeps only its largest X unle
         CHECK(*xs.begin() == 4);   // six Swamps: {X}{B}{B} with X = 4
     }
     {   // a Diabolic Tutor in the plan: its continuation may cast the found card (Nirkana Revenant, 6) with the mana
-        // the drain leaves, so the smaller X stay
+        // the drain leaves, so the smaller X stay (the sound fold alone; the USER's X-always-max rule pinned off)
+        const ShadesPreRules pre;
         GameState s = ShBase(12);
-        s.m_provider = &prov;
+        s.m_provider = &pre;
         s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
         s.players[0].hand.push_back(ShCard("Diabolic Tutor", 401));
         ShLibrary(s, {"Swamp", "Nirkana Revenant", "Crypt Ghast", "Exsanguinate"});
         const std::set<int> xs = xs_of(s, true);
         CHECK(xs.size() > 1);
         CHECK(xs.count(0) == 1);
+    }
+}
+
+// ---- THE USER's RULES OF 2026-12-17 (DecisionProviders.cpp "ShadesProvider: the USER's rules of 2026-12-17"). Each case
+// below FAILS with its flag at 0 (MTG_SHADES_X_ALWAYS_MAX, _EXTORT_EXCESS, _LILIANA_LETHAL_ONLY, _TUTOR_LETHAL).
+
+TEST_CASE("Shades USER rule XM: a cast Exsanguinate always takes its largest X, a tutor plan's too")
+{
+    const ShadesProvider prov;
+    GameState s = ShBase(12);
+    s.m_provider = &prov;
+    s.players[0].hand.push_back(ShCard("Exsanguinate", 400));
+    s.players[0].hand.push_back(ShCard("Diabolic Tutor", 401));
+    ShLibrary(s, {"Swamp", "Nirkana Revenant", "Crypt Ghast", "Exsanguinate"});
+    std::set<int> with_tutor, alone;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.card_name.str() != "Exsanguinate") { continue; }
+            (ShCasts(p, "Diabolic Tutor") ? with_tutor : alone).insert(a.chosen_x);
+        }
+    }
+    CHECK(with_tutor == std::set<int>{ 6 });   // 12 - 4 (the tutor) - 2
+    CHECK(alone == std::set<int>{ 10 });
+}
+
+TEST_CASE("Shades USER rule NP: Nirkana Revenant's {B} pump is never a searched main-phase action")
+{
+    const ShadesProvider prov;
+    GameState s = ShBase(6);
+    s.m_provider = &prov;
+    ShPut(s, "Nirkana Revenant", 200);
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 400));
+    ShLibrary(s, {"Swamp", "Swamp"});
+    int plans = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        ++plans;
+        for (const Action& a : p.actions) { CHECK(a.kind != Action::Kind::ActivatePump); }
+    }
+    CHECK(plans > 0);
+}
+
+TEST_CASE("Shades USER rule EX: one extort variant per plan, paying only mana the plan and its tutor fetch leave unspent")
+{
+    const ShadesProvider prov;
+    GameState s = ShBase(4);   // four Swamps under a Ghast: 8 mana
+    s.m_provider = &prov;
+    ShPut(s, "Crypt Ghast", 200);
+    s.players[0].hand.push_back(ShCard("Thoughtseize", 400));
+    s.players[0].hand.push_back(ShCard("Dark Ritual", 401));
+    s.players[0].hand.push_back(ShCard("Diabolic Tutor", 402));
+    ShLibrary(s, {"Swamp", "Nirkana Revenant", "Crypt Ghast", "Exsanguinate"});
+    int per_fetch = -1;
+    REQUIRE(prov.ExtortExcessOnly(s, &per_fetch));
+    CHECK(per_fetch == 6);   // the tutor rule fetches Nirkana Revenant here (next turn's 8 mana casts it)
+    int spare = 0, tutor_only = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        CHECK_FALSE(p.mihail_pay_choice.IsPinned());   // no fan
+        bool cast = false;
+        for (const Action& a : p.actions) { if (a.kind == Action::Kind::CastFromHand) { cast = true; } }
+        if (!cast) { continue; }
+        CHECK(p.mihail_pay_choice.PaySpare());          // no decline-all base
+        ++spare;
+        const bool tutor = ShCasts(p, "Diabolic Tutor");
+        if (tutor) { CHECK(p.mihail_pay_choice.SpareReserve().generic >= 6); }
+        if (!tutor && ShCasts(p, "Thoughtseize") && ShCasts(p, "Dark Ritual"))
+        {
+            GameState ro = s;
+            TurnSolver::ApplyPlan(ro, p, true);
+            CHECK(ro.players[1].life < 20);   // spare mana pays
+        }
+        if (tutor && p.actions.size() == 1)
+        {
+            ++tutor_only;
+            GameState ro = s;
+            TurnSolver::ApplyPlan(ro, p, true);
+            CHECK(ro.players[1].life == 20);   // 4 left after the tutor < the 6 held for the fetched Nirkana
+        }
+    }
+    CHECK(spare > 0);
+    CHECK(tutor_only > 0);
+}
+
+TEST_CASE("Shades USER rule LL: Liliana's -3 only where it could be lethal, every turn; +1 always, -6 at loyalty 6")
+{
+    const ShadesProvider prov;
+    const CardDefinition& lil = ShDef("Liliana of the Dark Realms");
+    int plus1 = -1, minus3 = -1, minus6 = -1;
+    for (int i = 0; i < static_cast<int>(lil.params.loyalty_abilities.size()); ++i)
+    {
+        const std::string& e = lil.params.loyalty_abilities[static_cast<std::size_t>(i)].effect;
+        if (e == "search_swamp_to_hand") { plus1 = i; }
+        if (e == "swamps_pump_or_shrink_target") { minus3 = i; }
+        if (e == "emblem_swamps_tap_bbbb") { minus6 = i; }
+    }
+    REQUIRE(minus3 >= 0);
+    auto modes = [&](const GameState& s)
+    {
+        std::set<int> m;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        { for (const Action& a : p.actions) { if (a.kind == Action::Kind::ActivateLoyalty) { m.insert(a.loyalty_ability); } } }
+        return m;
+    };
+    auto board = [&](int loyalty)
+    {
+        GameState s = ShBase(5);
+        s.m_provider = &prov;
+        ShLibrary(s, {"Swamp", "Swamp", "Sol Ring"});
+        const int li = ShPut(s, "Liliana of the Dark Realms", 300);
+        Permanent& l = s.battlefield[static_cast<std::size_t>(li)];
+        l.counters.Add(Counter::Type::Loyalty, loyalty - l.loyalty);
+        l.loyalty = loyalty;
+        ShPutBear(s, 301, 0);
+        s.battlefield.back().entered_this_turn = true;   // ours: cannot attack this turn
+        ShPutBear(s, 302, 1);                             // an opposing creature: a -X/-X target
+        return s;
+    };
+    {   // A later turn, before combat, no attacker of ours: the -3 cannot add damage -> not offered at all.
+        const std::set<int> m = modes(board(3));
+        CHECK(m.count(plus1) == 1);
+        CHECK(m.count(minus3) == 0);
+        CHECK(TurnSolver::IdlePassWithAxes(board(3))[0].actions.empty());   // the root's idle pass stays
+    }
+    {   // Loyalty 6: +1 and -6, still no -3.
+        const std::set<int> m = modes(board(6));
+        CHECK(m.count(plus1) == 1);
+        CHECK(m.count(minus6) == 1);
+        CHECK(m.count(minus3) == 0);
+    }
+    {   // An attacker of ours, combat ahead: the -3 could be lethal -> offered.
+        GameState s = board(3);
+        ShPutBear(s, 303, 0);
+        CHECK(modes(s).count(minus3) == 1);
+    }
+}
+
+TEST_CASE("Shades USER rule TL: the tutors fetch Exsanguinate only when lethal this turn or next, else Nirkana, else Nirkana/Ghast")
+{
+    const ShadesProvider prov;
+    const CardParams& dt = ShDef("Diabolic Tutor").params;
+    auto make = [&](int swamps, int opp_life)
+    {
+        GameState s = ShBase(swamps);
+        s.m_provider = &prov;
+        s.players[1].life = opp_life;
+        ShLibrary(s, {"Exsanguinate", "Nirkana Revenant", "Crypt Ghast", "Swamp", "Sol Ring"});
+        return s;
+    };
+    using V = std::vector<std::string>;
+    // THIS turn: 7 Swamps, X = 5 >= 5.
+    CHECK(prov.TutorCandidates(make(7, 5), 0, dt) == V{ "Exsanguinate" });
+    // Not lethal this turn or next (X <= 5 vs 20); next turn's 7 mana casts Nirkana.
+    CHECK(prov.TutorCandidates(make(7, 20), 0, dt) == V{ "Nirkana Revenant" });
+    // Low on mana: Nirkana cannot be cast next turn -> both doublers, searched.
+    CHECK(prov.TutorCandidates(make(3, 20), 0, dt) == V{ "Nirkana Revenant", "Crypt Ghast" });
+    // NEXT turn: every Swamp tapped now, a Ghast that entered this turn doubles them next turn: 14 mana, X = 12, plus
+    // the Ghast's 2 power = 14.
+    {
+        GameState s = make(7, 14);
+        for (Permanent& q : s.battlefield) { q.tapped = true; }
+        ShPut(s, "Crypt Ghast", 200);
+        s.battlefield.back().entered_this_turn = true;
+        CHECK(prov.TutorCandidates(s, 0, dt) == V{ "Exsanguinate" });
+        s.players[1].life = 15;
+        CHECK(prov.TutorCandidates(s, 0, dt) == V{ "Nirkana Revenant" });
+    }
+    // 2HG: each head loses X -> 2 x 5 = 10 team life is lethal; in 1v1 10 is not.
+    {
+        ShHeadsScope heads(2);
+        CHECK(prov.TutorCandidates(make(7, 10), 0, dt) == V{ "Exsanguinate" });
+    }
+    CHECK(prov.TutorCandidates(make(7, 10), 0, dt) == V{ "Nirkana Revenant" });
+    // The axis is built off the same list: a hand tutor at 7 Swamps vs 20 life has the one target.
+    {
+        GameState s = make(7, 20);
+        s.players[0].hand.push_back(ShCard("Diabolic Tutor", 400));
+        std::set<int> choices;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        { if (ShCasts(p, "Diabolic Tutor")) { choices.insert(p.tutor_choice); } }
+        CHECK(choices.size() == 1);
+    }
+    // The two-card package with one Exsanguinate left: the rule's name first, then the other restricted names.
+    {
+        const V c = prov.TutorCandidates(make(7, 5), 0, ShDef("Increasing Ambition").params);
+        REQUIRE(c.size() >= 2);
+        CHECK(c[0] == "Exsanguinate");
+    }
+    // Fallback unchanged: none of the restricted names in the library -> the unrestricted list.
+    {
+        GameState s = ShBase(7);
+        s.m_provider = &prov;
+        ShLibrary(s, {"Gauntlet of Power", "Sol Ring"});
+        CHECK(prov.TutorCandidates(s, 0, dt).size() == 2);
     }
 }

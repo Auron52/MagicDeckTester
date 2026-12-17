@@ -115492,6 +115492,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // no combat-pump hold: a pump is worth no more than the drain). Excluded here (full fan): a hand entry mid-line
             // (a tutor, a graveyard package, a draw), a loyalty activation, a land played after the casts.
             const bool spare_fold = ResolveProvider(state).ExtortSpareFold(state);
+            // THE EXCESS-ONLY RULE (DecisionProvider::ExtortExcessOnly; ShadesProvider MTG_SHADES_EXTORT_EXCESS, a USER
+            // rule): no fan, no decline-all base, no exclusions -- every plan with a trigger becomes its own pay-when-spare
+            // form, in place. "Unspent" = the rest of the plan's line stays payable (PayDrawPlayoutSpare) after the
+            // plan's non-cast spends and the provider's per-fetch hold for each mid-line tutor are reserved.
+            int excess_per_fetch = 0;
+            const bool excess_only = ResolveProvider(state).ExtortExcessOnly(state, &excess_per_fetch);
             auto spare_ok = [&](const TurnSolver::Plan& p) -> bool
             {
                 if (!p.land_to_play.empty() && p.land_slot != 0) { return false; }
@@ -115541,6 +115547,28 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     { sources += static_cast<std::size_t>(d->params.extort); }
                 }
                 if (bound == 0) { continue; }
+                if (excess_only)
+                {
+                    TurnSolver::Plan& mp = all[pi];
+                    ManaCost reserve;
+                    for (const Action& a : mp.actions) { AddManaCost(reserve, a.cost); }
+                    SubManaCost(reserve, LineCastCostTotal(mp.actions));
+                    int hold = 0;
+                    for (const Action& a : mp.actions)
+                    {
+                        if (!is_cast(a)) { continue; }
+                        const CardDefinition* d = ActionCastDef(a);
+                        if (d == nullptr || !(IsLibraryTutor(d->params) || d->params.tutor_to_hand
+                                              || d->params.tutor_count_from_graveyard > 0)) { continue; }
+                        const int cards = (a.kind == Action::Kind::CastFromGraveyard && d->params.tutor_count_from_graveyard > 0)
+                                        ? d->params.tutor_count_from_graveyard : 1;
+                        hold += excess_per_fetch * cards;
+                    }
+                    reserve.generic += hold;
+                    mp.mihail_pay_choice.SetPaySpare(/*pre_combat=*/false, reserve);
+                    ++n_spare;
+                    continue;
+                }
                 if (!s_latest_fold)
                 {
                     // The verification hatch's full binary fan: not waved (emitted whole in the emission pass).

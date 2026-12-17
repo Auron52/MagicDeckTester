@@ -28888,7 +28888,8 @@ static void ShadesXDrainMaxXAdmit(const ShadesProvider& prov, const GameState& s
             }
             n_seen += cls.size();
             if (cls.size() < 2) { continue; }
-            const int c = bound_of(*plans[g[u].i].actions);
+            // THE USER's RULE (XM, MTG_SHADES_X_ALWAYS_MAX): no hand-entry exception -- C = 0, only the largest X stays.
+            const int c = prov.XAlwaysMaxRuleOn() ? 0 : bound_of(*plans[g[u].i].actions);
             if (c >= kInf) { ++n_inf; continue; }
             int m = cls[0].x;
             for (const Item& it : cls) { m = std::max(m, it.x); }
@@ -28910,7 +28911,7 @@ static void ShadesXDrainMaxXAdmit(const ShadesProvider& prov, const GameState& s
 bool ShadesProvider::PlanListFilterLive(const GameState& s) const
 {
     return (ShadesXDrainSinglePruneOn() && ShadesXDrainInHand(s) >= 2) || ShadesOppDiscardPlanLive(s)
-        || (ShadesXDrainMaxXOn() && ShadesXDrainInHand(s) >= 1);
+        || ((ShadesXDrainMaxXOn() || XAlwaysMaxRuleOn()) && ShadesXDrainInHand(s) >= 1);
 }
 // THE SINGLE-EXSANGUINATE FOLD (MTG_SHADES_XDRAIN_SINGLE, DEFAULT ON; =0 keeps them; 2026-12-15). A plan casting two
 // Exsanguinates, X = a and X = b, is DOMINATED by the same plan casting ONE of them at the same place with X = a + b + 2
@@ -29038,7 +29039,8 @@ void ShadesProvider::PlanListAdmit(const GameState& s, const std::vector<PlanVie
     }
     // After the single-Exsanguinate fold: that fold needs the exact X = a + b + 2 single still admitted, and the max-X
     // fold then drops that single in favour of a larger X (a chain whose top stays admitted, so dominance is transitive).
-    if (ShadesXDrainMaxXOn() && ShadesXDrainInHand(s) >= 1) { ShadesXDrainMaxXAdmit(*this, s, plans, admit); }
+    if ((ShadesXDrainMaxXOn() || XAlwaysMaxRuleOn()) && ShadesXDrainInHand(s) >= 1)
+    { ShadesXDrainMaxXAdmit(*this, s, plans, admit); }
 }
 // THE EXTORT SPARE FOLD (MTG_SHADES_EXTORT_SPARE, DEFAULT ON; =0 keeps the "pay the last m" fan; 2026-12-15). Each
 // extort trigger is "pay {W/B}: each opponent loses 1, you gain 1". For THIS card pool, a plan's extort payments are
@@ -29102,6 +29104,252 @@ static int ShadesTutorRank(const CardDefinition* d)
     { return d->params.firebreathing_cost.has_value() ? 1 : 2; }
     return -1;
 }
+// ---- ShadesProvider: the USER's rules of 2026-12-17 ------------------------------------------------------------------
+// The USER's words (2026-12-17), verbatim: "Let's discuss what is on the table. Exsanguinate should just max x if used so
+// that should not be a serious branch. Same with pumps for Nirkana Revenant. Extort should be designed to use only excess
+// mana as well. Liliana modes should be straightforward for the most part. We could probably get away with +1 all of the
+// time unless we have lethal with the -3 or 6 or more counters. That could drop the cost. Tutors I would be up for pruning
+// further if we need to. For example, if exsanguinate doesn't give lethal this turn or ensure lethal next turn and Nirkana
+// revenant could be played I would take the Revenant, since it can do more damage next turn via pump + 4 power. We could
+// also drop the Exsanguinate option if low on mana and doublers."
+// These are USER RULES (lossy where they are not dominance folds: the USER's call, made). Each is DEFAULT ON with a =0
+// hatch, RESTRICTS only, and is never consulted in human play or under MTG_UNPRUNED (the engine's gates, plus the
+// explicit DecisionUnpruned checks below where the hook has no engine gate).
+//   (XM) MTG_SHADES_X_ALWAYS_MAX: "Exsanguinate should just max x if used". The max-X fold (ShadesXDrainMaxXAdmit) runs
+//        with C = 0: within a plan class only the largest X stays, whatever a breakpoint continuation could have spent.
+//   (NP) Nirkana's {B}: +1/+1 is never a searched branch (checked 2026-12-17): the main-phase ActivatePump modes need a
+//        discard / lifelink / oil rider or a team pump (none here), the banked-hold axis needs a depletion land, and
+//        combat spends the leftover through ApplyFirebreathing (FirebreatheActivations: greedy max). No flag.
+//   (EX) MTG_SHADES_EXTORT_EXCESS: "Extort should be designed to use only excess mana". ExtortExcessOnly below.
+//   (LL) MTG_SHADES_LILIANA_LETHAL_ONLY: "+1 all of the time unless we have lethal with the -3 or 6 or more counters".
+//        The -3 is offered only where it could be lethal, on EVERY turn (the entry-turn bound of (L) below: a combat step
+//        ahead and an own creature able to attack in it). The -6 is legal only at loyalty >= 6 (the engine's cost check),
+//        where the search chooses between it and the +1. The +1 is always offered; (N) folds the idle turn-end.
+//   (TL) MTG_SHADES_TUTOR_LETHAL: TutorCandidates below.
+bool ShadesProvider::XAlwaysMaxRuleOn() const
+{
+    static const bool on = EnvOn("MTG_SHADES_X_ALWAYS_MAX", true);   // DEFAULT ON; =0 the sound max-X fold only
+    return on;
+}
+bool ShadesProvider::ExtortExcessRuleOn() const
+{
+    static const bool on = EnvOn("MTG_SHADES_EXTORT_EXCESS", true);   // DEFAULT ON; =0 the spare fold + latest-m fan
+    return on;
+}
+bool ShadesProvider::LilianaLethalOnlyRuleOn() const
+{
+    static const bool on = EnvOn("MTG_SHADES_LILIANA_LETHAL_ONLY", true);   // DEFAULT ON; =0 the bound on her entry turn only
+    return on;
+}
+bool ShadesProvider::TutorLethalRuleOn() const
+{
+    static const bool on = EnvOn("MTG_SHADES_TUTOR_LETHAL", true);   // DEFAULT ON; =0 Exsanguinate, Nirkana, Ghast
+    return on;
+}
+// (EX) ONE extort variant per plan, paying only from EXCESS mana. "Unspent" (PayDrawPlayoutSpare, pre_combat = false) is
+// what leaves the rest of the plan's own line payable after the plan's non-cast spends are reserved, so a plan's own
+// later casts are never starved; and for each tutor the plan casts, the engine also holds `per_fetch` generic per fetched
+// card -- the largest mana value among the names the tutor can fetch now (TutorCandidates; a land is free, Exsanguinate's
+// {B}{B} is its floor: any further mana is its X, which matches a payment point for point) -- so the found card can still
+// be cast in the breakpoint continuation. No decline-all base, no fan, no exclusions: the USER's rule overrides the spare
+// fold's (a hand entry, a loyalty activation, a later land, a reachable own death -- a payment only gains life). Mana a
+// later land or Liliana's -6 brings is not seen by an earlier trigger, so those triggers decline (never starve).
+bool ShadesProvider::ExtortExcessOnly(const GameState& s, int* per_fetch) const
+{
+    if (!ExtortExcessRuleOn() || DecisionUnpruned() || HumanPlayActive()) { return false; }
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int best = 0;
+    std::vector<const CardDefinition*> seen;
+    auto scan = [&](const CardDefinition* d)
+    {
+        if (d == nullptr || !(d->params.tutor_to_hand || IsLibraryTutor(d->params))) { return; }
+        if (std::find(seen.begin(), seen.end(), d) != seen.end()) { return; }
+        seen.push_back(d);
+        for (const std::string& nm : TutorCandidates(s, me, d->params))
+        {
+            const CardDefinition* cd = CardDatabase::Instance().Lookup(nm);
+            if (cd == nullptr || cd->card.IsLand()) { continue; }
+            best = std::max(best, cd->card.m_mana_cost.ManaValue());
+        }
+    };
+    for (const Card& c : pl.hand) { scan(CardDatabase::Instance().LookupCached(c)); }
+    for (const Card& c : pl.graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.flashback_cost.has_value()) { scan(d); }
+    }
+    if (per_fetch != nullptr) { *per_fetch = best; }
+    return true;
+}
+// (TL) THE TUTOR RULE, the mana and damage it reads. "Exsanguinate ... lethal this turn or ensure lethal next turn" --
+// "and Nirkana revenant could be played I would take the Revenant". So, on the names the tutor prune (T) restricted to:
+//   1. Exsanguinate, if in the library and lethal THIS turn or NEXT turn:
+//      * THIS turn (an UPPER bound -- it must never under-count, or a provably lethal fetch is removed): heads x (M - 2) +
+//        C >= the opponent's life, M = every untapped source now (AvailableManaPool) + the floating pools + in-hand
+//        rituals (net) and mana rocks (net) + the land drop if open and a Swamp (or a Liliana's +1) can fill it + each
+//        land-tap doubler in hand at its net (Swamps it could still double minus its cost) + Liliana's -6 if she can
+//        activate it now (+3 per untapped Swamp). The tutor's own cost is NOT subtracted (an over-count, the safe side;
+//        it also keeps the root's sizing call and the resolution call close). C = combat damage still possible this
+//        turn: before combat, the power of each own creature able to attack, plus Liliana's -3 (her Swamps) if one can.
+//        Each X point and each extort payment costs one mana and drains every head; a pump is one damage per mana; so
+//        heads x (M - 2) bounds the drain.
+//      * NEXT turn (conservative is fine: never assume a draw): heads x (N - 2) + the printed power of our creatures >=
+//        the opponent's life NOW, N = this board's production with everything untapped (every doubler, Gauntlet on black,
+//        the emblem, Sol Ring) + in-hand rituals and rocks (net) + one Swamp land drop if a Swamp is in hand.
+//   2. Otherwise Nirkana Revenant, if in the library and N >= its mana value ("could be played").
+//   3. Otherwise {Nirkana Revenant, Crypt Ghast} (those in the library), searched. [Default chosen 2026-12-17, the USER
+//      may override.]
+// When those names are fewer copies than the fetch needs (the two-card flashback package), the other restricted names
+// follow, then (T)'s fallback. 2HG: `heads` = OpponentHeads(); the life is the team's (Exsanguinate drains each head).
+static bool ShadesIsSwampLand(const Card& c)
+{
+    static const std::uint16_t s_swamp = SubtypeRegistry::Instance().Id("Swamp");
+    return c.IsLand() && c.m_subtypes.HasId(s_swamp);
+}
+static bool ShadesLilianaCanActivate(const GameState& s, int me, int* loyalty)
+{
+    bool can = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.loyalty_activated_this_turn) { continue; }
+        if (!ShadesIsLilianaDarkRealms(CardDatabase::Instance().LookupCached(q.card), nullptr)) { continue; }
+        can = true;
+        if (loyalty != nullptr) { *loyalty = std::max(*loyalty, q.loyalty); }
+    }
+    return can;
+}
+// The mana one more untapped Swamp of ours taps for: measured off an own Swamp where there is one (the engine's own
+// land-tap bonus readers), else counted by hand (every land-tap bonus source counted: an upper bound).
+static int ShadesSwampTapYield(const GameState& s, int me)
+{
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    {
+        const Permanent& q = s.battlefield[i];
+        if (q.controller_index != me || !ShadesIsSwampLand(q.card)) { continue; }
+        GameState c = s;
+        c.battlefield[i].tapped = false;
+        const int a = static_cast<int>(AvailableManaPool(c).Total());
+        c.battlefield[i].tapped = true;
+        const int b = static_cast<int>(AvailableManaPool(c).Total());
+        return std::max(1, a - b);
+    }
+    int y = s.players[static_cast<std::size_t>(me)].swamp_bbbb_emblem ? 4 : 1;
+    for (const Permanent& q : s.battlefield)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || d->params.land_tap_bonus <= 0) { continue; }
+        if (d->params.land_tap_bonus_you_only && q.controller_index != me) { continue; }
+        y += d->params.land_tap_bonus;
+    }
+    return y;
+}
+static int ShadesHandRockNet(const Player& pl)
+{
+    int n = 0;
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand() || !d->params.mana_rock) { continue; }
+        n += std::max(0, std::max(1, d->params.produces_amount) - d->card.m_mana_cost.ManaValue());
+    }
+    return n;
+}
+static bool ShadesSwampInHand(const Player& pl)
+{
+    for (const Card& c : pl.hand) { if (ShadesIsSwampLand(c)) { return true; } }
+    return false;
+}
+// THIS turn: M (upper bound) and C (upper bound), see above.
+static void ShadesThisTurnUpper(const GameState& s, int me, int& mana, int& combat)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    mana = static_cast<int>(AvailableManaPool(s).Total() + s.floating_mana.Total() + s.floating_creature_mana.Total()
+                            + s.floating_bigspell_mana.Total());
+    mana += HinataRitualNetBonus(s, false) + ShadesHandRockNet(pl);
+    int untapped = 0, swamps = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || !ShadesIsSwampLand(q.card)) { continue; }
+        ++swamps;
+        if (!q.tapped) { ++untapped; }
+    }
+    int loyalty = 0;
+    const bool lil = ShadesLilianaCanActivate(s, me, &loyalty);
+    bool lil_hand = false;
+    for (const Card& c : pl.hand) { if (ShadesIsLilianaDarkRealms(CardDatabase::Instance().LookupCached(c), nullptr)) { lil_hand = true; } }
+    const bool drop = pl.lands_played_this_turn == 0 && (ShadesSwampInHand(pl) || lil || lil_hand);
+    if (drop) { mana += ShadesSwampTapYield(s, me); ++untapped; ++swamps; }
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand() || d->params.land_tap_bonus <= 0) { continue; }
+        mana += std::max(0, untapped * d->params.land_tap_bonus - d->card.m_mana_cost.ManaValue());
+    }
+    if (lil && loyalty >= 6 && !pl.swamp_bbbb_emblem) { mana += 3 * untapped; }
+    combat = 0;
+    if (s.phase == Phase::PostCombatMain || s.phase == Phase::Ending) { return; }
+    bool attacker = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || (!q.card.IsCreature() && !q.is_animated)) { continue; }
+        if (!CanAttackFull(q, s.battlefield, me)) { continue; }
+        attacker = true;
+        combat += std::max(0, CombatPowerOf(q, s));
+    }
+    if (attacker && lil && loyalty >= 3) { combat += swamps; }
+}
+// NEXT turn: N (this board untapped, never a draw) and the printed power of our creatures.
+static void ShadesNextTurnMana(const GameState& s, int me, int& mana, int& combat)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    GameState c = s;
+    combat = 0;
+    for (Permanent& q : c.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        q.tapped = false;
+        q.entered_this_turn = false;
+        if (q.card.IsCreature()) { combat += std::max(0, q.card.m_power.value_or(0)); }
+    }
+    mana = static_cast<int>(AvailableManaPool(c).Total()) + HinataRitualNetBonus(s, false) + ShadesHandRockNet(pl);
+    if (ShadesSwampInHand(pl)) { mana += ShadesSwampTapYield(c, me); }
+}
+// The rule's names (empty: no rule name is in the library -> (T) as before). `keep` = (T)'s ranked restricted names.
+static std::vector<std::string> ShadesTutorRuleNames(const GameState& s, int me,
+                                                     const std::vector<std::pair<int, std::string>>& keep)
+{
+    const std::string* exs = nullptr;
+    const std::string* nirk = nullptr;
+    const std::string* ghast = nullptr;
+    for (const auto& k : keep)
+    {
+        if (k.first == 0 && exs == nullptr) { exs = &k.second; }
+        else if (k.first == 1 && nirk == nullptr) { nirk = &k.second; }
+        else if (k.first == 2 && ghast == nullptr) { ghast = &k.second; }
+    }
+    const int heads = std::max(1, gamesetup::OpponentHeads());
+    const int opp = s.players[static_cast<std::size_t>(1 - me)].life;
+    int next_mana = -1, next_combat = 0;
+    if (exs != nullptr)
+    {
+        int m = 0, c = 0;
+        ShadesThisTurnUpper(s, me, m, c);
+        if (m >= 2 && heads * (m - 2) + c >= opp) { return { *exs }; }
+        ShadesNextTurnMana(s, me, next_mana, next_combat);
+        if (next_mana >= 2 && heads * (next_mana - 2) + next_combat >= opp) { return { *exs }; }
+    }
+    if (nirk != nullptr)
+    {
+        if (next_mana < 0) { ShadesNextTurnMana(s, me, next_mana, next_combat); }
+        const CardDefinition* nd = CardDatabase::Instance().Lookup(*nirk);
+        if (nd != nullptr && next_mana >= nd->card.m_mana_cost.ManaValue()) { return { *nirk }; }
+    }
+    std::vector<std::string> out;
+    if (nirk != nullptr) { out.push_back(*nirk); }
+    if (ghast != nullptr) { out.push_back(*ghast); }
+    return out;
+}
 std::vector<std::string> ShadesProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
 {
     std::vector<std::string> all = GenericProvider::TutorCandidates(s, controller, pp);
@@ -29122,7 +29370,20 @@ std::vector<std::string> ShadesProvider::TutorCandidates(const GameState& s, int
     const int need = std::min<int>(std::max(1, pp.tutor_count_from_graveyard), static_cast<int>(ap.library.size()));
     std::vector<std::string> out;
     out.reserve(all.size());
-    for (const auto& k : keep) { out.push_back(k.second); }
+    // (TL) THE USER's TUTOR RULE (above): its names first, alone when the library holds enough copies of them.
+    if (TutorLethalRuleOn())
+    {
+        out = ShadesTutorRuleNames(s, controller, keep);
+        if (!out.empty())
+        {
+            int rc = 0;
+            for (const Card& c : ap.library)
+            { if (std::find(out.begin(), out.end(), c.m_name.str()) != out.end()) { ++rc; } }
+            if (rc >= need) { return out; }
+        }
+    }
+    for (const auto& k : keep)
+    { if (std::find(out.begin(), out.end(), k.second) == out.end()) { out.push_back(k.second); } }
     if (copies >= need && !out.empty()) { return out; }
     for (const std::string& nm : all)
     { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }   // the fallback
@@ -29274,7 +29535,8 @@ bool ShadesProvider::OffersSwampsPumpShrink(const GameState& s, const Permanent&
 {
     if (ShadesLilianaM3FoldOn() && !is_pre_combat && !ShadesOppHasCreature(s, walker.controller_index)) { return false; }
     static const bool on = EnvOn("MTG_SHADES_LILIANA_PLUS1", true);   // DEFAULT ON; =0 the -3 on her entry turn too
-    if (!on || !walker.entered_this_turn) { return true; }
+    // (LL) the USER's every-turn rule extends the same lethal bound past her entry turn.
+    if (!LilianaLethalOnlyRuleOn() && (!on || !walker.entered_this_turn)) { return true; }
     if (!is_pre_combat) { return false; }
     for (const Permanent& q : s.battlefield)
     {

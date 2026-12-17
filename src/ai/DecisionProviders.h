@@ -5792,6 +5792,21 @@ public:
     int LandSearchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
                             bool share_land_type, std::uint16_t subtype,
                             const std::vector<std::vector<std::string>>& picks) const override;
+    // ---- THE USER's RULES OF 2026-12-17 (definitions in DecisionProviders.cpp, "ShadesProvider: the USER's rules of
+    // 2026-12-17", with the USER's words). Each is DEFAULT ON, restrict-only, autonomous play only (never in human play,
+    // never under MTG_UNPRUNED). The four predicates are virtual only so a unit test can pin the pre-rule behaviour.
+    //   (XM) MTG_SHADES_X_ALWAYS_MAX: a cast Exsanguinate always takes its largest affordable X (the max-X fold with no
+    //        hand-entry exception).
+    //   (EX) MTG_SHADES_EXTORT_EXCESS: one extort variant per plan, paying from mana the plan leaves unspent
+    //        (DecisionProvider::ExtortExcessOnly).
+    //   (LL) MTG_SHADES_LILIANA_LETHAL_ONLY: Liliana's -3 only where it could be lethal, EVERY turn (was: entry turn).
+    //   (TL) MTG_SHADES_TUTOR_LETHAL: the tutors fetch Exsanguinate only when it is lethal this turn or next, otherwise
+    //        Nirkana Revenant when next turn's mana casts it, otherwise {Nirkana, Ghast}.
+    virtual bool XAlwaysMaxRuleOn() const;
+    virtual bool ExtortExcessRuleOn() const;
+    virtual bool LilianaLethalOnlyRuleOn() const;
+    virtual bool TutorLethalRuleOn() const;
+    bool ExtortExcessOnly(const GameState& s, int* per_fetch) const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).
