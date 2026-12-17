@@ -6824,3 +6824,6 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   focused `Duel M1:*` suite. `bash -n` passed. This gate does not cover
   identity, viewer parity or the play-changing paired duel audit; those
   remain required before M1 landing.
+* The gate is now live in unified exec session `93912`, PID `3036549`,
+  polling the in-progress exact Windows run. Its output directory is
+  `build/scratch/duel/m1_force_final_gate`; it has no terminal marker yet.
