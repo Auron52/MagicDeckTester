@@ -133843,7 +133843,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const bool mana_compound_sidecar = s_mana_compound_sidecar && mana_compound_early;
     static const bool s_mana_compound_now_only = EnvOn("MTG_MANA_COMPOUND_NOW_ONLY");   // comparison, DEFAULT OFF
     const bool mana_compound_now_only = s_mana_compound_now_only && mana_compound_sidecar;
-    const bool mana_wave_persistent = mana_wave_cadence || mana_compound_early;
+    // The sidecar uses a fresh walker so its rank-zero handouts cannot retire
+    // or reorder the original deferred walk's slots.
+    const bool mana_wave_persistent = mana_wave_cadence || (mana_compound_early && !mana_compound_sidecar);
     std::optional<BpWaveWalker> persistent_wave;
     std::size_t wave_admitted = 0;
     std::vector<std::pair<uint32_t, uint32_t>> wave_slot_tally;
@@ -133906,7 +133908,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             if (sd.tmpl >= begin && sd.tmpl < scanned)
             {
                 walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped);
-                if (mana_compound_early) { walker.PromoteSeededCompound(sd.tmpl, sd.at, sd.choice); }
+                if (mana_compound_early && (!mana_compound_sidecar || early_compound_only))
+                { walker.PromoteSeededCompound(sd.tmpl, sd.at, sd.choice); }
             }
         }   // MTG_BP_DEV_SEQ
         if (walker.Empty())
