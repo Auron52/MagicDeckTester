@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Exact integrated Windows CI passed — 2026-12-17 00:42 UTC
+
+Root sole ACTIVE owner; objective unfinished. Integration Windowsrun49923746737
+at exacthead0f6bd455e7c096d4aedbbda9ebf7ad7f2981038c ACTUALSUCCESS, independently
+reviewed00:39:54 after GitHub's core quota reset. All Release/unit/viewerline/
+reference-safety steps SUCCESS. Root rehashed every receipt/log binding and
+reviewed all reported step conclusions00:41. Evidence:
+R/eleventh-backup-integrated-delivery-ci-0f6bd455e-recovery1/terminal-reviewed.json.
+Recovery656209 ABSENT/exact58completed; ONLY its passive2h59 retired after review.
+Original observer403 is preserved, never a CI verdict. All4 assigned current and
+historical CI runs now reviewedPASS; no live CI observer remains or needs retry.
+
+PRIMARY docs-onlyb40f478c2 pushed personal delivery branch, records current actual
+CI and seven-second isolated viewer check. SRCaaba/TESTdd60/PGO bytes untouched;
+live server402729 retained, no references/live game mutation. No new CI triggered
+by documentation. Existing unprofiled-deck Options path verified for Triple.
+
+Baseline626727/626800 still computing00:41:42 with8,699,301,888bytes current /
+11,562,094,592peak, no result/guard/profile or100checkpoint; slow completions
+through57, exact livegi unknown. Do not infer game duration from last slow log.
+Root29min ACTUALLY fired00:31:52, physical check00:32:42, next01:00:52; global2h
+00:43:52 and baseline-specific2h01:19:31. Continue actual baseline -> prepared
+independent terminal review -> real profile install/push/normal viewer entry ->
+user references; then Donate native discovery/scout/gen alone. Source/binaries
+already installed: no reapply/rebuild/broad comparison or legacy tree-alignment
+gate. Coin is mulligan-ready. Current turn remains active; standby read-only.
+
 ## Current Triple viewer entry checked; CI observer recovered — 2026-12-17 00:19 UTC
 
 Root remains sole ACTIVE owner. Sourceaaba and actual PGO images are delivered in
