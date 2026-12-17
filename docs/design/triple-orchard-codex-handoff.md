@@ -32,6 +32,14 @@ current4236632064 /peak4236632064bytes, no guard. All426292 size7 entries
 are complete; smaller-hand floor still running. Live runner/pins unchanged.
 Main goal remains ACTIVE/UNFINISHED; this handback/status is not completion.
 
+Main-goal finite completion waiter VERIFIED06:20:28: functions851/unified63879,
+PID730822/start15093893, R/main-goal-donate-completion-wait-20261217/launch.json.
+It polls ONLY existing exact scout driver/engine identities; no simulation,
+restart or competing workload. On both actual identities terminal it writes
+terminal.json and notifies this main goal to review actual scout output/ETA.
+Keep the goal ACTIVE while waiting; primary continuation does not depend on
+an agent doing the next workflow stage. Status/recovery passives remain below.
+
 ## Direct return to the main conversation's ACTIVE goal — 2026-12-17
 
 This section SUPERSEDES the conditional child transfer below, which NEVER
