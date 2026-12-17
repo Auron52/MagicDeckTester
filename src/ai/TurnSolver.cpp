@@ -105290,39 +105290,38 @@ public:
         }
     }
 
-    // Comparison-only early admission: wave 0 actually applied rank 0 at occurrence 0
-    // and reported a later searchable occurrence. Open only that base's observed
-    // nested slot. Its ordinary rotation still owns every later rank and EMPTY.
-    void AdmitObservedNested(const CandSeq& plans, std::size_t idx, int seen)
+    // A host-scored deviation opened a compound slot. Promote only its next
+    // occurrence to the priced live walk; every other deferred slot keeps its tier.
+    void PromoteSeededCompound(std::size_t tmpl, int at, int choice)
     {
-        if (seen <= 1 || idx >= plans.size()) { return; }
-        for (std::size_t bi = 0; bi < m_bases.size(); ++bi)
+        auto promote = [&](std::vector<Slot>& deferred)
         {
-            if (m_bases[bi] != idx) { continue; }
-            AddSlots(plans, bi, seen);
-            for (std::size_t si = 0; si < m_slots.size(); ++si)
+            for (std::size_t i = 0; i < deferred.size(); )
             {
-                const Slot& slot = m_slots[si];
-                if (slot.base_slot != bi || slot.at <= 0 || slot.k_next != 0 || slot.done) { continue; }
-                if (std::find(m_observed_slots.begin(), m_observed_slots.end(), si) == m_observed_slots.end())
-                { m_observed_slots.push_back(si); }
+                const Slot& slot = deferred[i];
+                if (slot.base != tmpl || slot.at != at + 1 || slot.pre.size() <= static_cast<std::size_t>(at)
+                    || slot.pre[static_cast<std::size_t>(at)] != choice || slot.k_next != 0)
+                { ++i; continue; }
+                m_early_compound.push_back(m_slots.size());
+                m_slots.push_back(std::move(deferred[i]));
+                deferred.erase(deferred.begin() + static_cast<std::ptrdiff_t>(i));
             }
-            return;
-        }
+        };
+        promote(m_deferred);
+        promote(m_deferred_all);
     }
 
-    bool HasObserved() const
+    bool HasEarlyCompound() const
     {
-        for (std::size_t si : m_observed_slots)
+        for (std::size_t si : m_early_compound)
         { if (si < m_slots.size() && m_slots[si].k_next == 0 && !m_slots[si].done) { return true; } }
         return false;
     }
 
-    // Hand out only the first rank of an observed nested slot before the next
-    // base candidate. The ordinary walker later resumes the same slot at rank 1.
-    bool NextObserved(const CandSeq& plans, TurnSolver::Plan& out)
+    // Hand out rank zero only; the ordinary walker later resumes rank one and EMPTY.
+    bool NextEarlyCompound(const CandSeq& plans, TurnSolver::Plan& out)
     {
-        for (std::size_t si : m_observed_slots)
+        for (std::size_t si : m_early_compound)
         {
             if (si >= m_slots.size()) { continue; }
             Slot& slot = m_slots[si];
@@ -105829,7 +105828,7 @@ private:
     const TranspositionTable::Key* m_node_key = nullptr;   // MTG_BP_NSKIP_GLOBAL; nullptr = off
     int                      m_rv_wave = 0;      // Blood Sun step 6: > 0 = a continuation-wave walker (RevContWaves)
     std::vector<Slot>        m_slots;
-    std::vector<std::size_t> m_observed_slots;   // comparison-only rank-0 nested handouts
+    std::vector<std::size_t> m_early_compound;   // comparison-only rank-0 compound handouts
     std::size_t              m_slot_offset = 0;  // number of retired slots; compound cache ids stay unique
     std::vector<std::string> m_retired_desc;     // MTG_DEV_SEQ_STATS only
     std::unordered_set<uint64_t> m_ordinary_slots; // duplicate guard across retired waves
@@ -133835,13 +133834,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const bool mana_wave_cadence = s_mana_wave_cadence > 0 && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
-    static const bool s_mana_observed_nested = EnvOn("MTG_MANA_OBSERVED_NESTED");   // comparison, DEFAULT OFF
-    const bool mana_observed_nested = s_mana_observed_nested && s_mana_wave_cadence == 0
-        && BpSearchDepth() == 1 && BpNestDiscover() && manasolve::play::AugmentGenerationOn()
+    static const bool s_mana_compound_early = EnvOn("MTG_MANA_COMPOUND_EARLY");   // comparison, DEFAULT OFF
+    const bool mana_compound_early = s_mana_compound_early && s_mana_wave_cadence == 0
+        && BpSearchDepth() == 1 && BpDevSeqAllOn() && BpNestDiscover() && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
-    const bool mana_wave_persistent = mana_wave_cadence || mana_observed_nested;
-    std::map<std::size_t, int> observed_nested;
+    const bool mana_wave_persistent = mana_wave_cadence || mana_compound_early;
     std::optional<BpWaveWalker> persistent_wave;
     std::size_t wave_admitted = 0;
     std::vector<std::pair<uint32_t, uint32_t>> wave_slot_tally;
@@ -133852,7 +133850,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // path still calls it once, after the complete base loop.
     auto score_deferred_waves = [&](std::size_t begin, std::size_t handout_limit,
                                     long long unit_ceiling, bool final,
-                                    bool observed_only) -> std::optional<TurnSolver::SearchLine>
+                                    bool early_compound_only) -> std::optional<TurnSolver::SearchLine>
     {
     // ---- DEFERRED CONTINUATION WAVES (see BpWaveWalker) ------------------------------------------
     // Wave 0 reached only ranks 0..W-1 of each breakpoint's ranked continuation list.
@@ -133873,15 +133871,6 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             begin = wave_admitted;
             persistent_wave->AdmitRange(state, pre_view, begin, scanned, nullptr, node_host_here,
                                         m1_canon_bases.empty() ? nullptr : &m1_canon_bases);
-            if (mana_observed_nested)
-            {
-                for (auto it = observed_nested.begin(); it != observed_nested.end(); )
-                {
-                    if (it->first >= scanned) { ++it; continue; }
-                    persistent_wave->AdmitObservedNested(pre_view, it->first, it->second);
-                    it = observed_nested.erase(it);
-                }
-            }
             wave_admitted = scanned;
             active_wave = &*persistent_wave;
         }
@@ -133910,7 +133899,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         for (const DevSeqSeed& sd : m1_dvs_seeds)
         {
             if (sd.tmpl >= begin && sd.tmpl < scanned)
-            { walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped); }
+            {
+                walker.SeedDevSeq(sd.tmpl, {}, sd.at, sd.choice, sd.seen, sd.latent, sd.drop, sd.scoped);
+                if (mana_compound_early) { walker.PromoteSeededCompound(sd.tmpl, sd.at, sd.choice); }
+            }
         }   // MTG_BP_DEV_SEQ
         if (walker.Empty())
         {
@@ -133932,7 +133924,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             std::size_t handouts = 0;
             while (handouts < handout_limit
                    && (budget == nullptr || budget->Used() < unit_ceiling)
-                   && (observed_only ? walker.NextObserved(pre_view, v) : walker.Next(pre_view, v)))
+                   && (early_compound_only ? walker.NextEarlyCompound(pre_view, v) : walker.Next(pre_view, v)))
             {
                 ++handouts;
                 // Anytime: a variant only ever wins on a STRICTLY better win turn, so stopping here
@@ -134181,12 +134173,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     bool mana_wave_started = false;
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
-        if (mana_observed_nested)
+        if (mana_compound_early)
         {
-            bool ready = persistent_wave && persistent_wave->HasObserved();
+            bool ready = persistent_wave && persistent_wave->HasEarlyCompound();
             if (!ready)
-            { for (const auto& [base, seen] : observed_nested)
-              { if (base < scanned && seen > 1) { ready = true; break; } } }
+            { for (const DevSeqSeed& sd : m1_dvs_seeds)
+              { if (sd.tmpl >= wave_admitted && sd.tmpl < scanned) { ready = true; break; } } }
             const long long early_cap = s_mana_wave_early_pct > 0
                 ? (budget->Limit() / 100) * s_mana_wave_early_pct
                 : std::numeric_limits<long long>::max();
@@ -134645,17 +134637,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         // MTG_BP_DEV_SEQ: a variant this loop applies (a wave-0 rank) has no walker slot to report
         // through, so its reach is read here and seeded into the walker below.
         const bool m1_dvs = m1_devseq && p.bp_choice >= 0 && !p.bp_all;
-        const bool observed_rank0 = mana_observed_nested && p.bp_choice == 0 && p.bp_at == 0
-            && !p.bp_all && p.bp_base >= 0 && p.bp_base < static_cast<int>(pre_n);
-        if (m1_dvs || observed_rank0) { g_bp_seen_last = 0; }
-        if (m1_dvs) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
+        if (m1_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
         const unsigned long long dvs_lat_apply0 = g_devseq_latent_n;   // MTG_DEV_SEQ_TAIL_SKIP (the apply skip)
         ApplyPlanDirect(s, p, true, &bp, node_host_here ? &node_snap : nullptr);
-        if (observed_rank0 && !node_snap.pending && g_bp_seen_last > 1)
-        {
-            int& seen = observed_nested[static_cast<std::size_t>(p.bp_base)];
-            seen = std::max(seen, std::min(2, g_bp_seen_last));
-        }
         const bool dvs_apply_latent = g_devseq_latent_n != dvs_lat_apply0;
         const int  dvs_apply_n = g_bp_cands_last, dvs_apply_m = g_bp_demoted_last;
         if (m1_dvs && !node_snap.pending && DevSeqSeedWorth(p.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
