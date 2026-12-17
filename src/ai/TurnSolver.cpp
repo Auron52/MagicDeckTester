@@ -133762,6 +133762,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     TurnSolver::Plan pre_syn;
     const std::size_t pre_n = pre_view.size();
     static const int s_mana_wave_cadence = std::max(0, static_cast<int>(EnvInt("MTG_MANA_WAVE_CADENCE", 0)));   // experiment, DEFAULT OFF
+    static const int s_mana_wave_burst = std::max(1, std::min(512,
+        static_cast<int>(EnvInt("MTG_MANA_WAVE_BURST", 1))));   // handouts per cadence boundary, DEFAULT 1
     const bool mana_wave_cadence = s_mana_wave_cadence > 0 && manasolve::play::AugmentGenerationOn()
         && bp_root && depth == 1 && budget != nullptr && !budget->Unlimited()
         && pre_n > 1 && !beam_here && !gdom_no_waves;
@@ -134084,12 +134086,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     bool mana_wave_started = false;
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
-        // Admit only slots whose base plan the node already visited. One
-        // wave handout gets its usual search price at each cadence boundary.
+        // Admit only slots whose base plan the node already visited. Each
+        // wave handout gets its usual search price at the cadence boundary.
         if (mana_wave_cadence && scanned > wave_admitted
             && scanned - wave_admitted >= static_cast<std::size_t>(s_mana_wave_cadence))
         {
-            if (auto wave_result = score_deferred_waves(0, 1, false)) { return *wave_result; }
+            if (auto wave_result = score_deferred_waves(0, static_cast<std::size_t>(s_mana_wave_burst), false))
+            { return *wave_result; }
         }
         if (mana_wave_stream && !mana_wave_started && pre_i == mana_wave_split)
         {
