@@ -7007,3 +7007,18 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   dirty. The primary viewer remains PID `2748753`. The most recent full
   reference-safety scan passed 209/209 worktrees. No worktree removal is
   underway.
+
+## 331. Automatic changed-game trace preparation (2026-12-17 08:01 UTC)
+
+* `logs/duel/s1-attach-target/changed_trace_gate.sh` is prepared for the
+  final-capture 300/arm K8 audit. It waits for the audit's exact terminal
+  marker, verifies source, manifest, card data and frozen PGO binary hashes,
+  and uses `prepare_changed_trace.py` to select every game with changed
+  `.wins` **or** deterministic `[duel]` row. A zero-change audit finishes
+  without an extra batch.
+* For moved games it serializes both frozen audit binaries under `BOX.lock`,
+  writes combined duel traces with `--game-trace-dir`, and uses
+  `verify_changed_trace.py` to require each traced `.wins` to reproduce the
+  corresponding full audit game. The resulting traces still need manual
+  taken-option classification before landing. Scripts have syntax checks;
+  this stage has no verdict yet.
