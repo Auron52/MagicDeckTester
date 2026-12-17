@@ -34,6 +34,30 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: exact-hash parity PASS, native96 progressing —15:07UTC
+
+D12011 paired30 ACTUAL finished15:05:20, independently reviewedPASS:
+allwins/digests/work/cacheexact vs currentbotharms AND priorc9dc,251nonwallrows.
+R/triple-exact-fold-fields-runtime-pair-d12011d-20261217/terminal-reviewed.json.
+Native96 remainsrunning ROOT1408/unified99817; has moved beyond earlierT7fold
+and continues new actualcalls/turncensus, current~0.81GB,peak7,540,396,032bytes
+at15:07:33. NOgamecompletionclaim. Need actualterminal beforeofficialPGO.
+Source d12011 frozen, not adopted. Root soleowner; standbyrecoveryonly.
+
+### Current: complete exact-hash native96 and parity —15:00UTC
+
+D12011 build ACTUALPASS14:59:29 peak4,765,986,816bytes; freshnative ACTUALPASS
+14:59:49:946cases/3,402,808assertions/0skips. Immutable current reviews/images
+R/plan-owned-build-d12011d93a07-exact-fold-fields/.
+Actual96 starts15:00:10.028501 driver832848/start18212146,
+GDB832942/start18212510; unified99817. Existing30/arm pair starts15:00:14,
+CPU1one2GiBsmalllane driver832874/start18212264, unified54769.
+Both ROOTfinite completionwaiters1408, no concurrentunifiedpolls. Both registered
+ROOTobserver1291. Foldernames R/triple-exact-fold-fields-{native96,runtime-pair}-d12011d-20261217/.
+Next actualmemory/runtime completion, exactpair PLUScomparisonagainstpriorc9dc;
+then officialPGO onfrozen source ifpass. No sourceadoption/full1000/Donate run.
+Main goalACTIVE root soleowner; standbyread-only. PRIMARYvieweruntouched.
+
 ### Current: ordinary-tail exact hash build —14:56UTC
 
 1f54363 paired30 actualPASS14:53:35 alsoEXACTagainstpriorc9dc:251nonwallrows,
