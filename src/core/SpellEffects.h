@@ -7381,19 +7381,35 @@ inline std::vector<AttackHoneTrigger> CaptureAttackHoneTriggers(
     return out;
 }
 
-inline void ApplyAttackHoneCounters(GameState& state, int controller,
+inline bool ApplyAttackHoneCounters(GameState& state, int controller,
                                     const std::vector<int>& declared_attacker_indices,
                                     const std::vector<AttackHoneTrigger>* captured = nullptr)
 {
     if (captured != nullptr)
     {
-        int total = 0;
+        bool priority_changed = false;
         for (const AttackHoneTrigger& trigger : *captured)
-        { if (trigger.controller == controller) { total += trigger.counters; } }
-        ApplyHoneAllEquipment(state, controller, total);
-        return;
+        {
+            if (trigger.controller != controller) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
+            // Each captured attack is a separate trigger. Apply its counters only
+            // after its own priority point, on the Equipment still present now.
+            ApplyHoneAllEquipment(state, controller, trigger.counters);
+        }
+        return priority_changed;
     }
-    if (declared_attacker_indices.empty()) { return; }
+    if (declared_attacker_indices.empty()) { return false; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     int total = 0;
     for (int idx : declared_attacker_indices)
@@ -7410,6 +7426,7 @@ inline void ApplyAttackHoneCounters(GameState& state, int controller,
     // attacker indices point into, so resolving per-source inside that walk would be the only way
     // to get an ordering surprise. Summing is also exact -- the puts are independent and additive.
     ApplyHoneAllEquipment(state, controller, total);
+    return false;
 }
 
 // How much EXTRA attack power the declared attackers gain from hone triggers that will resolve in
