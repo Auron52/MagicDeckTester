@@ -1,5 +1,36 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Donate K18 confirmed; actual scout running — 2026-12-17 02:39 UTC
+
+Root sole active owner. Native discovery ACTUALrc0,02:26:02.895->02:37:26.452
+(11m24s), peak3,802,091,520bytes. Driver678957/worker678985/analyzer678986 ABSENT;
+review R/donate-k18-discovery-20261217/terminal-reviewed.json binds receipt,
+fulloutput, native rc0, cache, policy, all original pins unchanged before K edit.
+Raw20classes cover22distinctcards; explicit policy yields18 and preserves four
+cross-role separations. Cache policy_fp has both requested merge groups. Canonical
+write_expected_buckets wrote only expected_buckets18; d1/b1 pair/other JSON
+unchanged. Profile SHAa62bdffe0f7d62366bc0b5917d9c3e0c59138834f3aea3c33a23d8ff56f65312,
+committed/pushed Donate d558d0938. This is a recorded K contract, no keep table.
+
+Canonical recommend scout ACTUALLY RUNNING since02:38:48.622, driver681593/
+start13763655 and actual analyzer681652/start13764071, session66810. Command:
+`python3 -u docs/design/donate-k18-phases-20261217-codex.py scout --review R/donate-k18-discovery-20261217/terminal-reviewed.json`
+(absolute R path). Runner4311aa736 pushed. Output/receipt
+R/donate-k18-scout-20261217. Source82fe9/officialPGO01eac frozen, all32workers,
+box alone/big lock,12GiBwhole guard, originalallocator, work ceiling1000 matching
+canonical generation driver. Effective native generationd1/b1, PLAYdiscoveryd5/b20,
+seed1000000, recommendfloor1. Generation-config digest7923f378bab85c02 differs
+from discovery-only d5 digestb014e081cca066fc: native cache correctly refuses
+that incompatible fingerprint and re-discovers; do not force cache reuse or
+change recipe. Scout's own compatible cache/probe can then serve generation.
+No table written yet. Observer265 physical heartbeat02:38:56 verified driver/
+engine recurring2h timers due04:38:56. Root29min next02:56:52/global2h02:43:52;
+standby read-only. Next actual scoutterminal -> independent recipe/K/digest/
+projection/process/evidence review -> canonical mullgen.sh run fast + normal
+validation/adoption. No oldK20artifactreuse or ranking screen repetition.
+Triple baseline remains failed at12GiB/no profile; manual viewer option available.
+Coin/Orchard delivered. No blind Triple retry/newcomparison/source mutation.
+
 ## Actual Donate native discovery started — 2026-12-17 02:26 UTC
 
 Root remains sole active owner. After actual Triple baseline memory failure
