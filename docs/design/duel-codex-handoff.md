@@ -6146,3 +6146,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   open points. Both branches are validation WIP, not a completed stack or a
   shared-branch landing. The one-sided K16 comparison remains live at
   125/630 jobs; its strict matched-pair report is pending.
+
+## 284. Overnight live-state check (2026-12-17 01:13 UTC)
+
+* The reference safety scan passed across **189** checkouts/worktrees with
+  exit 0. The primary viewer still runs from `/workspaces/MagicDeckTester`;
+  `/duel-replay` and `/api/duel-replays` returned HTTP 200.
+* GitHub's API limit reset. The new exact-source Windows runs are
+  `49946284810` (Utvara priority) and `49946690202` (quest/Titan priority),
+  both in the Release build step. The earlier final-capture children have
+  in-progress Windows runs, including `49942565676` for the Raubahn-target
+  child; the exact Utvara-capture run `49933523210` began its Windows job at
+  01:10:48 after queueing. No WIP CI conclusion or Linux full-unit verdict
+  has been claimed. The K16 extension process remains live at 136/630 jobs,
+  with B fixed K8 in both arms and the strict report pending.
