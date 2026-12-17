@@ -9,6 +9,31 @@ Coin Flip/Orchard/Triple readiness, then authorized Donate17/18-bucket generatio
 through normal validation/adoption. Main-goal continuation/compaction retains
 ownership; no routine250K owner rotations. Backup agents are recovery only.
 
+### User cost limit — Donate full generation ON HOLD, 2026-12-17 08:30 UTC
+
+User: "I feel like Donate is likely still too slow to generate, unfortunately.
+We can't afford almost 4 days just for a generation."
+This SUPERSEDES every automatic Donate full-generation/fallback instruction
+below, including the prepared generate helper. Full generation has NOT started;
+R/donate-k18-generate-20261217 is absent. Preserve the completed K18 scout,
+probe/cache, frozen source and original artifacts. Do not launch the81.3h job.
+
+Root performed only cheap bounded-hand-space arithmetic, no engine run or
+profile/policy change: combining all four previously approved low-value spells
+gives K17 and426362 cell-sides versus K18's620534, a31.3% reduction. At unchanged
+average cost the native81.3h guide would scale to55.9h; that is NOT a timed K17
+ETA and still does not establish an affordable run. Evidence:
+R/donate-k18-scout-20261217/k17-space-arithmetic.json. Do not spend another scout
+merely to confirm this small reduction. An affordable recipe/candidate must be
+established before returning Donate to the queue; user-authorized CMC Burn or
+Coin Flip may be better later artifact candidates. Do not weaken validation or
+silently change sample quality to make the quoted cost look smaller.
+
+Triple remains the sole running engine job: exact738271/738344 still live,
+RUNNING_STANDARD_BASELINE/no guard08:30:55. Root observed native worker doing
+100CPU ticks in1.0s at08:29:47, confirming active computation during quiet logs.
+Continue functions877; this cost ruling does not cancel or restart Triple.
+
 Latest user clarified that Triple must be cleaned up and asked whether Orchard
 is done. Orchard is COMPLETE/verified; Coin Flip is mulligan-ready. Triple code
 fixes/PGO are delivered, but the failed standard profile remains unfinished.
