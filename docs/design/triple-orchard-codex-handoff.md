@@ -21,6 +21,32 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: all eligible final action rows building —13:37UTC
+
+Actuala5af native96 failed13:34:03 at12,961,210,368bytes; rootwaiter1232rc1.
+Driver812013/GDB812085/inferior812095 absent; allpins verified in
+R/triple-prepared-actions-native96-a5af384-20261217/failure-reviewed.json.
+FirstT5real143958→43482 but later438→330, insufficient. No adoption/full1000.
+
+Candidate0b59c2947/source518ccb01c77fb955be76df63106ce94fa8df95c6 extends the
+same exact rows to ALL eligible final entries, including singleton groups, and
+removes duplicate actions from prototypes. EntryHeapBytes reconstructs original
+uniform per-entry price from row capacity+action payloads. ApproxPlanBytes's
+Action-owned terms extracted identically into ApproxActionPayloadBytes.
+Read audit: fan_base's ONLY semantic consumer is base_passes INSIDE axes;
+other occurrences copy metadata. This final compaction, like BP compaction,
+does not maintain obsolete axis-construction indices. Every original base Plan
+still exists at its exact full-list position, via its row. Existing fan blocks
+retain positions and prototypes; action-sensitive readers already fixed.
+Four full-content/price/copy/move/join/order/partial-selection oracle variants
+remain unchanged. UNVERIFIED/UNADOPTED.
+
+Official incremental development build ACTUALLY started13:36:59,unified4938;
+outputR/plan-owned-build-518ccb01c77f-final-action-rows/engines-and-units.json.
+Exact driver/child dynamic jobs registered. Solebigjob2compilerworkers14GiB
+measured build exception. Next actualbuild/native review then bounded96. Root
+soleowner; no Donate run. Latest Triple→easyDonateprunes→K17 sequence applies.
+
 ### Current: exact prepared-action native96 running —13:32UTC
 
 Sourcea5af384103ead37da8914cbf4f38b216642991cb developmentbuild ACTUALrc0
