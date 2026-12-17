@@ -19,6 +19,22 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   digest moved db89d30b20d68bbf -> 5dbc257900352a77, so the stopped run2 journal cannot resume: mullgen restarts from
   scratch (`scripts/mullgen.sh run decks/Shades fast`). Keep-rollout throughput did NOT improve; the levers that
   would move it are USER-owned (part 8).
+- 2026-12-17 ~07:40 UTC (coordinator): GENERATION STOPPED by the USER.
+  - USER: "I guess we should stop the generation for now and work through these and any other prunes
+    we need. It is surprising it is more than a couple of days even on this machine."
+  - The run3 journal (digest 5dbc257900352a77, ~27K records) is in
+    `logs/shades/journal-backup/run3-digest-5dbc257900352a77/`; `decks/Shades/` is clean.
+  - Rate: ~5 keep rollouts/s against 15-30/s for peer decks of the same table size, so ~2.4 CPU-s
+    per d1 b1 game.
+  - USER prune round 2 (being implemented, see Stage 5f part 9):
+    - always max X;
+    - Nirkana pump on leftover mana only;
+    - extort on excess mana only;
+    - Liliana: +1 always, plus -3 when lethal, plus -6 at 6+ loyalty;
+    - tutor rule: Exsanguinate only when lethal this turn or guaranteed next turn, else Nirkana if
+      castable next turn.
+  - Target: ~10-15 rollouts/s before relaunch. The 2-hourly status cron was deleted; re-create it
+    at relaunch.
 - 2026-12-17 ~03:27 UTC (coordinator): MULLGEN RELAUNCHED from scratch on d356c8228.
   - What it includes (Stage 5f, part 8): the USER's discard prune, the Thoughtseize+Hymn merge
     (K=15, discovery cache pre-installed) and the max-X fold.
