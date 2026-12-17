@@ -1644,8 +1644,23 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
     if (duelhook::TurnOver()) { return; }
-    FireMilitiaPrideTokens(state, state.active_player_index, atk_idx,
-                           duelhook::t_priority != nullptr ? &militia_triggers : nullptr);
+    if (FireMilitiaPrideTokens(state, state.active_player_index, atk_idx,
+                               duelhook::t_priority != nullptr ? &militia_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        // Recount the ORIGINAL declaration prefix, then retain Pride tokens that entered
+        // attacking during this helper. A response may have erased earlier battlefield slots.
+        std::vector<int> attacking_nums = declaration_nums;
+        for (int i : atk_idx)
+        {
+            if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(declaration_nums.begin(), declaration_nums.end(), num) == declaration_nums.end())
+            { attacking_nums.push_back(num); }
+        }
+        duelhook::RefindAttackers(state, attacking_nums, original_declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
     // Ilharg, the Raze-Boar's attack put (Boars I5a): after the declared count, before anything reads power, so a
     // put End-Raze's ETB pump lands before damage. Mirrors SimulateOneCombatAfterTitan (lockstep, ONE shared
     // helper). Param-gated inert (one scan of the declared attackers).
