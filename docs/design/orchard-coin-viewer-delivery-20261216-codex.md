@@ -37,16 +37,22 @@ comparison with exact outcomes/digests/work/cache charging, the original
 native48 memory witness under12GiB, and Windows CI49893548743 success at exact
 head5f91724b2c411b6ae3a95551d277b85670891d6c. Storage preserves logical plan
 order, candidate counts, prices and mana assignments. It adds no search branches.
-The real unchanged standard1000 baseline remains running separately; by22:32
-it completed50games including both original native15/48 memory witnesses,
-with a10.77GiB peak below12GiB. No completed baseline profile is claimed yet.
+The real unchanged standard1000 baseline stopped at its12GiB resource guard
+on December17 at02:22:43UTC, after at least96games completed. Its measured peak
+was13,014,011,904bytes (about12.12GiB). Both run processes are absent and every
+frozen input still matches; no result or profile was produced. Earlier completed
+native15/48 and the bounded representation checks do not establish whole-run
+memory safety. Failure evidence: `triple-standard-baseline-aaba0cc64f97/failure-reviewed.json`
+under the evidence root below. The remaining Triple blocker is memory use during
+baseline generation; the user-authorized Donate K18 fallback is now running
+separately. No blind1000 retry or additional comparison has been launched.
 
 Orchard taps use the selected plan's mana solver allocation, with correct Spirit
 timing. Soulfire preparation collects the already-existing spell choices in one
 traversal; it introduces no mana-colour branches. Existing empty idle plans and
 collected-float DrawX sizing are corrected. Provider adoption follows the user's
 December16 approval. Triple Triad's permission/fold crash repair is included,
-and its compact-storage memory repair is now installed. No baseline profile is installed yet.
+and its compact-storage change is installed. No baseline profile is installed yet.
 
 Actual validation reused, without a new large cohort:939 fresh native unit cases,
 316 existing smoke/Coin-regression jobs (95,532 games), focused recovery of the
