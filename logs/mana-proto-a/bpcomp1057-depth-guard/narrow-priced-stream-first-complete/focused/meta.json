@@ -1,0 +1,56 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-17T00:25:25.545685+00:00",
+  "source_tree": "0efb95cf62027ebe0f631d340ad0cfea08e9778c",
+  "source_commit": "0e2f674ed9c7564149f8bc20e33adbb7eaf51bff",
+  "binary_sha256": "9cb4794f5b20e384e7309bf74b7d5f38220b90a585bb70c560349683f9e71f43",
+  "fresh_manifest_sha256": "b6c836ad69eead1304be8f9b2d4abeb9caf09b240badc20fc1c21d3be692c698",
+  "hydras_manifest_sha256": "8d4be62f3a2de1a6ba7659a426d3864207c2de2b08e604da2d534a30aea1eb26",
+  "goblins_manifest_sha256": "183c409fc5b9857e0b910b806118c8155edea9bd7fca9e5c063daefc80c4793e",
+  "runner_sha256": "01283dce55dccdbb89e40f5284f4670d3cd497298b497f958200f7c28043812a",
+  "workers": 2,
+  "targets": [
+    [
+      "StorageLands",
+      1542271
+    ],
+    [
+      "StorageLands",
+      1542473
+    ],
+    [
+      "Hydras",
+      1541284
+    ],
+    [
+      "Goblins",
+      1526322
+    ],
+    [
+      "EldraziDisplacerFlicker",
+      1542488
+    ],
+    [
+      "Elves",
+      1542919
+    ]
+  ],
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "12",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "0"
+  },
+  "base_pid": 1667959,
+  "base_exit": 0,
+  "stream_pid": 1667971,
+  "stream_exit": 0,
+  "finished_utc": "2026-12-17T00:25:31.154344+00:00"
+}

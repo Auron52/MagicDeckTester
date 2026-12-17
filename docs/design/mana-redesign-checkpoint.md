@@ -3369,3 +3369,19 @@ CPU saving or a recovery verdict.
   corrected guard and all other levers remain comparison-only; no
   shared default, profile, ground truth, clean-deck ledger or reference
   changed.
+
+- **Narrower-boundary early readout (2026-12-17):** The
+  [verified 34-game original d8/b0 inventory](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-original-unlimited-fresh1542000-complete/report.md)
+  finds **28** fresh A-earlier outcomes still unrecovered by original search,
+  including all 18 Elves gains; six recover at the same turn. These are
+  search-result differences, with payment attribution still open. A
+  [default-off, private same-node base-plan interleave](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-priced-stream-first-complete/report.md)
+  passes the two Storage T6 controls and retains all 34 *flag-off* gain-sweep
+  win turns, but it does not fix Hydras T7 or published Goblins T4. With
+  the reserve removed, Blood Sun 1542373 also falls from fresh A T6 to T7;
+  a same-binary reserve ablation proves that the reserve restores its T6
+  while the prior Storage ablation proves that it harms two wins there.
+  This ordering-only version is rejected before a broad block. The next
+  comparison must price breakpoint waves at the node and separate charged
+  continuation derivation from reusable construction. Adoption stays
+  **HOLD**; the December 22 quality/cost gate remains.

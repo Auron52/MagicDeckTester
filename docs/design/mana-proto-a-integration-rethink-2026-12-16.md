@@ -104,6 +104,21 @@ priced-stream experiment interleaves old-admitted and A-added candidates
 within existing win/provider-priority tiers while charging every candidate
 through the normal search loop. It must pass the focused controls below
 before a broad quality/cost run.
+
+**First bounded comparison, December 17:** the [verified same-binary
+comparison](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-priced-stream-first-complete/report.md)
+rejects this ordering-only stream. It retains both Storage T6 controls and
+all 34 flag-off gain-sweep win turns, but Hydras remains T7, published Goblins
+remains T4, and the reserve-off baseline loses Blood Sun 1542373's fresh T6
+gain. A same-PGO-binary ablation proves that the 10% reserve restores that
+Blood Sun T6 (75,426→124,447 units), while the earlier Storage ablation proves
+it takes away both T6 wins there. The stream changes no win turns across the
+34 gain seeds, one same-turn Bruna digest and 15 unit rows, without repairing
+the hard controls. This is an early falsification of **base-plan reordering as
+the integration fix**, not of a priced breakpoint candidate stream. Do not
+spend a broad block on this variant. The next prototype must give breakpoint
+wave candidates explicit same-node prices while retaining old base-plan
+access, and address the Goblins continuation-derivation charge separately.
 Use the existing 69-deck same-seed and fresh paired harness, all known
 changed-win-turn witnesses, and exact depth-8 recovery as the acceptance
 tests for the narrower prototype. Compare same-cohort thread CPU and
