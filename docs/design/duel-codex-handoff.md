@@ -6283,3 +6283,21 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Thunderkin-target Linux build processes are live at 364/521 and 257/521
   objects, respectively. No new Linux terminal gate or Windows rerun verdict
   has been claimed. The yielded terminal watcher remains live.
+
+## 291. Mavren one-or-more attack priority child (2026-12-17 02:15 UTC)
+
+* `wip/duel-s1-one-or-more-priority` at `2989e5ad2` (source
+  `c5f362cbe2c68344871b24ccb7531c112c4e0ef4`, test
+  `27d9857b4df486bd644ae51aecd4870afef580d0`) is a **WIP** child of the
+  Titan priority branch. It opens an InlineTrigger point for each captured
+  Mavren Fein one-or-more-Vampire trigger before token creation, drops the
+  committed line and re-finds attackers when a response changes the board.
+  Its focused test removes both the watcher and declared attacker at that
+  point, then requires the already-triggered Vampire token to enter untapped
+  and outside combat. The source-pinned Linux build/full-unit gate is queued
+  after Titan's gate; Windows CI `49957536782` is in progress. No dynamic
+  pass is claimed, and the real InlineTrigger responder menu remains empty.
+* The K16 extension is live at 190/630 jobs. Utvara capture and
+  Thunderkin-target Linux builds are at 377/521 and 266/521 objects. The
+  latest completed reference scan passed 196 worktrees before this child was
+  added; another scan is needed after its worktree exists.
