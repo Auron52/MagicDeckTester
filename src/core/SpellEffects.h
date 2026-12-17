@@ -8098,7 +8098,19 @@ void ApplyCombatAuraSwap(GameState& state, int controller, std::vector<int>& atk
 // so the type filter, the provider ranking, the human dig chooser (with -1 as the printed "may")
 // and the rest-to-bottom all come for free. Needs no attack-damage projection addend: a card
 // entering hand adds no power to a declared attacker.
-void FireAttackEquipDigHand(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1);
+struct AttackEquipDigHandTrigger
+{
+    int source_number = 0;
+    int host_number = 0;
+    int controller = 0;
+    int look_count = 0;
+    std::vector<std::string> types;
+    std::string source_name;
+};
+std::vector<AttackEquipDigHandTrigger> CaptureAttackEquipDigHandTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1);
+void FireAttackEquipDigHand(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n = -1,
+                            const std::vector<AttackEquipDigHandTrigger>* captured = nullptr);
 
 // ---- THE SEARCHED COMBAT-TIME DIG PIN (Garruk's Harbinger, Beasts D, 2026-11-21) -----------------------------------
 // GameState::scripted_combat_dig / Plan::combat_dig_choice: PACKED 4 bits per combat-time dig-trigger ORDINAL (ordinal 0

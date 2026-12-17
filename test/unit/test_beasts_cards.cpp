@@ -233,6 +233,40 @@ TEST_CASE("Adaptive Omnitool consumes the shared combat dig rank before damage-s
     CHECK(saw_second_rank);
 }
 
+TEST_CASE("Duel S1: Omnitool's host attack is frozen before equipment changes")
+{
+    BeastsProvider provider;
+    GameState s = BeState();
+    s.m_provider = &provider;
+    s.players[0].library = Library{};
+    s.players[0].library.push_back(BeZone("Urza's Incubator", 101));
+    const int attacker = BeAdd(s, "Questing Beast", 60);
+    const int equip = BeAdd(s, "Adaptive Omnitool", 61);
+    s.battlefield[static_cast<std::size_t>(equip)].equipped_to = 60;
+    const std::vector<int> declared{ attacker };
+    const auto fired = CaptureAttackEquipDigHandTriggers(s, 0, declared, 1);
+    REQUIRE(fired.size() == 1);
+    CHECK(fired[0].source_number == 61);
+    CHECK(fired[0].host_number == 60);
+    s.battlefield.erase(s.battlefield.begin() + equip);
+    FireAttackEquipDigHand(s, 0, declared, 1, &fired);
+    REQUIRE(s.players[0].hand.size() == 1);
+    CHECK(s.players[0].hand.front().m_number == 101);
+
+    GameState late = BeState();
+    late.m_provider = &provider;
+    late.players[0].library = Library{};
+    late.players[0].library.push_back(BeZone("Urza's Incubator", 102));
+    const int late_attacker = BeAdd(late, "Questing Beast", 60);
+    const std::vector<int> late_declared{ late_attacker };
+    const auto none = CaptureAttackEquipDigHandTriggers(late, 0, late_declared, 1);
+    CHECK(none.empty());
+    const int late_equip = BeAdd(late, "Adaptive Omnitool", 61);
+    late.battlefield[static_cast<std::size_t>(late_equip)].equipped_to = 60;
+    FireAttackEquipDigHand(late, 0, late_declared, 1, &none);
+    CHECK(late.players[0].hand.empty());
+}
+
 // ---- Garruk's Packleader ------------------------------------------------------------------------
 
 TEST_CASE("Garruk's Packleader: draws for another power-3+ creature of ours, not for a 2/2 Warchief")
