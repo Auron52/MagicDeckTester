@@ -955,6 +955,94 @@ TEST_CASE("Duel S1: response to Titan does not erase Giant's modal attack trigge
     CHECK(s.players[1].life == 4);
 }
 
+TEST_CASE("Duel S1: combat batch keeps Titan's damage after a response to Beastmaster")
+{
+    Load();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Beastmaster Ascension", 10);
+    put(s, "Inferno Titan", 20);
+    g_attack_priority_points = 0;
+    g_real = &s;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (&state != g_real || site.kind != duelhook::PrioritySite::Kind::InlineTrigger
+            || site.object == nullptr) { return false; }
+        CHECK(state.step == Step::DeclareAttackers);
+        if (site.object->source.m_number == 10)
+        {
+            ++g_attack_priority_points;
+            Erase(state, 20);
+            return true;
+        }
+        if (site.object->source.m_number == 20)
+        {
+            ++g_attack_priority_points;
+            CHECK(Find(state, 20) < 0);
+        }
+        return false;
+    };
+    MtgTestSeam::GeCombatPhase(eng, s);
+    duelhook::t_priority = nullptr;
+    g_real = nullptr;
+    CHECK(g_attack_priority_points == 2);
+    CHECK(Find(s, 20) < 0);
+    CHECK(s.players[1].life == 17);  // Titan's trigger resolved; its combat damage did not.
+}
+
+TEST_CASE("Duel S1: combat batch keeps Giant's chosen mode after a response to Titan")
+{
+    Load();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    s.scripted_tectonic_mode = 0;  // declaration chooses three damage, not impulse exile
+    auto put = [](GameState& state, const char* name, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Inferno Titan", 20);
+    put(s, "Tectonic Giant", 30);
+    g_attack_priority_points = 0;
+    g_real = &s;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (&state != g_real || site.kind != duelhook::PrioritySite::Kind::InlineTrigger
+            || site.object == nullptr || site.object->source.m_number != 20) { return false; }
+        CHECK(state.step == Step::DeclareAttackers);
+        ++g_attack_priority_points;
+        Erase(state, 30);
+        return true;
+    };
+    MtgTestSeam::GeCombatPhase(eng, s);
+    duelhook::t_priority = nullptr;
+    g_real = nullptr;
+    CHECK(g_attack_priority_points == 1);
+    CHECK(Find(s, 30) < 0);
+    CHECK(s.players[1].life == 8);  // Titan trigger 3, captured Giant mode 3, Titan combat 6.
+}
+
 TEST_CASE("Duel S1: a modal attack trigger keeps its declaration mode and survives its source")
 {
     Load();
