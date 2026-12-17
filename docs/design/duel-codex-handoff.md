@@ -6075,3 +6075,16 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   420-pair report is pending; no partial win-rate result is inferred. A
   reference safety scan passed across **185** worktrees at 00:35 UTC, before
   the two new target-choice worktrees were added; rerun it at session close.
+
+## 281. Cross-helper S1 test audit (2026-12-17 00:39 UTC)
+
+* The two named §3.3 cross-helper cases already exist in
+  `test/unit/test_duel_wp10a.cpp`: the quest/damage test captures Beastmaster
+  Ascension and Inferno Titan together, resolves the quest, removes Titan,
+  then checks its captured damage still resolves. The damage/modal test
+  captures Titan and Tectonic Giant together, resolves Titan's damage,
+  removes Giant, then checks that Giant's declaration mode is retained;
+  its second arm removes a lethal-mode Giant and checks that its captured
+  damage still resolves. These are capture-level tests. A real priority
+  response between the two helpers still needs an integration test when the
+  attack-trigger priority point is opened.
