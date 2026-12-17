@@ -14,6 +14,18 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-17 ~18:15 UTC (coordinator): MULLGEN RUN 4 RUNNING from scratch on 4160669f0 (src tree
+  f9b1f7bdfe60...), after prune round 2 (Stage 5f part 9; tutor rule = castable-now reading).
+  - Launched 15:02 UTC (`MTG_BUILD_JOBS=4 bash scripts/mullgen.sh run decks/Shades fast`); PGO rebuilt
+    (jemalloc linked); GEN started 17:29 UTC.
+  - Discovery 2437 s: 16 raw -> force-merge 15; K check OK. 79,982 size-7 cells, floor R=2, cap R=30,
+    86,070 fused sub-table batches. First monitor: 9 roll7/s, idle 0%, RSS ~0.4 GB.
+  - Wrapper PID in `logs/shades/mullgen.pid`; log `logs/shades/mullgen.log` (run 3's is
+    `mullgen.run3.log`); engine log `logs/Shades_mullgen/gen.log` (append-mode, run 4 from line 1242);
+    DONE marker `logs/shades/mullgen.DONE`. No supervisor (jemalloc fixes the RSS ratchet).
+  - Pre-run discovery cache copied to `logs/shades/journal-backup/pre-run4/`.
+  - Next: valueleaf.sh run decks/Shades, then land the whole batch via push_queue.py.
+
 - 2026-12-17 ~03:00 UTC (speed agent): Stage 5f part 8 DONE (below). The USER's discard rulings and bucket merge
   are in (e7c33596f, 10967334a), plus the max-X fold (1a418fe03); Shades GT accepted (1ecd0fee8). The d1/b1 play
   digest moved db89d30b20d68bbf -> 5dbc257900352a77, so the stopped run2 journal cannot resume: mullgen restarts from
