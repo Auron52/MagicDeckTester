@@ -135,3 +135,12 @@ actions, and does not protect obsolete axis indices. Singleton plans remain real
 Native four oracle variants unchanged. Incremental officialbuild started 2026-12-17T13:44:09.519051+00:00
 outputR/plan-owned-build-187b2f0b12a6-action-row-representatives/engines-and-units.json; driver815080, child815215.
 Next actualbuild/native then bounded96; no full1000 until actualproof.
+
+13:48 ACTUAL187b build/native PASS:946cases/3,402,808assertions/0skips.
+Immutable build/native reviews in R/plan-owned-build-187b2f0b12a6-action-row-representatives/.
+Bounded actual96 started 2026-12-17T13:48:30.115145+00:00, driver816374/start17782135,
+GDB816446/start17782487, unified74509/rootfinitewaiter1270.
+OutputR/triple-action-row-representatives-native96-187b2f0-20261217/receipt.json.
+Same12GiB/20min/oneworker/native5215097, no profile. Dynamic observer registered.
+Next actualmemory result; only if success, short existing parity cohort then officialPGO.
+No adoption/full1000/Donate run yet.
