@@ -65,6 +65,19 @@ No invented comparison/search branches/new builds/replays are requested.
 
 ### Donate scout completed; Triple profile is next — 2026-12-17 06:54 UTC
 
+Verified wait08:56:02: exact driver738271/start15303005 and native738344/
+start15303370 remain LIVE; receipt RUNNING_STANDARD_BASELINE, no guard,
+current8,297,349,120/peak11,211,259,904bytes. Native worker738346 was physically
+R with663078 CPU ticks08:46:20. Last logged slow completion remainsgi57;
+no exact current game or completion ETA is inferred from quiet logging.
+Functions877 was re-polled and remains running. Owner29min timer actually
+advanced at08:52 (next09:20:58), recovery standby physically checked08:53:18
+(next09:21:34). Exact per-process2h observer actually advanced both Triple
+deadlines at08:55:51 to~10:55:25; root checked the live run after that fire.
+Global2h next10:30:58. PRIMARY references clean08:54:50. Donate cost hold
+remains in force. Existing optimization evidence now recorded in Donate
+handoff commit6d2597d0f; no engine experiment or extra job launched.
+
 Triple ACTUALLY RUNNING since06:55:20: driver738271/start15303005,
 analyzer738344/start15303370, unified90715. Root finite completion waiter
 functions877 awaits that exact unified driver handle (VERIFIED still running).
