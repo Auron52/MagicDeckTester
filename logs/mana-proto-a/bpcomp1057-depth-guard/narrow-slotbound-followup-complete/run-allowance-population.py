@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A-added allowance prototype (784cad797 on slim be7f67573): A arm only (trial__ jobs), sidecar on,
+"""A-added allowance prototype (784cad797 + main-2 scope b722b88fbcec, on slim be7f67573): A arm only (trial__ jobs), sidecar on,
 MTG_AUG_ALLOWANCE=1 with MTG_AUG_ALLOWANCE_PCT=<pct>, Release binary.
 
 Cohorts: published (vs the archived published original / slim sidecar arms) and fresh1543000 (vs the old__ arm of
@@ -15,13 +15,13 @@ import subprocess
 from pathlib import Path
 
 MAIN = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a')
-SOURCE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-allowance')
+SOURCE = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-allowance-m2')
 ROOT = MAIN / 'logs/mana-proto-a/bpcomp1057-depth-guard'
 SCRATCH = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a')
 LOCK = Path('/workspaces/MagicDeckTester/build/scratch/claude_box.lock')
 RELEASE = True
 BINARY = SOURCE / ('build/Release/mtg' if RELEASE else 'build/PGO/mtg')
-TREE = '5f9e911b7d10f49d291455c8b311549f7f942384'
+TREE = 'b722b88fbcece24d3a56ba2c78bae40941075f0b'
 COHORTS = {
     'published': ('full-alpha-bloom-1541000-complete', 6900, 69000),
     'fresh1543000': ('narrow-slotbound-followup-complete/fresh1543000_slim_sidecar/block', 6900, 69000),

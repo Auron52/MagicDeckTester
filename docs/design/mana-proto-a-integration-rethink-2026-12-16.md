@@ -588,7 +588,9 @@ breakpoint, group or rev waves, that plan's subtree is billed to a per-decision 
 The base budget is restored exactly when the scope closes, so it never refunds or borrows. An A-added win is a real win and updates
 best and the cutoff. A-added plans read the base dedup records but write only private ones, which is the Blood Sun lesson. Once the
 allowance is spent, further A-added plans at that decision are not scored; they remain findable at larger budgets.
-**Not yet scoped:** main-2 search (patch staged), `SolveWithLookahead`, the reserve's known-slot count and walker seeds.
+Main-2 (its loop, waves and condemned tranche) is scoped on `wip/mana-proto-a-allowance-m2-20261217` (`8b5be3187`, `HEAD:src`
+`b722b88fbcec`, +36/−8 plus moving the allowance block above `FSLineTail`). That is the source the population screens run.
+**Not yet scoped:** `SolveWithLookahead`, the reserve's known-slot count and walker seeds.
 
 Focused gate (46 games: the slim 45 plus Bruna 1543641; four arms on one binary):
 [25%](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_focused/p25.compare.txt),
@@ -601,5 +603,8 @@ Focused totals at 50%: 1,166,974 units (the slim sidecar arm used 1,178,350) at 
 refused A plans. A per-game logging oddity (Elves 1542447 records more allowance units than its game total) points to a meter being
 counted in two places. It is diagnostic only, but must be fixed before base units are quoted per game.
 
-Queued on the big slot after the CPU-cut paired run: the allowance at 50% on the published cohort, then on fresh 1543000 (A jobs only,
-compared with that block's archived original arm).
+The main-2-scoped build gives the [same focused result](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/allowance_focused/m2p50.compare.txt)
+at 50%: identical units and scopes, so main-2 scoping is inert on these 46 games.
+
+Queued on the big slot after the CPU-cut paired run: the main-2-scoped allowance at 50% on the published cohort, then on fresh 1543000
+(A jobs only, compared with that block's archived original arm).
