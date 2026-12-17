@@ -6502,3 +6502,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   252/630 jobs. The corrected final-capture build is at 114/521 and the
   reanimate-capture child at 12/521. The post-Bogbeast reference safety scan
   of 202 worktrees is running.
+
+## 302. Bogbeast safety and remote overnight backup (2026-12-17 03:39 UTC)
+
+* The post-Bogbeast reference safety scan passed **202** worktrees with exit
+  0. The primary checkout still has only the user's pre-existing
+  `test/ref_bench.json` change and `o1.txt`/`r*.txt` files; the Bogbeast
+  worktree is clean. The accumulated primary handoff notes and gate scripts
+  through `de27c934b` were pushed as one batch to
+  `backup/duel-overnight-20261217-0335`; that remote ref matches the primary
+  commit. No unvalidated engine source was landed on the shared branch.
+* The frozen one-sided K16 extension is live at 259/630 jobs. The corrected
+  final-capture Linux build is at 136/521 and the reanimate-capture child at
+  16/521. Militia, Raggadragga, Harbin and Bogbeast exact-source Windows
+  runs remain in progress. No new outcome is inferred from partial jobs.
