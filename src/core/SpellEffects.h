@@ -24023,8 +24023,9 @@ inline bool DestroyUpToArtEnchPinTargets(const std::string& pin, std::vector<int
     return true;
 }
 inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const CardDefinition& def,
-                                      const std::string& pin)
+                                      const std::string& pin, std::vector<int>* departed = nullptr)
 {
+    if (departed != nullptr) { departed->clear(); }
     const std::string src = def.card.m_name.str();
     const int n_max = def.params.destroy_up_to_artifacts_enchantments;
     std::vector<int> chosen;
@@ -24037,6 +24038,23 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
         for (int bi : opts[static_cast<std::size_t>(k)])
         { chosen.push_back(state.battlefield[static_cast<std::size_t>(bi)].card.m_number); }
     }
+    // Record a target's departure before dies/leave triggers can return that same card number as a new object
+    // (Kitchen Finks' persist, for example). A pending spell still loses its original target under CR 400.7.
+    auto record_departure = [&](int n)
+    {
+        if (departed != nullptr && std::find(departed->begin(), departed->end(), n) == departed->end())
+        { departed->push_back(n); }
+    };
+    auto note_departed = [&]
+    {
+        if (departed == nullptr) { return; }
+        for (int n : chosen)
+        {
+            if (std::none_of(state.battlefield.begin(), state.battlefield.end(),
+                             [n](const Permanent& p) { return p.card.m_number == n; }))
+            { record_departure(n); }
+        }
+    };
     // CR 608.2b: re-check each target on resolution; an illegal one is unaffected.
     std::vector<int> live;
     for (int num : chosen)
@@ -24051,7 +24069,12 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
     }
     // WP6 (R2-29): each targeted Phantasmal Image copy is sacrificed by its trigger before the spell resolves.
     live.erase(std::remove_if(live.begin(), live.end(),
-                              [&state](int num) { return SacrificeTargetedImageCopy(state, num); }),
+                              [&state, &record_departure](int num)
+                              {
+                                  if (!SacrificeTargetedImageCopy(state, num)) { return false; }
+                                  record_departure(num);   // its dies trigger may have already returned the card number
+                                  return true;
+                              }),
                live.end());
     if (g_play_event_sink && !g_tap_speculating)
     {
@@ -24070,10 +24093,11 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
                       "\xF0\x9F\x92\x80 " + src + (live.empty() ? std::string(": destroys nothing")
                                                                : ": destroys " + names));
     }
-    if (live.empty()) { return; }
+    if (live.empty()) { note_departed(); return; }
     std::vector<DestroyedTogether> gone;
     std::vector<Permanent> unearth_left;
     DestroyRemoveTogether(state, live, src, gone, unearth_left);
+    note_departed();
     DestroyFireTogether(state, controller, gone, unearth_left);
 }
 // "When you cast this spell, creatures you control get +P/+T and gain trample until end of turn" (Decimator of

@@ -239,6 +239,127 @@ TEST_CASE("Duel WP10b: a burn spell at our Opalescence creature -- the Wave exil
     CHECK(OnlyLoopSweep(Menu(b, site)));
 }
 
+TEST_CASE("Duel M1: Force of Vigor at AfterCast offers each Remedy target set and each payment")
+{
+    Board b{ Fresh10(), Fresh10() };
+    for (int n = 10; n < 14; ++n) { Put(b.own, "Forest", n); }
+    b.own.players[0].hand.push_back(C10("Force of Vigor", 30));
+    b.own.players[0].hand.push_back(C10("Force of Vigor", 31));
+    b.own.players[0].hand.push_back(C10("Wild Growth", 32));
+    Put(b.act, "Tainted Remedy", 50);
+    Put(b.act, "Tainted Remedy", 51);
+    ProjectOwn(b);
+    const StackEntry aria = Spell("Aria of Flame", 60, {});
+    duelhook::WindowSite site;
+    site.window = duelhook::Window::AfterCast;
+    site.spell = &aria;
+    const std::vector<duelresp::Option> m = Menu(b, site);
+    const auto f = [&](int card, const std::string& payment, const std::string& targets)
+    {
+        for (const duelresp::Option& o : m)
+        {
+            if (o.spell_number == card && o.label.find(payment) != std::string::npos
+                && o.label.find(targets) != std::string::npos) { return &o; }
+        }
+        return static_cast<const duelresp::Option*>(nullptr);
+    };
+    INFO(Labels(m));
+    CHECK(f(30, "(mana)", "Tainted Remedy, Tainted Remedy") != nullptr);
+    CHECK(f(31, "pitch Wild Growth", "Tainted Remedy, Tainted Remedy") != nullptr);
+    CHECK(f(30, "pitch Force of Vigor", "Tainted Remedy, Tainted Remedy") != nullptr);
+    const duelresp::Option* mana = f(30, "(mana)", "Tainted Remedy, Tainted Remedy");
+    REQUIRE(mana != nullptr);
+    CHECK(mana->spell_def == &D10("Force of Vigor"));
+    CHECK(mana->counter == duelresp::Option::Counter::None);
+    CHECK(mana->remap_spell_targets);
+    GameState active = b.act, owner = b.own;
+    mana->pay_active(active);
+    mana->pay(owner);
+    mana->resolve(active);
+    CHECK(Idx(active, 50) < 0);
+    CHECK(Idx(active, 51) < 0);
+    CHECK(owner.players[0].graveyard.size() == 1);
+    for (int n = 10; n < 14; ++n)
+    {
+        REQUIRE(At(active, kP + n) != nullptr);
+        CHECK(At(active, kP + n)->tapped);
+        REQUIRE(At(owner, n) != nullptr);
+        CHECK(At(owner, n)->tapped);
+    }
+}
+
+TEST_CASE("Duel M1: a countered pitched Force spends its cards; a later window sees only the other Force")
+{
+    Board b{ Fresh10(), Fresh10() };
+    for (int n = 10; n < 14; ++n) { Put(b.own, "Forest", n); }
+    b.own.players[0].hand.push_back(C10("Force of Vigor", 30));
+    b.own.players[0].hand.push_back(C10("Force of Vigor", 31));
+    b.own.players[0].hand.push_back(C10("Wild Growth", 32));
+    Put(b.act, "Tainted Remedy", 50);
+    Put(b.act, "Tainted Remedy", 51);
+    ProjectOwn(b);
+    const StackEntry aria = Spell("Aria of Flame", 60, {});
+    duelhook::WindowSite site;
+    site.window = duelhook::Window::AfterCast;
+    site.spell = &aria;
+    const std::vector<duelresp::Option> first = Menu(b, site);
+    const duelresp::Option* pitch = nullptr;
+    for (const duelresp::Option& o : first)
+    {
+        if (o.spell_number == 30 && o.label.find("pitch Wild Growth") != std::string::npos
+            && o.label.find("Tainted Remedy, Tainted Remedy") != std::string::npos)
+        { pitch = &o; break; }
+    }
+    REQUIRE(pitch != nullptr);
+    pitch->pay(b.own);   // the active side counters it, so resolve is skipped
+    CHECK(Idx(b.act, 50) >= 0);
+    CHECK(Idx(b.act, 51) >= 0);
+    CHECK(InExile(b.own, 32));
+    REQUIRE(b.own.players[0].graveyard.size() == 1);
+    CHECK(b.own.players[0].graveyard[0].m_number == 30);
+    const StackEntry justice = Spell("Fiery Justice", 61, {});
+    site.spell = &justice;
+    const std::vector<duelresp::Option> second = Menu(b, site);
+    INFO(Labels(second));
+    bool second_mana = false;
+    for (const duelresp::Option& o : second)
+    {
+        CHECK(o.spell_number != 30);
+        CHECK(o.label.find("pitch ") == std::string::npos);
+        if (o.spell_number == 31 && o.label.find("(mana)") != std::string::npos) { second_mana = true; }
+    }
+    CHECK(second_mana);
+}
+
+TEST_CASE("Duel M1: Force reports a persisted target's departure, but not an indestructible survivor")
+{
+    GameState s = Fresh10();
+    s.deck_has_type_statics = true;
+    Put(s, "Enchanted Evening", 70);
+    Put(s, "Kitchen Finks", 50);
+    Put(s, "Tainted Remedy", 51);
+    s.battlefield[static_cast<std::size_t>(Idx(s, 51))].card.AddKeyword(Keyword::Indestructible);
+    RefreshTypeStatics(s);
+    REQUIRE(DestroyUpToArtEnchTargetLegal(s, 0, *At(s, 50)));
+    REQUIRE(DestroyUpToArtEnchTargetLegal(s, 0, *At(s, 51)));
+
+    std::vector<int> departed;
+    ResolveDestroyUpToArtEnch(s, 0, D10("Force of Vigor"), DestroyUpToArtEnchPin({ 50, 51 }), &departed);
+    CHECK(At(s, 50) != nullptr);   // persist returned it under the same card number, but it is a new object
+    CHECK(At(s, 51) != nullptr);   // indestructible: the original object survived
+    CHECK(departed == std::vector<int>{ 50 });
+
+    GameState image = Fresh10();
+    image.deck_has_type_statics = true;
+    Put(image, "Enchanted Evening", 70);
+    Put(image, "Kitchen Finks", 50);
+    image.battlefield[static_cast<std::size_t>(Idx(image, 50))].copy_printed_name = "Phantasmal Image";
+    RefreshTypeStatics(image);
+    departed.clear();
+    ResolveDestroyUpToArtEnch(image, 0, D10("Force of Vigor"), DestroyUpToArtEnchPin({ 50 }), &departed);
+    CHECK(departed == std::vector<int>{ 50 });   // the Image sacrificed itself when targeted
+}
+
 TEST_CASE("Duel WP10b: Sterling Grove -- its shroud is lifted by exiling it first; a targeted Grove may be sacrificed "
           "for its tutor (the spell then has no target)")
 {

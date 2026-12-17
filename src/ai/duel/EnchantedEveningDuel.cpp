@@ -487,6 +487,111 @@ std::string SpellName(const duelresp::MenuCtx& c)
     return c.site != nullptr && c.site->spell != nullptr ? c.site->spell->source.m_name.str() : std::string("the spell");
 }
 
+// Force is an ordinary AfterCast spell in the response ledger. Its card, pitch and mana are paid in
+// the owner's state even if the active side counters it; only its destroy effect is conditional.
+void ForceMenuOptions(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out)
+{
+    if (c.window != duelhook::Window::AfterCast || c.site == nullptr || c.site->spell == nullptr) { return; }
+    const GameState& act = *c.active;
+    const GameState& own = *c.owner;
+    const CardDefinition* force = CardDatabase::Instance().Lookup("Force of Vigor");
+    if (force == nullptr) { return; }
+    const auto sets = DestroyUpToArtEnchOptions(act, /*controller=*/1, /*n_max=*/2);
+    if (sets.size() <= 1) { return; }
+    std::vector<int> forces;
+    for (const Card& h : own.players[0].hand)
+    { if (h.m_name.str() == "Force of Vigor") { forces.push_back(h.m_number); } }
+    if (forces.empty()) { return; }
+    const ManaCost cost = force->card.m_mana_cost;
+    std::vector<int> lands;
+    const bool mana = GrovePayLands(act, own, cost, lands);
+    const SpellTargets pending = SpellTargetsOf(act, *c.site->spell);
+    for (int card : forces)
+    {
+        std::vector<int> pitches;
+        std::vector<std::string> names;
+        for (const Card& h : own.players[0].hand)
+        {
+            if (h.m_number == card) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(h);
+            if (d == nullptr || d->card.IsLand() || !d->card.HasColor(Color::Green)) { continue; }
+            if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
+            names.push_back(h.m_name.str());
+            pitches.push_back(h.m_number);
+        }
+        if (!mana && pitches.empty()) { continue; }
+        for (const auto& set : sets)
+        {
+            if (set.empty()) { continue; }   // pass dominates a Force that destroys nothing
+            std::vector<int> nums;
+            for (int i : set) { nums.push_back(act.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+            auto add = [&](int pitch)
+            {
+                duelresp::Option o;
+                const std::string payment = pitch == 0 ? "mana" : "pitch " + [&]()
+                {
+                    for (const Card& h : own.players[0].hand)
+                    { if (h.m_number == pitch) { return h.m_name.str(); } }
+                    return std::string("card");
+                }();
+                o.label = "Force of Vigor (" + payment + ") -> " + NamesOf(act, nums);
+                o.spell_def = force;
+                o.spell_number = card;
+                o.remap_spell_targets = true;
+                for (int n : nums)
+                {
+                    if (std::find(pending.perm.begin(), pending.perm.end(), n) != pending.perm.end())
+                    { o.drop_spell_targets.push_back(n); }
+                }
+                if (pitch == 0)
+                {
+                    const std::vector<int> tapped = lands;
+                    o.pay_active = [tapped](GameState& s)
+                    {
+                        for (int n : tapped)
+                        {
+                            const int i = FindNum(s, kProj + n);
+                            if (i >= 0) { s.battlefield[static_cast<std::size_t>(i)].tapped = true; }
+                        }
+                    };
+                }
+                const std::vector<int> tapped = lands;
+                o.pay = [card, pitch, tapped](GameState& s)
+                {
+                    Player& me = s.players[0];
+                    auto take = [&](int n, std::vector<Card>& dest)
+                    {
+                        for (std::size_t i = 0; i < me.hand.size(); ++i)
+                        {
+                            if (me.hand[i].m_number != n) { continue; }
+                            dest.push_back(me.hand[i]);
+                            me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(i));
+                            return;
+                        }
+                    };
+                    take(card, me.graveyard);
+                    if (pitch != 0) { take(pitch, s.exile); }
+                    else
+                    {
+                        for (int n : tapped)
+                        {
+                            const int i = FindNum(s, n);
+                            if (i >= 0) { s.battlefield[static_cast<std::size_t>(i)].tapped = true; }
+                        }
+                    }
+                };
+                o.resolve = [force, nums](GameState& s)
+                { ResolveDestroyUpToArtEnch(s, /*controller=*/1, *force, DestroyUpToArtEnchPin(nums)); };
+                o.resolve_with_departures = [force, nums](GameState& s, std::vector<int>& departed)
+                { ResolveDestroyUpToArtEnch(s, /*controller=*/1, *force, DestroyUpToArtEnchPin(nums), &departed); };
+                out.push_back(std::move(o));
+            };
+            if (mana) { add(0); }
+            for (int pitch : pitches) { add(pitch); }
+        }
+    }
+}
+
 // ==== WP10e: THE LOOP SWEEP IN EVERY WINDOW OF THE OPPONENT'S TURN (duel-audit-round2.md WP10e) =====================
 // USER (2026-12-09): *"Are we not sweeping at their attack step? That was one of the ideas. End of our turn is not a
 // complete waste, but not as crucial. The more likely problem case would be if they played creatures that play off each
@@ -674,6 +779,8 @@ unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
     }
     if (wave || grove) { m |= duelhook::WindowBit(Window::AfterCast) | duelhook::WindowBit(Window::AfterBlockers); }
     if (wave) { m |= duelhook::WindowBit(Window::BeginCombat) | duelhook::WindowBit(Window::AfterAttackers); }
+    for (const Card& h : own.players[0].hand)
+    { if (h.m_name.str() == "Force of Vigor") { m |= duelhook::WindowBit(Window::AfterCast); break; } }
     return m | opresp::CounterMenuWindows(own);   // WP10d: a counterspell, if the list ever holds one (A4: a duel deck)
 }
 
@@ -682,6 +789,7 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     if (c.active == nullptr || c.owner == nullptr || c.site == nullptr) { return; }
     LoopSweepOption(c, out);       // WP10e: first in the menu
     opresp::CounterMenu(c, out);   // WP10d: card-driven counters (none in the current list)
+    ForceMenuOptions(c, out);
     const GameState& act = *c.active;
     const GameState& own = *c.owner;
     using duelresp::Option;

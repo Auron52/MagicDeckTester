@@ -5850,3 +5850,871 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   final reference/source checks under
   the lease, then land. Keep the primary checkout's user-owned
   `test/ref_bench.json` and the `o1.txt`/`r*.txt` scratch files untouched.
+
+## 274. Codex continuation (2026-12-16 22:16 UTC)
+
+* The final source/test trees in section 273 passed the queue-lease validation
+  and landed on **`feature/control-mode` at `7e71c2d1686edf969b7204b2f8da1ef3db6be6ae`**.
+  Every `push_queue.py` command for this work must set
+  `MDT_SHARED_BRANCH=feature/control-mode`; the script's default target is the
+  unrelated `phase-1-2-deck-analyzer` branch.
+  The primary checkout fast-forwarded without touching the user's modified
+  `test/ref_bench.json` or untracked `o1.txt`/`r*.txt` files. Windows CI for
+  the landed commit is run **49915071495**, under background watch.
+* The primary `build/Release/mtg` reports the landed commit and exact source
+  tree `4db1d4e630796ad5ed00609a1141e2969ec2e1c3`. The reference scan
+  passed across 177 worktrees; the viewer restarted from the primary checkout
+  with its persistent reference backup directory and the new binary. Its live
+  API still exposes all 105 K8 set4 games across 21 opponents and the review
+  page returns HTTP 200. The primary's full rebuild is still running.
+* A separate persistent worktree `.claude/worktrees/duel-s1-k8-integration`
+  holds pushed WIP **`34b95e2aed6bd7eac726ab73099d074c99acba85`**,
+  integrating the 35-commit S1 attack-trigger snapshot stack onto this K8
+  base. Its source-pinned Linux build/units and Windows CI **49915913600** are
+  live. The S1 identity, 300-duel and split-parity gates remain required;
+  this branch is not landed.
+* A further one-sided K16/K8 comparison is prepared under
+  `logs/duel/k16-extension/` (durable manifest and scripts) and
+  `build/scratch/duel/k16_extension/` (run scratch). It adds 315 matched deals,
+  15 for each of the same 21 opponents, with B fixed at K8 and only A's K
+  changing. Both arms are interleaved in one 630-job batch using the original
+  pilot's frozen binary. The strict reporter will combine those deals with
+  the 105-pair pilot for 420 pairs. This is prepared, not yet run; wait for the
+  local builds to release resources before taking `BOX.lock`.
+
+## 275. S1 declaration-batch inventory (2026-12-16 22:34 UTC)
+
+* The integrated S1 WIP now captures 20 attack-trigger categories before the
+  first helper resolves. The remaining direct helper calls in
+  `GameEngine::CombatPhase` are `FireAttackReanimate`,
+  `FireAttackCreateTokens` (Adeline and attacker-owned branches),
+  `ApplyAttackSelfPumps`, `FireAttackGatherAuras`,
+  `FireAttackAttachEquipment`, `FireAttackDigAttach`,
+  `FireAttackEquipDigHand`, and `FireUtvaraAttackTokens` (currently before the
+  capture). Section 3.3 of `duel-stack-priority.md` requires their declaration
+  facts to be captured before opening an attack-trigger priority point. The
+  WIP keeps those points closed. Implement these remaining groups, including
+  cross-helper source-removal tests, before treating the attack batch as a
+  complete S1 priority package.
+* Source-pinned S1 23-job goldfish/control identity and viewer seed-21/7/43
+  split-parity gate scripts are prepared and waiting for the integration's
+  full units. They are validation of this partial scaffold, not evidence that
+  the remaining trigger categories are implemented.
+
+## 276. Overnight K16 extension and S1 Utvara capture (2026-12-16 23:32 UTC)
+
+* The primary K8 checkout's full Release rebuild completed. The integrated S1
+  WIP at `34b95e2ae` passed its local Release build and full units:
+  **4,752/4,752 cases, 3,735,553 assertions**. Its exact-source Windows CI
+  **49915913600** passed. Its 23-job goldfish/control identity and seed-21/7/43
+  viewer route checks are running from frozen binaries; the seed-21 in-process
+  route has completed, but no identity or route-comparison verdict exists yet.
+* The one-sided K16/K8 versus K8/K8 extension started at 23:19 UTC from the
+  frozen pilot binary and cards. The first batch heartbeat reports **24/24
+  workers busy**. It is 630 interleaved jobs for 315 new matched deals across
+  21 decks; B is K8 in both arms. `k16_extension/run.sh` validates frozen inputs
+  before and after the batch and combines the result with the 105-pair pilot.
+  Keep the full batch running; completion-order subsets are not a verdict.
+* A separate child `wip/duel-s1-utvara-capture` is pushed at `dabdebaa1` (source
+  tree `6be1abedf5c3db38d8b4614ea58f3c6db1664dec`, test tree
+  `4138495c4969c929e94febe1c73a5ddea9f31804`). It freezes one Utvara
+  trigger per attacking Dragon, with stable source and attacker numbers,
+  controller and token specification alongside the other
+  attack triggers **before any of them resolves**, then creates the tokens in
+  the original first-trigger position. A focused unit checks that source or
+  attacker removal after capture does not erase the token, two Dragon attacks
+  make separate trigger records, and a watcher entering later gains no
+  retroactive trigger. This remains a partial S1
+  scaffold: the other seven direct helper groups and cross-helper tests are
+  still required before an attack-trigger priority point opens. Source-pinned
+  Linux gate scripts are in `logs/duel/s1-utvara-capture/`; their build is
+  queued in the small-job lane. The first child Windows CI **49932192996** is
+  running; exact-final-source run **49933523210** is pending behind it. No
+  landing claim follows from this checkpoint.
+
+## 277. S1 identity and Thunderkin declaration child (2026-12-16 23:45 UTC)
+
+* The integrated S1 scaffold's source-pinned goldfish/control identity gate
+  passed: **23/23 exact `.wins` files** against the landed K8 binary
+  (`s1_k8_integration/id/ALL.DONE=rc=0`). The viewer seed-21 in-process route
+  passed; the split route is active. This is still a partial S1 scaffold and
+  cannot be landed as an attack-priority package.
+* `wip/duel-s1-reanimate-capture` is pushed at `95389cb8b` (source tree
+  `0954cf6786f769fdd64729b6865c610b134e1ef8`, test tree
+  `cfa999bc2a65ccd854533fe09c06b916422a65c4`) on the Utvara child. It
+  captures each Thunderkin Awakener attack source, source toughness and the
+  legal graveyard-card set with the declaration batch, before prior attack
+  triggers alter the board. The existing resolution helper consumes that
+  snapshot, retains the trigger if Thunderkin leaves, and rechecks target
+  legality at resolution. The focused unit covers source removal, a later
+  graveyard arrival and a target leaving. Its priority point remains closed;
+  choosing a specific target before opening that point is still required by
+  §3.3. Exact-source Windows CI **49934523185** is running. Its Linux build and
+  full-unit gate, scripted in `logs/duel/s1-reanimate-capture/`, waits on the
+  pinned Utvara parent gate. No landing verdict is claimed.
+* The landed K8 branch's Windows CI **49915071495** passed, including viewer
+  line-build and reference-safety checks. The primary viewer still serves the
+  K8 105-game review set on port 8080. The K16 extension remains a single
+  24-worker batch, with 24/24 busy in its first two heartbeats; no completed
+  paired result exists yet.
+* The session reference safety scan passed across **179** worktrees: every
+  untracked or modified hand-played reference is on origin or the autosave
+  branch. The primary checkout's pre-existing `test/ref_bench.json` edit and
+  untracked text files were not touched.
+
+## 278. Overnight S1 attack-token and self-pump children (2026-12-17 00:10 UTC)
+
+* The integrated S1 scaffold's source-pinned viewer route gate has now passed
+  seed 21 and seed 7 in-process/split parity. Seed 43 is still running. Its
+  23/23 goldfish/control identity and full Linux and Windows unit gates had
+  already passed. This is still a partial declaration-capture scaffold.
+* `wip/duel-s1-attack-tokens-capture` at `1f30085b7` (source tree
+  `69b8bbf543e399634d4af4d6cc128c4b0cee6158`, test tree
+  `6fb80d4ced93d2c4802e07339e5686246d197c7e`) extends the Thunderkin
+  child. It snapshots each Adeline, Hero of Bladehold and Geist of Saint Traft
+  token trigger at attack declaration, including count, token specification
+  and Geist's delayed exile. A source leaving before resolution retains the
+  trigger; a late watcher gains none. The focused unit also checks Hero's two
+  Soldiers and Geist's end-of-combat exile. Its exact-source Windows CI
+  **49937763226** is running. The source-pinned Linux full build and unit
+  gate waits on its Thunderkin parent gate. Scripts are in
+  `logs/duel/s1-attack-tokens-capture/`.
+* `wip/duel-s1-self-pumps-capture` at `47d585fca` (source tree
+  `a9407ab12f66f8509c9f305e644ef1863ca91825`, test tree
+  `f8c3b95100ccd3c75849c62f52bbf61dd7483ec7`) extends that token child.
+  It snapshots Piledriver, Muxus and similar self-pump sources plus each
+  Kragma Warcaller watcher trigger at declaration. It keeps the original
+  helper for hook-null play; under the duel hook, the effect re-finds a target
+  by card number and counts matching attackers/permanents at resolution.
+  The focused unit removes Warcaller after declaration, adds Warcaller too
+  late, and lets an additional Goblin join combat before Piledriver resolves.
+  Exact-source Windows CI **49938449549** is running; the Linux full build
+  and unit gate waits on the attack-token gate. Scripts are in
+  `logs/duel/s1-self-pumps-capture/`. Both branches remain WIP, with no
+  priority point or S1 landing claimed.
+* The one-sided K16/K8 versus K8/K8 extension is still running from the
+  frozen pilot binary, with B fixed at K8. At this checkpoint 76/630
+  interleaved jobs have completed; no partial completion-order win-rate
+  inference is warranted. The primary K8 viewer review set remains live.
+
+## 279. S1 direct-helper snapshots and route parity (2026-12-17 00:23 UTC)
+
+* The integrated S1 scaffold's exact-source viewer gate completed with
+  `routes/ALL.DONE=rc=0`: seed 21 matched **39/39** frames, seed 7 **14/14**,
+  seed 43 **89/89**, each with identical result and trace in-process versus
+  split. The earlier 23/23 goldfish/control identity, full Linux units and
+  exact-source Windows CI also passed. This validates the partial scaffold,
+  not the later children or an opened attack priority point.
+* Four more isolated S1 children are pushed in a linear stack above the
+  self-pump child. `wip/duel-s1-dig-attach-capture` at `487c9a801` (source
+  `cc1143de643357cb9430ae5b07739906ede670ee`, test
+  `9dbe936c5762086c351a756c5394ac323198e1a7`) snapshots Armored
+  Skyhunter's source, name and top-card count, and keeps its source-independent
+  dig after removal. `wip/duel-s1-equip-dig-capture` at `d99635dfd` (source
+  `5eb545f1e1c3c55c2592535b325d64ca97107445`, test
+  `7cef53da42c922f5ca428eb622250feb3ef25af9`) snapshots Adaptive
+  Omnitool and the attacking host, preserving a fired dig after detachment or
+  removal. `wip/duel-s1-gather-auras-capture` at `7bd71e9a5` (source
+  `43304e9d41fa969b7423e037a356e9ae6ebc7605`, test
+  `b0eb4991865391d76102399f4042029ad5d5b089`) captures Bruna's
+  declared-attack trigger before other helpers. `wip/duel-s1-attach-equipment-capture`
+  at `c0e295674` (source `24ca335e77310dfea8b6d9c6f38a9623a6099d41`,
+  test `a22b5524ebc36c559285d8c21e89da86632e18ac`) captures Raubahn's
+  source so a trigger remains after source removal. Focused units cover late
+  arrivals for Skyhunter, Omnitool and Bruna and the source-removed Raubahn
+  candidate. Each child has a source-pinned Linux build/full-unit gate queued
+  behind its parent in `logs/duel/s1-*/gate.sh`; Windows builds were triggered
+  by the pushed branches. They are WIP: no Linux or Windows verdict is yet
+  claimed for these four children.
+* All eight helper groups named in §275 now have a declaration source/event
+  snapshot on the WIP stack. The **specific target** for Thunderkin and the
+  **Equipment/attacker target pair** for Raubahn are still chosen inside their
+  resolvers; §3.3 requires those choices at stack placement. The cross-helper
+  source-removal tests, D300 and split-parity gates for the completed package
+  also remain. No S1 attack priority point is open and no S1 child has landed.
+* GitHub's API returned a user rate-limit error at 00:09 UTC. The concurrent
+  `gh run watch` commands ended with monitor `rc=1`; this is **not** a CI
+  failure verdict. Delayed, low-frequency status/discovery scripts are
+  running from `logs/duel/s1-ci-*-after-limit.sh`. Source-pinned local gates
+  continue. The one-sided K16 extension is at 95/630 completed jobs and has
+  no valid partial win-rate result.
+
+## 280. S1 target selection children (2026-12-17 00:35 UTC)
+
+* `wip/duel-s1-reanimate-target` at `175df7594` (source tree
+  `e97399b0be2da2ced4f605396bbc191b90a466a4`, test tree
+  `0a55d1c28edc8d8ca287b51a0b79e936d759c371`) extends the Raubahn
+  source child. With the duel hook, Thunderkin now chooses a specific
+  graveyard-card number from the searched rank or human `gy_return_one`
+  decision in the declaration batch. Resolution rechecks that same target;
+  losing it fizzles even if another previously legal Elemental remains. The
+  hook-null path retains its old resolution-time choice. A focused two-target
+  test covers no retargeting. Source-pinned Linux build/full units run both
+  in the parent chain and in an early `fast_gate.sh` using the two free small
+  lane slots; exact-source Windows CI was triggered by push. No verdict yet.
+* `wip/duel-s1-attach-target` at `2131e7955` (source tree
+  `775e11b4660ee339f8a265f726a427e56879dc18`, test tree
+  `e2fdc4f6f018c299114e338cfa75765a667c83f6`) extends the Thunderkin
+  target child. It runs Raubahn's existing legal-menu/provider/search-pin and
+  human attach chooser on a scratch copy of the declaration board, records
+  the Equipment/attacker pair, and stops the probe before any attach effect.
+  Resolution uses that fixed pair, verifies the host remains attacking and
+  rechecks target legality. The null-hook helper retains its old menu and
+  timing. The focused test checks source removal, target removal without
+  switching hosts, and a late source. Source-pinned Linux build/full units
+  are queued both behind the parent chain and as an early small-lane gate;
+  exact-source Windows CI was triggered by push. No verdict yet.
+* The S1 declaration records now cover every direct helper listed in §275,
+  including the two named target choices. This is still WIP: cross-helper
+  priority-response integration tests, a final combined source audit,
+  full-unit and Windows verdicts, D300 and split-process parity are required before any attack
+  priority point or shared-branch landing. The earlier S1 scaffold route
+  gate remains 39/39, 14/14 and 89/89 exact parity.
+* The one-sided K16/K8 versus K8/K8 extension is at **107/630** completed
+  interleaved jobs with the frozen binary and B fixed at K8. The strict
+  420-pair report is pending; no partial win-rate result is inferred. A
+  reference safety scan passed across **185** worktrees at 00:35 UTC, before
+  the two new target-choice worktrees were added; rerun it at session close.
+
+## 281. Cross-helper S1 test audit (2026-12-17 00:39 UTC)
+
+* The two named §3.3 cross-helper cases already exist in
+  `test/unit/test_duel_wp10a.cpp`: the quest/damage test captures Beastmaster
+  Ascension and Inferno Titan together, resolves the quest, removes Titan,
+  then checks its captured damage still resolves. The damage/modal test
+  captures Titan and Tectonic Giant together, resolves Titan's damage,
+  removes Giant, then checks that Giant's declaration mode is retained;
+  its second arm removes a lethal-mode Giant and checks that its captured
+  damage still resolves. These are capture-level tests. A real priority
+  response between the two helpers still needs an integration test when the
+  attack-trigger priority point is opened.
+
+## 282. Overnight gate and reference checkpoint (2026-12-17 00:46 UTC)
+
+* The one-sided K16/K8 versus K8/K8 batch remains live at **113/630** completed
+  jobs, with B fixed at K8 and no terminal error. The strict 420-pair report
+  remains the only win-rate verdict. The primary viewer serves the 105-game
+  K8 review set first; `/duel-replay` and `/api/duel-replays` both return HTTP
+  200.
+* The Utvara parent Release build has passed 180 of 521 build steps; the
+  source-pinned early combined Thunderkin-target build is compiling in the
+  other two small-job slots. The latest Raubahn-target early gate waits on
+  those slots. All WIP Linux and Windows verdicts remain pending. The
+  delayed GitHub CI pollers wait for the rate limit to reset; their earlier
+  monitor errors are not CI conclusions. `bash -n` passed for the queued
+  gate and CI-poll scripts.
+* The full reference safety scan passed across **187** worktrees with exit 0:
+  every untracked or modified reference is on origin or the autosave branch.
+  The primary checkout's pre-existing `test/ref_bench.json` edit and
+  untracked text files were not touched.
+
+## 283. Final K8 validation and first attack priority children (2026-12-17 01:01 UTC)
+
+* The final declaration-capture branch at `2131e7955` remains source/test
+  frozen while its Linux gates build. Three exact-source validation scripts
+  were added under `logs/duel/s1-attach-target/` and launched: a 23-case
+  goldfish/control `.wins` identity gate, a seed 21/7/43 in-process versus
+  split viewer route gate, and a 300-duel K8 audit. The latter uses a frozen
+  15-per-opponent manifest (`manifest300_k8.json`, SHA-256
+  `133e4e4ad5535c6fc3a27c02d8683165ed05396ba8407609366080b23c324906`),
+  waits for the current big batch's lock, builds exact-source PGO binaries
+  for both arms, and reports every changed `.wins` and deterministic duel row.
+  Utvara's earlier token timing is an intentional duel behavior correction,
+  so the audit reports and classifies differences instead of assuming all
+  300 duels must be byte-identical. No result is claimed yet.
+* Two further **WIP** branches were pushed above the final capture branch.
+  `wip/duel-s1-utvara-priority` at `b5e4b64c1` (source
+  `f31e1424018da9aeb8ea29abf3cce634617490b6`, test
+  `c98ffa5df2c5983abc44f694422473ea3e4ca002`) opens a virtual inline
+  trigger point for each captured Utvara/Dragon attack event, keeps the
+  source snapshot after removal, and re-finds declared attackers after a
+  response. Its focused test removes Utvara and one Dragon during the first
+  point and requires both token triggers to resolve. The engine now exposes
+  `Step::DeclareAttackers` to duel priority hooks until combat damage begins;
+  hook-null goldfish retains its previous step timing. A source-pinned Linux
+  build/full-unit gate is queued; Windows CI was triggered by push.
+  `wip/duel-s1-quest-damage-priority` at `0c4d9a5cb` (source
+  `a97a3d3cf75d2619712f8025563c6537cf97da6f`, test
+  `67d694c833389f6a64a770a7a137f9b961d6e23a`) adds separate virtual
+  points for Beastmaster Ascension's quest counters and Inferno Titan's
+  face-damage trigger. Its two focused tests remove Titan in response to
+  Beastmaster and remove Tectonic Giant in response to Titan, then require
+  the previously captured downstream trigger to resolve. Its Linux gate
+  waits on the Utvara priority gate; Windows CI was triggered by push.
+* These new priority sites still have **empty responder menus** in
+  `DuelRunner::GenericWindow`, and later attack-trigger groups do not yet
+  open points. Both branches are validation WIP, not a completed stack or a
+  shared-branch landing. The one-sided K16 comparison remains live at
+  125/630 jobs; its strict matched-pair report is pending.
+
+## 284. Overnight live-state check (2026-12-17 01:13 UTC)
+
+* The reference safety scan passed across **189** checkouts/worktrees with
+  exit 0. The primary viewer still runs from `/workspaces/MagicDeckTester`;
+  `/duel-replay` and `/api/duel-replays` returned HTTP 200.
+* GitHub's API limit reset. The new exact-source Windows runs are
+  `49946284810` (Utvara priority) and `49946690202` (quest/Titan priority),
+  both in the Release build step. The earlier final-capture children have
+  in-progress Windows runs, including `49942565676` for the Raubahn-target
+  child; the exact Utvara-capture run `49933523210` began its Windows job at
+  01:10:48 after queueing. No WIP CI conclusion or Linux full-unit verdict
+  has been claimed. The K16 extension process remains live at 136/630 jobs,
+  with B fixed K8 in both arms and the strict report pending.
+
+## 285. Real combat integration and two more trigger points (2026-12-17 01:24 UTC)
+
+* `wip/duel-s1-attack-priority-integration` at `67a83a425` (same source
+  tree as quest/Titan `a97a3d3cf75d2619712f8025563c6537cf97da6f`, test
+  `d3a7f6e61cd7720731d600edafd3e95768a487c4`) adds two
+  `GameEngine::CombatPhase` tests rather than invoking helpers only. The
+  hook removes Inferno Titan at Beastmaster Ascension's point and requires
+  Titan's captured damage, then removes Tectonic Giant at Titan's point and
+  requires Giant's captured damage mode. Its exact-source fast Linux build,
+  focused tests and full units are queued in
+  `logs/duel/s1-attack-priority-integration/fast_gate.sh`; Windows CI
+  `49949086202` is building. No verdict yet.
+* `wip/duel-s1-hone-priority` at `83fa865bf` (source
+  `07064bc158aa5924c18cea81e14b1f7fcd766dcb`, test
+  `b73cef3df39aa63697650c5c4bb475fde454cba9`) opens Dwalin's
+  captured attack trigger separately for each source. The effect puts
+  counters on the Equipment present after the response even when Dwalin
+  left. Its unit checks the response occurs before the counter; the Linux
+  gate waits on the integration gate and Windows run `49949735527` is
+  building. `wip/duel-s1-modal-priority` at `d1c92eecc` (source
+  `acff4f6f1a29d82d9a496d53ff6ce8a5ffb404f4`, test
+  `ab48434d4403944b8ed2ab241df305198a68248b`) opens Tectonic
+  Giant's modal trigger and preserves the declaration-time mode through a
+  response; its focused unit removes Giant and lowers the opposing life,
+  requiring the already-chosen impulse mode. The Linux gate waits on
+  Dwalin and Windows run `49950134223` is building. These are WIP and
+  `GenericWindow` still offers no responder menu at inline points.
+* Exact-source Windows CI has passed for attack-token capture
+  (`49937763226`) and Raubahn equipment-source capture (`49940554593`).
+  The other capture and priority runs remain in progress. The K16 one-sided
+  extension is live at 141/630 jobs; no partial win-rate inference is used.
+
+## 286. Gargaroth choice point and live validation (2026-12-17 01:35 UTC)
+
+* `wip/duel-s1-choose-priority` at `223e52418` (source
+  `fc8a3f4e41eae57ddab917d40d9eff491459f403`, test
+  `04e9759fa21be62a3391fda0181714f7a72bb308`) is a **WIP** child of
+  modal priority. It opens an InlineTrigger point for each declaration-captured
+  Elder Gargaroth attack choice. The selected mode is fixed before the point;
+  removing Gargaroth in response does not erase its life-gain trigger. The
+  engine drops its committed line and re-finds attackers when a response
+  changes the board. Its source-pinned Linux build/full-unit gate is queued
+  after the modal gate; exact-source Windows CI `49951718378` is in progress.
+  The live duel responder menu remains empty at InlineTrigger points.
+* The reference safety scan passed for 192 worktrees with exit 0 before this
+  newest child was added. Exact-source Windows CI passed for the reanimation
+  capture (`49934523185`), dig-attach capture (`49939252843`), and Equipment
+  dig capture (`49939673388`), in addition to the two successes recorded in
+  §285. Linux's Utvara capture and reanimate-target fast builds are still
+  compiling. The one-sided K16 extension remains live at 144/630 jobs; its
+  strict matched-pair win-rate report is pending.
+
+## 287. MSVC test syntax fix after final capture CI (2026-12-17 01:47 UTC)
+
+* Exact-source Windows CI `49942565676` for the final Raubahn-target capture
+  failed during `mtg-test` compilation, with doctest C2338 at
+  `test/unit/test_red_elementals.cpp:821`. The new Thunderkin test used
+  `CHECK(chosen == spark || chosen == hellspark)`, which MSVC/doctest cannot
+  decompose; no engine compile error was reported. The source tree stays
+  frozen. Test-only child `wip/duel-s1-attach-target-ci-fix` at `0f462937a`
+  names the Boolean result before `CHECK`; exact-source Windows CI
+  `49953369884` is in progress. The old Linux capture/identity/route/D300
+  gates keep their frozen source and tests; the assertion has the same
+  semantics on Linux.
+* The same test-only fix was cherry-picked on top of the cumulative priority
+  WIP as `wip/duel-s1-choose-priority-ci-fix` at `eabf88dfa` (source
+  `fc8a3f4e41eae57ddab917d40d9eff491459f403`, test
+  `157e24a0f64c926555fe8e2cb96912beb11b9b80`). Its Windows CI
+  `49953618570` is in progress. Older priority branch CIs may report the
+  same inherited test syntax error; classify them by their actual failed
+  step. The Linux priority gates remain pinned to the original commits and
+  have not yet produced terminal verdicts.
+* The reference safety scan passed for 193 worktrees before the two new CI
+  fix worktrees were created. The one-sided K16 extension is live at
+  157/630 jobs; no partial win-rate conclusion is used.
+
+## 288. Overnight terminal watcher (2026-12-17 01:58 UTC)
+
+* The inherited Thunderkin MSVC/doctest C2338 failure is also confirmed on
+  reanimate-target Windows run `49941628806`, at the same
+  `test_red_elementals.cpp:821` line. The two test-syntax-fix CI reruns
+  (`49953369884`, `49953618570`) remain active; no pass is claimed.
+* The reference safety scan passed **195** worktrees with exit 0 after both
+  CI-fix children were added. The primary viewer still serves the 105 K8
+  review games, and the landed K8 baseline Windows CI `49915071495` passed.
+  Utvara capture and reanimate-target fast Linux builds remain active. The
+  one-sided K16 extension reached 171/630 jobs with no terminal report.
+* A yielded Codex watcher is verified running. It checks the frozen K16 and
+  S1 gate terminal markers each minute and the two fixed Windows CI runs every
+  ten minutes; a terminal result notifies this conversation for continuation.
+
+## 289. Primeval Titan attack-search priority child (2026-12-17 02:03 UTC)
+
+* `wip/duel-s1-land-search-priority` at `6b862ca62` (source
+  `ceb2c1907fda7dfbbd47b1e2aad9c6bf0fcac735`, test
+  `fe9462e42eaacd49d59f113e2ba100607a7dcebe`) is a **WIP** child of the
+  cumulative priority branch with the Thunderkin MSVC test fix. For each
+  declaration-captured Primeval Titan attack search, it opens an
+  InlineTrigger point before searching. The captured source still searches
+  if removed by a response; a changed board drops the committed line and
+  re-finds attackers. The combat landfall-target pin now scopes the search
+  resolution after the response, so response effects do not inherit it.
+  A focused unit removes Titan at the point and requires both lands to enter.
+  Exact-source Windows CI `49955821110` is in progress. The source-pinned
+  Linux build/full-unit gate under `logs/duel/s1-land-search-priority/` is
+  queued after the Gargaroth gate. The real duel responder menu remains empty
+  at InlineTrigger points.
+* Final-capture Windows `49942565676` and Thunderkin-target Windows
+  `49941628806` both failed on the same inherited MSVC/doctest assertion
+  syntax. Their test-fix reruns are active. The one-sided K16 extension is
+  live at 174/630 jobs; its strict report is pending.
+
+## 290. Safety and live handles (2026-12-17 02:11 UTC)
+
+* The post-Titan reference safety scan passed **196** worktrees with exit 0.
+  The primary viewer process still serves `/duel-replay` and
+  `/api/duel-replays` with HTTP 200. The user's primary
+  `test/ref_bench.json` and `o1.txt`/`r*.txt` files remain untouched.
+* K16's frozen batch process is live at 184/630 jobs. The Utvara capture and
+  Thunderkin-target Linux build processes are live at 364/521 and 257/521
+  objects, respectively. No new Linux terminal gate or Windows rerun verdict
+  has been claimed. The yielded terminal watcher remains live.
+
+## 291. Mavren one-or-more attack priority child (2026-12-17 02:15 UTC)
+
+* `wip/duel-s1-one-or-more-priority` at `2989e5ad2` (source
+  `c5f362cbe2c68344871b24ccb7531c112c4e0ef4`, test
+  `27d9857b4df486bd644ae51aecd4870afef580d0`) is a **WIP** child of the
+  Titan priority branch. It opens an InlineTrigger point for each captured
+  Mavren Fein one-or-more-Vampire trigger before token creation, drops the
+  committed line and re-finds attackers when a response changes the board.
+  Its focused test removes both the watcher and declared attacker at that
+  point, then requires the already-triggered Vampire token to enter untapped
+  and outside combat. The source-pinned Linux build/full-unit gate is queued
+  after Titan's gate; Windows CI `49957536782` is in progress. No dynamic
+  pass is claimed, and the real InlineTrigger responder menu remains empty.
+* The K16 extension is live at 190/630 jobs. Utvara capture and
+  Thunderkin-target Linux builds are at 377/521 and 266/521 objects. The
+  latest completed reference scan passed 196 worktrees before this child was
+  added; another scan is needed after its worktree exists.
+
+## 292. Immutable declared-attacker boundary (2026-12-17 02:19 UTC)
+
+* Code review found a real S1 re-find defect: `GameEngine::CombatPhase`
+  passed its mutable `declared_n` back as the declaration prefix after each
+  priority response. If the first declared attacker left, a second response
+  could exclude a surviving later attacker from the declared count.
+  `wip/duel-s1-refind-count` at `0b0b4b3ec` (source
+  `2c081011c1f0cb0e5b585c3e10567f10787b9a44`, test
+  `c032c25c5495ecdf9904eebc73cbbddfe0157238`) preserves the original
+  prefix length across the eight pre-token re-finds. Its real CombatPhase test
+  removes Inferno Titan at its point, changes the board again at Tectonic
+  Giant's point, and requires AfterAttackers to still report Giant as one
+  declared attacker. This is WIP, with exact-source Windows CI `49958189132`
+  building and a source-pinned Linux full-unit gate queued after Mavren.
+* The one-sided K16 extension is live at 193/630 jobs. Utvara capture and
+  Thunderkin-target Linux builds are at 394/521 and 274/521 objects. The
+  reference scan covering 197 worktrees is still running; this newest
+  worktree will need a subsequent scan.
+
+## 293. Cumulative S1 Linux gate (2026-12-17 02:26 UTC)
+
+* `logs/duel/s1-refind-count/cumulative_gate.sh` is a second source-pinned
+  full Release build and full-unit gate for the cumulative priority tip
+  `0b0b4b3ec`. It waits for the independent final-capture fast gate, then
+  builds/tests the complete tip once in the box lane. This obtains an earlier
+  full Linux verdict than waiting for a fresh 521-object build at each of the
+  linear WIP point branches. Its output is
+  `build/scratch/duel/s1_refind_cumulative_gate/{build,units}.DONE`, then
+  `ALL.DONE` or `STOPPED`. The original source-pinned serial gates remain
+  queued and untouched at this checkpoint; do not run both gate scripts on
+  `s1_refind_count_wt/build` simultaneously if the serial parent chain later
+  catches up. No cumulative verdict is claimed.
+
+## 294. Safety and live review state (2026-12-17 02:32 UTC)
+
+* The post-recount reference safety scan passed **198** worktrees with exit 0.
+  The primary checkout still has only the user's pre-existing modified
+  `test/ref_bench.json` and untracked `o1.txt`/`r*.txt` files; the recount WIP
+  worktree is clean. The primary viewer process is live and its replay page
+  and API each returned HTTP 200.
+* The frozen K16 extension is live at 205/630 jobs, the Utvara capture build
+  at 450/521 objects, and Thunderkin-target fast build at 300/521. The fixed
+  Windows reruns and cumulative S1 Windows runs remain in progress. No new
+  outcome or win-rate conclusion is claimed.
+
+## 295. Militia's Pride priority and cumulative gate replacement (2026-12-17 02:42 UTC)
+
+* `wip/duel-s1-militia-priority` at `1ca097109` (source
+  `0cf39a9daa34b811f716702f0bea0aec77925f36`, test
+  `2dbaaf78ba8286cc148ff299ef62e6fb3e1ee23c`) is a **WIP** child of
+  the declaration-count fix. Every captured Pride/attacker trigger opens an
+  InlineTrigger point before its optional {W} payment, including a planned
+  decline. After a response the helper re-finds attackers by stable card
+  numbers; if paid, it appends only its own tapped attacking tokens. The
+  `GameEngine` caller then recounts the original declaration prefix while
+  retaining those new tokens. A focused test removes Pride and its attacker
+  at the point for both decline and pay pins, checking the point, surviving
+  token and post-response payment. Exact-source Windows CI `49961318897` is
+  in progress. This is scaffold: the real InlineTrigger responder menu is
+  still empty.
+* The queued recount-tip cumulative Linux gate was terminated **before lane
+  admission** (`s1_refind_cumulative_gate/SUPERSEDED`); it had no build log or
+  test result. New `logs/duel/s1-militia-priority/cumulative_gate.sh` pins the
+  Militia tip and waits the final-capture fast gate, then performs one full
+  Release build and full-unit suite. Its durable result will be
+  `s1_militia_cumulative_gate/ALL.DONE` or `STOPPED`. The older serial
+  source-pinned branch gates are unchanged. Avoid concurrent builds on a
+  shared worktree if one later catches up.
+* K16's one-sided extension is live at 210/630 jobs. Utvara capture and
+  Thunderkin-target fast Linux builds are at 470/521 and 327/521. The
+  post-Militia reference scan of 199 worktrees is running.
+
+## 296. Test-syntax gate repair and reference safety (2026-12-17 02:51 UTC)
+
+* The Thunderkin-target fast Linux gate stopped at object 328/521 on
+  `test_red_elementals.cpp:821`: doctest rejects a `CHECK(a || b)` expression.
+  This is the same test-only syntax failure seen in earlier Windows runs; it
+  gives no engine verdict. The original final-capture fast gate was stopped
+  before meaningful compilation because it pins that same failing test tree.
+* `logs/duel/s1-attach-target/fast_gate_ci_fix.sh` now pins child
+  `0f462937a` (same `src` tree `775e11b4660ee339f8a265f726a427e56879dc18`,
+  fixed `test` tree `1fe9c7fb2846f32e55a043d3cf96ca7df89f00c4`) for the
+  Release build and full Linux units. The 23-case identity, viewer-route
+  parity, 300-duel audit and cumulative Militia Linux scripts were redirected
+  to this exact child and restarted; no result has been claimed. The old
+  fast gate has a `SUPERSEDED` marker. The earlier Utvara-priority Linux
+  branch gate and queued attack-integration fast gate, whose Windows jobs
+  show the inherited doctest failure, were stopped to free the small-job
+  lane; their `STOPPED` markers explicitly point to the cumulative fixed-test
+  gate. The old serial chain's resulting stops are supersessions, not engine
+  failures. The fixed final-target and cumulative-tip Windows CIs remain live.
+* A full reference safety scan passed **199** worktrees with exit 0. The
+  primary viewer still returns HTTP 200 for `/duel-replay` and
+  `/api/duel-replays`; its K8 review set remains available. The one-sided
+  K16 extension has 218/630 jobs and no final report yet.
+
+## 297. Raggadragga priority and final-capture Windows pass (2026-12-17 03:04 UTC)
+
+* `wip/duel-s1-ragga-priority` at `8bd918258` (source
+  `ab392c5ab265c816f7bee7da8aa5e1f47433936b`, test
+  `780dde11956a2e434037b9e38713dcd5487bac43`) is a **WIP** child of
+  the Militia priority tip. Each captured Raggadragga/mana-attacker pair now
+  opens an InlineTrigger point before its existing deferred untap. A changed
+  response drops the committed line and re-finds original declared attackers
+  plus attacking tokens by stable numbers. Its real-CombatPhase test removes
+  the watcher, shifts the Elf's battlefield index and requires one surviving
+  declared attacker and the captured untap. This does not implement an
+  InlineTrigger responder menu or change the pre-existing deferred-tap
+  approximation. Exact-source Windows CI `49963161882` is in progress.
+* `logs/duel/s1-ragga-priority/cumulative_gate.sh` pins that tip for a full
+  Linux Release build and full units after the fixed final-capture gate. The
+  older Militia cumulative waiter was stopped **before build** and marked
+  `SUPERSEDED`; it has no Linux verdict. All earlier priority point tests are
+  included in the new tip. No cumulative result is claimed yet.
+* The corrected final-capture child `0f462937a` passed exact-source Windows
+  CI `49953369884` at 02:58 UTC. A dry `git merge-tree --write-tree` with
+  primary `feature/control-mode` completed without conflicts; the resulting
+  `src` and `test` trees match that validated child exactly, and `git diff
+  --check` passed. Linux full units, 23-case identity, seed 21/7/43 viewer
+  parity and the 300-duel audit remain landing gates.
+* The post-Raggadragga reference safety scan passed **200** worktrees with
+  exit 0. The primary viewer's 105 K8 review replays have a 105/105
+  consistency check with zero errors. The one-sided K16 extension is still
+  running (228/630 jobs at the last check); no full-pair win-rate result is
+  available.
+
+## 298. Overnight gate progress (2026-12-17 03:12 UTC)
+
+* The cumulative S1 priority branch through Elder Gargaroth, with the
+  doctest test-syntax fix (`eabf88dfa`), passed exact-source Windows CI
+  `49953618570` at 03:02 UTC. This validates that tip on Windows; later
+  land-search, Pride, Raggadragga and other child points still have their
+  own CI runs pending.
+* The Utvara declaration-capture parent Linux Release build completed
+  521/521 with `build.DONE=rc=0`. Its full-unit suite is running; no full
+  Linux pass is claimed. The corrected final-capture Linux build is compiling
+  separately (18/521 at the last check). Its dependent identity, split-viewer
+  parity, 300-game audit and cumulative Raggadragga gates still wait.
+* The one-sided K16 extension is live at 236/630 jobs with B fixed K8.
+  The 105 K8 viewer review replays remain live, 105/105 replay-consistent.
+
+## 299. Harbin threshold priority point (2026-12-17 03:16 UTC)
+
+* `wip/duel-s1-harbin-priority` at `a0a11f462` (source
+  `0225079691a80c388447fad53610ba6fa8fc2bb4`, test
+  `f353aa3b4999217f5279ce93e18511fbeb68fbcd`) is a pushed **WIP** child
+  of the Raggadragga point. A declaration-captured Harbin threshold trigger
+  now opens an InlineTrigger point before pumping the live team. A changed
+  response drops the committed line and re-finds original declared attackers
+  and attacking tokens. Its focused test removes Harbin and one of the five
+  Soldiers at the point, adds a new creature, and requires the captured
+  five-Soldier event to pump the surviving live team. The null-hook path
+  retains the old helper behavior. The real InlineTrigger responder menu is
+  still empty. Exact-source Windows CI `49966147193` is in progress;
+  `logs/duel/s1-harbin-priority/gate.sh` is launched and waits for the
+  cumulative Raggadragga Linux gate, then runs a source-pinned Release build
+  and full units. It has no verdict yet.
+* The Utvara declaration-capture Linux Release build passed 521/521 and its
+  full units remain live. The corrected final-capture build is compiling
+  separately. K16's one-sided extension is live at 240/630 jobs; no matched
+  full-report inference is warranted. The post-Harbin reference safety scan
+  of 201 worktrees is running.
+
+## 300. Utvara capture full gate and 201-worktree safety (2026-12-17 03:26 UTC)
+
+* `wip/duel-s1-utvara-capture` at `dabdebaa1` passed its source-pinned Linux
+  Release build and full unit suite: **4,753/4,753 cases** and
+  **3,735,578/3,735,578 assertions**, with all gate markers `rc=0`. Its
+  exact-source Windows CI `49933523210` had passed earlier. This proves that
+  parent branch, not the later final-capture or priority tips, which have
+  separate pending gates.
+* The post-Harbin reference safety scan passed **201** worktrees with exit 0;
+  every untracked or modified reference is protected on origin or autosave.
+  Primary still has only the user's pre-existing `test/ref_bench.json` edit
+  and `o1.txt`/`r*.txt` files; the Harbin WIP worktree is clean.
+* At the checkpoint the corrected final-capture build is at 103/521, the
+  reanimate-capture child build is at 7/521, and the frozen one-sided K16
+  extension is at 249/630 jobs. The latter has no strict matched-pair report
+  yet. Militia, Raggadragga and Harbin Windows CI runs remain in progress.
+
+## 301. Bogbeast priority point (2026-12-17 03:31 UTC)
+
+* `wip/duel-s1-bogbeast-priority` at `ccf8f8f2f` (source
+  `403e7697d9cc0468fd7f4be3e914826dad1bfc08`, test
+  `d670bfb291d9e73e35c79446df018030b66ce3f8`) is a pushed **WIP**
+  child of Harbin. Each captured Blossoming Bogbeast attack trigger opens an
+  InlineTrigger point before its gain-two-then-pump effect. A changed
+  response drops the committed line and re-finds original declared attackers
+  plus attacking tokens. The focused test removes Bogbeast at its point,
+  gains three life and adds a creature, then requires the source-independent
+  trigger to gain two more life and pump the current team by five while
+  leaving the opponent's creature unchanged. Hook-null behavior is retained.
+  Real InlineTrigger responder menus remain empty. Exact-source Windows CI
+  `49968062237` is in progress.
+* `logs/duel/s1-bogbeast-priority/gate.sh` is launched and waits for the
+  source-pinned Harbin full Linux gate, then builds/tests this exact Bogbeast
+  tip. It has no result yet. The frozen one-sided K16 extension has reached
+  252/630 jobs. The corrected final-capture build is at 114/521 and the
+  reanimate-capture child at 12/521. The post-Bogbeast reference safety scan
+  of 202 worktrees is running.
+
+## 302. Bogbeast safety and remote overnight backup (2026-12-17 03:39 UTC)
+
+* The post-Bogbeast reference safety scan passed **202** worktrees with exit
+  0. The primary checkout still has only the user's pre-existing
+  `test/ref_bench.json` change and `o1.txt`/`r*.txt` files; the Bogbeast
+  worktree is clean. The accumulated primary handoff notes and gate scripts
+  through `de27c934b` were pushed as one batch to
+  `backup/duel-overnight-20261217-0335`; that remote ref matches the primary
+  commit. No unvalidated engine source was landed on the shared branch.
+* The frozen one-sided K16 extension is live at 259/630 jobs. The corrected
+  final-capture Linux build is at 136/521 and the reanimate-capture child at
+  16/521. Militia, Raggadragga, Harbin and Bogbeast exact-source Windows
+  runs remain in progress. No new outcome is inferred from partial jobs.
+
+## 303. K manifest and viewer audit (2026-12-17 03:43 UTC)
+
+* An independent read of `k16_extension/manifest.json` verified **630 jobs
+  in 315 matched groups** keyed by both deck paths, seeds and game indices.
+  Every group has exactly `(A K8, B K8)` and `(A K16, B K8)`; B is K8 in
+  all 630 jobs. The strict report separately pins the manifest and binary
+  SHA-256, requires all 630 `.wins` files and deterministic `[duel]` rows,
+  and combines these pairs with the validated 105-pair pilot for 420 matched
+  pairs. The frozen batch process remains live (260/630 jobs); no partial
+  win-rate inference is made.
+* The viewer process still runs from the primary checkout. The replay page
+  returned HTTP 200, and its API lists 420 replays including exactly 105 in
+  the K8 review set with `setOrder=-1` (first in the UI's set ordering).
+  Earlier checks found all 105 review traces replay-consistent with zero
+  errors. This is the currently reviewable set; the S1 WIP InlineTrigger
+  responder menus have not been landed.
+
+## 304. Attack-token priority point (2026-12-17 03:54 UTC)
+
+* `wip/duel-s1-create-token-priority` at `9a3fb8803` is a pushed WIP child of
+  Bogbeast. Its source and test trees are `b9b95912d14b82c5d84a94d32ef4a084c2abd21e`
+  and `42c692b036dd0bcf0da8f20aec6ee8b9b4e10906`. Each declaration-captured
+  Adeline/Hero/Geist token trigger now opens an InlineTrigger point before its
+  token effect. The captured source is a full card snapshot, so source removal
+  does not erase the descriptor. Between trigger resolutions the executor
+  re-finds original declared attackers and already-created attacking tokens
+  by card number after a changed response; it begins each token effect's
+  append range after that response, so a creature the response added does
+  not become an attacker by accident. The hook-null path keeps the original
+  single helper call. A focused test removes the first of two attacking Heroes
+  at its point and checks both token triggers and the resulting attacker list.
+* Exact-source Windows CI `49970852258` is compiling. The source-pinned full
+  Linux gate `logs/duel/s1-create-token-priority/gate.sh` waits for Bogbeast's
+  cumulative gate. Neither has a verdict yet; real InlineTrigger responder
+  menus remain empty. The one-sided K16 batch remains active with B fixed K8.
+  The post-branch reference safety scan passed all **203** worktrees (exit 0).
+
+## 305. K8 review-replay audit (2026-12-17 04:04 UTC)
+
+* Independently parsed all 105 `set4_child_human/trace/*_duel.json` files:
+  **48 A wins / 57 B wins**, rounds **3–13**, median **91** replay steps
+  (maximum 197). There are **127 RESPONSE steps in 66 games**, so the review
+  set contains actual interaction rather than only pass-through goldfish turns.
+  The deterministic replay checker still reports **105/105 consistent, zero
+  errors**.
+* Its **929 nonfatal notes** comprise 888 card-count differences,
+  24 hand moves without a named same-step action, and 17 live-zone overlaps
+  awaiting cross-side SYNC. A sampled 120-note Giants outlier includes a cast
+  followed by a draw while the cast is in flight. The causes of all notes
+  have not been individually audited. They are not an independent proof of
+  every zone transition; they are separate from the zero-error replay
+  consistency gate. The set remains suitable for
+  the user's qualitative log-viewer review, with the S1 WIP menus still empty.
+
+## 306. Raggadragga exact-source Windows pass (2026-12-17 04:10 UTC)
+
+* Windows CI `49963161882` completed **success** at 04:07 UTC for exact
+  `wip/duel-s1-ragga-priority` SHA `8bd918258f6e11b6b6237c2ed444e8716d878e08`.
+  Release build, full unit tests, viewer line check and reference safety check
+  all passed. This validates that cumulative priority tip on Windows; its
+  source-pinned Linux full gate and later Harbin/Bogbeast/token tips remain
+  pending. The frozen one-sided K16 comparison is still live (272/630 at the
+  last check), without a full-pair result.
+
+## 307. Militia and Harbin Windows passes (2026-12-17 04:19 UTC)
+
+* Exact-source Windows CI `49961318897` passed at 04:17 UTC for Militia Pride
+  `1ca09710941936b5e860da1203003f1505b530b3`; CI `49966147193` passed at
+  04:16 UTC for Harbin `a0a11f4628cda7f234efd203540fd919981bd6d5`.
+  Both runs passed Release build, full units, viewer line-build and reference
+  safety. Raggadragga had already passed exact-source Windows CI. The
+  Bogbeast and attack-token Windows runs and all cumulative Linux/duel gates
+  remain pending, so none of these WIP priority tips is a landing claim.
+
+## 308. Direct K8 review links (2026-12-17 04:31 UTC)
+
+* `docs/design/duel-k8-review-guide.md` gives seven direct links into the
+  first K8 viewer set: Spirits, Boars, Cyclone, Dragons, Snow, Merfolk Turns
+  and Merfolk. The selection spans both outcomes and the current Force,
+  Parallax Wave, cycle and annihilator event surfaces. Every linked replay
+  API request returned HTTP 200. The guide states the 105/105 zero-error
+  checker result and its 929 nonfatal notes separately, and makes no claim
+  that S1's planned InlineTrigger response menus are already live.
+
+## 309. Kalonian Hydra priority point (2026-12-17 04:54 UTC)
+
+* `wip/duel-s1-double-team-priority` at `095ad7f5c` (source
+  `e67cb27bb4a246d467daf4ee6fb9d540a10966b6`, test
+  `bde0c137c8ba0f3bed0d9bf48a55c76181df40b4`) is a pushed WIP child of
+  the attack-token point. Each declaration-captured Kalonian Hydra trigger
+  opens an InlineTrigger point, then doubles counters on the team that exists
+  at resolution. A changed response drops the committed line and re-finds
+  declared attackers plus already-created attacking tokens by card number.
+  The hook-null path retains the original trigger count and effect order.
+  Focused tests remove a later Hydra source before its own point, add a
+  countered creature between resolutions, and check the surviving attacker
+  after a battlefield index shift. Windows CI `49979185061` has started;
+  `logs/duel/s1-double-team-priority/gate.sh` is queued after the attack-token
+  full Linux gate. Neither has a verdict; real InlineTrigger menus remain
+  empty. The post-branch reference safety scan passed all **204** worktrees
+  with exit 0; a focused primary/Hydra scan also passed 2/2.
+
+## 310. Bogbeast Windows pass (2026-12-17 05:08 UTC)
+
+* Exact-source Windows CI `49968062237` completed **success** at 05:07 UTC for
+  `wip/duel-s1-bogbeast-priority` SHA
+  `ccf8f8f2f65ff0a55dd4c5601d5e599ca1ed4319`. Release build, full units,
+  viewer line-build and reference safety all passed. This validates the
+  cumulative priority stack through Bogbeast on Windows; its Linux full gate
+  and the later attack-token/Kalonian tips remain pending. K16's one-sided
+  comparison is still live (305/630 jobs at the last check), with no complete
+  matched-pair result.
+
+## 311. K8 replay note attribution (2026-12-17 05:22 UTC)
+
+* The 105-game set4 checker still passes 105/105 with zero errors and 929
+  nonfatal notes. A read-only audit found 651 of the 888 card-count notes are
+  exactly one card short. Spot checks of Burn and Giants show an expired staged
+  card from Light Up the Stage or a similar effect: the engine deliberately
+  drops it from playable zones and exports it as split-protocol `limbo`
+  (`test/unit/test_duel_proc.cpp` covers that representation). In a Landfall
+  replay, the live board loses 17 permanents at an Opalescence interaction;
+  the opposing hidden graveyard receives them at the next `SYNC`, accounting
+  for that transient 17-card deficit. The review guide now names those
+  limitations while retaining the warning that all 929 notes have not been
+  individually audited.
+* The 24 unnamed hand-move notes were individually classified. Thirteen are
+  `HOLD` frames immediately following a named cast or land play, where the
+  state snapshot catches up. Eleven are repeated Mill-game overlaps: projected
+  Tasha/Surgical exile advances in the active side's sampled view while the
+  opposing real hand view is stale until `SYNC`. The owner's real library/hand
+  effects are applied there (`DuelChannel.cpp`, ExileUntilMv/ExileName). The
+  guide avoids describing the projected cards as real hand exiles.
+* All 17 live-zone overlap notes were traced: six repeat one Merfolk card
+  appearing in stale graveyard and live exile until owner `SYNC`; eleven are
+  the Mill hand/exile overlaps just described. An independent conservation
+  check at every owner `SYNC` found 555/565 complete 60-card snapshots; the
+  remaining ten are each short one card in Burn/Giants staged-exile games.
+  No owner synchronization snapshot had a larger deficit. The review guide
+  records this evidence; it still makes no claim that every intermediate
+  transition has been audited.
+* The one-sided K16 extension remains live at 312/630 jobs, B fixed K8. The
+  fixed final-capture Linux build is at 355/521 and the separate reanimation
+  build near 288/521. Attack-token Windows advanced to full unit tests while
+  Kalonian was still compiling. No gate or K16 win-rate verdict changed.
+
+## 312. Attack-token exact-source Windows pass (2026-12-17 05:29 UTC)
+
+* Windows CI `49970852258` completed successfully at 05:29 UTC for
+  `wip/duel-s1-create-token-priority` SHA
+  `9a3fb8803ff2902869d8856b6c5113dfbb1d933b`: Release build, full units,
+  viewer line-build and reference-safety check all passed. The source-pinned
+  Linux full gate still waits behind Bogbeast's serial Linux gate. Kalonian's
+  exact-source Windows run `49979185061` is still compiling. No priority tip
+  is ready to land from this result alone.
+
+## 313. Cumulative Linux tip gate prepared (2026-12-17 05:31 UTC)
+
+* `logs/duel/s1-double-team-priority/cumulative_gate.sh` pins the Kalonian
+  Hydra tip (`095ad7f5c`, `src` `e67cb27bb4a246d467daf4ee6fb9d540a10966b6`,
+  `test` `bde0c137c8ba0f3bed0d9bf48a55c76181df40b4`) for one full Linux
+  Release build and unit suite. It requires an exact-source successful Windows
+  marker for CI `49979185061` and the final-capture fast-gate success before
+  starting. `bash -n` passed. The new gate is prepared, not launched. The older
+  Raggadragga-to-Hydra serial Linux chain remains queued; if the Hydra Windows
+  result is green, supersede that still-waiting chain before launching this
+  cumulative gate so the same tip does not incur five redundant full builds.
+  If a serial branch gate has already started building, assess its progress
+  before superseding it; do not cancel a live build blindly.
+
+## 314. Cumulative tip gate waiter live (2026-12-17 05:34 UTC)
+
+* The source-pinned `s1-double-team-priority/cumulative_gate.sh` is now live
+  in unified exec session `33743`, PID `2997322`, waiting for its exact Windows
+  success marker (`build/scratch/duel/s1_double_team_cumulative_gate/WINDOWS.OK`).
+  It has no `build.log`, `ALL.DONE`, or `STOPPED`; no Linux verdict is claimed.
+  The earlier `nohup` attempt exited without running the script, and its stale
+  `watch.pid` was corrected to the verified live PID. Once Windows CI is
+  terminal, write the exact marker only if it succeeded. Before doing so,
+  inspect the Raggadragga serial gate PID `2905699`; if still only waiting,
+  supersede that chain to avoid duplicate full builds. The final-capture fast
+  gate, K batch and viewer remain live.
+
+## 315. M1 Force fixture correction (2026-12-17 05:39 UTC)
+
+* A read-only revisit of the stopped `m1forcesurvival/focused.log` found two
+  focused failures solely on an expected `pitch Opalescence` option. The menu
+  correctly offered `pitch Force of Vigor` instead: Opalescence costs white and
+  cannot pay Force of Vigor's green-card alternative cost. On clean child
+  `wip/duel-m1-force-survival-fixture` at `4733b4992` (pushed), both test
+  fixtures now use green Wild Growth, including the expected label; source
+  tree remains `de6cce9ef5ffdb8ba4394424d0e96695eb8e3256` from the
+  original M1 survival branch. This is a fixture correction, not yet an M1
+  play validation.
+* Exact-source Windows CI `49985240837` is queued. A source/test-pinned local
+  Release `mtg-test` rebuild and focused `Duel M1:*` suite were launched with
+  `box_lane.sh` under `logs/duel/m1-force-fixture/gate.sh`, unified exec
+  session `6881`, PID `2999196`. The gate has no result yet; the lane build
+  waits behind the two active capture builds. If focused tests pass, rebase
+  the M1 menu onto the current primary source before any integration claim,
+  because this WIP branch descends from old base `80ae03beed`.
