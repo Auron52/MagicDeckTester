@@ -34,6 +34,38 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: actual native96 PASS, official PGO running —15:11UTC
+
+D12011 native96 ACTUALLY completed15:08:50.025985, rc0, win_turn5, peak
+7,540,396,032bytes (7.02GiB), elapsed~8m40. OneMDTstart/complete and actual
+AnalyzerEngine::RunForRecords return verified, every archivedpin unchanged,
+driver832848/GDB832942/inferior832953 ABSENT. Immutable terminal-reviewed.json
+R/triple-exact-fold-fields-native96-d12011d-20261217/. This IS completedgame
+proof, unlike earlier intentional diagnosticstops. No profile produced/adopted.
+Native946/3,402,808 and paired30(+priorc9dc) allPASS alreadyreviewed.
+
+Official frozenPGO ACTUAL15:09:34.572222, driver834774/start18268670,
+child834839/start18269052, root1421/unified61515, B=
+R/plan-owned-build-d12011d93a07-exact-fold-fields/pgo/. Officialcommand
+bash build.sh pgo 'decks/Coin Flip' 'decks/Accomplished Alchemist';48games/deck,
+96compilertraininggames, nproc32/training32, compiler2 measuredRAMexception,
+whole12GiB/host4GiB/swap10GiB floors. Same training as prioractualaabaPGO,
+NOTanotherqualitycomparison. No shortwitnessrepeats or sourcechanges needed.
+
+Exact gatedWindowsCI headb2c3de648/source d12011 is run50081955368 pending
+behindolderCI; ROOTwatchfunctions1423/unified3193, driver835353/start18274949,
+child835354/start18274952, R/ci-watch-d12011-50081955368/. gh run watch uses
+--interval60 --exit-status. Independent finitecompletionwaiter and ROOTobserver
+registration for bothPGOandCI verified. IfCIred pivotimmediately, otherwisework
+continues. OlderCI e892 run50079450123 wasinprogress; queuedold305c canceled.
+
+Status15:09:35.186 and standby15:09:48.062 ACTUALfires reviewed; nextowner
+15:37:58/global16:30:58, standby15:38:34. Root remainsSOLEowner goalACTIVE.
+Next actualPGO review then genuine1000 launcher triple-prepared-standard-baseline-
+20261217-codex.py with source/native/pair receipts. Preparedhelper committedecd23d907,
+notlaunched; requires currentcompleted96, exactpairedpriorc9dc, reviewedPGO.
+No full1000/sourceadoption/Donate run yet. ProtectPRIMARYviewer/refs.
+
 ### Current: exact-hash parity PASS, native96 progressing —15:07UTC
 
 D12011 paired30 ACTUAL finished15:05:20, independently reviewedPASS:
