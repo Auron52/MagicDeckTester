@@ -30863,14 +30863,14 @@ inline std::vector<AttackModalTrigger> CaptureAttackModalTriggers(
     return out;
 }
 
-inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
+inline bool ApplyAttackModalTriggersImpl(GameState& state, int controller,
                                          const std::vector<int>& attacker_indices,
                                          const std::vector<AttackModalTrigger>* captured = nullptr);
-inline void ApplyAttackModalTriggers(GameState& state, int controller,
+inline bool ApplyAttackModalTriggers(GameState& state, int controller,
                                      const std::vector<int>& attacker_indices,
                                      const std::vector<AttackModalTrigger>* captured = nullptr)
 {
-    ApplyAttackModalTriggersImpl(state, controller, attacker_indices, captured);
+    const bool priority_changed = ApplyAttackModalTriggersImpl(state, controller, attacker_indices, captured);
     // THIS combat's pins, consumed whether or not a trigger fired (the Bruna / Raubahn convention): no Giant
     // attacked (never cast, no haste, attack declined). No trigger resolves off them before the next turn start
     // clears them; what this changes is that a pinned variant whose trigger never fired now leaves combat in its
@@ -30879,12 +30879,14 @@ inline void ApplyAttackModalTriggers(GameState& state, int controller,
     // resolves the DEFAULT mode instead of a spent pin. MTG_TECTONIC_PIN_FOLD=0: the pins ride on to the turn
     // start, as before.
     if (TectonicPinFoldOn()) { state.scripted_tectonic_mode = -1; state.scripted_tectonic_keep = -1; }
+    return priority_changed;
 }
-inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
+inline bool ApplyAttackModalTriggersImpl(GameState& state, int controller,
                                          const std::vector<int>& attacker_indices,
                                          const std::vector<AttackModalTrigger>* captured)
 {
-    if (captured == nullptr && attacker_indices.empty()) { return; }
+    if (captured == nullptr && attacker_indices.empty()) { return false; }
+    bool priority_changed = false;
     const int bf_size = static_cast<int>(state.battlefield.size());
     Player& ap = state.players[controller];
     // MTG_TECTONIC_ORDINALS: the k-th modal trigger reads ordinal k of both pins; they are spent once the loop
@@ -30937,6 +30939,19 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
             const int pick = (*g_play_attack_mode_chooser)(
                 state, controller, source->m_name.str(), mode);
             if (pick == 0 || pick == 1) { mode = pick; }
+        }
+
+        if (rec != nullptr && duelhook::t_priority != nullptr)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = *source;
+            object.controller_index = controller;
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            priority_changed |= duelhook::t_priority(state, site);
+            if (duelhook::TurnOver()) { return priority_changed; }
         }
 
         if (mode == 0)
@@ -31062,6 +31077,7 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
                           + examined[best].m_name.str());
         }
     }
+    return priority_changed;
 }
 
 // ---- Elder Gargaroth: "Whenever this creature attacks or blocks, choose one --" -----------------------------------
