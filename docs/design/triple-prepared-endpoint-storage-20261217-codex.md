@@ -177,3 +177,21 @@ quit, no game/profile claim. Helper679be2ff4 adds --collector-stack-only.
 Actualdiagnostic started2026-12-17T14:02:24.409775+00:00, driver819690/start17865278, child819829/start17865921.
 OutputR/triple-actual-collector-stack96-eca0a05-20261217/; unified24436/rootfinitewaiter1308.
 Newexactobserver1291 registered. Root owns stackreview and nextimplementation.
+
+14:05 ACTUAL collector-stack diagnostic PASS rc0, peak4,729,073,664bytes.
+At realcollector1,000,318,880bytes, stack is SolveWithLookahead inside a
+combat-response rollout. This is a DIFFERENT host from the original PGOfailure
+stack; prior FSLine-only enablement did not touch this collector. Stack-reviewed.json
+verifies allpins and terminal driver819690/GDB819829, no game completion.
+
+fc37692d0/source79372f8ef9e730704bfad673aa8bb37392c59f0c enables full rows
+in lookahead too, except the provider Myriad shortcut uses representatives. Its
+two incumbent initialisations now read cands[0], the complete exact list.
+Copy eligibility retains EVERY projected winner, apply-empty plan, combat-pin,
+ETB-counter, Summit-action and putback_group witness real, preserving old direct
+summary/fold-index readers. New rows with no actual axis variant do not alone arm
+variant dedup; existing axis fans and prototype variant fields still do.
+No candidate/prune/mana branch added. Existing4 exact storage oracles unchanged.
+Official incrementalbuild ACTUAL2026-12-17T14:07:39.398175+00:00, driver821019/start17897166, child821156/start17897566.
+R/plan-owned-build-79372f8ef9e7-prepared-lookahead-view/; unified60824, finitewaiter pending.
+Exactobserver1291 registered in replacementfolder. Next actualnative then bounded96.
