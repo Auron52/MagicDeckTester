@@ -126031,6 +126031,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         PoolVec pool; PoolNotes notes;
     };
     std::vector<Deferred> deferred;
+    std::size_t next_emit_trace = 100000;
     // One completed endpoint's tails: a terminal plan for a decided game, else the base enumeration of its board.
     const auto emit_end = [&](const GameState& child, const std::shared_ptr<const ScriptLink>& end_link)
     {
@@ -126056,6 +126057,28 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         census.tails += tails.size() + part.P;
         for (auto& tail : tails) { tail.main_preparation = owned; }
         for (auto& proto : part.protos) { proto.main_preparation = owned; }
+        // A giant join can exhaust memory before the caller's BIGLIST report.
+        // Existing level-4 diagnostics report the incoming tail at geometric
+        // thresholds, before vector growth, without scanning the collected list.
+        const std::size_t collected = plans.size() + lazy_entries();
+        const std::size_t incoming = tails.size() + part.P;
+        if (prepcensus::Level() >= 4 && collected + incoming >= next_emit_trace)
+        {
+            std::size_t tutor = 0, cast_trigger = 0, land_search = 0, actions = 0;
+            for (const auto& tail : tails)
+            {
+                tutor += tail.tutor_choice != -1;
+                cast_trigger += tail.cast_trigger_target_choice >= 0;
+                land_search += !tail.land_search_pins.empty();
+                actions += tail.actions.size();
+            }
+            std::fprintf(stderr, "[prep-census] EMIT T%d bases=%llu collected=%zu real=%zu capacity=%zu "
+                "incoming=%zu tail_real=%zu tail_lazy=%zu tutor=%zu cast_trigger=%zu land_search=%zu actions=%zu script=%zu\n",
+                child.turn_number, static_cast<unsigned long long>(census.base_calls), collected,
+                plans.size(), plans.capacity(), incoming, tails.size(), part.P, tutor,
+                cast_trigger, land_search, actions, owned->choices.size());
+            while (next_emit_trace <= collected + incoming) { next_emit_trace *= 2; }
+        }
         has_complete = has_complete || !tails.empty() || part.P > 0;
         if (lazy) { PbLazyAppend(plans, *lazy, std::move(tails), std::move(part)); }
         else { plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end())); }

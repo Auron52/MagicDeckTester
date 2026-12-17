@@ -35,3 +35,15 @@ build/unit reviews are in R/plan-owned-build-fe94532be070-endpoint/. Bounded
 native96 now running in R/triple-prepared-endpoint-native96-fe94532-20261217/,
 driver794760/start17262037, GDB794834/start17262386;root waiterfunctions1038.
 Candidate still unadopted; wait actual outcome before considering a large run.
+
+Actual native96 still failed12GiB at12:23:49, peak12,981,993,472bytes. Independent
+failure-reviewed.json preserves unchanged pins and absent processes. The fixture
+proves a real missed storage gate, but it is INSUFFICIENT for the actual case.
+Do not claim the memory problem fixed or start another1000baseline.
+
+Next diagnostic adds a print-only EMIT report under the existing PREP_CENSUS=4.
+It records the incoming tail's axis counts and the collected real/lazy sizes at
+geometric thresholds, before the large join. Existing post-return BIGLIST cannot
+report a list that hits its guard while being constructed. Default-off logging
+changes no candidates, ordering, pricing or mana decisions. Rebuild incrementally
+then repeat only the bounded actual96 diagnosis; no new broad comparison.
