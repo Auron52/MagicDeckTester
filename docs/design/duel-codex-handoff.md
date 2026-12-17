@@ -6618,3 +6618,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   full Linux gate. Neither has a verdict; real InlineTrigger menus remain
   empty. The post-branch reference safety scan passed all **204** worktrees
   with exit 0; a focused primary/Hydra scan also passed 2/2.
+
+## 310. Bogbeast Windows pass (2026-12-17 05:08 UTC)
+
+* Exact-source Windows CI `49968062237` completed **success** at 05:07 UTC for
+  `wip/duel-s1-bogbeast-priority` SHA
+  `ccf8f8f2f65ff0a55dd4c5601d5e599ca1ed4319`. Release build, full units,
+  viewer line-build and reference safety all passed. This validates the
+  cumulative priority stack through Bogbeast on Windows; its Linux full gate
+  and the later attack-token/Kalonian tips remain pending. K16's one-sided
+  comparison is still live (305/630 jobs at the last check), with no complete
+  matched-pair result.
