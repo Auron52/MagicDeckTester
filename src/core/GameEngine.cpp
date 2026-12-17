@@ -1772,8 +1772,25 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     if (ApplyAnnihilator(state, state.active_player_index, atk_idx, declared_n, &declared_n,
                          duelhook::t_priority != nullptr ? &annihilator_triggers : nullptr))
     { m_ai.DropCommittedLineForCtrlInject(); }
-    ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n,
-                                duelhook::t_priority != nullptr ? &exile_top_triggers : nullptr);
+    std::vector<int> exile_attack_nums;
+    if (duelhook::t_priority != nullptr && !exile_top_triggers.empty())
+    {
+        exile_attack_nums = declaration_nums;
+        for (int i : atk_idx)
+        {
+            if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(exile_attack_nums.begin(), exile_attack_nums.end(), num) == exile_attack_nums.end())
+            { exile_attack_nums.push_back(num); }
+        }
+    }
+    if (ApplyAttackExileDefenderTop(state, state.active_player_index, atk_idx, declared_n,
+                                    duelhook::t_priority != nullptr ? &exile_top_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, exile_attack_nums, original_declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
 
     // Two-Headed Hellkite attack-trigger draw (attack_draw_cards): drawn at declare-attackers,
     // so the cards are in hand for the post-combat main. Mirrors TurnSolver::SimulateCombat.

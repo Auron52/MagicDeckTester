@@ -29995,16 +29995,29 @@ inline std::vector<AttackExileTopTrigger> CaptureAttackExileTopTriggers(
     return out;
 }
 
-inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
+inline bool ApplyAttackExileDefenderTop(GameState& state, int controller,
                                        const std::vector<int>& attacker_indices, int declared_n = -1,
                                        const std::vector<AttackExileTopTrigger>* captured = nullptr)
 {
-    if (controller != 0 || !state.opponent_library_dealt) { return; }
+    if (controller != 0 || !state.opponent_library_dealt) { return false; }
     if (captured != nullptr)
     {
+        bool priority_changed = false;
         for (const AttackExileTopTrigger& trigger : *captured)
         {
             if (trigger.controller != controller) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
             const int exiled = opponentdeck::TakeFromTop(state, trigger.count);
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -30013,9 +30026,9 @@ inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
                     + " cards from the top of their library");
             }
         }
-        return;
+        return priority_changed;
     }
-    if (attacker_indices.empty()) { return; }
+    if (attacker_indices.empty()) { return false; }
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // CR 508.4
     for (int k = 0; k < nsrc; ++k)
     {
@@ -30034,6 +30047,7 @@ inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
                 + " cards from the top of their library");
         }
     }
+    return false;
 }
 
 // ---- Two-Headed Hellkite: "Whenever this creature attacks, draw two cards." ---------------------
