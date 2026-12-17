@@ -473,10 +473,38 @@ def main():
         assert int(seed) == int(unit_seed) == row['seed'] == job['seed']
         assert (int(turn), win_digest, int(units)) == (row['win_turn'], row['digest'], row['units'])
         assert (row['win_turn'], row['digest']) == (row['a_win_turn'], row['a_digest'])
+    for group, runner in (('maze_replay', 'run-narrow-compound-maze-replay.py'),
+                          ('maze_trace', 'run-narrow-compound-maze-trace.py')):
+        maze_root = ROOT / group
+        maze = json.loads((maze_root / 'result.json').read_text())
+        note = json.loads((maze_root / 'archive_manifest.json').read_text())
+        assert maze['source_tree'] == 'a6e010fc72e54f5779d77366bf60b34cb5953c8c'
+        assert maze['binary_sha256'] == '2c3cf036b13b84cc9b6454de3966d11a6bf47a4c9c8e70a2fb154ab6874ef689'
+        assert digest(ROOT / runner) == note['runner_sha256']
+        assert digest(maze_root / 'result.json') == note['result_sha256']
+        assert digest(maze_root / 'manifest.json') == maze['manifest_sha256']
+        for name, expected_sha in note['files'].items():
+            assert digest(maze_root / name) == expected_sha
+        for arm, expected in (('off', (5, '393fc7072cd37a15', 62531)),
+                              ('on', (6, 'b0e705b7086934b9', 62501))):
+            win = (maze_root / arm / 'wins/maze__1541424.wins').read_text().split()
+            unit = (maze_root / arm / 'wins/maze__1541424.units').read_text().split()
+            assert win[0] == unit[0] == '1541424'
+            assert (int(win[1]), win[2], int(unit[1])) == expected
+            assert (maze['arms'][arm]['wt'], maze['arms'][arm]['digest'],
+                    maze['arms'][arm]['units']) == expected
+            assert digest(maze_root / arm / 'batch.out') == maze['arms'][arm]['stdout_sha256']
+            raw_err = gzip.decompress((maze_root / arm / 'batch.err.gz').read_bytes())
+            assert hashlib.sha256(raw_err).hexdigest() == maze['arms'][arm]['stderr_sha256']
+        if group == 'maze_trace':
+            off = gzip.decompress((maze_root / 'off/batch.err.gz').read_bytes()).decode()
+            on = gzip.decompress((maze_root / 'on/batch.err.gz').read_bytes()).decode()
+            assert '[fd] T5 line win=5 searched_depth=1' in off
+            assert '[fd] T5 line win=6 searched_depth=2' in on
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
-    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, compound-slot traces and focused repair, and Cyclone fixture')
+    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, compound-slot traces and focused repair, same-binary Mazes End displacement, and Cyclone fixture')
 
 
 if __name__ == '__main__':

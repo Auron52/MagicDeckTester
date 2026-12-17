@@ -1,0 +1,22 @@
+{
+  "source_tree": "a6e010fc72e54f5779d77366bf60b34cb5953c8c",
+  "binary_sha256": "2c3cf036b13b84cc9b6454de3966d11a6bf47a4c9c8e70a2fb154ab6874ef689",
+  "published_manifest_sha256": "5857d064571b8cb56c114dd1ee606414e79bddda01eca057afc2baf61a24fd27",
+  "manifest_sha256": "ee37558b53197af2d1aadc6dddc9140c2bd36b1d7928ee5a74053c0445856636",
+  "arms": {
+    "off": {
+      "wt": 5,
+      "digest": "393fc7072cd37a15",
+      "units": 62531,
+      "stdout_sha256": "56ebe423ce3d291ea2b023bd53757b5de3a230788ca4020baaa4b4695763ef31",
+      "stderr_sha256": "2dc845f912f2b26d102de5a0841f6b98b00623f3207c63fe7920bdd02405cf72"
+    },
+    "on": {
+      "wt": 6,
+      "digest": "b0e705b7086934b9",
+      "units": 62501,
+      "stdout_sha256": "10dff3d8eebbb8e570ca5c50d802bfd18be08443be4ca4cfb93e886c5eeb3607",
+      "stderr_sha256": "066d8060057b22c56fbe33afbbac0ab95821a33cddbc31b122f50b2dfc345a8d"
+    }
+  }
+}

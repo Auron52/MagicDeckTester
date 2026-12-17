@@ -320,3 +320,39 @@ focused repair that improves the Hydras line without moving Treefolk,
 Cyclone or Storage in the selected set. It is not a population result:
 the published 69-deck screen and fresh paired CPU/quality block remain
 required before claiming convergence.
+
+## Same-binary Mazes End displacement: compound rule fails the no-new-loss gate
+
+The published screen exposed Mazes End seed 1541424 changing from prior
+A's T5 to T6. A one-game replay on the **same PGO binary and source**,
+changing only `MTG_MANA_COMPOUND_EARLY`, isolates the cause. Flag off
+wins T5 with digest `393fc7072cd37a15` in 62,531 units; flag on wins T6
+with digest `b0e705b7086934b9` in 62,501 units. The flag-on result
+matches the published screen. A separate print-only FD trace keeps both
+outcomes: at turn 5, the off arm finds the T5 line, while the on arm
+commits a two-phase T6 line. The earlier priced compound work changes
+which continuation is found within the finite budget.
+
+This **rejects the current compound admission rule** under the stated
+no-new-displacement gate, despite its Hydras repair and 34/34 gain
+preservation. Use the complete published screen to measure the spread;
+do not treat this selected-set improvement as broad convergence or run
+the longer fresh paired CPU gate for this rejected source version.
+
+The completed [69-deck published screen](published_compound/result.json)
+independently verifies all 6,900 jobs and 69,000 raw game rows. Versus
+the published original it has **8 better, 60 tied, 1 worse** deck; Mazes
+End is the worse deck. The only play outcome changes versus prior A are
+Blood Sun 1541511 T6→T5, Hydras 1541284 T7→T6, and Mazes End 1541424
+T5→T6. Another 2,259 games change only search-unit counts; there are no
+new A-only forecast divergences. The prior fixed depth-one cadence
+screen had 10 better, 58 tied, 1 worse deck. Thus this admission rule
+does not improve the broad quality tradeoff enough to justify its extra
+repair path.
+
+The A-only screen totals 1,593,798,230 search units and 76,734,345 ms
+summed CPU. Relative to the published original-arm run, that is
++0.136% units and +11.38% CPU; the CPU comparison crosses separate
+runs and is only a screening signal. A fresh same-source paired CPU
+measurement would be required for a candidate that first clears the
+quality gate. This candidate does not.

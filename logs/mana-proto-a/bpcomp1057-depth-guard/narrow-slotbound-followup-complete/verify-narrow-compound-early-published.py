@@ -97,6 +97,7 @@ def main(label):
     assert len(seen) == 13800 and not pending
     assert set(cost) == set(archived) == set(result['deck_summary'])
     changed = []
+    outcome_changed = []
     new_later = []
     class_count = Counter()
     for deck in sorted(archived):
@@ -116,6 +117,8 @@ def main(label):
                 item = {'deck': deck, 'seed': seed, 'old': old,
                         'prior_a': prior_a, 'new_a': new}
                 changed.append(item)
+                if (new['wt'], new['digest']) != (prior_a['wt'], prior_a['digest']):
+                    outcome_changed.append(item)
                 if score(new['wt']) > score(prior_a['wt']):
                     new_later.append(item)
         summary = {'net_turns': delta, 'earlier': earlier, 'later': later,
@@ -124,6 +127,7 @@ def main(label):
         class_count['better' if delta < 0 else 'worse' if delta > 0 else 'tie'] += 1
     assert dict(class_count) == result['classification']
     assert changed == result['changed_vs_prior_a']
+    assert outcome_changed == result['outcome_changed_vs_prior_a']
     assert new_later == result['new_later_vs_prior_a']
     assert {k: sum(v[k] for v in cost.values()) for k in ('units', 'cpu_ms')} == result['a_cost_totals']
     fd = set()

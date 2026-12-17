@@ -316,43 +316,57 @@ cadence took 67,040 and cadence off took 77,389. Storage, Blood Sun,
 Treefolk, Cyclone, EDF and Elves keep their selected control wins. The
 [34 fresh A-earlier games](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/compound_early_gains34/result.json)
 retain all 34 win turns and digests. Goblins T3 remains open because its
-candidate is in phase 5. This is a focused improvement; the 69-deck
-screen and fresh paired CPU block are pending.
+candidate is in phase 5. This was a focused improvement only.
+The published screen has since found Mazes End 1541424 T5→T6. A
+[same-PGO-binary, flag-only replay](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/maze_replay/result.json)
+confirms that `MTG_MANA_COMPOUND_EARLY` causes the loss: off T5 in
+62,531 units, on T6 in 62,501. The [FD trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/maze_trace/result.json)
+shows a different turn-5 line within the finite budget. This current
+compound rule fails the no-new-loss gate. The completed
+[69-deck screen](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_compound/result.json)
+has 8 better, 60 tied and 1 worse deck versus the published original.
+Only three game outcomes differ from prior A: Blood Sun and Hydras each
+gain a turn, while Mazes End loses one. There is no new A-only forecast
+divergence. The A-only CPU total is +11.38% versus the separately run
+published original arm, a screening signal rather than a same-source
+paired estimate. A fresh paired CPU gate on this rejected source version
+is not warranted.
 
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
-| Repair churn | Global depth two: nine worse decks on published screen; fixed depth one: three worse decks on fresh heldout and one A-only forecast divergence | No worse deck or new A-only forecast divergence on a fresh paired block |
-| Known deficits | Priced compound admission restores selected Hydras, Treefolk and Cyclone wins; Mazes End and published Goblins T3 remain open; broad effects unknown | Close the remaining finite-budget deficits without reopening another line |
-| Cost | Fixed depth one +10.50% CPU for +0.093% units; prior A +10.44% CPU | Demonstrate falling CPU premium on the same source and cohort |
-| Code churn | Four observed-slot probes failed; one compound admission rule recovers three selected wins and retains 34/34 gains | Confirm the rule on broad cohorts, then remove rejected levers |
+| Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; compound rule: one worse published deck, Mazes End, caused by the new rule | No worse deck or new A-only forecast divergence on a fresh paired block |
+| Known deficits | Priced compound admission restores selected Hydras, Treefolk and Cyclone wins but newly displaces Mazes End 1541424; published Goblins T3 remains open | Close the remaining finite-budget deficits without reopening another line |
+| Cost | Fixed depth one +10.50% paired CPU for +0.093% units; compound published A-only +11.38% CPU across runs for +0.136% units | Demonstrate falling CPU premium on the same source and cohort |
+| Code churn | Four observed-slot probes failed; current compound rule adds 92/removes 8 solver lines versus frozen source and creates a new loss | Replace the rule with a measured boundary and remove rejected levers |
 
-The **fixed global schedule is rejected now**. The priced compound rule
-passes its focused gate, which is early evidence of convergence in repair
-churn. The December 19 readout must test its broad quality and cost,
-including whether it moves any other wins. By December 22, require a
-measured reduction in open useful
-deficits and displaced wins, with a plausible CPU path; otherwise make
-the rethink decision then. Around December 29 is the planned go/rethink
-point, and January 6 is the outside limit. The user asked for a decision
-within two to three weeks at most, preferably sooner. Continuing requires
+The **fixed global schedule and current compound rule are rejected**.
+The compound rule passed its focused gate but caused a new Mazes End loss
+on the published screen, with no credible falling CPU signal. This is
+evidence against claiming repair-churn convergence from selected controls
+alone. By December 22, require a measured reduction in open useful deficits
+and displaced wins, with a plausible CPU path; otherwise make the rethink
+decision then. If a positive path has only a small measured residual,
+December 29 is the final go/rethink point and January 6 the outside limit.
+The user asked for a decision within two to three weeks at most, preferably
+sooner. Continuing requires
 convergence in quality, cost and repair churn together, not merely exact
 reachability.
 
-### Next source hypothesis after the depth-two rejection
+### Boundary constraints after the depth-two and compound rejections
 
 `MTG_BP_DEPTH=2` currently makes `AppendBreakpointVariants` fan out a
 second rank-zero breakpoint for every wave-zero-eligible base before the
 base is applied. The Soldiers ablation and four other new-loss replays
 show this global fan-out moves finite-budget decisions. The Goblins T3
 witness shows one such earlier nested candidate can be valuable. The
-next isolated comparison should record what a base actually reaches,
-then admit and price its second-breakpoint rank at the same node only
-when that base offers a real second breakpoint. Test whether the
-persistent walker can hand it out early enough for Goblins without
-changing the original base subsequence. Keep unlimited-depth search
-at its existing depth-one behavior; the exact-depth A gains already
-work there.
+compound experiment proves that a scored host can expose a useful
+second breakpoint, but promoting it inside the shared finite budget can
+displace an unrelated correct line. The next boundary must preserve the
+original candidate sequence and effective budget for those lines while
+funding the observed compound candidate. Keep unlimited-depth search at
+its existing depth-one behavior; the exact-depth A gains already work
+there. Measure any extra CPU rather than assuming this separation is free.
 
 The focused plan-origin probe sharpens that rule: both Hydras 1541284's
 useful T6 and global depth-two Goblins 1526322's recovered T3 commit rank
@@ -367,7 +381,11 @@ their focused controls: each changes search units in two cases without
 restoring Hydras or Goblins. The full depth-one stream quality and CPU gates
 also reject fixed cadence. The priced compound admission rule now clears
 the focused Hydras, Treefolk, Cyclone, Storage, Blood Sun, EDF and Elves
-controls and retains all 34 fresh A gains. Run the 69-deck published
-screen and fresh paired gate before treating this as convergence. A new
-displaced loss rejects the admission rule; do not add a deck-specific or
-turn-specific exception to make the focused set green.
+controls and retains all 34 fresh A gains, but Mazes End 1541424 is a
+newly displaced win under the same PGO binary. The complete screen shows
+one worse deck and only three changed outcomes versus prior A. Seek a
+different candidate-level boundary that preserves the original
+finite-budget sequence. Do not
+add a deck-specific or turn-specific exception to make the focused set
+green. The fresh paired gate belongs to a candidate that first passes
+the published no-new-loss check.

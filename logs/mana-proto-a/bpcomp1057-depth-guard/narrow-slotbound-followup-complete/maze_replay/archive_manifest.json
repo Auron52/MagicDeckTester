@@ -1,0 +1,17 @@
+{
+  "source_dir": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/narrow-compound-maze-replay",
+  "runner_sha256": "122b0ece70bd30f3479c7ed7a7c6aaafd69839620ce18bec14ca60792bf3a1c0",
+  "result_sha256": "752028239387b0609360773048258c3cd160da0330f730a4d0117cff666900e2",
+  "files": {
+    "manifest.json": "ee37558b53197af2d1aadc6dddc9140c2bd36b1d7928ee5a74053c0445856636",
+    "off/batch.err.gz": "f75343f72678ad7b7ab847192ee6437ecb91d4afea698cc0d1fe883e36d9b956",
+    "off/batch.out": "67373b173dfdc09874e272f307243558a3ea54542732b623adc3092cc037a333",
+    "off/wins/maze__1541424.units": "944f84b53fdfc9842bb9f390c9d49ba2b9ab4fd69b279f48b94ad0ed4de99fd0",
+    "off/wins/maze__1541424.wins": "fe5572ee22d91882bd6b70bdbf44092c2ee596e5d6d2783e09331e766ef9c4c3",
+    "on/batch.err.gz": "4cd0eb16d1f467b0da2d09c8ec1a61c0a3d9095708705c296ea39cab6936f950",
+    "on/batch.out": "4c6c994728aaa95ad108e8fac730f7d7d1db8956b0f3219e1bae2758ba43e67c",
+    "on/wins/maze__1541424.units": "9fbea27024ec0421ab041d7dc24f0c3845640065687d5ada4f5f0f5555b26ccc",
+    "on/wins/maze__1541424.wins": "3d60a209cc1764140cd14b79699e5840e71ee82cc4c1402b3d6bd1b23cd70d1f",
+    "result.json": "752028239387b0609360773048258c3cd160da0330f730a4d0117cff666900e2"
+  }
+}

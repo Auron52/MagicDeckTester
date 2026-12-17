@@ -76,6 +76,7 @@ def main():
     prior = json.load(gzip.open(PUBLISHED / 'all-games.json.gz', 'rt'))
     assert set(rows) == set(prior)
     changed_vs_prior_a = []
+    outcome_changed_vs_prior_a = []
     new_later_vs_prior_a = []
     deck_summary = {}
     for deck, data in sorted(rows.items()):
@@ -91,6 +92,8 @@ def main():
                 item = {'deck': deck, 'seed': seed, 'old': old,
                         'prior_a': prior_a, 'new_a': new}
                 changed_vs_prior_a.append(item)
+                if (new['wt'], new['digest']) != (prior_a['wt'], prior_a['digest']):
+                    outcome_changed_vs_prior_a.append(item)
                 if score(new['wt']) > score(prior_a['wt']):
                     new_later_vs_prior_a.append(item)
         deck_summary[deck] = {'net_turns': delta, 'earlier': earlier,
@@ -114,6 +117,7 @@ def main():
               'manifest_sha256': meta['manifest_sha256'], 'decks': 69,
               'games_per_deck': 1000, 'classification': dict(classification),
               'deck_summary': deck_summary, 'changed_vs_prior_a': changed_vs_prior_a,
+              'outcome_changed_vs_prior_a': outcome_changed_vs_prior_a,
               'new_later_vs_prior_a': new_later_vs_prior_a,
               'fd_trial': sorted([list(x) for x in fd]),
               'fd_only_trial': sorted([list(x) for x in fd - prior_old_fd]),
@@ -130,6 +134,7 @@ def main():
     (OUT / 'main69-table.md').write_text('\n'.join(table) + '\n')
     print(json.dumps({'classification': result['classification'],
                       'changed_vs_prior_a': len(changed_vs_prior_a),
+                      'outcome_changed_vs_prior_a': outcome_changed_vs_prior_a,
                       'new_later_vs_prior_a': len(new_later_vs_prior_a),
                       'worse_decks': {d: v for d, v in deck_summary.items() if v['net_turns'] > 0},
                       'fd_only_trial': result['fd_only_trial'],
