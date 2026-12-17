@@ -1732,6 +1732,36 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         duelhook::t_priority != nullptr ? &untap_snow_triggers : nullptr);
     // Raggadragga (attack_untap_mana_ability_attackers, Boars I3b): the DECLARED attackers with a mana ability (the
     // first declared_n slots), by m_number; untapped right after ResolveCombatDamage, beside Jorn's untap.
+    if (duelhook::t_priority != nullptr)
+    {
+        // Each Raggadragga/attacker pair already triggered at declaration. Keep the
+        // original prefix and any attacking tokens stable across a response that
+        // removes a battlefield slot before the later combat helpers use atk_idx.
+        std::vector<int> attacking_nums = declaration_nums;
+        for (int i : atk_idx)
+        {
+            if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(attacking_nums.begin(), attacking_nums.end(), num) == attacking_nums.end())
+            { attacking_nums.push_back(num); }
+        }
+        for (const AttackUntapManaTrigger& trigger : untap_mana_triggers)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = trigger.source;
+            object.controller_index = trigger.controller;
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            if (duelhook::t_priority(state, site))
+            {
+                m_ai.DropCommittedLineForCtrlInject();
+                duelhook::RefindAttackers(state, attacking_nums, original_declared_n, atk_idx, declared_n);
+            }
+            if (duelhook::TurnOver()) { return; }
+        }
+    }
     const std::vector<int> ragga_untap = AttackUntapManaAttackers(
         state, state.active_player_index, atk_idx, declared_n,
         duelhook::t_priority != nullptr ? &untap_mana_triggers : nullptr);

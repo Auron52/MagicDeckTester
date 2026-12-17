@@ -1504,6 +1504,57 @@ TEST_CASE("Duel S1: Raggadragga's untap trigger survives its watcher leaving")
     CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 10))].tapped);
 }
 
+TEST_CASE("Duel S1: Raggadragga priority keeps the attacker after its watcher leaves")
+{
+    Load();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    s.deck_has_attack_untap = true;
+    auto put = [](GameState& state, const char* name, int number, bool summoning_sick)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = summoning_sick;
+        state.battlefield.push_back(p);
+    };
+    put(s, "Raggadragga, Goreguts Boss", 20, true);
+    put(s, "Llanowar Elves", 10, false);
+    g_attack_priority_points = 0;
+    g_declared_recount = -1;
+    g_real = &s;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (&state != g_real) { return false; }
+        if (site.kind == duelhook::PrioritySite::Kind::Window
+            && site.window == duelhook::Window::AfterAttackers)
+        {
+            g_declared_recount = site.declared_n;
+            return false;
+        }
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger || site.object == nullptr
+            || site.object->source.m_number != 20) { return false; }
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(Find(state, 10) >= 0);
+        ++g_attack_priority_points;
+        Erase(state, 20);  // shifts the declared attacker's battlefield index
+        return true;
+    };
+    MtgTestSeam::GeCombatPhase(eng, s);
+    duelhook::t_priority = nullptr;
+    g_real = nullptr;
+    CHECK(g_attack_priority_points == 1);
+    CHECK(g_declared_recount == 1);
+    CHECK(Find(s, 20) < 0);
+    REQUIRE(Find(s, 10) >= 0);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(Find(s, 10))].tapped);
+}
+
 TEST_CASE("Duel S1: Kalonian Hydra's team doubling survives its attacker leaving")
 {
     Load();
