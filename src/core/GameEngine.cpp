@@ -1598,8 +1598,13 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Elder Gargaroth's "choose one" attack trigger (token / life / draw): same CR 508.4 point, the searched
     // GameState::scripted_attack_choose_mode pin. Mirrors TurnSolver's SimulateOneCombat (lockstep, ONE shared
     // helper). Deck-gated inert.
-    ApplyAttackChooseOneTriggers(state, state.active_player_index, atk_idx,
-                                 duelhook::t_priority != nullptr ? &choose_triggers : nullptr);
+    if (ApplyAttackChooseOneTriggers(state, state.active_player_index, atk_idx,
+                                     duelhook::t_priority != nullptr ? &choose_triggers : nullptr))
+    {
+        m_ai.DropCommittedLineForCtrlInject();
+        duelhook::RefindAttackers(state, declaration_nums, declared_n, atk_idx, declared_n);
+    }
+    if (duelhook::TurnOver()) { return; }
 
     // Primeval Titan's attack trigger ("whenever this creature enters or attacks, you may search
     // your library for up to two land cards, put them onto the battlefield tapped"): same CR 508.4

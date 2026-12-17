@@ -31243,27 +31243,40 @@ inline bool ResolveAttackChooseOneMode(GameState& state, int controller, const C
 // a trigger resolves even if its source has since left (CR 603.3). The pin is SPENT afterwards whether or not a
 // trigger fired, so a variant whose Gargaroth never attacked leaves combat in its base plan's state (the
 // MTG_COMBAT_PIN_FOLD comparison) and a later projection this turn reads the default.
-inline void ApplyAttackChooseOneTriggers(GameState& state, int controller, const std::vector<int>& attacker_indices,
+inline bool ApplyAttackChooseOneTriggers(GameState& state, int controller, const std::vector<int>& attacker_indices,
                                          const std::vector<AttackChooseOneTrigger>* captured = nullptr)
 {
-    if (!state.deck_has_attack_choose_one) { return; }
+    if (!state.deck_has_attack_choose_one) { return false; }
     const int packed = state.scripted_attack_choose_mode;
     state.scripted_attack_choose_mode = -1;
     if (captured != nullptr)
     {
-        if (captured->empty()) { return; }
+        if (captured->empty()) { return false; }
+        bool priority_changed = false;
         DrawTriggerFlushScope _dtf(state);
         for (const AttackChooseOneTrigger& trigger : *captured)
         {
             if (trigger.controller != controller) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(trigger.source);
             if (d == nullptr || !d->params.attack_choose_one) { continue; }
+            if (duelhook::t_priority != nullptr)
+            {
+                StackEntry object;
+                object.type = StackEntry::EntryType::Triggered;
+                object.source = trigger.source;
+                object.controller_index = controller;
+                duelhook::PrioritySite site;
+                site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+                site.object = &object;
+                priority_changed |= duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return priority_changed; }
+            }
             if (!ResolveAttackChooseOneMode(state, controller, d->params,
-                                            trigger.source.m_name.str(), trigger.mode)) { return; }
+                                            trigger.source.m_name.str(), trigger.mode)) { return priority_changed; }
         }
-        return;
+        return priority_changed;
     }
-    if (attacker_indices.empty()) { return; }
+    if (attacker_indices.empty()) { return false; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     std::vector<const CardDefinition*> srcs;
     std::vector<std::string> names;
@@ -31277,7 +31290,7 @@ inline void ApplyAttackChooseOneTriggers(GameState& state, int controller, const
         srcs.push_back(d);
         names.push_back(self.card.m_name.str());
     }
-    if (srcs.empty()) { return; }
+    if (srcs.empty()) { return false; }
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
     std::vector<int> modes, legal;
     for (std::size_t k = 0; k < srcs.size(); ++k)
@@ -31296,8 +31309,9 @@ inline void ApplyAttackChooseOneTriggers(GameState& state, int controller, const
             const int pick = (*g_play_attack_mode_chooser)(state, controller, names[k], mode);
             if (std::find(legal.begin(), legal.end(), pick) != legal.end()) { mode = pick; }
         }
-        if (!ResolveAttackChooseOneMode(state, controller, p, names[k], mode)) { return; }
+        if (!ResolveAttackChooseOneMode(state, controller, p, names[k], mode)) { return false; }
     }
+    return false;
 }
 
 // Projection twin of the mode-A half, for PendingAttackDamage. Resolves the mode exactly as
