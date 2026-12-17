@@ -6301,3 +6301,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Thunderkin-target Linux builds are at 377/521 and 266/521 objects. The
   latest completed reference scan passed 196 worktrees before this child was
   added; another scan is needed after its worktree exists.
+
+## 292. Immutable declared-attacker boundary (2026-12-17 02:19 UTC)
+
+* Code review found a real S1 re-find defect: `GameEngine::CombatPhase`
+  passed its mutable `declared_n` back as the declaration prefix after each
+  priority response. If the first declared attacker left, a second response
+  could exclude a surviving later attacker from the declared count.
+  `wip/duel-s1-refind-count` at `0b0b4b3ec` (source
+  `2c081011c1f0cb0e5b585c3e10567f10787b9a44`, test
+  `c032c25c5495ecdf9904eebc73cbbddfe0157238`) preserves the original
+  prefix length across the eight pre-token re-finds. Its real CombatPhase test
+  removes Inferno Titan at its point, changes the board again at Tectonic
+  Giant's point, and requires AfterAttackers to still report Giant as one
+  declared attacker. This is WIP, with exact-source Windows CI `49958189132`
+  building and a source-pinned Linux full-unit gate queued after Mavren.
+* The one-sided K16 extension is live at 193/630 jobs. Utvara capture and
+  Thunderkin-target Linux builds are at 394/521 and 274/521 objects. The
+  reference scan covering 197 worktrees is still running; this newest
+  worktree will need a subsequent scan.
