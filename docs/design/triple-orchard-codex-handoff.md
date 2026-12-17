@@ -42,6 +42,15 @@ Timer actually advanced07:54:36,next08:22:58; root rechecked physical heartbeat
 functions877 completion waiter remains active. PRIMARY references clean07:54.
 This is a VERIFIED WAIT, not a blocked run or completed goal; do not restart.
 
+Actual standard baseline reached50/1000 at08:07 or earlier; game48 completed
+497211ms in this genuine PGO run. Peak11,211,259,904bytes; no guard. Thus the
+previously difficult native48 also completed inside the real required baseline,
+without an added standalone witness. Last logged slow completion gi57 at08:22.
+Root physical08:23:40 check confirms same738271/738344 identities LIVE, receipt
+RUNNING_STANDARD_BASELINE. Timer actually advanced08:23:05,next08:51:58;
+global2h08:30:58 / per-process2h08:55:25. Functions877 remains the active finite
+completion waiter. Still no complete1000 profile; no adoption or restart.
+
 Donate evidence was actually copied and independently rehashed under scout
 preserved-before-next-stage/ (executed helper SHAdec32af8, probe/cache and both
 journal backups, manifest.json). After terminal review ONLY, future Donate
