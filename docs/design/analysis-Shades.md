@@ -14,6 +14,18 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-17 22:12 UTC (coordinator): MULLGEN RUN 4 STOPPED by the USER ("Why are we running generation if we
+  are not happy with the cost yet?" -> "Yes, let's do that.").
+  - Finding: the real floor rate was ~5.9-6.0 roll7/s vs run 3's 5.4 (same cells and seeds), so round 2 gave
+    ~10% on the generation, not the 2.3x of the 120-hand bench; projected ~3 days vs the USER's 1-2 day target.
+    PGO is not the cause (one-core check: PGO ~1.9x faster than Release on the same 30 hands).
+  - Journal (play_digest c1d95d359536cbe3, commit 4160669f0, ~88K roll7) backed up to
+    `logs/shades/journal-backup/run4-20261217T2212/`; original left in decks/Shades/ (resumable with the same
+    recipe if play does not change).
+  - Cost work runs in worktree `.claude/worktrees/shades-cost` (branch wip/shades-cost): representative
+    cost sample, census, sound folds, cost+quality of the USER-owned levers (MTG_SOLVE_CHARGE, overrun ceiling).
+    Relaunch only when the representative sample projects ~1-2 days.
+
 - 2026-12-17 ~18:15 UTC (coordinator): MULLGEN RUN 4 RUNNING from scratch on 4160669f0 (src tree
   f9b1f7bdfe60...), after prune round 2 (Stage 5f part 9; tutor rule = castable-now reading).
   - Launched 15:02 UTC (`MTG_BUILD_JOBS=4 bash scripts/mullgen.sh run decks/Shades fast`); PGO rebuilt
