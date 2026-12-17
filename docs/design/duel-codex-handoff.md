@@ -6935,5 +6935,5 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   K8 to K16 and B fixed K8 in both arms. No full paired win-rate estimate is
   available yet. The cumulative Hydra Linux gate is building Release, and the
   Ulamog priority child is awaiting exact Windows CI and its Linux parent gate.
-  A full 208-worktree reference-safety scan is running; its result must be
-  recorded before any worktree removal or session close.
+  The full reference-safety scan passed 208/208 worktrees with exit 0. No
+  unprotected reference game was found.
