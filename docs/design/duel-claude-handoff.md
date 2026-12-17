@@ -98,3 +98,14 @@ Next steps, in order:
    its own build, units and identity check first. Jorn lands only on its own attack probe and route gates.
 5. At session close: `python3 scripts/check_references_safe.py`, push the checkpoint to
    `backup/duel-overnight-20261217-0335`, `CronDelete 0ac31e93`.
+* **22:40 UTC, K16 interim (419/420 pairs, only `prevent_damage__01` K16 still running; it can move the
+  difference by at most 0.24 points):** A wins K8 186, K16 183, paired -0.72 points (95% CI -4.49 to +3.06),
+  31 K16 gains vs 34 losses, A CPU 2.09x, total 1.61x. The pilot's +3.81 did not hold.
+* **USER asked to review the flipped games.** `logs/duel/k16-flips/run.sh` (PID 3387436) waits for the K16
+  `ALL.DONE`, then replays both arms of all ~65 flipped deals with traces (same frozen binary 84ba6862 and
+  cards), indexes them as viewer set `set5: K8 vs K16 result flips` (`build/scratch/duel/replays/set5_k16_flips`,
+  re-indexed every 10 min while running), and requires each replay to reproduce its original winner, round
+  and digests (`verify.txt`). Markers: `batch.DONE`, `verify.DONE`, `check.DONE`, `ALL.DONE`/`STOPPED`.
+* **USER direction on consistency:** they may want the duel engine heuristic-backed: heuristics breaking ties
+  and close calls, and in some cases full prunes like the goldfish providers. Not started; the flip review is
+  the input for where.
