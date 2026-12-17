@@ -6,6 +6,7 @@ import shutil, signal, subprocess, time
 p = argparse.ArgumentParser()
 p.add_argument('--index', type=int, choices=(96,), required=True)
 p.add_argument('--source', required=True)
+p.add_argument('--field-census-only', action='store_true', help='Stop after the first actual T5 field histogram; no game/profile completion claim')
 p.add_argument('--build-receipt', type=Path, required=True)
 p.add_argument('--output', type=Path, required=True)
 a = p.parse_args()
@@ -72,6 +73,8 @@ r = dict(owner='/root', pid=os.getpid(), started=now(), stage='WAIT_BIG', source
          mapping='Unmodified analyzer1000/d5/b20/max8/staticDefault/NO_GATE. Seed shifted by original index; SetupGame gi affects only inactive legacy land mode. No ordinary batch spawns. GDB finish ends after its first actual RunGame; no profile produced.',
          environment={k:v for k,v in env.items() if k.startswith('MTG_')})
 r['wall_cap_seconds']=1200
+r['field_census_only']=a.field_census_only
+field_observed=False
 r['driver_starttime']=Path(f'/proc/{os.getpid()}/stat').read_text().split(') ',1)[1].split()[19]
 def save():
     t=O/'receipt.tmp'; t.write_text(json.dumps(r,indent=2)+'\n'); t.replace(O/'receipt.json')
@@ -101,6 +104,12 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
         print(json.dumps({k:v for k,v in r.items() if k!='pins'}),flush=True)
         deadline=time.monotonic()+r['wall_cap_seconds']
         while child.poll() is None:
+            if a.field_census_only and '[prep-census] FIELD_DIFF T5 ' in (O/'run.stderr').read_text():
+                field_observed=True
+                r['field_census_observed']=now()
+                r['diagnostic_completion_signalled']=guard.signal_owned_session(child.pid,start,signal.SIGKILL)
+                save()
+                break
             m=mem();used=sum(x['rss_bytes']+x['swap_bytes'] for x in guard.session_members(child.pid))
             r.update(observed=now(),bytes=used,host_available_bytes=m['MemAvailable'])
             r['peak_bytes']=max(used,r['peak_bytes']);save()
@@ -113,10 +122,15 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
     assert not guard.session_members(child.pid)
     frozen()
     stdout=(O/'run.stdout').read_text();stderr=(O/'run.stderr').read_text()
-    assert r['returncode']==0
-    assert stdout.count('MDT_NATIVE_GAME_START')==1 and stdout.count('MDT_NATIVE_GAME_COMPLETE')==1
-    assert 'AnalyzerEngine::RunForRecords' in stdout and 'received signal' not in stdout
+    if a.field_census_only:
+        assert field_observed and '[prep-census] FIELD_DIFF T5 ' in stderr
+        assert stdout.count('MDT_NATIVE_GAME_START')==1 and 'MDT_NATIVE_GAME_COMPLETE' not in stdout
+        r.update(game_completed=False,diagnostic_complete=True)
+    else:
+        assert r['returncode']==0
+        assert stdout.count('MDT_NATIVE_GAME_START')==1 and stdout.count('MDT_NATIVE_GAME_COMPLETE')==1
+        assert 'AnalyzerEngine::RunForRecords' in stdout and 'received signal' not in stdout
     assert 'Card scores (1000 games, depth=5)' in stderr
     assert not list(inputs.glob('*.profile.json'))
-    r.update(stage='ACTUAL_NATIVE_GAME_TERMINAL_REQUIRES_REVIEW',finished=now())
+    r.update(stage='ACTUAL_FIELD_CENSUS_TERMINAL_REQUIRES_REVIEW' if a.field_census_only else 'ACTUAL_NATIVE_GAME_TERMINAL_REQUIRES_REVIEW',finished=now())
     done=True;save();print(json.dumps({k:v for k,v in r.items() if k!='pins'}),flush=True)
