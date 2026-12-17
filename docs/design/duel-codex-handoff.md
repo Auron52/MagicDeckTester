@@ -6516,3 +6516,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   final-capture Linux build is at 136/521 and the reanimate-capture child at
   16/521. Militia, Raggadragga, Harbin and Bogbeast exact-source Windows
   runs remain in progress. No new outcome is inferred from partial jobs.
+
+## 303. K manifest and viewer audit (2026-12-17 03:43 UTC)
+
+* An independent read of `k16_extension/manifest.json` verified **630 jobs
+  in 315 matched groups** keyed by both deck paths, seeds and game indices.
+  Every group has exactly `(A K8, B K8)` and `(A K16, B K8)`; B is K8 in
+  all 630 jobs. The strict report separately pins the manifest and binary
+  SHA-256, requires all 630 `.wins` files and deterministic `[duel]` rows,
+  and combines these pairs with the validated 105-pair pilot for 420 matched
+  pairs. The frozen batch process remains live (260/630 jobs); no partial
+  win-rate inference is made.
+* The viewer process still runs from the primary checkout. The replay page
+  returned HTTP 200, and its API lists 420 replays including exactly 105 in
+  the K8 review set with `setOrder=-1` (first in the UI's set ordering).
+  Earlier checks found all 105 review traces replay-consistent with zero
+  errors. This is the currently reviewable set; the S1 WIP InlineTrigger
+  responder menus have not been landed.
