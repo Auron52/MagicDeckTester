@@ -6753,3 +6753,22 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   M1 fixture CI `49985240837` and M1 integration CI `49985680444` all remain
   in Release compilation at this checkpoint. The cumulative Kalonian waiter
   PID `2997322` and M1 fixture gate PID `2999196` are live without results.
+
+## 318. Force plus final-capture integration WIP (2026-12-17 06:16 UTC)
+
+* The corrected M1 Force branch and final S1 declaration branch have a clean
+  merge. The combined worktree is `build/scratch/duel/m1_force_final_wt`, branch
+  `wip/duel-m1-force-final`, merge commit `284da5211` (pushed). Exact source
+  tree `763692c86f1461b9bf825a0a5c2ebe3bf7760f87`, test tree
+  `32b9a38b822270cfffd60e13a5ca72ac3fcb56fd`; `git diff --check` passed.
+  Windows CI `49989065382` started on this commit. This is an integration
+  candidate only: its parent branches and final-capture identity, route and
+  300-game audit have not yet finished. Run focused and full Linux units,
+  identity, route parity and a play-changing paired A/B on this exact combined
+  tree before considering the Force menu for landing.
+* A fresh full `python3 scripts/check_references_safe.py` passed with exit 0
+  across **206** worktrees after adding the combined worktree. Primary source
+  is unchanged, and the primary viewer still serves the 105-game K8 review
+  set. At 06:15 UTC, K16 extension had 339/630 completed jobs, the final
+  capture Linux build had reached 501/521, and Kalonian plus both earlier M1
+  Windows runs were still compiling. No new win-rate or landing verdict.
