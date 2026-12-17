@@ -1420,3 +1420,43 @@ TEST_CASE("Shades USER rule TL: the tutors fetch Exsanguinate only when lethal t
         CHECK(prov.TutorCandidates(s, 0, dt).size() == 2);
     }
 }
+
+TEST_CASE("Shades USER rule EX: a {T}-cost activation's mana source is not spare (Myriad crack after a Ghast cast)")
+{
+    // Held-out 2HG gi 334 (2026-12-17): the spare probe counted the untapped Myriad Landscape's {C}, paid extort with
+    // the crack's {2}, and the crack failed -- so "Swamp + Crypt Ghast + crack Myriad", the line that wins T4 after
+    // Diabolic Tutor fetches the second Ghast, had no variant that cracked the Myriad.
+    const ShadesProvider prov;
+    GameState s = ShBase(1);
+    s.turn_number = 3;
+    s.players[0].lands_played_this_turn = 0;
+    s.players[0].life = 30;
+    s.players[1].life = 28;
+    s.m_provider = &prov;
+    ShPut(s, "Sol Ring", 201);
+    ShPut(s, "Crypt Ghast", 200);
+    ShPut(s, "Myriad Landscape", 202);
+    s.players[0].hand.push_back(ShCard("Crypt Ghast", 400));
+    s.players[0].hand.push_back(ShCard("Swamp", 401));
+    s.players[0].hand.push_back(ShCard("Exsanguinate", 402));
+    ShLibrary(s, {"Swamp", "Swamp", "Swamp", "Swamp", "Exsanguinate", "Swamp"});
+    REQUIRE(prov.ExtortExcessOnly(s, nullptr));
+    int found = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        bool crack = false;
+        for (const Action& a : p.actions) { if (TurnSolver::IsLandSearchActivation(a)) { crack = true; } }
+        if (!crack || !ShCasts(p, "Crypt Ghast") || p.land_to_play != "Swamp" || p.actions.size() != 2) { continue; }
+        ++found;
+        CHECK(p.mihail_pay_choice.PaySpare());
+        CHECK(p.mihail_pay_choice.SpareReserve().generic >= 3);   // the crack's {2} + the Myriad's own {C}
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, true);
+        CHECK(ShCount(ro.players[0].graveyard, "Myriad Landscape") == 1);   // cracked
+        int swamps = 0;
+        for (const Permanent& q : ro.battlefield) { if (q.card.m_name.str() == "Swamp") { ++swamps; } }
+        CHECK(swamps == 4);                     // the drop + the two fetched
+        CHECK(ro.players[1].life == 28);        // nothing was spare: the trigger declined
+    }
+    CHECK(found == 1);
+}

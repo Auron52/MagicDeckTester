@@ -115565,6 +115565,27 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         hold += excess_per_fetch * cards;
                     }
                     reserve.generic += hold;
+                    // A {T}-COST ACTIVATION'S SOURCE IS NOT SPARE MANA (2026-12-17, held-out 2HG gi 334 / gi 258). The
+                    // spare probe (PayDrawPlayoutSpare) asks whether the rest of the line stays payable on the board as it
+                    // stands, and that board still counts an untapped Myriad Landscape's {C} -- but the plan's own
+                    // "{2}, {T}, Sacrifice" crack taps it, so its mana can never pay anything in this plan. Without this
+                    // the probe paid extort with the crack's {2}, the crack failed, and "Swamp + Crypt Ghast + crack
+                    // Myriad" became "Swamp + Crypt Ghast + extort" (2 Swamps short next turn): the tutor-for-Ghast line
+                    // that wins T4 was unfindable, since this rule leaves no declining variant to fall back on. So each
+                    // activation whose cost taps an untapped mana source of ours adds that source's yield to the
+                    // reserve, offsetting exactly what the probe over-counts (a tapped or non-mana source adds nothing).
+                    for (const Action& a : mp.actions)
+                    {
+                        if (a.kind != Action::Kind::ActivatePermAbility || !PermAbilityTaps(a.ability_mode)) { continue; }
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.card.m_number != a.sac_source_id || q.controller_index != state.active_player_index) { continue; }
+                            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                            if (!q.tapped && qd != nullptr && !qd->params.produces.empty())
+                            { reserve.generic += PermanentManaYield(state, q, *qd); }
+                            break;
+                        }
+                    }
                     mp.mihail_pay_choice.SetPaySpare(/*pre_combat=*/false, reserve);
                     ++n_spare;
                     continue;
