@@ -1,6 +1,18 @@
 # Donate K18 preparation
 
 
+### Latest user authorization — December17,12:44UTC
+
+Finish Triple Triad readiness FIRST. Then seek easy Donate provider prunes to
+improve normal play cost, check quality/cost and adopt supported changes. After
+that run Donate generation using17buckets: combine Memory Lapse, Thoughtseize,
+Toxic Deluge and Innocent Blood. This explicitly supersedes the earlier full-gen
+cost HOLD once those preceding steps are done. No generation or new Donate run
+started yet. Reuse existing cost/quality/rejected-prune evidence; no manufactured
+broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
+scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
+validated source. Root owns stages under the active main goal.
+
 ### Completed-generation analogy — December17,12:43UTC
 
 User asks for actual other-deck comparison. Matched FAST R30 examples reusing
