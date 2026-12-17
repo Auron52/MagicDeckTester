@@ -115564,7 +115564,57 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                         ? d->params.tutor_count_from_graveyard : 1;
                         hold += excess_per_fetch * cards;
                     }
-                    reserve.generic += hold;
+                    // A CONTINUATION CAN ALSO SPEND IT ON A CARD ALREADY IN HAND (2026-12-17, regression d5 s3003 gi1 /
+                    // d0 s2002 gi585 at d8 b0). A plan whose line can open a breakpoint continuation this phase -- a
+                    // tutor or draw, a planeswalker cast (its post-entry loyalty ability: Liliana's +1 puts a Swamp in
+                    // hand), a loyalty activation, or a walker of ours already in play -- is followed by a re-plan that may
+                    // cast the cards the plan left in hand, often with a land the continuation adds. gi1 T4 (3 Swamps
+                    // under a Ghast, Ghast + Liliana in hand): the plan "Liliana" paid extort from the third Swamp's
+                    // spare {B}, so after her +1 and the found Swamp the continuation had 3 mana for the second Ghast's 4;
+                    // the T5 kill (two Ghasts, Exsanguinate X = 13, Liliana's -3) was unfindable. So such a plan also
+                    // holds the mana value of every nonland card in hand it does not cast and every flashback cost in our
+                    // graveyard: "excess" is then mana nothing else this phase can use. A plan with no continuation is
+                    // unchanged (its later casts are the line's own, already held).
+                    bool cont = false;
+                    for (const Action& a : mp.actions)
+                    {
+                        if (cont) { break; }
+                        if (a.is_draw || a.kind == Action::Kind::ActivateLoyalty) { cont = true; break; }
+                        if (!is_cast(a)) { continue; }
+                        const CardDefinition* d = ActionCastDef(a);
+                        if (d != nullptr && (IsLibraryTutor(d->params) || d->params.tutor_to_hand
+                                             || d->params.tutor_count_from_graveyard > 0 || d->params.draw > 0
+                                             || d->params.cast_draw > 0 || !d->params.loyalty_abilities.empty()))
+                        { cont = true; }
+                    }
+                    if (!cont)
+                    {
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.controller_index != state.active_player_index) { continue; }
+                            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                            if (qd != nullptr && !qd->params.loyalty_abilities.empty()) { cont = true; break; }
+                        }
+                    }
+                    if (cont)
+                    {
+                        const Player& me_pl = state.players[static_cast<std::size_t>(state.active_player_index)];
+                        for (int hi = 0; hi < static_cast<int>(me_pl.hand.size()); ++hi)
+                        {
+                            bool cast_here = false;
+                            for (const Action& a : mp.actions)
+                            { if (a.kind == Action::Kind::CastFromHand && a.hand_index == hi) { cast_here = true; break; } }
+                            if (cast_here) { continue; }
+                            const CardDefinition* hd = CardDatabase::Instance().LookupCached(me_pl.hand[static_cast<std::size_t>(hi)]);
+                            if (hd != nullptr && !hd->card.IsLand()) { hold += hd->card.m_mana_cost.ManaValue(); }
+                        }
+                        for (const Card& c : me_pl.graveyard)
+                        {
+                            const CardDefinition* gd = CardDatabase::Instance().LookupCached(c);
+                            if (gd != nullptr && gd->params.flashback_cost.has_value()) { hold += gd->params.flashback_cost->ManaValue(); }
+                        }
+                    }
+                    reserve.generic = std::min(255, reserve.generic + hold);
                     // A {T}-COST ACTIVATION'S SOURCE IS NOT SPARE MANA (2026-12-17, held-out 2HG gi 334 / gi 258). The
                     // spare probe (PayDrawPlayoutSpare) asks whether the rest of the line stays payable on the board as it
                     // stands, and that board still counts an untapped Myriad Landscape's {C} -- but the plan's own

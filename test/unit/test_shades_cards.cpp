@@ -1520,3 +1520,33 @@ TEST_CASE("Shades discard-into-X fold: no plan casts Thoughtseize / Hymn at the 
         CHECK(x_only > 0);
     }
 }
+
+TEST_CASE("Shades USER rule EX: a plan with a continuation holds the mana its hand cards need (Liliana, then a Ghast)")
+{
+    // Regression d5 s3003 gi1, T4 (2026-12-17): three Swamps under a Crypt Ghast, Liliana and a second Ghast in hand.
+    // "Liliana" (then her +1 finds a Swamp; the continuation plays it and casts the Ghast) paid extort from the third
+    // Swamp's spare {B}, leaving 3 mana for the 4-mana Ghast. The extort trigger must decline there.
+    const ShadesProvider prov;
+    GameState s = ShBase(3);
+    s.turn_number = 4;
+    s.players[0].lands_played_this_turn = 0;
+    s.m_provider = &prov;
+    ShPut(s, "Crypt Ghast", 200);
+    int k = 400;
+    for (const char* n : {"Thoughtseize", "Increasing Ambition", "Crypt Ghast", "Liliana of the Dark Realms", "Exsanguinate"})
+    { s.players[0].hand.push_back(ShCard(n, k++)); }
+    ShLibrary(s, {"Swamp", "Nirkana Revenant", "Swamp", "Exsanguinate", "Swamp", "Crypt Ghast"});
+    REQUIRE(prov.ExtortExcessOnly(s, nullptr));
+    int lone = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (p.actions.size() != 1 || !ShCasts(p, "Liliana of the Dark Realms") || !p.land_to_play.empty()) { continue; }
+        ++lone;
+        CHECK(p.mihail_pay_choice.PaySpare());
+        CHECK(p.mihail_pay_choice.SpareReserve().generic >= 4);   // at least the Ghast in hand
+        GameState ro = s;
+        TurnSolver::ApplyPlan(ro, p, true);
+        CHECK(ro.players[1].life == 20);   // declined: the Swamp's {B}{B} stays for the continuation's Ghast
+    }
+    CHECK(lone > 0);
+}
