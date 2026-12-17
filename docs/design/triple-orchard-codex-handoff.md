@@ -1,5 +1,71 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Twelfth continuity owner accepts explicit root transfer — 2026-12-17 04:25 UTC
+
+Original objective remains ACTIVE/UNFINISHED: "Resume docs/design/triple-orchard-codex-handoff.md on wip/triple-triad-codex and complete its remaining implementation and verification work."
+Root explicitly transferred SOLE repository/workflow ownership to
+`/root/resume_continuity_backup/takeover_continuity_backup/continuity_standby/fresh_continuity_coordinator/eleventh_backup`.
+Root is READ ONLY until its passive retirement audit. Successor fulfilled ONLY
+its standby goal (226,241 processed tokens; retain this in cumulative250K
+handoff accounting), then created the SAME original objective as a fresh ACTIVE
+Codex goal. Root's original unfinished blocked API entry was NOT completed.
+Current owner must trigger a fresh handoff at cumulative250K, normally finish
+250-350K and NEVER400K; the standby consumption counts despite the new goal.
+
+Own physical recurring29min plus separate2h status timer functions85/unified19015,
+PID706012/start14398413, armed04:24:33: next04:53:33/06:24:33UTC, VERIFIED LIVE.
+Own exact completion + separate recurring2h per-scout-process observer
+functions74/unified95933, PID705546/start14384521, ACTUALLY registered scout
+681593/start13763655 and analyzer681652/start13764071 at04:22:14; next per-process
+2h06:22:14. R/eleventh-owner-dynamic-completions/{observer.py,jobs.json,launch.json,heartbeat.json}
+binds copied existing observer SHA9200e340a82368e508b0f63a69540733f107226333f88d02408d8a6d963fb51a.
+New workflow receipts must be registered there and actual registrations verified.
+Old own standby29min22/PID587618 may retire ONLY after85 replacement verification;
+root may retire ONLY passive212/265 (582610/592158), never actual scout/viewer.
+
+Fresh SAME-TYPE shallow standby `/root/overnight_continuity_backup` ACKed repo/
+tools/current top/ACTIVEgoal and READ ONLY assignment; physical29min PID705700/
+start14388839, functions4/unified36868, next04:51:57UTC. It monitors this new
+owner and takes over only explicit handback or verified inactivity while this
+objective is unfinished. One active writer only. No closed-host/conversation
+wake guarantee exists; current owner keeps the turn active through next stages.
+
+ACTUAL transfer audit04:24:07 confirms scout681593/13763655, analyzer681652/
+13764071, own observer705546/14384521, fresh standby705700/14388839, PRIMARY
+viewer402729/8489564 and root watcher401971/8481058 all physically MATCH/LIVE.
+Scout receipt remains RUNNING_SCOUT: current/peak4,124,549,120bytes, no guard,
+source82fe9/officialPGO01eac/K18/d1b1/workX1000 frozen, all32workers/solebiglock.
+Exact running command from Donate checkout:
+`python3 -u docs/design/donate-k18-phases-20261217-codex.py scout --review <absolute R>/donate-k18-discovery-20261217/terminal-reviewed.json`.
+Actual output R/donate-k18-scout-20261217/{receipt.json,phase.log}; rootexec66810
+is historical process ownership, do not restart. Executed runner4311aa736 is
+PINNED: no edit while live. This fresh physical check before04:38 closes the
+predecessor's current2h interval; successor's next separate2h06:22 is verified.
+
+NEXT: await actual scout terminal + both process identities absent; independently
+review native rc0, all frozen pins, K18/d1b1/digest7923f378bab85c02, projection,
+compatible cache/probe and no premature profile. Write actual terminal-reviewed
+receipt with review_passed/proceed_to=generate/profile_sha256/hash bindings.
+Then archive EXACT executed phase runner in scout evidence BEFORE adding
+MTG_BUILD_JOBS=2 to the next runner environment (compiler cap only; simulation32).
+Run canonical continuation from Donate:
+`python3 -u docs/design/donate-k18-phases-20261217-codex.py generate --review <absolute R>/donate-k18-scout-20261217/terminal-reviewed.json`.
+It runs `bash scripts/mullgen.sh run decks/Donate fast` with normal validation;
+register/verify new exact process and recurring2h coverage, inspect every actual
+validation/adoption result, commit/push only completed validated artifacts.
+No oldK20 artifacts/cache/journal reuse, extra setting screen, parallel engine
+run or status-only stop. Applicable mulligan-profile/regression-testing source
+skills are read by the current owner.
+
+Completed evidence remains: Orchard/sourceaaba/officialPGO delivered PRIMARY,
+all4 exact Windows CI runs reviewedPASS; native944/30-arm representation proofs;
+224-tree reference scanSAFE03:59. Triple real1000 FAILED its unchanged12GiB
+memory guard02:22:43 at13,014,011,904bytes, >=96done/exact failinggiUNKNOWN,
+all processes ABSENT, NO result/profile. No success review/partial adoption or
+blind1000 retry. Coin WAITING_TO_GENERATE_MULLIGAN_PROFILE; Donate fallback is
+productive work now. PRIMARY UI/server/CRLFdeck/references/build.lock/run4.pid
+remain protected, no other agent owns code files for concurrent edits.
+
 ## Current owner and next action — verified 2026-12-17 04:00 UTC
 
 **Objective unfinished; /root remains sole ACTIVE owner.** Orchard is delivered
