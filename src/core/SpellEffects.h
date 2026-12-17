@@ -29424,9 +29424,130 @@ inline void ApplyAttackQuestCounters(GameState& state, int controller,
     }
 }
 
-inline void ApplyAttackSelfPumps(GameState& state, int controller,
-                                 const std::vector<int>& attacker_indices, int declared_n = -1)
+struct AttackSelfPumpTrigger
 {
+    int source_number = 0;
+    int target_number = 0;
+    int controller = 0;
+    int flat_power = 0;
+    int per_attacker_power = 0;
+    int per_attacker_tough = 0;
+    std::vector<std::string> attacker_subtypes;
+    int per_permanent_power = 0;
+    int per_permanent_tough = 0;
+    std::string permanent_subtype;
+    bool team_pump = false;
+};
+
+inline std::vector<AttackSelfPumpTrigger> CaptureAttackSelfPumpTriggers(
+    const GameState& state, int controller,
+    const std::vector<int>& attacker_indices, int declared_n = -1)
+{
+    std::vector<AttackSelfPumpTrigger> triggers;
+    const int nsrc = DeclaredSpan(attacker_indices, declared_n);
+    const int bf_size = static_cast<int>(state.battlefield.size());
+    for (int k = 0; k < nsrc; ++k)
+    {
+        const int idx = attacker_indices[static_cast<std::size_t>(k)];
+        if (idx < 0 || idx >= bf_size) { continue; }
+        const Permanent& a = state.battlefield[idx];
+        if (a.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        if (!d) { continue; }
+        const CardParams& p = d->params;
+        if (p.attack_self_pump_flat_power == 0 && p.attack_pump_power_per_other_matching == 0
+            && p.attack_pump_tough_per_other_matching == 0
+            && (p.attack_self_pump_per_other_subtype.empty()
+                || (p.attack_self_pump_power == 0 && p.attack_self_pump_tough == 0)))
+        { continue; }
+        triggers.push_back({a.card.m_number, a.card.m_number, controller,
+                            p.attack_self_pump_flat_power,
+                            p.attack_pump_power_per_other_matching,
+                            p.attack_pump_tough_per_other_matching,
+                            p.subtypes_affected,
+                            p.attack_self_pump_power, p.attack_self_pump_tough,
+                            p.attack_self_pump_per_other_subtype, false});
+    }
+    // Kragma Warcaller watches each matching declared Minotaur. The source's later
+    // departure cannot erase an already-fired trigger.
+    for (const Permanent& source : state.battlefield)
+    {
+        if (source.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
+        if (!d || d->params.attack_pump_matching_power <= 0) { continue; }
+        for (int k = 0; k < nsrc; ++k)
+        {
+            const int idx = attacker_indices[static_cast<std::size_t>(k)];
+            if (idx < 0 || idx >= bf_size) { continue; }
+            const Permanent& a = state.battlefield[idx];
+            if (a.controller_index != controller) { continue; }
+            bool matches = d->params.subtypes_affected.empty();
+            for (const std::string& sub : d->params.subtypes_affected)
+            { if (a.AnimatedAllTypes() || CardHasSubtype(a.card, sub)) { matches = true; break; } }
+            if (matches)
+            { triggers.push_back({source.card.m_number, a.card.m_number, controller,
+                                  d->params.attack_pump_matching_power, 0, 0, {}, 0, 0, {}, true}); }
+        }
+    }
+    return triggers;
+}
+
+inline void ApplyAttackSelfPumps(GameState& state, int controller,
+                                 const std::vector<int>& attacker_indices, int declared_n = -1,
+                                 const std::vector<AttackSelfPumpTrigger>* captured = nullptr)
+{
+    if (captured != nullptr)
+    {
+        for (const AttackSelfPumpTrigger& trigger : *captured)
+        {
+            if (trigger.controller != controller) { continue; }
+            int target_idx = -1;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                if (state.battlefield[i].card.m_number == trigger.target_number
+                    && state.battlefield[i].controller_index == controller)
+                { target_idx = i; break; }
+            }
+            if (target_idx < 0) { continue; }
+            Permanent& target = state.battlefield[static_cast<std::size_t>(target_idx)];
+            target.temp_power_bonus += trigger.flat_power;
+            if (trigger.team_pump) { continue; }
+            if ((trigger.per_attacker_power != 0 || trigger.per_attacker_tough != 0)
+                && !trigger.attacker_subtypes.empty())
+            {
+                int others = 0;
+                for (int idx : attacker_indices)
+                {
+                    if (idx < 0 || idx >= static_cast<int>(state.battlefield.size()) || idx == target_idx)
+                    { continue; }
+                    const Permanent& other = state.battlefield[static_cast<std::size_t>(idx)];
+                    bool matches = other.AnimatedAllTypes();
+                    for (const std::string& sub : trigger.attacker_subtypes)
+                    { if (matches || CardHasSubtype(other.card, sub)) { matches = true; break; } }
+                    if (matches) { ++others; }
+                }
+                target.temp_power_bonus += trigger.per_attacker_power * others;
+                target.temp_tough_bonus += trigger.per_attacker_tough * others;
+            }
+            if (!trigger.permanent_subtype.empty()
+                && (trigger.per_permanent_power != 0 || trigger.per_permanent_tough != 0))
+            {
+                int others = 0;
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    if (i == target_idx) { continue; }
+                    const Permanent& other = state.battlefield[static_cast<std::size_t>(i)];
+                    if (other.controller_index == controller
+                        && (other.AnimatedAllTypes()
+                            || CardHasSubtype(other.card, trigger.permanent_subtype)))
+                    { ++others; }
+                }
+                target.temp_power_bonus += trigger.per_permanent_power * others;
+                target.temp_tough_bonus += trigger.per_permanent_tough * others;
+            }
+        }
+        return;
+    }
     if (attacker_indices.empty()) { return; }
     const int bf_size = static_cast<int>(state.battlefield.size());
     const int nsrc = DeclaredSpan(attacker_indices, declared_n);   // sources: declared only (CR 508.4)

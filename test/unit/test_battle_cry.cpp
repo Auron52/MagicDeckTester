@@ -328,6 +328,41 @@ TEST_CASE("Duel S1: attack-token triggers retain declaration sources and delayed
     CHECK(TokensCreated(geist, "Angel") == 0);
 }
 
+TEST_CASE("Duel S1: attack pumps retain watcher triggers and read current attackers")
+{
+    EnsureCardsLoaded();
+    GameState warcaller = Fresh();
+    Put(warcaller, "Kragma Warcaller", 0, 11);  // nonattacking watcher
+    const int raider = Put(warcaller, "Deathbellow Raider", 0, 12);
+    const std::vector<int> declared{ raider };
+    const auto triggers = CaptureAttackSelfPumpTriggers(warcaller, 0, declared, 1);
+    REQUIRE(triggers.size() == 1);
+    CHECK(triggers[0].source_number == 11);
+    CHECK(triggers[0].target_number == 12);
+    warcaller.battlefield.erase(warcaller.battlefield.begin());
+    ApplyAttackSelfPumps(warcaller, 0, declared, 1, &triggers);
+    CHECK(ByNumber(warcaller, 12).temp_power_bonus == 2);
+
+    GameState late = Fresh();
+    const int late_raider = Put(late, "Deathbellow Raider", 0, 12);
+    const std::vector<int> late_attackers{ late_raider };
+    const auto none = CaptureAttackSelfPumpTriggers(late, 0, late_attackers, 1);
+    CHECK(none.empty());
+    Put(late, "Kragma Warcaller", 0, 11);
+    ApplyAttackSelfPumps(late, 0, late_attackers, 1, &none);
+    CHECK(ByNumber(late, 12).temp_power_bonus == 0);
+
+    GameState piledriver = Fresh();
+    const int pd = Put(piledriver, "Goblin Piledriver", 0, 21);
+    const int lackey = Put(piledriver, "Goblin Lackey", 0, 22);
+    std::vector<int> attacking{ pd, lackey };
+    const auto pd_trigger = CaptureAttackSelfPumpTriggers(piledriver, 0, attacking, 2);
+    REQUIRE(pd_trigger.size() == 1);
+    attacking.push_back(Put(piledriver, "Goblin Lackey", 0, 23));  // enters attacking before resolution
+    ApplyAttackSelfPumps(piledriver, 0, attacking, 2, &pd_trigger);
+    CHECK(ByNumber(piledriver, 21).temp_power_bonus == 4);
+}
+
 TEST_CASE("Hero of Bladehold's token count is FLAT; Adeline's scales per opponent (2HG)")
 {
     EnsureCardsLoaded();
