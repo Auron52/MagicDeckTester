@@ -24,8 +24,11 @@ case with the SAME official PGO image and unchanged default play recipe. gi96
 is the first unconfirmed game, a hypothesis rather than a proven failing index.
 One worker,12GiB diagnostic cap,4GiB RAM/10GiB swap floors,20minute wall cap;
 GDB stops after its first native RunGame and traces mmap>=128MiB call stacks.
-No profile can be produced. Existing adopted timers and exact observer remain
-live; new diagnostic receipt will be registered after launch. No source change
+No profile can be produced. ACTUALLY launched12:01:46: driver789786/start
+17141736, GDB/session789855/start17142102, unified95018; finite waiterfunctions993 (986 completed its first50s poll).
+Output/receipt R/triple-native96-allocation-aaba-20261217. Exact observer ACTUALLY registered both identities12:01:57; separate2h
+deadlines armed, independently verified in its heartbeat12:02:37.
+Existing adopted29min/global2h timers remain live. No source change
 or new full baseline is selected. Donate full generation remains ON HOLD.
 
 ### User cost limit — Donate full generation ON HOLD, 2026-12-17 08:30 UTC
