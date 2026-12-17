@@ -20,6 +20,26 @@ No invented comparison/search branches/new builds/replays are requested.
 
 ### Donate scout completed; Triple profile is next — 2026-12-17 06:54 UTC
 
+Triple ACTUALLY RUNNING since06:55:20: driver738271/start15303005,
+analyzer738344/start15303370, unified90715. Root finite completion waiter
+functions877 awaits that exact unified driver handle (VERIFIED still running).
+DO NOT concurrently write_stdin90715 or edit the pinned cap14 launcher.
+Receipt/output: R/triple-standard-baseline-aaba0cc64f97-cap14-20261217.
+Actual06:57:02 root check: both exact identities LIVE, stage
+RUNNING_STANDARD_BASELINE, no guard, current1,111,494,656/peak1,692,426,240bytes.
+Adopted724502 observer ACTUALLY registered triple-cap14 driver+child06:55:25,
+separate2h due~08:55:25; dynamic heartbeat06:55:50/seen confirms identities.
+Adopted29min timer ACTUALLY advanced06:56:06,next07:24:58; global2h08:30:58.
+Standby remains recovery/read-only; no competing engine process is authorized.
+
+Donate evidence was actually copied and independently rehashed under scout
+preserved-before-next-stage/ (executed helper SHAdec32af8, probe/cache and both
+journal backups, manifest.json). After terminal review ONLY, future Donate
+helper gained MTG_BUILD_JOBS=2 for normal validation compiler memory; no
+simulation worker/recipe/source change. Donate258f159e2 committed/pushed.
+Use THAT checkout's helper for eventual generation; original helper is archived
+to resolve the scout receipt's execution pin after this documented update.
+
 Root's exact finite waiter actually completed06:54:03. Donate driver681593 and
 analyzer681652 exact identities are absent; receipt terminal rc0, no guard.
 Prepared terminal reviewer actually PASS06:54:18: all620534 cell-sides have
