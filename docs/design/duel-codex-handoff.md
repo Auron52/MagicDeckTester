@@ -6320,3 +6320,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   Thunderkin-target Linux builds are at 394/521 and 274/521 objects. The
   reference scan covering 197 worktrees is still running; this newest
   worktree will need a subsequent scan.
+
+## 293. Cumulative S1 Linux gate (2026-12-17 02:26 UTC)
+
+* `logs/duel/s1-refind-count/cumulative_gate.sh` is a second source-pinned
+  full Release build and full-unit gate for the cumulative priority tip
+  `0b0b4b3ec`. It waits for the independent final-capture fast gate, then
+  builds/tests the complete tip once in the box lane. This obtains an earlier
+  full Linux verdict than waiting for a fresh 521-object build at each of the
+  linear WIP point branches. Its output is
+  `build/scratch/duel/s1_refind_cumulative_gate/{build,units}.DONE`, then
+  `ALL.DONE` or `STOPPED`. The original source-pinned serial gates remain
+  queued and untouched at this checkpoint; do not run both gate scripts on
+  `s1_refind_count_wt/build` simultaneously if the serial parent chain later
+  catches up. No cumulative verdict is claimed.
