@@ -6373,3 +6373,27 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * K16's one-sided extension is live at 210/630 jobs. Utvara capture and
   Thunderkin-target fast Linux builds are at 470/521 and 327/521. The
   post-Militia reference scan of 199 worktrees is running.
+
+## 296. Test-syntax gate repair and reference safety (2026-12-17 02:51 UTC)
+
+* The Thunderkin-target fast Linux gate stopped at object 328/521 on
+  `test_red_elementals.cpp:821`: doctest rejects a `CHECK(a || b)` expression.
+  This is the same test-only syntax failure seen in earlier Windows runs; it
+  gives no engine verdict. The original final-capture fast gate was stopped
+  before meaningful compilation because it pins that same failing test tree.
+* `logs/duel/s1-attach-target/fast_gate_ci_fix.sh` now pins child
+  `0f462937a` (same `src` tree `775e11b4660ee339f8a265f726a427e56879dc18`,
+  fixed `test` tree `1fe9c7fb2846f32e55a043d3cf96ca7df89f00c4`) for the
+  Release build and full Linux units. The 23-case identity, viewer-route
+  parity, 300-duel audit and cumulative Militia Linux scripts were redirected
+  to this exact child and restarted; no result has been claimed. The old
+  fast gate has a `SUPERSEDED` marker. The earlier Utvara-priority Linux
+  branch gate and queued attack-integration fast gate, whose Windows jobs
+  show the inherited doctest failure, were stopped to free the small-job
+  lane; their `STOPPED` markers explicitly point to the cumulative fixed-test
+  gate. The old serial chain's resulting stops are supersessions, not engine
+  failures. The fixed final-target and cumulative-tip Windows CIs remain live.
+* A full reference safety scan passed **199** worktrees with exit 0. The
+  primary viewer still returns HTTP 200 for `/duel-replay` and
+  `/api/duel-replays`; its K8 review set remains available. The one-sided
+  K16 extension has 218/630 jobs and no final report yet.
