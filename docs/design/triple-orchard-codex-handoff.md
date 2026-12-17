@@ -1,5 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+## Actual Donate native discovery started — 2026-12-17 02:26 UTC
+
+Root remains sole active owner. After actual Triple baseline memory failure
+(reviewed, all its processes absent), the user-authorized Donate fallback is
+RUNNING_CANONICAL_NATIVE_DISCOVERY since02:26:02.895. Driver678957/start13687151,
+worker678985/start13687305, actual PGO analyzer678986/start13687315. Exact command:
+`python3 -u docs/design/donate-k18-discovery-20261217-codex.py` from the Donate K18
+checkout. Runner commit1468e8590 pushed. Receipt/logs in
+R/donate-k18-discovery-20261217; root exec session42800. The canonical discover_k
+function uses unchanged PLAYd5/b20, policy SHA3a058e56b9576b4aa0716348c79c997e97f3af9851d3c1470d15cb01f65c0c4e,
+actual frozen source82fe9/official PGO01eac..., nproc32/workers32, sole big lock,
+original allocator,12GiB whole guard and host headroom. No other big/small engine
+runs. Current result K remains UNPROVEN. No profile K edit, generation scout or
+generation started, no old cache/journal copied. Existing d1/b1 generation pair
+unchanged. Canonical script captures full output/actual native rc for review.
+
+Exact completion observer265 registered driver+worker and separate engine
+identity file, with per-process recurring2h status timers. Root212/standby22
+provide29min owner checks; verify dynamic heartbeat registrations. Next actual
+discovery terminal -> process absence/input/output/rc/classes review -> write K
+only if actual17/18 -> canonical recommend scout alone -> mullgen.sh run fast
+and normal validation/adoption. Triple remains missing its real baseline due to
+memory guard; no blind1000 retry/source mutation/extra comparison selected.
+Coin/Orchard delivered; PRIMARY viewer retained, unprofiled Triple option works.
+Current turn active, no closed-conversation wake guarantee.
+
 ## Triple baseline stopped at memory guard; Donate fallback — 2026-12-17 02:24 UTC
 
 Root remains sole active owner. Actual baseline guard fired02:22:43.793933 at
