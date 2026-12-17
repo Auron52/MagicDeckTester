@@ -1,5 +1,58 @@
 # Donate K18 preparation
 
+## USER COST HOLD — do not launch full generation (2026-12-17 08:30 UTC)
+
+Latest user: "When we have days available for generation I would probably
+prefer to do Blood Sun, which we have fought long and hard and is still
+expensive. Donate likely has some additional headroom or we could get more
+aggressive with the buckets."
+Reserve a future multi-day window for Blood Sun. Donate needs a cheaper
+approach. More aggressive bucket proposals may now be explored, but no specific
+new groups have been adopted. Triple's running standard profile stays first.
+
+### Arithmetic proposals, not timed runs or adopted policies
+
+All proposals below first merge Memory Lapse, Thoughtseize, Toxic Deluge and
+Innocent Blood. Further merges are cumulative:
+
+| K | Additional groups | Cell-sides | Count-scaled hours |
+|---|---|---:|---:|
+| 17 | None | 426362 | 55.9 |
+| 16 | Ponder + Preordain | 286292 | 37.5 |
+| 15 | Also Dig Through Time + Treasure Cruise | 229336 | 30.0 |
+| 14 | Also Brainstorm with Ponder/Preordain | 148512 | 19.5 |
+| 13 | Also Watery Grave + Drowned Catacomb | 107240 | 14.1 |
+| 12 | Also Gitaxian Probe with the other cantrips | 65942 | 8.6 |
+
+These scale the native81.3h guide by hand-space size ONLY; changed hand mixtures
+and adaptive sampling can change cost. They are not ETAs or quality evidence.
+K13 preserves Probe's free-cast distinction. K12 loses it. The common aggressive
+groups also lose Brainstorm's fetch/put-back distinction, Dig's selection versus
+Cruise's raw draw and double-blue cost, and checkland versus shockland opening
+behavior. Casting still uses each actual card's effects and costs; the keep and
+bottom table would share their statistical bucket. Review these tradeoffs
+before a new scout; do not launch another multi-hour comparison or silently
+reduce sample quality. Engine headroom is a separate possible remedy, to be
+investigated from existing cost evidence first. No engine source was changed.
+Actual native card data was read before these role comparisons. Detailed
+arithmetic: R/donate-k18-scout-20261217/aggressive-bucket-space-arithmetic.json.
+
+User: "I feel like Donate is likely still too slow to generate, unfortunately.
+We can't afford almost 4 days just for a generation."
+This supersedes all generation/fallback launch instructions below. Full Donate
+generation has NOT started; its output directory is absent. Preserve the
+reviewed K18 scout and rehashed backups; do not launch the queued81.3h job.
+
+Cheap arithmetic using the complete native buckets/deck caps gives426362
+cell-sides for the approved K17 all-four-spell merge, versus620534 at K18:
+31.3% fewer. Scaling81.3h by this count ratio gives55.9h at unchanged average
+cost; this is NOT a timed K17 ETA and still does not establish an affordable
+generation. No extra scout, simulation, bucket/profile change or generation
+was run. Evidence R/donate-k18-scout-20261217/k17-space-arithmetic.json.
+Do not automatically start either configuration after Triple finishes/fails.
+Root's main goal still owns the running Triple profile. Revisit Donate only
+with an affordable approach; preserve sample quality and normal validation.
+
 ## Scout complete; generation queued behind Triple — 2026-12-17 06:56 UTC
 
 Root's main conversation goal is ACTIVE and owns the workflow. Donate scout
