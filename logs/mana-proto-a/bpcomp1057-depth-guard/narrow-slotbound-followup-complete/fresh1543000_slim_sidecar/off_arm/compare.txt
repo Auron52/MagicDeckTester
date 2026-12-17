@@ -1,0 +1,4 @@
+Sidecar-off A arm (trial__ jobs, MTG_MANA_COMPOUND_SIDECAR=0) vs the sidecar-on A arm of the paired block, fresh 1543000, slim be7f67573:
+games 69000; win-turn or digest differences 0; units-only differences 4411.
+units off 1,565,313,336 vs on 1,566,543,352 (+0.079%). Thread CPU off 106,972,099 ms vs on 106,490,496 ms (separate runs, different lane contention; not a paired CPU measure).
+Per-deck net vs original is identical to the sidecar-on arm (worse: Bruna +1).

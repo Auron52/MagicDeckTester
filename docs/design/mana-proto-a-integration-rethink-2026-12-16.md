@@ -570,3 +570,10 @@ CPU. The budget-sound shape is the boundary this doc already asks for: **charge 
 the base search keeps the original's sequence and full budget. That allowance is unlimited at budget 0, so nothing becomes unfindable. It is
 read-only toward base state, like the sidecar, but an A-added win must still tighten the base cutoff. Catching the 317 duplicate-state
 A-added plans before they are applied is a sound collapse worth ~29% of the excess here, but not enough on its own (317 left vs 308 needed).
+
+**Sidecar off vs on, fresh 1543000** ([compare](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/fresh1543000_slim_sidecar/off_arm/compare.txt)):
+all 69,000 A games have the same win turn and digest with the sidecar off and on; 4,411 differ in units only (+0.079%, the same as
+published). So on held-out seeds the sidecar moves no outcome. Its whole measured value is the published Hydras 1541284 deficit,
+achieved with no displaced win. It is a correct, contained fix for one class (an immediately lethal compound second breakpoint), not a
+general quality lever. The held-out residuals all belong to the budget-starvation family above. The prototype aimed at that family,
+**A-added plans billed to a separate, capped allowance** (branch `wip/mana-proto-a-allowance-20261217`), is being built.
