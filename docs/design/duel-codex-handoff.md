@@ -6986,3 +6986,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `logs/duel/s1-priority-identity/verify23.py`. These gates are prepared and
   syntax-checked; no identity result is claimed yet. Default-duel and route
   checks still follow for either child before landing.
+
+## 330. Live handles after priority identity queue (2026-12-17 07:58 UTC)
+
+* Both identity scripts are launched and waiting on their source-pinned Linux
+  parent gates: Ulamog PID `3076738`, unified exec session `75669`; Guide PID
+  `3076737`, session `69258`. Their checks have not produced identity verdicts.
+  Guide Linux gate PID `3065388` (session `59930`) waits exact Windows CI
+  `50002385531`, then Ulamog Linux. Ulamog Linux gate PID `3045223`
+  (session `40091`) waits exact Windows CI `49997509912`, then cumulative
+  Hydra Linux. Both Windows jobs remain in Release build.
+* Final-capture route parity is green for seeds 21/7/43, 142/142 total
+  matched frames, zero split gaps. The one-sided K16 extension is at
+  404/630 jobs, PID `2768539`; the final-capture 300/arm audit PID `2898765`
+  waits its big-run lock. Hydra cumulative Linux gate PID `2997322` is at
+  173/521 Release build steps. Combined M1 Force Linux gate PID `3052564`
+  (session `62133`) waits Windows CI `49999187553` and the Hydra gate.
+* Primary `src` is still `4db1d4e630796ad5ed00609a1141e2969ec2e1c3`,
+  with only the pre-existing user-owned `test/ref_bench.json` and text files
+  dirty. The primary viewer remains PID `2748753`. The most recent full
+  reference-safety scan passed 209/209 worktrees. No worktree removal is
+  underway.
