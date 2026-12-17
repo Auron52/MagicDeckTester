@@ -357,7 +357,7 @@ not warranted. The focused controls had missed the Blood Sun seed.
 | Useful A lines retained | 34/34 fresh A-earlier play turns retained at exact depth; 28/34 beat original exact search | Preserve these gains in the next candidate |
 | Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse; read-only sidecar: **none worse on the published cohort** (both displaced wins traced to one mechanism, probe writes into base search state) | No worse deck or new A-only forecast divergence on a fresh paired block |
 | Known deficits | Read-only sidecar (`fe300fd68`) passes the published screen: Hydras 1541284 T6, Mazes End 1541424 T5 and Blood Sun 1541874 T6 together, 0 worse decks, 0 later games; published Goblins T3 remains open (phase-5 candidate) | Hold this on a fresh paired held-out block; close Goblins without reopening another line |
-| Cost | Fixed depth one +10.50% paired CPU for +0.093% units; compound published A-only +11.38% CPU across runs for +0.136% units | Demonstrate falling CPU premium on the same source and cohort |
+| Cost | Same source, same binary, published cohort: read-only sidecar adds +0.079% units and no measurable CPU; the A premium over original is +8.30% CPU for +0.199% units (unchanged from +8.36% earlier) | The sidecar is cost-neutral; the A per-node premium itself still has no falling path |
 | Code churn | Passing read-only sidecar slimmed to **+120/−3** solver lines on frozen prior A `adeeac97f` (experimental branch +504/−255), one default-off switch, focused-identical | Confirm the slim build is byte-identical on the full published cohort |
 
 The **fixed global schedule, shared-walker compound rule, and isolated-walker
@@ -477,6 +477,33 @@ The retained change is **+120/−3** solver lines against `adeeac97f`; the exper
 The [slim focused gate](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/slim_focused/result.json)
 matches the `fe300fd68` focused result on 45/45 games in both arms in win turn, digest **and** units.
 
-Next: the same-binary `off` and `original` arms on the published cohort (running serially, 11:14 UTC on)
-give the probe's paired incremental cost and the A premium on this source. Then come exact-depth recovery
-and the decision on a fresh paired held-out block.
+**Same-binary cost on the published cohort.** Three arms of `297994f3ac5c` on the same Release binary
+(archived and independently verified: [sidecar](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_pure_sidecar_sidecar/result.json),
+[off](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_pure_sidecar_off/result.json),
+[original](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_pure_sidecar_original/result.json)).
+The **off** arm reproduces every published prior-A outcome (0 of 69,000 changed; 302 rows differ in units only,
+from the slot-bounded reserve) and keeps prior A's Hydras +1. The **original** arm reproduces the published
+original byte for byte, units included.
+
+| Arm (Release, 32 workers) | Units | Thread CPU ms | vs original |
+|---|---:|---:|---|
+| original | 1,591,633,618 | 96,002,948 | — |
+| A, sidecar off | 1,593,547,003 | 105,035,057 | units +0.120%, CPU +9.41% (**contended**) |
+| A + read-only sidecar | 1,594,806,776 | 103,971,479 | units **+0.199%**, CPU **+8.30%** |
+
+The off arm overlapped a two-core small-lane build and focused replay (11:20–11:45 UTC), so its CPU is
+inflated. The sidecar and original arms ran uncontended, so their +8.30% is the clean A premium on this source.
+The sidecar's own increment is **+0.079% units** with no measurable CPU. The A premium is unchanged from
+earlier measurements (+8.36% published, +10.44% fresh, both PGO): **no falling CPU signal yet**. The excess is
+spread across decks; the top eight (Blood Sun, Snow, Cyclone, EDF, Gods, Alchemist, Melira Pod, Five Colour)
+carry 61% of it, while units move by only 0.2%. This is a per-node cost of A's augment generation, not
+search width, and it is a separate track from the sidecar.
+
+Exact-depth recovery needs no new run. The sidecar requires `budget != nullptr && !budget->Unlimited()`, so play at
+`--budget-ms 0` is unchanged from prior A. No sidecar game is later than prior A, so every A-later game is one
+whose d8 b0 recovery was already shown.
+
+Next (queued serially on the big slot): the slim binary's sidecar arm on the published cohort, which must equal
+the `fe300fd68` sidecar arm byte for byte. After it comes a **fresh paired held-out block at seeds 1543000–1543999**
+(never used before; the 1542000 block supplied the focused controls, so it is not held out for this candidate),
+with original and A pooled in one batch on the slim binary.
