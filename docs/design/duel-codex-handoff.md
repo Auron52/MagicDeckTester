@@ -6038,3 +6038,40 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   running from `logs/duel/s1-ci-*-after-limit.sh`. Source-pinned local gates
   continue. The one-sided K16 extension is at 95/630 completed jobs and has
   no valid partial win-rate result.
+
+## 280. S1 target selection children (2026-12-17 00:35 UTC)
+
+* `wip/duel-s1-reanimate-target` at `175df7594` (source tree
+  `e97399b0be2da2ced4f605396bbc191b90a466a4`, test tree
+  `0a55d1c28edc8d8ca287b51a0b79e936d759c371`) extends the Raubahn
+  source child. With the duel hook, Thunderkin now chooses a specific
+  graveyard-card number from the searched rank or human `gy_return_one`
+  decision in the declaration batch. Resolution rechecks that same target;
+  losing it fizzles even if another previously legal Elemental remains. The
+  hook-null path retains its old resolution-time choice. A focused two-target
+  test covers no retargeting. Source-pinned Linux build/full units run both
+  in the parent chain and in an early `fast_gate.sh` using the two free small
+  lane slots; exact-source Windows CI was triggered by push. No verdict yet.
+* `wip/duel-s1-attach-target` at `2131e7955` (source tree
+  `775e11b4660ee339f8a265f726a427e56879dc18`, test tree
+  `e2fdc4f6f018c299114e338cfa75765a667c83f6`) extends the Thunderkin
+  target child. It runs Raubahn's existing legal-menu/provider/search-pin and
+  human attach chooser on a scratch copy of the declaration board, records
+  the Equipment/attacker pair, and stops the probe before any attach effect.
+  Resolution uses that fixed pair, verifies the host remains attacking and
+  rechecks target legality. The null-hook helper retains its old menu and
+  timing. The focused test checks source removal, target removal without
+  switching hosts, and a late source. Source-pinned Linux build/full units
+  are queued both behind the parent chain and as an early small-lane gate;
+  exact-source Windows CI was triggered by push. No verdict yet.
+* The S1 declaration records now cover every direct helper listed in §275,
+  including the two named target choices. This is still WIP: cross-helper
+  source-removal tests, a final combined source audit, full-unit and Windows
+  verdicts, D300 and split-process parity are required before any attack
+  priority point or shared-branch landing. The earlier S1 scaffold route
+  gate remains 39/39, 14/14 and 89/89 exact parity.
+* The one-sided K16/K8 versus K8/K8 extension is at **107/630** completed
+  interleaved jobs with the frozen binary and B fixed at K8. The strict
+  420-pair report is pending; no partial win-rate result is inferred. A
+  reference safety scan passed across **185** worktrees at 00:35 UTC, before
+  the two new target-choice worktrees were added; rerun it at session close.
