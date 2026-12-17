@@ -1,5 +1,21 @@
 # Donate K18 preparation
 
+
+### Completed-generation analogy — December17,12:43UTC
+
+User asks for actual other-deck comparison. Matched FAST R30 examples reusing
+R1 recommend scouts: Red Elementals printed4h/actual2h17m; Soldiers5.7h/3h51m;
+Pirates5.8h/~3h52m. Their actual/printed ratios0.57–0.68 applied to Donate81.3h
+suggest46–55h MORE atK18 after its already-paid scout. Add4h04m floor for
+whole-generation~50–60h. Apply exactK17 total-cell ratio426362/620534 to that
+whole cost: ~35–41h fresh generation, excluding validation. K17 therefore looks
+plausibly within48h; K18 borderline. This corrects the prior conservative
+81.3h/55.9h count-only guides, not a measured Donate runtime or confidence bound.
+R2 size7 floor ratios (Clerics3.5x etc) cannot be directly multiplied by this
+all-cell R1 scout. No additional merges, scout or generation launched. Triple
+priority and current cost HOLD remain. Arithmetic/source pointers preserved in
+R/donate-k18-scout-20261217/completed-fast-analogy-20261217.json.
+
 ## USER COST HOLD — do not launch full generation (2026-12-17 08:30 UTC)
 
 ### ETA provenance clarified — 2026-12-17 08:43 UTC
