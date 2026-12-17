@@ -36,6 +36,17 @@ and finite completion waiters provide continuation, no detached-wake claim.
 
 ### Current: reviewed PGO complete; genuine standard1000 running —16:34 UTC
 
+Exact-source Windows CI50089241809 ACTUALLY passed17:54:14; root watcher1480
+terminatedrc0 at17:55:11. Independent review18:03:32 verifies exact head16cb125dc/
+SRCde473/TESTecc50, all required job steps and watch-process absence. Full log,
+official run JSON and immutable terminal-reviewed.json preserved in
+R/ci-watch-de473-50089241809/. CTest unit target1/1 PASS186.22s; CI wrapper does
+not print individual case totals. Viewer6196lines/1100refs/0FAIL, both picker
+fixtures and reference-safety checks PASS. Deliberate missing-remote errors in
+the safety fixture are not failures. No further CI wait for this candidate.
+Baseline still healthy18:02:34 throughgi57, wholepeak8.06GB/current6.81GB,
+host14.24GB available, no guard or profile. Same run1536/24549 continues.
+
 Actual17:37 checkpoint: first50/1000 complete (stderr exact progress line).
 Native48 elapsed510775ms; whole peak8,059,871,232bytes (~7.5GiB), current6.38GB,
 host14.6GB available, no guard. Same original run/inputs/source; no profile yet.
