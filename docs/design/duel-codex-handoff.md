@@ -6736,3 +6736,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   gates pass and it lands, merge/rebase M1 onto that exact source, then run
   focused/full units, identity, route and play-changing A/B on the integrated
   M1 candidate. This avoids validating an obsolete source base for landing.
+
+## 317. Overnight safety and live handles (2026-12-17 05:52 UTC)
+
+* Full `python3 scripts/check_references_safe.py` completed with exit 0 across
+  **205** worktrees after the current-base M1 worktree was added. Every
+  untracked/modified reference is protected on origin or the autosave branch.
+  The primary viewer is still PID `2748753` from the primary checkout, and
+  primary source remains `4db1d4e630796ad5ed00609a1141e2969ec2e1c3`;
+  pre-existing user-owned `test/ref_bench.json` and untracked text files are
+  untouched.
+* Frozen K16 process PID `2768539` is CPU-active with a fresh duel log and
+  **328/630** extension `.wins`; no complete comparison report yet. Final
+  capture fast-gate PID `2898764` is compiling near 453/521; the reanimation
+  capture build PID `2776771` continues. Kalonian Windows CI `49979185061`,
+  M1 fixture CI `49985240837` and M1 integration CI `49985680444` all remain
+  in Release compilation at this checkpoint. The cumulative Kalonian waiter
+  PID `2997322` and M1 fixture gate PID `2999196` are live without results.
