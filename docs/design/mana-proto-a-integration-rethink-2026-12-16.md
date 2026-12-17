@@ -358,7 +358,7 @@ not warranted. The focused controls had missed the Blood Sun seed.
 | Repair churn | Global depth two: nine worse published decks; fixed depth one: three worse fresh heldout decks; shared-walker compound rule: Mazes End worse; isolated-walker rule: Blood Sun worse; read-only sidecar: **none worse on the published cohort** (both displaced wins traced to one mechanism, probe writes into base search state) | No worse deck or new A-only forecast divergence on a fresh paired block |
 | Known deficits | Read-only sidecar (`fe300fd68`) passes the published screen: Hydras 1541284 T6, Mazes End 1541424 T5 and Blood Sun 1541874 T6 together, 0 worse decks, 0 later games; published Goblins T3 remains open (phase-5 candidate) | Hold this on a fresh paired held-out block; close Goblins without reopening another line |
 | Cost | Same source, same binary, published cohort: read-only sidecar adds +0.079% units and no measurable CPU; the A premium over original is +8.30% CPU for +0.199% units (unchanged from +8.36% earlier) | The sidecar is cost-neutral; the A per-node premium itself still has no falling path |
-| Code churn | Passing read-only sidecar slimmed to **+120/−3** solver lines on frozen prior A `adeeac97f` (experimental branch +504/−255), one default-off switch, focused-identical | Confirm the slim build is byte-identical on the full published cohort |
+| Code churn | Passing read-only sidecar slimmed to **+120/−3** solver lines on frozen prior A `adeeac97f` (experimental branch +504/−255), one default-off switch, focused-identical | Done: slim build byte-identical to the passing candidate on all 69,000 published games |
 
 The **fixed global schedule, shared-walker compound rule, and isolated-walker
 sidecar are rejected**. Each compound rule passed its focused gate but moved
@@ -503,7 +503,14 @@ Exact-depth recovery needs no new run. The sidecar requires `budget != nullptr &
 `--budget-ms 0` is unchanged from prior A. No sidecar game is later than prior A, so every A-later game is one
 whose d8 b0 recovery was already shown.
 
-Next (queued serially on the big slot): the slim binary's sidecar arm on the published cohort, which must equal
-the `fe300fd68` sidecar arm byte for byte. After it comes a **fresh paired held-out block at seeds 1543000–1543999**
-(never used before; the 1542000 block supplied the focused controls, so it is not held out for this candidate),
-with original and A pooled in one batch on the slim binary.
+**Slim build on the published cohort: byte-identical.** The slim Release binary (`5d68a43dfaac`, sha256
+`ec6c052eee6f`) ran the sidecar arm 2026-12-17 13:04–14:00 UTC on 32 workers. All 13,800 per-job `.wins` and `.units`
+files are byte-identical to the `fe300fd68` sidecar arm (win turn, digest and units for every one of 69,000 games), and the
+forecast-divergence lines match. Thread CPU is 104,096,897 ms against 103,971,479 (+0.12%, noise). The slimmed source
+therefore *is* the passing candidate ([archive](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/published_slim_sidecar_sidecar/result.json),
+checked by `verify-slim-sidecar-published.py`).
+
+Running now (started 14:01 UTC, about 2 h): a **fresh paired held-out block at seeds 1543000–1543999** on the slim
+binary, with original and A pooled in one batch. This block has never been used; the 1542000 block supplied the
+focused controls, so it is not held out for this candidate. Every A-later game it shows then gets a d8 b0 replay
+(`recover-slim-sidecar-fresh1543000.py`).
