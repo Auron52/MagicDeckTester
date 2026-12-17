@@ -34,6 +34,45 @@ unified13443 remain active unchanged. Standby notified; root remains soleowner.
 Host closed-conversation durable wake remains unavailable; active main goal/turn
 and finite completion waiters provide continuation, no detached-wake claim.
 
+### Current: ordinary-tail exact hash build —14:56UTC
+
+1f54363 paired30 actualPASS14:53:35 alsoEXACTagainstpriorc9dc:251nonwallrows,
+allwins/digests/work/cache; terminal-reviewed.json immutable. Native passesmemory
+peak7,382,769,664bytes but SAME T7fold stillCPU-bound,198/198 DWARFsamples.
+T7BIGLIST reports realprep=0, so preparation-only hash guard missed it. Earlier
+userclaim of runtime improvement corrected. StoppedOWNdiagnostic14:54:07,
+allpins and absentprocesses independently reviewed; no gamecompletionclaim.
+
+b2c3de648/source d12011d93a07ab72a540c6a1af530357efdb70a7 extends exact
+hashfields to ordinarytails too, adding common compared value/tutor/legend/dig/
+putback/breakpoint fields, fetch target and existing action fingerprint. NOmasked
+field included (pins/bp_self/bp_wave0 stayexcluded), fullPlan equality decides.
+No semantic pruning, mana branches, extra search, new flag or newcohort.
+Existing4 exact storage/fold-map oracles unchanged. Build ACTUAL14:55:44.383302,
+driver831626, child831761/start18186078, root1402/unified57246,
+R/plan-owned-build-d12011d93a07-exact-fold-fields/. ROOTobserver registered.
+Next actualbuild/native/bounded96 then existingparity and officialPGO ifpass.
+Prepared generic genuine-standard1000 launcher in BROAD only; notlaunched,
+requires SAMEsource completed96, exactpair inclpriorc9dc, reviewedPGO.14GiB
+whole cap retains4GiB host/10GiB swap floors (older48peak11.49GiB);1worker.
+No full1000/PGO/adoption/Donate run. Root goalACTIVE soleowner.
+
+### Current: exact fold-family native96 and parity running —14:49UTC
+
+1f54363 build ACTUALPASS14:47:38 peak4,764,672,000bytes. Native ACTUALPASS
+14:47:56:946cases/3,402,808assertions/0skips inclnewfold-base oracle. Immutable
+reviews/images R/plan-owned-build-1f54363618bc-prepared-fold-families/.
+Actual96 starts14:48:22.847823 driver830184/start18141429,
+GDB830279/start18141790; unified84466. Existing30/arm parity besideit CPU1
+2GiB lane starts14:48:27, driverreceipt and exactarmIDs in
+R/triple-prepared-fold-families-runtime-pair-1f54363-20261217/receipt.json;
+unified49857. BOTH finite completionwaiters in ROOTfunctions1389; never poll
+those unifiedsessions concurrently. Both registered ROOTobserver1291.
+Nativefolder R/triple-prepared-fold-families-native96-1f54363-20261217/.
+Need actualnative memory/runtime completion and paired exactwork; ALSO compare
+new30results/census to priorc9dc30 (hashappliesboth currentleverarms).
+Next officialPGO onlyifpass; no full1000/adoption/Donate run. Root soleowner.
+
 ### Current: proven CPU hotpath exact lookup build —14:44UTC
 
 Actualc9dc30/arm finished14:42:07, independently reviewedPASS: wins/digests/
