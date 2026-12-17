@@ -6160,3 +6160,35 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   01:10:48 after queueing. No WIP CI conclusion or Linux full-unit verdict
   has been claimed. The K16 extension process remains live at 136/630 jobs,
   with B fixed K8 in both arms and the strict report pending.
+
+## 285. Real combat integration and two more trigger points (2026-12-17 01:24 UTC)
+
+* `wip/duel-s1-attack-priority-integration` at `67a83a425` (same source
+  tree as quest/Titan `a97a3d3cf75d2619712f8025563c6537cf97da6f`, test
+  `d3a7f6e61cd7720731d600edafd3e95768a487c4`) adds two
+  `GameEngine::CombatPhase` tests rather than invoking helpers only. The
+  hook removes Inferno Titan at Beastmaster Ascension's point and requires
+  Titan's captured damage, then removes Tectonic Giant at Titan's point and
+  requires Giant's captured damage mode. Its exact-source fast Linux build,
+  focused tests and full units are queued in
+  `logs/duel/s1-attack-priority-integration/fast_gate.sh`; Windows CI
+  `49949086202` is building. No verdict yet.
+* `wip/duel-s1-hone-priority` at `83fa865bf` (source
+  `07064bc158aa5924c18cea81e14b1f7fcd766dcb`, test
+  `b73cef3df39aa63697650c5c4bb475fde454cba9`) opens Dwalin's
+  captured attack trigger separately for each source. The effect puts
+  counters on the Equipment present after the response even when Dwalin
+  left. Its unit checks the response occurs before the counter; the Linux
+  gate waits on the integration gate and Windows run `49949735527` is
+  building. `wip/duel-s1-modal-priority` at `d1c92eecc` (source
+  `acff4f6f1a29d82d9a496d53ff6ce8a5ffb404f4`, test
+  `ab48434d4403944b8ed2ab241df305198a68248b`) opens Tectonic
+  Giant's modal trigger and preserves the declaration-time mode through a
+  response; its focused unit removes Giant and lowers the opposing life,
+  requiring the already-chosen impulse mode. The Linux gate waits on
+  Dwalin and Windows run `49950134223` is building. These are WIP and
+  `GenericWindow` still offers no responder menu at inline points.
+* Exact-source Windows CI has passed for attack-token capture
+  (`49937763226`) and Raubahn equipment-source capture (`49940554593`).
+  The other capture and priority runs remain in progress. The K16 one-sided
+  extension is live at 141/630 jobs; no partial win-rate inference is used.
