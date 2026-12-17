@@ -7021,4 +7021,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `verify_changed_trace.py` to require each traced `.wins` to reproduce the
   corresponding full audit game. The resulting traces still need manual
   taken-option classification before landing. Scripts have syntax checks;
-  this stage has no verdict yet.
+  this stage has no verdict yet. The trace gate is live as PID `3078512`,
+  unified exec session `23588`, waiting for the audit.
+
+## 332. Combined Force exact Windows CI and early Linux gate (2026-12-17 08:35 UTC)
+
+* `wip/duel-m1-force-final-ci-fix` at `dc1d0a4e3` passed exact Windows CI
+  **49999187553**: Release build, full unit tests, viewer line-build and
+  reference safety succeeded. The original Linux waiter had created its
+  source-pinned `WINDOWS.OK` but was only sleeping on the Hydra gate; it had
+  no `build.log` or local build. PID `3052564` was stopped before any build,
+  and its output has `SUPERSEDED`/`STOPPED` markers explaining the change.
+* The machine had about 23 GB available and two unused small-lane slots while
+  K's full-core batch and Hydra's two-slot build ran. The source-identical
+  `logs/duel/m1-force-final-ci-fix/early_gate.sh` now verifies the exact CI,
+  stopped old waiter, and unchanged source/test trees, then uses those two
+  slots for Linux Release, full units and focused M1 units. The new gate is
+  prepared and syntax-checked; it has no Linux verdict yet.
+* Guide's exact Windows CI `50002385531` has completed Release build and is
+  running unit tests. Ulamog `49997509912` and current-base Force
+  `49999031042` are still in Release build. The one-sided K16 extension has
+  reached 436/630 jobs. No shared source landing is implied by CI success.
