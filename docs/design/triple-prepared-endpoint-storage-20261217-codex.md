@@ -111,3 +111,16 @@ contracts; new native oracle checks four capacity/fan/join/order/selection cases
 UNVERIFIED/UNADOPTED. OutputR/plan-owned-build-a5af384103ea-prepared-actions/;
 driver809433/start17619059,child809568/start17619465,unified5034/rootwaiter1216.
 Next native PASS and bounded original96 before any PGO or new1000 baseline.
+
+13:34 actuala5af native96 still failed12GiB (12,961,210,368bytes). Root review
+binds original pins and driver/inferior absence. FirstT5real143958→43482, later
+438→330, insufficient; no adoption. Revised0b59c2947/source518ccb01c77fb955be76df63106ce94fa8df95c6
+stores ALL eligible final entries as rows, including singletons, without duplicate
+prototype Actions. EntryHeapBytes reconstructs original row capacity/payload price.
+Axis-construction fan_base's only semantic reader is base_passes inside axes:
+this final storage pass, like BP compaction, no longer maintains those obsolete
+indices; every original Plan remains at its full-list position. Existing blocks
+and prototypes stay ordered. Existing four oracle variants retained unchanged.
+Official incremental build ACTUAL13:36:59 driver813123/start17713168,
+child813258/start17713578,unified4938/rootfinitewaiter1243. Exactobserver registered.
+Next actualbuild/native review then bounded96. Still UNVERIFIED/UNADOPTED.
