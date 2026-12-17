@@ -7161,3 +7161,17 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   checks passed. `trigger_coverage_gate.sh` waits for the source-pinned
   parity route gate before checking its actual output. No result on the new
   Guide/Ulamog candidate is claimed yet.
+
+## 341. Coverage gate live and full safety pass (2026-12-17 10:04 UTC)
+
+* The coverage checker and waiter were committed at `37313e0d0` and pushed
+  to `backup/duel-overnight-20261217-0335`. The waiter is live as PID
+  `3122807`, unified exec session `57655`, and will mark `coverage/ALL.DONE`
+  or `coverage/STOPPED` after targeted route parity finishes. There is no
+  actual candidate coverage verdict yet.
+* The full reference-safety scan completed with exit 0 across **209/209**
+  worktrees. Primary `src` is still
+  `4db1d4e630796ad5ed00609a1141e2969ec2e1c3` and primary references
+  are clean. The one-sided K16 extension is at **499/630** jobs, Hydra
+  cumulative Linux at **469/521** Release build steps, and combined Force
+  early Linux at **209/521**. None has a terminal result yet.
