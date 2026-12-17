@@ -47,16 +47,40 @@ Tried fix9: prefer the old member in the dedup (`ds_better` plus a keep-loop ski
 reverted completely. The dedup's `pick` host-fold and the streaming dedup (`ds_better`, around
 TurnSolver.cpp:99756) interact. A fix must keep the representative's tag consistent across both.
 
+## A-later games and 1DropBurn at p50 on mtg.fix8 (`build/scratch/mana-proto-a/leak/alater-{fresh,pub}`)
+
+| Game | original T / units | p50 T / base (allow) | verdict |
+|---|---|---|---|
+| AA 1543227 | T4 ee051e03 / 10365 | T4 ee051e03 / 10365 (104) | base exact, same digest |
+| AA 1543088 | T4 b4eb0609 / 17748 | T4 b4eb0609 / 17748 (9024) | base exact, same digest |
+| AA 1541749 | T4 9780a67e / 2422 | T4 9780a67e / 2422 (205) | base exact, same digest |
+| 1DropBurn 1543353 | T4 6cabdedc / 56845 | T4 6cabdedc / 56845 (180, 0 scopes = sidecar) | base exact |
+| EDF 1541798 | T5 b8977e4e / 13381 | **T6 8c5402bb / 76025 (145)** | **OPEN leak 6** |
+
+### Open leak 6: EDF 1541798, enumeration visits inside the MV bound
+
+Trace: `build/scratch/mana-proto-a/leak/edf1798-tr/{old,p50}/batch.err`, using `lt_diff.py`. The
+first base divergence is base event 2853, T5 dp1 wave "Clue Token; +Mariposa Military Base". The
+original charges kEnumCharge (site 16) n=74; p50 charges n=151 on base. After that, base
+re-enumerates repeatedly (87/151/80/87/151) where the original charged once. So:
+
+- (a) The fix-8 classification (an A visit = selection ManaValue sum > `base_mana_bound`) misses
+  visits that A's widened walk makes inside the MV bound. The old walk presumably refused them on
+  something other than total MV, such as colours or the source count. The correct classification is
+  "a visit the old walk would not have made": evaluate the old walk's own refusal predicate per visit.
+- (b) The repeated enumerations on base suggest an enumeration-level cache that A's lists no longer
+  hit. Check whether a plan-list or enum cache keys on the bound or the generation mode.
+
 ## Remaining, in order
 
 1. Gate 1/2 run on mtg.fix8 (results below if filled in): `focused-leakfix8p50`. Compare with
    `python3 logs/mana-proto-a/allowance/compare-allowance-focused.py leakfix8p50`. Also compare the
    off and sidecar arms directly against `build/scratch/mana-proto-a/allowance/focused-m2p50/result.json`.
-2. A-later games at play settings:
+2. DONE (table above). A-later games at play settings:
    - AA 1543227 and AA 1543088: `run_arms.py`.
    - AA 1541749 and EDF 1541798: `RA_ALLOW=build/scratch/mana-proto-a/allowance-p50-published`.
 3. Gate 3: check Elves 1542447 allow <= units.
-4. EDF A-twin dedup leak (above).
+4. EDF A-twin dedup leak (above), and open leak 6 (EDF 1541798 enumeration visits).
 5. Known budget-only gaps:
    - No A tails from the group/rev/SolveWithLookahead walkers.
    - No nested-slot discovery for A handouts.
@@ -67,7 +91,25 @@ TurnSolver.cpp:99756) interact. A fix must keep the representative's tag consist
 
 ## Gate results
 
-(filled in below by the session that ran them)
+Focused run on mtg.fix8 (HEAD 4fe8cad46): `build/scratch/mana-proto-a/allowance/focused-leakfix8p50/result.json`.
+
+- **Gate 1 PASS.** The off, sidecar and original arms are 46/46 identical to `focused-m2p50` on
+  every row field (wt, digest, units, allow, base, scopes, refused).
+- **Gate 2 FAIL, on 1 game.**
+  - Bruna 1543641: T5, at the original digest f703b82e, base 39229 = original.
+  - Gains kept 33/34. **LOST: gain__NivMizzetCombo_1542367**: allow T4 vs sidecar T3 (allow arm
+    base 36477, allowance 4877; sidecar total 19995). Not yet investigated. Most likely the
+    sidecar's winning A line is now billed or ordered as allowance work (A tail behind old entries,
+    or widened-walk visits priced to the allowance) and is refused or not reached within the 50% cap.
+    Next: run `run_arms.py mtg.fix8 <out> slim,p50,p100 NivMizzetCombo:1542367`. If p100 recovers,
+    it is the cap; otherwise trace `[lt] refuse` / `open`.
+  - All 11 controls hold.
+  - AA 1543088: T4 (see the table above).
+- **Gate 3**: Elves 1542447 now has allow 4310, base 1593, units 5903. allow <= units, so the tally
+  is consistent. Base sits below the original (3418) because the game gains a turn on A's lines.
+- Drift vs original across the 46: sum|base-original| is 417038 under allowance vs 459014 for
+  the sidecar arm (exact in 6 of 46, closer in 9, farther in 30, same in 7). The farther ones are
+  mostly gain games, where A changes the game, so base is not expected to match there.
 
 ## Constraints (verbatim from the brief)
 
