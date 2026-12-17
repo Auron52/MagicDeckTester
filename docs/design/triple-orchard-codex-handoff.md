@@ -21,6 +21,28 @@ broad comparison or repeated unsuccessful prune trials. Preserve frozen K18
 scout/probe/journal/cache in its archive; K17 needs its own identity and frozen
 validated source. Root owns stages under the active main goal.
 
+### Current: bounded action-sharing census native96 running —13:00UTC
+
+Source6fdce2930488e0d306e583b41068eb3b8adc5a1b actual developmentbuild PASS12:59:51,
+fresh native PASS13:00:21:945cases/3,402,804assertions/0skips. Immutable reviews
+under R/plan-owned-build-6fdce2930488-action-census/ bind receipts/images/log.
+ONE bounded native96 census ACTUALLY started 2026-12-17T13:00:40.651228+00:00:
+driver804695/start17495173,GDB804768/start17495526,unified4943,
+finite root waiterfunctions1154. Output
+R/triple-action-census-native96-6fdce29-20261217/receipt.json.
+Same1worker/12GiB/20min guard, no profile/full1000/adoption. Census-only code
+measures action_runs/action_shells at existing EMIT thresholds; no new storage
+kind implemented. Exact observer jobs added, verifyactualregistration. Root owns
+terminalreview and next design selection; standby read-only.
+
+Possible narrower representation to examine ONLY if counts justify: enchantment
+target rows in existing pin_flat, one int per action, keep every other Action
+field/Plan field/price equal. This would avoid a new full Action-row container.
+Current census does NOT identify which action fields differ. Existing Shared /
+MainPlanSeq.Shared+FanEnd / breakpoint lazy_key consumers would need exact reads
+for any action-varying kind; MoveOrderLess reads no actions and stays common.
+Do not implement broad action storage speculatively or repeat a blind baseline.
+
 ### Current: collector growth insufficient; action-sharing census building —12:57UTC
 
 Bounded native96 d81d2fe ACTUALLY failed12:50:32 at13,133,164,544bytes (117.3s),
