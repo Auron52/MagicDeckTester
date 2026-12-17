@@ -125885,6 +125885,17 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
         lz.pin_flat = {1, 4, 2};
         lz.AddFan(std::move(proto), 3, kFanLandSearch, 18, 0, 1); lz.CloseBlock();
     }
+    if (variant == 4)
+    {
+        // A base can itself be an existing tutor fan entry. Its actual
+        // tutor_choice, rather than the fan prototype's, must key the fold.
+        Plan tutor = real[18]; tutor.tutor_choice = 1;
+        lz.OpenBlock(7); lz.pin_flat = {2, 3};
+        lz.AddFan(tutor, 2, kFanTutorRun, 18, 0, 1); lz.CloseBlock();
+        tutor.tutor_choice = 3; tutor.land_search_pins = {1};
+        lz.OpenBlock(20); lz.pin_flat.push_back(1);
+        lz.AddFan(std::move(tutor), 1, kFanLandSearch, 18, 2, 1); lz.CloseBlock();
+    }
     const auto eager_copy = CandSeq(real, &lz).Materialised();
     const auto full_bytes = BpLazyFullBytes(real, lz, CandOrder{});
     auto eager_move = real; // restore original real capacities before the move oracle
@@ -125905,7 +125916,7 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
     PutBounceFold eager_fold, compact_fold;
     eager_fold.BuildInPlanView(eager_fold_real, CandSeq(eager_fold_real), true);
     compact_fold.BuildInPlanView(real, CandSeq(real, &lz), true);
-    PREP_ACTION_CHECK(eager_fold.on == ((variant & 1) != 0));
+    PREP_ACTION_CHECK(eager_fold.on == ((variant & 1) != 0 || variant == 4));
     PREP_ACTION_CHECK(compact_fold.on == eager_fold.on);
     PREP_ACTION_CHECK(compact_fold.base_of == eager_fold.base_of);
     PREP_ACTION_CHECK(compact_fold.is_base == eager_fold.is_base);
