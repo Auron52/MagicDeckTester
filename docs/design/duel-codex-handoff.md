@@ -6562,12 +6562,13 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   set contains actual interaction rather than only pass-through goldfish turns.
   The deterministic replay checker still reports **105/105 consistent, zero
   errors**.
-* Its **929 nonfatal notes** comprise 888 temporary card-count differences,
+* Its **929 nonfatal notes** comprise 888 card-count differences,
   24 hand moves without a named same-step action, and 17 live-zone overlaps
   awaiting cross-side SYNC. A sampled 120-note Giants outlier includes a cast
-  followed by a draw while the cast is in flight. These notes are not an
-  independent proof of every individual zone transition; they are separate
-  from the zero-error replay consistency gate. The set remains suitable for
+  followed by a draw while the cast is in flight. The causes of all notes
+  have not been individually audited. They are not an independent proof of
+  every zone transition; they are separate from the zero-error replay
+  consistency gate. The set remains suitable for
   the user's qualitative log-viewer review, with the S1 WIP menus still empty.
 
 ## 306. Raggadragga exact-source Windows pass (2026-12-17 04:10 UTC)

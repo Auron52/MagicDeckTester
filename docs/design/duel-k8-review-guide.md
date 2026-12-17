@@ -21,7 +21,8 @@ they do not claim that the decisions are correct.
 
 All seven direct replay API requests returned HTTP 200. The full set passed
 the headless checker at 105/105 with zero errors. That checker also emitted
-929 nonfatal notes, mostly temporary card-count differences while objects
-were in flight or cross-side state awaited a SYNC; it does not prove every
-zone transition. S1 InlineTrigger responder menus are still WIP, so these
-games show the current response surface rather than the planned full stack.
+929 nonfatal notes: 888 card-count differences, 24 unnamed hand moves and
+17 live-zone overlaps. Their causes have not all been individually audited,
+so the check does not prove every zone transition. S1 InlineTrigger responder
+menus are still WIP, so these games show the current response surface rather
+than the planned full stack.
