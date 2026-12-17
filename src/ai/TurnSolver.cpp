@@ -130339,6 +130339,93 @@ static inline int DepthAcrossTurn(const GameState& after_transition, int depth_a
     // A FREE turn (MTG_FREE_TURNS) is not a new round either: same give-back (USER-accepted default 2026-11-21).
     return after_transition.InSameRoundTurn() ? depth_after + 1 : depth_after;
 }
+// ---- THE AUGMENT ALLOWANCE (MTG_AUG_ALLOWANCE; comparison prototype, DEFAULT OFF) ------------------------------------
+// Prototype A adds plans the old mana chain refused (Plan::mana_solver_added). Under a fixed per-decision budget spent
+// in candidate order, A's added plans inside an EARLIER losing sibling's subtree (they land on the frontier ply of every
+// subtree) consumed what a LATER sibling needed to prove its win (Bruna 1543641: +1,093 units in candidate 1, so
+// candidate 2's 308-unit T5 was never scored). The USER: "the augment route must leave the play budget essentially
+// untouched" and "I would rather cost CPU than quality". So an A-added plan's apply and its whole subtree are billed to
+// a SEPARATE, CAPPED allowance (SearchBudget::EnterAllowance) instead of the decision budget: the base search spends the
+// original engine's units in the original's candidate sequence, and A's lines are scored on the side.
+//  * An A-added win is a real win: it updates best / the cutoff exactly as before (one shared search; only the billing
+//    differs).
+//  * Allowance spent: a further A-added plan at that decision is simply not scored. Nothing is unfindable at a larger
+//    budget (the cap grows with the budget) and nothing at all changes at an unlimited budget (below).
+//  * Read-only toward the base loop's per-node dedup state (FSLineWin applies this where an A plan sits beside base
+//    plans): its post-apply, prefix, land-twin and combat-pin records go to private sets, so a later base candidate is
+//    never skipped as a "duplicate" of a line the allowance may have cut short (the Blood Sun 1541874 lesson).
+//  * The search's running counters that the base reads as completeness watermarks or per-pass deltas (truncations,
+//    binds, leaf / cut / memo / TT tallies) are restored when the outermost scope closes, so an allowance cut never
+//    makes a base node look truncated and the ladder's pass-cost model sees the base work only. Not when a game or
+//    decision safety ceiling fired inside (those must unwind everything).
+//  * FINITE BUDGETS ONLY (`budget != nullptr && !budget->Unlimited()`): an allowance is meaningless without a budget,
+//    and at --budget-ms 0 every A line is already reachable, so unbudgeted play (and with it the exact-depth recovery
+//    check) is byte-identical with the switch on or off.
+namespace augallow
+{
+inline bool SwitchOn() { static const bool v = EnvOn("MTG_AUG_ALLOWANCE"); return v; }   // experiment, DEFAULT OFF
+// The cap, as a percentage of the budget object's limit (experiment value; default 25).
+inline long long Cap(const SearchBudget* b)
+{
+    static const long long pct = std::max(1LL, std::min(100LL, static_cast<long long>(EnvInt("MTG_AUG_ALLOWANCE_PCT", 25))));
+    return (b->Limit() / 100) * pct;
+}
+inline bool Live(const SearchBudget* b)
+{ return SwitchOn() && b != nullptr && !b->Unlimited() && manasolve::play::AugmentOn(); }
+// This plan would OPEN an allowance scope here (an A-added plan met outside any allowance-billed subtree).
+inline bool Outer(const SearchBudget* b, const TurnSolver::Plan& p)
+{ return p.mana_solver_added && Live(b) && !b->InAllowance(); }
+// ...and the allowance has nothing left for it: the caller does not score it.
+inline bool Refuses(const SearchBudget* b, const TurnSolver::Plan& p)
+{
+    if (!Outer(b, p) || b->AllowanceLeft(Cap(b)) > 0) { return false; }
+    ++gamework::t_allow_refused;
+    return true;
+}
+}
+struct AugAllowanceScope
+{
+    SearchBudget* b = nullptr;
+    SearchBudget* d = nullptr;   // the decision budget, when it is a different object (provider sub-searches bill it)
+    bool outer = false;
+    unsigned long long trunc = 0, binds = 0, drops = 0, defers = 0, cut_reads = 0;
+    long long hexits = 0, leaves = 0, cuts = 0, wtsum = 0, mw = 0, mn = 0, mo = 0, ms = 0, tl = 0, th = 0, p16l = 0;
+    AugAllowanceScope(SearchBudget* budget, bool aug_plan)
+    {
+        if (!aug_plan || !augallow::Live(budget)) { return; }
+        b = budget;
+        outer = !b->InAllowance();
+        if (outer)
+        {
+            ++gamework::t_allow_scopes;
+            trunc = g_fs_trunc_events; binds = budgetbind::t_binds; drops = g_condemn_drops;
+            defers = g_sibling_defer_skips; cut_reads = g_lt_cut_reads; hexits = g_fs_hexits;
+            leaves = g_fs_leaf_evals; cuts = g_fs_cut_prunes; wtsum = g_fs_leaf_wt_sum;
+            mw = g_fs_memo_win_hits; mn = g_fs_memo_nowin_hits; mo = g_fs_memo_order_miss; ms = g_fs_memo_stale;
+            tl = g_tt_look_n; th = g_tt_hit_n; p16l = p16::t_leaf_units;
+        }
+        b->EnterAllowance(augallow::Cap(b));
+        SearchBudget* const dd = TurnSolver::DecisionBudget();
+        if (dd != nullptr && dd != b && !dd->Unlimited()) { d = dd; d->EnterAllowance(augallow::Cap(d)); }
+    }
+    ~AugAllowanceScope()
+    {
+        if (b == nullptr) { return; }
+        if (d != nullptr) { (void)d->LeaveAllowance(); }
+        const long long spent = b->LeaveAllowance();
+        if (!outer) { return; }
+        gamework::t_allow_units += spent;
+        if (decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned()) { return; }
+        g_fs_trunc_events = trunc; budgetbind::t_binds = binds; g_condemn_drops = drops;
+        g_sibling_defer_skips = defers; g_lt_cut_reads = cut_reads; g_fs_hexits = hexits;
+        g_fs_leaf_evals = leaves; g_fs_cut_prunes = cuts; g_fs_leaf_wt_sum = wtsum;
+        g_fs_memo_win_hits = mw; g_fs_memo_nowin_hits = mn; g_fs_memo_order_miss = mo; g_fs_memo_stale = ms;
+        g_tt_look_n = tl; g_tt_hit_n = th; p16::t_leaf_units = p16l;
+    }
+    AugAllowanceScope(const AugAllowanceScope&) = delete;
+    AugAllowanceScope& operator=(const AugAllowanceScope&) = delete;
+};
+
 static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int max_turns,
                                          int cutoff, bool second_main, TranspositionTable* tt,
                                          FSLineCache* lc, SearchBudget* budget,
@@ -132286,93 +132373,6 @@ static bool RevContWaves(const GameState& state, const CandSeq& plans, std::size
     }
     return false;
 }
-
-// ---- THE AUGMENT ALLOWANCE (MTG_AUG_ALLOWANCE; comparison prototype, DEFAULT OFF) ------------------------------------
-// Prototype A adds plans the old mana chain refused (Plan::mana_solver_added). Under a fixed per-decision budget spent
-// in candidate order, A's added plans inside an EARLIER losing sibling's subtree (they land on the frontier ply of every
-// subtree) consumed what a LATER sibling needed to prove its win (Bruna 1543641: +1,093 units in candidate 1, so
-// candidate 2's 308-unit T5 was never scored). The USER: "the augment route must leave the play budget essentially
-// untouched" and "I would rather cost CPU than quality". So an A-added plan's apply and its whole subtree are billed to
-// a SEPARATE, CAPPED allowance (SearchBudget::EnterAllowance) instead of the decision budget: the base search spends the
-// original engine's units in the original's candidate sequence, and A's lines are scored on the side.
-//  * An A-added win is a real win: it updates best / the cutoff exactly as before (one shared search; only the billing
-//    differs).
-//  * Allowance spent: a further A-added plan at that decision is simply not scored. Nothing is unfindable at a larger
-//    budget (the cap grows with the budget) and nothing at all changes at an unlimited budget (below).
-//  * Read-only toward the base loop's per-node dedup state (FSLineWin applies this where an A plan sits beside base
-//    plans): its post-apply, prefix, land-twin and combat-pin records go to private sets, so a later base candidate is
-//    never skipped as a "duplicate" of a line the allowance may have cut short (the Blood Sun 1541874 lesson).
-//  * The search's running counters that the base reads as completeness watermarks or per-pass deltas (truncations,
-//    binds, leaf / cut / memo / TT tallies) are restored when the outermost scope closes, so an allowance cut never
-//    makes a base node look truncated and the ladder's pass-cost model sees the base work only. Not when a game or
-//    decision safety ceiling fired inside (those must unwind everything).
-//  * FINITE BUDGETS ONLY (`budget != nullptr && !budget->Unlimited()`): an allowance is meaningless without a budget,
-//    and at --budget-ms 0 every A line is already reachable, so unbudgeted play (and with it the exact-depth recovery
-//    check) is byte-identical with the switch on or off.
-namespace augallow
-{
-inline bool SwitchOn() { static const bool v = EnvOn("MTG_AUG_ALLOWANCE"); return v; }   // experiment, DEFAULT OFF
-// The cap, as a percentage of the budget object's limit (experiment value; default 25).
-inline long long Cap(const SearchBudget* b)
-{
-    static const long long pct = std::max(1LL, std::min(100LL, static_cast<long long>(EnvInt("MTG_AUG_ALLOWANCE_PCT", 25))));
-    return (b->Limit() / 100) * pct;
-}
-inline bool Live(const SearchBudget* b)
-{ return SwitchOn() && b != nullptr && !b->Unlimited() && manasolve::play::AugmentOn(); }
-// This plan would OPEN an allowance scope here (an A-added plan met outside any allowance-billed subtree).
-inline bool Outer(const SearchBudget* b, const TurnSolver::Plan& p)
-{ return p.mana_solver_added && Live(b) && !b->InAllowance(); }
-// ...and the allowance has nothing left for it: the caller does not score it.
-inline bool Refuses(const SearchBudget* b, const TurnSolver::Plan& p)
-{
-    if (!Outer(b, p) || b->AllowanceLeft(Cap(b)) > 0) { return false; }
-    ++gamework::t_allow_refused;
-    return true;
-}
-}
-struct AugAllowanceScope
-{
-    SearchBudget* b = nullptr;
-    SearchBudget* d = nullptr;   // the decision budget, when it is a different object (provider sub-searches bill it)
-    bool outer = false;
-    unsigned long long trunc = 0, binds = 0, drops = 0, defers = 0, cut_reads = 0;
-    long long hexits = 0, leaves = 0, cuts = 0, wtsum = 0, mw = 0, mn = 0, mo = 0, ms = 0, tl = 0, th = 0, p16l = 0;
-    AugAllowanceScope(SearchBudget* budget, bool aug_plan)
-    {
-        if (!aug_plan || !augallow::Live(budget)) { return; }
-        b = budget;
-        outer = !b->InAllowance();
-        if (outer)
-        {
-            ++gamework::t_allow_scopes;
-            trunc = g_fs_trunc_events; binds = budgetbind::t_binds; drops = g_condemn_drops;
-            defers = g_sibling_defer_skips; cut_reads = g_lt_cut_reads; hexits = g_fs_hexits;
-            leaves = g_fs_leaf_evals; cuts = g_fs_cut_prunes; wtsum = g_fs_leaf_wt_sum;
-            mw = g_fs_memo_win_hits; mn = g_fs_memo_nowin_hits; mo = g_fs_memo_order_miss; ms = g_fs_memo_stale;
-            tl = g_tt_look_n; th = g_tt_hit_n; p16l = p16::t_leaf_units;
-        }
-        b->EnterAllowance(augallow::Cap(b));
-        SearchBudget* const dd = TurnSolver::DecisionBudget();
-        if (dd != nullptr && dd != b && !dd->Unlimited()) { d = dd; d->EnterAllowance(augallow::Cap(d)); }
-    }
-    ~AugAllowanceScope()
-    {
-        if (b == nullptr) { return; }
-        if (d != nullptr) { (void)d->LeaveAllowance(); }
-        const long long spent = b->LeaveAllowance();
-        if (!outer) { return; }
-        gamework::t_allow_units += spent;
-        if (decisionwork::Exceeded() || decisionwork::PricedExceededQuiet() || gamework::Abandoned()) { return; }
-        g_fs_trunc_events = trunc; budgetbind::t_binds = binds; g_condemn_drops = drops;
-        g_sibling_defer_skips = defers; g_lt_cut_reads = cut_reads; g_fs_hexits = hexits;
-        g_fs_leaf_evals = leaves; g_fs_cut_prunes = cuts; g_fs_leaf_wt_sum = wtsum;
-        g_fs_memo_win_hits = mw; g_fs_memo_nowin_hits = mn; g_fs_memo_order_miss = mo; g_fs_memo_stale = ms;
-        g_tt_look_n = tl; g_tt_hit_n = th; p16::t_leaf_units = p16l;
-    }
-    AugAllowanceScope(const AugAllowanceScope&) = delete;
-    AugAllowanceScope& operator=(const AugAllowanceScope&) = delete;
-};
 
 static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int max_turns,
                                         int cutoff, bool second_main, TranspositionTable* tt,
