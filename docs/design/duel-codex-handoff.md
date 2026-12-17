@@ -7116,3 +7116,20 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   is building at **351/521**, combined Force early Linux at **128/521**.
   Ulamog and Guide Windows runs are green, with their Linux and identity gates
   queued in dependency order. No shared-source landing has occurred.
+
+## 338. Targeted S1 child route parity queued (2026-12-17 09:37 UTC)
+
+* Prior merged replays contain a Goblin Guide attack on the 1 Drop Burn seed
+  `8100002`, game index 1 (`set4_child_human`, A seed `8200171`), and a
+  Ceaseless Hunger attack on the Unpredictable Cyclone seed `8100020`, game
+  index 19 (`set3`, A seed `8200018`). The human route takes one game index
+  for both sides, so the new fixture uses the recorded **B** index to retain
+  the opponent's seed/index deal; A's deal and human choices may differ.
+* `logs/duel/s1-priority-route/trace_e2e_gi.py` is a copy of the earlier
+  route tracer with explicit `--game-index`. The source-pinned
+  `logs/duel/s1-guide-priority/targeted_route_gate.sh` waits for exact Guide
+  Linux success, runs in-process and split replays for both seed pairs at K8,
+  compares all decision frames/results/traces with the frozen comparator and
+  rejects any `[duel-split] GAP`. It pins source, tests, card data, deck lists,
+  profiles and helper hashes. The fixture must still be inspected for actual
+  trigger coverage; no parity or coverage result is claimed yet.
