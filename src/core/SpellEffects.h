@@ -35868,7 +35868,7 @@ inline void FireAttackPutFromHand(GameState& state, int controller, std::vector<
 // removing Adeline, Hero or Geist before resolution does not erase its trigger.
 struct AttackCreateTokenTrigger
 {
-    int source_number = 0;
+    Card source;
     int controller = 0;
     int token_count = 0;
     int token_power = 0;
@@ -35912,7 +35912,7 @@ inline std::vector<AttackCreateTokenTrigger> CaptureAttackCreateTokenTriggers(
         // Bladehold's "create two 1/1 white Soldier creature tokens" is a FLAT count with no
         // per-opponent clause, so it sets attack_tokens_per_opponent=false and does not scale.
         // Default true = the historical unconditional multiply, so Adeline is byte-identical.
-        triggers.push_back({p.card.m_number, controller_index,
+        triggers.push_back({p.card, controller_index,
                             def->params.attack_creates_tokens
                                 * (def->params.attack_tokens_per_opponent
                                        ? gamesetup::OpponentHeads() : 1),

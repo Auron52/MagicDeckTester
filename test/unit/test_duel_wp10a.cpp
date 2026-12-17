@@ -1814,6 +1814,70 @@ TEST_CASE("Duel S1: Bogbeast priority reads life gained after a response")
     CHECK(s.battlefield[static_cast<std::size_t>(Find(s, 12))].temp_power_bonus == 0);
 }
 
+TEST_CASE("Duel S1: attack-token points keep both Hero triggers and only their tokens attacking")
+{
+    Load();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine eng(ai);
+    GameState s = Fresh();
+    auto hero = [](GameState& state, int number)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup("Hero of Bladehold");
+        REQUIRE(d != nullptr);
+        Permanent p;
+        p.card = d->card;
+        p.card.m_number = number;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        state.battlefield.push_back(p);
+    };
+    hero(s, 10);
+    hero(s, 20);
+    g_attack_priority_points = 0;
+    g_declared_recount = -1;
+    g_real = &s;
+    duelhook::t_priority = [](GameState& state, duelhook::PrioritySite& site) -> bool
+    {
+        if (&state != g_real) { return false; }
+        if (site.kind == duelhook::PrioritySite::Kind::Window
+            && site.window == duelhook::Window::AfterAttackers)
+        {
+            g_declared_recount = site.declared_n;
+            int soldiers = 0;
+            bool late_attacked = false;
+            for (int i : *site.atk_idx)
+            {
+                REQUIRE(i >= 0);
+                REQUIRE(i < static_cast<int>(state.battlefield.size()));
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                soldiers += p.is_token && CardHasSubtype(p.card, "Soldier");
+                late_attacked |= p.card.m_number == 40;
+            }
+            CHECK(soldiers == 4);
+            CHECK_FALSE(late_attacked);
+            return false;
+        }
+        if (site.kind != duelhook::PrioritySite::Kind::InlineTrigger || site.object == nullptr) { return false; }
+        const int source = site.object->source.m_number;
+        if (source != 10 && source != 20) { return false; }
+        CHECK(state.step == Step::DeclareAttackers);
+        CHECK(source == (g_attack_priority_points == 0 ? 10 : 20));
+        ++g_attack_priority_points;
+        if (source != 10) { return false; }
+        Erase(state, 10);   // the second trigger and attacker survive the shifted battlefield
+        Body(state, "Late creature", 40, 2, 2);
+        return true;
+    };
+    MtgTestSeam::GeCombatPhase(eng, s);
+    duelhook::t_priority = nullptr;
+    g_real = nullptr;
+    CHECK(g_attack_priority_points == 2);
+    CHECK(g_declared_recount == 1);
+    CHECK(Find(s, 10) < 0);
+    CHECK(Find(s, 20) >= 0);
+}
+
 TEST_CASE("Duel S1: Mavren's one-or-more Vampire trigger survives its watcher leaving")
 {
     Load();

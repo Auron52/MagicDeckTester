@@ -1676,7 +1676,45 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Geist of Saint Traft's Angel: "exile that token at end of combat" -- the numbers collected here are
     // exiled at Step::EndCombat below (ExileEndOfCombatTokens; rollout twin SimulateOneCombatAfterTitan).
     std::vector<int> eoc_exile_nums;
-    if (!atk_idx.empty() || !create_token_triggers.empty())
+    if (duelhook::t_priority != nullptr)
+    {
+        // The declaration batch owns these triggers, even if a response removes a source.
+        // Track attackers by card number between trigger resolutions: a response can erase a
+        // battlefield slot, while each token effect can add more attacking creatures.
+        std::vector<int> attacking_nums = declaration_nums;
+        for (int i : atk_idx)
+        {
+            if (i < 0 || i >= static_cast<int>(state.battlefield.size())) { continue; }
+            const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+            if (std::find(attacking_nums.begin(), attacking_nums.end(), num) == attacking_nums.end())
+            { attacking_nums.push_back(num); }
+        }
+        for (const AttackCreateTokenTrigger& trigger : create_token_triggers)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = trigger.source;
+            object.controller_index = trigger.controller;
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            if (duelhook::t_priority(state, site))
+            {
+                m_ai.DropCommittedLineForCtrlInject();
+                duelhook::RefindAttackers(state, attacking_nums, original_declared_n, atk_idx, declared_n);
+            }
+            if (duelhook::TurnOver()) { return; }
+            const std::vector<AttackCreateTokenTrigger> one{trigger};
+            const int tok_start = FireAttackCreateTokens(
+                state, state.active_player_index, &atk_idx, declared_n, &eoc_exile_nums, &one);
+            for (int i = tok_start; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                atk_idx.push_back(i);
+                attacking_nums.push_back(state.battlefield[static_cast<std::size_t>(i)].card.m_number);
+            }
+        }
+    }
+    else if (!atk_idx.empty() || !create_token_triggers.empty())
     {
         // atk_idx is passed, not omitted: a creature-scoped token trigger (Hero of Bladehold's
         // "whenever THIS CREATURE attacks") must fire only when its own source is in that list.

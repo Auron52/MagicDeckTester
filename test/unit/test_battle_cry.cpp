@@ -290,7 +290,7 @@ TEST_CASE("Duel S1: attack-token triggers retain declaration sources and delayed
     const std::vector<int> attacking_knight{ knight };
     const auto adeline_trigger = CaptureAttackCreateTokenTriggers(adeline, 0, &attacking_knight, 1);
     REQUIRE(adeline_trigger.size() == 1);
-    CHECK(adeline_trigger[0].source_number == 11);
+    CHECK(adeline_trigger[0].source.m_number == 11);
     CHECK(adeline_trigger[0].token_count == 1);
     adeline.battlefield.erase(adeline.battlefield.begin());  // source leaves after declaration
     FireAttackCreateTokens(adeline, 0, &attacking_knight, 1, nullptr, &adeline_trigger);
