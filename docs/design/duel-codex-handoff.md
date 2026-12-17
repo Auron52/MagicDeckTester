@@ -6272,3 +6272,14 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
   `49941628806` both failed on the same inherited MSVC/doctest assertion
   syntax. Their test-fix reruns are active. The one-sided K16 extension is
   live at 174/630 jobs; its strict report is pending.
+
+## 290. Safety and live handles (2026-12-17 02:11 UTC)
+
+* The post-Titan reference safety scan passed **196** worktrees with exit 0.
+  The primary viewer process still serves `/duel-replay` and
+  `/api/duel-replays` with HTTP 200. The user's primary
+  `test/ref_bench.json` and `o1.txt`/`r*.txt` files remain untouched.
+* K16's frozen batch process is live at 184/630 jobs. The Utvara capture and
+  Thunderkin-target Linux build processes are live at 364/521 and 257/521
+  objects, respectively. No new Linux terminal gate or Windows rerun verdict
+  has been claimed. The yielded terminal watcher remains live.
