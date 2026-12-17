@@ -333,10 +333,78 @@ def main():
     assert sum(hosted_rows[name]['units'] != hosted_off[name]['units'] for name in hosted_off) == 2
     assert next(row for row in hosted_rows.values() if 'Hydras' in row['name'])['wt'] == 7
     assert next(row for row in hosted_rows.values() if 'Goblins' in row['name'])['wt'] == 4
+    base_root = ROOT / 'base_observed_focused'
+    base_meta = json.loads((base_root / 'meta.json').read_text())
+    base = json.loads((base_root / 'result.json').read_text())
+    assert base_meta['status'] == base['status'] == 'COMPLETE'
+    assert base_meta['base_tree'] == base['base_tree'] == TREE
+    assert digest(base_root / 'manifest.json') == base_meta['manifest_sha256'] == base['manifest_sha256']
+    assert hashlib.sha256(gzip.decompress((base_root / 'source.diff.gz').read_bytes())).hexdigest() == base_meta['source_diff_sha256']
+    assert digest(ROOT / 'run-narrow-base-observed-focused.py') == base_meta['runner_sha256'] == base['runner_sha256']
+    assert base_meta['jobs'] == 9 and set(base['arms']) == {'cadence', 'no_stream', 'base_observed'}
+    for arm, details in base['arms'].items():
+        assert len(details['rows']) == 9
+        raw = rows('base_observed_focused/' + arm)
+        assert len(raw) == 9
+        for row in details['rows']:
+            assert raw[row['name'].split('__', 1)[1]] == (row['seed'], row['wt'], row['digest'], row['units'])
+    base_off = {r['name']: r for r in base['arms']['no_stream']['rows']}
+    base_rows = {r['name']: r for r in base['arms']['base_observed']['rows']}
+    assert set(base_off) == set(base_rows)
+    assert all((base_rows[name]['wt'], base_rows[name]['digest'], base_rows[name]['units']) ==
+               (base_off[name]['wt'], base_off[name]['digest'], base_off[name]['units']) for name in base_off)
+    shadow_root = ROOT / 'shadow_observed_focused'
+    shadow_meta = json.loads((shadow_root / 'meta.json').read_text())
+    shadow = json.loads((shadow_root / 'result.json').read_text())
+    assert shadow_meta['status'] == shadow['status'] == 'COMPLETE'
+    assert shadow_meta['base_tree'] == shadow['base_tree'] == TREE
+    assert digest(shadow_root / 'manifest.json') == shadow_meta['manifest_sha256'] == shadow['manifest_sha256']
+    assert hashlib.sha256(gzip.decompress((shadow_root / 'source.diff.gz').read_bytes())).hexdigest() == shadow_meta['source_diff_sha256']
+    assert digest(ROOT / 'run-narrow-shadow-observed-focused.py') == shadow_meta['runner_sha256'] == shadow['runner_sha256']
+    assert shadow_meta['jobs'] == 9 and set(shadow['arms']) == {'cadence', 'no_stream', 'shadow_observed'}
+    for arm, details in shadow['arms'].items():
+        assert len(details['rows']) == 9
+        raw = rows('shadow_observed_focused/' + arm)
+        assert len(raw) == 9
+        for row in details['rows']:
+            assert raw[row['name'].split('__', 1)[1]] == (row['seed'], row['wt'], row['digest'], row['units'])
+    shadow_off = {r['name']: r for r in shadow['arms']['no_stream']['rows']}
+    shadow_rows = {r['name']: r for r in shadow['arms']['shadow_observed']['rows']}
+    assert set(shadow_off) == set(shadow_rows)
+    assert all((shadow_rows[name]['wt'], shadow_rows[name]['digest']) ==
+               (shadow_off[name]['wt'], shadow_off[name]['digest']) for name in shadow_off)
+    assert sum(shadow_rows[name]['units'] != shadow_off[name]['units'] for name in shadow_off) == 1
+    assert next(row for row in shadow_rows.values() if 'Hydras' in row['name'])['wt'] == 7
+    trace_root = ROOT / 'hydras_rank_trace'
+    trace_meta = json.loads((trace_root / 'meta.json').read_text())
+    trace = json.loads((trace_root / 'result.json').read_text())
+    assert trace_meta == trace and trace['status'] == 'COMPLETE' and trace['source_tree'] == TREE
+    assert digest(trace_root / 'manifest.json') == trace['manifest_sha256']
+    assert digest(ROOT / 'run-narrow-hydras-rank-trace.py') == trace['runner_sha256']
+    assert set(trace['arms']) == {'cadence', 'no_stream'}
+    prior_plans = {}
+    for arm, detail in trace['arms'].items():
+        arm_root = trace_root / arm
+        raw_err = gzip.decompress((arm_root / 'batch.err.gz').read_bytes())
+        lines = raw_err.decode().splitlines()
+        assert hashlib.sha256(raw_err).hexdigest() == detail['batch_err_sha256']
+        assert digest(arm_root / 'batch.out') == detail['batch_out_sha256']
+        assert detail['wave_target'] == [line for line in lines
+                                         if line.startswith('[fsw-wave]') and 'bp=0@1' in line]
+        assert detail['root_scan_count'] == sum(line.startswith('[fs-root] scan') for line in lines)
+        prior_plans[arm] = [line for line in lines if line.startswith('[fd-plan] T')
+                            and any(f'T{turn} ' in line for turn in range(1, 6))]
+        assert one('hydras_rank_trace/' + arm, 'Hydras') == (
+            1541284, detail['win_turn'], detail['digest'], detail['units'])
+    assert (trace['arms']['cadence']['win_turn'], trace['arms']['no_stream']['win_turn']) == (6, 7)
+    assert len(prior_plans['cadence']) == 22 and prior_plans['cadence'] == prior_plans['no_stream']
+    assert len(trace['arms']['cadence']['wave_target']) == 1
+    assert 'kill=1' in trace['arms']['cadence']['wave_target'][0]
+    assert trace['arms']['no_stream']['wave_target'] == []
     unit_output = (ROOT / 'unit-cyclone.out').read_text()
     assert 'test cases:  1 |  1 passed | 0 failed' in unit_output
     assert 'assertions: 22 | 22 passed | 0 failed' in unit_output
-    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, observed and hosted nested rejections, and Cyclone fixture')
+    print('verified: focused controls, 34 play gains and exact replays, 248 changed witnesses, fresh exact losses, four nested probes, Hydras wave trace, and Cyclone fixture')
 
 
 if __name__ == '__main__':

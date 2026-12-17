@@ -285,7 +285,24 @@ also fires in two cases but has the same nine win turns and digests as
 cadence off; Hydras and Goblins remain open. The winning Hydras and
 Goblins controls both use
 breakpoint `0@1` on base plans tagged `mana_added=0`; filtering only
-A-added bases would miss them.
+A-added bases would miss them. An [ordinary-base probe](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/base_observed_focused/result.json)
+has no effect in any of nine cases because the chosen `g_bp_seen_last`
+channel only counts choice-carrying plans. Ordinary bases keep a local
+`bp_seen_shadow`; the next comparison must expose that existing count
+before deciding whether the base can supply a candidate-level signal.
+The [shadow-count comparison](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/shadow_observed_focused/result.json)
+does expose it, but changes units only in Cyclone and leaves all nine
+win turns and digests at cadence off. Hydras stays T7. The Goblins
+winning `0@1` is in phase 5, outside this `FSLineWin` root experiment.
+The next source change needs to follow the actual candidate's phase and
+rank of discovery rather than assume that any one root-side occurrence
+creates both wins.
+The [turn-6 Hydras trace](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/hydras_rank_trace/result.json)
+shows the cadence arm directly winning from a deferred `0@1` apply,
+while cadence off never scores that wave in its turn-6 search. Their
+22 committed plan records from turns 1–5 match. Goblins' `0@1` remains
+a separate phase-5 case. The next prototype needs to account for both
+phase placement and the actual slot creation order across search passes.
 
 | Convergence measure | December 17 measured state | Next required movement |
 |---|---|---|

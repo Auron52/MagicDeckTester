@@ -245,3 +245,42 @@ Cyclone (46494→46512), confirming that admission fired, but Hydras stays
 T7 and Goblins stays T4. This node-host observation point also fails the
 focused gate. The next causal check should examine the ordinary base
 apply's second-breakpoint reach, rather than another global schedule.
+
+## Ordinary-base observation: wrong signal, no handouts
+
+A third default-off probe reads `g_bp_seen_last` after the ordinary base
+apply and would admit rank zero at its second breakpoint. Its nine focused
+win turns, digests **and units** are all exactly cadence off. The source
+explains the zero effect: `g_bp_seen_last` is updated only when the plan
+already carries a breakpoint choice; ordinary base plans count reachable
+sites in their local `bp_seen_shadow` instead. This is a failed observation
+method, not evidence that no ordinary base reaches a second breakpoint.
+The next probe should publish that existing shadow count after the apply.
+
+## Base shadow-count probe: focused rejection
+
+The fourth private comparison publishes that local `bp_seen_shadow` at the
+end of an ordinary base apply and uses it to offer the observed second
+breakpoint's rank zero. The flag-off controls match cadence and cadence off.
+The new arm retains all nine cadence-off win turns and digests; only Cyclone
+changes units (46494→46506). Hydras remains T7. The base count is a real
+signal in Cyclone, but it does not expose the useful Hydras candidate early
+enough. Goblins' verified winning `0@1` is recorded in phase 5, outside
+the modified `FSLineWin` main-phase root. Further changes need to trace
+the actual rank and phase that creates each winning slot.
+
+## Hydras winning wave origin trace
+
+A same-PGO-binary turn-6 trace replays cadence and cadence off on Hydras
+1541284. All 22 committed plan records from turns 1–5 match exactly.
+At turn 6, cadence scores a deferred `bp=0@1` candidate for the
+Forest / Search for Tomorrow / Garruk, Primal Hunter base; that apply
+directly kills (opponent life 17→0) and the game wins T6 in 67,040 units.
+Cadence off scores no `0@1` wave candidate on its T6 trace and wins T7
+in 77,389 units. Its root trace scans 156 plans across its passes versus
+90 for cadence, but those counts span search passes and are not one
+node's candidate order. The visible difference is when the second-site
+wave is reached, not the existence of a payment line. The earlier
+base, hosted-child, and first-rank probes did not hand out this winning
+candidate soon enough; the next design comparison must trace its actual
+slot creation and price across search passes.
