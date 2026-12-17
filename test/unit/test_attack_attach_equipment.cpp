@@ -417,3 +417,32 @@ TEST_CASE("Raubahn: the idle pass's ranks come from the fan-out -- 1..W-1 fresh,
     t.scripted_attack_attach = 2;   // a re-solve after the committed plan pinned rank 2
     CHECK(ranks(TurnSolver::IdlePassWithAxes(t)) == std::vector<int>{ 0, 1 });
 }
+
+TEST_CASE("Duel S1: Skyhunter's attack dig survives source removal but not a late arrival")
+{
+    EnsureCardsLoaded();
+    GameState s = Fresh();
+    Put(s, "Armored Skyhunter", 10);
+    Put(s, "Venerable Knight", 11);
+    s.players[0].library.front() = Def("Bonesplitter").card;
+    s.players[0].library.front().m_number = 301;
+    const std::vector<int> attackers = Idx(s, { 10 });
+    const auto fired = CaptureAttackDigAttachTriggers(s, 0, attackers, 1);
+    REQUIRE(fired.size() == 1);
+    CHECK(fired[0].source_number == 10);
+    CHECK(fired[0].look_count == 6);
+    s.battlefield.erase(s.battlefield.begin());
+    FireAttackDigAttach(s, 0, attackers, 1, &fired);
+    CHECK(Find(s, 301) != nullptr);
+
+    GameState late = Fresh();
+    Put(late, "Venerable Knight", 11);
+    late.players[0].library.front() = Def("Bonesplitter").card;
+    late.players[0].library.front().m_number = 302;
+    const std::vector<int> late_attackers = Idx(late, { 11 });
+    const auto none = CaptureAttackDigAttachTriggers(late, 0, late_attackers, 1);
+    CHECK(none.empty());
+    Put(late, "Armored Skyhunter", 10);
+    FireAttackDigAttach(late, 0, late_attackers, 1, &none);
+    CHECK(Find(late, 302) == nullptr);
+}

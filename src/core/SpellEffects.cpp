@@ -1980,11 +1980,11 @@ void ApplyJitteMode(GameState& state, int controller, int jitte_id, int mode, in
 // order (approved collapse of the controller's trigger-order choice; each dig sees the library
 // as the previous one left it). Snapshots the triggering card numbers first: the puts below
 // push_back onto the battlefield, and stale indices are the classic reallocation bug.
-void FireAttackDigAttach(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
+std::vector<AttackDigAttachTrigger> CaptureAttackDigAttachTriggers(
+    const GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n)
 {
-    if (atk_idx.empty()) { return; }
-    Player& ap = state.players[controller];
-    std::vector<int> trigger_nums;
+    std::vector<AttackDigAttachTrigger> triggers;
+    if (atk_idx.empty()) { return triggers; }
     const int nsrc = DeclaredSpan(atk_idx, declared_n);   // DECLARED attackers only (CR 508.4)
     for (int k = 0; k < nsrc; ++k)
     {
@@ -1993,19 +1993,42 @@ void FireAttackDigAttach(GameState& state, int controller, const std::vector<int
         const Permanent& p = state.battlefield[idx];
         if (p.controller_index != controller) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && d->params.attack_dig_attach_count > 0) { trigger_nums.push_back(p.card.m_number); }
+        if (d && d->params.attack_dig_attach_count > 0)
+        { triggers.push_back({p.card.m_number, controller, d->params.attack_dig_attach_count,
+                              p.card.m_name.str()}); }
     }
-    for (int tn : trigger_nums)
+    return triggers;
+}
+
+void FireAttackDigAttach(GameState& state, int controller, const std::vector<int>& atk_idx, int declared_n,
+                         const std::vector<AttackDigAttachTrigger>* captured)
+{
+    std::vector<AttackDigAttachTrigger> live_triggers;
+    const bool live_scan = captured == nullptr;
+    if (live_scan)
     {
+        live_triggers = CaptureAttackDigAttachTriggers(state, controller, atk_idx, declared_n);
+        captured = &live_triggers;
+    }
+    Player& ap = state.players[controller];
+    for (const AttackDigAttachTrigger& trigger : *captured)
+    {
+        if (trigger.controller != controller) { continue; }
         const CardDefinition* sdef = nullptr;
-        std::string src_name;
-        for (const Permanent& p : state.battlefield)
+        std::string src_name = trigger.source_name;
+        int look_count = trigger.look_count;
+        if (live_scan)
         {
-            if (p.controller_index == controller && p.card.m_number == tn)
-            { sdef = CardDatabase::Instance().LookupCached(p.card); src_name = p.card.m_name.str(); break; }
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index == controller && p.card.m_number == trigger.source_number)
+                { sdef = CardDatabase::Instance().LookupCached(p.card);
+                  src_name = p.card.m_name.str(); break; }
+            }
+            if (sdef == nullptr) { continue; }   // hook-null path keeps its existing live source check
+            look_count = sdef->params.attack_dig_attach_count;
         }
-        if (sdef == nullptr) { continue; }   // source left the battlefield mid-resolution
-        const int look = std::min(sdef->params.attack_dig_attach_count,
+        const int look = std::min(look_count,
                                   static_cast<int>(ap.library.size()));
         if (look <= 0) { continue; }
 

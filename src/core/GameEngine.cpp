@@ -1492,6 +1492,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     std::vector<AttackReanimateTrigger> reanimate_triggers;
     std::vector<AttackCreateTokenTrigger> create_token_triggers;
     std::vector<AttackSelfPumpTrigger> self_pump_triggers;
+    std::vector<AttackDigAttachTrigger> dig_attach_triggers;
     std::vector<AttackDrawTrigger> draw_triggers;
     std::vector<AttackLandSearchTrigger> land_search_triggers;
     if (duelhook::t_priority != nullptr)
@@ -1520,6 +1521,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         create_token_triggers = CaptureAttackCreateTokenTriggers(
             state, state.active_player_index, &atk_idx, static_cast<int>(atk_idx.size()));
         self_pump_triggers = CaptureAttackSelfPumpTriggers(
+            state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
+        dig_attach_triggers = CaptureAttackDigAttachTriggers(
             state, state.active_player_index, atk_idx, static_cast<int>(atk_idx.size()));
         draw_triggers = CaptureAttackDrawTriggers(state, state.active_player_index, atk_idx);
         land_search_triggers = CaptureAttackLandSearchTriggers(state, state.active_player_index, atk_idx);
@@ -1755,7 +1758,8 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // Armored Skyhunter attack-trigger dig-and-attach: fired AFTER attack pumps/draws and BEFORE
     // the damage loop reads power, so a put-and-attached Colossus Hammer swings this combat.
     // Mirrors TurnSolver::SimulateCombat (lockstep). Param-gated inert for every other deck.
-    FireAttackDigAttach(state, state.active_player_index, atk_idx, declared_n);
+    FireAttackDigAttach(state, state.active_player_index, atk_idx, declared_n,
+                        duelhook::t_priority != nullptr ? &dig_attach_triggers : nullptr);
 
     // Adaptive Omnitool's attack dig-to-HAND. Same two-world lockstep contract, immediately after
     // its dig-and-attach sibling so the trigger order is one place in both worlds. Ordering against
