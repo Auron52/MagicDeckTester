@@ -6251,3 +6251,24 @@ Paths: `S=/workspaces/MagicDeckTester/build/scratch/duel` (scratch on the build 
 * A yielded Codex watcher is verified running. It checks the frozen K16 and
   S1 gate terminal markers each minute and the two fixed Windows CI runs every
   ten minutes; a terminal result notifies this conversation for continuation.
+
+## 289. Primeval Titan attack-search priority child (2026-12-17 02:03 UTC)
+
+* `wip/duel-s1-land-search-priority` at `6b862ca62` (source
+  `ceb2c1907fda7dfbbd47b1e2aad9c6bf0fcac735`, test
+  `fe9462e42eaacd49d59f113e2ba100607a7dcebe`) is a **WIP** child of the
+  cumulative priority branch with the Thunderkin MSVC test fix. For each
+  declaration-captured Primeval Titan attack search, it opens an
+  InlineTrigger point before searching. The captured source still searches
+  if removed by a response; a changed board drops the committed line and
+  re-finds attackers. The combat landfall-target pin now scopes the search
+  resolution after the response, so response effects do not inherit it.
+  A focused unit removes Titan at the point and requires both lands to enter.
+  Exact-source Windows CI `49955821110` is in progress. The source-pinned
+  Linux build/full-unit gate under `logs/duel/s1-land-search-priority/` is
+  queued after the Gargaroth gate. The real duel responder menu remains empty
+  at InlineTrigger points.
+* Final-capture Windows `49942565676` and Thunderkin-target Windows
+  `49941628806` both failed on the same inherited MSVC/doctest assertion
+  syntax. Their test-fix reruns are active. The one-sided K16 extension is
+  live at 174/630 jobs; its strict report is pending.
