@@ -1,5 +1,19 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Native209 allocation failure isolated — December18,05:26UTC
+
+Root actual native209 ended05:22:22 on14GiBguard after201seconds, peak
+15,269,273,600bytes; driver995155/GDB995213/analyzer995227 all absent.
+Independent terminal-reviewed.json verifies12pins/fourtrees and no completedgame
+or profile. A fresh process reproduces the fault: repeated555182-entry T8 base
+lists grow through13214MiB; first collected list4734766 candidates including
+4179584 lazy. This is not merely memory retained across209 prior games.
+Next: same already-failing case with EXISTING level4 composition diagnostics and
+10GiBcap, to identify which real fields prevent the current exact lazy compaction.
+New helper triple-native209-composition-20261218-codex.py; original helper/logs
+preserved. No new cohort, fullbaseline or approvalblock. Root repairs allocation
+then verifies and completes actual viewer readiness. MAIN goal ACTIVE.
+
 ### Actual native209 repair diagnosis launched — 2026-12-18T05:19:59.929438+00:00
 
 Root finitefunctions1903/unified70231 LIVE; native209 driver995155/start23365644,
