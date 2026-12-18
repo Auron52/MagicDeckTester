@@ -165,3 +165,20 @@ Next steps, in order:
 * **Force is now the only pending source.** Its fix (agent `force-own-target`, branch `wip/duel-force-own-target`
   from `dc1d0a4e3`) must be rebased onto `57bbf1d6d`. That gives a combined tree (Force + S1 chain): Release
   build, full units, 23-game identity, the paired 60 plus trace scan, and smoke, all before landing.
+* **03:39 UTC 12-18, Force fix and combined gate.** Agent `force-own-target` found the cause (`33f436c0b` on
+  `wip/duel-force-own-target`). The after-cast `ForceMenuOptions` never called EE's existing own-target prune
+  (`EnchantedEveningProvider::DestroyUpToArtEnchTargetOptions`, USER 2026-11-29 ruling). The window scorer
+  (`FovForecast` -> `DefenderLeaf`, no provider) also values EE's non-creature permanents at 0, so forecast noise
+  picked own-only sets. Fix: the menu runs the prune; a human responder (`MenuCtx::human`) keeps every legal set.
+  Result: 4765/4765 units, plus a new test. The 3 reproduced jobs now target Tainted Remedy only.
+  Combined tree: `wip/duel-force-combined` `a01872859` = `57bbf1d6d` + the net Force src/test delta, squashed
+  because the early Force WIPs sat on an older base. Gate: `logs/duel/m1-force-combined/gate.sh` (PID 3495225):
+  build, units, identity, A/B vs the landed-tip binary, compare, scan (fails on any own-permanent Force target),
+  smoke. Markers in `build/scratch/duel/m1_force_combined/` (`*.DONE`, `ALL.DONE`/`STOPPED`). Windows CI runs on
+  the pushed branch.
+* **Open for the USER (from the agent):** in a duel, could destroying our own Oblivion Ring or Parallax Wave ever be
+  right, for example when it holds one of our own cards after a defensive use? The prune applies the 11-29 ruling
+  as-is.
+* **Known gap for the heuristic design:** the response-window leaf ignores the responder's non-creature
+  permanents (`DefenderPermanentValue` is not passed). Changing that would move every response window and needs its
+  own A/B.
