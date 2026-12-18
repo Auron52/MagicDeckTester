@@ -3805,3 +3805,7 @@ TEST_CASE("Initial main preparation list uses exact compact rows in both host co
 extern bool LazyPrototypeStorageMatchesForTest();
 TEST_CASE("Segmented lazy prototypes retain vector cache prices and exact plan payloads")
 { CHECK(LazyPrototypeStorageMatchesForTest()); }
+
+extern bool LazySharedPrototypeStorageMatchesForTest();
+TEST_CASE("Shared preparation prototypes retain every slot, price and independent mutation")
+{ CHECK(LazySharedPrototypeStorageMatchesForTest()); }

@@ -5726,24 +5726,64 @@ static bool PbSameActionCapacities(const Action& a, const Action& b)
     return true;
 }
 
-// A preparation can join millions of prototype shells. A contiguous vector
-// temporarily keeps both its old and grown arrays alive; native209 exhausted
-// the guard even after its initial actions were compacted. Segmented storage
-// avoids that copy/growth peak. Retain the old vector's *priced* capacity so
-// cache admission and deterministic work do not change with this representation.
+// Prepared-action fans often repeat the exact same shell even when different
+// action widths split their rows. Native209 retained409579 shells per endpoint;
+// its first256 adjacent shells differed only at one bp_wave0 boundary. Share
+// only exactly equal, copy-price-exact empty-action shells. Every logical slot
+// and the old vector's priced capacity remain, so cache admission stays exact.
+inline std::size_t ApproxPlanBytes(const TurnSolver::Plan&);
+static std::uint64_t PbPrototypeHash(const TurnSolver::Plan&);
 class PbPlanPrototypes
 {
-    using Storage = std::deque<TurnSolver::Plan>;
+    using Plan = TurnSolver::Plan;
+    using Storage = std::deque<std::shared_ptr<Plan>>;
     Storage m_entries;
+    std::unordered_multimap<std::uint64_t,std::weak_ptr<Plan>> m_interned;
     std::size_t m_priced_capacity = 0;
 public:
-    using iterator = Storage::iterator;
-    using const_iterator = Storage::const_iterator;
+    class iterator
+    {
+        friend class PbPlanPrototypes;
+        Storage::const_iterator m_at;
+        explicit iterator(Storage::const_iterator at) : m_at(at) {}
+    public:
+        using iterator_category = std::random_access_iterator_tag;
+        using value_type = Plan;
+        using difference_type = std::ptrdiff_t;
+        using reference = const Plan&;
+        using pointer = const Plan*;
+        iterator() = default;
+        reference operator*() const { return **m_at; }
+        pointer operator->() const { return m_at->get(); }
+        iterator& operator++() { ++m_at; return *this; }
+        iterator operator++(int) { auto old=*this; ++*this; return old; }
+        iterator& operator--() { --m_at; return *this; }
+        iterator operator--(int) { auto old=*this; --*this; return old; }
+        iterator& operator+=(difference_type n) { m_at+=n; return *this; }
+        iterator& operator-=(difference_type n) { m_at-=n; return *this; }
+        friend iterator operator+(iterator at,difference_type n) { return at+=n; }
+        friend iterator operator+(difference_type n,iterator at) { return at+=n; }
+        friend iterator operator-(iterator at,difference_type n) { return at-=n; }
+        friend difference_type operator-(iterator a,iterator b) { return a.m_at-b.m_at; }
+        reference operator[](difference_type n) const { return *(*this+n); }
+        friend bool operator==(iterator a,iterator b) { return a.m_at==b.m_at; }
+        friend bool operator<(iterator a,iterator b) { return a.m_at<b.m_at; }
+    };
+    using const_iterator = iterator;
     PbPlanPrototypes() = default;
-    PbPlanPrototypes(const PbPlanPrototypes& other)
-        : m_entries(other.m_entries), m_priced_capacity(other.size()) {}
+    PbPlanPrototypes(const PbPlanPrototypes& other) : m_priced_capacity(other.size())
+    {
+        std::unordered_map<const Plan*,std::shared_ptr<Plan>> copies;
+        for (const auto& source : other.m_entries)
+        {
+            auto& copy = copies[source.get()];
+            if (!copy) { copy = std::make_shared<Plan>(*source); }
+            m_entries.push_back(copy);
+        }
+    }
     PbPlanPrototypes(PbPlanPrototypes&& other) noexcept
-        : m_entries(std::move(other.m_entries)), m_priced_capacity(other.m_priced_capacity)
+        : m_entries(std::move(other.m_entries)), m_interned(std::move(other.m_interned)),
+          m_priced_capacity(other.m_priced_capacity)
     { other.m_priced_capacity = 0; }
     PbPlanPrototypes& operator=(const PbPlanPrototypes& other)
     { if (this != &other) { PbPlanPrototypes copy(other); swap(copy); } return *this; }
@@ -5751,35 +5791,47 @@ public:
     {
         if (this != &other)
         {
-            m_entries = std::move(other.m_entries);
+            m_entries = std::move(other.m_entries); m_interned = std::move(other.m_interned);
             m_priced_capacity = other.m_priced_capacity; other.m_priced_capacity = 0;
         }
         return *this;
     }
     std::size_t size() const { return m_entries.size(); }
     std::size_t capacity() const { return m_priced_capacity; }
-    TurnSolver::Plan& operator[](std::size_t i) { return m_entries[i]; }
-    const TurnSolver::Plan& operator[](std::size_t i) const { return m_entries[i]; }
-    iterator begin() { return m_entries.begin(); }
-    iterator end() { return m_entries.end(); }
-    const_iterator begin() const { return m_entries.begin(); }
-    const_iterator end() const { return m_entries.end(); }
-    void push_back(TurnSolver::Plan&& plan)
+    const Plan& operator[](std::size_t i) const { return *m_entries[i]; }
+    Plan& Mutable(std::size_t i)
+    {
+        auto& slot = m_entries[i];
+        // Only copy-price-exact plans are shared. Detaching therefore preserves
+        // every priced capacity as well as every Plan member.
+        if (!slot.unique()) { slot = std::make_shared<Plan>(*slot); }
+        return *slot;
+    }
+    Plan Take(std::size_t i)
+    {
+        if (m_entries[i].unique()) { return std::move(*m_entries[i]); }
+        return Plan(*m_entries[i]);
+    }
+    iterator begin() const { return iterator(m_entries.begin()); }
+    iterator end() const { return iterator(m_entries.end()); }
+    void push_back(Plan&& plan)
     {
         if (size() == m_priced_capacity)
         {
-            // The same library-specific growth model as PbPushBackCapacity:
-            // libstdc++ doubles; MSVC grows by half. Only byte-sized scratch
-            // grows contiguously, never another multi-gigabyte Plan array.
             std::vector<char> model;
             model.reserve(m_priced_capacity); model.resize(m_priced_capacity);
             model.push_back(0); m_priced_capacity = model.capacity();
         }
-        m_entries.push_back(std::move(plan));
+        m_entries.push_back(std::make_shared<Plan>(std::move(plan)));
     }
-    iterator erase(iterator first, iterator last) { return m_entries.erase(first,last); }
+    void InternLast(); // defined after the complete Plan hash and byte-price helpers
+    void MoveSlot(std::size_t dst,std::size_t src) { m_entries[dst]=std::move(m_entries[src]); }
+    iterator erase(iterator first, iterator last) { return iterator(m_entries.erase(first.m_at,last.m_at)); }
     void swap(PbPlanPrototypes& other) noexcept
-    { m_entries.swap(other.m_entries); std::swap(m_priced_capacity,other.m_priced_capacity); }
+    {
+        m_entries.swap(other.m_entries); m_interned.swap(other.m_interned);
+        std::swap(m_priced_capacity,other.m_priced_capacity);
+    }
     void PriceCapacityTo(std::size_t capacity)
     {
         if (capacity < size()) { throw std::length_error("prototype priced capacity"); }
@@ -5824,9 +5876,11 @@ struct PbLazyLayout
         for (std::size_t f = 0; f < protos.size(); ++f)
         {
             if (fan_kind[f] != kFanPreparedActions) { continue; }
-            protos[f].actions.reserve(other.protos[f].actions.capacity());
-            for (std::size_t i = 0; i < protos[f].actions.size(); ++i)
-            { PbRestoreActionCapacities(protos[f].actions[i], other.protos[f].actions[i]); }
+            if (other.protos[f].actions.capacity() == 0) { continue; }
+            auto& target = protos.Mutable(f);
+            target.actions.reserve(other.protos[f].actions.capacity());
+            for (std::size_t i = 0; i < target.actions.size(); ++i)
+            { PbRestoreActionCapacities(target.actions[i], other.protos[f].actions[i]); }
         }
     }
     PbLazyLayout& operator=(const PbLazyLayout& other)
@@ -5841,6 +5895,7 @@ struct PbLazyLayout
                 std::size_t pin_off = 0, int pin_w = 0)
     {
         protos.push_back(std::move(proto));
+        if (kind == kFanPreparedActions) { protos.InternLast(); }
         AddFanMeta(n, kind, base, pin_off, pin_w);
     }
     // AddFan without the prototype: an in-place compaction (PbLazyCompactProtos) moves the prototypes itself.
@@ -6062,6 +6117,8 @@ static inline void PbMoveSlot(PlanContainer& v, std::size_t dst, std::size_t src
     std::destroy_at(d);
     std::construct_at(d, std::move(v[src]));
 }
+static inline void PbMoveSlot(PbPlanPrototypes& v, std::size_t dst, std::size_t src)
+{ v.MoveSlot(dst,src); }
 // The capacity n push_backs into an empty vector leave. Read off THIS standard library's own growth rule (libstdc++
 // doubles, MSVC grows by half), which does not depend on the element type: each step fills a char vector reserved at
 // exactly the previous capacity and pushes one more. Extended on demand, ~log(n) steps per thread, ever.
@@ -119230,7 +119287,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // ...and the lazy clone block's prototypes (MTG_PB_LAZY_CANDS): every clone sits at e0 or
             // later, and e0 >= n_before_axes, so the clear reaches each of them in the full list.
             if (pb_lazy != nullptr && pb_lazy->active)
-            { for (TurnSolver::Plan& pr : pb_lazy->protos) { pr.bp_wave0 = false; } }
+            { for (std::size_t f=0; f<pb_lazy->protos.size(); ++f) { pb_lazy->protos.Mutable(f).bp_wave0 = false; } }
         }
     }
 
@@ -120047,7 +120104,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 for (std::size_t fi = lz->blk_f0[b]; fi < f1; ++fi)
                 {
                     if (!live_of(lz->protos[fi])) { continue; }
-                    lz->protos[fi].legend_keep_turn = 1;
+                    lz->protos.Mutable(fi).legend_keep_turn = 1;
                     if (!opened) { lz->OpenBlock(all.size() + lk_extra.size()); opened = true; }
                     TurnSolver::Plan tp = lz->protos[fi];
                     tp.legend_keep_turn = 2;
@@ -121324,7 +121381,7 @@ static void PbLazyCompactTutorRuns(std::vector<TurnSolver::Plan>& all, PbLazyLay
             for (std::size_t f = lz.blk_f0[b], end = lz.BlockFanEnd(b); f < end; ++f)
             {
                 old_bases.emplace_back(out.fan_n.size(), lz.fan_base[f]);
-                out.AddFan(std::move(lz.protos[f]), lz.fan_n[f], lz.fan_kind[f],
+                out.AddFan(lz.protos.Take(f), lz.fan_n[f], lz.fan_kind[f],
                            lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
             }
             out.CloseBlock(); ++b;
@@ -124983,6 +125040,28 @@ static void PledgerEnumStore(std::uint64_t lk, bool found, const cachecharge::Co
     pledger::PutMarker(pledger::t_enum, lk);
     pledger::NotePeak();
 }
+static std::uint64_t PbPrototypeHash(const TurnSolver::Plan& plan)
+{ return PutBounceFold::MaskedHash(plan); }
+void PbPlanPrototypes::InternLast()
+{
+    auto& slot = m_entries.back();
+    if (!slot->actions.empty()) { return; }
+    Plan copy = *slot;
+    if (ApproxPlanBytes(copy) != ApproxPlanBytes(*slot)) { return; }
+    const auto hash = PbPrototypeHash(*slot);
+    const auto range = m_interned.equal_range(hash);
+    for (auto it = range.first; it != range.second;)
+    {
+        if (auto old = it->second.lock())
+        {
+            if (*old == *slot && ApproxPlanBytes(*old) == ApproxPlanBytes(*slot))
+            { slot = std::move(old); return; }
+            ++it;
+        }
+        else { it = m_interned.erase(it); }
+    }
+    m_interned.emplace(hash,slot);
+}
 static long long PbLazyListBytes(const std::vector<TurnSolver::Plan>& real, const PbLazyLayout& lz)
 {
     std::size_t b = plancache::ApproxPlansBytes(real) + lz.P * sizeof(TurnSolver::Plan);
@@ -125770,7 +125849,7 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         for (std::size_t f = 0; f != lz2.fan_n.size(); ++f)
         {
             const bool rows = lz2.PinRowsFan(f);
-            lz.AddFan(std::move(lz2.protos[f]), lz2.fan_n[f], lz2.fan_kind[f], lz2.fan_base[f] + off,
+            lz.AddFan(lz2.protos.Take(f), lz2.fan_n[f], lz2.fan_kind[f], lz2.fan_base[f] + off,
                       rows ? lz2.fan_pin_off[f] + pin0 : lz2.fan_pin_off[f], lz2.fan_pin_w[f]);
         }
         lz.pin_flat.insert(lz.pin_flat.end(), lz2.pin_flat.begin(), lz2.pin_flat.end());
@@ -125882,7 +125961,7 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
             out.OpenBlock(w);
             for (std::size_t f = lz.blk_f0[b], end = lz.BlockFanEnd(b); f < end; ++f)
             {
-                out.AddFan(std::move(lz.protos[f]), lz.fan_n[f], lz.fan_kind[f],
+                out.AddFan(lz.protos.Take(f), lz.fan_n[f], lz.fan_kind[f],
                            lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
             }
             out.CloseBlock(); ++b;
@@ -126308,7 +126387,7 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     owned->root_h1 = 1;
     const UpkeepResponseScriptRef script(owned);
     for (Plan& p : tail) { p.main_preparation = script; }
-    for (Plan& p : tail_lz.protos) { p.main_preparation = script; }
+    for (std::size_t f=0; f<tail_lz.protos.size(); ++f) { tail_lz.protos.Mutable(f).main_preparation = script; }
     std::vector<Plan> expected_tail = eager;
     for (Plan& p : expected_tail) { p.main_preparation = script; }
     eager.insert(eager.end(), expected_tail.begin(), expected_tail.end());
@@ -126580,7 +126659,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         auto owned = std::make_shared<const UpkeepResponseScript>(materialise(end_link));
         census.tails += tails.size() + part.P;
         for (auto& tail : tails) { tail.main_preparation = owned; }
-        for (auto& proto : part.protos) { proto.main_preparation = owned; }
+        for (std::size_t f=0; f<part.protos.size(); ++f) { part.protos.Mutable(f).main_preparation = owned; }
         if (lazy && state.triad_rules_observable)
         { PbLazyCompactPreparedActions(tails, part, prepared_full_view); }
         // A giant join can exhaust memory before the caller's BIGLIST report.
@@ -127171,6 +127250,53 @@ bool LazyPrototypeStorageMatchesForTest()
     if (!same(moved,moved_reference)) { return false; }
     moved.swap(segmented); moved_reference.swap(contiguous);
     return same(moved,moved_reference) && same(segmented,contiguous);
+}
+
+// Repeated shells retain separate slots and prices; mutation/take/copy must
+// never change a sibling. Non-copy-exact capacities are deliberately unshared.
+bool LazySharedPrototypeStorageMatchesForTest();
+bool LazySharedPrototypeStorageMatchesForTest()
+{
+    PbPlanPrototypes stored;
+    std::vector<TurnSolver::Plan> oracle;
+    const auto same = [](const PbPlanPrototypes& a,const std::vector<TurnSolver::Plan>& b)
+    {
+        if (a.size()!=b.size() || a.capacity()!=b.capacity()
+            || plancache::ApproxPlansBytes(a)!=plancache::ApproxPlansBytes(b)) { return false; }
+        for (std::size_t i=0; i<b.size(); ++i)
+        { if (!(a[i]==b[i]) || ApproxPlanBytes(a[i])!=ApproxPlanBytes(b[i])) { return false; } }
+        return true;
+    };
+    for (int i=0; i<513; ++i)
+    {
+        TurnSolver::Plan p;
+        p.value=i%3; p.bp_wave0=(i%3)==1; p.land_to_play="Forest";
+        p.land_search_pins={1,2}; p.main_preparation=nullptr;
+        oracle.push_back(p); stored.push_back(std::move(p)); stored.InternLast();
+        if (!same(stored,oracle)) { return false; }
+    }
+    if (&stored[0]!=&stored[3] || &stored[0]==&stored[1]) { return false; }
+    stored.Mutable(3).value=42; oracle[3].value=42;
+    if (&stored[0]==&stored[3] || !same(stored,oracle)) { return false; }
+    auto taken=stored.Take(0); auto expected=oracle[0];
+    taken.value=91;
+    if (expected.value==91 || stored[6].value!=oracle[6].value || !same(stored,oracle)) { return false; }
+    PbPlanPrototypes copy(stored); auto copied=oracle;
+    if (!same(copy,copied) || &copy[6]==&stored[6] || &copy[6]!=&copy[9]) { return false; }
+    copy.Mutable(6).land_search_pins.push_back(3); copied[6].land_search_pins.push_back(3);
+    if (!same(copy,copied) || !same(stored,oracle)) { return false; }
+    PbMoveSlot(copy,1,9); PbMoveSlot(copied,1,9);
+    copy.erase(copy.begin()+2,copy.end()); copied.erase(copied.begin()+2,copied.end());
+    PbCapacityTo(copy,PbPushBackCapacity(copy.size())); PbCapacityTo(copied,PbPushBackCapacity(copied.size()));
+    if (!same(copy,copied)) { return false; }
+    TurnSolver::Plan reserved; reserved.land_search_pins.reserve(17); reserved.land_search_pins.push_back(1);
+    stored.push_back(TurnSolver::Plan(reserved)); // copy-price-exact clone can share
+    stored.InternLast();
+    stored.push_back(std::move(reserved)); // original extra capacity must survive unshared
+    stored.InternLast();
+    const auto n=stored.size();
+    return &stored[n-1]!=&stored[n-2] && stored[n-1].land_search_pins.capacity()>=17
+        && stored[n-2].land_search_pins.capacity()==1;
 }
 
 // Test the initial-list path through the actual preparation collector, including
