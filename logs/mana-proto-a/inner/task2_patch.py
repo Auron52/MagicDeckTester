@@ -43,7 +43,7 @@ struct Frame
 }
 #define AUG_OUT_CAT2(a, b) a##b
 #define AUG_OUT_CAT(a, b) AUG_OUT_CAT2(a, b)
-#define AUG_OUT_SAVER(fn) [[maybe_unused]] static const bool AUG_OUT_CAT(aug_out_reg_, __COUNTER__) = augout::Add(fn)
+#define AUG_OUT_SAVER(...) [[maybe_unused]] static const bool AUG_OUT_CAT(aug_out_reg_, __COUNTER__) = augout::Add(__VA_ARGS__)
 #define AUG_OUT_CHANNEL(var) \\
     AUG_OUT_SAVER(+[]() -> std::function<void()> { auto v = (var); return [v]() { (var) = v; }; })
 // decisionwork (DecisionWorkMeter.h): the priced-work stride accumulator.

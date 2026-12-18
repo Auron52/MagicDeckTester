@@ -12,7 +12,7 @@ from pathlib import Path
 S = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a')
 ALLOW = Path(os.environ['RA_ALLOW']) if os.environ.get('RA_ALLOW') else S / 'allowance-p50-fresh1543000'
 SLIM = Path(os.environ['RA_SLIM']) if os.environ.get('RA_SLIM') else S / 'slim-sidecar-fresh1543000'
-SRC = Path('/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a-allowance-leak')
+SRC = Path(os.environ.get('RA_SRC') or Path(__file__).resolve().parents[3])  # this tree (data identical to the leak tree's)
 DEFAULT = [('AccomplishedAlchemist', 1543088), ('EldraziDisplacerFlicker', 1543574), ('Bruna', 1543641)]
 
 

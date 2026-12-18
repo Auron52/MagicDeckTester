@@ -1606,6 +1606,38 @@ static const char* kNames[kSiteCount] = {
 };
 static std::atomic<long long> g_units[kSiteCount];
 }   // namespace unitsite
+// ---- A's OUTPUT-CHANNEL FRAME (MTG_AUG_ALLOWANCE split games) ----------------------------------------------------------
+// A per-thread OUTPUT CHANNEL is state a walk or a scored subtree leaves for the HOST that called it, read by that host
+// after the call: an interrupted flag, a stride accumulator that decides where the host polls its budget, a counter
+// whose value becomes a price, a "something is pending" count. A's work (the delta walk of a split enumeration, an
+// allowance-billed subtree) must leave every such channel exactly as the original engine's work left it, or the base
+// search pays for A through the host. Each channel registers itself ONCE, beside its own definition, with
+// AUG_OUT_CHANNEL (or AUG_OUT_SAVER for one that is not a plain variable); augout::Frame captures every registered
+// channel when A's work starts and restores them all when it ends -- one swap point for all of A's work, so a channel is
+// never restored at one site and forgotten at another. A NEW output channel must carry AUG_OUT_CHANNEL at its
+// definition; nothing can enumerate thread-locals, so the registry is opt-in (the base == original drift check is what
+// catches a missed one). Inert in a game without the split: no frame is ever opened.
+namespace augout
+{
+using Saver = std::function<void()> (*)();   // captures the calling thread's value; returns its restorer
+inline std::vector<Saver>& Registry() { static std::vector<Saver> r; return r; }
+inline bool Add(Saver f) { Registry().push_back(f); return true; }
+struct Frame
+{
+    std::vector<std::function<void()>> undo;
+    Frame() { undo.reserve(Registry().size()); for (Saver f : Registry()) { undo.push_back(f()); } }
+    ~Frame() { for (auto it = undo.rbegin(); it != undo.rend(); ++it) { (*it)(); } }
+    Frame(const Frame&) = delete;
+    Frame& operator=(const Frame&) = delete;
+};
+}
+#define AUG_OUT_CAT2(a, b) a##b
+#define AUG_OUT_CAT(a, b) AUG_OUT_CAT2(a, b)
+#define AUG_OUT_SAVER(...) [[maybe_unused]] static const bool AUG_OUT_CAT(aug_out_reg_, __COUNTER__) = augout::Add(__VA_ARGS__)
+#define AUG_OUT_CHANNEL(var) \
+    AUG_OUT_SAVER(+[]() -> std::function<void()> { auto v = (var); return [v]() { (var) = v; }; })
+// decisionwork (DecisionWorkMeter.h): the priced-work stride accumulator.
+AUG_OUT_CHANNEL(decisionwork::t_charge_acc);
 // MTG_AUG_ALLOWANCE thread-level bookkeeping (see AugAllowanceScope below). t_open counts the allowance scopes open
 // on this thread across EVERY budget object, so "inside the allowance" is one test whichever budget a charge hits.
 // MTG_AUG_LEAK_TRACE (diagnostic, print-only, DEFAULT OFF): one [lt] line per unit charged OUTSIDE every allowance
@@ -4427,6 +4459,7 @@ static thread_local int g_greedy_charge_acc = 0;
 // label games.
 constexpr int kWalkAbandonStride = 1024;
 static thread_local int g_walk_abandon_acc = 0;
+AUG_OUT_CHANNEL(g_walk_abandon_acc);   // A's output-channel frame (augout)
 // THE ANYTIME STOP of the strictly-better loops -- the deferred continuation waves, the group-wave
 // tranches, the m2 fixpoint: the finite budget is spent, or the game is VOID (gamework::Abandoned: the
 // per-game unit ceiling or wall cap fired). Every such loop keeps `best` exactly as it was when it stops,
@@ -24963,6 +24996,7 @@ namespace foldsel
 inline thread_local bool g_from_odometer = false;
 inline bool Take() { const bool b = g_from_odometer; g_from_odometer = false; return b; }
 }   // namespace foldsel
+AUG_OUT_CHANNEL(foldsel::g_from_odometer);   // A's output-channel frame (augout)
 
 // MTG_SAC_DUP_WALK_FOLD (DEFAULT ON; =0 walks every same-source pair as before) and its verifier
 // MTG_SAC_DUP_WALK_FOLD_VERIFY=1. See SacDupFold above EnumeratePlanPositions for the fold and the
@@ -38618,6 +38652,7 @@ static bool BpDerivePricedStopOn()
     return a >= 0 ? a != 0 : env;
 }
 static thread_local bool g_bp_derive_interrupted = false;
+AUG_OUT_CHANNEL(g_bp_derive_interrupted);   // A's output-channel frame (augout)
 namespace bpmeter
 {
 inline std::atomic<long long> g_interrupted{0}, g_visits_billed{0}, g_priced_stops{0};
@@ -47103,6 +47138,14 @@ namespace revwave
     inline void NoteContPending(int rollout_nest)
     { if (t_cont_scope != nullptr && t_cont_scope->nest == rollout_nest) { ++t_cont_scope->n; } }
 }
+// A's output-channel frame (augout): the package waves' OUT state, and the innermost host's pending-read count.
+AUG_OUT_CHANNEL(revwave::g_state);
+AUG_OUT_SAVER(+[]() -> std::function<void()>
+{
+    revwave::ContPendScope* const sc = revwave::t_cont_scope;
+    const long long n = sc != nullptr ? sc->n : 0;
+    return [sc, n]() { if (sc != nullptr) { sc->n = n; } };
+});
 
 // FOLD F-E1 (Blood Sun step 7, design §8; SOUND DOMINANCE, MTG_LEGEND_KEEP_OLD_FOLD, DEFAULT ON, =0 restores both
 // LEGEND-KEEP twins). Casting a `vanilla_creature` legend beside a same-name copy of ours: the LEGEND-KEEP pass twins
@@ -62581,6 +62624,7 @@ namespace groupwave
         return on;
     }
 }
+AUG_OUT_CHANNEL(groupwave::g_state);   // A's output-channel frame (augout): bound_exceeded / call_active / max_dropped
 
 // --- Enumeration time share (MTG_ENUM_TIME, off by default = zero cost) -----------------------
 // Sizes the harvest-memo opportunity: accumulates wall ns spent inside the FSLine machinery's
@@ -130644,8 +130688,12 @@ static void AugBillAllowance(SearchBudget* b, unitsite::Site site, long long n)
 }
 TurnSolver::AugFullViewScope::AugFullViewScope(bool tagged) : on(tagged) { if (on) { ++augview::t_full; } }
 TurnSolver::AugFullViewScope::~AugFullViewScope() { if (on) { --augview::t_full; } }
+// MTG_AUG_OUT_FRAME_SCOPES (experiment, DEFAULT ON): the output-channel frame around every allowance-billed subtree,
+// not only around the delta walk. =0 limits it to the delta walk (the shape the hand list covered).
+static bool FrameAllScopes() { static const bool v = EnvOn("MTG_AUG_OUT_FRAME_SCOPES", true); return v; }
 struct AugAllowanceScope
 {
+    std::optional<augout::Frame> out_frame;   // the thread's outermost A scope: A's output channels (augout)
     SearchBudget* b = nullptr;
     SearchBudget* d = nullptr;   // the decision budget, when it is a different object (provider sub-searches bill it)
     bool outer = false;
@@ -130660,6 +130708,7 @@ struct AugAllowanceScope
         if (augtrace::t_open++ == 0)
         {   // the thread's outermost scope: the game's allowance tally is the per-game meter's delta while any
             // scope is open, whichever budget objects the work charged (print-only; see [aug-allow])
+            if (FrameAllScopes()) { out_frame.emplace(); }
             ++gamework::t_allow_scopes;
             augtrace::t_gw_at_open = gamework::t_used;
             if (augtrace::On())
@@ -130688,6 +130737,7 @@ struct AugAllowanceScope
         (void)b->LeaveAllowance();
         if (--augtrace::t_open == 0)
         {
+            out_frame.reset();
             gamework::t_allow_units += gamework::t_used - augtrace::t_gw_at_open;
             if (augtrace::On())
             {
@@ -130744,19 +130794,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     SearchBudget* const bill = (cwb != nullptr && augallow::Live(cwb)) ? cwb : dec;
     if (augallow::Live(bill) && !bill->InAllowance() && bill->AllowanceLeft(augallow::Cap(bill)) <= 0)
     { ++gamework::t_allow_refused; return plans; }
-    // What the delta walk leaves in the thread's running channels is A's, not the original walk's: restore them (the
-    // stride accumulators decide where the base polls its budget, the interrupted flag whether a caller keeps a list).
-    const bool interrupted = g_bp_derive_interrupted;
-    const int abandon_acc = g_walk_abandon_acc;
-    const long long charge_acc = decisionwork::t_charge_acc;
-    const bool from_odo = foldsel::g_from_odometer;
-    // The Revelation package waves' OUT channels (revwave): the wave's price is the packages the HOST'S enumeration
-    // emitted (RevWaveTranche), and a host walks the continuation waves only when its own applies read a list past its
-    // wave (ContPendScope) -- the delta walk's emissions and reads are A's, not the original walk's (Blood Sun 1541874:
-    // the base priced 38 packages where the original priced 10).
-    const revwave::State rv_state = revwave::g_state;
-    revwave::ContPendScope* const rv_scope = revwave::t_cont_scope;
-    const long long rv_pend = rv_scope != nullptr ? rv_scope->n : 0;
+    // What the delta walk leaves in the thread's output channels is A's, not the original walk's: the frame puts every
+    // registered channel back (augout; e.g. Blood Sun 1541874, where the delta's Revelation packages priced base 38
+    // where the original priced 10).
+    std::optional<augout::Frame> out_frame;
+    out_frame.emplace();
     cachecharge::Rec* const rec = cachecharge::t_rec;
     cachecharge::t_rec = nullptr;
     std::vector<TurnSolver::Plan> full;
@@ -130771,12 +130813,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         --augtrace::t_open;
     }
     cachecharge::t_rec = rec;
-    g_bp_derive_interrupted = interrupted;
-    g_walk_abandon_acc = abandon_acc;
-    decisionwork::t_charge_acc = charge_acc;
-    foldsel::g_from_odometer = from_odo;
-    revwave::g_state = rv_state;
-    if (rv_scope != nullptr) { rv_scope->n = rv_pend; }
+    out_frame.reset();
     // A's DELTA is the A walk less the original walk: every plan of the A walk that is not (but for the tag) an
     // original plan. That is A's admissions (tagged), AND the untagged plans only A's generation reaches -- a subset
     // past the original mana bound, on a haste chain or a scaled source, that the ORIGINAL chain then accepts. Those
