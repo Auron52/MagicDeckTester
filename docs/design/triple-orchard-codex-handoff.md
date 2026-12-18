@@ -1,5 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Prototype growth repair — December18,05:43UTC
+
+Initial-list compaction947native/archived30 outcome+work parity PASS, but actual
+native209 still guard-failed05:41:07 at15,035,453,440bytes. Independent terminal
+review verifies13pins/fourtrees/processabsence/no profile before source edits.
+R/triple-native209-initial-preparation-d05a-20261218/terminal-reviewed.json.
+Actual GDB shows834989 positions use409578prototypes but only766pooled actions;
+the prototype vector still grows/copies multi-gigabyte contiguous shell arrays.
+Do not infer memory closure from the first compaction alone.
+
+NWd20d0ac6d PUSHED, src9e0ac75b7c75b26dcbcb9b6151b4562ed609a310,
+test248e78cd8dd29a3d8e553efbcac11e0cdd44480d. Prototype shells now use segmented
+deque storage while preserving the old vector's exact library-specific PRICED
+capacity through growth/copy/move/swap/tail-compaction. Cache admissions remain
+priced identically; no plan/prune/search/mana change. Added an independent vector
+oracle for capacity, Plan contents/payload prices through513growths/copy/compaction/
+move/swap. Existing exact row/fold/order tests remain. Root alone owns next build:
+python3 docs/design/orchard-plan-owned-build-20261216-codex.py --source
+9e0ac75b7c75b26dcbcb9b6151b4562ed609a310 --attempt segmented-prototypes --worktree
+/workspaces/MagicDeckTester/.claude/worktrees/triple-tutor-target-hash-20261218-codex
+--with-units --lane2 (actual CLI '--lane 2'). Then native, same actualfailed209,
+existing30 once, PGO/fullbaseline only after genuine memory repair success.
+Main ACTIVE/rootowner; backupreadonly; PRIMARY/Donate unchanged. No approvalblock.
+Owner timer actual05:39:33 advanced next06:07:58/global06:30:58. Root actual
+05:39review verifies13thenlive IDs/55pins/clean source and PRIMARY refs.
+
 ### Actual optimized build/native947 PASS; failed209 repair running — December18,05:37UTC
 
 Buildd05a ACTUALrc0 at05:35:02, peak4,893,769,728bytes. Fresh native ACTUALrc0
