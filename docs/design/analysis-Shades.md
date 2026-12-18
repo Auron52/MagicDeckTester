@@ -14,6 +14,12 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-18 ~00:15 UTC (cost agent, `wip/shades-cost`): Stage 5f part 10 DONE (below). Two sound folds (c74723b9a)
+  validated: uniform2000 -12.2% CPU, held-out 360 net -2 with 0 slower, smoke + regression 0 slower, GT accepted
+  (4fea16fed). A second census found no further sound fold worth shipping. Projection with folds: floor ~4.9 h,
+  size-7 table 44-57 h at 12 threads. The generation is STOPPED; relaunch needs a new freeze (play changed). Open for
+  the USER: the generation settings (the only levers left that move cost), the wasted-ritual fold, WIPE_NEVER (no cost
+  gain), SOLVE_CHARGE / OVERRUN_MULT (no generation gain).
 - 2026-12-17 ~18:15 UTC (coordinator): MULLGEN RUN 4 RUNNING from scratch on 4160669f0 (src tree
   f9b1f7bdfe60...), after prune round 2 (Stage 5f part 9; tutor rule = castable-now reading).
   - Launched 15:02 UTC (`MTG_BUILD_JOBS=4 bash scripts/mullgen.sh run decks/Shades fast`); PGO rebuilt
@@ -944,6 +950,94 @@ lighter bar). They are noted, not chased.
 * The wasted-ritual fold (sound; reverted because the measured noise went against it). Ship it or not?
 * In Garruk's Wake never cast (lossy; from part 8, still open).
 * The remaining metered work is the uncharged greedy subset walk (`MTG_SOLVE_CHARGE`, USER-owned; part 8).
+
+## Stage 5f, part 10: keep-gen cost -- measurement, census, two sound folds (2026-12-17)
+
+Branch `wip/shades-cost` (base 503382f67). Commits: c74723b9a (the folds, unit tests, keep-replay CPU instrument),
+4fea16fed (smoke + regression GT for shades, shades2hg). Scratch and every raw output:
+`build/scratch/shades-cost/` (`m/` replays and censuses, `q/` held-out batches, `tools/`); the summary with every
+number is `logs/shades-cost/summary.md`. All arms Release, MTG_PGO=0, d1 b1 keep rollouts replayed exactly
+(`MTG_KEEP_REPLAY_LIST`), 12 threads unless noted.
+
+**(1) What a keep rollout costs** (thread-CPU s per size-7 floor rollout):
+* uniform over all 79,982 size-7 cells (n=2000): 1.51 s with the folds off (= the generation's engine), 1.33 s on.
+* the cells the stopped run had visited (0..21,630, n=1000): 1.94 s off, 1.49 s on. The off arm reproduces the
+  generation's own rate (6.2 roll7/s at 12 threads = 1.94 s) and matches its journal 1000/1000. The floor walks the
+  Crypt Ghast count slowest, and the no-Ghast cells it reached first cost 1.28x the uniform average.
+* the round-2 bench (120 rollouts, 0.93 s on 1ea8e13de) does NOT reproduce: the same 120 on the head engine cost
+  1.67-1.77 s (`m/bench120_off.*`). Uniform is the population to project from.
+* distribution (uniform, off): CV 1.39, p50 0.81 s, p90 3.64, p99 10.5; the dearest 10% hold 42% of the CPU; 738
+  samples give +-10%.
+
+**(2) Census** (MTG_TURN_CENSUS, single thread; 150 uniform + 150 region rollouts, folds off, then again on):
+* units: the uncharged greedy subset walk (the rollout leaf's policy) is 78-82% of units, plan-list price 7-11%,
+  lookahead candidates 5-6%. The walk is a small share of WALL (perf self time of the walk and its payer ~5-8%; the
+  profile is flat, top symbol 3%).
+* with the folds on, uniform: wall is spread over T1..T7 (20 / 18 / 15 / 14 / 15 / 10 / 7%); 66% of the wall is in
+  decisions whose charged units overran the 900-unit budget by more than a third.
+* unreasonable branching found and folded: Liliana keeping the no-land plans with a Swamp in hand; In Garruk's Wake
+  enumerated with nothing to destroy and no extort (it was 24% / 48% of uniform / region wall).
+
+**(3) The folds** (c74723b9a; default ON; restrict-only; each unit test fails with its flag at 0):
+* `MTG_SHADES_ALWAYS_LAND_SWAMP` (DS): with a basic Swamp in hand, Liliana no longer keeps the no-land plans. Her +1
+  brings only a basic Swamp, a copy of the land the drop takes now; ShuffleByKey is keyed per card, so the post-search
+  library order is the same either way; the land-first plan has the same mana sooner.
+* `MTG_SHADES_WIPE_FOLD` (W): In Garruk's Wake with no opposing creature or planeswalker is cast only for extort (the
+  opponent-discard fold's shape; cast-time half in OffersCastNow, plan half in PlanListAdmit).
+* cost: uniform2000 -12.2% CPU (-15.9% units), win-turn sum 13428 -> 13422; region1000 -22.4% CPU.
+* held-out 360 at d5 b20 (seed 23270000+i, gi 3000+i; 240 std + 120 2HG): 2021 -> 2019 (net -2), 0 slower, 2 faster,
+  CPU/game 12.88 -> 10.74 s (-16.7%).
+* smoke + regression (shades, shades2hg): 0 games slower at any depth; searched faster: smoke d5 gi56 7->5, gi70 6->5;
+  regression d3 gi24 7->6, d5 gi50 7->6, gi115 6->5, 2HG gi43 7->6; d0 smoke gi370 unwon->8, gi810 8->7. Every other
+  change is play at the same score. References: 0 play-drift. Accepted per deck (4fea16fed); `check_gt_logs.py`: 1798
+  consistent, 0 stale.
+
+**(4) The USER-owned levers, measured with the folds on (not adopted):**
+* `MTG_SOLVE_CHARGE=1`: generation +15.1% CPU (win-turn sum +208); held-out d5 b20 -34.6% CPU but +24 turns.
+* `MTG_OVERRUN_MULT=5`: generation -0.1% CPU (+56 turns, 51 slower); held-out d5 b20 identical (0 digests differ,
+  +1.0% CPU): inert at the play setting.
+* `MTG_OVERRUN_MULT=10`: generation +3.2% CPU (+8 turns).
+* `MTG_SHADES_WIPE_NEVER=1` (In Garruk's Wake never cast; lossy): against a same-session re-run of the folds-on arm,
+  generation CPU -0.7%, units -0.9%, win-turn sum 13422 -> 13425 (2 slower, 0 faster). It buys no cost; it stays OFF
+  unless the USER wants it for play reasons.
+* HOST DRIFT: the folds-on arm re-run 75 minutes later (identical play, identical units) cost +9.5% CPU; the box shares
+  its CPU with another container (load ~10 with nothing of ours running). Compare arms only within one session, and
+  read units where play is identical.
+
+**(5) Projection** (12 threads). The generation runs PGO, which measured ~1.9x faster than Release single-core; at 12
+threads on this box the gap closes: Release on the visited region (1.94 thread-s) reproduces the PGO generation's own
+6.2 roll7/s. So the 12-thread Release rates below are the generation's rates.
+uniform rate with the folds 9.0 roll7/s (Release) -> floor (159,964 rollouts) ~4.9 h; the whole size-7 table at the
+historical 18-23 rollouts per cell ~44-57 h, plus the size-6 and size-5 sub-tables. The sound folds alone do not
+reach the 1-2 day target; neither re-pricing lever lowers generation cost. The rates carry the ~10% host drift above.
+
+**(6) A second census round, folds on (what is left):**
+Re-ran the census with the folds on (`m/census_uni150on.tsv`, `m/census_reg150on.tsv`; walk shapes
+`m/sh_uni150on.err`, MTG_BRANCH_SHAPE + MTG_BRANCH_HEAVY). No further SOUND fold was found that could be shipped
+and validated in this round, so nothing new ships. What is left:
+* uniform (the population the full table walks): wall by turn T1..T8 = 20 / 18 / 15 / 14 / 15 / 10 / 7 / 2%; late
+  turns are CHEAP here (T7 152 ms per decision). The "T6-T8 cost ~1.2 s per decision" reading was the visited
+  region's (folds off). 66% of the wall is in decisions whose charged units overran the 900-unit budget by > 1/3; the
+  profile is flat (top symbol 3%), so there is no per-node hot spot either.
+* region (no-Ghast cells): T7 768 ms per decision. Decisions with >= 20K enumerated plans hold 26% of region wall
+  (1% of uniform); 10 of them (10% of region wall) score no candidate at all: a win is taken after a 120-210K-plan
+  enumeration (Increasing Ambition x2 + flashback with doubled Swamps), and 47% of the region's plans reach a
+  sibling's post-apply state. Stopping an enumeration at the first proven win is an ENGINE change (every deck), not a
+  Shades fold.
+* the greedy subset walk (the rollout leaf's policy, permitted greedy) is 78-82% of UNITS, and its largest piece is
+  the Exsanguinate X fan: the walk offers one option per X 0..max (up to 21), and in the 40 heaviest shapes 53% of
+  visits sit in shapes with such a group (collapsing each to one option would remove ~47% of them). Every X is the
+  largest affordable X of SOME rest-of-subset, so no provider X list can shrink it soundly; the sound form is a
+  byte-identical walk skip (for a fixed rest, stop at the first payable X from the top, provided the walk's rank is
+  strictly increasing in X), an engine change. Its upper bound on gain was measured with a lossy experiment binary
+  (MTG_EXP_GREEDY_XMAX, not committed: the walk offered only the largest X): against the same-session folds-on arm,
+  CPU -3.0% (geo-mean -2.1%), units +0.1%, 11 win turns changed (6 faster, 5 slower, net +3). The units did not fall: the walk runs
+  under the per-decision work meter (`decisionwork::Exceeded` stops it), and the visits the collapse freed were
+  re-spent. Even the lossy upper bound is ~3% CPU, so the byte-identical skip is not worth its engine risk now.
+* Taken together: no single unreasonable branch remains whose sound removal would move generation cost measurably.
+  Units are not a proxy for wall here (the walk is ~80% of units, ~3% of recoverable CPU), and the uniform wall is
+  spread evenly over turns and situations. The levers that move the projection are the generation settings
+  (rollouts per cell, the sub-table schedule, the per-decision work ceiling at generation), all USER-owned.
 
 ## Stage 5: verification (2026-12-16)
 
