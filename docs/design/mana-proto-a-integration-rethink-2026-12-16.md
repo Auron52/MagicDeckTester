@@ -660,6 +660,46 @@ Patching these one detail at a time inside shared routines is the churn pattern,
 construction**: run the original code path literally (old plan list, old dedup, old walk) and run A's delta separately under
 the allowance. Where a site cannot be split that way, the report must name it; that is go/rethink evidence.
 
+**Split by construction, then attribution** (December 18, `wip/mana-proto-a-allowance-leak-20261217`; handoffs 2 and 3 in that
+worktree's `logs/mana-proto-a/`).
+
+The second pass ran the original code at base nodes. It covered both the plan-list walks and the base playouts (the Solve consider
+chain); A's delta ran under the allowance. Drift fell almost to zero, but it lost 4 gains, and the BloodSun 1541874 control fell to
+no win. The third pass made the two components switchable and attributed every loss:
+
+| Item | fix8 | Playouts split only | Lists split only | Both (split1) | Lists split only + two fixes |
+|---|---|---|---|---|---|
+| Beasts 1542528 | kept | kept | lost | lost | kept |
+| BloodSun 1542373 | kept | lost | lost | lost | kept |
+| Elves 1542447 | kept | kept | lost | lost | lost (cap; wins at 100%) |
+| NivMizzetCombo 1542367 | lost | lost | lost | lost | lost (structural) |
+| BloodSun 1541874 control | T6 | T6 | no win | no win | T6, base = original |
+| Hydras 1541284 control | T6 | T7 | T6 | T6 | T6 |
+
+- **Two more split leaks were found and fixed.** The delta dropped untagged plans that only A's widened walk can reach (now
+  adopted as A's and scoped). A Diabolic Revelation package-wave counter that A's walk advanced was charging base 38 where the
+  original charged 10 (now restored after the delta).
+- **A in base playouts is A's correctness, not extra search, and costs no base budget.** With the lists split, base units change
+  in 1 of 46 games. BloodSun 1542373 and the Hydras control need it. So the candidate splits **only the plan lists**.
+- **Candidate:** `d22ef42c3`, `HEAD:src` `a4fe2c369983`, `MTG_AUG_SPLIT_LISTS` on, `MTG_AUG_SPLIT_PLAYOUT` off.
+  - 32/34 gains, every control.
+  - Base equals the original on Bruna 1543641, AA 1543259/1543267/1543227/1541749 and 1DropBurn 1543353/1543709/1543738.
+  - AA 1543088 is +2 and T4; EDF 1543574 is −81. EDF 1541798 now plays the original's T5.
+  - Drift over the focused games where A leaves the result unchanged: 2,845 units, 8 of 10 exact.
+- **Still open:**
+  - Elves 1542447 needs a 100% allowance, so the population screen runs at 100% (quality over CPU).
+  - NivMizzetCombo 1542367's T3 line is an original root plan (Preordain) with A's part in an **inner-node breakpoint
+    continuation list**. The allowance does not reach it at any tested budget (20–160 ms), although A finds it at d8/b0. That is
+    a budget-completeness gap in the route; fix8 had it too.
+- **Sites ledger:**
+  - Plan generation: converted.
+  - Base playouts: switchable, kept with A.
+  - Generation-dependent memos: patched.
+  - Running channels the delta walk disturbs: patched. The hand-kept restore list grew by two this pass, which is the remaining
+    entanglement signal; giving the delta its own per-thread output channels would make it structural.
+  - Scoring loops: patched.
+  - Inner-node continuation lists: open.
+
 **USER rulings, December 17 (verbatim):**
 - *"For the average test you can feel free to try additional seeds and add them together. That way we can distinguish 1 unrecoverable
   game from a larger set. I would focus on play settings if you can, since those are the most important. I don't particularly care to
