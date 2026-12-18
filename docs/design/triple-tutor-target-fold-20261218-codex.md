@@ -1,5 +1,21 @@
 # Triple Triad tutor-target fold lookup (December18)
 
+### Actual Windows CI passed — December18,04:53UTC
+
+Exact-head run50214994483/a8a8655387588a35928e033875e89808ffdf492c ACTUALLY
+completed04:51:10Z SUCCESS. Root finite1765/10057 endedrc0 at04:51:57; driver
+963860/child963881 physically absent. Root independently checked official
+run-view.json/full.log, exact headsrcb023/test2d630/scriptsf734/CMake9099,
+and current clean frozen trees. Immutable
+R/ci-watch-b023-50214994483/terminal-reviewed.json at04:52:56 records
+EXACT_SOURCE_WINDOWS_CI_PASS. Configure/Releasebuild/units/viewerlinebuild/
+refsafety all PASS. Windows CTest wrapper1/1 in256.55seconds; Linux946cases
+remain separate. Viewer6196lines/1100refs/0FAIL, all pickerfixtures and reference
+backupcheck PASS. Missing-remote push errors are deliberate passing fixtures.
+PGO1800 remains phase3/3 profile-use+LTO linking. This CI pass satisfies the
+conditional part of the offered restart question but IS NOT user authorization;
+original baseline1536 stays LIVE, reply still PENDING. No deployment/profile yet.
+
 ### Actual bounded PGO launched — December18,03:31UTC
 
 Official PGO started03:31:12.551753, root finitefunctions1800/unified72716,
