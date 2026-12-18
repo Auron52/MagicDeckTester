@@ -114097,8 +114097,24 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // distinct ordered outcome sequences on this board (EnumerateEndStepBlinkCodes) plus `headroom` ranks per ordinal
     // for the creatures / artifacts the plan adds before its end step (+1 slack for a token one of them may make).
     // Every plan gets the fan, the idle plan ("do nothing more") included; the base plan itself carries the
-    // all-front code (or the inherited pin). A plan carrying another axis is left to the crossing's BoundaryFan digit.
-    if (!cont_axes_only && state.deck_has_endstep_blink && !HumanPlayActive())
+    // inherited pin. A plan carrying another axis is left to the crossing's BoundaryFan digit.
+    //
+    // ONLY UNDER AN INHERITED PIN (perf 2026-12-18; a sound collapse, no flag). With no pin on the state, every plan --
+    // base or variant -- would cross with the BoundaryFan's end-step blink digit LIVE (EndStepBlinkUncoveredPending:
+    // pin < 0, a blinker of ours on the post-apply board), and that digit enumerates every rank of every ordinal at
+    // the REAL end-step board (widths learned per crossing), each crossing searched exactly as a pinned variant's
+    // single crossing is, the best recorded on the plan (RecordBoundaryChoice / StampBoundaryPins). So a variant
+    // (p, code) here was the same post-apply state + the same crossing as one rank tuple of p's own fan: a pure
+    // duplicate (MTG_ENDSTEP_BLINK_STATS kept 0 searched-frame unpinned decisions with these variants removed), and
+    // worse than a duplicate -- its `headroom` ranks are an upper-bound guess that clamp into the same lists (on the
+    // 40-game d3 b20 set the fan emitted 26.9M variants, ~13 per base plan, against 2.3M real crossings: 73% of the
+    // deck's search units). Where the digit is NOT live the variants were not searching anything either: inside a
+    // breakpoint derivation / human play / the narrowed playout this fan is off too, and at a constant-leaf edge
+    // (EchoEdgeFoldHere) the next turn answers max_turns+1 for every state, so no blink can move a value. What stays
+    // is the case the crossing CANNOT cover: a state that already carries a pin (the executor's breakpoint re-solve
+    // or its main 2 under the committed plan's pin, a searched main 2 under a main-1 pin) -- there the crossing is
+    // covered and only these variants can re-decide the blinks, so the fan runs exactly as before.
+    if (!cont_axes_only && state.deck_has_endstep_blink && !HumanPlayActive() && state.scripted_endstep_blink >= 0)
     {
         const int me = state.active_player_index;
         int n_bf = 0;
@@ -114179,7 +114195,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (n_bf + per_plan[i].sources <= 0) { continue; }
                 for (const std::int64_t code : codes_for(per_plan[i]))
                 {
-                    if (inherited >= 0 ? code == inherited : code == 0) { continue; }
+                    if (code == inherited) { continue; }
                     TurnSolver::Plan v = p;
                     v.endstep_blink_choice = code;
                     extra.push_back(std::move(v));
@@ -132404,8 +132420,8 @@ static Installer s_installer;
 long long TurnSolver::ChampionSearchedFrameUnpinnedForTest() { return championcensus::g_searched.load(); }
 
 // MTG_ENDSTEP_BLINK_STATS: the no-greedy census for the END-STEP BLINKS (Flicker 2026-12-18; PerformEndStepBlinks'
-// unpinned branch, the provider's front). Every in-window end step is pinned -- by the plan fan (a base plan's own
-// all-front branch rides the BoundaryFan digit when its crossing has depth left) or by the crossing fan -- so an
+// unpinned branch, the provider's front). Every in-window end step is pinned -- by the crossing fan (BoundaryFan's
+// end-step blink digit, every unpinned plan) or, under an inherited pin, by the plan fan's variants -- so an
 // UNPINNED decision with a real choice must be a playout beyond the horizon (permitted), outside any search, or the
 // executor's real end step (whose crossing node searched it, or the committed line carried a pin). The
 // searched-frame bucket and the overflow bucket must read 0. =2 prints each searched-frame hit.
@@ -132456,7 +132472,8 @@ void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &champi
 // iteration, the copies and the recording are exactly the echo boundary fan's (byte-identical).
 // THE END-STEP BLINK digit's liveness (Flicker 2026-12-18): our end step will resolve at least one end-step blink
 // trigger (a Teleportation Circle / Soulherder / Thassa of ours is on the battlefield) and the state's pin does not
-// cover it (the plan fan sets it; an unfanned plan -- one carrying another axis -- leaves it to this crossing). Same
+// cover it. Since the 2026-12-18 perf pass this digit is THE search of an unpinned turn's blinks (the plan fan only
+// runs under an inherited pin, AppendSubdecisionAxes), so every plan, the idle plan included, fans here. Same
 // scope as the crossing-land digit (beyond the horizon -- a narrowed playout, the d0 runner -- the front is the
 // permitted playout; at a constant-leaf edge a deeper pass searches the crossing; human play answers the prompt).
 // Each ordinal's width is learned per crossing (t_endstep_blink_probe). False for every deck without a blinker.
@@ -132581,6 +132598,24 @@ public:
     bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_ || eb_; }
     bool CrossingLandLive() const { return cl_; }
     bool EndStepBlinkLive() const { return eb_; }
+    // Arm the end-step blink digit on a fan built for one other axis (the group-wave tranche host's crossing-land fan,
+    // BoundaryChooseCrossingLandsByRollout): same liveness as the general constructor's.
+    void ArmEndStepBlink(const GameState& pre) { eb_ = EndStepBlinkUncoveredPending(pre); }
+    // THE REPEAT-CROSSING FOLD (end-step blink digit; Flicker perf 2026-12-18). Every crossing of one fan starts from
+    // the same pre-crossing state, so two blink codes that cross to the same state (BuildDedupKey, the order-exact key
+    // the FS tails' eot_seen dedup reads at this same point) have the same future: the later one is skipped before its
+    // rollout. An IDENTITY at every budget -- the hosts keep a STRICT best, and a repeat can never be strictly better
+    // than the identical state already scored (its cutoff is only ever tighter). With the returned object keeping its
+    // battlefield slot (ApplyEndStepBlinkChoice), a blink that re-fires nothing and either order of two commuting blinks
+    // land here: 63% of the d3 b20 set's blink crossings. Live only while the blink digit is.
+    bool RepeatCrossing(const GameState& crossed)
+    {
+        if (!eb_) { return false; }
+        const TranspositionTable::Key k = BuildDedupKey(crossed);
+        for (const TranspositionTable::Key& q : eb_seen_) { if (q == k) { return true; } }
+        eb_seen_.push_back(k);
+        return false;
+    }
     bool FaceUpLive() const { return fu_; }
     bool HornLive() const { return horn_; }
     bool UpkeepLegendLive() const { return ulk_; }
@@ -133034,6 +133069,7 @@ private:
     int              cl_nobs_ = 0;
     int              cl_ranks_[kCrossingLandMaxOrdinals] = {};
     int              cl_sizes_[kCrossingLandMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    std::vector<TranspositionTable::Key> eb_seen_;   // RepeatCrossing: this fan's crossed states so far
     bool             eb_ = false;   // the end-step blink triggers (Teleportation Circle / Soulherder / Thassa)
     int              eb_nobs_ = 0;
     int              eb_ranks_[kEndStepBlinkMaxOrdinals] = {};
@@ -133576,7 +133612,8 @@ std::pair<int, int> TurnSolver::ChooseRealCrossingReanimate(GameState& state, in
             fan.Stamp(ce);
             int wt = max_turns + 1;
             const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
-            if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            if (fan.Cross(ce) && !fan.RepeatCrossing(ce))
+            { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
             if (any_pin(fan)) { wide = true; }
             if (wt < best_wt)
             { best_wt = wt; best = { fan.GracePin(), fan.EmeriaPin() }; best_eb = fan.EndStepBlinkPin(); }
@@ -146134,7 +146171,10 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
                           || fan.GraceLive() || fan.EmeriaLive() || fan.DredgeLive() || fan.Copies())
                          && best_wt <= max_turns) ? std::min(cutoff, best_wt - 1) : cutoff;
         if (fan.Cross(ce))
-        { wt = SimulateToEnd(std::move(ce), sub_depth, max_turns, budget, cut, second_main, tt); }
+        {
+            if (fan.RepeatCrossing(ce)) { continue; }
+            wt = SimulateToEnd(std::move(ce), sub_depth, max_turns, budget, cut, second_main, tt);
+        }
         if (wt < best_wt)
         {
             best_wt = wt;
@@ -146168,9 +146208,12 @@ static BoundaryChoice BoundaryChooseCrossingLandsByRollout(GameState& copy, int 
                                                            TranspositionTable* tt)
 {
     BoundaryChoice best;
-    if (!copy.deck_has_crossing_land_put) { return best; }
+    if (!copy.deck_has_crossing_land_put && !copy.deck_has_endstep_blink) { return best; }
     BoundaryFan fan(copy, /*with_echo=*/false, false, false, false, false, false, false, /*cl_only=*/true);
-    if (!fan.CrossingLandLive()) { return best; }
+    // ...and the end-step blink digit (Flicker perf 2026-12-18): the plan fan no longer clones unpinned plans per blink
+    // code (AppendSubdecisionAxes), so a tranche plan's blinks are searched at its crossing like every other host's.
+    if (copy.deck_has_endstep_blink) { fan.ArmEndStepBlink(copy); }
+    if (!fan.CrossingLandLive() && !fan.EndStepBlinkLive()) { return best; }
     int best_wt = max_turns + 2;
     while (fan.Next())
     {
@@ -146178,10 +146221,16 @@ static BoundaryChoice BoundaryChooseCrossingLandsByRollout(GameState& copy, int 
         fan.Stamp(ce);
         int wt = max_turns + 1;
         const int cut = best_wt <= max_turns ? std::min(cutoff, best_wt - 1) : cutoff;
-        if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub_depth, max_turns, budget, cut, second_main, tt); }
-        if (wt < best_wt) { best_wt = wt; best.crossing_lands = fan.CrossingLandPin(); }
+        if (fan.Cross(ce))
+        {
+            if (fan.RepeatCrossing(ce)) { continue; }
+            wt = SimulateToEnd(std::move(ce), sub_depth, max_turns, budget, cut, second_main, tt);
+        }
+        if (wt < best_wt)
+        { best_wt = wt; best.crossing_lands = fan.CrossingLandPin(); best.endstep_blink = fan.EndStepBlinkPin(); }
     }
     if (best.crossing_lands != -2) { copy.scripted_crossing_lands = best.crossing_lands; }
+    if (best.endstep_blink != -2) { copy.scripted_endstep_blink = best.endstep_blink; }
     return best;
 }
 

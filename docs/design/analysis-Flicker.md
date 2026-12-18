@@ -171,6 +171,73 @@ Integrator #2 (Teleportation Circle, Soulherder, Thassa, the shared end-step bli
   gi 69 Felidar's searched cast variant therefore blinks a Darkbore Pathway instead. The token fix moved no game in
   this sample (no blink of a token occurred).
 
+### Perf pass on the end-step blink axis (2026-12-18)
+
+Profile first (40 games, seed 9001, d3 b20; `units` = the deterministic work meter, ms = per-game wall, shared box):
+
+| binary | avg | units | sum game ms | note |
+|---|---|---|---|---|
+| pre-slice (int#1, blinkers inert) | 7.95 | 6.35M | 219 s | reference |
+| int#2 (791a34186) | 6.55 | 37.20M | 1,076 s | 26.9 s/game |
+| int#2, plan fan OFF (experiment) | 6.575 | 9.94M | 460 s | census searched-frame 0 |
+| int#2, crossing fan OFF (experiment) | 6.55 | 34.46M | 1,003 s | 139,991 searched-frame greedy picks: not allowed |
+| this pass | 6.575 | 9.06M | 414-561 s | load-dependent wall; CPU = c1 run |
+
+- `perf` is flat (no hot function): the cost was BRANCHING. The plan fan (`AppendSubdecisionAxes`) emitted **26.9M
+  variants for 2.09M base plans (~13 per plan)**, against 2.35M real crossings in 117K crossing fans. Its codes add
+  `headroom` ranks per ordinal (bodies the plan casts + 1 slack), multiplied across ordinals, and most clamp into the
+  same lists. Each variant was the same post-apply state and the same crossing as one rank tuple of its base plan's
+  own crossing fan, which enumerates the real end-step widths. So the duplication was variant-vs-crossing (73% of
+  the units), not the base plan re-fanning work its variants needed.
+- Legitimate new branching: 9.06M vs 6.35M units pre-slice (+43%). The crossing fans average ~11.5 crossings, ~4.3
+  distinct. Panharmonicon's doubled draw breakpoints are inside the 6.35M reference (int#1).
+
+Collapses (all sound, no flags, every budget):
+1. **Plan fan only under an inherited pin** (`state.scripted_endstep_blink >= 0`, the executor's breakpoint re-solve or
+   a main 2 under the committed pin, where the crossing digit cannot fan). With no pin, every plan (idle plan
+   included) crosses with the blink digit live and that digit searches every rank of every ordinal at the real board.
+   The group-wave tranche host (`BoundaryChooseCrossingLandsByRollout`) now arms the blink digit too, so no host
+   depends on the variants.
+2. **The returned object keeps its battlefield slot** (`ApplyEndStepBlinkChoice`, both worlds + the code walk). With
+   the slot kept, a blink that re-fires nothing, and either order of two commuting blinks, cross to the SAME state as
+   decline / the other order in the order-exact keys. Measured: 66% of crossings were battlefield permutations of an
+   earlier crossing in the same fan; with the slot kept they are exact duplicates and the TT answers them.
+3. **Repeat-crossing fold** (`BoundaryFan::RepeatCrossing`, blink digit only): a crossing whose post-crossing state
+   (`BuildDedupKey`) repeats an earlier one in the same fan skips its rollout (hosts keep a strict best; the cutoff
+   only tightens). CPU-neutral on its own (one key per crossing against the TT-hit path it saves).
+
+Exactness: census `MTG_ENDSTEP_BLINK_STATS` searched-frame 0 / overflow 0 at d3 b20 and d5 b40. At d3 `--budget-ms 0`,
+10 games (gi 0-4, 6-9, 16) have every win turn identical between int#2 and this pass. Example: gi 1 at b0 took 17.7M
+units / 783 s on int#2 and 245K units / 8.9 s here. gi 5 at b0 was still running on int#2 after 40 minutes (this pass:
+15 s, wt 5 = its b20 result), so that probe was stopped.
+Per game at d3 b20 vs int#2: gi 0 8 -> 7; gi 1 6 -> 7 and gi 16 6 -> 7. Both slower games diverge at a decision with
+no win inside the d3 window (gi 16 T2: Wall of Omens vs hold; gi 1 T3: Wall of Blossoms + Birds vs Reflector Mage),
+which the budgeted leaf decides. Both play 6 at d3 b0.
+d5 b40 (same 40 games, 7 threads): int#2 avg 6.575, 84.3M units, 3,642 s of game wall (91 s/game); this pass avg
+6.525, 14.6M units (5.8x fewer), 810 s (20.3 s/game). Per game: gi 0 8 -> 7 and gi 16 7 -> 6, none slower. Three games
+spend MORE units with identical play: gi 12 +48%, gi 24 +62%, gi 38 +24%. On gi 24 the extra is at T1-T2 (FS path:
+5.6K -> 29.8K, 5.9K -> 122K). It comes from the plan-fan gating alone (the slot and repeat folds leave it unchanged).
+Likely cause (not proven): exploration order. In the FS line search, the int#2 variants reached a good blink line
+before the base plan's crossing-fan odometer did, which tightened the cutoffs.
+Validation: scenarios 807/807; `MTG_FD_ORACLE=1` 0 `[fd-diverge]` (40 games d3 b20); spot-check vs the int#2 binary (100 games each, seed 5101, d3 b20, `--ignore-play-profile`): Melira Pod, Eldrazi Displacer Flicker, Gods (Thassa + Athreos), Martyr Lifegain and Lifegain Heliod Combo (Grace) identical in full game-log JSON.
+Still above the suite gate (~14.5 s/game worst searched case). Remaining hot spots: crossings themselves (63% are
+repeats the TT answers but the crossing is still simulated), the option-list string keys (`SacReadinessBaseKey` in
+`EndStepBlinkOptions`, ~8% of the profile with `to_string` / `strlen`), and the crossing fan's code ORDER in FS.
+
+**The same fix for Abiding Grace (NOT applied; it would move Martyr Lifegain / Lifegain Heliod Combo GT -- for the
+USER).** The Grace shape is identical. `AppendSubdecisionAxes` "SEARCHED ABIDING GRACE END-STEP MODE + TARGET" clones
+every base plan once per `EnumerateReanimateCodes` code, headroom ranks included, and skips only the base's own code
+(`inherited >= 0 ? packed == inherited : packed == 0`). Meanwhile `BoundaryFan::InitReanim` arms `grace_` whenever
+`scripted_grace_choice < 0` and a Grace is on the post-apply board (same exclusions: human play, narrowed playout, bp
+derivation, the echo edge fold), and the crossing enumerates the real resolution-time ranks. So every unpinned base
+plan is searched twice, and its variants are duplicates whenever the digit is live. The fix has three parts. (1) Gate
+the Grace block on `state.scripted_grace_choice >= 0` and keep it for an inherited pin. (2) Arm the Grace digit in the
+group-wave tranche host `BoundaryChooseCrossingLandsByRollout`, which today fans only crossing lands, so its unpinned
+tranche plans would otherwise lose the Grace search. (3) Optionally the repeat-crossing fold for that digit. The
+exactness argument is the same, and the validation would be the same: the Grace census at 0 plus d3 b0 per-game
+equality. It re-prices finite-budget play, so it needs the usual held-out A/B on the two Grace decks and a GT accept.
+Athreos needs nothing: its coin-target fan has no crossing digit (BoundaryFan has none), so it is searched once.
+
 ## Approved deferrals
 
 (none)

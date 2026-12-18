@@ -41871,13 +41871,43 @@ inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, i
     return std::min(r, width - 1);
 }
 // Apply one trigger's choice (an option value): the blink, or nothing. Shared by the resolver and the fans.
+// THE RETURNED OBJECT KEEPS ITS BATTLEFIELD SLOT (Flicker perf 2026-12-18). ApplyBlinkFiltered appends the returning
+// permanent; here it is rotated back to the slot it left (or the nearest one still in range, when its own ETB / LTB
+// removed something before it). The vector order is not game state (CR 400 gives the battlefield no order; the one
+// reader of "older / newer" this deck can meet, the legend keep, offers both answers in its menu), and the end step
+// is the last thing before the crossing resets entered-this-turn / summoning sickness. A canonical slot makes the
+// equivalences the search should see EXACT in the order-exact keys (TT, BuildDedupKey): a blink of a permanent with
+// nothing to re-fire (no ETB / LTB, no watcher) crosses to the same state as declining it, and two commuting blinks
+// cross to one state in either order, so the turn crossing's fan meets them as transpositions (TT hits) instead of
+// distinct subtrees. Measured on the 40-game d3 b20 set: 66% of the fan's crossings were such permutations of an
+// earlier crossing. Shared by the resolver (both worlds) and the plan fan's code walk, so lockstep holds.
 inline void ApplyEndStepBlinkChoice(GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j, int choice,
                                     std::vector<int>& blinked)
 {
     if (choice == DecisionProvider::kEndStepBlinkDeclineOption) { return; }
+    int slot = -1;
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    { if (s.battlefield[i].card.m_number == choice) { slot = static_cast<int>(i); break; } }
     if (ApplyBlinkFiltered(s, s.active_player_index, snap.other[j] ? snap.src[j] : -1, choice,
                            /*returns_tapped=*/false, snap.filter[j]))
-    { blinked.push_back(choice); }
+    {
+        blinked.push_back(choice);
+        if (slot >= 0)
+        {
+            for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+            {
+                if (s.battlefield[i].card.m_number != choice) { continue; }
+                const std::size_t to = std::min(static_cast<std::size_t>(slot), i);
+                if (to < i)
+                {
+                    std::rotate(s.battlefield.begin() + static_cast<std::ptrdiff_t>(to),
+                                s.battlefield.begin() + static_cast<std::ptrdiff_t>(i),
+                                s.battlefield.begin() + static_cast<std::ptrdiff_t>(i) + 1);
+                }
+                break;
+            }
+        }
+    }
 }
 inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& snap)
 {
