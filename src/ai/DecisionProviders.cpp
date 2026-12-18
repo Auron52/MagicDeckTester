@@ -33480,6 +33480,7 @@ inline std::uint64_t Progress(const GameState& s, int me)
     std::uint64_t h = 1469598103934665603ULL;
     auto mix = [&h](std::uint64_t x) { h ^= x; h *= 1099511628211ULL; };
     mix(s.players[me].hand.size()); mix(s.battlefield.size()); mix(s.phased_out_permanents.size());
+    if (!s.exiled_until_end_step.empty()) { mix(0x5E7E9ull + s.exiled_until_end_step.size()); }   // Venser
     mix(s.players[me].graveyard.size()); mix(s.players[1 - me].library.size());
     mix(s.players[me].library.size()); mix(OpponentHasLost(s) ? 1 : 0);
     return h;
@@ -55285,6 +55286,14 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(static_cast<int>(s.phase)); v.push_back(static_cast<int>(s.step));
     v.push_back(static_cast<long long>(s.stack.size()));
     SigCards(v, s.exile);
+    if (!s.exiled_until_end_step.empty())   // Venser's pending end-step returns (value-gated)
+    {
+        v.push_back(0x5E7E9);
+        for (const GameState::EndStepReturn& r : s.exiled_until_end_step)
+        { v.push_back(r.card.m_number); v.push_back(r.owner * 2 + r.controller); }
+    }
+    for (const Player& p : s.players)
+    { if (p.emblem_spell_cast_exile > 0) { v.push_back(0x5E7E8); v.push_back(p.emblem_spell_cast_exile); } }
     v.push_back(s.next_token_number); v.push_back(s.next_opp_spawn_number); v.push_back(s.consecutive_passes);
     v.push_back(s.turn_number); v.push_back(s.player_lost_on_draw); v.push_back(s.proven_no_win);
     if (s.deck_tracks_noncombat_damage)

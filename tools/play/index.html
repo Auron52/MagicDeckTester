@@ -2870,11 +2870,15 @@ function renderBoard() {
   //     shown beside the Graveyard (below). Playable staged SPELLS stay in the Hand (purple ▸T badge).
   const exThumb = c => {
     const susp = c.reason==='suspend';
+    // Venser, the Sojourner's +2 (reason venser_return): exiled now, back at the beginning of the next end step.
+    const vret = c.reason==='venser_return';
     const badge = susp
       ? `<span class="stagedbadge susp" title="suspended — arrives turn ${c.arrive_turn} (${c.time_counters} time counter${c.time_counters===1?'':'s'} left)">⌛${c.time_counters}</span>`
+      : vret
+      ? `<span class="stagedbadge susp" title="exiled by Venser, the Sojourner — returns to the battlefield at the beginning of the next end step">↺</span>`
       : `<span class="stagedbadge noplay" title="exiled by Apex of Power — a land can't be cast (spells only), so it stays in exile">⊘</span>`;
-    return `<span class="thumb staged ${c.kind==='land'?'land':'spell'} ${susp?'pending':'noplay'}" data-name="${esc(c.name)}" `+
-      `title="${esc(c.name)} — ${susp?`suspended, arrives T${c.arrive_turn}`:'exiled, not playable'}">`+
+    return `<span class="thumb staged ${c.kind==='land'?'land':'spell'} ${(susp||vret)?'pending':'noplay'}" data-name="${esc(c.name)}" `+
+      `title="${esc(c.name)} — ${susp?`suspended, arrives T${c.arrive_turn}`:vret?'exiled — returns at the beginning of the next end step':'exiled, not playable'}">`+
       `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/>`+
       badge+`<em>${esc(c.name)}</em></span>`;
   };

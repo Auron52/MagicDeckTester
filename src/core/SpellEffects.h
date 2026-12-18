@@ -8631,6 +8631,8 @@ inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int con
                                                  const std::string& src_name, bool untap_pump,
                                                  int rank_override);                           // defined below
 inline int CastTargetTriggerRankFor(const GameState& state, int ahead = 0);                              // defined below
+inline void ResolveCastTriggerTargets(GameState& state, int controller, const std::string& src_name,
+                                      const std::vector<int>& numbers, bool destroy);           // defined below
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
                                    int power, int tough);                                       // defined below
 // Hullbreaker Horror / Brinelin (Sea Creatures I4): ONE trigger INSTANCE of the optional nonland bounce, chosen and
@@ -8879,6 +8881,27 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
           FlushNoncombatTriggersAtPriorityBoundary(state);
           if (SelfHasLostUnderModel(state)) { return; }
         }
+    }
+
+    // Venser, the Sojourner's emblems (Flicker int#3): "Whenever you cast a spell, exile target permanent." One
+    // MANDATORY trigger per emblem, its target chosen as it goes on the stack from EVERY permanent (either side), through
+    // the shared cast-trigger chooser (the Ulamog / Raggadragga machinery: identity-folded classes in
+    // DecisionProvider::CastTriggerTargetOrder's order, the opponent's first; the SEARCHED per-instance rank digit
+    // CastTargetTriggerRankFor of Plan::cast_trigger_target_choice -- AppendSubdecisionAxes' VenserEmblemAxisWidth;
+    // the board-click `target` in human play). Resolves before the spell (it sits above it). An exiled creature is a
+    // battlefield -> exile event (Soulherder), an LTB fires, a token ceases to exist (ResolveCastTriggerTargets).
+    for (int e = 0, n_em = state.players[active].emblem_spell_cast_exile; e < n_em; ++e)
+    {
+        {
+            NoncombatTriggerScope emblem_resolution(state);
+            const int rank = CastTargetTriggerRankFor(state);
+            state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
+            const std::vector<int> nums = ChooseCastTriggerTargets(state, active, 1, /*destroy=*/false,
+                                                                   "Venser emblem", /*untap_pump=*/false, rank);
+            if (!nums.empty()) { ResolveCastTriggerTargets(state, active, "Venser emblem", nums, /*destroy=*/false); }
+        }
+        FlushNoncombatTriggersAtPriorityBoundary(state);
+        if (SelfHasLostUnderModel(state)) { return; }
     }
 
     // Emblems are separate triggered abilities. Their Incinerator triggers resolve
@@ -19641,6 +19664,10 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "add_red_mana"             ? "add {R}{R}" :
         ab.effect == "damage_target_creature"   ? "deal 4 damage to target creature" :
         ab.effect == "emblem_spell_cast_damage" ? "emblem: each spell cast deals 5 damage to any target" :
+        ab.effect == "blink_own_permanent_until_end_step"
+                                               ? "exile target permanent you own; it returns at the next end step" :
+        ab.effect == "creatures_unblockable_this_turn" ? "creatures can't be blocked this turn" :
+        ab.effect == "emblem_spell_cast_exile_target"  ? "emblem: whenever you cast a spell, exile target permanent" :
         ab.effect == "face_damage"             ? (std::to_string(ab.amount) + " damage") :
         ab.effect == "food_token"              ? "create a Food token" :
         ab.effect == "elk_transform"           ? "turn a permanent into a 3/3 Elk" :
@@ -19733,6 +19760,69 @@ inline LandSearchSpec SwampToHandSearchSpec()
     return spec;
 }
 
+// Venser, the Sojourner's +2 exile half (defined with the blinks below).
+inline bool ExileOwnPermanentUntilEndStep(GameState& state, int controller, int target_number,
+                                          const std::string& src_name);
+// Venser +2's legal targets: every permanent we OWN (either controller, CR 115.1; in the goldfish we control all of
+// them), Venser himself included; a creature with shroud is not targetable.
+inline bool VenserBlinkTargetLegal(const GameState& s, int controller, const Permanent& q)
+{
+    if (q.owner_index != controller || q.def_absent) { return false; }
+    if ((q.card.IsCreature() || q.is_animated) && CreatureHasShroud(q, s)) { return false; }
+    return true;
+}
+// THE RESTRICTED-TWIN FOLD (sound weak dominance; autonomous only -- a human picks on the board). The +2's target CLASS
+// key is LandfallTargetFoldKey (the "identical in all state" key) with the TAP STATE, the transient mana-tap mark and
+// ENTERED-THIS-TURN cleared (VenserBlinkClassKey), so members of one class differ at most in whether each is tapped and
+// whether it is a summoning-sick creature (VenserRestrictBits; entered-this-turn restricts nothing on a noncreature,
+// which LandfallTargetFoldKey refuses to fold once animated). Exiling a member that is AT LEAST AS RESTRICTED as
+// another (bits a superset) is never worse: both cards return identically at the end step (a land through its own entry
+// rules, anything else untapped and new), and the board that keeps the less restricted twin reaches the other one (tap
+// it; a sick twin can do nothing the old one cannot). So the search enumerates only the class's maximally restricted
+// members (TurnSolver), and the activation -- which TRAILS the plan's casts, whose payment may since have tapped a member
+// -- resolves to the most restricted member that dominates its representative (VenserBlinkTargetIndex).
+inline bool VenserBlinkClassKey(const GameState& s, const Permanent& q, const std::vector<int>& linked,
+                                std::uint64_t& k)
+{
+    Permanent c = q;
+    c.tapped = false;
+    c.mana_tap_mark = 0;
+    c.entered_this_turn = false;
+    return LandfallTargetFoldKey(s, c, k, &linked);
+}
+inline int VenserRestrictBits(const Permanent& q)
+{
+    const bool body = q.card.IsCreature() || q.is_animated;
+    return (q.tapped ? 1 : 0) | ((body && q.entered_this_turn) ? 2 : 0);
+}
+// The battlefield index the +2 exiles for the searched target `num`, or -1 when it is not a legal target now.
+inline int VenserBlinkTargetIndex(const GameState& s, int controller, int num)
+{
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number == num && VenserBlinkTargetLegal(s, controller, q)) { idx = i; break; }
+    }
+    if (idx < 0 || g_play_loyalty_chooser != nullptr) { return idx; }
+    const int rt = VenserRestrictBits(s.battlefield[static_cast<std::size_t>(idx)]);
+    if (rt == 3) { return idx; }   // already maximally restricted
+    std::vector<int> linked;
+    LandfallTargetLinks(s, linked);
+    std::uint64_t kt = 0;
+    if (!VenserBlinkClassKey(s, s.battlefield[static_cast<std::size_t>(idx)], linked, kt)) { return idx; }
+    int best = idx, best_bits = rt;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (i == idx || !VenserBlinkTargetLegal(s, controller, q)) { continue; }
+        const int rq = VenserRestrictBits(q);
+        if ((rq & rt) != rt || rq == best_bits || (rq & best_bits) != best_bits) { continue; }   // must dominate
+        std::uint64_t kq = 0;
+        if (VenserBlinkClassKey(s, q, linked, kq) && kq == kt) { best = i; best_bits = rq; }
+    }
+    return best;
+}
 // `count` (default -1 = every legal card): the searched COUNT of an "any number" ability (Nissa's -8:
 // Forests to put). Both callers pass Action::chosen_x - 1, so an action with no pinned count (chosen_x 0)
 // reads -1 and every other ability ignores it.
@@ -19767,6 +19857,12 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
               && (g_play_loyalty_chooser != nullptr || p.card.m_number == elk_target)) { legal = true; break; } }
         if (!legal) { return; }
     }
+    // Venser, the Sojourner +2 ("Exile target permanent you OWN"): the target is chosen as the ability is activated
+    // (CR 602.2b), so an autonomous activation whose searched target (elk_target) is not a legal permanent of ours now
+    // is a stranded no-op -- nothing is paid. Human play asks the target below over the full legal set (Venser himself
+    // is always legal, so the ability always has one).
+    if (ab.effect == "blink_own_permanent_until_end_step" && g_play_loyalty_chooser == nullptr
+        && VenserBlinkTargetIndex(state, controller, elk_target) < 0) { return; }
     if (ab.delta < 0 && w.loyalty < -ab.delta) { return; }   // can't pay the cost
     w.loyalty += ab.delta;
     w.loyalty_activated_this_turn = true;
@@ -20372,6 +20468,46 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     { state.floating_mana.red += ab.amount; }
     else if (ab.effect == "emblem_spell_cast_damage")
     { state.players[controller].emblem_spell_cast_damage += ab.amount; }
+    else if (ab.effect == "blink_own_permanent_until_end_step")
+    {
+        // Venser, the Sojourner +2 (Flicker int#3): the SEARCHED target class (elk_target = its representative,
+        // TurnSolver's loyalty enumeration), resolved to the class member a dominance fold prefers (a TAPPED twin of an
+        // untapped target, VenserBlinkTargetIndex), then the exile half (ExileOwnPermanentUntilEndStep). HUMAN PLAY: the
+        // board click over every permanent we own (the searched pick preselected). `w` is not touched after this: the
+        // target may be Venser himself.
+        int pick = VenserBlinkTargetIndex(state, controller, elk_target);
+        pick = human_target(ab_sign, "exiled; it returns to the battlefield under your control at the beginning of the "
+                                     "next end step (a token ceases to exist)",
+                            [&](const Permanent& q) { return VenserBlinkTargetLegal(state, controller, q); }, pick);
+        if (pick >= 0)
+        {
+            const int num = state.battlefield[static_cast<std::size_t>(pick)].card.m_number;
+            ExileOwnPermanentUntilEndStep(state, controller, num, d->card.m_name.str());
+        }
+    }
+    else if (ab.effect == "creatures_unblockable_this_turn")
+    {
+        // Venser -1: "Creatures can't be blocked this turn." [PARTIAL, PROVISIONAL] A NO-OP here: the goldfish opponent
+        // never blocks, so every attack is already unblocked. The loyalty is still paid (the walker can die to it).
+        // Never enumerated autonomously (dominated: it only spends loyalty); offered to a human.
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " -1: creatures can't be blocked this turn (no blockers in the goldfish)");
+        }
+    }
+    else if (ab.effect == "emblem_spell_cast_exile_target")
+    {
+        // Venser -8: "You get an emblem with 'Whenever you cast a spell, exile target permanent.'" A player-held
+        // count (CR 114), read by FireOnCastTriggers (both worlds' cast sites).
+        Player& pl = state.players[controller];
+        pl.emblem_spell_cast_exile = static_cast<std::uint8_t>(std::min(63, pl.emblem_spell_cast_exile + std::max(1, ab.amount)));
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " -8: emblem -- whenever you cast a spell, exile target permanent");
+        }
+    }
     else if (ab.effect == "damage_target_creature")
     {
         int pick = -1;
@@ -41551,6 +41687,62 @@ inline bool CanApplyBlink(const GameState& state, int controller, int source_id,
     return src_ok && tgt_ok;
 }
 
+// THE RETURN HALF of every exile-and-return (Flicker int#3 split it out of ApplyBlinkFiltered unchanged): put `raw`
+// onto the battlefield under `controller` as a NEW OBJECT (CR 400.7) -- a LAND through EnterLand (`land_tap`: its own
+// enters-tapped / shock / as-enters rules, landfall; not a land drop), a planeswalker with its starting loyalty,
+// anything else untapped (or `returns_tapped`) with no counters, summoning sick; then the shared enter cascade
+// (FireEtbWatchers, FireOwnEtbTriggers -> Panharmonicon) and the legend rule. Shared by the blinks (ApplyBlinkFiltered)
+// and Venser, the Sojourner's delayed end-step return (PerformEndStepVenserReturns), so a choice an entering permanent
+// creates (an ETB target / mode pin, a Panharmonicon instance) has ONE route in both. m_number is preserved.
+inline void ReturnExiledCardToBattlefield(GameState& state, const Card& raw, int controller, int owner,
+                                          bool returns_tapped, LandEntryTap land_tap)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+    if (d != nullptr && d->card.IsLand())
+    {
+        // A land returns through the shared effect-put land entry: its enters-tapped condition, a shock's pay,
+        // an as-enters choice, a bounce land's ETB, landfall. Not a land drop.
+        EnterLand(state, *d, raw.m_number, /*resolve_full_etb=*/true, /*fire_landfall=*/true, land_tap, controller);
+        return;
+    }
+    Permanent perm;
+    perm.card              = d ? d->card : raw;
+    perm.card.m_number     = raw.m_number;
+    perm.controller_index  = controller;   // blink: its OWNER (we own everything in goldfish); Venser: his controller
+    perm.owner_index       = owner;
+    perm.entered_this_turn = true;    // a new object: summoning sick again
+    perm.tapped            = returns_tapped;
+    if (d != nullptr && d->params.loyalty_start > 0)
+    {
+        // A planeswalker returns with its starting loyalty (CR 306.5b), the EnterBattlefield shape.
+        perm.loyalty = d->params.loyalty_start;
+        perm.counters.Add(Counter{Counter::Type::Loyalty, d->params.loyalty_start});
+    }
+    state.battlefield.push_back(perm);   // may reallocate -- no Permanent& into battlefield survives
+    const int slot = static_cast<int>(state.battlefield.size()) - 1;
+    {
+        // A flicker's ETB pays the optional counter only if the provider allows it
+        // (DecisionProvider::PaysEtbCounterOnFlicker); a declining payer outranks the searched pin.
+        static const std::function<bool(const ManaCost&)> decline = [](const ManaCost&) { return false; };
+        const bool decline_counter = state.deck_has_etb_counter_payer
+            && !ResolveProvider(state).PaysEtbCounterOnFlicker(state, controller);
+        EtbOptionalPayerScope _flicker_counter(decline_counter ? &decline : g_etb_optional_payer);
+        FireEtbWatchers(state, controller, slot);   // Emiel's +1/+1 counter watcher lives here
+    }
+    // FireEtbWatchers may have moved things (a watcher's own effect); re-find the entrant by number.
+    int now = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[i].card.m_number == raw.m_number) { now = i; break; } }
+    if (now >= 0)
+    {
+        FireOwnEtbTriggers(state, controller, now);    // the Drake's "untap up to five lands" lives here
+        int after = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[i].card.m_number == raw.m_number) { after = i; break; } }
+        if (after >= 0 && state.battlefield[after].card.HasSupertype(Supertype::Legendary))
+        { EnforceLegendRule(state, controller); }
+    }
+}
 // THE SHARED BLINK: exile `target_id` (it must pass `filter`, and != source_id -- pass -1 for no "another"
 // exclusion), then return it under its OWNER's control as a NEW OBJECT (CR 400.7). Returns true when something
 // was exiled. Every blink route goes through here (Displacer / Emiel's ApplyBlinkLoop, Felidar's ETB, the end-step
@@ -41599,54 +41791,8 @@ inline bool ApplyBlinkFiltered(GameState& state, int controller, int source_id, 
         return true;
     }
 
-    const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
-    if (d != nullptr && d->card.IsLand())
-    {
-        // A land returns through the shared effect-put land entry: its enters-tapped condition, a shock's pay,
-        // an as-enters choice, a bounce land's ETB, landfall. Not a land drop.
-        EnterLand(state, *d, raw.m_number, /*resolve_full_etb=*/true, /*fire_landfall=*/true,
-                  returns_tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural, owner);
-    }
-    else
-    {
-    Permanent perm;
-    perm.card              = d ? d->card : raw;
-    perm.card.m_number     = raw.m_number;
-    perm.controller_index  = owner;   // "under its OWNER's control" -- we own everything in goldfish
-    perm.owner_index       = owner;
-    perm.entered_this_turn = true;    // a new object: summoning sick again
-    perm.tapped            = returns_tapped;
-    if (d != nullptr && d->params.loyalty_start > 0)
-    {
-        // A planeswalker returns with its starting loyalty (CR 306.5b), the EnterBattlefield shape.
-        perm.loyalty = d->params.loyalty_start;
-        perm.counters.Add(Counter{Counter::Type::Loyalty, d->params.loyalty_start});
-    }
-    state.battlefield.push_back(perm);   // may reallocate -- no Permanent& into battlefield survives
-    const int slot = static_cast<int>(state.battlefield.size()) - 1;
-    {
-        // A flicker's ETB pays the optional counter only if the provider allows it
-        // (DecisionProvider::PaysEtbCounterOnFlicker); a declining payer outranks the searched pin.
-        static const std::function<bool(const ManaCost&)> decline = [](const ManaCost&) { return false; };
-        const bool decline_counter = state.deck_has_etb_counter_payer
-            && !ResolveProvider(state).PaysEtbCounterOnFlicker(state, owner);
-        EtbOptionalPayerScope _flicker_counter(decline_counter ? &decline : g_etb_optional_payer);
-        FireEtbWatchers(state, owner, slot);   // Emiel's +1/+1 counter watcher lives here
-    }
-    // FireEtbWatchers may have moved things (a watcher's own effect); re-find the entrant by number.
-    int now = -1;
-    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-    { if (state.battlefield[i].card.m_number == raw.m_number) { now = i; break; } }
-    if (now >= 0)
-    {
-        FireOwnEtbTriggers(state, owner, now);    // the Drake's "untap up to five lands" lives here
-        int after = -1;
-        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-        { if (state.battlefield[i].card.m_number == raw.m_number) { after = i; break; } }
-        if (after >= 0 && state.battlefield[after].card.HasSupertype(Supertype::Legendary))
-        { EnforceLegendRule(state, owner); }
-    }
-    }
+    ReturnExiledCardToBattlefield(state, raw, owner, owner, returns_tapped,
+                                  returns_tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural);
     if (g_play_event_sink)
     {
         // NAME THE OUTLET. USER, 2026-09-10: *"Combo Off needs to list exactly how we reached the
@@ -41670,6 +41816,57 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
 {
     ApplyBlinkFiltered(state, controller, source_id, target_id, returns_tapped,
                        permanents_ok ? BlinkFilter::Permanent : BlinkFilter::Creature);
+}
+
+// ==== VENSER, THE SOJOURNER +2 (Flicker int#3, 2026-12-18) =========================================================
+// "Exile target permanent you own. Return it to the battlefield under your control at the beginning of the next end
+// step." The EXILE half, now: the target leaves (CR 400.7: the returning card is a new object) --
+//   * a LEAVE: FireLeavesBattlefieldTriggers (Thragtusk's Beast), the battlefield -> exile watcher
+//     (NoteCreatureExiledFromBattlefield: Soulherder's counter), devotion / type statics / reconfigure refreshed,
+//     anything attached is unattached (an Aura on it goes to the graveyard: SweepOrphanedAuras, CR 704.5m);
+//   * a TOKEN ceases to exist (CR 111.7): nothing is stored and nothing returns;
+//   * any other card waits in GameState::exiled_until_end_step and returns at THIS turn's end step (the +2 is
+//     sorcery-speed, so "the next end step" is always the current turn's) through PerformEndStepVenserReturns ->
+//     ReturnExiledCardToBattlefield, the blinks' own return half: ETBs re-fire (Panharmonicon doubles them), a land
+//     enters through EnterLand, a planeswalker (Venser himself) with its starting loyalty, summoning sick -- but a
+//     creature that returns at our end step has been under our control since our NEXT turn began, so it attacks then
+//     (CR 302.6).
+// Returns false (nothing happened) when no permanent we OWN has that number.
+inline bool ExileOwnPermanentUntilEndStep(GameState& state, int controller, int target_number,
+                                          const std::string& src_name)
+{
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number == target_number && q.owner_index == controller) { idx = i; break; }
+    }
+    if (idx < 0) { return false; }
+    const Permanent leaving = state.battlefield[static_cast<std::size_t>(idx)];
+    const Card raw = leaving.card;
+    if (leaving.controller_index == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      "\xF0\x9F\x8C\x8C " + src_name + " +2: exiles " + raw.m_name.str()
+                      + (leaving.is_token ? std::string(" (a token: it ceases to exist)")
+                                          : std::string(" -- it returns at the beginning of the next end step")));
+    }
+    state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
+    for (Permanent& o : state.battlefield)
+    {
+        if (o.equipped_to      == raw.m_number) { o.equipped_to      = 0; }
+        if (o.aura_attached_to == raw.m_number) { o.aura_attached_to = 0; }
+    }
+    FireLeavesBattlefieldTriggers(state, leaving.controller_index, raw);
+    NoteCreatureExiledFromBattlefield(state, leaving);
+    RefreshDevotionCreatures(state);
+    RefreshTypeStatics(state);
+    RefreshReconfigureCreatures(state);
+    SweepOrphanedAuras(state);
+    if (!leaving.is_token)
+    { state.exiled_until_end_step.push_back(GameState::EndStepReturn{ raw, leaving.owner_index, controller }); }
+    return true;
 }
 
 inline std::string SacReadinessBaseKey(const GameState& state, const Permanent& v);   // defined with the sac classes
@@ -41719,10 +41916,11 @@ inline thread_local EndStepBlinkProbe* t_endstep_blink_probe = nullptr;
 // cannot address (must read 0); otherwise an UNPINNED decision with a real choice (width > 1), classified by frame.
 using EndStepBlinkUnpinnedHook = void (*)(const GameState&, int width, bool overflow);
 inline EndStepBlinkUnpinnedHook g_endstep_blink_unpinned_hook = nullptr;
-// Integrator #3 (Venser, the Sojourner): delayed "return it at the beginning of the next end step" effects run
-// HERE -- after the snapshot (so a returned permanent is a new object no blink can target), before the blinks.
-// Lockstep in both worlds because PerformEndStepBlinks is the one caller. nullptr = none.
-inline void (*g_endstep_pre_blink_returns)(GameState&) = nullptr;
+// Venser, the Sojourner's delayed "return it to the battlefield under your control at the beginning of the next end
+// step" (GameState::exiled_until_end_step): run by PerformEndStepBlinks after the blink snapshot (so a returned
+// permanent is a new object no blink can target, CR 603.3d) and BEFORE the blinks resolve. Defined with the land
+// entry helpers below.
+inline void PerformEndStepVenserReturns(GameState& state);
 
 inline BlinkFilter EndStepBlinkFilterOf(const CardParams& p)
 { return p.endstep_blink_target == 2 ? BlinkFilter::ArtifactOrCreature : BlinkFilter::AnyCreature; }
@@ -41913,7 +42111,11 @@ inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& s
 {
     const std::int64_t pin = state.scripted_endstep_blink;
     state.scripted_endstep_blink = -1;   // consumed by this end step whatever happens below
-    if (g_endstep_pre_blink_returns != nullptr) { g_endstep_pre_blink_returns(state); }
+    // Venser's delayed returns resolve FIRST among the beginning-of-end-step triggers handled here. CR 603.3b lets the
+    // controller order them; the order is FIXED (disclosed, PROVISIONAL): returns-first weakly dominates in this list
+    // (a returned Panharmonicon doubles a later blink's ETB; a returned blinker's own trigger does not exist this step
+    // either way). No-op (one empty() test) for every deck without Venser.
+    PerformEndStepVenserReturns(state);
     if (snap.empty()) { return; }
     const int me = state.active_player_index;
     std::vector<int> blinked;
@@ -58965,6 +59167,37 @@ inline bool LandEntersTapped(GameState& state, const CardDefinition& def, bool a
     bool tapped = LandWouldEnterTapped(state, def, allow_pay_life, ctrl);
     if (!tapped && !GateEntersUntappedByGond(state, def, ctrl)) { ApplyLandUntapPayment(state, def, ctrl); }
     return tapped;
+}
+
+// Venser, the Sojourner's delayed returns (GameState::exiled_until_end_step), in exile order (the order of our own
+// simultaneous delayed triggers is ours, CR 603.3b; fixed, disclosed). Each card returns under Venser's controller
+// through the blinks' shared return half. A LAND keeps its own entry rules; the one entry CHOICE a returning land can
+// carry -- a shock's "pay 2 life or enter tapped" -- is asked of a human (EnterLand's land-entry chooser, Natural) and
+// otherwise taken TAPPED: at the beginning of the end step an untapped land can pay for nothing more this turn (no
+// instant, flash or end-step mana sink in any list that holds Venser) and untaps in our next untap step either way,
+// so paying the life is weakly dominated (PROVISIONAL, disclosed). Every other enters-tapped condition (a checkland's
+// "unless you control a Forest or an Island", a bounce land) is the land's own rule, read now.
+inline void PerformEndStepVenserReturns(GameState& state)
+{
+    if (state.exiled_until_end_step.empty()) { return; }
+    std::vector<GameState::EndStepReturn> due;
+    due.swap(state.exiled_until_end_step);
+    for (const GameState::EndStepReturn& r : due)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
+        LandEntryTap tap = LandEntryTap::Natural;
+        if (d != nullptr && d->card.IsLand() && !(g_play_land_entry_chooser != nullptr && !g_tap_speculating))
+        {
+            tap = LandEntersTapped(state, *d, /*allow_pay_life=*/false, r.controller)
+                ? LandEntryTap::PreDecidedTapped : LandEntryTap::PreDecidedUntapped;
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xE2\x86\xBA Venser, the Sojourner (end step): returns " + r.card.m_name.str());
+        }
+        ReturnExiledCardToBattlefield(state, r.card, r.controller, r.owner, /*returns_tapped=*/false, tap);
+    }
 }
 
 // ---- Reanimation: graveyard -> BATTLEFIELD (Unearth) -------------------------------------------

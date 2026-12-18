@@ -1898,6 +1898,17 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
             os << ", \"kind\": \"suspend\", \"reason\": \"suspend\", \"time_counters\": " << counters
                << ", \"arrive_turn\": " << sc.arrive_turn << " }";
         }
+        // (c) Venser, the Sojourner's +2: cards exiled until the beginning of the next end step (GameState::
+        // exiled_until_end_step), reason "venser_return". Empty for every deck without Venser -> byte-identical.
+        for (const GameState::EndStepReturn& r : s.exiled_until_end_step)
+        {
+            if (r.controller != s.active_player_index) { continue; }
+            const CardDefinition* dc = CardDatabase::Instance().LookupCached(r.card);
+            open_or_sep();
+            os << "{ \"name\": "; JsonStr(os, r.card.m_name);
+            os << ", \"kind\": \"" << ((dc && dc->card.IsLand()) ? "land" : "spell")
+               << "\", \"reason\": \"venser_return\" }";
+        }
         if (have_exile) { os << "]"; }
     }
     os << ", \"graveyard\": "; JsonNameArray(os, gy);
@@ -11397,6 +11408,7 @@ static void WriteGameLog(const std::filesystem::path& dir, const std::string& na
 //     "graveyard": [ "Scourge of Valkas" ],       // stage cards in the graveyard (gy-reading abilities)
 //     "library_filler": "Forest", "library_size": 40,   // so draws / rollouts don't run dry
 //     "energy_counters": 1,          // stage {E} (Aether Hub's any-colour tap is gated on it)
+//     "emblem_spell_cast_exile": 1,  // stage Venser, the Sojourner -8 emblems (a mandatory exile cast trigger each)
 //     "life_gained_this_turn": 6,    // with "resume_at": life gained earlier THIS turn (Accomplished
 //                                    // Alchemist's X)
 //     "opponent_list": "Angels",     // the opponent's pool list by name (default "White Knights",
@@ -11533,6 +11545,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     // energy-gated colour mode would otherwise be unreachable from a fixture -- and unreachable
     // code is untested code.
     state.players[0].energy_counters = j.value("energy_counters", 0);
+    // Stage Venser, the Sojourner's -8 emblems ("Whenever you cast a spell, exile target permanent."). A -8 needs a
+    // Venser at 8 loyalty and lands as the trailing activation of a turn, so the cast trigger is otherwise reachable
+    // from a fixture only a turn later through the whole loyalty walk.
+    state.players[0].emblem_spell_cast_exile = static_cast<std::uint8_t>(j.value("emblem_spell_cast_exile", 0));
     // Stage the turn's LAND DROP as already made ("lands_played_this_turn": 1, with "resume_at"). A
     // mid-turn frame whose drop is spent is exactly the board on which a main with nothing to cast
     // enumerates ZERO plans (the drop-open path always offers its no-land pass), so the host-appended

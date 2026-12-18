@@ -6720,6 +6720,33 @@ static long long BounceTriggerAxisWidth(const GameState& state, const TurnSolver
     return 1 + own + added;
 }
 
+// VENSER, THE SOJOURNER'S EMBLEM AXIS (Flicker int#3): "Whenever you cast a spell, exile target permanent." One
+// MANDATORY trigger per emblem per spell cast, each taking its own per-instance digit of Plan::cast_trigger_target_choice
+// (the Raggadragga I4c tuple; FireOnCastTriggers advances GameState::cast_target_trigger_ordinal per instance), so the
+// instances share the untap-pump / bounce digits and interleave with them in firing order. `instances` = emblems x the
+// plan's casts (hand and graveyard casts, plan order). Width = an UPPER BOUND on one instance's options: every
+// permanent on the battlefield now (either side; n = 1, so options = classes <= permanents) + one per permanent the plan
+// can add before a trigger (its land drop, each permanent it casts) + 1 slack for a token. NO CAP. 0 with no emblem
+// (every game before a -8). [OWED: free casts (cascade / suspend) are not counted -- no list holding Venser has one.]
+static long long VenserEmblemAxisWidth(const GameState& state, const TurnSolver::Plan& p, int* instances = nullptr)
+{
+    if (instances) { *instances = 0; }
+    const int emblems = state.players[state.active_player_index].emblem_spell_cast_exile;
+    if (emblems <= 0) { return 0; }
+    int casts = 0;
+    long long added = p.land_to_play.empty() ? 0 : 1;
+    for (const Action& a : p.actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        ++casts;
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d != nullptr && d->card.IsPermanentCard()) { ++added; }
+    }
+    if (casts == 0) { return 0; }
+    if (instances) { *instances = casts * emblems; }
+    return static_cast<long long>(state.battlefield.size()) + added + 1;
+}
+
 static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
                                         std::vector<TurnSolver::Plan>& extra)
 {
@@ -55701,6 +55728,82 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 else if (ab.effect == "face_damage") { ev = ab.amount * DMG; }
                 else if (ab.effect == "food_token") { ev = DMG / 3; }
+                else if (ab.effect == "blink_own_permanent_until_end_step")
+                {
+                    // Venser, the Sojourner +2 (Flicker int#3; SpellEffects.h ExileOwnPermanentUntilEndStep): "Exile
+                    // target permanent you own. Return it ... at the beginning of the next end step." The TARGET is
+                    // SEARCHED: one action per IDENTITY CLASS of legal target (every permanent we own, Venser himself
+                    // included; enchant_target = the class representative). The class key is the "identical in all
+                    // state" LandfallTargetFoldKey with the tap state and entered-this-turn cleared (VenserBlinkClassKey),
+                    // and only the class's MAXIMALLY RESTRICTED members (tapped / summoning-sick bits, VenserRestrictBits)
+                    // are representatives: exiling a twin at least as restricted is never worse, and the activation
+                    // resolves to the most restricted dominating member (VenserBlinkTargetIndex). A permanent the key
+                    // does not recognise is its own class. Not activating stays a plan.
+                    // No value gate: a land, a token (it ceases to exist), an untapped attacker are all offered.
+                    // HUMAN PLAY: one representative action; the full legal set is asked at resolution.
+                    // Ordering score only (the rollout prices the line): a creature that cannot attack this turn
+                    // (summoning sick or tapped) re-enters at the end step, so its ETB fires again -- DMG/2; anything
+                    // else 1.
+                    const int me = state.active_player_index;
+                    std::vector<int> linked;
+                    LandfallTargetLinks(state, linked);
+                    // Classes (key) -> their maximally restricted members' (bits, number); unfoldable = singleton.
+                    struct VCls { bool fold; std::uint64_t key; std::vector<std::pair<int, const Permanent*>> reps; };
+                    std::vector<VCls> cls;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (!VenserBlinkTargetLegal(state, me, q)) { continue; }
+                        std::uint64_t k = 0;
+                        const bool fold = !HumanPlayActive() && VenserBlinkClassKey(state, q, linked, k);
+                        const int r = VenserRestrictBits(q);
+                        VCls* c = nullptr;
+                        if (fold) { for (VCls& x : cls) { if (x.fold && x.key == k) { c = &x; break; } } }
+                        if (c == nullptr)
+                        {
+                            cls.push_back(VCls{ fold, k, { { r, &q } } });
+                            if (HumanPlayActive()) { break; }
+                            continue;
+                        }
+                        bool dominated = false;
+                        for (const auto& e : c->reps) { if ((e.first & r) == r) { dominated = true; break; } }
+                        if (dominated) { continue; }   // an equally or more restricted twin is already a rep
+                        c->reps.erase(std::remove_if(c->reps.begin(), c->reps.end(),
+                                                     [r](const std::pair<int, const Permanent*>& e)
+                                                     { return (r & e.first) == e.first; }), c->reps.end());
+                        c->reps.push_back({ r, &q });
+                    }
+                    for (const VCls& c : cls)
+                    {
+                        for (const auto& e : c.reps)
+                        {
+                            const Permanent& q = *e.second;
+                            const bool body = q.card.IsCreature() || q.is_animated;
+                            const bool can_attack = body && !q.tapped && CanAttackFull(q, state.battlefield, me);
+                            Action a;
+                            a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                            a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                            a.loyalty_ability = li; a.enchant_target = q.card.m_number;
+                            a.eval = (body && !q.is_token && !can_attack) ? DMG / 2 : 1;
+                            a.is_noncreature = true;
+                            actions.push_back(std::move(a));
+                        }
+                    }
+                    continue;
+                }
+                else if (ab.effect == "creatures_unblockable_this_turn")
+                {
+                    // Venser -1: a NO-OP against the goldfish (the opponent never blocks) that spends loyalty -- weakly
+                    // dominated by not activating, so the autonomous search does not enumerate it (the Serra -6 /
+                    // Ajani 0 value gate, PROVISIONAL). A human still sees it whenever it is legal.
+                    if (!HumanPlayActive()) { continue; }
+                    ev = 1;
+                }
+                else if (ab.effect == "emblem_spell_cast_exile_target")
+                {
+                    // Venser -8: the emblem's value is an exile per later spell (opponent lands toward a lock, or a
+                    // blink-less exile of our own). Ordering score only; the rollout prices it (and Venser's loyalty).
+                    ev = 2 * DMG;
+                }
                 else if (ab.effect == "elk_transform")
                 {
                     static thread_local std::vector<int> elk_targets;
@@ -113095,7 +113198,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // are per trigger INSTANCE (AppendRaggaInstanceVariants), installed for the continuation's own apply, so a
     // continuation's qualifying cast is searched rather than inheriting the outer plan's digit. The Ulamog path is
     // unchanged (outer plans only).
-    if (!HumanPlayActive() && state.deck_has_cast_target_trigger)
+    if (!HumanPlayActive()
+        && (state.deck_has_cast_target_trigger
+            || state.players[state.active_player_index].emblem_spell_cast_exile > 0))   // + Venser's emblem (int#3)
     {
         const int me = state.active_player_index;
         std::vector<int> base_counts;
@@ -113150,6 +113255,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 {
                     ragga_w = std::max(ragga_w, bounce_w);
                     ragga_inst += bounce_inst;
+                }
+            }
+            // Venser's emblem instances (Flicker int#3): the same per-instance digits, in firing order. 0 without one.
+            {
+                int em_inst = 0;
+                const long long em_w = VenserEmblemAxisWidth(state, p, &em_inst);
+                if (em_w > 0)
+                {
+                    ragga_w = std::max(ragga_w, em_w);
+                    ragga_inst += em_inst;
                 }
             }
             if (cont_axes_only)
@@ -124623,6 +124738,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // Liliana of the Dark Realms' emblem: every own Swamp taps for {B}{B}{B}{B} from now on. Folded only
         // when held -> byte-identical for every deck with no such emblem.
         if (p.swamp_bbbb_emblem) { Fold(k, 0x5BBB4); }
+        if (p.emblem_spell_cast_exile > 0)   // Venser's emblems (Flicker int#3), value-gated
+        { Fold(k, 0x5E7E8); Fold(k, static_cast<uint64_t>(p.emblem_spell_cast_exile)); }
         // Hollow One cycle/discard-count: identical shape and reasoning again -- future-determining
         // only for a SAME-TURN cast that reads it, gated on the hand actually holding a
         // cost_less_per_cycle_or_discard card AND the count being nonzero, so every deck without
@@ -124653,6 +124770,17 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             { Fold(k, static_cast<uint64_t>(card_number)); Fold(k, static_cast<uint64_t>(count)); }
         }
         if (state.coin_flip_salt != 0) { Fold(k, 0xC01F5); Fold(k, state.coin_flip_salt); }   // flip-blind tape (0 = real)
+        // Venser's pending end-step returns (Flicker int#3), value-gated: every other deck keeps its exact key.
+        if (!state.exiled_until_end_step.empty())
+        {
+            Fold(k, 0x5E7E9);
+            for (const GameState::EndStepReturn& r : state.exiled_until_end_step)
+            {
+                Fold(k, static_cast<uint64_t>(r.card.m_number));
+                Fold(k, r.card.m_name_hash);
+                Fold(k, static_cast<uint64_t>(r.owner) * 2 + static_cast<uint64_t>(r.controller));
+            }
+        }
         if (!state.phased_out_permanents.empty())
         {
             Fold(k, 0xC01F0);

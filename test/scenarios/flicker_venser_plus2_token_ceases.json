@@ -1,0 +1,58 @@
+{
+  "_comment": [
+    "Venser +2 on a TOKEN: it ceases to exist (CR 111.7) and never returns; the exile is a creature exiled from the",
+    "battlefield, so Soulherder takes a +1/+1 counter BEFORE combat (the +2 trails main 1). T5: the 2/2 Soulherder",
+    "attacks for 2 (4 -> 2); at the end step Soulherder has no other creature to blink. T6: 2 more = the kill.",
+    "Any other line deals 1 on T5 and kills on T7. The Plant is gone at the end."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 4,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Soulherder",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "token": true,
+      "power": 0,
+      "toughness": 1,
+      "subtypes": [
+        "Plant"
+      ],
+      "color": "G",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 7,
+  "expect_win_turn": 6,
+  "expect_battlefield_counts": {
+    "0/1 Plant Token": 0,
+    "Soulherder": 1
+  }
+}

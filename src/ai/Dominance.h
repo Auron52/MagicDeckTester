@@ -746,7 +746,11 @@ static_assert(sizeof(Player) == 224,
 // blink pin). FUTURE-DETERMINING (set by the turn's plan apply or the crossing fan, consumed by this turn's end step),
 // FOLDED in Build() value-gated (and in the TurnSolver keys). `deck_has_endstep_blink` / `deck_has_exile_watcher`
 // (bools in padding): DECK CONSTANTS, never folded.
-static_assert(sizeof(GameState) == 1928,
+// +24 bytes (2026-12-18, Flicker int#3 Venser; 1928 -> 1952): `exiled_until_end_step` (vector of pending "return at
+// the beginning of the next end step" cards). FUTURE-DETERMINING, FOLDED in Build() value-gated (non-empty only) and in
+// TurnSolver's BuildSimKeyBase. Player::emblem_spell_cast_exile (Venser -8) shares the bitfield byte with
+// swamp_bbbb_emblem (sizeof(Player) unchanged at 224), folded when nonzero beside the other emblems.
+static_assert(sizeof(GameState) == 1952,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1477,6 +1481,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // Liliana of the Dark Realms' emblem (each own Swamp taps for {B}{B}{B}{B}): same classification as
         // emblem_team_pump -- a monotone, future-determining designation; folded only when held.
         if (p.swamp_bbbb_emblem) { fold(0x5BBB4ull); }
+        // Venser, the Sojourner's emblems (each a mandatory "exile target permanent" cast trigger): same class.
+        if (p.emblem_spell_cast_exile > 0)
+        { fold(0x5E7E8ull); fold(static_cast<std::uint64_t>(p.emblem_spell_cast_exile)); }
         fold(static_cast<std::uint64_t>(p.poison_counters));
         // Hollow One cycle/discard-count. NOT folded unconditionally like the counters above: every
         // dig deck (treasure_hunt / auras / dragons) drives this counter nonzero, so an
@@ -1509,6 +1516,17 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         }
         // The flip-blind salt (blind search copies only; 0 = real play) selects the tape: value-gated.
         if (s.coin_flip_salt != 0) { fold(0xC01F5ull); fold(s.coin_flip_salt); }
+        // Venser's pending end-step returns (GameState::exiled_until_end_step): which cards come back this end step.
+        if (!s.exiled_until_end_step.empty())
+        {
+            fold(0x5E7E9ull);
+            for (const GameState::EndStepReturn& r : s.exiled_until_end_step)
+            {
+                fold(static_cast<std::uint64_t>(r.card.m_number));
+                fold(r.card.m_name_hash);
+                fold(static_cast<std::uint64_t>(r.owner) * 2 + static_cast<std::uint64_t>(r.controller));
+            }
+        }
         if (!s.phased_out_permanents.empty())
         {
             fold(0xC01F0ull);

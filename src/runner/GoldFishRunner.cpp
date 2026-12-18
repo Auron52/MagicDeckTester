@@ -777,6 +777,9 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0)
             { return true; }
+            // Venser, the Sojourner's -8 emblem exiles a permanent per spell -- the opponent's lands included.
+            for (const auto& ab : p.loyalty_abilities)
+            { if (ab.effect == "emblem_spell_cast_exile_target") { return true; } }
         }
         return false;
     };

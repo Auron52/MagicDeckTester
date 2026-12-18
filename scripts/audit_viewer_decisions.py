@@ -2813,7 +2813,10 @@ def expected_for_card(card, deck_cards=None):
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
     if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                          "swamps_pump_or_shrink_target"}:
+                          "swamps_pump_or_shrink_target",
+                          # Venser, the Sojourner (Flicker int#3): the +2's own-permanent target and the -8 emblem's
+                          # cast-trigger target, both the shared `target` board click.
+                          "blink_own_permanent_until_end_step", "emblem_spell_cast_exile_target"}:
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     if "search_swamp_to_hand" in loyalty_effects:
         exp.add("tutor_etb")   # Liliana of the Dark Realms +1: the Swamp pick (PerformLandSearch's prompt)

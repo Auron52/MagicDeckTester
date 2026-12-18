@@ -436,6 +436,20 @@ struct GameState
     // from the battlefield until their controller's next untap step.
     std::vector<Permanent>   phased_out_permanents;
     std::vector<Card>        exile;
+    // Venser, the Sojourner's +2 (Flicker int#3, 2026-12-18): "Exile target permanent you own. Return it to the
+    // battlefield under your control at the beginning of the next end step." Each entry is one pending delayed
+    // return, in exile order; swept by PerformEndStepVenserReturns at the top of PerformEndStepBlinks (both end-step
+    // sites, lockstep). A TOKEN is never stored (it ceased to exist, CR 111.7). Empty for every deck without Venser.
+    // FUTURE-DETERMINING (the card comes back at this turn's end step): folded value-gated (non-empty only) in
+    // dominance::Build, BuildSimKeyBase and RouteSig.
+    struct EndStepReturn
+    {
+        Card card;              // the exiled card (its per-copy m_number survives the round trip, the blink convention)
+        int  owner      = 0;
+        int  controller = 0;    // "under your control": Venser's controller
+        bool operator==(const EndStepReturn&) const = default;
+    };
+    std::vector<EndStepReturn> exiled_until_end_step;
     // Per-copy id for TOKENS (Stage 6 directive, analysis-Mirrorwing Dragon.md): deck cards carry
     // 1..60 from deck setup; tokens draw unique ids from this counter (base 1000 keeps provenance
     // obvious) at every shared creation helper. Identity is what lets a token be a trick TARGET
