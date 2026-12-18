@@ -804,7 +804,22 @@ batch on the inner3 binary at p100:
   running (below).
 - 17 later games (Gods 13, BloodSun 2, Hinata 1, JumboCactuar 1) go to the d8/b0 replay.
 
-**Full-suite paired blocks** (started 18:45 UTC; `run-inner3-paired-full.py`): blocks 1550000 and 1551000 × all 69 decks, both
+**USER ruling, December 18 (verbatim), on keeping A in base playouts** (`MTG_AUG_SPLIT_PLAYOUT`, which gates A's generation in
+`TurnSolver::Solve`, i.e. the greedy HorizonLeaf rollouts beyond the search horizon): *"Okay, in that case I would probably split
+them to start, since our primary target is the search. Then we can make a call on whether the rollouts should be impacted based on
+the data and on other costs, with maintenance of the old code being an example. Ideally the eventual solution would have only one
+mana system, but I would rather not judge the effectiveness of our new system based on how the rollouts use it."*
+So the candidate is now **both split components on** (`MTG_AUG_SPLIT_LISTS=1`, `MTG_AUG_SPLIT_PLAYOUT=1`): A is judged on the
+search alone, and whether rollouts should use A is a later call on data and costs. Known from the focused split pass: with
+rollouts split, BloodSun 1542373 loses its gain and the Hydras 1541284 control goes T6→T7 (to recover at d8/b0). The P-off runs
+below stay as the "A in rollouts" arm of that later call.
+
+**Full-suite paired blocks** (started 18:45 UTC; `run-inner3-paired-full.py`; rollouts with A, P off): blocks 1550000 and 1551000 × all 69 decks, both
 arms in one batch on inner3, for unbiased per-deck nets and the suite's same-batch CPU/units. The chain then runs
-`check-inner3-paired.py` (pooling with the four cohorts and the re-measure) and replays every later game of both runs at d8/b0
-(`recover-inner3-later.py`, 6 workers, big slot).
+`check-inner3-paired.py` (pooling with the four cohorts and the re-measure). Its d8/b0 replay of the P-off later games was
+cancelled before it started, after the ruling above.
+
+**Rollouts-split population screen** (queued behind the paired blocks; `run-psplit-pooled.py`): inner3 at p100 with both split
+components on; A arms of seven held-out blocks (1541000, 1542000 = the 34-gains cohort, 1543000, 1544000, 1545000, 1550000,
+1551000) plus the original arm of 1542000 in the same batch (same-batch CPU/units, and a re-check that the original arm is
+binary-independent). 55,200 jobs, about 9 h.
