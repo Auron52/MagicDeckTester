@@ -196,3 +196,7 @@ Next steps, in order:
   **Every handoff source item is now landed** (final-capture, Hydra..Jorn, Force). Remaining: the K16 last pair
   (`E315H__prevent_damage__01`, ~20 h; `k16_extension/ALL.DONE` -> final 420-pair report) and set5 phase 2 (runs
   automatically after it). Then session close: reference scan, backup push, CronDelete.
+* **USER ANSWER 12-18 (own O-Ring / Wave):** never permanently destroy them, so the Force own-target prune stands as
+  landed. Rare LEAVE-AND-RETURN uses under the combo (recurring a detrimental ETB, re-targeting the Ring, the Ring
+  exiling our own card in response to a sweeper) are recorded verbatim and parked in
+  `docs/design/ee-own-ring-combo-uses.md` (likely gap: a Wave-blinked Ring's re-entry target is not searched).
