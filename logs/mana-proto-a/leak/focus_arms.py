@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Replay focused-gate games (by job name) on one binary under chosen arms, with the focused run's flags.
 usage: focus_arms.py <binary> <outdir> <arm>[,<arm>...] <job name>... [-e KEY=VAL ...]
-  arm: original | sidecar (allowance off) | pNN (allowance on at NN%)"""
+  arm: original | sidecar (allowance off) | pNN (allowance on at NN%)
+  -j KEY=VAL overrides a JOB field (JSON value), e.g. -j depth=8 -j budget_ms=0 -j ignore_play_profile=true"""
 import json, os, subprocess, sys
 from pathlib import Path
 S = Path('/workspaces/MagicDeckTester/build/scratch/mana-proto-a/allowance/focused-leakfix8p50')
@@ -10,8 +11,11 @@ A_FLAGS = ('MTG_MANA_SOLVER_AUGMENT', 'MTG_MANA_PLAN_CERT', 'MTG_MANA_IDEAL_ORDE
            'MTG_AUGMENT_NONBINDING_BOUND', 'MTG_AUGMENT_NO_PLAN_PRICE', 'MTG_AUGMENT_LAZY_CAND_RESET')
 args = sys.argv[1:]
 extra = {}
+jover = {}
 while '-e' in args:
     i = args.index('-e'); k, v = args[i + 1].split('=', 1); extra[k] = v; del args[i:i + 2]
+while '-j' in args:
+    i = args.index('-j'); k, v = args[i + 1].split('=', 1); jover[k] = json.loads(v); del args[i:i + 2]
 binary, out, arms, names = Path(args[0]), Path(args[1]), args[2].split(','), args[3:]
 meta = json.loads((S / 'result.json').read_text())
 jobs = {j['name']: j for j in json.loads((S / 'manifest.json').read_text())['jobs']}
@@ -20,7 +24,7 @@ for arm in arms:
     d.mkdir(parents=True, exist_ok=True)
     js = []
     for n in names:
-        j = dict(jobs[n])
+        j = dict(jobs[n], **jover)
         if arm == 'original':
             j['flags'] = {**j['flags'], **{k: False for k in A_FLAGS}}
         js.append(j)

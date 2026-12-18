@@ -1665,6 +1665,24 @@ inline thread_local int t_cands_aug_last = 0;
 // allowance's own work recomputes such a node instead (billed to the allowance). Performance-only: no answer changes.
 // Covers every memo whose answer depends on generation (A's side generates with A, the base without it).
 inline bool NoSharedStore() { return ASide(); }
+// THE SPLIT'S TWO COMPONENTS, independently switchable (both DEFAULT ON = the split1 shape; attribution levers):
+//  (L) MTG_AUG_SPLIT_LISTS: every plan list is built by construction -- the original walk (kOld), then A's delta under
+//      the allowance (EnumeratePlansCore). Off: ONE walk generating with A, its widened visits priced to the allowance
+//      (the fix8 shape; t_whole_walk marks it).
+//  (P) MTG_AUG_SPLIT_PLAYOUT: base generation OUTSIDE plan-list walks -- the Solve consider chain, i.e. base playouts --
+//      is the original's (A off). Off: base playouts generate with A (A's more correct payment playing positions out;
+//      not extra search). Inside kOld the generation is the original's either way, inside kDelta it is A's.
+bool SplitLists();
+bool SplitPlayout();
+inline thread_local int t_whole_walk = 0;   // (L) off: inside a single (fix8-shaped) plan-list walk
+// The generation gate (manasolve::play::SetGenerationGate): true = A's generation is off here.
+inline bool GenerationGatedOff()
+{
+    if (!Split()) { return false; }
+    if (t_frame != kNoFrame) { return t_frame == kOld; }
+    if (!SplitPlayout() || t_whole_walk > 0) { return false; }
+    return t_full == 0 && augtrace::t_open == 0;
+}
 }
 // MTG_P17_LEDGER (P17 diagnostic, print-only, default OFF; needs MTG_P16_TRACE): thread-local mirrors of the per-site
 // unit census and of the search's cache traffic, snapshotted per pass into the [p17] decision line so a work ledger
@@ -93554,15 +93572,22 @@ static int EnumChargeWeight()
     static const int  s_w  = std::max(1, static_cast<int>(EnvInt("MTG_ENUM_CHARGE_W", 4)));
     return s_on ? s_w : 0;
 }
+static void AugBillAllowance(SearchBudget* b, unitsite::Site site, long long n);   // defined with augallow
 struct EnumChargeScope
 {
     long long visits = 0;
     long long no_plan_extra_visits = 0;   // price credit only; never subtracted from raw visits or cap polls
+    // augview, MTG_AUG_SPLIT_LISTS off only (the fix8 shape): the walk's visits past the ORIGINAL mana bound -- the
+    // subsets only augment generation's widened bound reaches -- are priced to the allowance (AugBillAllowance).
+    bool      aug_mode = false;
+    long long aug_visits = 0;
     ~EnumChargeScope()
     {
         if (visits <= 0) { return; }
         workctr::Inc(workctr::kOdoVisit, visits);
-        const long long priced_visits = std::max(0LL, visits - no_plan_extra_visits);
+        const long long priced_visits = aug_mode ? std::max(0LL, visits - aug_visits)
+                                                 : std::max(0LL, visits - no_plan_extra_visits);
+        const long long aug_priced = std::max(0LL, aug_visits - no_plan_extra_visits);
         const int w = EnumChargeWeight();
         if (w <= 0)
         {
@@ -93571,12 +93596,14 @@ struct EnumChargeScope
             {
                 const long long cw = CanonWaveBillWeight();
                 ConsumeAtN(g_cw_bill_budget, unitsite::kEnumCharge, (priced_visits + cw - 1) / cw);
+                if (aug_mode) { AugBillAllowance(g_cw_bill_budget, unitsite::kEnumCharge, (aug_priced + cw - 1) / cw); }
             }
             return;
         }
         SearchBudget* const b = TurnSolver::DecisionBudget();
         if (b == nullptr) { if (cachecharge::t_rec != nullptr) { CacheChargeNoteNull(); } return; }   // unlimited root / no decision: never charged
         ConsumeAtN(b, unitsite::kEnumCharge, (priced_visits + w - 1) / w);
+        if (aug_mode) { AugBillAllowance(b, unitsite::kEnumCharge, (aug_priced + w - 1) / w); }
     }
 };
 
@@ -94675,6 +94702,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& sta
 {
     routetape::Suspend _rts;       // an enumeration's trial applies are not a route link's own resolutions
     EnumChargeScope enum_charge;   // MTG_ENUM_CHARGE (default off): bills this walk at exit
+    long long aug_visit_bound = std::numeric_limits<long long>::max();   // augview (L off): the original walk's mana bound
     // Enumeration SCORES candidate plans by applying them on copies (ApplyPlanDirect resolves their
     // scry/dig/cantrips), which is hypothetical, not real resolution. Pause the human-play choosers
     // and reveal logging for the whole scoring pass so claude-play does NOT ask the player to resolve
@@ -95797,6 +95825,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& sta
             { dupactfold::g_brute_mismatch.fetch_add(1, std::memory_order_relaxed); }
         }
         ++enum_charge.visits;   // MTG_ENUM_CHARGE (see EnumChargeScope); a counter only when off
+        if (aug_visit_bound != std::numeric_limits<long long>::max())   // augview (L off): a subset past the original bound
+        {
+            long long c = 0;
+            for (int j : sel) { c += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
+            if (c > aug_visit_bound) { ++enum_charge.aug_visits; }
+        }
         // AuditDecision's cap is checked between plans, but a plan apply can
         // derive a breakpoint list for far longer than that. The odometer's
         // priced work is deferred to EnumChargeScope's destructor, so include
@@ -99036,6 +99070,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreBody(const GameState& sta
     const int mana_bound = static_cast<int>(std::min<long long>(std::numeric_limits<int>::max(),
         static_cast<long long>(base_mana_bound) + augment_extra));
     const bool augment_walk_widened = mana_bound > base_mana_bound;
+    if (augment_walk_widened && augview::Split() && !augview::SplitLists())   // augview (L off): fix8's leak-5 pricing
+    { aug_visit_bound = base_mana_bound; enum_charge.aug_mode = true; }
     if (SeqChainTraceLevel() >= 2)
     {
         std::fprintf(stderr, "[chain-bound] t%d any_hinata_credit=%d mana_bound=%d\n",
@@ -130574,9 +130610,27 @@ bool augview::Split()
     static const bool on = augallow::SwitchOn() && manasolve::play::AugmentOn();
     return on && g_unbudgeted_play == 0;
 }
+bool augview::SplitLists() { static const bool v = EnvOn("MTG_AUG_SPLIT_LISTS", true); return v; }
+bool augview::SplitPlayout() { static const bool v = EnvOn("MTG_AUG_SPLIT_PLAYOUT", true); return v; }
 static bool AugAllowanceMenuSplit() { return augview::Split(); }
 // The base view generates as the original engine does (manasolve::play::AugmentGenerationOn), installed once.
-[[maybe_unused]] static const bool s_aug_generation_gate = (manasolve::play::SetGenerationGate(&augview::OldOnly), true);
+[[maybe_unused]] static const bool s_aug_generation_gate = (manasolve::play::SetGenerationGate(&augview::GenerationGatedOff), true);
+// augview, (L) off only: A-only work priced to the allowance meter of `b` (EnterAllowance moves the units off the base
+// meter), kept out of any enclosing cache's recorded cost (a later hit replays that cost to whoever reads it), and
+// counted in the game's allowance tally when no scope is open (an open scope's own tally already covers it).
+static void AugBillAllowance(SearchBudget* b, unitsite::Site site, long long n)
+{
+    if (b == nullptr || n <= 0) { return; }
+    const bool side = augallow::Live(b) && !b->InAllowance();
+    if (side) { b->EnterAllowance(augallow::Cap(b)); }
+    cachecharge::Rec* const rec = cachecharge::t_rec;
+    cachecharge::t_rec = nullptr;
+    const long long gw0 = gamework::Used();
+    ConsumeAtN(b, site, n);
+    cachecharge::t_rec = rec;
+    if (side) { (void)b->LeaveAllowance(); }
+    if (augtrace::t_open == 0) { gamework::t_allow_units += gamework::Used() - gw0; }
+}
 TurnSolver::AugFullViewScope::AugFullViewScope(bool tagged) : on(tagged) { if (on) { ++augview::t_full; } }
 TurnSolver::AugFullViewScope::~AugFullViewScope() { if (on) { --augview::t_full; } }
 struct AugAllowanceScope
@@ -130660,6 +130714,13 @@ struct AugAllowanceScope
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
 {
     if (!augview::Split() || augview::t_frame != augview::kNoFrame) { return EnumeratePlansCoreBody(state, is_pre_combat); }
+    if (!augview::SplitLists())   // (L) off: the fix8 shape, one walk generating with A
+    {
+        ++augview::t_whole_walk;
+        std::vector<TurnSolver::Plan> one = EnumeratePlansCoreBody(state, is_pre_combat);
+        --augview::t_whole_walk;
+        return one;
+    }
     SearchBudget* const dec = TurnSolver::DecisionBudget();
     SearchBudget* const cwb = g_cw_bill_budget;
     const long long dec0 = dec != nullptr ? dec->Used() : 0, cwb0 = cwb != nullptr ? cwb->Used() : 0;
