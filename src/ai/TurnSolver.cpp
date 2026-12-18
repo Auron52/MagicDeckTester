@@ -6794,7 +6794,9 @@ static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver:
     if (inst == 0) { return 0; }
     if (instances) { *instances = inst; }
     long long w = modes;
-    if (bounce) { w += own + added + (DecisionUnpruned(UnprunedGate::ChannelerOpp) ? opp : 0); }
+    // The bounce mode is searched only under MTG_UNPRUNE=channelerbounce (USER ruling 2026-12-18; EtbChooseOneOptions).
+    if (bounce && (modes == 0 || DecisionUnpruned(UnprunedGate::ChannelerBounce)))
+    { w += own + added + (DecisionUnpruned(UnprunedGate::ChannelerOpp) ? opp : 0); }
     return std::max<long long>(1, w);
 }
 
@@ -6902,7 +6904,7 @@ static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Pl
             const CardParams& cp = d->params;
             const bool token_mode = cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0;
             long long w = (cp.etb_choose_draw > 0 ? 1 : 0) + (token_mode ? 1 : 0);
-            if (cp.etb_choose_bounce_other_nonland)
+            if (cp.etb_choose_bounce_other_nonland && (w == 0 || DecisionUnpruned(UnprunedGate::ChannelerBounce)))
             { w += own + 2 * cast_before + (token_mode ? 1 : 0) + (opp_open ? opp : 0); }
             const int wi = static_cast<int>(std::max<long long>(1, std::min<long long>(w, 1 << 20)));
             for (int i = 0; i < 1 + doublers; ++i) { wd.push_back(wi); grp.push_back(g); }

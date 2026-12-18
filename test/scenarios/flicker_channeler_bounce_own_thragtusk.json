@@ -5,8 +5,13 @@
     "the mid-phase continuation (site 10, the hand gained a card) recasts it with the other 5 lands. T6: Beast 3 +",
     "Thragtusk 5 + Channeler 2 = 10 = the opponent's life. Without the bounce T6 is at most Thragtusk 5 + Channeler 2 +",
     "Bird 1 = 8 (the draws are Plains). Life 20 + 5 (the recast's gain). (The brief named Acidic Slime; replaying a Slime",
-    "never moves a goldfish win turn, so Thragtusk exercises the same bounce-then-recast path.)"
+    "never moves a goldfish win turn, so Thragtusk exercises the same bounce-then-recast path.)",
+    "USER ruling 2026-12-18: the autonomous search tests only Draw and Bird; this fixture restores the bounce mode with",
+    "MTG_UNPRUNE=channelerbounce to keep the bounce resolution path covered."
   ],
+  "env": {
+    "MTG_UNPRUNE": "channelerbounce"
+  },
   "deck": "decks/Flicker/Flicker.cod",
   "on_the_play": true,
   "active_life": 20,

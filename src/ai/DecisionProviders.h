@@ -229,6 +229,8 @@ enum class UnprunedGate
                       // DecisionProvider::ProliferateCollapse's one-option dominance collapse (Beasts G, 2026-11-22)
     ChannelerOpp,     // Aether Channeler (Flicker int#4): the bounce mode's OPPONENT targets restored to the searched
                       // option list (EtbChooseOneOptions' provisional drop of the passive opponent's permanents)
+    ChannelerBounce,  // Aether Channeler (Flicker int#4d): the whole BOUNCE mode restored to the searched option list (USER
+                      // ruling 2026-12-18: the search tests only Draw and Bird; the human viewer always offers all three)
     _Count
 };
 // The gate masks are a std::bitset (widened from a uint64_t on 2026-11-21, Beasts E: OilGrant was the 65th gate).

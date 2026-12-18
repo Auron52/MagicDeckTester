@@ -4,8 +4,13 @@
     "resolves twice, each instance an ETB ordinal of the end-step pin searched at the crossing. Library = Lightning Bolt.",
     "T5: Bolt (3). Best end step = BOUNCE Wall of Blossoms + draw: T6 hand Wall + 2 Bolts, the recast Wall draws 2",
     "(doubled), 6 lands = Wall 2 + 4 Bolts = 12, + Channeler 2 = 14; 3 + 14 = 17 = the opponent's life.",
-    "Draw+draw: 3 + 9 + 2 = 14; blinking the Wall instead: 14; bounce Wall + Bird: 15; Bird + draw: 12."
+    "Draw+draw: 3 + 9 + 2 = 14; blinking the Wall instead: 14; bounce Wall + Bird: 15; Bird + draw: 12.",
+    "USER ruling 2026-12-18: the autonomous search tests only Draw and Bird; this fixture restores the bounce mode with",
+    "MTG_UNPRUNE=channelerbounce to keep the bounce resolution path covered."
   ],
+  "env": {
+    "MTG_UNPRUNE": "channelerbounce"
+  },
   "deck": "decks/Flicker/Flicker.cod",
   "on_the_play": true,
   "active_life": 20,

@@ -68964,6 +68964,9 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
 //         it): the passive goldfish opponent's permanents (spawned creature tokens; it never casts) never attack, block
 //         or are read by anything we do, a bounced spawn ceases to exist, so "bounce theirs" changes nothing for us,
 //         and drawing (always a mode here) is never worse short of decking. NOT a proven dominance (no decline mode).
+//       - THE BOUNCE MODE DROPPED (USER RULING 2026-12-18, a USER-ruled heuristic prune; MTG_UNPRUNE=channelerbounce
+//         restores it, and then the two folds above apply): "we should only be testing the draw and bird options". The
+//         search offers Draw and Bird for every instance (main phase and end step); human play still offers all three.
 //     Options are ordered by DecisionProvider::EtbChooseOneOrder (order / restrict only; the playout's FRONT beyond the
 //     horizon: Draw, Bird, own nontoken permanents cheapest first, own tokens, opponent's).
 //   * THE SEARCHED PICK: a rank into that list, clamped (duplicate-not-whiff).
@@ -69018,7 +69021,8 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
     opts.clear();
     if (p.etb_choose_draw > 0) { opts.push_back(kEtbChooseDraw); }
     if (p.etb_choose_token_power > 0 || p.etb_choose_token_toughness > 0) { opts.push_back(kEtbChooseToken); }
-    if (p.etb_choose_bounce_other_nonland)
+    // USER ruling 2026-12-18: the search tests only Draw and Bird (see the header); never empties a list that has a mode.
+    if (p.etb_choose_bounce_other_nonland && !(fold && !opts.empty() && !DecisionUnpruned(UnprunedGate::ChannelerBounce)))
     {
         const bool drop_opp = fold && !opts.empty() && !DecisionUnpruned(UnprunedGate::ChannelerOpp);
         std::vector<int> linked;

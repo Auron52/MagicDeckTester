@@ -1,0 +1,62 @@
+{
+  "_comment": [
+    "USER ruling 2026-12-18: the autonomous search offers only Draw and Bird for Aether Channeler. The same board as",
+    "flicker_channeler_bounce_own_thragtusk WITHOUT MTG_UNPRUNE=channelerbounce: the bounce-Thragtusk-and-recast line (T6 kill,",
+    "life 25) is not searched, so the game is a T7 kill at life 20. This pins the prune (and records the line it costs here)."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 10,
+  "battlefield": [
+    {
+      "name": "Thragtusk",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 7,
+  "expect_active_life": 20
+}

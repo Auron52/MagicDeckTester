@@ -1,0 +1,55 @@
+{
+  "_comment": [
+    "Flicker int#4d: two Aether Channelers in ONE main phase, every instance needing its NON-front mode (Draw is the",
+    "provider's front, Bird second) -- the cross-group pair is searched jointly on the plan's cast-trigger tuple.",
+    "T5: Panharmonicon + 6 Islands, both Channelers (two instances each). Only four Birds win T6 against 8 life."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "opponent_life": 8,
+  "battlefield": [
+    {
+      "name": "Panharmonicon",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler",
+    "Aether Channeler"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 6,
+  "expect_battlefield_counts": {
+    "Aether Channeler": 2
+  }
+}
