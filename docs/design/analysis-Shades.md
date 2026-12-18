@@ -35,6 +35,23 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
     The Shades measurement was W=1 (the heaviest charge). Follow-up (agent, after the pipeline): a held-out A/B at
     play settings of a lighter weight (e.g. W=16, W=4); the opt-in is per deck and would also apply to a later
     generation.
+  - USER (verbatim, follow-up): "5. So essentially I'm okay with whichever order is most convenient. Either way this
+    fold should be on at the end."
+- 2026-12-18 ~11:10 UTC (coordinator): USER RULINGS (verbatim): "6. Win-turn is fine if we ensure that it is actually
+  projected properly. Clairvoyant wins are not a huge concern. That said, my first idea was the other thing you
+  implemented and that might be good enough. 7. Yes, there is no drawback and plenty of benefit to having more swamps
+  in this deck. 8. Mana shoud go before tutors, but the tutors can fill the space for Exsanguinate or Doublers. If we
+  are early in the game 2 dark ritual should be kept. Note that this deck loves lands so I would never empty the bucket
+  of swamps. We should always have at least 1 (when 2 Dark Ritual + 1 Sol Ring) and usually more like 2 in hand."
+  - SETTLED: (6) castable-now stays (it is in the running generation and measured better: 360 -14 vs -11, nothing
+    unrecovered); win-turn stays available behind MTG_SHADES_TUTOR_WINTURN. (7) MTG_SHADES_MYRIAD_MAX stays ON.
+  - (8) CLEANUP DISCARD ORDER, to implement after the keep table lands (play change; with the ritual fold). Keep, in
+    priority: Exsanguinate (1) > doublers (2, net of board; Nirkana > Ghast > Gauntlet > Liliana) > mana > tutors.
+    A tutor fills an empty Exsanguinate slot or an empty doubler slot at that slot's priority. Mana: Swamps floor 2
+    in hand (1 when the hand also holds 2 Dark Ritual + Sol Ring), never 0; Dark Ritual 2 while early, else 1; then
+    Sol Ring / Bauble. Shed first: In Garruk's Wake, Hymn, Thoughtseize, then extra Arena / Bauble / lands above the
+    floor. Agent defaults (stated to the USER): "early" = before our turn 5; Myriad Landscape counts toward the land
+    floor only when no Swamp fills it.
 - 2026-12-18 08:40 UTC (coordinator): run 5 healthy, phase=floor, roll7=226,458 at 21,010 s (last 2 h 13.6/s, rising
   past the no-Ghast region), idle 0%, K=15. Waiter on PID 1427781; 2-hourly session cron. Next: let it finish,
   then `valueleaf.sh run decks/Shades`, then land via the push queue. Open USER questions: run-4 journal reuse
