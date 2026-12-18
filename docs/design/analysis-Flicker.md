@@ -41,7 +41,7 @@ Goldfish notes that shape this deck:
 | Teleportation Circle | 3 | implemented (int#2) | A (`flicker`, optional:true) | shared end-step blink resolver PerformEndStepBlinks + searched pin Plan::endstep_blink_choice |
 | Soulherder | 3 | implemented (int#2) | A (`flicker`) | + exile watcher NoteCreatureExiledFromBattlefield at every battlefield->exile route |
 | Thassa, Deep-Dwelling | 3 | implemented (int#2) | A (`flicker`) | devotion gate (Heliod path); provisional: {3}{U} tap ability inert |
-| Venser, the Sojourner | 3 | drafted | A (target) | delayed end-step return; -1 no-op provisional; emblem |
+| Venser, the Sojourner | 3 | implemented (int#3) | A (target; land_entry on a returning shock) | +2 searched per target class, delayed end-step return through the shared blink return half; -1 no-op (human only); -8 emblem = searched per-instance cast-trigger target |
 | Aether Channeler | 3 | drafted | A (attack_mode etb + target) | per-instance searched modal ETB incl. non-cast entries |
 | Acidic Slime (existing) | - | revisited (int#1) | A (target, once per instance) | multi-instance pick (EtbDestroyTargetPicks), own-indestructible tier, oracle bracket refreshed (opponent lands exist) |
 
@@ -119,6 +119,33 @@ Integrator #2 (Teleportation Circle, Soulherder, Thassa, the shared end-step bli
     order), so a person choosing the second target has seen the first blink's result (e.g. a Wall draw); in real Magic
     every target is chosen as the triggers go on the stack. The autonomous search is unaffected (its per-ordinal ranks
     are fixed before the step).
+
+Integrator #3 (Venser, the Sojourner), 2026-12-18:
+
+14. **Venser -1 "Creatures can't be blocked this turn" is a no-op** (`[PARTIAL]`): the goldfish opponent never blocks.
+    The autonomous search never enumerates it (it only spends loyalty: dominated by not activating, the Serra -6
+    precedent); a human still sees it (fixture `flicker_venser_human_land_returns_tapped`: the menu offers +2 and -1).
+15. **Fixed end-step order: Venser's delayed returns resolve FIRST**, before the Circle / Soulherder / Thassa blinks
+    (after their snapshot, so a returned permanent is never their target, CR 603.3d), and several returns resolve in
+    exile order. CR 603.3b lets the controller order them; returns-first weakly dominates in this list (a returned
+    Panharmonicon doubles a later blink's ETB). Not offered to a human either.
+16. **A returning SHOCK land enters TAPPED autonomously** (no 2 life): at the end step an untapped land buys nothing
+    (no instant / flash / end-step sink in the list) and untaps next turn. A human is asked (EnterLand's land-entry
+    chooser).
+17. **Not built: "attack, then +2 the attacker post-combat"** (a searched second main). The +2, like every loyalty
+    activation, trails the FIRST main's plan. Building it = a provider `RestrictedSecondMainLive` that is true while we
+    control a Venser with loyalty, not activated this turn, and an own creature that could attack; main 2 admits only
+    that Venser's ActivateLoyalty actions plus the idle pass. Expected cost: a searched main 2 on every turn Venser is
+    out, each main-1 leaf fanned by (1 + +2 classes) (~6-12 on a typical board), i.e. roughly another 1.5-3x on top of
+    the numbers below on Venser turns. USER question.
+18. **Not reachable: "+2 a permanent cast EARLIER IN THE SAME MAIN PHASE while Venser is already out"** (e.g. cast Wall
+    of Omens, +2 it, draw again at the end step). The loyalty enumeration reads the plan-start board, and breakpoint
+    site 9's delta rule keys new ABILITIES, not new TARGETS of an existing one (the same shape as Oko's Elk / any
+    targeted loyalty ability). Casting Venser in the same plan IS covered (his entry opens site 9 and the continuation
+    sees everything cast before him). A fix = a site-9 key per new own permanent while an unactivated Venser is out;
+    cost: a continuation re-plan on every plan that casts a permanent with Venser on the battlefield. USER question.
+19. **Venser exiling a permanent with an Athreos coin counter** does not run ResolveAthreosExile (the ApplyBlink shape;
+    no list holds both).
 
 ### Integrator #2 implementation notes (2026-12-18)
 
@@ -237,6 +264,69 @@ tranche plans would otherwise lose the Grace search. (3) Optionally the repeat-c
 exactness argument is the same, and the validation would be the same: the Grace census at 0 plus d3 b0 per-game
 equality. It re-prices finite-budget play, so it needs the usual held-out A/B on the two Grace decks and a GT accept.
 Athreos needs nothing: its coin-target fan has no crossing digit (BoundaryFan has none), so it is searched once.
+
+### Integrator #3: Venser, the Sojourner (2026-12-18)
+
+**Implementation.**
+- `cards.json`: `{3}{W}{U}` (Scryfall), loyalty 3, `blink_own_permanent_until_end_step` (+2),
+  `creatures_unblockable_this_turn` (-1), `emblem_spell_cast_exile_target` (-8).
+- **+2 exile half** `ExileOwnPermanentUntilEndStep` (SpellEffects.h): LTB fires (Thragtusk's Beast), the Soulherder exile
+  watcher (`NoteCreatureExiledFromBattlefield`), attachments fall off (`SweepOrphanedAuras`), devotion / type statics /
+  reconfigure refreshed; a TOKEN ceases to exist; any other card waits in `GameState::exiled_until_end_step`.
+- **Return half**: the int#2 hook pointer `g_endstep_pre_blink_returns` was replaced by a direct call
+  `PerformEndStepVenserReturns` at the top of `PerformEndStepBlinks` (after the snapshot, before the blinks), so it is in
+  lockstep in both worlds by construction. The returns go through `ReturnExiledCardToBattlefield`, the RETURN HALF split
+  out of `ApplyBlinkFiltered` unchanged (byte-identical for the blinks), so Venser's returns and the blinks share ONE
+  entry route: EnterLand for a land, the shared ETB cascades (FireEtbWatchers + FireOwnEtbTriggers -> Panharmonicon's
+  `g_etb_instance` loop) and the legend rule for anything else. Aether Channeler (int#4) inherits it: a returned
+  Channeler's mode is chosen exactly where a blinked one's is, at the crossing whose end step returns it.
+- **Search**: one `ActivateLoyalty` per target CLASS (TurnSolver loyalty enumeration). Class key = LandfallTargetFoldKey
+  ("identical in all state") with the tap state, the mana-tap mark and entered-this-turn cleared; within a class only the
+  maximally RESTRICTED members (tapped / summoning-sick-creature bits) are representatives, and the activation (which
+  trails the plan's casts) resolves to the most restricted member dominating its representative
+  (`VenserBlinkTargetIndex`). Sound weak dominance: both cards return identically, and the board keeping the less
+  restricted twin reaches the other by tapping it. Venser himself, lands, tokens, untapped attackers are all offered (no
+  value gate). Human play: one representative action, the full own-permanent set asked at resolution (`human_target`).
+- **-8 emblem**: `Player::emblem_spell_cast_exile` (bitfield beside `swamp_bbbb_emblem`, sizeof(Player) unchanged);
+  each emblem fires a MANDATORY cast trigger in `FireOnCastTriggers` (every cast site, both worlds) through the shared
+  Ulamog/Raggadragga chooser; its target is SEARCHED per trigger instance (a `Plan::cast_trigger_target_choice` digit;
+  `VenserEmblemAxisWidth` in AppendSubdecisionAxes, merged with the Raggadragga / bounce instance digits). Fixture
+  `flicker_venser_emblem_exiles_on_cast` shows the search taking rank 1 (the opponent's token) over the front (its
+  Plains). The emblem marks the deck lock-capable (`DeckMayLockOpponent`).
+- State: `GameState` 1928 -> 1952 (`exiled_until_end_step`), folded value-gated in dominance::Build, BuildSimKeyBase
+  (covers the TT / dedup / breakpoint keys), RouteSig and Progress.
+- Viewer: the exiled card shows in the exile zone with reason `venser_return` (badge ↺); DECISIONS.md row; the viewer
+  audit's loyalty-effect target set.
+- Fixtures (all pass): `flicker_venser_plus2_returned_attacks_next_turn` (+2 a sick Thragtusk: Beast now, gain 5 at the
+  end step, both attack T6 = the kill, life 25), `..._plus2_panharmonicon_doubles_return` (the returned Thragtusk's
+  gain doubled: life 30), `..._plus2_token_ceases` (the exiled Plant never returns; Soulherder's counter before combat),
+  `..._emblem_exiles_on_cast` (above), `..._human_land_returns_tapped` (human menu = +2 and -1; the exiled Breeding Pool
+  returns at the end step tapped with no life paid).
+
+**Validation.** Build clean; `audit_card_costs.py` rc 0 (848/848); scenarios 812/812; `MTG_FD_ORACLE=1`
+0 `[fd-diverge]` (40 games d3 b20 and d5 b40); census `MTG_ENDSTEP_BLINK_STATS` searched-frame 0 / overflow 0 at d3 b20 and
+d5 b40. Spot-check vs the pre-slice binary (100 games each, seed 5101, d3 b20, `--ignore-play-profile`, full game-log JSON
++ per-game win turns): Melira Pod, Eldrazi Displacer Flicker, Black Drain (Liliana of the Dark Realms, 20 games with a
+loyalty activation) and Hydras (Nissa / Garruk, 19) identical -- the ApplyBlink split moved nothing.
+
+**Cost (40 games, seed 9001, 8 threads; units = the deterministic work meter, ms = per-game wall, shared box).**
+
+| cell | binary | avg | units | ms/game | per-game win turns |
+|---|---|---|---|---|---|
+| d3 b20 | pre-slice (3c9f82902, Venser inert) | 6.575 | 9.09M | 13.1 s | |
+| d3 b20 | int#3 | 6.550 | 18.22M (2.00x) | 23.4 s | gi 16: 7 -> 6, none slower |
+| d5 b40 | pre-slice | 6.525 | 14.66M | 18.8 s | |
+| d5 b40 | int#3 | 6.525 | 33.74M (2.30x) | 41.0-46.3 s (two runs, load) | identical in all 40 |
+
+The cost is concentrated in a few games where Venser is DRAWN IN THE SEARCH'S ROLLOUTS on a wide board (gi 6: never in
+our real hand, 0.35M -> 7.3M units at d5; gi 16 and gi 32 similar). Attribution at d3 b20 (temporary experiment flag, not
+shipped): offering +2 on nonland targets only = 16.30M units, on creatures only = 16.75M, against 18.2M with every class.
+So the +2 target WIDTH is ~10% of the added work; the rest is Venser being a castable 5-drop at all (his cast lines,
+the site-9 continuation on his entry, the end-step returns' crossings). The restricted-twin fold above saved 0.5%. No
+further SOUND fold was found: folding "tapped ETB-less lands" into one class is the lossy fold the brief excludes, and
+"+2 on Venser himself is dominated by not activating" holds only while no watcher reads a planeswalker leaving or
+entering (not checked engine-wide; ~1 class of ~10). The deck was already above the suite gate (~14.5 s/game at its
+worst searched cell) before Venser; this slice makes the d5 b40 cell about 2.3x more expensive (units) with no win-turn gain on these 40 games.
 
 ## Approved deferrals
 
