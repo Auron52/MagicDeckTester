@@ -1,0 +1,64 @@
+{
+  "_comment": [
+    "End step: Teleportation Circle blinks Aether Channeler; under Panharmonicon the RETURNING Channeler's trigger",
+    "resolves twice, each instance an ETB ordinal of the end-step pin searched at the crossing. Library = Lightning Bolt.",
+    "T5: Bolt (3). Best end step = BOUNCE Wall of Blossoms + draw: T6 hand Wall + 2 Bolts, the recast Wall draws 2",
+    "(doubled), 6 lands = Wall 2 + 4 Bolts = 12, + Channeler 2 = 14; 3 + 14 = 17 = the opponent's life.",
+    "Draw+draw: 3 + 9 + 2 = 14; blinking the Wall instead: 14; bounce Wall + Bird: 15; Bird + draw: 12."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "opponent_life": 17,
+  "battlefield": [
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Panharmonicon",
+      "controller": 0
+    },
+    {
+      "name": "Aether Channeler",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Wall of Blossoms",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Lightning Bolt",
+  "expect_win_turn": 6
+}

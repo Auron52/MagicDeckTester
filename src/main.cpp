@@ -5849,6 +5849,53 @@ static void WriteAttackModeDecisionJson(std::ostream& os, const GameState& s,
         d.Note("reply 0 for the +1/+1 counter mode or 1 for the life-gain mode.");
         return;
     }
+    // Aether Channeler's modal ENTER trigger (Flicker int#4, etb_choose_one): "choose one -- Bird token / return another
+    // target nonland permanent to its owner's hand / draw a card", asked from FireEtbChooseOneInstance once per trigger
+    // INSTANCE (Panharmonicon). Mode ids 0 token, 1 bounce, 2 draw; the bounce mode is listed only while a legal target
+    // exists; its target is the following board-target decision.
+    if (src_def != nullptr && src_def->params.etb_choose_one)
+    {
+        const CardParams& cp = src_def->params;
+        os << "  \"trigger\":\"etb\",\n";
+        os << "  \"options\":[";
+        bool first = true;
+        auto opt = [&](int idx, const std::string& text)
+        {
+            os << (first ? "" : ",") << "{\"index\":" << idx << ",\"text\":\"" << text << "\"}";
+            first = false;
+        };
+        if (cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0)
+        {
+            std::string kind;
+            for (const std::string& st : cp.etb_choose_token_subtypes) { kind += (kind.empty() ? "" : " ") + st; }
+            std::string kw;
+            for (const std::string& k : cp.etb_choose_token_keywords) { kw += (kw.empty() ? " with " : ", ") + k; }
+            opt(0, "Create a " + std::to_string(cp.etb_choose_token_power) + "/"
+                   + std::to_string(cp.etb_choose_token_toughness) + " " + kind + " creature token" + kw);
+        }
+        bool bounce_legal = false;
+        if (cp.etb_choose_bounce_other_nonland)
+        {
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.card.m_name.str() == source) { continue; }   // "another" (any copy: the entrant is not targetable)
+                if (EtbChooseBounceLegal(s, s.active_player_index, -1, q)) { bounce_legal = true; break; }
+            }
+            if (!bounce_legal)   // only other copies of the source on the board: still legal targets
+            {
+                int copies = 0;
+                for (const Permanent& q : s.battlefield) { if (q.card.m_name.str() == source) { ++copies; } }
+                bounce_legal = copies > 1;
+            }
+        }
+        if (bounce_legal) { opt(1, "Return another target nonland permanent to its owner's hand"); }
+        if (cp.etb_choose_draw > 0)
+        { opt(2, cp.etb_choose_draw == 1 ? std::string("Draw a card") : "Draw " + std::to_string(cp.etb_choose_draw) + " cards"); }
+        os << "],\n";
+        EmitRevealsField(os, reveals);
+        d.Note("reply 0 for the token, 1 to return a permanent (its target is the next board decision) or 2 to draw.");
+        return;
+    }
     // Voracious Hydra's modal ENTER trigger (Hydras 2026-11-11): "double the +1/+1 counters on this
     // creature" or "this creature fights target creature you don't control" -- asked from FireOwnEtbTriggers
     // only when a fight target exists; the target itself is the following board-target decision.
@@ -9844,7 +9891,7 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
                 ++decisions_made;
                 // Elder Gargaroth's three-mode trigger (attack_choose_one) takes 0..2; every other source 0..1.
                 const CardDefinition* am_def = CardDatabase::Instance().Lookup(source);
-                const int n_modes = (am_def != nullptr && am_def->params.attack_choose_one) ? 3 : 2;
+                const int n_modes = (am_def != nullptr && (am_def->params.attack_choose_one || am_def->params.etb_choose_one)) ? 3 : 2;
                 const int mode = (chosen >= 0 && chosen < n_modes) ? chosen : heuristic_default;
                 if (!log_dir.empty())
                 {

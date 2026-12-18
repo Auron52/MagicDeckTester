@@ -1454,6 +1454,29 @@ public:
     virtual void BounceTriggerTargetOrder(const GameState& s, int controller, const CardDefinition& src,
                                           std::vector<int>& reps) const
     { (void)s; (void)controller; (void)src; (void)reps; }
+    // EtbChooseOneOrder -- Aether Channeler's modal enter trigger (CardParams::etb_choose_one; Flicker int#4): ORDER (or
+    // restrict -- never add; an emptied list is ignored) one instance's searched options: -1 = draw, -2 = the token,
+    // > 0 = a bounce target's m_number. Rank 0 = the front = the playout policy beyond the horizon. Base order: draw,
+    // the token, our own nontoken permanents cheapest first (a re-cast replays its enter trigger), our tokens, the
+    // opponent's permanents. ORDER ONLY in the base: every option stays a searched rank.
+    virtual void EtbChooseOneOrder(const GameState& s, int controller, const CardDefinition& src,
+                                   std::vector<int>& opts) const
+    {
+        (void)src;
+        auto tier = [&s, controller](int o) -> std::pair<int, int>
+        {
+            if (o == -1) { return { 0, 0 }; }
+            if (o == -2) { return { 1, 0 }; }
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.card.m_number != o) { continue; }
+                if (q.controller_index != controller) { return { 4, 0 }; }
+                return { q.is_token ? 3 : 2, q.card.m_mana_cost.ManaValue() };
+            }
+            return { 5, 0 };
+        };
+        std::stable_sort(opts.begin(), opts.end(), [&tier](int a, int b) { return tier(a) < tier(b); });
+    }
 
     // JitteSpendCount -- Umezawa's Jitte: how many charge counters to spend on "+2/+2 until end
     // of turn" for THIS attacker's combat damage. Default -1 = greedy spend-all INCLUDING the

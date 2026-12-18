@@ -1632,7 +1632,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             if (d && (d->params.cast_trigger_exile_target_permanents > 0
                       || d->params.cast_trigger_destroy_target_permanents > 0
                       || d->params.cast_trigger_untap_pump_target_min_spent > 0     // + Raggadragga
-                      || d->params.cast_trigger_bounce_nonland || d->params.etb_bounce_nonland)) { return true; }   // + Hullbreaker / Brinelin (Sea I4)
+                      || d->params.cast_trigger_bounce_nonland || d->params.etb_bounce_nonland
+                      || d->params.etb_choose_one)) { return true; }   // + Aether Channeler (Flicker int#4)   // + Hullbreaker / Brinelin (Sea I4)
         }
         return false;
     }();

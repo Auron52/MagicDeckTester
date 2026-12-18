@@ -640,6 +640,12 @@ MANIFEST = {
     # Reflector Mage: "return target creature an opponent controls to its owner's hand" -- the same `target`
     # board-click (g_play_loyalty_chooser) at ResolveEtbBounceOppCreature, asked once per Panharmonicon instance.
     "etb_bounce_opp_creature": ("target", truthy),
+    # Aether Channeler (Flicker int#4): "When this creature enters, choose one -- Bird / return another target nonland
+    # permanent to its owner's hand / draw" -- the MODE through attack_mode ("trigger":"etb", WriteAttackModeDecisionJson's
+    # etb_choose_one branch; 0 token / 1 bounce / 2 draw) and the bounce TARGET through the `target` board click
+    # (g_play_loyalty_chooser), both asked by FireEtbChooseOneInstance once per trigger instance (Panharmonicon).
+    "etb_choose_one":                  ("attack_mode", truthy),
+    "etb_choose_bounce_other_nonland": ("target", truthy),
     # Foundation Breaker: "you MAY destroy target artifact or enchantment" -- the OPTIONAL twin; the
     # board-click `target` has no decline, so it asks the `dig` modal "(may destroy)" over every legal
     # target's card (both sides; -1 declines) at ResolveEtbDestroyOptional.
@@ -1396,6 +1402,12 @@ INERT_PARAMS = {
     "attack_choose_token_color": "Elder Gargaroth's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides attack_choose_one -> attack_mode",
     "attack_choose_lifegain": "Elder Gargaroth's life-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides attack_choose_one -> attack_mode",
     "attack_choose_draw": "Elder Gargaroth's draw-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides attack_choose_one -> attack_mode",
+    "etb_choose_token_power": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_token_toughness": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_token_subtypes": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_token_keywords": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_token_color": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_draw": "Aether Channeler's draw-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
     "toxic": "Bloated Contaminator -- toxic N: combat damage to a player also gives N poison counters (CR 702.164c), automatic, no choice",
     "combat_damage_dig_types": "Garruk's Harbinger -- the dig's take FILTER (Creature / Garruk), a legality predicate; WHICH match is taken rides combat_damage_dig_per_damage -> dig",
     "tap_fight_requires_subtype": "Contested Cliffs -- the own target's legality filter (a Beast); the TARGETS ride tap_fight_cost (both chosen on the live battlefield)",
@@ -3005,6 +3017,8 @@ def modeled_tokens(card):
     if p.get("etb_destroy_nonartifact_nonblack") or p.get("etb_destroy_artifact_enchantment_land"):
         t.add("target")
     if p.get("etb_bounce_opp_creature"):   # Reflector Mage (Flicker): the `target` board-click
+        t.add("target")
+    if p.get("etb_choose_bounce_other_nonland"):   # Aether Channeler (Flicker int#4): the bounce mode's `target` click
         t.add("target")
     # Foundation Breaker's optional twin (the `dig` "(may destroy)" pick IS its target choice) and
     # Fulminator Mage's sacrifice payload (the `target` board-click).

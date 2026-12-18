@@ -4447,6 +4447,24 @@ struct CardParams
     int  cast_trigger_bounce_min_mv = 0;
     bool cast_trigger_bounce_spell_opponent = false;
     bool etb_bounce_nonland = false;
+    // Aether Channeler (Flicker int#4): "When this creature enters, choose one -- * Create a 1/1 white Bird creature
+    // token with flying. * Return another target nonland permanent to its owner's hand. * Draw a card."
+    //   etb_choose_one                    -- gates the modal enter trigger (RECORDED by FireOwnEtbTriggersBody, one
+    //                                        record per enter-trigger instance -- Panharmonicon -- and resolved at the
+    //                                        shared post-resolution drain, DrainPendingEtbBounces).
+    //   etb_choose_token_power/_toughness/_subtypes/_keywords/_color -- the token mode's token (the shared CreateToken).
+    //   etb_choose_bounce_other_nonland   -- the bounce mode: another target nonland permanent, either side.
+    //   etb_choose_draw                   -- the draw mode's card count (a real CR 121 draw).
+    // The MODE and the bounce TARGET are one searched option per trigger INSTANCE (FireEtbChooseOneInstance): a
+    // cast-trigger rank digit in a main phase, an end-step pin ordinal at the end step (blink / Venser returns).
+    bool                     etb_choose_one = false;
+    int                      etb_choose_token_power = 0;
+    int                      etb_choose_token_toughness = 0;
+    std::vector<std::string> etb_choose_token_subtypes;
+    std::vector<std::string> etb_choose_token_keywords;
+    std::string              etb_choose_token_color;
+    bool                     etb_choose_bounce_other_nonland = false;
+    int                      etb_choose_draw = 0;
     // Decimator of the Provinces (Boars I4). Two clauses:
     //   * emerge_cost "{6}{G}{G}{G}": EMERGE (CR 702.119) -- an ALTERNATIVE cost, "sacrifice a creature and pay
     //     the emerge cost reduced by that creature's mana value". A searched cast variant (Action::emerge, one

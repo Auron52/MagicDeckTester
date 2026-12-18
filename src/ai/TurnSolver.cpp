@@ -6747,6 +6747,57 @@ static long long VenserEmblemAxisWidth(const GameState& state, const TurnSolver:
     return static_cast<long long>(state.battlefield.size()) + added + 1;
 }
 
+// AETHER CHANNELER'S PER-INSTANCE MODE + TARGET AXIS (Flicker int#4; FireEtbChooseOneInstance). Each enter-trigger INSTANCE
+// of an etb_choose_one creature the plan casts takes its own digit of Plan::cast_trigger_target_choice (the Raggadragga
+// I4c tuple; the drain advances GameState::cast_target_trigger_ordinal per instance), interleaved with the untap-pump /
+// bounce / Venser-emblem instances in firing order. `instances` = per such cast, 1 + the enter-trigger doublers
+// (Panharmonicon: CardParams::enter_trigger_doubler_mask) we control now or the plan casts EARLIER. Width = an UPPER
+// BOUND on one instance's options: its non-bounce modes + (with the bounce mode) every nonland permanent of ours now
+// (each is at most one option after the identity / restricted-twin fold) + TWO per nonland permanent the plan casts (it
+// and one token, e.g. an earlier instance's Bird) + the opponent's nonland permanents while MTG_UNPRUNE=channeleropp
+// opens them. NO CAP. 0 when the plan casts none. [OWED: non-hand entries in a main phase (a put, a reanimation, a
+// mid-main blink) are not counted -- the Flicker list has none; its end-step entries ride the end-step pin.]
+static long long EtbChooseOneAxisWidth(const GameState& state, const TurnSolver::Plan& p, int* instances = nullptr)
+{
+    if (instances) { *instances = 0; }
+    const int me = state.active_player_index;
+    int doublers = 0;
+    long long own = 0, opp = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.IsLand()) { continue; }
+        if (q.controller_index != me) { ++opp; continue; }
+        ++own;
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+    }
+    int inst = 0;
+    long long added = 0, modes = 0;
+    bool bounce = false;
+    for (const Action& a : p.actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { continue; }
+        if (d->card.IsPermanentCard() && !d->card.IsLand()) { added += 2; }
+        if (d->params.etb_choose_one)
+        {
+            inst += 1 + doublers;
+            const CardParams& cp = d->params;
+            modes = std::max<long long>(modes, (cp.etb_choose_draw > 0 ? 1 : 0)
+                                             + ((cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0) ? 1 : 0));
+            if (cp.etb_choose_bounce_other_nonland) { bounce = true; }
+        }
+        if ((d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+    }
+    if (inst == 0) { return 0; }
+    if (instances) { *instances = inst; }
+    long long w = modes;
+    if (bounce) { w += own + added + (DecisionUnpruned(UnprunedGate::ChannelerOpp) ? opp : 0); }
+    return std::max<long long>(1, w);
+}
+
 static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver::Plan& p, long long w, int instances,
                                         std::vector<TurnSolver::Plan>& extra)
 {
@@ -6770,6 +6821,9 @@ static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver
         if (fan - 1 > kObservedAxisMax - extra.size())
         { throw manaoracle::ObservedAxisCap{}; }
     }
+    // THE STORAGE GUARD (Flicker int#4): instances past the 27-bit tuple would take digit 0 -- the provider's front --
+    // at every budget. Never silent: counted (g_etb_choose_overflow, MTG_ENDSTEP_BLINK_STATS) and warned once.
+    if (m < instances) { EtbChooseOverflowWarn(state, "cast-trigger tuple has more instances than its 27 bits hold"); }
     std::vector<int> inh(static_cast<std::size_t>(m), 0);
     for (int j = 0; j < m; ++j)
     { inh[static_cast<std::size_t>(j)] = std::min<int>(std::max(0, CastTargetTriggerRankFor(state, j)), static_cast<int>(w - 1)); }
@@ -106353,6 +106407,11 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
     if (BpPutInHandEnabled() && !(mask & (1 << 10)) && state.deck_has_cast_target_trigger
         && BounceTriggerAxisWidth(state, p) > 0)
     { mask |= 1 << 10; }
+    // ...and AETHER CHANNELER's modes (Flicker int#4): its draw mode and its bounce of one of our permanents both put a
+    // card in hand mid-phase (site 10 in both worlds). Same "ADD IT HERE TOO" rule.
+    if (BpPutInHandEnabled() && !(mask & (1 << 10)) && state.deck_has_cast_target_trigger
+        && EtbChooseOneAxisWidth(state, p) > 0)
+    { mask |= 1 << 10; }
     // Site 9, the COUNTER-FILLED activation (Khalni Heart Expedition, 2026-10-15). The clause above
     // keys on a CAST that lands an activatable permanent; an Expedition ALREADY on the battlefield
     // below its count becomes activatable when this plan's own lands enter (each landfall adds a
@@ -113267,6 +113326,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     ragga_inst += em_inst;
                 }
             }
+            // Aether Channeler's modal enter-trigger instances (Flicker int#4): the same per-instance digits, in firing
+            // order (one per Panharmonicon instance). 0 for every plan that casts none.
+            {
+                int ec_inst = 0;
+                const long long ec_w = EtbChooseOneAxisWidth(state, p, &ec_inst);
+                if (ec_w > 0)
+                {
+                    ragga_w = std::max(ragga_w, ec_w);
+                    ragga_inst += ec_inst;
+                }
+            }
             if (cont_axes_only)
             {
                 AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra);
@@ -114261,6 +114331,51 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         bool any_consumer = n_bf > 0;
         for (std::size_t i = 0; i < all.size(); ++i)
         { per_plan[i] = plan_blink(all[i]); if (per_plan[i].sources > 0) { any_consumer = true; } }
+        // AETHER CHANNELER (Flicker int#4): a searched enter choice made AT the end step (a blink's or Venser's return)
+        // takes an ETB ordinal of this same pin. The variants below fix only the BLINK digits, so on a plan where such
+        // an entry is possible each variant is emitted PARTIAL (kEndStepBlinkFixed | kEndStepEtbUncovered, the blink
+        // digits only): its crossing's BoundaryFan digit is then live for the ETB ordinals alone and searches them there,
+        // exactly once (a code with the ETB digits left 0 would take the provider's front inside the window). The base
+        // plan keeps the inherited pin. `etb_may`: a card with etb_choose_one of ours on the battlefield, cast by the plan,
+        // or exiled by Venser, AND something that can return it this end step (a blinker, Venser, a pending return).
+        auto venser_like = [](const CardDefinition& d) -> bool
+        {
+            for (const auto& ab : d.params.loyalty_abilities)
+            { if (ab.effect == "blink_own_permanent_until_end_step") { return true; } }
+            return false;
+        };
+        bool chooser_bf = false, returner_bf = n_bf > 0, exiled_chooser = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d == nullptr) { continue; }
+            if (d->params.etb_choose_one) { chooser_bf = true; }
+            if (venser_like(*d)) { returner_bf = true; }
+        }
+        for (const auto& r : state.exiled_until_end_step)
+        {
+            if (r.controller != me) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
+            if (d != nullptr && d->params.etb_choose_one) { exiled_chooser = true; }
+        }
+        auto etb_may = [&](const TurnSolver::Plan& p) -> bool
+        {
+            if (exiled_chooser) { return true; }
+            bool chooser = chooser_bf, returner = returner_bf;
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr) { continue; }
+                if (d->params.etb_choose_one) { chooser = true; }
+                if (d->params.endstep_blink_target != 0 || venser_like(*d)) { returner = true; }
+            }
+            return chooser && returner;
+        };
+        std::vector<char> plan_etb(all.size(), 0);
+        for (std::size_t i = 0; i < all.size(); ++i)
+        { if (etb_may(all[i])) { plan_etb[i] = 1; any_consumer = true; } }
         if (any_consumer)
         {
             const EndStepBlinkSnapshot snap_now = SnapshotEndStepBlinks(state);
@@ -114288,7 +114403,15 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const int n = std::min(kEndStepBlinkMaxOrdinals, static_cast<int>(snap.src.size()));
                 std::vector<std::int64_t> codes;
                 std::vector<int> blinked;
+                // The walk's copies resolve a returned Channeler's choice at its front, silently (its own digit is
+                // searched at the partial variant's crossing, above).
+                EndStepChoiceCtx walk_ctx;
+                walk_ctx.silent = true;
+                EndStepChoiceCtx* const prior_walk_ctx = t_endstep_choice_ctx;
+                t_endstep_choice_ctx = &walk_ctx;
                 EnumerateEndStepBlinkCodes(state, snap, n, pb.bodies, 0, 0, blinked, codes);
+                t_endstep_choice_ctx = prior_walk_ctx;
+                if (codes.empty()) { codes.push_back(0); }   // no blink ordinal: the one (empty) blink code
                 return codes_cache.emplace(std::move(key), std::move(codes)).first->second;
             };
             const std::int64_t inherited = state.scripted_endstep_blink;
@@ -114307,9 +114430,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                     || p.athreos_coin_choice >= 0 || p.endstep_blink_choice >= 0
                     || !p.sac_pins.empty()) { continue; }
-                if (n_bf + per_plan[i].sources <= 0) { continue; }
-                for (const std::int64_t code : codes_for(per_plan[i]))
+                if (n_bf + per_plan[i].sources <= 0 && !plan_etb[i]) { continue; }
+                for (std::int64_t code : codes_for(per_plan[i]))
                 {
+                    if (plan_etb[i]) { code |= kEndStepPinFlags; }   // PARTIAL: the crossing searches the ETB choices
                     if (code == inherited) { continue; }
                     TurnSolver::Plan v = p;
                     v.endstep_blink_choice = code;
@@ -132579,9 +132703,10 @@ struct Installer
     {
         if (g_endstep_blink_unpinned_hook == nullptr) { return; }
         std::fprintf(stderr, "[endstep-blink] unpinned decisions: searched-frame=%lld (must be 0) playout=%lld "
-                             "edge=%lld outside-window=%lld real=%lld | overflow=%lld (must be 0)\n",
+                             "edge=%lld outside-window=%lld real=%lld | overflow=%lld (must be 0) | "
+                             "etb-choose main-phase overflow=%lld (must be 0)\n",
                      g_searched.load(), g_narrow.load(), g_edge.load(), g_outside.load(), g_real.load(),
-                     g_overflow.load());
+                     g_overflow.load(), g_etb_choose_overflow.load());
     }
 };
 static Installer s_installer;
@@ -132605,10 +132730,16 @@ void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &champi
 // scope as the crossing-land digit (beyond the horizon -- a narrowed playout, the d0 runner -- the front is the
 // permitted playout; at a constant-leaf edge a deeper pass searches the crossing; human play answers the prompt).
 // Each ordinal's width is learned per crossing (t_endstep_blink_probe). False for every deck without a blinker.
+// AETHER CHANNELER (Flicker int#4): the end step's ETB-choice ordinals ride this digit too (EndStepEtbChoiceRank). Live
+// also (a) on a PARTIAL pin (kEndStepEtbUncovered: the inherited-pin plan fan fixed the blinks and left the ETB choices
+// to this crossing) and (b) with no blinker, when a Venser-exiled card with a searched enter choice returns this step.
 static bool EndStepBlinkUncoveredPending(const GameState& state)
 {
-    if (!state.deck_has_endstep_blink || state.scripted_endstep_blink >= 0 || g_bp_enum_depth != 0
+    const std::int64_t pin = state.scripted_endstep_blink;
+    const bool partial = pin >= 0 && (pin & kEndStepEtbUncovered) != 0;
+    if (!state.deck_has_endstep_blink || (pin >= 0 && !partial) || g_bp_enum_depth != 0
         || t_rollout_narrow || HumanPlayActive() || EchoEdgeFoldHere(state)) { return false; }
+    if (partial) { return true; }
     const int me = state.active_player_index;
     for (const Permanent& p : state.battlefield)
     {
@@ -132616,7 +132747,20 @@ static bool EndStepBlinkUncoveredPending(const GameState& state)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.endstep_blink_target != 0) { return true; }
     }
+    for (const auto& r : state.exiled_until_end_step)
+    {
+        if (r.controller != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
+        if (d != nullptr && d->params.etb_choose_one) { return true; }
+    }
     return false;
+}
+// The fixed part of the crossing's end-step pin: a partial pin's blink digits (kEndStepBlinkFixed kept), else 0.
+static std::int64_t EndStepBlinkFixedBase(const GameState& state)
+{
+    const std::int64_t pin = state.scripted_endstep_blink;
+    if (pin < 0 || (pin & kEndStepEtbUncovered) == 0) { return 0; }
+    return (pin & ~kEndStepEtbUncovered) | kEndStepBlinkFixed;
 }
 class BoundaryFan
 {
@@ -132637,7 +132781,7 @@ public:
             if (stut_) { InitStutCover(pre); }
             return;
         }
-        if (reanim_only) { InitReanim(pre); eb_ = EndStepBlinkUncoveredPending(pre); return; }
+        if (reanim_only) { InitReanim(pre); eb_ = EndStepBlinkUncoveredPending(pre); eb_base_ = EndStepBlinkFixedBase(pre); return; }
         if (land_only) { land_ = UpkeepLandUncoveredPending(pre); return; }
         if (with_echo) { echo_ = EchoBoundaryPins(pre); }
         // Upkeep effects can change the top card before the first draw. Fan
@@ -132720,6 +132864,7 @@ public:
         cl_ = CrossingLandUncoveredPending(pre);
         // The end-step blinkers (Flicker): an odometer over this end step's blink triggers, widths learned per crossing.
         eb_ = EndStepBlinkUncoveredPending(pre);
+        eb_base_ = EndStepBlinkFixedBase(pre);
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
@@ -132728,7 +132873,7 @@ public:
     bool EndStepBlinkLive() const { return eb_; }
     // Arm the end-step blink digit on a fan built for one other axis (the group-wave tranche host's crossing-land fan,
     // BoundaryChooseCrossingLandsByRollout): same liveness as the general constructor's.
-    void ArmEndStepBlink(const GameState& pre) { eb_ = EndStepBlinkUncoveredPending(pre); }
+    void ArmEndStepBlink(const GameState& pre) { eb_ = EndStepBlinkUncoveredPending(pre); eb_base_ = EndStepBlinkFixedBase(pre); }
     // THE REPEAT-CROSSING FOLD (end-step blink digit; Flicker perf 2026-12-18). Every crossing of one fan starts from
     // the same pre-crossing state, so two blink codes that cross to the same state (BuildDedupKey, the order-exact key
     // the FS tails' eot_seen dedup reads at this same point) have the same future: the later one is skipped before its
@@ -133078,7 +133223,7 @@ private:
     }
     std::int64_t EbPack() const
     {
-        std::int64_t pin = 0;
+        std::int64_t pin = eb_base_;
         for (int j = 0; j < kEndStepBlinkMaxOrdinals; ++j)
         { pin |= static_cast<std::int64_t>(eb_ranks_[j] & kEndStepBlinkPinMask) << (kEndStepBlinkPinBits * j); }
         return pin;
@@ -133199,6 +133344,7 @@ private:
     int              cl_sizes_[kCrossingLandMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
     std::vector<TranspositionTable::Key> eb_seen_;   // RepeatCrossing: this fan's crossed states so far
     bool             eb_ = false;   // the end-step blink triggers (Teleportation Circle / Soulherder / Thassa)
+    std::int64_t     eb_base_ = 0;  // a partial pin's fixed blink digits (+ kEndStepBlinkFixed); 0 otherwise
     int              eb_nobs_ = 0;
     int              eb_ranks_[kEndStepBlinkMaxOrdinals] = {};
     int              eb_sizes_[kEndStepBlinkMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
@@ -133414,8 +133560,19 @@ bool BoundaryFan::Cross(GameState& sx)
     t_endstep_blink_probe = prior_eb_probe;
     if (eb_)
     {
-        eb_nobs_ = std::min(eb_probe.n, kEndStepBlinkMaxOrdinals);
-        for (int j = 0; j < eb_nobs_; ++j) { eb_sizes_[j] = std::max(1, eb_probe.size[j]); }
+        // WIDEST OBSERVED width per ordinal since it was last reset (Flicker int#4). A blink ordinal's list can depend on
+        // an end-step ETB choice made at a HIGHER ordinal (EndStepEtbChoiceRank numbers those from the top, so a
+        // Channeler's bounce of a later blink's target shrinks that later list); the max keeps every rank of the outer
+        // ordinal reachable whatever the inner digits were when it advances (a rank past a smaller list clamps onto a
+        // duplicate, RepeatCrossing). For a blink-only deck an ordinal's width depends only on LOWER ordinals, which do
+        // not move between its crossings, so the max is the value the overwrite gave (byte-identical).
+        const int pn = std::min(eb_probe.n, kEndStepBlinkMaxOrdinals);
+        for (int j = 0; j < pn; ++j)
+        {
+            const int w = std::max(1, eb_probe.size[j]);
+            eb_sizes_[j] = j < eb_nobs_ ? std::max(eb_sizes_[j], w) : w;
+        }
+        eb_nobs_ = std::max(eb_nobs_, pn);
     }
     if (cl_)
     {

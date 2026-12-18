@@ -13502,7 +13502,8 @@ inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // m_number; `src` = its definition (the trigger resolves even if the legend rule removed it).
 // `instance` = the enter-trigger instance (g_etb_instance; Panharmonicon) -- the drain's de-duplication is per
 // (source, instance), so a doubled Brinelin trigger is not dropped as a duplicate record.
-struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int instance = 0; };
+// `choose_one` (Flicker int#4): an Aether Channeler modal enter trigger (FireEtbChooseOneInstance) instead of Brinelin's.
+struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int instance = 0; bool choose_one = false; };
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
 
 // Marit Lage's Slumber clause 1: "Whenever Marit Lage's Slumber or another snow permanent you
@@ -16329,6 +16330,14 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     {
         g_pending_etb_bounces.push_back(
             PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance });
+    }
+    // Aether Channeler's modal enter trigger (Flicker int#4): RECORDED the same way (its bounce mode erases a permanent),
+    // one record per enter-trigger instance (Panharmonicon: each instance its own mode and target, CR 603.2d / 700.2),
+    // drained by DrainPendingEtbBounces -> FireEtbChooseOneInstance. Param-gated -> byte-identical for every other deck.
+    if (p.etb_choose_one)
+    {
+        g_pending_etb_bounces.push_back(
+            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance, true });
     }
 
     // SAGA (CR 714.2a): record the enter so the first lore counter -- and therefore chapter I --
@@ -41916,6 +41925,33 @@ inline thread_local EndStepBlinkProbe* t_endstep_blink_probe = nullptr;
 // cannot address (must read 0); otherwise an UNPINNED decision with a real choice (width > 1), classified by frame.
 using EndStepBlinkUnpinnedHook = void (*)(const GameState&, int width, bool overflow);
 inline EndStepBlinkUnpinnedHook g_endstep_blink_unpinned_hook = nullptr;
+// THE END-STEP ETB CHOICES (Flicker int#4, Aether Channeler). A permanent that ENTERS during our end step -- a blink's
+// returning object, a Venser +2 return -- and has a searched enter-trigger choice (CardParams::etb_choose_one) takes
+// that choice from THIS pin too, so it is searched exactly once, at the crossing whose end step makes it (the
+// BoundaryFan's end-step digit, whose odometer learns every ordinal's width per crossing; the executor's crossing node).
+// LAYOUT: blink trigger j reads ordinal j (low first, unchanged); end-step ETB-choice instance e (in resolution order)
+// reads ordinal kEndStepBlinkMaxOrdinals-1-e (high first), so the two never shift each other and a blink-only deck's
+// pin is unchanged. An ETB ordinal that would reach a blink ordinal is OVERFLOW (loud, the census + stderr).
+// TWO FLAG BITS (above the 60 digit bits; only the inherited-pin plan fan sets them, AppendSubdecisionAxes):
+//   kEndStepBlinkFixed     -- the blink digits are FIXED: a crossing's probe reports width 1 for them, so the fan's
+//                             odometer never re-searches a blink the plan fan already enumerated;
+//   kEndStepEtbUncovered   -- the ETB-choice digits are NOT chosen yet: the crossing fans them (the digit is live on
+//                             such a pin) and stamps the full pin (Fixed kept, Uncovered cleared).
+constexpr std::int64_t kEndStepBlinkFixed   = std::int64_t{1} << 62;
+constexpr std::int64_t kEndStepEtbUncovered = std::int64_t{1} << 61;
+constexpr std::int64_t kEndStepPinFlags     = kEndStepBlinkFixed | kEndStepEtbUncovered;
+// The live end step's choice context: set by PerformEndStepBlinks (both worlds) around its returns and blinks, and by
+// the inherited-pin plan fan's code walk (`silent`: the walk's copies take the front, report nothing, consume nothing
+// that matters). `etb_next` counts the ETB-choice instances resolved so far; `blink_ordinals` = the snapshot's trigger
+// count (the ordinals an ETB ordinal must not reach).
+struct EndStepChoiceCtx
+{
+    std::int64_t pin = -1;
+    int          blink_ordinals = 0;
+    int          etb_next = 0;
+    bool         silent = false;
+};
+inline thread_local EndStepChoiceCtx* t_endstep_choice_ctx = nullptr;
 // Venser, the Sojourner's delayed "return it to the battlefield under your control at the beginning of the next end
 // step" (GameState::exiled_until_end_step): run by PerformEndStepBlinks after the blink snapshot (so a returned
 // permanent is a new object no blink can target, CR 603.3d) and BEFORE the blinks resolve. Defined with the land
@@ -42045,15 +42081,19 @@ inline void EndStepBlinkOverflowWarn(const GameState& s, int ordinal, int width)
     }
 }
 // Resolve one ordinal's pick from the pin (and report what the census needs). Returns the option index.
-inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, int width)
+// `fixed` (a blink ordinal under kEndStepBlinkFixed): the probe reports width 1, so the crossing fan does not iterate it.
+// `overflow_now`: the caller knows the ordinal is past the pin's reach (an ETB ordinal that met the blink ordinals).
+inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, int width, bool fixed = false,
+                            bool overflow_now = false)
 {
     if (EndStepBlinkProbe* pr = t_endstep_blink_probe)
     {
-        if (ordinal < kEndStepBlinkMaxOrdinals) { pr->size[ordinal] = std::min(width, kEndStepBlinkPinMask + 1); }
-        pr->n = std::max(pr->n, ordinal + 1);
+        if (ordinal < kEndStepBlinkMaxOrdinals && !overflow_now)
+        { pr->size[ordinal] = fixed ? 1 : std::min(width, kEndStepBlinkPinMask + 1); }
+        pr->n = std::max(pr->n, std::min(ordinal + 1, kEndStepBlinkMaxOrdinals));
     }
     if (width <= 1) { return 0; }
-    const bool overflow = ordinal >= kEndStepBlinkMaxOrdinals || width > kEndStepBlinkPinMask + 1;
+    const bool overflow = overflow_now || ordinal >= kEndStepBlinkMaxOrdinals || width > kEndStepBlinkPinMask + 1;
     if (overflow && pin >= 0)
     {
         if (g_endstep_blink_unpinned_hook != nullptr) { g_endstep_blink_unpinned_hook(s, width, true); }
@@ -42064,10 +42104,24 @@ inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, i
         if (g_endstep_blink_unpinned_hook != nullptr) { g_endstep_blink_unpinned_hook(s, width, false); }
         return 0;
     }
-    if (ordinal >= kEndStepBlinkMaxOrdinals) { return 0; }
+    if (ordinal >= kEndStepBlinkMaxOrdinals || overflow_now) { return 0; }
     const int r = static_cast<int>((pin >> (kEndStepBlinkPinBits * ordinal)) & kEndStepBlinkPinMask);
     return std::min(r, width - 1);
 }
+// One END-STEP ETB-choice instance's rank (Flicker int#4; FireEtbChooseOneInstance while t_endstep_choice_ctx is set).
+inline int EndStepEtbChoiceRank(const GameState& s, int width)
+{
+    EndStepChoiceCtx& c = *t_endstep_choice_ctx;
+    const int e = c.etb_next++;
+    if (c.silent) { return 0; }
+    const int ordinal = kEndStepBlinkMaxOrdinals - 1 - e;
+    const bool overflow = ordinal < c.blink_ordinals;
+    const std::int64_t pin = (c.pin >= 0 && (c.pin & kEndStepEtbUncovered) != 0) ? std::int64_t{-1} : c.pin;
+    return EndStepBlinkRank(s, pin, overflow ? kEndStepBlinkMaxOrdinals : ordinal, width, false, overflow);
+}
+// The ETB-choice drain (Brinelin's queue, which Aether Channeler's records share), run after each end-step return /
+// blink so the choice resolves INSIDE the end step (defined with ReturnPermanentToOwnersHand).
+inline void DrainPendingEtbBounces(GameState& state);
 // Apply one trigger's choice (an option value): the blink, or nothing. Shared by the resolver and the fans.
 // THE RETURNED OBJECT KEEPS ITS BATTLEFIELD SLOT (Flicker perf 2026-12-18). ApplyBlinkFiltered appends the returning
 // permanent; here it is rotated back to the slot it left (or the nearest one still in range, when its own ETB / LTB
@@ -42105,24 +42159,37 @@ inline void ApplyEndStepBlinkChoice(GameState& s, const EndStepBlinkSnapshot& sn
                 break;
             }
         }
+        // The returned object's recorded enter choices (Aether Channeler; Brinelin) resolve now, inside the step, in
+        // the end-step choice context (an ETB ordinal of the pin). Empty check for every deck without one.
+        DrainPendingEtbBounces(s);
     }
 }
 inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& snap)
 {
     const std::int64_t pin = state.scripted_endstep_blink;
     state.scripted_endstep_blink = -1;   // consumed by this end step whatever happens below
+    // The end-step choice context (Flicker int#4): an entering permanent's searched enter choice (Aether Channeler)
+    // takes an ETB ordinal of this pin. Restored on every exit.
+    EndStepChoiceCtx ctx;
+    ctx.pin = pin;
+    ctx.blink_ordinals = static_cast<int>(snap.src.size());
+    EndStepChoiceCtx* const prior_ctx = t_endstep_choice_ctx;
+    t_endstep_choice_ctx = &ctx;
+    struct CtxRestore { EndStepChoiceCtx* p; ~CtxRestore() { t_endstep_choice_ctx = p; } } ctx_restore{ prior_ctx };
+    const bool blink_fixed = pin >= 0 && (pin & kEndStepBlinkFixed) != 0;
     // Venser's delayed returns resolve FIRST among the beginning-of-end-step triggers handled here. CR 603.3b lets the
     // controller order them; the order is FIXED (disclosed, PROVISIONAL): returns-first weakly dominates in this list
     // (a returned Panharmonicon doubles a later blink's ETB; a returned blinker's own trigger does not exist this step
     // either way). No-op (one empty() test) for every deck without Venser.
     PerformEndStepVenserReturns(state);
+    DrainPendingEtbBounces(state);   // a returned permanent's recorded enter choices (Channeler); empty check otherwise
     if (snap.empty()) { return; }
     const int me = state.active_player_index;
     std::vector<int> blinked;
     for (std::size_t j = 0; j < snap.src.size(); ++j)
     {
         const std::vector<int> opts = EndStepBlinkOptions(state, snap, j, blinked);
-        const int k = EndStepBlinkRank(state, pin, static_cast<int>(j), static_cast<int>(opts.size()));
+        const int k = EndStepBlinkRank(state, pin, static_cast<int>(j), static_cast<int>(opts.size()), blink_fixed);
         int choice = opts[static_cast<std::size_t>(k)];
         const std::string label = snap.name[j] + " (end step)";
         // Human play (`flicker`, optional): every legal target, unfolded; -1 declines.
@@ -68880,6 +68947,200 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
     }
     ResolveBounceTrigger(state, name, pick);
 }
+// =====================================================================================================================
+// AETHER CHANNELER (Flicker int#4): "When this creature enters, choose one -- * Create a 1/1 white Bird creature token with
+// flying. * Return another target nonland permanent to its owner's hand. * Draw a card."  (CardParams::etb_choose_one)
+//   ONE DECISION PER TRIGGER INSTANCE: the mode, and for the bounce mode its target, as ONE option list:
+//     kEtbChooseDraw (-1), kEtbChooseToken (-2), or a bounce target's m_number (> 0).
+//   * LEGAL BOUNCE SET: every nonland permanent on the battlefield, EITHER side, except the source object ("another"),
+//     SpellCanTargetPermanent-legal (shroud; hexproof only against the opponent's side), minus a DoomedEntrant.
+//     A bounce mode with no legal target is not a legal mode (CR 700.2b) -- the list simply has no bounce entry.
+//   * SEARCH FOLDS (autonomous only; a human picks on the full board):
+//       - IDENTITY + RESTRICTED-TWIN (sound weak dominance; Venser's +2 fold, VenserBlinkClassKey + the controller):
+//         twins that differ only in tapped / summoning-sick are one class, and only its maximally RESTRICTED members
+//         are offered -- the card returns to hand identically, and the board keeping the less restricted twin reaches
+//         the other one (tap it; a sick twin does nothing the old one cannot).
+//       - OPPONENT TARGETS DROPPED (PROVISIONAL heuristic prune, USER sign-off pending; MTG_UNPRUNE=channeleropp opens
+//         it): the passive goldfish opponent's permanents (spawned creature tokens; it never casts) never attack, block
+//         or are read by anything we do, a bounced spawn ceases to exist, so "bounce theirs" changes nothing for us,
+//         and drawing (always a mode here) is never worse short of decking. NOT a proven dominance (no decline mode).
+//     Options are ordered by DecisionProvider::EtbChooseOneOrder (order / restrict only; the playout's FRONT beyond the
+//     horizon: Draw, Bird, own nontoken permanents cheapest first, own tokens, opponent's).
+//   * THE SEARCHED PICK: a rank into that list, clamped (duplicate-not-whiff).
+//       - In a MAIN PHASE (a cast; Panharmonicon's extra instances): the per-instance digit of the cast-trigger tuple
+//         (CastTargetTriggerRankFor, Plan::cast_trigger_target_choice -- the Raggadragga / Brinelin / Venser-emblem
+//         machinery; AppendSubdecisionAxes' EtbChooseOneAxisWidth). A digit past the tuple's 27-bit storage is
+//         OVERFLOW: loud (stderr once + the g_etb_choose_overflow count), never a silent front.
+//       - At the END STEP (a blink's or Venser's return): an ETB ordinal of the end-step pin (EndStepEtbChoiceRank),
+//         searched by the crossing's BoundaryFan digit exactly where the blinks are.
+//   * HUMAN PLAY: the mode through the attack_mode chooser (trigger "etb"; 0 Bird / 1 bounce / 2 draw), then the bounce
+//     target through the board `target` chooser (g_play_loyalty_chooser) over the FULL legal set. Nulled in search.
+//   * RESOLUTION: the token through CreateToken (doublers, the enter cascade); the draw through TriggeredDraw; the bounce
+//     re-finds its target by m_number (CR 608.2b: gone or now a land -> nothing happens), then the shared
+//     ReturnPermanentToOwnersHand + one orphaned-Aura sweep (every caller of an instance holds no battlefield index).
+//   * Instances choose and resolve one after another (the Brinelin shape), not all at stack time (CR 700.2a/603.3d):
+//     a later instance sees an earlier one's result. Disclosed, PROVISIONAL.
+// =====================================================================================================================
+constexpr int kEtbChooseDraw  = -1;
+constexpr int kEtbChooseToken = -2;
+inline std::atomic<long long> g_etb_choose_overflow{0};
+inline void EtbChooseOverflowWarn(const GameState& s, const char* what)
+{
+    g_etb_choose_overflow.fetch_add(1, std::memory_order_relaxed);
+    static std::atomic<bool> warned{false};
+    if (!warned.exchange(true))
+    {
+        std::fprintf(stderr, "[etb-choose] WARNING: %s (seed=%llu T%d) -- an instance past the pin's reach takes its "
+                     "front; widen the storage\n", what, static_cast<unsigned long long>(s.game_seed), s.turn_number);
+    }
+}
+inline bool EtbChooseBounceLegal(const GameState& s, int controller, int src_number, const Permanent& q)
+{
+    if (q.card.IsLand() || q.card.m_number == src_number) { return false; }
+    return SpellCanTargetPermanent(s, controller, q) && !DoomedEntrant(q, s);
+}
+// The option list (see the header). `fold`: the search folds above (false = every legal option, human play).
+inline void EtbChooseOneOptions(const GameState& s, int controller, int src_number, const CardDefinition& src,
+                                bool fold, std::vector<int>& opts)
+{
+    const CardParams& p = src.params;
+    opts.clear();
+    if (p.etb_choose_draw > 0) { opts.push_back(kEtbChooseDraw); }
+    if (p.etb_choose_token_power > 0 || p.etb_choose_token_toughness > 0) { opts.push_back(kEtbChooseToken); }
+    if (p.etb_choose_bounce_other_nonland)
+    {
+        const bool drop_opp = fold && !opts.empty() && !DecisionUnpruned(UnprunedGate::ChannelerOpp);
+        std::vector<int> linked;
+        if (fold) { LandfallTargetLinks(s, linked); }
+        struct Member { int idx; std::uint64_t key; bool keyed; int bits; };
+        std::vector<Member> mem;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+            if (!EtbChooseBounceLegal(s, controller, src_number, q)) { continue; }
+            if (drop_opp && q.controller_index != controller) { continue; }
+            Member m{ i, 0, false, VenserRestrictBits(q) };
+            if (fold && VenserBlinkClassKey(s, q, linked, m.key))
+            { m.key ^= 0xC7A6E7ull * (static_cast<std::uint64_t>(q.controller_index) + 1); m.keyed = true; }
+            mem.push_back(m);
+        }
+        std::vector<std::pair<std::uint64_t, int>> seen;   // (class key, restrict bits) already offered
+        for (std::size_t a = 0; a < mem.size(); ++a)
+        {
+            const Member& m = mem[a];
+            if (m.keyed)
+            {
+                bool skip = false;
+                for (std::size_t b = 0; b < mem.size() && !skip; ++b)   // strictly dominated by a more restricted twin
+                {
+                    if (b == a || !mem[b].keyed || mem[b].key != m.key) { continue; }
+                    if ((mem[b].bits & m.bits) == m.bits && mem[b].bits != m.bits) { skip = true; }
+                }
+                for (const auto& sk : seen) { if (sk.first == m.key && sk.second == m.bits) { skip = true; break; } }
+                if (skip) { continue; }
+                seen.emplace_back(m.key, m.bits);
+            }
+            opts.push_back(s.battlefield[static_cast<std::size_t>(m.idx)].card.m_number);
+        }
+    }
+    if (opts.size() > 1)
+    {
+        std::vector<int> ordered = opts;
+        ResolveProvider(s).EtbChooseOneOrder(s, controller, src, ordered);
+        bool subset = !ordered.empty();
+        for (int o : ordered) { if (std::find(opts.begin(), opts.end(), o) == opts.end()) { subset = false; break; } }
+        if (subset) { opts.swap(ordered); }   // a provider may reorder / restrict, never add
+    }
+}
+inline void FireEtbChooseOneInstance(GameState& state, int controller, int src_number, const CardDefinition& src)
+{
+    const CardParams& p = src.params;
+    const std::string name = src.card.m_name.str();
+    const bool human = g_play_attack_mode_chooser != nullptr && !g_tap_speculating;
+    std::vector<int> opts;
+    EtbChooseOneOptions(state, controller, src_number, src, /*fold=*/!human, opts);
+    if (opts.empty()) { return; }
+    int rank = 0;
+    if (t_endstep_choice_ctx != nullptr)
+    { rank = EndStepEtbChoiceRank(state, static_cast<int>(opts.size())); }
+    else
+    {
+        const int k = CastTriggerTargetPinFor(state);
+        const int j = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal
+                                                - static_cast<std::uint8_t>(g_cast_trigger_target_pin_base));
+        rank = CastTargetTriggerRankFor(state);
+        state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
+        if (k > 0 && opts.size() > 1 && (k & 15) * (j + 1) > kUntapPumpPayloadBits)
+        { EtbChooseOverflowWarn(state, "main-phase instance past the 27-bit cast-trigger tuple"); }
+    }
+    int pick = opts[static_cast<std::size_t>(std::min<int>(std::max(0, rank), static_cast<int>(opts.size()) - 1))];
+    if (human)
+    {
+        // HUMAN PLAY: the mode (attack_mode, trigger "etb": 0 Bird / 1 bounce / 2 draw), then the bounce target over the
+        // full legal set. The default is the engine's option.
+        const bool has_bounce = std::any_of(opts.begin(), opts.end(), [](int o) { return o > 0; });
+        const int mode_now = pick == kEtbChooseToken ? 0 : pick == kEtbChooseDraw ? 2 : 1;
+        if (g_play_event_sink) { EmitPlayEvent(state.turn_number, "trigger", name + " enters: choose one"); }
+        int m = (*g_play_attack_mode_chooser)(state, controller, name, mode_now);
+        if (m == 0 && !(p.etb_choose_token_power > 0 || p.etb_choose_token_toughness > 0)) { m = mode_now; }
+        if (m == 1 && !has_bounce) { m = mode_now; }
+        if (m == 2 && p.etb_choose_draw <= 0) { m = mode_now; }
+        if (m == 0) { pick = kEtbChooseToken; }
+        else if (m == 2) { pick = kEtbChooseDraw; }
+        else if (m == 1)
+        {
+            std::vector<int> legal;
+            int heur = 0;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (!EtbChooseBounceLegal(state, controller, src_number, q)) { continue; }
+                if (q.card.m_number == pick) { heur = static_cast<int>(legal.size()); }
+                legal.push_back(i);
+            }
+            int c = heur;
+            if (g_play_loyalty_chooser != nullptr && legal.size() > 1)
+            {
+                c = (*g_play_loyalty_chooser)(state, controller, name, "returned to its owner's hand by " + name,
+                                              legal, heur);
+                if (c < 0 || c >= static_cast<int>(legal.size())) { c = heur; }
+            }
+            pick = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(c)])].card.m_number;
+        }
+    }
+    if (pick == kEtbChooseDraw)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "etb_mode", name + " -- chose: draw " + std::to_string(p.etb_choose_draw)); }
+        TriggeredDraw(state, controller, p.etb_choose_draw, /*sink_skips_speculation=*/true);
+        return;
+    }
+    if (pick == kEtbChooseToken)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            std::string kind;
+            for (const std::string& st : p.etb_choose_token_subtypes) { kind += (kind.empty() ? "" : " ") + st; }
+            EmitPlayEvent(state.turn_number, "etb_mode", name + " -- chose: create a "
+                          + std::to_string(p.etb_choose_token_power) + "/" + std::to_string(p.etb_choose_token_toughness)
+                          + " " + kind + " token");
+        }
+        CreateToken(state, controller, p.etb_choose_token_power, p.etb_choose_token_toughness,
+                    p.etb_choose_token_subtypes, p.etb_choose_token_color, p.etb_choose_token_keywords);
+        return;
+    }
+    int bi = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pick) { bi = i; break; } }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "etb_mode", name + " -- chose: return "
+                      + (bi >= 0 ? state.battlefield[static_cast<std::size_t>(bi)].card.m_name.str() : std::string("its target"))
+                      + " to its owner's hand");
+    }
+    if (bi < 0 || state.battlefield[static_cast<std::size_t>(bi)].card.IsLand()) { return; }   // CR 608.2b
+    if (ReturnPermanentToOwnersHand(state, bi, name)) { SweepOrphanedAuras(state); }
+}
 // Brinelin's ENTER bounce (Sea Creatures I4), drained AFTER the legend rule at each world's post-resolution point
 // (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its EnforceLegendRule; both turn-start
 // safety nets). A record resolves when its source is on the battlefield or -- removed by the legend rule -- in its
@@ -68904,6 +69165,7 @@ inline void DrainPendingEtbBounces(GameState& state)
         }
         if (!live) { continue; }
         done.emplace_back(b.src_number, b.instance);
+        if (b.choose_one) { FireEtbChooseOneInstance(state, b.controller, b.src_number, *b.src); continue; }
         FireBounceTriggerInstance(state, b.controller, *b.src, "enters");
     }
 }

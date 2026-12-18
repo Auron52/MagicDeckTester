@@ -2888,6 +2888,20 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_trigger_bounce_min_mv         = params.value("cast_trigger_bounce_min_mv", 0);
     p.cast_trigger_bounce_spell_opponent = params.value("cast_trigger_bounce_spell_opponent", false);
     p.etb_bounce_nonland                 = params.value("etb_bounce_nonland", false);
+    // Aether Channeler (Flicker int#4) -- see CardParams::etb_choose_one.
+    p.etb_choose_one                  = params.value("etb_choose_one", false);
+    p.etb_choose_token_power          = params.value("etb_choose_token_power", 0);
+    p.etb_choose_token_toughness      = params.value("etb_choose_token_toughness", 0);
+    if (params.contains("etb_choose_token_subtypes"))
+        p.etb_choose_token_subtypes = params["etb_choose_token_subtypes"].get<std::vector<std::string>>();
+    if (params.contains("etb_choose_token_keywords"))
+        p.etb_choose_token_keywords = params["etb_choose_token_keywords"].get<std::vector<std::string>>();
+    p.etb_choose_token_color          = params.value("etb_choose_token_color", std::string());
+    p.etb_choose_bounce_other_nonland = params.value("etb_choose_bounce_other_nonland", false);
+    p.etb_choose_draw                 = params.value("etb_choose_draw", 0);
+    if (p.etb_choose_one && p.etb_choose_token_power <= 0 && p.etb_choose_token_toughness <= 0
+        && !p.etb_choose_bounce_other_nonland && p.etb_choose_draw <= 0)
+        throw std::runtime_error("etb_choose_one needs at least one mode (token / bounce / draw)");
     if (p.cast_trigger_bounce_min_mv < 0)
         throw std::runtime_error("cast_trigger_bounce_min_mv must be >= 0");
     if (p.cast_trigger_bounce_min_mv > 0 && !p.cast_trigger_bounce_nonland)
