@@ -200,3 +200,11 @@ Next steps, in order:
   landed. Rare LEAVE-AND-RETURN uses under the combo (recurring a detrimental ETB, re-targeting the Ring, the Ring
   exiling our own card in response to a sweeper) are recorded verbatim and parked in
   `docs/design/ee-own-ring-combo-uses.md` (likely gap: a Wave-blinked Ring's re-entry target is not searched).
+* **12:40 UTC 12-18, the K16 last pair is a STALL, not a slow game.** `E315H__prevent_damage__01` (K16 arm) has logged
+  nothing for ~26 h: last line round 2, side A's develop step, while burning one core. Its K8 twin (same seeds) finished
+  the whole game in 87 min. perf (`build/scratch/duel/k16_stuck/perf*.data`): ~98% under
+  `TurnSolver::SolveWithLookahead -> ApplyPlanDirect -> TapForCostDirect -> ... -> dmgev::PainAwarePay ->
+  TapForCostSharedOnceImpl` (about half also under `SimulateToEnd`), so some payment/plan-apply path inside a
+  budgeted (100 ms) turn is unbounded. The run is the USER's: not killed. A root-cause agent is reproducing it on the
+  small-job lane (original binary + landed tip `68e259575`); findings to `logs/duel/k16-stuck/findings.md`, any fix on
+  `wip/duel-k16-stall`.
