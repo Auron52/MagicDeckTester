@@ -813,6 +813,10 @@ So the candidate is now **both split components on** (`MTG_AUG_SPLIT_LISTS=1`, `
 search alone, and whether rollouts should use A is a later call on data and costs. Known from the focused split pass: with
 rollouts split, BloodSun 1542373 loses its gain and the Hydras 1541284 control goes T6→T7 (to recover at d8/b0). The P-off runs
 below stay as the "A in rollouts" arm of that later call.
+USER clarification, same day (verbatim): *"The idea of the split is not that we don't want the new engine in rollouts, but just that
+we are evaluating the application separately. If we find there are notable gains from turning it on after the impact in search is
+evaluated we will almost certainly do so."* So the split is an evaluation stage, not a rejection: first the search alone, then
+rollouts as a second, separately measured step that is expected to be adopted if it shows notable gains.
 
 **Full-suite paired blocks** (started 18:45 UTC; `run-inner3-paired-full.py`; rollouts with A, P off): blocks 1550000 and 1551000 × all 69 decks, both
 arms in one batch on inner3, for unbiased per-deck nets and the suite's same-batch CPU/units. The chain then runs
