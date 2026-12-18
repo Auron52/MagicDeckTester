@@ -1,5 +1,36 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### CLAUDE took over; native209 memory FIXED (land-search prototypes) — December 18, ~10:45 UTC
+
+Owner now: Claude session (user asked Claude to pick up Triple + Coin; Codex's last turn ended ~06:10).
+
+**Root cause of the native209 growth.** Census of one T8 endpoint (seed 2215210, 657e921 build):
+409,579 retained prototypes = 316,310 prepared-action shells (Codex's exact sharing WORKS: 129
+objects) + **93,269 `kFanLandSearch` prototypes**, each a distinct object with its own full action
+vector, but only **6 distinct values** once actions and bp_wave0 are set aside. Those were the
+~600 MB per endpoint. (657e921 alone does finish native209: rc0, peak 14.53 GB vs 15.03 cap, 3152 s.)
+
+**Fix** (worktree `triple-tutor-target-hash-20261218-codex`, branch `wip/triple-tutor-target-hash-20261218-codex`):
+`0611b9b0d` `PbLazyCompactLandSearchActions` (after `PbLazyCompactPreparedActions`, Triple only):
+each land-search fan -> one-entry prepared-action fans (shell = proto without actions + that pick's
+land_search_pins; actions pooled). Converted only when pooled capacities, pin capacity and
+EntryHeapBytes are exact. `MTG_PB_LAZY_LANDSEARCH_ACTIONS=0` restores the old storage.
+`b76b95801` (src d1636dcf7b2c) replaces `shared_ptr::unique()` (removed in C++20) — the cause of
+the Windows CI failure 50237629393 on d257092db.
+
+**Validation (all on 0611b9b0d binaries; b76b958 is behaviour-identical):**
+- native209 (`build/scratch/claude-triple/n209-fix/`): rc0, **peak 5.78 GB** (was 14.53), 3118 s,
+  win_turn=-1; all 247 turn-census rows identical (non-wall) to the 657e921 run.
+- existing30 replay vs `triple-segmented-existing30-9e0a-20261218/lever1`: 8/8 wins files, 8 summary
+  lines, 251 census rows (non-wall), 7 pool lines EXACT (`build/scratch/claude-triple/existing30-fix/`).
+- Full `mtg-test`: 5237/5237 cases, 3,879,585 assertions pass (incl. new
+  `LazyLandSearchActionStorageMatchesForTest`).
+
+**Next:** PGO build of b76b958, then the 1000-game standard baseline (same recipe: seed 2215001,
+inputs from `triple-standard-baseline-de473bf8db2d-20261217/inputs`), 3 workers / MTG_RSS_CAP_GB=20
+(memory exception narrowed now that the worst known game peaks at 5.8 GB). Then profile/viewer
+readiness, landing Triple + Coin on the shared branch, then Donate (easy prunes, then K17 generation).
+
 ### Corrected shared-storage test build LIVE — December18,06:10UTC
 
 Builda61e ACTUALcompilefailure (NOTguard): new test seam unnecessarily assigned
