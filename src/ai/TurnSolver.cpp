@@ -33898,10 +33898,47 @@ TurnSolver::MainContinuationScope::~MainContinuationScope()
 static void RunNativeMainContinuation(const GameState& state, bool pre,
     const std::function<void(const TurnSolver::Plan&)>& apply);
 
+// ---- MAIN PREPARATION AS A SEARCH PLY (MTG_PREP_PLY, default OFF during development) -----------------
+// docs/design/triple-preparation-branching-20261218-claude.md, "(A)". Without it a main-phase root where
+// preparation is live lists, for EVERY completed priority script e, the whole base enumeration of the board
+// e reaches (script_e + p for each p): a SUM over endpoints, held by every nested search level at once
+// (Triple Triad: 89.4M listed plans over 64 games, 17.1 GB peak). With it the list holds one STUB per
+// endpoint (Plan::prep_ply_depth > 0) beside the root's own no-preparation list, and a stub is searched only
+// when the host scores it: ApplyPlanDirect resolves it (PrepPlyMerge) by a SolveWithLookahead at the
+// endpoint's board with preparation CLOSED for that one window (PrepClosedScope; exactly the base list the
+// old endpoint enumerated), then applies script_e + the chosen plan through the ordinary apply. At an
+// unlimited budget a node's value is still max over endpoints of max over their plans: nothing becomes
+// unfindable. Memory per level is O(#endpoints + one endpoint's list).
+// Budgeted play changes (where a finite budget stops), so this is validated as a play change.
+static thread_local int t_prep_ply_override = -1;   // test seam: -1 = env, 0 off, 1 on
+static bool PrepPlyOn()
+{
+    static const bool s_env = EnvOn("MTG_PREP_PLY");
+    return t_prep_ply_override >= 0 ? t_prep_ply_override != 0 : s_env;
+}
+// The innermost SolveWithLookahead PASS's fidelity (sub_depth + 1; -1 = no pass open since the last host
+// frame that resets it). A stub scored in pass k is searched at that fidelity, so pass 0 (greedy rollouts)
+// does not pay a full-depth search per endpoint. Read only by PrepPlyMerge.
+static thread_local int t_prep_ply_pass_depth = -1;
+struct PrepPlyPassScope
+{
+    int saved;
+    explicit PrepPlyPassScope(int d) : saved(t_prep_ply_pass_depth) { t_prep_ply_pass_depth = d; }
+    ~PrepPlyPassScope() { t_prep_ply_pass_depth = saved; }
+};
+// Preparation CLOSED for exactly one priority window: the endpoint board a stub is searched from (its
+// BuildBreakpointKey and phase). EnumeratePlansWithLand / EnumeratePlansM2Memoized return the base list there,
+// as the old per-endpoint enumeration did; every other board (later windows, other phases) is untouched.
+struct PrepClosedCtx { bool on = false; bool pre = false; std::uint64_t h1 = 0, h2 = 0; };
+static thread_local PrepClosedCtx t_prep_closed;
+static bool PrepClosedHere(const GameState& state, bool pre);
+// Resolve a stub: `merged` = the endpoint's chosen plan with the stub's script as its main_preparation.
+static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, bool pre, TurnSolver::Plan& merged);
+
 static bool MainPreparationLive(const GameState& state);
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
-    PbLazyLayout* lazy = nullptr, bool prepared_full_view = false);
+    PbLazyLayout* lazy = nullptr, bool prepared_full_view = false, bool ply_ok = false);
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
                                                             bool is_pre_combat,
                                                             PbLazyLayout* pb_lazy = nullptr,
@@ -83980,6 +84017,24 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             TurnSolver::PassiveBreakpointRecords* passive_events)
 try
 {
+    // MTG_PREP_PLY: a preparation endpoint stub is searched here, when the host scores it (see PrepPlyMerge).
+    // The merged plan (script + the endpoint's chosen plan) then takes the ordinary apply below, i.e. the
+    // apply path the old union list's entry took. The host never fans a stub's breakpoints: the nested search
+    // already searched the endpoint's own, so the report channels are cleared and no prefix is captured.
+    if (plan_in.prep_ply_depth > 0)
+    {
+        if (bp_resume != nullptr) { throw std::logic_error("main preparation stub cannot resume a prefix"); }
+        (void)PrePlanShareTake(state);   // the host's share describes the pre-script root, never the endpoint
+        const int m2_seen_in = std::exchange(t_m2_tail_seen0_in, 0);   // the nested search's applies must not eat it
+        TurnSolver::Plan merged;
+        PrepPlyMerge(state, plan_in, is_pre_combat, merged);
+        t_m2_tail_seen0_in = m2_seen_in;
+        if (passive_complete != nullptr) { *passive_complete = false; }
+        ApplyPlanDirect(state, merged, is_pre_combat, nullptr, nullptr, nullptr, caller_line, nullptr, nullptr);
+        g_bp_cands_last = 0; g_bp_seen_last = 0; g_bp_demoted_last = 0;
+        g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0;
+        return;
+    }
     // The sibling share describes the pre-prefix root. Different physical
     // preparations produce different activation/availability snapshots.
     if (bp_resume == nullptr && plan_in.main_preparation) { (void)PrePlanShareTake(state); }
@@ -121031,6 +121086,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             if (pl.upkeep_responses) { adds(std::to_string(UpkeepResponseScriptKeyOf(*pl.upkeep_responses))); }
             add(static_cast<bool>(pl.main_preparation));
             if (pl.main_preparation) { adds(std::to_string(UpkeepResponseScriptKeyOf(*pl.main_preparation))); }
+            add(pl.prep_ply_depth);   // MTG_PREP_PLY stub marker: in padding, so the size pin cannot catch it
             add(pl.upkeep_horn_choice);   // Herald's Horn (Boars I1): in padding, so the size pin cannot catch it
             add(pl.miracle_choice);
             add(pl.suspend_tutor_choice);   // Profane's crossing-recorded fetch: in padding, so the size pin cannot catch it
@@ -125849,7 +125905,75 @@ static void RunNativeMainContinuation(const GameState& state, bool pre,
         t_main_continuation.second_main,t_main_continuation.tt);
     if (!plan.main_preparation)
     { throw std::logic_error("native main continuation did not complete priority"); }
+    if (plan.prep_ply_depth > 0)
+    {
+        // MTG_PREP_PLY: the chosen endpoint is a stub; search the rest of this main at its board and hand the
+        // merged plan (the same shape the old list held) to the ordinary continuation apply.
+        TurnSolver::Plan merged;
+        PrepPlyMerge(state, plan, pre, merged);
+        apply(merged);
+        return;
+    }
     apply(plan);
+}
+
+static TranspositionTable::Key PrepPriorityKey(const GameState& board, bool pre)
+{ MainPreparationContextScope context; return BuildBreakpointKey(board, pre); }
+
+static bool PrepClosedHere(const GameState& state, bool pre)
+{
+    if (!t_prep_closed.on || t_prep_closed.pre != pre) { return false; }
+    const auto key = PrepPriorityKey(state, pre);
+    return key.h1 == t_prep_closed.h1 && key.h2 == t_prep_closed.h2;
+}
+
+struct PrepClosedScope
+{
+    PrepClosedCtx saved;
+    PrepClosedScope(const GameState& board, bool pre) : saved(t_prep_closed)
+    {
+        const auto key = PrepPriorityKey(board, pre);
+        t_prep_closed = PrepClosedCtx{true, pre, key.h1, key.h2};
+    }
+    ~PrepClosedScope() { t_prep_closed = saved; }
+};
+
+namespace prepcensus { inline void NotePlyEval(); }
+
+static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, bool pre, TurnSolver::Plan& merged)
+{
+    if (!stub.main_preparation || stub.prep_ply_depth <= 0)
+    { throw std::logic_error("main preparation stub without a script"); }
+    if (!t_main_continuation.live)
+    { throw std::logic_error("main preparation stub has no current search context"); }
+    // The endpoint board: the stub's whole script, applied on a copy (the merged plan re-applies it for real).
+    GameState board = state;
+    if (!TurnSolver::ApplyMainPreparation(board, stub, pre))
+    { throw std::logic_error("invalid main preparation stub script"); }
+    if (SelfHasLost(board) || OpponentHasLost(board) || !board.stack.empty())
+    {
+        // A decided game needs no main (ApplyPlanDirect returns right after the script); a script that does
+        // not complete the window cannot be an endpoint.
+        if (!SelfHasLost(board) && !OpponentHasLost(board))
+        { throw std::logic_error("main preparation stub does not complete priority"); }
+        merged = stub; merged.prep_ply_depth = 0; merged.land_decided = true;
+        return;
+    }
+    // Fidelity: the depth of the host that listed the stub, never deeper than the pass now scoring it.
+    int depth = stub.prep_ply_depth;
+    if (t_prep_ply_pass_depth > 0) { depth = std::min(depth, t_prep_ply_pass_depth); }
+    prepcensus::NotePlyEval();
+    TurnSolver::Plan chosen;
+    {
+        PrepClosedScope closed(board, pre);
+        PrepPlyPassScope fresh(-1);   // the nested host opens its own passes
+        chosen = TurnSolver::SolveWithLookahead(board, pre, depth, t_main_continuation.max_turns,
+            TurnSolver::DecisionBudget(), false, t_main_continuation.second_main, t_main_continuation.tt);
+    }
+    if (chosen.main_preparation || chosen.prep_ply_depth > 0)
+    { throw std::logic_error("closed main preparation window offered a preparation"); }
+    merged = std::move(chosen);
+    merged.main_preparation = stub.main_preparation;
 }
 
 static bool MainPreparationLive(const GameState& state)
@@ -125903,7 +126027,7 @@ struct Counts
 {
     std::uint64_t calls = 0, calls_budgeted = 0, calls_trunc = 0, nodes = 0, children = 0, invalid = 0;
     std::uint64_t pushed = 0, visited_dup = 0, complete = 0, complete_dup = 0, unspent_drop = 0, pool_drop = 0;
-    std::uint64_t root_pass = 0, base_calls = 0, tails = 0, run_skip = 0, postpone_skip = 0, emit_cut = 0, max_len = 0, max_children = 0, max_endpoints = 0;
+    std::uint64_t root_pass = 0, base_calls = 0, tails = 0, run_skip = 0, postpone_skip = 0, emit_cut = 0, ply_stubs = 0, max_len = 0, max_children = 0, max_endpoints = 0;
     std::uint64_t by_kind[kKinds] = {}, pushed_by_kind[kKinds] = {}, end_by_kind[kKinds] = {};
 };
 inline int Level() { static const int v = EnvInt("MTG_PREP_CENSUS", 0); return v; }
@@ -125973,11 +126097,14 @@ inline void TutorEndpoint(const std::vector<std::pair<std::string, std::string>>
     for (const auto& [card, pin] : pins) { ++Tutors()[card + " -> " + pin].endpoints; ++Tutors()[card + " (any pin)"].endpoints; }
     if ((EndpointsTotal() & 0x3FFFF) == 0) { PrintTutors("SOFAR"); }
 }
+// MTG_PREP_PLY: stubs searched (PrepPlyMerge), process-wide.
+inline std::atomic<std::uint64_t>& PlyEvals() { static std::atomic<std::uint64_t> n{0}; return n; }
+inline void NotePlyEval() { if (Level() > 0) { PlyEvals().fetch_add(1, std::memory_order_relaxed); } }
 inline void Print(const char* tag, const Counts& c)
 {
     std::fprintf(stderr, "[prep-census] %s calls=%llu budgeted=%llu trunc=%llu nodes=%llu children=%llu invalid=%llu "
         "pushed=%llu visited_dup=%llu complete=%llu complete_dup=%llu unspent_drop=%llu pool_drop=%llu root_pass=%llu base_calls=%llu "
-        "tails=%llu run_skip=%llu postpone_skip=%llu emit_cut=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
+        "tails=%llu run_skip=%llu postpone_skip=%llu emit_cut=%llu ply_stubs=%llu ply_evals=%llu max_len=%llu max_children=%llu max_endpoints=%llu\n", tag,
         (unsigned long long)c.calls, (unsigned long long)c.calls_budgeted, (unsigned long long)c.calls_trunc,
         (unsigned long long)c.nodes, (unsigned long long)c.children, (unsigned long long)c.invalid,
         (unsigned long long)c.pushed, (unsigned long long)c.visited_dup, (unsigned long long)c.complete,
@@ -125985,6 +126112,7 @@ inline void Print(const char* tag, const Counts& c)
         (unsigned long long)c.root_pass,
         (unsigned long long)c.base_calls, (unsigned long long)c.tails, (unsigned long long)c.run_skip,
         (unsigned long long)c.postpone_skip, (unsigned long long)c.emit_cut,
+        (unsigned long long)c.ply_stubs, (unsigned long long)PlyEvals().load(std::memory_order_relaxed),
         (unsigned long long)c.max_len,
         (unsigned long long)c.max_children, (unsigned long long)c.max_endpoints);
     std::fprintf(stderr, "[prep-census] %s   kind: children/pushed/endpoints-ending-with", tag);
@@ -126781,8 +126909,15 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
 
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
     const std::function<std::vector<TurnSolver::Plan>(const GameState&, PbLazyLayout*)>& base,
-    PbLazyLayout* lazy, bool prepared_full_view)
+    PbLazyLayout* lazy, bool prepared_full_view, bool ply_ok)
 {
+    // MTG_PREP_PLY (see PrepPlyOn): list one stub per completed endpoint instead of its base enumeration. Only
+    // for a SEARCHED host (a frame with depth left and a live native continuation context) that scores its
+    // list through ApplyPlanDirect; never while a breakpoint continuation list is being built (those plans are
+    // applied by apply_continuation_plan, which has no stub resolution); never for the greedy Solve (ply_ok).
+    const bool ply = ply_ok && PrepPlyOn() && greedywindow::t_depth > 0 && t_main_continuation.live
+                  && g_bp_enum_depth == 0;
+    const std::int8_t ply_depth = static_cast<std::int8_t>(std::min(greedywindow::t_depth, 127));
     std::vector<TurnSolver::Plan> plans;
     if (lazy) { *lazy = {}; }
     const auto lazy_entries = [&] { return lazy ? lazy->P : std::size_t{0}; };
@@ -127252,6 +127387,41 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
         }
     };
+    // MTG_PREP_PLY: one completed endpoint as a STUB (Plan::prep_ply_depth). A decided game keeps its terminal
+    // plan. ORDER ONLY: the endpoint's base list is enumerated transiently and the stub takes its best entry's
+    // (wins_this_turn, value) -- the keys MoveOrderLess sorts by -- so an FSLine host places the stub where its
+    // best plan sorted in the old union, and a SolveWithLookahead host keeps the old emission order. The list
+    // is dropped before the next endpoint: what is retained per endpoint is one plan.
+    const auto emit_point = [&](const GameState& child, const std::shared_ptr<const ScriptLink>& end_link)
+    {
+        if (!ply || SelfHasLost(child) || OpponentHasLost(child)) { emit_end(child, end_link); return; }
+        if (!child.stack.empty()) { throw std::logic_error("incomplete main preparation"); }
+        TurnSolver::Plan stub;
+        stub.land_decided = true;
+        stub.prep_ply_depth = ply_depth;
+        {
+            PbLazyLayout part;
+            const std::vector<TurnSolver::Plan> tails = base(child, lazy ? &part : nullptr); ++census.base_calls;
+            const CandSeq seq(tails, lazy ? &part : nullptr);
+            bool have = false;
+            for (std::size_t i = 0; i != seq.size(); ++i)
+            {
+                const TurnSolver::Plan& p = seq.Shared(i);
+                if (!have || (p.wins_this_turn && !stub.wins_this_turn)
+                    || (p.wins_this_turn == stub.wins_this_turn && p.value > stub.value))
+                { stub.wins_this_turn = p.wins_this_turn; stub.value = p.value; have = true; }
+            }
+        }
+        stub.main_preparation = std::make_shared<const UpkeepResponseScript>(materialise(end_link));
+        ++census.tails; ++census.ply_stubs;
+        has_complete = true;
+        if (lazy)
+        {
+            std::vector<TurnSolver::Plan> one; one.push_back(std::move(stub));
+            PbLazyAppend(plans, *lazy, std::move(one), PbLazyLayout{});
+        }
+        else { plans.push_back(std::move(stub)); }
+    };
     bool stop = false;
     while (!pending.empty())
     {
@@ -127477,7 +127647,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                     deferred.push_back({link(), key, pool_free_key(child), pool_vector(child), pool_notes(child)});
                     has_complete = true;
                 }
-                else { emit_end(child, link()); }
+                else { emit_point(child, link()); }
             }
             else
             {
@@ -127604,7 +127774,7 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             }
             if (r != UpkeepResponseResult::Complete || !(priority_key(child) == deferred[i].key))
             { throw std::logic_error("main preparation endpoint replay diverged"); }
-            emit_end(child, deferred[i].tail);
+            emit_point(child, deferred[i].tail);
         }
     }
     return plans;
@@ -127744,21 +127914,22 @@ bool LazyInitialPreparationStorageMatchesForTest(const GameState& state, bool fu
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
     bool is_pre_combat, PbLazyLayout* pb_lazy, bool prepared_full_view)
 {
-    if (!MainPreparationLive(state))
+    // PrepClosedHere: the endpoint window a MTG_PREP_PLY stub is being searched from lists its base only.
+    if (!MainPreparationLive(state) || PrepClosedHere(state, is_pre_combat))
     { return EnumeratePlansWithLandBase(state, is_pre_combat, pb_lazy); }
     if (pb_lazy) { *pb_lazy = {}; }
     // Each completed preparation board's list keeps its fans lazy, and the lists are concatenated with
     // their layouts (PbLazyAppend): the same full list, field for field, as materialising every one.
     return MainPreparationPlans(state, is_pre_combat, [&](const GameState& copy, PbLazyLayout* lz)
     { return EnumeratePlansWithLandBase(copy, is_pre_combat, lz); },
-       pb_lazy && PbLazyCandsOn() ? pb_lazy : nullptr, prepared_full_view);
+       pb_lazy && PbLazyCandsOn() ? pb_lazy : nullptr, prepared_full_view, /*ply_ok=*/true);
 }
 static std::vector<TurnSolver::Plan> EnumeratePlansM2Memoized(const GameState& state)
 {
-    if (!MainPreparationLive(state))
+    if (!MainPreparationLive(state) || PrepClosedHere(state, false))
     { return EnumeratePlansM2MemoizedBase(state); }
     return MainPreparationPlans(state, false, [&](const GameState& copy, PbLazyLayout*)
-    { return EnumeratePlansM2MemoizedBase(copy); });
+    { return EnumeratePlansM2MemoizedBase(copy); }, nullptr, false, /*ply_ok=*/true);
 }
 
 std::pair<std::uint64_t, std::uint64_t> TurnSolver::MainPreparationStateKey(const GameState& state, bool pre)
@@ -140665,6 +140836,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // frame happened to be outside the whole search (usually none) and passed. Its second main is
     // inside this frame on purpose: that main is part of THIS turn, which the window includes.
     const greedywindow::Frame _gw(depth);
+    // MTG_PREP_PLY: this node scores at its own depth; an enclosing SolveWithLookahead pass does not cap the
+    // preparation stubs it lists (PrepPlyMerge).
+    const PrepPlyPassScope _prep_pass(-1);
 #ifdef MTG_PROFILE
     if (state.turn_number >= 0 && state.turn_number < 12) { PROF_INC(fsw_by_turn[state.turn_number]); }
     if (depth >= 0 && depth < 12)                         { PROF_INC(fsw_by_depth[depth]); }
@@ -151349,6 +151523,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
 
     for (int sub_depth = 0; sub_depth <= depth - 1; ++sub_depth)
     {
+        // MTG_PREP_PLY: a preparation stub scored in this pass is searched at this pass's fidelity
+        // (PrepPlyMerge). Read by nothing else.
+        const PrepPlyPassScope _prep_pass(sub_depth + 1);
         // Kill-only: a deeper pass would re-run the identical this-turn tests (no rollout reads its
         // sub_depth), so pass 0 is the answer.
         if (ko && sub_depth > 0 && !ko_rolled) { break; }
@@ -165257,6 +165434,24 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationForTest(
 {
     DecisionBudgetScope root(true, budget, state);
     return pre ? EnumeratePlansWithLand(state, true, nullptr) : EnumeratePlansM2Memoized(state);
+}
+
+void TurnSolver::SetPrepPlyForTest(int value) { t_prep_ply_override = value; }
+
+std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth)
+{
+    DecisionBudgetScope root(true, nullptr, state);
+    const greedywindow::Frame frame(depth);
+    const MainContinuationScope context(state.turn_number + 4, false, nullptr);
+    return pre ? EnumeratePlansWithLand(state, true, nullptr) : EnumeratePlansM2Memoized(state);
+}
+
+void TurnSolver::ApplyPlanInSearchForTest(GameState& state, const Plan& plan, bool pre, int depth)
+{
+    DecisionBudgetScope root(true, nullptr, state);
+    const greedywindow::Frame frame(depth);
+    const MainContinuationScope context(state.turn_number + 4, false, nullptr);
+    ApplyPlanDirect(state, plan, pre);
 }
 
 std::vector<Action> TurnSolver::CollectActionsUnderRootForTest(const GameState& state, bool is_pre_combat,

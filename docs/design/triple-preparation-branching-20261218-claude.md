@@ -108,6 +108,48 @@ Costs and open design points:
   consumer (several `PbLazyMaterialize` sites, the idle-pass appenders, ordering) would need auditing.
   It keeps the CPU cost of enumerating every endpoint and reproduces the per-case work Codex did.
 
+### (A) implementation plan (2026-12-18, branch `wip/triple-prep-ply-20261218`, flag `MTG_PREP_PLY`, default OFF)
+
+Settled after reading the code:
+* **Emission (`MainPreparationPlans`).** The root's own no-preparation list (empty-stack root) is emitted
+  first and unchanged, so "do nothing more" and every ordinary plan stay listed. Each surviving endpoint
+  (after the DFS, the unspent-tap / mana-run / pool-dominance folds and the emit cut, all unchanged)
+  becomes ONE stub plan: `main_preparation = script_e`, no actions, `land_decided`, and
+  `prep_ply_depth = the enumerating host's remaining depth` (new int8 in Plan's tail padding; >0 marks a
+  stub). Terminal endpoints (a script that wins or loses) keep their old terminal plan. Only searched
+  hosts get stubs: `greedywindow::t_depth > 0`, `t_main_continuation` live, not while a breakpoint
+  continuation list is being built (`g_bp_enum_depth > 0`: those plans are applied by
+  `apply_continuation_plan`, which has no stub hook yet), and not from the greedy `Solve` (depth <= 0,
+  the permitted horizon policy, which already keeps one plan per endpoint).
+* **Cheap read for ORDER only.** Each endpoint's base list is enumerated once, transiently, and the stub
+  takes `value` / `wins_this_turn` of that list's first plan under `MoveOrderLess` (the order the hosts
+  already sort by), then the list is dropped. FSLine hosts therefore place a stub where its best plan
+  sorted in the old union; SolveWithLookahead keeps emission order (as before). Memory per call becomes
+  O(one endpoint's list), not the sum.
+* **Evaluation (`ApplyPlanDirect`).** A stub is applied as: discard the armed pre-plan share; on a copy,
+  apply `script_e`; run `SolveWithLookahead` at `board_e` with preparation CLOSED for that window
+  (`PrepClosedScope`: `EnumeratePlansWithLand` / `EnumeratePlansM2Memoized` return the base list for
+  exactly that board+phase key, as the old endpoint enumeration did); then apply the merged plan
+  `script_e + chosen` through the ordinary `ApplyPlanDirect` -- byte-for-byte the apply path the old
+  union's entry took. Nested depth = `min(stub.prep_ply_depth, current host pass depth)`, so pass k of a
+  SolveWithLookahead host evaluates a stub at the same fidelity it scores its own candidates (k+1), and a
+  stub returned to a rollout is evaluated at the depth of the host that chose it. Breakpoint report
+  channels are cleared after a stub apply (the nested search already fanned the endpoint's breakpoints;
+  the host must not make bp variants of a stub).
+* **`RunNativeMainContinuation`** (mid-plan priority, stack non-empty, no root list) gets the same
+  treatment: a returned stub is resolved by a closed nested solve on a copy, and the merged plan is
+  handed to the existing `apply` callback.
+* **Executor:** unchanged. It already commits only the FIRST choice of a chosen script
+  (`MainPreparationRestart`) and re-solves on the actual board, so a chosen stub plays out as before.
+* **Unlimited budget:** the candidate set of a node is base(root) + {stubs}; a stub's value is the best
+  of the full search of base(board_e) at the same depth, i.e. max over endpoints of max over plans --
+  the same lines. Finite budget: the root list is scored first, then stubs in the old order; a stub's
+  nested search spends the shared decision budget like the old in-list entries did.
+* **Known differences / forks (USER-visible):** (1) the nested evaluator is SolveWithLookahead even under
+  an FSLine host (the `RunNativeMainContinuation` precedent); (2) the host's branch-and-bound cutoff is
+  not passed into the nested search; (3) the endpoint base is enumerated twice when the stub is scored
+  (cheap read + nested root). None changes what is findable at an unlimited budget.
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is

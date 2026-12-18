@@ -2534,6 +2534,13 @@ public:
         // decline it before the apply. Here, at the tail, because it fits the struct's tail padding.
         int dig_group = 0;
 
+        // MTG_PREP_PLY (docs/design/triple-preparation-branching-20261218-claude.md, "(A)"): > 0 marks a
+        // PREPARATION ENDPOINT STUB -- main_preparation is a completed priority script and the rest of the
+        // main is not listed; applying the stub searches it (a SolveWithLookahead at the endpoint board, at
+        // most this depth, preparation closed for that window) and applies script + the chosen plan. The
+        // value is the enumerating host's remaining depth. 0 on every ordinary plan. In the tail padding.
+        std::int8_t prep_ply_depth = 0;
+
         bool empty() const { return actions.empty(); }
         // Memberwise equality (C++20 defaulted: every member, a new field included automatically).
         // See Action::operator== for the one consumer.
@@ -3530,6 +3537,11 @@ public:
     // applies the provider's plan-list restriction like every other enumeration.
     static std::vector<Plan> EnumerateM2HostPlansForTest(const GameState& state);
     static std::vector<Plan> EnumerateMainPreparationForTest(const GameState& state, bool pre, SearchBudget* budget);
+    // MTG_PREP_PLY test seams: force the flag (-1 = env, 0 off, 1 on); enumerate / apply inside a searched
+    // host frame of `depth` with a live native continuation context (the only place stubs are listed).
+    static void SetPrepPlyForTest(int value);
+    static std::vector<Plan> EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth);
+    static void ApplyPlanInSearchForTest(GameState& state, const Plan& plan, bool pre, int depth);
     // ...and the NEXT upkeep's legend-rule keep (Boars LK3): an upkeep legend rule whose copies differ that the
     // committed line left unpinned is searched at the end of the real turn; the winner goes to bits 2-3 of
     // state.scripted_legend_keep (-2 = nothing to decide).

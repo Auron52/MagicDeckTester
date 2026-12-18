@@ -1723,6 +1723,159 @@ TEST_CASE("native held fetch: fetch-only main roots search both tutor and fetch 
     }
 }
 
+namespace
+{
+// MTG_PREP_PLY forced for one scope (the env default is read once; the seam overrides it per thread).
+struct PrepPlyForce
+{
+    explicit PrepPlyForce(int v) { TurnSolver::SetPrepPlyForTest(v); }
+    ~PrepPlyForce() { TurnSolver::SetPrepPlyForTest(-1); }
+};
+GameState FetchTutorPreparationBoard(bool pre, TripleTriadProvider& provider)
+{
+    GameState state; state.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+    state.turn_number = 2; state.triad_rules_observable = true; state.m_provider = &provider;
+    state.battlefield.push_back(UpkeepPermanent("Misty Rainforest",21));
+    state.players[0].hand.push_back(TriadCard("Worldly Tutor",1));
+    state.players[0].library.push_back(TriadCard("Forest",22));
+    state.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn",23));
+    state.players[0].library.push_back(TriadCard("Platinum Emperion",24));
+    state.floating_mana.green = 1;
+    return state;
+}
+using EndpointKey = std::pair<std::uint64_t,std::uint64_t>;
+std::set<EndpointKey> PreparedEndpoints(const GameState& state, const std::vector<TurnSolver::Plan>& plans, bool pre)
+{
+    std::set<EndpointKey> out;
+    for (const auto& plan : plans)
+    {
+        if (!plan.main_preparation) { continue; }
+        GameState replay = state;
+        REQUIRE(TurnSolver::ApplyMainPreparation(replay,plan,pre));
+        out.insert(TurnSolver::MainPreparationStateKey(replay,pre));
+    }
+    return out;
+}
+}
+
+TEST_CASE("prep ply: a searched host lists one stub per endpoint beside the unchanged no-preparation list")
+{
+    HumanPlaySuppress autonomous;
+    TripleTriadProvider provider;
+    for (const bool pre : {true,false})
+    {
+        INFO("pre=" << pre);
+        const GameState state = FetchTutorPreparationBoard(pre,provider);
+        std::vector<TurnSolver::Plan> off, on;
+        { PrepPlyForce f(0); off = TurnSolver::EnumerateMainPreparationPlyForTest(state,pre,2); }
+        { PrepPlyForce f(1); on = TurnSolver::EnumerateMainPreparationPlyForTest(state,pre,2); }
+        // Flag off: no stub anywhere (the old union list).
+        CHECK(std::none_of(off.begin(),off.end(),[](const auto& p) { return p.prep_ply_depth != 0; }));
+        // The no-preparation branch (doing nothing more included) is listed first and unchanged.
+        std::vector<TurnSolver::Plan> off_root, on_root;
+        for (const auto& p : off) { if (!p.main_preparation) { off_root.push_back(p); } }
+        for (const auto& p : on) { if (!p.main_preparation) { on_root.push_back(p); } }
+        REQUIRE_FALSE(on_root.empty());
+        CHECK(on_root == off_root);
+        CHECK_FALSE(on.front().main_preparation);
+        // Every prepared entry is a stub (or a decided game's terminal plan), and the endpoints are the same set.
+        std::size_t stubs = 0;
+        for (const auto& p : on)
+        {
+            if (!p.main_preparation) { continue; }
+            if (p.prep_ply_depth == 0)
+            {
+                GameState replay = state;
+                REQUIRE(TurnSolver::ApplyMainPreparation(replay,p,pre));
+                CHECK((SelfHasLost(replay) || OpponentHasLost(replay)));
+                continue;
+            }
+            ++stubs;
+            CHECK(p.prep_ply_depth == 2);
+            CHECK(p.actions.empty());
+            CHECK(p.land_decided);
+        }
+        CHECK(stubs > 0);
+        CHECK(PreparedEndpoints(state,on,pre) == PreparedEndpoints(state,off,pre));
+        CHECK(on.size() < off.size());
+        // Outside a searched host (no frame) the list is the old one even with the flag on.
+        { PrepPlyForce f(1); CHECK(TurnSolver::EnumerateMainPreparationForTest(state,pre,nullptr) == off); }
+    }
+}
+
+TEST_CASE("prep ply: applying a stub searches its endpoint board and plays script then the chosen plan")
+{
+    HumanPlaySuppress autonomous;
+    TripleTriadProvider provider;
+    PrepPlyForce f(1);
+    for (const bool pre : {true,false})
+    {
+        INFO("pre=" << pre);
+        const GameState state = FetchTutorPreparationBoard(pre,provider);
+        const auto plans = TurnSolver::EnumerateMainPreparationPlyForTest(state,pre,1);
+        std::size_t applied = 0;
+        for (const auto& stub : plans)
+        {
+            if (stub.prep_ply_depth == 0) { continue; }
+            GameState endpoint = state;
+            REQUIRE(TurnSolver::ApplyMainPreparation(endpoint,stub,pre));
+            GameState played = state;
+            TurnSolver::ApplyPlanInSearchForTest(played,stub,pre,1);
+            // The script ran in full (its endpoint's spent resources are spent) and the window is closed.
+            CHECK(played.stack.empty());
+            CHECK(played.search_count >= endpoint.search_count);
+            CHECK(played.players[0].hand.size() <= endpoint.players[0].hand.size() + 1);
+            ++applied;
+        }
+        CHECK(applied > 0);
+    }
+}
+
+TEST_CASE("prep ply: an unlimited-budget search finds the same win turn with endpoints as a ply")
+{
+    LiteralUntapModel literal; // the literal untap makes the Satyr a preparation (as in the boards above)
+    HumanPlaySuppress autonomous;
+    for (const bool pending : {false,true})
+    {
+        for (const int depth : {1,2})
+        {
+            for (const bool pre : {true,false})
+            {
+                if (pending && !pre) { continue; }
+                INFO("pending=" << pending << " depth=" << depth << " pre=" << pre);
+                GameState state = NativePreparationBoard(pre ? Phase::PreCombatMain : Phase::PostCombatMain);
+                if (pending)
+                {
+                    // A physical untap already on the stack: no no-preparation list, endpoints only.
+                    state.floating_mana.red = 2;
+                    AIEngine ai(MulliganProfile::DefaultProfile(),0); GameEngine game(ai);
+                    const auto activations = GameEngine::UpkeepActivationOptions(state);
+                    const auto untap = std::find_if(activations.begin(),activations.end(),[](const Action& a) {
+                        return a.sac_source_id == 1 && a.sac_victim_id == 2; });
+                    REQUIRE(untap != activations.end());
+                    REQUIRE(game.ActivateUpkeepResponse(state,*untap));
+                    REQUIRE(state.stack.size() == 1);
+                }
+                int win_off = -1, win_on = -1;
+                TurnSolver::Plan best_on;
+                const int max_turns = state.turn_number + 2;
+                {
+                    PrepPlyForce f(0);
+                    (void)TurnSolver::SolveWithLookahead(state,pre,depth,max_turns,nullptr,false,true,nullptr,&win_off);
+                }
+                {
+                    PrepPlyForce f(1);
+                    best_on = TurnSolver::SolveWithLookahead(state,pre,depth,max_turns,nullptr,false,true,nullptr,&win_on);
+                    GameState played = state;
+                    TurnSolver::ApplyPlanInSearchForTest(played,best_on,pre,depth);
+                    if (win_on == state.turn_number) { CHECK(OpponentHasLost(played)); }
+                }
+                CHECK(win_on == win_off);
+            }
+        }
+    }
+}
+
 TEST_CASE("native priority admission: actual current payload rebinds after old plan scopes unwind")
 {
     LiteralUntapModel literal; // the human-play literal untap machinery under test
