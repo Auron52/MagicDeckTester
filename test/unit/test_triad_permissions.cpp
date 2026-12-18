@@ -449,6 +449,15 @@ TEST_CASE("Triad permission: explicit miracle acceptance and decline preserve lo
 
 namespace
 {
+// Autonomous Triad play gives an untapper's mana to the payer (UntapperPaymentOwned); human play keeps the literal
+// targeted activation. These tests exercise that literal machinery without MTG_HUMAN_PLAY.
+struct LiteralUntapModel
+{
+    LiteralUntapModel() { t_literal_untap_model_for_test = 1; }
+    ~LiteralUntapModel() { t_literal_untap_model_for_test = -1; }
+    LiteralUntapModel(const LiteralUntapModel&) = delete;
+    LiteralUntapModel& operator=(const LiteralUntapModel&) = delete;
+};
 Permanent UpkeepPermanent(const char* name, int number, bool tapped = false)
 {
     const Card physical = TriadCard(name, number);
@@ -1332,6 +1341,13 @@ TEST_CASE("native main preparation: legacy untapper output is disabled before a 
         REQUIRE(def != nullptr);
         CHECK(ManaSubtypeGateLive(state,0,*def)); // preserved legacy context
         state.triad_rules_observable = true;
+        // Autonomous Triad play: the payer owns the untapper's mana -- one more tap of the tapped Forest.
+        CHECK(UntapperPaymentOwned(state,*def));
+        CHECK(ManaSubtypeGateLive(state,0,*def));
+        CHECK(EffectiveProducesFor(state,0,*def,&state.battlefield[0]).size() == 1);
+        CHECK(UntapLandSourceDef(state,state.battlefield[0]) != nullptr);
+        CHECK(AvailableManaPool(state).Total() == 1);
+        LiteralUntapModel literal; // human play: the literal activation, no payer projection
         CHECK_FALSE(ManaSubtypeGateLive(state,0,*def));
         CHECK(EffectiveProducesFor(state,0,*def,&state.battlefield[0]).empty());
         CHECK(UntapLandSourceDef(state,state.battlefield[0]) == nullptr);
@@ -1344,6 +1360,7 @@ TEST_CASE("native main preparation: legacy untapper output is disabled before a 
 
 TEST_CASE("native main preparation: complete physical prefixes retain the unchanged baseline in both mains")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     for (const bool pre : {true,false})
     {
@@ -1373,6 +1390,7 @@ TEST_CASE("native main preparation: complete physical prefixes retain the unchan
 
 TEST_CASE("native main preparation: real depth zero and searched hosts re-solve after each actual choice")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     for (const int depth : {0,1})
     {
@@ -1407,6 +1425,7 @@ TEST_CASE("native main preparation: real depth zero and searched hosts re-solve 
 
 TEST_CASE("native main preparation: a lethal response above a pending untap is a complete terminal candidate")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     GameState state = NativePreparationBoard(Phase::PreCombatMain);
     state.floating_mana.red = 2;
@@ -1455,6 +1474,7 @@ std::set<std::pair<std::uint64_t, std::uint64_t>> PreparationEndpoints(const Gam
 
 TEST_CASE("native main preparation: the mana-run fold keeps every completed board it does not dominate")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     for (const bool pre : {true, false})
     {
@@ -1489,6 +1509,7 @@ TEST_CASE("native main preparation: the mana-run fold keeps every completed boar
 
 TEST_CASE("native main preparation: finite cuts return only completed replayable prefixes and bind the budget")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
     state.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
@@ -1513,6 +1534,7 @@ TEST_CASE("native main preparation: finite cuts return only completed replayable
 
 TEST_CASE("native main preparation: owned content and current payload validation survive independent copies")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     GameState state; state.phase = Phase::PreCombatMain; state.triad_rules_observable = true;
     state.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
@@ -1545,6 +1567,7 @@ TEST_CASE("native main preparation: owned content and current payload validation
 
 TEST_CASE("native main preparation: a new land aura re-arms a same-main literal preparation continuation")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     PrioritySearchScope searched;
     GameState state = NativePreparationBoard(Phase::PreCombatMain);
@@ -1696,6 +1719,7 @@ TEST_CASE("native held fetch: fetch-only main roots search both tutor and fetch 
 
 TEST_CASE("native priority admission: actual current payload rebinds after old plan scopes unwind")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     GameState state;
     state.phase = Phase::PreCombatMain;
@@ -1730,6 +1754,7 @@ TEST_CASE("native priority admission: actual current payload rebinds after old p
 
 TEST_CASE("native main continuation: recorded preparation precedes continuation land and replays one actual choice")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     PrioritySearchScope searched;
     GameState initial = NativePreparationBoard(Phase::PreCombatMain);
@@ -1827,6 +1852,7 @@ TEST_CASE("native main continuation: recorded preparation precedes continuation 
 
 TEST_CASE("native pending priority: every non-clairvoyant main candidate completes a physical pending untap")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     for (const bool pre : {true,false})
     {
@@ -3381,6 +3407,7 @@ TEST_CASE("native mana preparation: generic reassignment cannot borrow a later a
 
 TEST_CASE("native mana preparation: automatic pass banks once while explicit pass and mana faces stay human")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     GameState initial; initial.triad_rules_observable = true; initial.phase = Phase::PreCombatMain;
     initial.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
@@ -3420,6 +3447,7 @@ TEST_CASE("native mana preparation: automatic pass banks once while explicit pas
 
 TEST_CASE("native mana preparation: the executor preserves payment ownership for a current choice and full replay")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     for (const bool pre : {true,false})
     {
@@ -3475,6 +3503,7 @@ TEST_CASE("native mana preparation: the executor preserves payment ownership for
 
 TEST_CASE("native mana preparation: an untap whose Forest target changed does not bank before fizzling")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
     s.battlefield.push_back(UpkeepPermanent("Arbor Elf",1));
@@ -3496,6 +3525,7 @@ TEST_CASE("native mana preparation: an untap whose Forest target changed does no
 
 TEST_CASE("native mana preparation: all sixteen native flexible activations pack and pay exactly")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous;
     GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
     const char* lands[] = {"Temple Garden","Breeding Pool","Breeding Pool","Stomping Ground",
@@ -3533,6 +3563,7 @@ TEST_CASE("native mana preparation: all sixteen native flexible activations pack
 
 TEST_CASE("native mana preparation: a larger green bank cannot prune a smaller blue-capable endpoint")
 {
+    LiteralUntapModel literal; // the human-play literal untap machinery under test
     HumanPlaySuppress autonomous; PrioritySearchScope searched;
     for (const bool pre : {true,false})
     {

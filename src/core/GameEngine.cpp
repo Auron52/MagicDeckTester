@@ -875,7 +875,9 @@ std::vector<Action> GameEngine::UpkeepActivationOptions(const GameState& state)
             a.is_noncreature = true;
             return a;
         };
-        if (definition->params.untap_target_land && !source.tapped
+        // A payer-owned untapper (autonomous Triad play) is mana, not a priority action: the payer re-taps one of
+        // its hosts (UntapperPaymentOwned). The literal targeted activation stays for human play.
+        if (definition->params.untap_target_land && !UntapperPaymentOwned(state, *definition) && !source.tapped
             && CanTapNow(source, state.battlefield))
         {
             for (const Permanent& target : state.battlefield)

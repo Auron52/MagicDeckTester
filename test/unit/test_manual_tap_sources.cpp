@@ -26,6 +26,7 @@
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/GameEngine.h"
 #include "core/SpellEffects.h"
 #include "ai/AIEngine.h"
 #include "ai/ManaPayment.h"
@@ -1783,4 +1784,150 @@ TEST_CASE("untapper preparation modes: no fetch proxy or physical host cap")
     for (const auto& mode : many.modes) { hosts.insert(mode.land.host_number); }
     CHECK(hosts.size() == 24);
     CHECK(hosts.count(2163) == 1);
+}
+
+// ---- PAYER-OWNED UNTAPPERS (Triad; USER 2026-12-18: "elf untaps ... should be treated as part of the mana
+// engine and not searched"). In an autonomous triad_rules_observable game Arbor Elf / Voyaging Satyr are mana
+// sources the payer owns: one more tap of ONE legal host, base colour and bonus from the SAME host.
+namespace
+{
+GameState TriadPayerBoard()
+{
+    GameState s = FreshMt();
+    s.triad_rules_observable = true;
+    s.deck_has_land_aura = true;
+    return s;
+}
+ManaCost CostMt(int w, int u, int r, int g, int generic = 0)
+{
+    ManaCost c; c.white = w; c.blue = u; c.red = r; c.green = g; c.generic = generic;
+    return c;
+}
+// Both payers: the greedy-then-exact shared payer, and the exact backtracker on its own.
+bool PaysBothMt(const GameState& s, const ManaCost& c, ManaPool* leftover = nullptr)
+{
+    GameState a = s;
+    const bool shared = TapForCostShared(a, c, /*for_creature=*/false, nullptr, true);
+    GameState b = s;
+    ManaPool left;
+    const bool exact = TapForCostBacktrack(b, c, false, b.floating_mana, nullptr, nullptr, &left);
+    CHECK(shared == exact);
+    if (leftover) { *leftover = left; }
+    return exact;
+}
+}
+
+TEST_CASE("payer-owned untapper: Arbor Elf re-taps a tapped Breeding Pool for {U}")
+{
+    HumanPlaySuppress autonomous;
+    GameState s = TriadPayerBoard();
+    const int elf = PutMt(s, "Arbor Elf", 2501);
+    const int pool = PutMt(s, "Breeding Pool", 2502);
+    s.battlefield[pool].tapped = true;
+    const CardDefinition& ed = DefMt("Arbor Elf");
+    CHECK(UntapperPaymentOwned(s, ed));
+    CHECK_FALSE(NativeUntapPreparationRequired(s, ed));
+    CHECK(ManaSubtypeGateLive(s, 0, ed));
+    const auto& prod = EffectiveProducesFor(s, 0, ed, &s.battlefield[elf]);
+    CHECK(prod.size() == 2);   // the Pool's G or U, not a printed-only {G}
+    CHECK(PaysBothMt(s, CostMt(0, 1, 0, 0)));
+    CHECK(PaysBothMt(s, CostMt(0, 0, 0, 1)));
+    CHECK_FALSE(PaysBothMt(s, CostMt(0, 1, 0, 1)));   // one tap, one unit
+    CHECK_FALSE(PaysBothMt(s, CostMt(0, 0, 1, 0)));   // the Pool makes no red
+    // The executor's real tap floats the colour it was asked for, from that host.
+    GameState t = s;
+    REQUIRE(TapForCostShared(t, CostMt(0, 1, 0, 0), false, nullptr, true));
+    CHECK(t.battlefield[elf].tapped);
+    CHECK(t.battlefield[pool].tapped);   // the host's tapped flag is unchanged
+}
+
+TEST_CASE("payer-owned untapper: summoning sickness and no legal host give nothing")
+{
+    HumanPlaySuppress autonomous;
+    GameState s = TriadPayerBoard();
+    PutMt(s, "Arbor Elf", 2511, /*sick=*/true);
+    const int forest = PutMt(s, "Forest", 2512);
+    s.battlefield[forest].tapped = true;
+    CHECK_FALSE(PaysBothMt(s, CostMt(0, 0, 0, 1)));
+    CHECK(AvailableManaPool(s).Total() == 0);
+    // Not sick, but Arbor Elf's only land is not a Forest: no host, no mana.
+    GameState u = TriadPayerBoard();
+    PutMt(u, "Arbor Elf", 2513);
+    const int foundry = PutMt(u, "Sacred Foundry", 2514);
+    u.battlefield[foundry].tapped = true;
+    CHECK_FALSE(ManaSubtypeGateLive(u, 0, DefMt("Arbor Elf")));
+    CHECK_FALSE(PaysBothMt(u, CostMt(0, 0, 0, 0, 1)));
+}
+
+TEST_CASE("payer-owned untapper: Voyaging Satyr + Overgrowth on Sacred Foundry pays RGG or WGG, never GGG")
+{
+    HumanPlaySuppress autonomous;
+    GameState s = TriadPayerBoard();
+    PutMt(s, "Voyaging Satyr", 2521);
+    const int foundry = PutMt(s, "Sacred Foundry", 2522);
+    s.battlefield[foundry].tapped = true;
+    const int aura = PutMt(s, "Overgrowth", 2523);
+    s.battlefield[aura].aura_attached_to = 2522;
+    CHECK(PaysBothMt(s, CostMt(0, 0, 1, 2)));
+    CHECK(PaysBothMt(s, CostMt(1, 0, 0, 2)));
+    CHECK(PaysBothMt(s, CostMt(0, 0, 0, 0, 3)));
+    CHECK_FALSE(PaysBothMt(s, CostMt(0, 0, 0, 3)));
+    CHECK_FALSE(PaysBothMt(s, CostMt(1, 0, 1, 1)));
+    ManaPool left;
+    REQUIRE(PaysBothMt(s, CostMt(0, 0, 1, 0), &left));
+    CHECK(left.green == 2);   // the Aura's GG floats beside the red, from the same host
+    CHECK(left.Total() == 2);
+}
+
+TEST_CASE("payer-owned untapper: base colour and bonus come from the same host")
+{
+    HumanPlaySuppress autonomous;
+    GameState s = TriadPayerBoard();
+    PutMt(s, "Arbor Elf", 2531);
+    const int forest = PutMt(s, "Forest", 2532);
+    const int pool = PutMt(s, "Breeding Pool", 2533);
+    s.battlefield[forest].tapped = true;
+    s.battlefield[pool].tapped = true;
+    const int aura = PutMt(s, "Overgrowth", 2534);
+    s.battlefield[aura].aura_attached_to = 2532;
+    CHECK(PaysBothMt(s, CostMt(0, 0, 0, 3)));         // Forest: G + GG
+    CHECK(PaysBothMt(s, CostMt(0, 1, 0, 0)));         // bare Pool: U
+    CHECK_FALSE(PaysBothMt(s, CostMt(0, 1, 0, 2)));   // never the Pool's U with the Forest's GG
+    CHECK_FALSE(PaysBothMt(s, CostMt(0, 1, 0, 0, 2)));
+    // The projection may over-credit (a gate), but never under-credits what a host makes.
+    const ManaPool pool_view = AvailableManaPool(s);
+    CHECK(pool_view.Total() >= 3);
+}
+
+TEST_CASE("payer-owned untapper: untap activations leave the autonomous priority menu")
+{
+    HumanPlaySuppress autonomous;
+    GameState s = TriadPayerBoard();
+    s.phase = Phase::Beginning;
+    s.step = Step::Upkeep;
+    PutMt(s, "Arbor Elf", 2541);
+    const int forest = PutMt(s, "Forest", 2542);
+    s.battlefield[forest].tapped = true;
+    StackEntry trigger;
+    trigger.type = StackEntry::EntryType::Triggered;
+    trigger.trigger_kind = StackEntry::TriggerKind::UpkeepTriad;
+    trigger.controller_index = 0;
+    trigger.source = DefMt("Platinum Emperion").card;
+    trigger.source.m_number = 2549;
+    s.stack.push_back(trigger);
+    const auto untaps = [&]
+    {
+        int n = 0;
+        for (const Action& a : GameEngine::UpkeepActivationOptions(s))
+        { if (a.ability_mode == Action::AbilityMode::UntapLand) { ++n; } }
+        return n;
+    };
+    CHECK(untaps() == 0);   // the payer owns the Elf's mana
+    // The literal model (human play) still offers the targeted activation.
+    t_literal_untap_model_for_test = 1;
+    const CardDefinition& ed = DefMt("Arbor Elf");
+    CHECK(NativeUntapPreparationRequired(s, ed));
+    CHECK_FALSE(UntapperPaymentOwned(s, ed));
+    CHECK(untaps() == 1);
+    t_literal_untap_model_for_test = -1;
 }

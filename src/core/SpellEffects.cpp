@@ -4180,7 +4180,8 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
             : (def->params.mana_colors_of_graveyard_legends
                || !def->params.mana_colors_of_controlled_subtype.empty()) ? gl_cols
             : ((def->params.etb_choose_color && EtbBtLockEnabled())
-                  || (BtPaySacColoursOn() && IsPaySacSource(*def)))   // Treasure: any colour (see BtPaySacColoursOn)
+                  || (BtPaySacColoursOn() && IsPaySacSource(*def))   // Treasure: any colour (see BtPaySacColoursOn)
+                  || UntapperPaymentOwned(state, *def))              // Triad untapper: its hosts' base colours
                   ? EffectiveProducesFor(state, active, *def, &state.battlefield[i], /*in_hand=*/false)
                   : def->params.produces;
         std::uint8_t bits = 0;
@@ -5592,7 +5593,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                || !def->params.mana_colors_of_controlled_subtype.empty()) ? gl_cols
             : ((def->params.etb_choose_color && EtbBtLockEnabled())
                   || def->params.enters_with_mana_counters > 0
-                  || (BtPaySacColoursOn() && IsPaySacSource(*def)))   // Treasure: any colour (see BtPaySacColoursOn)
+                  || (BtPaySacColoursOn() && IsPaySacSource(*def))   // Treasure: any colour (see BtPaySacColoursOn)
+                  || UntapperPaymentOwned(state, *def))              // Triad untapper: its hosts' base colours
                   ? EffectiveProducesFor(state, active, *def, &state.battlefield[i], /*in_hand=*/false)
                   : def->params.produces;
         // colored_creature_only (Unclaimed Territory / Cavern of Souls): a non-creature spell may take
@@ -5814,8 +5816,26 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             // vs a Wild Growth's {G}): which Forest is the payer's choice, so the child is tried once
             // per physical host (UntapLandHostsOf; host 0 is credited above). Equal or nested
             // numerical bonuses do not erase distinct physical identities.
-            const int host_classes = state.battlefield[i].card.IsLand()
+            int host_classes = state.battlefield[i].card.IsLand()
                 ? 0 : UntapLandHostCount(state, state.battlefield[i]);
+            // PAYER-OWNED UNTAPPER (Triad Arbor Elf / Voyaging Satyr; see UntapperPaymentOwned): the tap is one
+            // more tap of ONE host, so its base unit (`next` minus `floating`, one unit of one colour) and the
+            // bonus must come from the SAME host. Every host whose own colours include that unit is tried (the
+            // dominated ones were removed when the list was built); a host that cannot make it is no branch.
+            UntapLandHosts owned_hosts;
+            int owned_base = -1;
+            const bool owned_untapper = !state.battlefield[i].card.IsLand() && UntapperPaymentOwned(state, *def);
+            if (owned_untapper)
+            {
+                host_classes = UntapLandHostsOf(state, state.battlefield[i], owned_hosts);
+                const int d[6] = { next.white - floating.white, next.blue - floating.blue,
+                                   next.black - floating.black, next.red - floating.red,
+                                   next.green - floating.green, next.colorless - floating.colorless };
+                int k = 0;
+                for (int c = 0; c < 6; ++c) { if (d[c] != 0) { ++k; owned_base = c; } }
+                if (k != 1 || d[owned_base] != 1 || next.wild != floating.wild) { owned_base = -1; }
+                if (owned_base < 0) { host_classes = 0; }   // not a single base unit: no legal re-tap
+            }
             // Per-colour capacity for the child: this source is now tapped, so drop its whole share
             // from every colour it could have made. Mirrors the `untapped_max - src_max_net` subtract
             // on the line below, and stays an over-count for the same reason (one tap makes one
@@ -5843,9 +5863,24 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 ~DmgRestore() { dmgev::t_bt_dmg = v; }
             } dmg_restore;
             dmgev::t_bt_dmg += dmg_delta;
-            for (int hk = 0; hk < std::max(1, host_classes); ++hk)
+            for (int hk = 0; hk < (owned_untapper ? host_classes : std::max(1, host_classes)); ++hk)
             {
-            if (hk > 0)
+            if (owned_untapper)
+            {
+                const UntapLandHosts::Host& h = owned_hosts.hosts[static_cast<std::size_t>(hk)];
+                if (!(h.base_mask & (1u << owned_base))) { continue; }
+                next_with_aura = next;
+                next_with_aura.AddPool(h.bonus);
+                // The flex label (above) read the UNION of host colours; the unit is really any colour of
+                // THIS host (same host, same bonus), so the label is narrowed to it.
+                if (t_bt_flex_collect && out_full_pool != nullptr)
+                {
+                    const unsigned have = h.base_mask & 0x1Fu;
+                    state.battlefield[i].mana_flex = (owned_base < 5 && PwtPop(have) >= 2)
+                        ? BtFlexPack(1, owned_base, have) : std::uint8_t{0};
+                }
+            }
+            else if (hk > 0)
             {
                 next_with_aura = next;
                 UntapLandHostAddToPool(next_with_aura, state, state.battlefield[i], hk);
@@ -6250,6 +6285,9 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                     continue;   // no single-colour branch exists for this source
                 }
                 bool generic_rep_done = false;   // collapse: explore one generic-only colour, skip the rest
+                // A payer-owned untapper's colours belong to DIFFERENT hosts with different bonuses, so they are
+                // not interchangeable for a generic pip: explore each (activate() keeps base and bonus on one host).
+                const bool collapse_here = collapse_colors && !UntapperPaymentOwned(state, *def);
                 // GENERIC-SURPLUS applies only when this tap's WHOLE yield is `amt` units of the branch colour:
                 // activate() adds a land-aura bonus, lens mana or an untap-land host's mana on top, and that
                 // extra unit may be the colour the cost still lacks (Mariposa Military Base under Fertile
@@ -6261,7 +6299,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 for (Color c : *order_ptr)
                 {
                     if (plain_yield && !bt_colour_still_helps(c)) { continue; }   // see GENERIC-SURPLUS / FLOAT CONSUMERS
-                    if (collapse_colors && !(special_mask & (1u << static_cast<int>(c))))
+                    if (collapse_here && !(special_mask & (1u << static_cast<int>(c))))
                     {
                         if (generic_rep_done) { continue; }   // interchangeable generic mana already tried
                         generic_rep_done = true;
@@ -8500,4 +8538,113 @@ void PerformEtbTutorToHandMulti(GameState& state, int controller_index, const Ca
     // Searching the library shuffles it (CR 701.19) -- unconditional like PerformTutor's, and
     // exactly ONCE for the whole multi-fetch.
     ShuffleAfterSearch(state, controller_index);
+}
+
+// ---- PAYER-OWNED UNTAPPERS: the exact host model (see UntapperPaymentOwned, SpellEffects.h) -------------------
+// A host is a land the untapper may legally target (LiteralUntapLandTargetLegal: Arbor Elf a current Forest,
+// Voyaging Satyr any land) whose mana ability is a PLAIN one: one unit of one of its own colours, no activation
+// cost, no tap side effect, no spending restriction. Re-tapping it then makes exactly (one of its colours) +
+// (everything its tap adds: land Auras, global land-tap bonuses -- LandAuraAddToPoolOfLand, the land's own tap
+// credit). A land with any other shape is NOT a host here: the payer credits nothing for it, an under-credit
+// (never a phantom). No such land is in a Triad list today; widen this predicate, with the recipe, if one is.
+static bool OwnedUntapBoardBlocksHosts(const GameState& state)
+{
+    // A land tap that is OBSERVABLE beyond its mana (Manabarbs-style damage on every land tap) would make the
+    // re-tap a different event from "one more tap of the host's mana"; the payer does not model that.
+    if (state.dmg_events_armed) { return true; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.pay_sac_eaten || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.land_tap_damage_each_player) { return true; }
+    }
+    return false;
+}
+
+static std::uint8_t OwnedUntapHostBaseMask(const GameState& state, int controller, const Permanent& q,
+                                           const CardDefinition& sd)
+{
+    if (q.controller_index != controller || q.pay_sac_eaten || q.def_absent || !q.card.IsLand()) { return 0; }
+    if (q.card.IsCreature() || q.is_animated || q.card.HasSupertype(Supertype::Snow)) { return 0; }
+    if (!LiteralUntapLandTargetLegal(state, q, controller, sd)) { return 0; }
+    const CardDefinition* ld = CardDatabase::Instance().LookupCached(q.card);
+    if (ld == nullptr) { return 0; }
+    if (LandTypeChangedToIsland(state, q)) { return 1u << static_cast<int>(Color::Blue); }
+    const CardParams& k = ld->params;
+    if (ld->tmpl != CardTemplate::BasicLand || IsForbiddenOrchard(ld) || ManaProducedPerTap(*ld) != 1
+        || k.is_filter || k.any_color_filter || k.ramp_filter || k.storage_land || k.domain_mana
+        || k.produces_any_combination || k.reflecting || k.mana_colors_of_graveyard_legends
+        || !k.mana_colors_of_controlled_subtype.empty() || k.untap_creature_cost.has_value()
+        || k.enters_with_mana_counters > 0 || k.energy_per_colored_tap > 0 || k.gy_land_exile_mana
+        || k.tap_self_damage > 0 || EffectiveTapSelfDamage(state, *ld) > 0 || k.tap_is_life_payment
+        || k.tap_opponent_lifegain > 0 || k.tap_mana_damage_each_opponent > 0
+        || k.colored_creature_only || k.creature_mana_only || !k.mana_only_subtype.empty()
+        || k.mana_only_spell_min_mv > 0 || k.mana_only_spell_or_x || IsScaledManaLand(*ld)
+        || IsPaySacSource(*ld) || IsOnDemandSacDef(*ld) || DepletionCountersOn(q) > 0
+        || !dmgev::CanPayManaTapLife(state, controller, *ld))
+    { return 0; }
+    std::uint8_t mask = 0;
+    for (Color c : EffectiveProducesFor(state, controller, *ld, &q, /*in_hand=*/false))
+    {
+        const int ci = static_cast<int>(c);
+        if (ci >= 0 && ci < 6) { mask |= static_cast<std::uint8_t>(1u << ci); }
+    }
+    return mask;
+}
+
+std::uint8_t OwnedUntapHostUnionMask(const GameState& state, int controller, const CardDefinition& sd)
+{
+    if (!sd.params.untap_target_land || OwnedUntapBoardBlocksHosts(state)) { return 0; }
+    std::uint8_t mask = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || !q.card.IsLand()) { continue; }
+        mask |= OwnedUntapHostBaseMask(state, controller, q, sd);
+        if (mask == 63u) { break; }
+    }
+    return mask;
+}
+
+// `a` makes at least everything `b` makes: a superset of base colours and at least as much of every kind of bonus
+// mana. Then any payment reachable through `b` is reachable through `a` (more floating mana never blocks one), and
+// the choice of physical host changes nothing else (its tapped state is the same after either), so `b` is no branch.
+static bool OwnedUntapHostDominates(const UntapLandHosts::Host& a, const UntapLandHosts::Host& b)
+{
+    const ManaPool& x = a.bonus;
+    const ManaPool& y = b.bonus;
+    return (a.base_mask & b.base_mask) == b.base_mask
+        && x.white >= y.white && x.blue >= y.blue && x.black >= y.black && x.red >= y.red
+        && x.green >= y.green && x.colorless >= y.colorless && x.wild >= y.wild
+        && x.wild_c == y.wild_c && x.wild_phantom == y.wild_phantom && x.wild_conv == y.wild_conv
+        && x.snow_units == y.snow_units;
+}
+
+std::uint8_t OwnedUntapHostsBuild(const GameState& state, int controller, const CardDefinition& sd,
+                                  UntapLandHosts* out)
+{
+    if (out != nullptr) { out->hosts.clear(); }
+    if (!sd.params.untap_target_land || OwnedUntapBoardBlocksHosts(state)) { return 0; }
+    std::uint8_t mask = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || !q.card.IsLand()) { continue; }
+        const std::uint8_t m = OwnedUntapHostBaseMask(state, controller, q, sd);
+        if (m == 0) { continue; }
+        mask |= m;
+        if (out == nullptr) { continue; }
+        UntapLandHosts::Host h{ q.card.m_number, ManaPool{}, m };
+        LandAuraAddToPoolOfLand(h.bonus, state, q);   // the host's own tap credit beyond its base unit
+        bool dominated = false;
+        for (const UntapLandHosts::Host& o : out->hosts)
+        { if (OwnedUntapHostDominates(o, h)) { dominated = true; break; } }
+        if (dominated) { continue; }
+        std::erase_if(out->hosts, [&](const UntapLandHosts::Host& o) { return OwnedUntapHostDominates(h, o); });
+        out->hosts.push_back(h);
+    }
+    if (out != nullptr)
+    {
+        std::stable_sort(out->hosts.begin(), out->hosts.end(), [](const auto& a, const auto& b)
+        { return a.bonus.Total() > b.bonus.Total(); });
+    }
+    return mask;
 }
