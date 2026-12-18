@@ -1,5 +1,27 @@
 # Triple Triad tutor-target fold lookup (December18)
 
+### Verified tutor-target replay and restart decision — December18,03:18UTC
+
+ACTUAL current-only replay ended03:12:01 rc0; independent immutable review at
+03:12:48 confirms all30 archived .wins byte-exact, all8 summaries exact apart
+from timing, all251 nonwall census rows and all7 cache-accounting lines exact.
+No old-arm rerun or new quality cohort. R/triple-tutor-target-existing30-b023-20261218/
+terminal-reviewed.json records receipt SHA2254e6247fe54ffc44a596685620143dd998a0096a20989826bb197a8ad6555b.
+Root1757/83554 completed; driver963228 and child963296 absent. No wall-speedup claim.
+
+Exact NW HEADa8a865538/sourceb023/test2d630 is pushed. Windows CI50214994483
+https://github.com/Auron52/MagicDeckTester/actions/runs/50214994483 is pending;
+root finite1765/unified10057, driver963860/start22595604,
+gh child963881/start22595704; R/ci-watch-b023-50214994483/. Root-only polling.
+Original baseline1536/24549 remains running unchanged. User was asked asynchronously
+this turn whether to replace it with the verified fix AFTER Windows CI passes.
+Approval is REQUIRED by CLAUDE.md long user-requested run cancellation rule;
+earlier memory-management authority covered the inherited Triple/Hinata cost batch,
+not this actual baseline. No answer yet; no cancellation. Partial baseline cannot
+resume. Root prepares exact-source launch/review commands while awaiting decision.
+Main goal/turn remain active; owner status actually fired03:14:04, next03:42:58,
+global04:30:58; backup remains read-only. No PRIMARY or Donate change.
+
 /root is sole active owner under the existing ACTIVE main goal. Existing root
 status/exact-process timers and read-only fresh_recovery_standby cover this stage.
 This isolated checkout belongs to root. The de473/ecc50 candidate and its genuine
