@@ -1,5 +1,21 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Standard1000 baseline RUNNING; shared-branch landing commit prepared — December 18, ~10:50 UTC
+
+**Baseline (running):** `build/scratch/claude-triple/baseline1000-b76b958/` (launcher
+`build/scratch/claude-triple/launch-baseline1000.sh`): PGO `mtg-analyze` of b76b95801 (src d1636dcf, stamp
+verified), inputs copied from `triple-standard-baseline-de473bf8db2d-20261217/inputs`, `--seed 2215001`,
+`taskset --cpu-list 0-2` (3 workers; memory exception, worst known game 5.8 GB), MTG_RSS_CAP_GB=20, under
+`flock build/heavy.lock`. Started 10:28:59 UTC; `pid`, `run.stderr` (Card-score progress), `DONE` (rc) in that dir.
+Projected ~20 h. Profile is written to `inputs/Triple Triad.profile.json`.
+
+**Landing (prepared, not yet validated):** `wip/triple-coin-landing-20261218-claude` = tutor branch b76b958 +
+viewer manual-reference commit (2faffade4) + primary's delivery doc; it contains every src/tools change the PRIMARY
+viewer runs (primary/viewer-landed-20261214). `wip/triple-coin-landing-squash-20261218-claude` e90801dc2 = that
+net change as ONE commit on origin/phase-1-2-deck-analyzer 28951079b (13 additive conflicts; resolutions in its
+message). Owed before `push_queue.py land`: Release build + unit tests (running), then — after the baseline frees
+the heavy lock — smoke (+regression) on the merged binary and accept the moved GT keys.
+
 ### CLAUDE took over; native209 memory FIXED (land-search prototypes) — December 18, ~10:45 UTC
 
 Owner now: Claude session (user asked Claude to pick up Triple + Coin; Codex's last turn ended ~06:10).
