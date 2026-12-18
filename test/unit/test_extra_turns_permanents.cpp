@@ -1446,6 +1446,12 @@ TEST_CASE("native attack responses: actual and forecast resolve one captured exi
 TEST_CASE("native attack responses: an untapped declared land stays untapped through both damage pipelines")
 {
     Load();
+    // The literal targeted untap is the human-play model; autonomous Triad play gives the Elf's mana to the payer.
+    struct LiteralUntapModel
+    {
+        LiteralUntapModel() { t_literal_untap_model_for_test = 1; }
+        ~LiteralUntapModel() { t_literal_untap_model_for_test = -1; }
+    } literal;
     for (const bool double_strike : {false,true})
     {
         GameState state; state.triad_rules_observable = true; state.turn_number = 2;

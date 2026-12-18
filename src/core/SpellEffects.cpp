@@ -8580,7 +8580,10 @@ static std::uint8_t OwnedUntapHostBaseMask(const GameState& state, int controlle
                                            const CardDefinition& sd)
 {
     if (q.controller_index != controller || q.pay_sac_eaten || q.def_absent || !q.card.IsLand()) { return 0; }
-    if (q.card.IsCreature() || q.is_animated || q.card.HasSupertype(Supertype::Snow)) { return 0; }
+    if (q.card.HasSupertype(Supertype::Snow)) { return 0; }
+    // A land creature (an animated Forest that attacked) re-taps like any land, unless it may not tap for mana
+    // now (summoning sick, CR 302.6).
+    if ((q.card.IsCreature() || q.is_animated) && !CanTapNow(q, state.battlefield)) { return 0; }
     if (!LiteralUntapLandTargetLegal(state, q, controller, sd)) { return 0; }
     const CardDefinition* ld = CardDatabase::Instance().LookupCached(q.card);
     if (ld == nullptr) { return 0; }
