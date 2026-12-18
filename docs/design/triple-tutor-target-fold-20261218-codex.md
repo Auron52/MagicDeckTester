@@ -29,10 +29,31 @@ recreates two independent target axes, checks bucket widths, and compares exact
 base maps against a tutor-blind reference including duplicate bases, as well as
 the existing eager/compressed storage, ordering, join and capacity checks.
 
-Current stage: patch prepared, not built or adopted. Next: official build in
-2-slot small lane beside unchanged baseline, run native unit checks; inspect
-results before proposing any further action. A wall-time gain is not yet measured.
-Do not launch a repeated native15/48/61/96 or a manufactured broad comparison.
+Official optimized build ACTUAL PASS03:07:44, rc0, peak7,630,671,872bytes in
+2-slot small lane. Build receipt R/plan-owned-build-b023e4528f92-tutor-target-hash/
+engines-and-units.json; native ACTUAL PASS03:08:09:946cases/3,402,810assertions,
+0skips including new fixture5. Immutable independent build/native reviews verify
+exact source/test/scripts/CMake, clean trees, -O3/NDEBUG engine flags, all three
+555 snapshots and terminal process identities. Native log warnings are existing
+fixture warnings, no failures. Peer read-only review found no correctness defect;
+Windows STL duplicate ordering still requires actual CI.
+
+One default-arm replay of the SAME archived30games (no new cohort, no old-arm
+rerun) launched03:08:55: root1757/unified83554, driver963228/start22584402,
+child963296/start22585272. R/triple-tutor-target-existing30-b023-20261218/.
+BROAD tracked docs/design/triple-prepared-action-runtime-pair-20261217-codex.py
+now accepts --worktree and --single-current-arm; its actual launched source is
+archived and pinned in the output folder. Command (BROAD cwd):
+python3 -u docs/design/triple-prepared-action-runtime-pair-20261217-codex.py
+--build-receipt R/plan-owned-build-b023e4528f92-tutor-target-hash/engines-and-units.json
+--source b023e4528f92245cac5e758e050664245f742928
+--worktree PRIMARY/.claude/worktrees/triple-tutor-target-hash-20261218-codex
+--single-current-arm --output R/triple-tutor-target-existing30-b023-20261218.
+Root exactobserver registered the replay; baseline1536 remains unchanged.
+Next actual replay terminal and independent comparison to archived de473 lever1
+wins/digests/units/nonwall census/cache accounting. No measured end-to-end speedup
+or adoption yet. No repeated native15/48/61/96 or broad comparison.
+
 After genuine baseline PASS and required review/adoption, Triple must appear in
 PRIMARY normal picker; then Donate easy prunes and canonical17-bucket generation.
 User references/viewer PRIMARY and the original C checkout belong to the existing
