@@ -3880,7 +3880,7 @@ TEST_CASE("native mana preparation: doomed duals retain their old fixed Aura out
 TEST_CASE("native mana preparation: unsafe or coupled tap recipes remain explicit and refuse atomically")
 {
     HumanPlaySuppress autonomous;
-    for (const char* land : {"Forbidden Orchard","Ancient Tomb","Cascade Bluffs","Snow-Covered Forest"})
+    for (const char* land : {"Ancient Tomb","Cascade Bluffs","Snow-Covered Forest"})
     {
         CAPTURE(land);
         GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
@@ -3890,15 +3890,33 @@ TEST_CASE("native mana preparation: unsafe or coupled tap recipes remain explici
         CHECK_FALSE(BankNativePreparationLand(s,1));
         CHECK(boardid::BoardsEqual(before,s));
     }
-    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+}
+
+TEST_CASE("native mana preparation: an any-colour land Aura's extra unit banks as one more any-colour unit")
+{
+    // Fertile Ground: "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of
+    // any color." The colour is chosen independently of the host's face, so it is mana allocation (a `wild` unit
+    // the payer spends), not a searched branch. Measured: a Triad Jetmir's Garden under two Fertile Grounds was
+    // the residual searched Mana rows of the Triple Triad smoke.
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain; s.deck_has_land_aura = true;
     s.battlefield.push_back(UpkeepPermanent("Temple Garden",1));
     auto aura = UpkeepPermanent("Fertile Ground",2); aura.aura_attached_to = 1;
     s.battlefield.push_back(aura);
-    const auto before = s;
-    CHECK_FALSE(BankNativePreparationLand(s,1)); CHECK(boardid::BoardsEqual(before,s));
+    auto growth = UpkeepPermanent("Wild Growth",3); growth.aura_attached_to = 1;
+    s.battlefield.push_back(growth);
+    CHECK(CanBankNativePreparationLand(s,1));
     const auto menu = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
-    CHECK(std::any_of(menu.begin(),menu.end(),[](const auto& c)
+    CHECK(std::none_of(menu.begin(),menu.end(),[](const auto& c)
     { return c.kind == UpkeepResponseChoice::Kind::Mana && c.mana.num == 1; }));
+    REQUIRE(BankNativePreparationLand(s,1));
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.Total() == 3); CHECK(s.floating_mana.green == 1); CHECK(s.floating_mana.wild == 2);
+    GameState blue_red = s;
+    ManaCost ur; ur.blue = 1; ur.green = 1; ur.generic = 1;   // the Aura's unit pays {U}; the host's G/W unit pays {1}
+    CHECK(PayCostFromFloat(blue_red,ur)); CHECK(blue_red.floating_mana.Total() == 0);
+    ManaCost uu; uu.blue = 2; uu.green = 1;   // only ONE unit can be blue: the host's unit is G/W
+    CHECK_FALSE(PayCostFromFloat(s,uu));
 }
 
 namespace
@@ -3948,6 +3966,60 @@ TEST_CASE("native mana preparation: single-face multi-unit and colourless lands 
     REQUIRE(BankNativePreparationLand(s,1));
     CHECK(s.battlefield[0].tapped);
     CHECK(s.floating_mana.colorless == 1); CHECK(s.floating_mana.Total() == 1);
+}
+
+namespace
+{
+int OpposingSpirits(const GameState& s)
+{
+    return static_cast<int>(std::count_if(s.battlefield.begin(),s.battlefield.end(),[](const Permanent& p)
+    { return p.controller_index == 1 && p.card.IsCreature(); }));
+}
+}
+
+TEST_CASE("native mana preparation: Forbidden Orchard is a payer-owned any-colour land in the goldfish")
+{
+    // USER 2026-12-18: "Yes, orchard should definitely not be searched in goldfishing where it is pure upside."
+    // The goldfish opponent's Spirit costs us nothing, so the Orchard leaves the searched Mana menu (five colour
+    // branches at every preparation point) and banks like any any-colour land. Its bank is the literal tap, so
+    // the trigger still makes exactly one Spirit per tap.
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    s.battlefield.push_back(UpkeepPermanent("Forbidden Orchard",1));
+    CHECK(CanBankNativePreparationLand(s,1));
+    CHECK(NativePreparationLandPayerOwned(s,1));
+    CHECK_FALSE(PreparationMenuTaps(s,1));
+    REQUIRE(OpposingSpirits(s) == 0);
+    REQUIRE(BankNativePreparationLand(s,1));   // the literal untap pass: tap before the untap resolves
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.wild == 1); CHECK(s.floating_mana.Total() == 1);
+    CHECK(OpposingSpirits(s) == 1);
+    CHECK_FALSE(BankNativePreparationLand(s,1));   // tapped: nothing more to bank, no second Spirit
+    CHECK(OpposingSpirits(s) == 1);
+    ManaCost blue; blue.blue = 1;
+    CHECK(PayCostFromFloat(s,blue)); CHECK(s.floating_mana.Total() == 0);
+    CHECK(OpposingSpirits(s) == 1);   // spending the banked unit does not trigger again
+}
+
+TEST_CASE("native mana preparation: Terastodon drains a doomed Forbidden Orchard with its one Spirit")
+{
+    HumanPlaySuppress autonomous;
+    struct TwoVictims : GenericProvider
+    { int EtbDestroyK(const GameState&,int,const CardDefinition&) const override { return 2; } } provider;
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = 1;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain; s.m_provider = &provider;
+    s.battlefield.push_back(UpkeepPermanent("Forbidden Orchard",1));
+    s.battlefield.push_back(UpkeepPermanent("Forest",2));
+    s.battlefield.push_back(UpkeepPermanent("Terastodon",3));
+    FireOwnEtbTriggers(s,0,2,std::string(),kEtbKxHeuristic);
+    CHECK(std::none_of(s.battlefield.begin(),s.battlefield.end(),[](const Permanent& p)
+    { return p.card.m_number == 1 || p.card.m_number == 2; }));
+    CHECK(s.floating_mana.Total() == 2); CHECK(s.floating_mana.wild == 1); CHECK(s.floating_mana.green == 1);
+    CHECK(OpposingSpirits(s) == 1);
+    ManaCost bill; bill.red = 1; bill.green = 1;
+    CHECK(PayCostFromFloat(s,bill)); CHECK(s.floating_mana.Total() == 0);
 }
 
 TEST_CASE("native mana preparation: counter-cost lands are payer-owned and banked only when doomed")

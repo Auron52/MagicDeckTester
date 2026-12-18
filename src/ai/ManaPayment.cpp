@@ -20250,6 +20250,17 @@ std::string ApplyHumanPreTap(GameState& state, const TurnSolver::PreTap& t)  { r
 std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t) { return ApplyPreTapImpl(state, t, false); }
 
 namespace {
+// FORBIDDEN ORCHARD IN THE GOLDFISH (USER 2026-12-18: "Yes, orchard should definitely not be searched in goldfishing
+// where it is pure upside."). The goldfish opponent never blocks, attacks or acts, and every card that reads its
+// creatures only gains from one more Spirit (the same dominance PerformOrchardLastPriorityTaps rests on). So tapping
+// an Orchard before an untap or before Terastodon destroys it weakly dominates not tapping it: the bank below is the
+// literal tap (ApplyEnginePreTap resolves the Spirit trigger, as every committed tap does), with no unspent-mana
+// cost to defer. In a game where the opponent PLAYS (the duel work on feature/control-mode, whose signal is
+// duelhook::t_orchard_tap), the Spirit has a price and the bank must instead resolve the trigger only for a banked
+// unit that is spent (owed; docs/design/triple-preparation-branching-20261218-claude.md). This branch has no duel
+// mode, so every game here is a goldfish; a duel merge must make this return !duelhook::t_orchard_tap.
+inline bool GoldfishOrchardSpiritIsPureUpside() { return true; }
+
 struct NativePreparationBank
 {
     TurnSolver::PreTap tap;
@@ -20277,7 +20288,8 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
         || land->HasKeyword(Keyword::Indestructible) || land->HasKeyword(Keyword::Shroud))
     { return false; }
     const auto* def = CardDatabase::Instance().LookupCached(land->card);
-    if (!def || def->tmpl != CardTemplate::BasicLand || IsForbiddenOrchard(def)) { return false; }
+    if (!def || def->tmpl != CardTemplate::BasicLand
+        || (IsForbiddenOrchard(def) && !GoldfishOrchardSpiritIsPureUpside())) { return false; }
     const auto& q = def->params;
     if (q.tap_opponent_lifegain || q.tap_mana_damage_each_opponent || q.tap_is_life_payment
         || EffectiveTapSelfDamage(state, *def) || ManaRetentionFor(state, state.active_player_index).Any())
@@ -20339,10 +20351,25 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
         for (std::size_t i = 1; i < mode.outputs.size(); ++i)
         {
             const auto& out = mode.outputs[i];
-            if (!unrestricted(out) || out.producer_number != first.outputs[i].producer_number
-                || out.fixed != first.outputs[i].fixed || out.fixed.wild || out.fixed.wild_c
-                || out.fixed.wild_phantom || out.fixed.wild_conv || out.fixed.snow_units)
+            const auto& same = first.outputs[i];
+            if (out.producer_number != same.producer_number || out.fixed != same.fixed
+                || out.choose_one_color_units != same.choose_one_color_units
+                || out.choose_color_mask != same.choose_color_mask
+                || out.fixed.wild || out.fixed.wild_c || out.fixed.wild_phantom || out.fixed.wild_conv
+                || out.fixed.snow_units)
             { return false; }
+            if (unrestricted(out)) { continue; }
+            // An extra "one mana of ANY colour" output (Fertile Ground on the host) whose choice does not depend on
+            // the face tapped: the literal tap credits it as `wild` (LandAuraAddToPoolOfLand with no pick), which
+            // is exactly the any-colour unit the payer spends -- the colour choice is mana allocation, not a branch.
+            // A restricted choice (a mask short of all five, or one tied to the face, e.g. Extraplanar Lens) stays
+            // explicit.
+            ManaPool none;
+            const bool any_colour_extra = out.choose_one_color_units > 0 && out.choose_color_mask == 0x1fu
+                && out.fixed == none && !out.snow && !out.creature_only && out.required_subtype.empty()
+                && !out.subtype_abilities && !out.spell_min_mv && !out.spell_or_x && !out.chosen_type_only
+                && !out.chosen_type_abilities;
+            if (!any_colour_extra) { return false; }
         }
     }
     unsigned offered = 0;
@@ -20369,7 +20396,8 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
         if (slots > GameState::PrepayWildTrue::kSlots) { return false; }
     }
     bank.tap = first.tap; bank.base_mask = faces;
-    for (const auto& out : first.outputs) { bank.literal_output.AddPool(out.fixed); }
+    for (const auto& out : first.outputs)
+    { bank.literal_output.AddPool(out.fixed); bank.literal_output.wild += out.choose_one_color_units; }
     return true;
 }
 }
