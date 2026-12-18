@@ -130757,19 +130757,25 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     g_walk_abandon_acc = abandon_acc;
     decisionwork::t_charge_acc = charge_acc;
     foldsel::g_from_odometer = from_odo;
-    // A's additions, less any twin of an original plan (same content but the tag).
+    // A's DELTA is the A walk less the original walk: every plan of the A walk that is not (but for the tag) an
+    // original plan. That is A's admissions (tagged), AND the untagged plans only A's generation reaches -- a subset
+    // past the original mana bound, on a haste chain or a scaled source, that the ORIGINAL chain then accepts. Those
+    // carry no tag in the A walk (A admitted nothing), but the original walk never visits them, so they are A's: they
+    // are tagged here, scored under the allowance and billed to it. (2361df34b kept only tagged plans, which dropped
+    // them from both sides; fix8's single walk had served them to the base for free.)
     std::unordered_multimap<uint64_t, std::size_t> old_fp;
     old_fp.reserve(plans.size());
     for (std::size_t i = 0; i < plans.size(); ++i) { old_fp.emplace(BpCandFingerprint(plans[i]), i); }
     for (TurnSolver::Plan& q : full)
     {
-        if (!q.mana_solver_added) { continue; }
         TurnSolver::Plan untagged = q;
         untagged.mana_solver_added = false;
         bool twin = false;
         auto rg = old_fp.equal_range(BpCandFingerprint(untagged));
         for (auto it = rg.first; it != rg.second && !twin; ++it) { twin = plans[it->second] == untagged; }
-        if (!twin) { plans.push_back(std::move(q)); }
+        if (twin) { continue; }
+        q.mana_solver_added = true;
+        plans.push_back(std::move(q));
     }
     return plans;
 }

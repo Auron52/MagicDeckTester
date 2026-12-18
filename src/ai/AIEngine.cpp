@@ -5170,6 +5170,21 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                  f.red, f.green, f.colorless, f.wild, own.c_str());
                 }
             }
+            {   // MTG_AUG_EXEC_TRACE (diagnostic, print-only, DEFAULT OFF): the real game's executed plan per
+                // decision and whether prototype A admitted it (mana_solver_added), so an allowance run can be diffed
+                // against a prior-A run decision by decision to locate where A's winning line sits.
+                static const bool s_ax = EnvOn("MTG_AUG_EXEC_TRACE");
+                if (s_ax && !m_in_rollout && m_shared_tt == nullptr)
+                {
+                    std::string txt;
+                    for (const Action& a : plan.actions) { txt += " " + a.card_name.str(); }
+                    std::fprintf(stderr, "[augx] job=%s T%d %s aug=%d units=%lld cw=%d land=%s plan:%s\n",
+                                 heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", state.turn_number,
+                                 is_pre_combat_main ? "pre " : "post", plan.mana_solver_added ? 1 : 0,
+                                 static_cast<long long>(budget.Used()), static_cast<int>(committed_win),
+                                 plan.land_to_play.c_str(), txt.c_str());
+                }
+            }
             {   // MTG_HEAP_LEAK_TRACE (diagnostic only, Maze's End F5): a SEARCHED plan holding Heap Gate's Treasure
                 // although MTG_MAZE_HEAP_STRICT takes every Treasure plan off the menu. Does the plain menu at this
                 // state still hold one?
