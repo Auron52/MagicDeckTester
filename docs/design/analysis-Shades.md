@@ -62,6 +62,12 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
     it. The extra cards tend to fill in most of our other needs." As written into the spec: ONE Phyrexian Arena is
     kept at the tutors' priority while EARLY (before our turn 5: a turn to cast it and draw off it); later it sits
     just ahead of the shed-first group. A second Arena stays in the shed-first group.
+  - USER amendment (verbatim): "So, as a backup to tutors or mana that could work. Similarily Liliana makes getting
+    swamps relatively easy and might be worth a spot there when our spaces are not tight. (she isn't really better
+    than mana up to 6, though)". As written into the spec: the one Arena is a BACKUP -- it fills an unfilled tutor or
+    mana slot, ranked just behind the cards that fill those slots. Liliana (beyond being the last doubler) is a mana
+    backup the same way when space is not tight; while lands on board + mana in hand are below 6, a land / mana card
+    ranks ahead of her.
 - 2026-12-18 08:40 UTC (coordinator): run 5 healthy, phase=floor, roll7=226,458 at 21,010 s (last 2 h 13.6/s, rising
   past the no-Ghast region), idle 0%, K=15. Waiter on PID 1427781; 2-hourly session cron. Next: let it finish,
   then `valueleaf.sh run decks/Shades`, then land via the push queue. Open USER questions: run-4 journal reuse
