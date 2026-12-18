@@ -3810,16 +3810,19 @@ struct HinataOrchardJointArm
     const HinataFirstMainMechanicsArm first_main;
     std::int8_t saved = heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL];
     std::int8_t saved_prep = heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP];
+    std::int8_t saved_soulfire = heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP];
     HinataOrchardJointArm()
     {
         // Exercise the legacy joint arm independently of automatic preparation.
         heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+        heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0; // isolate the legacy policy
         heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 1;
     }
     ~HinataOrchardJointArm()
     {
         heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = saved;
         heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = saved_prep;
+        heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = saved_soulfire;
     }
 };
 GameState HinataOrchardJointBoard()
@@ -3931,6 +3934,34 @@ TEST_CASE("Hinata Orchard prefix affordability: new Spirit enables pinned own-ta
         break;
     }
     CHECK(found);
+}
+
+// MTG_SOULFIRE_COUNT_SIG: the autonomous plan dedup keyed Soulfire Eruption by name only, so every own-target count of
+// one subset collapsed to the first-ranked variant (on a post-Orchard-tap board the costs tie and own_targets=0 won).
+TEST_CASE("Soulfire own-target count is searched: the plan dedup keeps each count of one subset")
+{
+    const HinataOrchardJointArm arm;
+    GameState s = HinataOrchardJointBoard();
+    HandRfx(s, "Soulfire Eruption", 19020);
+    const auto counts = [&s]
+    {
+        std::set<int> ot;
+        for (const auto& p : TurnSolver::EnumerateMainPlans(s, true))
+        {
+            if (JointOrchardBanks(p) != 0) { continue; }
+            for (const Action& a : p.actions)
+            { if (a.kind == Action::Kind::CastFromHand && a.card_name == "Soulfire Eruption") { ot.insert(a.soulfire_own_targets); } }
+        }
+        return ot;
+    };
+    const auto saved = heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG];
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = 1;
+    const std::set<int> on = counts();
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = 0;
+    const std::set<int> off = counts();
+    heurarm::t_arm[heurarm::SOULFIRE_COUNT_SIG] = saved;
+    CHECK(on.size() >= 2);
+    CHECK(on.size() > off.size());
 }
 
 TEST_CASE("Soulfire target declaration: a payment Spirit is too late, a pre-cast Spirit is legal")
@@ -4194,6 +4225,7 @@ TEST_CASE("Hinata automatic payoff preparation moves required red Orchard before
         Arm()
         {
             heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+            heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0; // isolate the legacy policy
             heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
         }
         ~Arm() { heurarm::t_arm = saved; }
@@ -4223,7 +4255,7 @@ TEST_CASE("Hinata automatic payoff preparation moves required red Orchard before
     REQUIRE(preparations.size() == 1);
     const auto& prep = preparations.front();
     REQUIRE(prep.size() == 1);
-    CHECK(prep.front().chosen_float_color == "R");
+    CHECK(prep.front().chosen_float_color.empty());
     GameState floated = initial;
     REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(floated, prep));
     CHECK(floated.floating_mana.red == 1);
@@ -4264,12 +4296,62 @@ TEST_CASE("Hinata automatic payoff preparation moves required red Orchard before
     CHECK(found);
 }
 
+TEST_CASE("Platinum Emperion: actual menu casts the artifact and its live controller owns the life lock")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PreCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 8; ++i) { PutRfx(initial, "Mountain", 25000 + i); }
+    HandRfx(initial, "Platinum Emperion", 25020);
+    bool found = false;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(initial, true))
+    {
+        if (std::none_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Platinum Emperion"; })) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, plan, true);
+        GameState actual = initial;
+        AIEngine engine(MulliganProfile::DefaultProfile(), 1, 20);
+        MtgTestSeam::CommitPhasePlan(engine, plan, true);
+        engine.TakeTurn(actual, true, ResolveStackRfx);
+        for (GameState* state : {&roll, &actual})
+        {
+            const Permanent* emperor = Find(*state, 25020);
+            REQUIRE(emperor != nullptr);
+            CHECK(emperor->card.HasType(CardType::Artifact));
+            CHECK(emperor->card.m_power == 8);
+            CHECK(emperor->card.m_toughness == 8);
+            CHECK(state->players[0].hand.empty());
+            CHECK(AvailableManaPool(*state).Total() == 0);
+            const dmgrx::SourceRef bolt{DefRfx("Lightning Bolt").card, 1, false};
+            const int life0 = state->players[0].life;
+            CHECK(dmgrx::ApplyDamageToPlayer(*state, bolt, 0, 3, false) == 3);
+            CHECK(state->players[0].life == life0);
+            // The effect follows current control, independently of ownership.
+            for (Permanent& p : state->battlefield)
+            { if (p.card.m_number == 25020) { p.controller_index = 1; } }
+            const int life1 = state->players[1].life;
+            CHECK(dmgrx::ApplyDamageToPlayer(*state, bolt, 0, 3, false) == 3);
+            CHECK(state->players[0].life == life0 - 3);
+            CHECK(dmgrx::ApplyDamageToPlayer(*state, bolt, 1, 3, false) == 3);
+            CHECK(state->players[1].life == life1);
+        }
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
+
 TEST_CASE("Hinata automatic payoff preparation enables the generic-discount activation even when colored payment uses no Orchard")
 {
     struct Arm
     {
         heurarm::Arm saved = heurarm::t_arm;
-        Arm() { heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1; }
+        Arm()
+        {
+            heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+            heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0;
+        }
         ~Arm() { heurarm::t_arm = saved; }
     } arm;
     static const HinataProvider provider;
@@ -4289,7 +4371,7 @@ TEST_CASE("Hinata automatic payoff preparation enables the generic-discount acti
     std::vector<std::vector<Action>> preparations;
     const std::vector<Action> legal{OrchardTapRfx(20002, 'R'), OrchardTapRfx(20002, 'U')};
     REQUIRE(provider.AutomaticOrchardPreparations(s, false, s.ActivePlayer().hand.front(), legal, preparations));
-    REQUIRE(preparations.size() == 2);
+    REQUIRE(preparations.size() == 1);
     for (const auto& prep : preparations)
     {
         REQUIRE(prep.size() == 1);
@@ -4305,12 +4387,16 @@ TEST_CASE("Hinata automatic payoff preparation enables the generic-discount acti
     CHECK_FALSE(provider.AutomaticOrchardPreparations(s, true, s.ActivePlayer().hand.front(), legal, preparations));
 }
 
-TEST_CASE("Hinata automatic payoff preparation retains concrete cumulative blue and future red payment capacity")
+TEST_CASE("Hinata automatic payoff preparation allocates cumulative known blue without a colour fan")
 {
     struct Arm
     {
         heurarm::Arm saved = heurarm::t_arm;
-        Arm() { heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1; }
+        Arm()
+        {
+            heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+            heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0;
+        }
         ~Arm() { heurarm::t_arm = saved; }
     } arm;
     static const HinataProvider provider;
@@ -4336,25 +4422,29 @@ TEST_CASE("Hinata automatic payoff preparation retains concrete cumulative blue 
     HandRfx(s, "Reality Spasm", 20133);
     std::vector<std::vector<Action>> preparations;
     REQUIRE(provider.AutomaticOrchardPreparations(s, false, s.ActivePlayer().hand.front(), legal, preparations));
-    bool cumulative_blue = false, revealed_red = false;
+    REQUIRE(preparations.size() == 1);
+    bool cumulative_blue = false;
     for (const auto& prep : preparations)
     {
         REQUIRE(prep.size() == 4);
+        std::vector<Action> allocation = prep;
+        Action soul = HandCastRfx(s, "Soulfire Eruption"); soul.cost.generic = 0;
+        allocation.push_back(soul);
+        allocation.push_back(HandCastRfx(s, "Ponder"));
+        allocation.push_back(HandCastRfx(s, "Preordain"));
+        TurnSolver::AssignOrchardFloatColors(s, allocation);
         GameState board = s;
-        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(board, prep));
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(board, allocation));
         CHECK(board.floating_mana.wild == 0);
         ManaPool left, full;
         REQUIRE(TapForCostBacktrack(board, EffectiveSpellCost(DefRfx("Soulfire Eruption"), board),
                 false, board.floating_mana, nullptr, nullptr, &left, 0, -1, 0, &full));
         board.floating_mana = left;
         ManaCost blue; blue.blue = 4; blue.generic = 1; // U + U + (1 + UU), not max(UU)
-        ManaCost red; red.red = 2; red.generic = 1; // a future RR payoff without recolouring
         const ManaPool remaining = AvailableManaPool(board);
         cumulative_blue = cumulative_blue || remaining.CanPay(blue);
-        revealed_red = revealed_red || remaining.CanPay(red);
     }
     CHECK(cumulative_blue);
-    CHECK(revealed_red);
 }
 
 TEST_CASE("Hinata automatic payoff preparation restricts pre-Hinata banks to selected Soulfire")
@@ -4362,6 +4452,7 @@ TEST_CASE("Hinata automatic payoff preparation restricts pre-Hinata banks to sel
     const auto saved = heurarm::t_arm;
     struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
     heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0; // isolate the legacy policy
     static const HinataProvider provider;
     GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
     PutRfx(s, "Forbidden Orchard", 20201);
@@ -4382,6 +4473,7 @@ TEST_CASE("Hinata automatic payoff preparation restricts pre-Hinata banks to sel
     CHECK_FALSE(provider.CollectedOrchardTailAllowed(s, {ponder}, false));
     CHECK(provider.CollectedOrchardTailAllowed(s, {soulfire}, false));
     heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0; // isolate the legacy policy
     CHECK_FALSE(provider.RestrictsSelectedPrefixActions());
     CHECK(provider.SelectedPrefixActionsAllowed(s, cands, {0}, false));
     CHECK(provider.CollectedOrchardTailAllowed(s, {}, false));
@@ -4392,6 +4484,7 @@ TEST_CASE("Hinata setup transport prepares a recollected Soulfire after the real
     const auto saved = heurarm::t_arm;
     struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
     heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0; // isolate the legacy policy
     static const HinataProvider provider;
     for (const bool spasm : {false, true})
     {
@@ -4750,6 +4843,7 @@ TEST_CASE("Spasm literal float: color frontiers belong to setup derivation")
     for (int enabled : {0, 1})
     {
         heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = enabled;
+        heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0; // isolate the legacy policy
         const auto legal = TurnSolver::CollectActionsForTest(s, false);
         int ordinary = 0;
         for (const Action& a : legal)
@@ -4790,6 +4884,7 @@ TEST_CASE("Spasm literal float: first setup cannot borrow blue from its own unta
     const auto saved = heurarm::t_arm;
     struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
     heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0; // isolate the legacy policy
     static const HinataProvider provider;
     GameState s = ArmedState(); s.phase = Phase::PostCombatMain; s.m_provider = &provider;
     PutRfx(s, "Hinata, Dawn-Crowned", 21900);
@@ -4836,6 +4931,7 @@ TEST_CASE("Spasm literal float: first full-source recipe must fund UU before unt
     const auto saved = heurarm::t_arm;
     struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
     heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 0; // isolate the legacy policy
     static const HinataProvider provider;
     GameState s = ArmedState(); s.phase = Phase::PostCombatMain; s.m_provider = &provider;
     PutRfx(s, "Hinata, Dawn-Crowned", 21930);
@@ -4968,4 +5064,653 @@ TEST_CASE("DotH upkeep response: Priest lethal stops before sacrifice or search"
     CHECK(Find(s, 22200) == nullptr); CHECK(Find(s, 22201) == nullptr);
     CHECK(s.floating_mana.blue == 1);
     CHECK(Find(s, 22001)->tapped); CHECK_FALSE(Find(s, 22002)->tapped);
+}
+
+TEST_CASE("Stuffy Orchard reader fold: a sweeper or Loran's Escape keeps the tap, anything else drops it")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::STUFFY_ORCHARD_READER_FOLD] = 1;
+    GameState s = ArmedState(); s.m_provider = &StuffyP(); s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Forbidden Orchard", 20301);
+    const auto cast = [](const char* name)
+    {
+        Action a; a.kind = Action::Kind::CastFromHand; a.def = &DefRfx(name); a.card_name = a.def->card.m_name;
+        return a;
+    };
+    const Action tap = OrchardTapRfx(20301, 'R');
+    const std::vector<Action> cands{tap, cast("Mind Stone"), cast("Loran's Escape"), cast("Blasphemous Act")};
+    CHECK(StuffyP().RestrictsSelectedPrefixActions());
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0}, false));
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 1}, false));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 2}, false));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(s, cands, {0, 3}, false));
+    CHECK_FALSE(StuffyP().CollectedOrchardTailAllowed(s, {cands[1]}, false));
+    CHECK(StuffyP().CollectedOrchardTailAllowed(s, {cands[2]}, false));
+    CHECK(StuffyP().CollectedOrchardTailAllowed(s, {cands[3]}, false));
+    // Collection: an Escape in hand admits the tap in either main; nothing that reads the Spirit admits none.
+    HandRfx(s, "Mind Stone", 20302);
+    CHECK_FALSE(StuffyP().CollectedActionAllowed(s, tap, false));
+    HandRfx(s, "Loran's Escape", 20303);
+    CHECK(StuffyP().CollectedActionAllowed(s, tap, false));
+    CHECK(StuffyP().CollectedActionAllowed(s, tap, true));
+}
+
+TEST_CASE("Creature Giving Orchard fold preserves every native early Spirit reader")
+{
+    EnsureCardsRfx();
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 1;
+    const CreatureGivingProvider provider;
+    GameState s; s.m_provider = &provider; s.active_player_index = 0;
+    s.phase = Phase::PreCombatMain;
+    PutRfx(s, "Forbidden Orchard", 22400);
+    const Action tap = OrchardTapRfx(22400, 'W');
+    CHECK_FALSE(provider.CollectedActionAllowed(s, tap, true));
+    s.phase = Phase::PostCombatMain;
+    CHECK_FALSE(provider.CollectedActionAllowed(s, tap, false));
+    Action cast; cast.kind = Action::Kind::CastFromHand; cast.def = &DefRfx("Suture Priest");
+    CHECK(provider.CollectedActionAllowed(s, cast, false));
+    HandRfx(s, "Suture Priest", 22401);
+    CHECK_FALSE(provider.CollectedActionAllowed(s, tap, false));
+    GameState priest = s; PutRfx(priest, "Suture Priest", 22402);
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 1;
+    CHECK(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 2;
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    PutRfx(priest, "Suture Priest", 22403);
+    CHECK(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 3;
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    PutRfx(priest, "Forbidden Orchard", 22404);
+    priest.players[1].life = 4;
+    CHECK(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 5;
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    for (Permanent& source : priest.battlefield)
+    { if (source.card.m_number == 22404) { source.tapped = true; } }
+    priest.players[1].life = 3;
+    CHECK_FALSE(provider.CollectedActionAllowed(priest, tap, false));
+    priest.players[1].life = 2;
+    CHECK(provider.CollectedActionAllowed(priest, tap, false));
+    for (const char* watcher : {"Soul Warden", "Essence Warden"})
+    {
+        GameState x = s; PutRfx(x, watcher, 22402);
+        x.players[0].life = 20;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].life = 3; // One open drop can fetch and shock for three.
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].life = 4;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        PutRfx(x, "City of Brass", 22403);
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].life = 5;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        PutRfx(x, "Windswept Heath", 22404);
+        x.players[0].life = 7;
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].life = 8;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].bonus_land_drops_this_turn = 1;
+        CHECK(provider.CollectedActionAllowed(x, tap, false));
+        x.players[0].lands_played_this_turn = 1;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+        for (Permanent& source : x.battlefield)
+        { if (source.card.m_number == 22403 || source.card.m_number == 22404) { source.tapped = true; } }
+        x.players[0].life = 4;
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, false));
+    }
+    for (const char* reader : {"Massacre Wurm", "Crop Rotation", "Azorius Chancery", "Sylvan Scrying"})
+    {
+        GameState x = s; HandRfx(x, reader, 22402);
+        for (int i = 0; i < 5; ++i) { PutRfx(x, "Forest", 22403 + i); }
+        CHECK(provider.CollectedActionAllowed(x, OrchardTapRfx(22400, reader == std::string("Massacre Wurm") ? 'B' : reader == std::string("Azorius Chancery") ? 'W' : 'G'), false));
+    }
+    GameState foreign = s; Card bolt = DefRfx("Lightning Bolt").card;
+    foreign.players[0].library.push_back(bolt);
+    CHECK(provider.CollectedActionAllowed(foreign, tap, false));
+    foreign = s; PutRfx(foreign, "Krark's Thumb", 22402);
+    CHECK(provider.CollectedActionAllowed(foreign, tap, false));
+    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 0;
+    CHECK(provider.CollectedActionAllowed(s, tap, false));
+}
+
+TEST_CASE("Creature Giving searched Orchard collection retains every reachable native reader")
+{
+    EnsureCardsRfx();
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 1;
+    const CreatureGivingProvider provider;
+    GameState base; base.m_provider = &provider; base.phase = Phase::PreCombatMain;
+    base.players[0].lands_played_this_turn = 1;
+    PutRfx(base, "Forbidden Orchard", 22450);
+    const Action tap = OrchardTapRfx(22450, 'G');
+    for (const char* name : {"Massacre Wurm", "Sylvan Scrying", "Azorius Chancery"})
+    {
+        GameState x = base; HandRfx(x, name, 22451);
+        CHECK_FALSE(provider.CollectedActionAllowed(x, tap, true));
+    }
+    GameState crop = base; HandRfx(crop, "Crop Rotation", 22451);
+    CHECK(provider.CollectedActionAllowed(crop, tap, true));
+    GameState scry = base; HandRfx(scry, "Sylvan Scrying", 22451);
+    scry.players[0].bonus_land_drops_this_turn = 1;
+    CHECK(provider.CollectedActionAllowed(scry, tap, true));
+    GameState bounce = base; HandRfx(bounce, "Azorius Chancery", 22451);
+    bounce.players[0].bonus_land_drops_this_turn = 1;
+    CHECK(provider.CollectedActionAllowed(bounce, tap, true));
+    GameState wurm = base; HandRfx(wurm, "Massacre Wurm", 22451);
+    wurm.floating_mana.black = 4;
+    CHECK_FALSE(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
+    wurm.floating_mana.black = 5;
+    CHECK(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
+    wurm.floating_mana = ManaPool{};
+    PutRfx(wurm, "Azorius Chancery", 22452);
+    for (int i = 0; i < 3; ++i) { PutRfx(wurm, "Forest", 22453 + i); }
+    CHECK(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
+    for (Permanent& p : wurm.battlefield)
+    { if (p.card.m_number == 22452) { p.tapped = true; } }
+    CHECK_FALSE(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
+    wurm.players[0].hand.back().m_is_staged = true;
+    CHECK(provider.CollectedActionAllowed(wurm, OrchardTapRfx(22450, 'B'), true));
+    heurarm::t_arm[heurarm::CG_ORCHARD_NO_READER_FOLD] = 0;
+    CHECK(provider.CollectedActionAllowed(base, tap, true));
+}
+
+TEST_CASE("Orchard last priority credits a Priest kill to the completed turn in both worlds")
+{
+    EnsureCardsRfx();
+    const CreatureGivingProvider provider;
+    for (bool extra : {false, true})
+    {
+        GameState base; base.m_provider = &provider; base.turn_number = 5;
+        base.phase = Phase::PostCombatMain; base.players[1].life = 1;
+        base.pending_extra_turns = extra ? 1 : 0;
+        PutRfx(base, "Suture Priest", 22500).tapped = true;
+        PutRfx(base, "Forbidden Orchard", 22501);
+        GameState exec = base;
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0); GameEngine game(ai);
+        CHECK(game.PlayOutFrom(exec, 5, GameEngine::ResumeAt::End) == 5);
+        CHECK(OpponentHasLost(exec)); CHECK(exec.turn_number == 5);
+        CHECK(Find(exec, 22501)->tapped);
+        GameState resumed = base;
+        CHECK(game.PlayOut(resumed, 6) == 5);
+        CHECK(OpponentHasLost(resumed)); CHECK(resumed.turn_number == 5);
+        GameState roll = base;
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+        CHECK(OpponentHasLost(roll)); CHECK(roll.turn_number == 5);
+        CHECK(roll.opponent_lost_in_own_turn); CHECK(Find(roll, 22501)->tapped);
+    }
+}
+
+TEST_CASE("Orchard last priority preserves the pre-untap retained-mana bank")
+{
+    EnsureCardsRfx();
+    GameState base; base.turn_number = 5; base.phase = Phase::PostCombatMain;
+    base.deck_has_morph = false; base.deck_has_eot_tap_put = false; base.deck_has_crossing_land_put = false;
+    PutRfx(base, "Horizon Stone", 22510); PutRfx(base, "Forbidden Orchard", 22511);
+    for (int i = 0; i < 10; ++i)
+    { Card c = DefRfx("Forest").card; c.m_number = 22520 + i; base.players[0].library.push_back(c); }
+    GameState exec = base;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0); GameEngine game(ai);
+    MtgTestSeam::GeRunTurnFromEnd(game, exec);
+    CHECK(exec.floating_mana.Total() == 1); CHECK(Find(exec, 22511)->tapped);
+    GameState roll = base;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+    CHECK(roll.turn_number == 6); CHECK(roll.floating_mana.Total() == 1);
+    CHECK_FALSE(Find(roll, 22511)->tapped);
+    const auto spirits = [](const GameState& s)
+    { return std::count_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.controller_index == 1 && p.card.m_name == "1/1 Spirit Token"; }); };
+    CHECK(spirits(exec) == 1); CHECK(spirits(roll) == 1);
+}
+
+TEST_CASE("Orchard float before leaving triggers once for pinned and ordinary mana")
+{
+    EnsureCardsRfx();
+    const auto saved_pin = t_sac_victim_float_pin;
+    struct Restore { SacVictimFloatPin saved; ~Restore() { t_sac_victim_float_pin = saved; } } restore{saved_pin};
+    const auto spirits = [](const GameState& s)
+    { return std::count_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.controller_index == 1 && p.is_token && p.card.m_name == "1/1 Spirit Token"; }); };
+    for (bool pinned : {false, true})
+    { for (bool blood_sun : {false, true})
+        {
+            CAPTURE(pinned); CAPTURE(blood_sun);
+            GameState s; s.active_player_index = 0;
+            PutRfx(s, "Forbidden Orchard", 22500);
+            if (blood_sun) { PutRfx(s, "Blood Sun", 22501); }
+            // Appending the Spirit must not leave the helper reading a stale source reference.
+            std::vector<Permanent>(s.battlefield).swap(s.battlefield);
+            t_sac_victim_float_pin = {pinned ? static_cast<int>(Color::Green) : -1, false};
+            {
+                OrchardPaymentTriggerScope payment(s);
+                REQUIRE(FloatLandBeforeSacrifice(s, 0, 0, "before leaving"));
+                CHECK(t_sac_victim_float_pin.applied == pinned);
+                CHECK(Find(s, 22500)->tapped);
+                CHECK(s.floating_mana.Total() == 1);
+                if (pinned) { CHECK(s.floating_mana.green == 1); CHECK(s.floating_mana.wild == 0); }
+                CHECK(spirits(s) == (blood_sun ? 0 : 1));
+                CHECK_FALSE(FloatLandBeforeSacrifice(s, 0, 0, "already tapped"));
+                CHECK(s.floating_mana.Total() == 1);
+                // The trigger already resolved while its source still existed.
+                s.battlefield.erase(s.battlefield.begin());
+            }
+            CHECK(spirits(s) == (blood_sun ? 0 : 1));
+        } }
+    GameState forest; forest.active_player_index = 0; PutRfx(forest, "Forest", 22502);
+    t_sac_victim_float_pin = {};
+    CHECK(FloatLandBeforeSacrifice(forest, 0, 0, "ordinary land"));
+    CHECK(forest.floating_mana.green == 1); CHECK(spirits(forest) == 0);
+    CHECK_FALSE(FloatLandBeforeSacrifice(forest, 0, 8, "missing land"));
+}
+
+TEST_CASE("Hinata plan-owned Orchard recipe has one physical preparation and no colour choices")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Hinata, Dawn-Crowned", 23000);
+    PutRfx(s, "Forbidden Orchard", 23001); PutRfx(s, "Forbidden Orchard", 23002);
+    PutRfx(s, "Mountain", 23003);
+    HandRfx(s, "Soulfire Eruption", 23010); HandRfx(s, "Soulfire Eruption", 23011);
+    HandRfx(s, "Crackle with Power", 23012);
+    const GameState before = s;
+    const std::vector<Action> legal{OrchardTapRfx(23001, 'R'), OrchardTapRfx(23002, 'U')};
+    std::vector<Action> taps; std::vector<int> payoffs;
+    REQUIRE(provider.PlanOwnedOrchardPreparation(s, false, legal, taps, payoffs));
+    CHECK(provider.UsesAutomaticOrchardPreparations()); // PAYOFF still owns non-Soulfire preparations
+    REQUIRE(taps.size() == 2);
+    CHECK(payoffs == std::vector<int>{23010, 23011});
+    for (const Action& a : taps) { CHECK(a.chosen_float_color.empty()); CHECK(a.eval == 0); }
+    CHECK(boardid::BoardsEqual(before, s));
+    std::vector<std::vector<Action>> crackle;
+    REQUIRE(provider.AutomaticOrchardPreparations(s, false, s.ActivePlayer().hand.back(), legal, crackle));
+    CHECK(crackle.size() == 1);
+    // An impulse permission does not create a second source family or lose the
+    // ordinary staged Soulfire cast's required pre-declaration timing.
+    s.ActivePlayer().hand.front().m_is_staged = true;
+    REQUIRE(provider.PlanOwnedOrchardPreparation(s, false, legal, taps, payoffs));
+    CHECK(payoffs == std::vector<int>{23010, 23011});
+}
+
+TEST_CASE("Hinata plan-owned Orchard traversal retains the ritual-funded Soulfire once")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
+    const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
+    s.players[0].life = 9; s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 23101);
+    for (int i = 0; i < 5; ++i) { PutRfx(s, "Mountain", 23102 + i); }
+    HandRfx(s, "Soulfire Eruption", 23110); HandRfx(s, "Irencrag Feat", 23111);
+    for (int i = 0; i < 20; ++i)
+    { Card c = DefRfx("Draco").card; c.m_number = 23120 + i; s.players[0].library.push_back(c); }
+    int count = 0;
+    TurnSolver::Plan selected;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(s, false))
+    {
+        if (!CastsRfx(plan, "Soulfire Eruption")) { continue; }
+        ++count;
+        REQUIRE(CastsRfx(plan, "Irencrag Feat"));
+        REQUIRE(plan.orchard_collection_prefix);
+        CHECK(plan.orchard_collection_prefix->taps.size() == 1);
+        CHECK(JointOrchardBanks(plan) == 1);
+        selected = plan;
+    }
+    REQUIRE(count == 1); // no ordinary/prepared duplicate of the same executable cast sequence
+    GameState target_board = s;
+    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(target_board, selected.actions));
+    bool targets_self = false;
+    const int targets = SoulfireTargetCount(target_board, 0, targets_self);
+    CHECK(targets == 2);
+    GameState roll = s; TurnSolver::ApplyPlan(roll, selected, false);
+    GameState real = s;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20); engine.SetSearchPostCombat(true);
+    MtgTestSeam::CommitPhasePlan(engine, selected, false); engine.TakeTurn(real, false, ResolveStackRfx);
+    for (const GameState* result : {&roll, &real})
+    {
+        CHECK(GyCount(*result, 0, "Irencrag Feat") == 1);
+        CHECK(GyCount(*result, 0, "Soulfire Eruption") == 1);
+        CHECK(result->players[0].library.size() == s.players[0].library.size() - targets);
+        CHECK(result->floating_mana.wild == 0);
+    }
+    TurnSolver::GreedyPermit permit(TurnSolver::GreedySite::D0Runner, 0);
+    const auto greedy = TurnSolver::Solve(s, false, permit);
+    CHECK(CastsRfx(greedy, "Irencrag Feat")); CHECK(CastsRfx(greedy, "Soulfire Eruption"));
+    CHECK(static_cast<bool>(greedy.orchard_collection_prefix));
+}
+
+TEST_CASE("Hinata plan-owned Orchard traversal recollects a prepared-dependent X bill")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
+    // Isolate the collection/payment contract from the shipped payoff order:
+    // this known X cast precedes the motivating reader, so its price must come
+    // from the same post-Spirit board rather than the original candidate vector.
+    struct XBeforeReader : HinataProvider
+    {
+        int CastOrderRank(const GameState& s, const CardDefinition& d) const override
+        {
+            if (d.card.m_name == "Crackle with Power") { return 0; }
+            if (d.params.damage_equals_top_mv) { return 1; }
+            return HinataProvider::CastOrderRank(s, d);
+        }
+        bool HoldCastUnlessLethal(const GameState&, const CardDefinition&) const override { return false; }
+        std::vector<int> XCandidates(const GameState& s, const CardDefinition& d, int max_x) const override
+        {
+            if (d.card.m_name != "Crackle with Power") { return HinataProvider::XCandidates(s, d, max_x); }
+            std::vector<int> xs;
+            for (int x : {2, 3}) { if (x <= max_x) { xs.push_back(x); } }
+            return xs;
+        }
+    } provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
+    s.players[0].life = 9; s.players[1].life = 100; s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Hinata, Dawn-Crowned", 23300).tapped = true;
+    PutRfx(s, "Forbidden Orchard", 23301); PutRfx(s, "Forbidden Orchard", 23302);
+    for (int i = 0; i < 12; ++i) { PutRfx(s, "Mountain", 23310 + i); }
+    HandRfx(s, "Soulfire Eruption", 23330); HandRfx(s, "Crackle with Power", 23331);
+    for (int i = 0; i < 20; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23340 + i; s.players[0].library.push_back(c); }
+    const auto ordinary = TurnSolver::CollectActionsForTest(s, false);
+    const auto old_x = std::find_if(ordinary.begin(), ordinary.end(), [](const Action& a)
+        { return a.card_name == "Crackle with Power" && a.chosen_x == 3; });
+    REQUIRE(old_x != ordinary.end());
+    CHECK(old_x->cost.generic == 7); // face + Hinata: two available targets
+    std::set<int> xs;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(s, false))
+    {
+        if (!plan.orchard_collection_prefix || !CastsRfx(plan, "Soulfire Eruption")) { continue; }
+        const auto soul = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.card_name == "Soulfire Eruption"; });
+        const auto crackle = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.card_name == "Crackle with Power"; });
+        if (crackle == plan.actions.end() || soul->soulfire_own_targets != 0) { continue; }
+        CHECK(xs.insert(crackle->chosen_x).second);
+        if (crackle->chosen_x != 3) { continue; }
+        CHECK(crackle->cost.generic == 6); // the prepared board supplies the third target
+        CHECK(soul->cost.generic == 3);
+        CHECK(TurnSolver::PlanCastOrderNames(s, plan)
+            == std::vector<std::string>{"Crackle with Power", "Soulfire Eruption"});
+        GameState paid = s;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan.actions));
+        ManaCost bill = crackle->cost; AddManaCost(bill, soul->cost);
+        REQUIRE(TapForCostDirect(paid, bill, false)); // exactly all fourteen mana
+        CHECK(AvailableManaPool(paid).Total() == 0);
+    }
+    CHECK(xs == std::set<int>{2, 3});
+}
+
+TEST_CASE("Hinata Orchard known reveal suffix has a distinct payment state")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
+    const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
+    s.players[0].life = 9;
+    PutRfx(s, "Hinata, Dawn-Crowned", 23400).tapped = true;
+    for (int i = 0; i < 7; ++i) { PutRfx(s, "Forbidden Orchard", 23401 + i); }
+    HandRfx(s, "Soulfire Eruption", 23410);
+    HandRfx(s, "Magma Opus", 23411); HandRfx(s, "Magma Opus", 23412);
+    std::vector<Action> prefix;
+    for (int i = 0; i < 7; ++i)
+    {
+        Action tap = OrchardTapRfx(23401 + i, 'R'); tap.chosen_float_color = "";
+        prefix.push_back(tap);
+    }
+    Action soul = HandCastRfx(s, "Soulfire Eruption"); soul.cost.generic = 0;
+    prefix.push_back(soul);
+    std::vector<Action> full = prefix;
+    Action opus = HandCastRfx(s, "Magma Opus"); opus.cost.generic = 0;
+    full.push_back(opus); full.push_back(opus);
+    TurnSolver::AssignOrchardFloatColors(s, prefix);
+    TurnSolver::AssignOrchardFloatColors(s, full);
+    GameState prefix_paid = s, full_paid = s;
+    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(prefix_paid, prefix));
+    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(full_paid, full));
+    REQUIRE(TapForCostDirect(prefix_paid, soul.cost, false));
+    REQUIRE(TapForCostDirect(full_paid, soul.cost, false));
+    CHECK(prefix_paid.floating_mana.blue == 1);
+    CHECK(full_paid.floating_mana.blue == 2);
+    CHECK_FALSE(boardid::BoardsEqual(prefix_paid, full_paid));
+    ManaCost suffix = opus.cost; AddManaCost(suffix, opus.cost);
+    CHECK_FALSE(TapForCostDirect(prefix_paid, suffix, false));
+    CHECK(TapForCostDirect(full_paid, suffix, false));
+    for (int i = 0; i < 20; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23420 + i; s.players[0].library.push_back(c); }
+    s.players[0].lands_played_this_turn = 1;
+    bool full_offered = false;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(s, false))
+    {
+        if (!plan.orchard_collection_prefix || !CastsRfx(plan, "Soulfire Eruption")
+            || std::count_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+                { return a.card_name == "Magma Opus"; }) != 2) { continue; }
+        const auto cast = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.card_name == "Soulfire Eruption"; });
+        if (cast->soulfire_own_targets != 0) { continue; }
+        GameState paid = s;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan.actions));
+        REQUIRE(TapForCostDirect(paid, cast->cost, false));
+        CHECK(paid.floating_mana.blue == 2);
+        CHECK(TapForCostDirect(paid, suffix, false));
+        full_offered = true;
+    }
+    CHECK(full_offered);
+}
+
+TEST_CASE("Hinata plan-owned Orchard timing leaves earlier reveals on the original board")
+{
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 0;
+    const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
+    s.players[0].life = 9; s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Hinata, Dawn-Crowned", 23200).tapped = true;
+    PutRfx(s, "Forbidden Orchard", 23201); PutRfx(s, "Island", 23202);
+    for (int i = 0; i < 3; ++i) { PutRfx(s, "Mountain", 23203 + i); }
+    for (int i = 0; i < 4; ++i) { TokenRfx(s, 23220 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(s, "Soulfire Eruption", 23210); HandRfx(s, "Ponder", 23211);
+    for (int i = 0; i < 20; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 23240 + i; s.players[0].library.push_back(c); }
+    const GameState before = s;
+    bool ponder = false, soulfire = false, known_soulfire_after_ponder = false;
+    std::set<int> own_counts;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(s, false))
+    {
+        if (CastsRfx(plan, "Ponder"))
+        {
+            ponder = true;
+            CHECK_FALSE(plan.orchard_collection_prefix);
+            CHECK(JointOrchardBanks(plan) == 0);
+            if (CastsRfx(plan, "Soulfire Eruption"))
+            {
+                known_soulfire_after_ponder = true;
+                const auto cast = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+                    { return a.card_name == "Soulfire Eruption"; });
+                const ManaCost ordinary = EffectiveSpellCost(DefRfx("Soulfire Eruption"), s);
+                CHECK(cast->cost.generic == std::max(0, ordinary.generic - cast->soulfire_own_targets));
+            }
+            continue; // its full known bill belongs to the original collection context
+        }
+        if (!CastsRfx(plan, "Soulfire Eruption")) { continue; }
+        soulfire = true;
+        REQUIRE(plan.orchard_collection_prefix);
+        const auto cast = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Soulfire Eruption"; });
+        REQUIRE(cast != plan.actions.end());
+        CHECK(own_counts.insert(cast->soulfire_own_targets).second);
+        GameState prepared = s;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(prepared, plan.actions));
+        const ManaCost expected = EffectiveSpellCost(DefRfx("Soulfire Eruption"), prepared);
+        CHECK(cast->cost.generic == std::max(0, expected.generic - cast->soulfire_own_targets));
+        CHECK(prepared.next_token_number == s.next_token_number + 1);
+    }
+    CHECK(ponder); CHECK(soulfire); CHECK(known_soulfire_after_ponder);
+    // Complete identity includes Card::m_def. Manually built tokens start with
+    // an unresolved cache; const LookupCached legitimately fills NotInDb().
+    // Permit only that exact cache transition and compare every other field.
+    GameState expected = before;
+    REQUIRE(expected.battlefield.size() == s.battlefield.size());
+    for (std::size_t i = 0; i < expected.battlefield.size(); ++i)
+    {
+        Card& prior = expected.battlefield[i].card;
+        const Permanent& actual = s.battlefield[i];
+        if (prior.m_def == actual.card.m_def) { continue; }
+        REQUIRE(actual.is_token);
+        REQUIRE(prior.m_def == nullptr);
+        REQUIRE(actual.card.m_def == CardDatabase::NotInDb());
+        prior.m_def = actual.card.m_def;
+    }
+    CHECK(boardid::BoardsEqual(expected, s));
+    // The existing reveal breakpoint recollects the reader with current mana
+    // and targets; it does not inherit an optimistic tap from the earlier menu.
+    GameState after = s;
+    after.ActivePlayer().hand.pop_back();
+    for (Permanent& p : after.battlefield) { if (p.card.m_number == 23202) { p.tapped = true; } }
+    const auto tails = TurnSolver::EnumerateMainPlans(after, false);
+    CHECK(std::any_of(tails.begin(), tails.end(), [](const TurnSolver::Plan& p)
+        { return CastsRfx(p, "Soulfire Eruption") && p.orchard_collection_prefix; }));
+}
+
+TEST_CASE("Hinata Orchard allocation pays Soulfire and holds scarce blue without colour branches")
+{
+    EnsureCardsRfx();
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    const HinataProvider provider;
+    GameState s; s.active_player_index = 0; s.m_provider = &provider;
+    PutRfx(s, "Hinata, Dawn-Crowned", 22600);
+    PutRfx(s, "Forbidden Orchard", 22601); PutRfx(s, "Forbidden Orchard", 22602);
+    for (int i = 0; i < 3; ++i) { PutRfx(s, "Mountain", 22603 + i); }
+    for (int i = 0; i < 4; ++i) { TokenRfx(s, 22620 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(s, "Soulfire Eruption", 22610); HandRfx(s, "Reality Spasm", 22611);
+    std::vector<Action> legal{OrchardTapRfx(22601, 'R'), OrchardTapRfx(22602, 'R')};
+    for (Action& a : legal) { a.chosen_float_color = ""; a.sac_victim_id = 0; }
+    for (bool pre : {true, false})
+    {
+        s.phase = pre ? Phase::PreCombatMain : Phase::PostCombatMain;
+        std::vector<std::vector<Action>> preparations;
+        REQUIRE(provider.AutomaticOrchardPreparations(s, pre, s.ActivePlayer().hand.front(), legal, preparations));
+        REQUIRE(preparations.size() == 1);
+        std::vector<Action> plan = preparations.front();
+        REQUIRE(plan.size() == 2);
+        Action soul = HandCastRfx(s, "Soulfire Eruption"); soul.cost.generic = 0;
+        plan.push_back(soul);
+        TurnSolver::AssignOrchardFloatColors(s, plan);
+        CHECK(plan[0].chosen_float_color == "U"); CHECK(plan[1].chosen_float_color == "U");
+        GameState paid = s; REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan));
+        CHECK(paid.next_token_number == s.next_token_number + 2);
+        CHECK(paid.floating_mana.blue == 2); CHECK(paid.floating_mana.wild == 0);
+        REQUIRE(TapForCostDirect(paid, soul.cost, false));
+        CHECK(paid.floating_mana.blue == 2); CHECK(paid.floating_mana.wild == 0);
+        ManaCost spasm; spasm.blue = 2;
+        CHECK(TapForCostDirect(paid, spasm, false));
+    }
+}
+
+TEST_CASE("Orchard allocation coordinates different pips and preserves explicit recorded faces")
+{
+    GameState s = ArmedState(); s.m_provider = &StuffyP(); s.phase = Phase::PostCombatMain;
+    PutRfx(s, "Forbidden Orchard", 22701); PutRfx(s, "Forbidden Orchard", 22702);
+    PutRfx(s, "Sol Ring", 22704);
+    HandRfx(s, "Mogg Maniac", 22703); HandRfx(s, "Remand", 22705);
+    const Action spell = HandCastRfx(s, "Mogg Maniac");
+    const Action remand = HandCastRfx(s, "Remand");
+    std::vector<Action> plan{OrchardTapRfx(22701, 'R'), OrchardTapRfx(22702, 'R'), spell, remand};
+    plan[0].chosen_float_color = ""; plan[1].chosen_float_color = "";
+    TurnSolver::AssignOrchardFloatColors(s, plan);
+    const std::set<std::string> colours{plan[0].chosen_float_color.str(), plan[1].chosen_float_color.str()};
+    CHECK(colours == std::set<std::string>{"R", "U"});
+    GameState paid = s; REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan));
+    CHECK(paid.floating_mana.wild == 0);
+    ManaCost combined = spell.cost; AddManaCost(combined, remand.cost);
+    CHECK(TapForCostDirect(paid, combined, false));
+    plan[0].chosen_float_color = "G"; plan[1].chosen_float_color = "W";
+    TurnSolver::AssignOrchardFloatColors(s, plan);
+    CHECK(plan[0].chosen_float_color == "G"); CHECK(plan[1].chosen_float_color == "W");
+}
+
+TEST_CASE("Orchard flat plans bind surplus blue once in real play and rollout")
+{
+    EnsureCardsRfx();
+    const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PostCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 22801); PutRfx(s, "Forbidden Orchard", 22802);
+    for (int i = 0; i < 3; ++i) { PutRfx(s, "Mountain", 22810 + i); }
+    HandRfx(s, "Lightning Bolt", 22820); HandRfx(s, "Reality Spasm", 22821);
+    TurnSolver::Plan plan; plan.land_decided = true;
+    plan.actions = {OrchardTapRfx(22801, 'R'), OrchardTapRfx(22802, 'R'), HandCastRfx(s, "Lightning Bolt")};
+    plan.actions[0].chosen_float_color = ""; plan.actions[1].chosen_float_color = "";
+    GameState roll = s; TurnSolver::ApplyPlan(roll, plan, false);
+    GameState real = s;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20); engine.SetSearchPostCombat(true);
+    MtgTestSeam::CommitPhasePlan(engine, plan, false); engine.TakeTurn(real, false, ResolveStackRfx);
+    for (const GameState* result : {&roll, &real})
+    {
+        CHECK(GyCount(*result, 0, "Lightning Bolt") == 1);
+        CHECK(result->floating_mana.blue == 2); CHECK(result->floating_mana.wild == 0);
+    }
+}
+
+
+TEST_CASE("Orchard prefix allocation includes the selected land before reserving breakpoint blue")
+{
+    EnsureCardsRfx();
+    const auto saved = heurarm::t_arm;
+    struct Restore { heurarm::Arm saved; ~Restore() { heurarm::t_arm = saved; } } restore{saved};
+    heurarm::t_arm[heurarm::HINATA_PAYOFF_ORCHARD_PREP] = 0;
+    heurarm::t_arm[heurarm::HINATA_SOULFIRE_ORCHARD_PREP] = 1;
+    const HinataProvider provider;
+    GameState s = ArmedState(); s.m_provider = &provider; s.phase = Phase::PreCombatMain;
+    PutRfx(s, "Hinata, Dawn-Crowned", 22900);
+    PutRfx(s, "Cascade Bluffs", 22901);
+    for (int i = 0; i < 3; ++i) { PutRfx(s, "Forbidden Orchard", 22910 + i); }
+    for (int i = 0; i < 9; ++i) { TokenRfx(s, 22930 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(s, "Soulfire Eruption", 22950);
+    HandRfx(s, "Reality Spasm", 22951);
+    HandRfx(s, "Mountain", 22952);
+    HandRfx(s, "Irencrag Feat", 22953); // its RRR cannot be paid from the two spare units
+    bool found = false;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!plan.orchard_collection_prefix || plan.land_to_play != "Mountain") { continue; }
+        if (std::count_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand; }) != 1) { continue; }
+        const auto soul = std::find_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Soulfire Eruption"; });
+        if (soul == plan.actions.end()) { continue; }
+        int blue = 0;
+        for (const Action& a : plan.orchard_collection_prefix->taps)
+        { blue += a.chosen_float_color == "U"; }
+        CHECK(blue >= 2); // a U can also feed Cascade Bluffs; the paid remainder is decisive
+        GameState paid = s;
+        REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(paid, plan.actions));
+        PutRfx(paid, "Mountain", 22952);
+        REQUIRE(TapForCostDirect(paid, soul->cost, false));
+        CHECK(paid.floating_mana.blue == 2);
+        found = true;
+        break;
+    }
+    CHECK(found);
 }

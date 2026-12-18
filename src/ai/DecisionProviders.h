@@ -465,6 +465,23 @@ public:
     virtual CertStance Certificate() const = 0;
 };
 
+// Triple's policies start from the neutral deck surface, without Stompy's
+// creature tutor, cast-tier or cleanup assumptions.
+class TripleTriadProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "TripleTriad"; }
+    std::vector<std::string> TutorCandidates(const GameState&, int, const CardParams&) const override;
+    bool ConsiderFetchHold(const GameState&, const CardDefinition&) const override { return true; }
+    CertStance Certificate() const override
+    { return {CertState::NotAssessed, "Extra turns, upkeep exile and free top/hand casts require reachable-state verification."}; }
+    std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
+        const GameState&, int, const CardParams&,
+        const std::vector<std::pair<std::string,int>>&) const override;
+    // MTG_TRIPLE_LAZY_CTT (DEFAULT ON, exact): Ulamog's cast-trigger target fan held lazily, as Blood Sun's.
+    bool LazyCastTriggerTargetFan() const override;
+};
+
 // Zombies starts with the generic search policy. Its own provider gives future
 // deck-specific pruning and certificates a distinct, auditable home.
 class ZombiesProvider : public DeckProvider
@@ -2102,6 +2119,10 @@ class HinataProvider : public DeckProvider
 {
 public:
     bool UsesAutomaticOrchardPreparations() const override;
+    bool UsesPlanOwnedOrchardPreparation() const override;
+    bool PlanOwnedOrchardPreparation(const GameState& s, bool pre,
+        const std::vector<Action>& legal, std::vector<Action>& taps,
+        std::vector<int>& payoffs) const override;
     bool MayOfferAutomaticOrchardSetup(const GameState& s, bool pre) const override;
     void AutomaticOrchardSetupActions(const GameState& s, bool pre,
         const std::vector<Action>& legal, std::vector<Action>& out,
@@ -2573,6 +2594,9 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "CreatureGiving"; }
+    int BankManaTapEval(const GameState&, const Permanent&, const CardDefinition*, bool) const override;
+    bool RestrictsCollectedActions() const override { return true; }
+    bool CollectedActionAllowed(const GameState&, const Action&, bool) const override;
     std::vector<std::string> TutorCandidates(const GameState&, int, const CardParams&) const override;
     // The USER's cleanup-discard buckets (2026-10-09, docs/design/creature-giving-discard-policy-
     // proposal.md "Creature Giving: SETTLED"): MANA 5 sources / Suture Priest / Birds / Defense /
@@ -4776,6 +4800,12 @@ class StuffyDollProvider : public DeckProvider
 public:
     int BankManaTapEval(const GameState& s, const Permanent& source,
                        const CardDefinition* def, bool is_pre_combat) const override;
+    bool HasGreedyPrefixValueAdjustment() const override;
+    int GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                    const std::vector<Action>& cands, const std::vector<int>& sel,
+                                    bool is_pre_combat) const override;
+    bool CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+                                    bool is_pre_combat) const override;
     void ReflectTargetCandidates(const GameState& s, int src_number, int controller, int amount, int kind,
                                  std::vector<int>& io) const override;
     // Step 9b, USER-approved HEURISTIC prunes (restrict-only; lifted by MTG_UNPRUNE=redirectwindow / gchost /

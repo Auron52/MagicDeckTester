@@ -803,12 +803,12 @@ function plannedCount(name){ return LB.plannedCount(S.plan, name); }
 function leCount()         { return LB.leCount(S.plan); }
 function leMax()           { return LB.leMax(S.decision, S.plan); }
 function encodeLine()      { return LB.encodeLine(S.plan); }
-function queueCard(name, kind, target, targetName, fromTop) {
+function queueCard(name, kind, target, targetName, fromTop, exileNumber) {
   if (S.over || !S.decision || S.decision.type!=='main_phase') return;  // UI guard (browser-only state)
   hideVerdict();
   const before = S.plan.length;
   // fromTop: the revealed library TOP (Courser of Kruphix), not a hand copy -- see LB.queueCard.
-  S.plan = LB.queueCard(S.decision, S.plan, name, kind, fromTop);
+  S.plan = LB.queueCard(S.decision, S.plan, name, kind, fromTop, exileNumber);
   if (S.plan.length > before) {
     const e = S.plan[S.plan.length-1];
     // If a drag chose a specific enchant target, stamp it on the entry LB.queueCard just appended (it
@@ -2584,7 +2584,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
+const SUBDECISIONS = ['attack_defender','upkeep_priority','scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -2845,9 +2845,13 @@ function renderBoard() {
        // it as the land drop FROM THE TOP (`landtop=`); a hand copy of the same name stays separate.
        (me.library_top ? `<span class="life libtop${isMain&&(me.library_top.playable_land||me.library_top.playable_spell)?' playable':''}" `+
          `data-libtop="${esc(me.library_top.name)}" title="Top of your library (${me.library_top.private?'visible to you':'revealed'})`+
-         `${isMain&&me.library_top.playable_land?' -- click to play it as your land drop':isMain&&me.library_top.playable_spell?' -- click to cast this Merfolk spell':''}">top `+
+         `${isMain&&me.library_top.playable_land?' -- click to play it as your land drop':isMain&&me.library_top.playable_spell?' -- click to cast this spell':''}">top `+
          `<img src="${scryImg(me.library_top.name)}" alt="${esc(me.library_top.name)}" `+
          `style="height:52px;vertical-align:middle;border-radius:3px;${isMain&&(me.library_top.playable_land||me.library_top.playable_spell)?'cursor:pointer;outline:2px solid #6c6;':''}"></span>` : '')+
+       (me.exile_cards || []).map(c => `<span class="life" ${isMain&&c.playable?`data-exilecard="${c.number}"`:''} `+
+         `title="${esc(c.name)} — exiled${c.playable?' — may play this turn':''}">exiled `+
+         `<img src="${scryImg(c.name)}" alt="${esc(c.name)}" style="height:52px;vertical-align:middle;border-radius:3px;`+
+         `${isMain&&c.playable?'cursor:pointer;outline:2px solid #6c6;':''}"></span>`).join('')+
        (isMain?`<span class="dh">▼ drop here to plan a play</span>`:'')+`</div>`;
   h += `<div class="fieldrow"><div class="zone perms"><h3>Permanents (${mePerms.length+plannedPerms.length})</h3>`+
        zoneRow(mePerms.concat(plannedPerms), plannedPerms.length?'padrow':'')+`</div>`;
@@ -2999,10 +3003,17 @@ function renderBoard() {
     board.querySelectorAll('[data-libtop]').forEach(el => {
       el.onclick = e => { e.stopPropagation(); e.preventDefault();
         queueCard(me.library_top.name,
-                  me.library_top.playable_land ? 'land' : 'creature', null, null, true);
+                  me.library_top.playable_land ? 'land' : (me.library_top.kind || 'nonpermanent'), null, null, true);
         flashHint(`${me.library_top.playable_land?'Playing':'Casting'} ${me.library_top.name} from the top of your library. Click again to take it back.`); };
     });
   }
+  if (isMain) board.querySelectorAll('[data-exilecard]').forEach(el => {
+    el.onclick = e => {
+      e.stopPropagation(); e.preventDefault();
+      const card = (me.exile_cards || []).find(c => c.number === Number(el.dataset.exilecard));
+      if (card && card.playable) queueCard(card.name, card.kind, null, null, false, card.number);
+    };
+  });
   renderBanner(); renderEffects(); if(isMain){ renderPlanbar(); renderHand(); } wireBoard();
   if (dec) { wireDecisionBoard(d, dec); renderDecisionPanel(d, dec); }
   else if (S.actPick) renderActivationPicker();   // queue-time "which ability?" (see below)
@@ -4224,6 +4235,24 @@ function segmentNeed(seg){
   return LB.untapNeedToken((S.plan||[]).filter(p => (seg||[]).indexOf(p) < 0), entryPips);
 }
 function applyAccepted(planIndex, label, planView) {
+  const sourceView = validationPlanView(S.lastValidation, planIndex) || planView || planByIndex(S.decision, planIndex);
+  const sourceActions = (sourceView && sourceView.actions) || [];
+  const sourceUsed = new Set();
+  for (const queued of (LB.segmentParts(S.plan || [])[0] || [])) {
+    const verb = LB.lineVerb(queued);
+    if (!['cast', 'casttop', 'castexile'].includes(verb)) continue;
+    const i = sourceActions.findIndex((a, n) => !sourceUsed.has(n) && a.is_cast && a.card === queued.name
+      && !!a.cast_from_top === !!queued.fromTop && (a.exile_cast_source_number > 0) === !!queued.fromExile
+      && (!queued.fromExile || a.exile_cast_source_number === queued.num));
+    if (i < 0) continue;
+    sourceUsed.add(i);
+    const chosen = sourceActions[i];
+    if (chosen.free_mana_choice || chosen.exile_cast_source_number > 0) {
+      queued.freeManaSourceNumber = chosen.free_mana_source_number || 0;
+      queued.castCardNumber = chosen.cast_card_number || 0;
+    }
+  }
+
   // DISPLAY-ONLY RELABEL (USER 2026-09-05, seed 2: fifty-seven blink activations each logged as
   // "cast: Eldrazi Displacer"). The engine's summary uses one verb for the whole list, so a line
   // made ONLY of board activations ("Outlet: blink …", "Land: investigate") still reads "cast:".
@@ -4312,7 +4341,7 @@ function applyAccepted(planIndex, label, planView) {
   // Empty continuation -> empty token -> omitted.
   const need = segmentNeed(seg0);
   const withNeed = a => need ? a.concat([need]) : a;
-  if (dec0 && dec0.main_ordinal != null && (steps >= 2 || taps || need)) {
+  if (dec0 && dec0.main_ordinal != null && (LB.sequencePinned(seg0) || need)) {
     coKey = String(dec0.main_ordinal);
     (S.castOrder=S.castOrder||{})[coKey] = withNeed(['**'].concat(LB.sequenceTokens(seg0)));
   }
@@ -4929,7 +4958,7 @@ function renderDecisionPanel(d, dec){
   const panelScroll=sameDecision ? panel.scrollTop : 0;
   const gridScroll=sameDecision ? [...panel.querySelectorAll('.tutgrid')].map(g=>g.scrollTop) : [];
   const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order';
-  const isModal = isLook || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
+  const isModal = isLook || dec==='attack_defender' || dec==='upkeep_priority' || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
                 || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type'
                 || dec==='lackey_put' || dec==='demonstrate' || dec==='echo' || dec==='tutor_etb' // centered card-image modals
@@ -4970,6 +4999,8 @@ function renderDecisionPanel(d, dec){
                   : dec==='eot_put' ? eotPutPanelHtml(d)
                   : dec==='lifegain_counters' ? lifegainCountersPanelHtml(d)
                   : dec==='madness' ? madnessPanelHtml(d)
+                  : dec==='attack_defender' ? attackDefenderPanelHtml(d)
+                  : dec==='upkeep_priority' ? upkeepPriorityPanelHtml(d)
                   : dec==='tutor_etb' ? tutorPanelHtml(d)
                   : dec==='echo' ? echoPanelHtml(d)
                   : dec==='lightpaws' ? lightPawsPanelHtml(d)
@@ -5676,6 +5707,37 @@ function freeCastPanelHtml(d){
 }
 // Tutor target picker: IMAGE-based central modal, SINGLE-SELECT over legal candidates.
 // Library searches may be declined; targeted graveyard returns use -1 for the AI target.
+function attackDefenderPanelHtml(d){
+  let html='<h3>Declare attacker — choose defending player</h3><div class="tutgrid">';
+  for(const option of d.options||[]){
+    html+=`<button type="button" data-defender="${option.index}" class="ghost"><span>${esc(option.label||'')}</span></button>`;
+  }
+  return html+'</div>';
+}
+function commitAttackDefender(d,index){
+  const option=(d.options||[]).find(value=>value.index===index);
+  if(option) pushChoice(d,index,option.label);
+}
+function upkeepPriorityPanelHtml(d){
+  const attack=d.priority_window==='attack', cleanup=d.priority_window==='cleanup', main=d.priority_window==='main';
+  const ordering=attack && (d.options||[]).length>0 && d.options.every(option=>option.kind==='attack_trigger');
+  const title=ordering?'Order attack triggers':attack?'Declare attackers':cleanup?'Cleanup':main?'Main phase':'Upkeep';
+  const finish=attack?'Pass to continue combat.':cleanup?'Pass to start another cleanup step.':main?'Pass to continue your main phase.':'You may act now, or pass to move to the draw step.';
+  let html=`<h3>${title}${ordering?'':' — choose a response'}</h3>`+
+    `<div class="sub">${ordering?'Choose which waiting trigger goes on top next. Place all triggers before taking priority.':d.stack_size ? 'You may respond before the next stack object resolves.' : finish}</div>`;
+  html+='<div class="tutgrid">';
+  for(const option of d.options||[]){
+    html+=`<button type="button" data-upkeep="${option.index}" class="${option.kind==='pass'?'primary':'ghost'}">`+
+      (option.name?`<img loading="lazy" src="${scryImg(option.name,'small')}" alt=""/>`:'')+
+      `<span>${esc(option.label||option.name||'Pass')}</span></button>`;
+  }
+  return html+'</div>';
+}
+function commitUpkeepPriority(d,index){
+  const option=(d.options||[]).find(value=>value.index===index);
+  if(!option) return;
+  pushChoice(d,index,option.label||option.name||'Priority response');
+}
 function tutorPanelHtml(d){
   const cands=d.candidates||[];
   if(d.upkeep_ability){
@@ -6448,6 +6510,10 @@ function wireDecisionPanel(d, dec){
     panel.querySelectorAll('[data-lgc]').forEach(b=>b.onclick=()=>commitLifegainCounters(d, +b.dataset.lgc));
   else if (dec==='madness')
     panel.querySelectorAll('[data-mad]').forEach(b=>b.onclick=()=>commitMadness(d, +b.dataset.mad));
+  else if (dec==='attack_defender')
+    panel.querySelectorAll('[data-defender]').forEach(b=>b.onclick=()=>commitAttackDefender(d,+b.dataset.defender));
+  else if (dec==='upkeep_priority')
+    panel.querySelectorAll('[data-upkeep]').forEach(b=>b.onclick=()=>commitUpkeepPriority(d,+b.dataset.upkeep));
   else if (dec==='tutor_etb')
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>commitTutor(d, +b.dataset.opt));
   else if (dec==='echo')
@@ -6933,6 +6999,7 @@ function sacTutorPanelHtml(d){
   // An ETB multi-tutor TO HAND (Ranger of Eos, Squadron Hawk): PerformEtbTutorToHandMulti tags its
   // source "<name> (put in HAND)".
   const etbHand=!toothHand&&(d.source||'').endsWith('(put in HAND)');
+  const toTop=(d.source||'').endsWith('(put on TOP)');
   if (S._sacTutorFor !== d.decision_index){ S._sacTutorFor=d.decision_index; S.sacTutorSel=new Set(aiDragonSet(d)); }
   const sel=S.sacTutorSel, aiSet=new Set(aiDragonSet(d));
   let h=`<h3>${esc(d.source||'Defense of the Heart')} — put which creatures?</h3>`;
@@ -6942,6 +7009,8 @@ function sacTutorPanelHtml(d){
     ? `<div class="sub">Choose up to <b>${cap}</b> creature cards from your library to reveal and put into your hand. Your library will be shuffled.</div>`
     : toothPut
     ? `<div class="sub">Choose up to <b>${cap}</b> creature cards from your hand. They enter the battlefield together.</div>`
+    : toTop
+    ? `<div class="sub">Search your library for up to <b>${cap}</b> creatures and reveal them. Your library is shuffled once, then you choose their order on top.</div>`
     : etbHand
     ? `<div class="sub">Search your library for up to <b>${cap}</b> card${cap===1?'':'s'}, reveal them and put them into your hand. Your library will be shuffled. The AI’s picks are preselected.</div>`
     : `<div class="sub">Search your library for up to <b>${cap}</b> creature card${cap===1?'':'s'} and put them onto the battlefield. They enter in the order shown (left to right) — enter token-makers before a Massacre Wurm so its sweep catches the new tokens. The AI’s picks are preselected.</div>`;
@@ -7563,10 +7632,19 @@ function queueOptStore(){ try { return JSON.parse(localStorage.getItem('mdt_queu
 function queueOptEnabled(k){ const s=queueOptStore(); return (k in s) ? !!s[k] : !!QUEUE_OPT_DEFAULT[k]; }
 function setQueueOpt(k, on){ const s=queueOptStore(); s[k]=!!on; try { localStorage.setItem('mdt_queue', JSON.stringify(s)); } catch(e){} }
 function clueFuseEnabled(){ return queueOptEnabled('clue_fuse'); }
+// The engine can run a human game with its built-in defaults before the analyzer
+// has written a profile. Opt in explicitly; this does not certify its apparatus.
+function unprofiledDecksEnabled(){
+  try { return localStorage.getItem('mdt_unprofiled_decks')==='true'; } catch(e){ return false; }
+}
+function selectableDeck(d){ return d.hasProfile || unprofiledDecksEnabled(); }
 function toggleOptMenu(){ const m=$('optmenu'); if (m.style.display==='block'){ m.style.display='none'; return; } renderOptMenu(); m.style.display='block'; }
 function renderOptMenu(){
   const m=$('optmenu');
-  let h=`<h3>Decisions to surface</h3>`+
+  let h=`<h3>Deck availability</h3>`+
+    `<label class="optrow"><input id="allowunprofiled" type="checkbox" ${unprofiledDecksEnabled()?'checked':''}/>`+
+    `<span>Allow decks awaiting a profile<br/><small style="opacity:.7">Play manually and save references. Suggestions use default settings until the profile is ready.</small></span></label>`+
+    `<h3 style="margin-top:16px">Decisions to surface</h3>`+
     `<div class="sub">Checked = ask me (show the modal). Unchecked = let the AI decide with its heuristic default, no prompt. The engine still evaluates every decision either way — this only hides the prompt for repetitive choices.</div>`;
   Object.keys(AUTO_RESOLVABLE).forEach(t=>{
     h+=`<label class="optrow"><input type="checkbox" data-t="${t}" ${surfaceEnabled(t)?'checked':''}/><span>${esc(AUTO_RESOLVABLE[t])}</span></label>`;
@@ -7582,6 +7660,10 @@ function renderOptMenu(){
   });
   h+=`<div class="pbtns" style="margin-top:12px"><span class="spacer"></span><button id="optclose" class="ghost">Close</button></div>`;
   m.innerHTML=h;
+  m.querySelector('#allowunprofiled').onchange=async e=>{
+    try { localStorage.setItem('mdt_unprofiled_decks', String(e.target.checked)); } catch(err){}
+    await loadDecks();
+  };
   m.querySelectorAll('input[data-t]').forEach(cb=>cb.onchange=()=>setSurface(cb.dataset.t, cb.checked));
   // Re-render the board on change: the ⟳ badge and the click behaviour both read this pref, so an
   // un-rendered board would keep offering the old gesture until something else happened to redraw.
@@ -7993,10 +8075,10 @@ function fillVersions(){
     // "Current" rather than the deck name: the label sits under a control already titled Version,
     // and repeating the deck name is exactly the noise this split removed from the deck list.
     const lbl=d.version ? d.version : 'Current';
-    return `<option value="${esc(id)}"${d.hasProfile?'':' disabled'}>${esc(lbl)}${betaTag(d)}</option>`;
+    return `<option value="${esc(id)}"${selectableDeck(d)?'':' disabled'}>${esc(lbl)}${betaTag(d)}</option>`;
   }).join('');
-  const keep=list.find(d=>d.version===want && d.hasProfile);
-  const pick=keep || list.find(d=>!d.version && d.hasProfile) || list.find(d=>d.hasProfile) || list[0];
+  const keep=list.find(d=>d.version===want && selectableDeck(d));
+  const pick=keep || list.find(d=>!d.version && selectableDeck(d)) || list.find(selectableDeck) || list[0];
   if(pick) sel.value=pick.id||pick.deck;
   wrap.style.display = list.length>1 ? '' : 'none';
 }
@@ -8012,6 +8094,11 @@ function betaTag(d){ return TIER_TAG[d.tier] !== undefined ? TIER_TAG[d.tier] : 
 function showBetaNote(){
   const el=$('betanote'); if(!el) return;
   const d=DECK_META[selEntryId()];
+  if(d && !d.hasProfile && unprofiledDecksEnabled()){
+    el.style.display=''; el.classList.add('alpha'); el.textContent='profile pending';
+    el.title='You can play manually and save references. Suggestions use default settings until the profile is ready.';
+    return;
+  }
   const reasons=(d && d.tierReasons) || [];
   if(!d || (d.tier!=='alpha' && d.tier!=='beta') || !reasons.length){
     el.style.display='none'; el.textContent=''; el.title=''; el.classList.remove('alpha'); return;
@@ -8036,6 +8123,7 @@ function showBetaNote(){
         : '');
 }
 async function loadDecks() {
+  const selected=$('deck').value;
   const j=await (await fetch('/api/decks')).json();
   j.decks.forEach(d=>{ DECK_META[d.id||d.deck]=d; });
   // value is the entry ID, not the FILENAME: an archived list lives at
@@ -8052,12 +8140,14 @@ async function loadDecks() {
   const names=Object.keys(DECKS_BY_NAME).sort((a,b)=>
       (DECKS_BY_NAME[b].some(x=>x.hasProfile) - DECKS_BY_NAME[a].some(x=>x.hasProfile)) || a.localeCompare(b));
   $('deck').innerHTML=names.map(n=>{
-    const l=DECKS_BY_NAME[n], ship=l.find(d=>!d.version)||l[0], playable=l.some(d=>d.hasProfile);
+    const l=DECKS_BY_NAME[n], ship=l.find(d=>!d.version)||l[0], playable=l.some(selectableDeck);
     // The tag describes the SHIPPING list (what you get by picking the deck and nothing else); each
     // archived list carries its own tag on its own option below.
     return `<option value="${esc(n)}"${playable?'':' disabled'}>${esc(n)}${betaTag(ship)}`
          + `${l.length>1?` · ${l.length} lists`:''}</option>`;
   }).join('');
+  const previous=Array.from($('deck').options).find(o=>o.value===selected && !o.disabled);
+  if(previous) $('deck').value=selected;
   fillVersions();
   if(!j.binExists) showError('Simulator binary not found — build it first:\n  Linux/macOS:  ./build.sh\n  Windows:      build.cmd\n\nOr start the viewer with ./play.sh (play.cmd on Windows), which builds it for you.');
   checkServerFresh(j);

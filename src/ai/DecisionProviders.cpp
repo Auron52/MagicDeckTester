@@ -1,12 +1,15 @@
+#include "../core/CardOrigins.h"
 #include <array>
 #include <bit>      // std::popcount / std::countr_zero (the Vial-family curve fill's subset DP)
 #include <limits>
 #include <optional>
+#include <stdexcept>
 #include <map>
 #include "HeuristicArm.h"
 #include "ValueArm.h"
 #include "ManaOracle.h"
 #include "../core/EnvFlags.h"
+#include "../core/LifeChanges.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun step 6: RevelationClassOrder reads EffectiveLandDef
 #include <iostream>
 #include <cstdlib>
@@ -40,6 +43,109 @@
 #include "../core/WorkCounters.h" // immediate-win response previews are real work
 #include "../core/RouteTape.h"     // active route replay/recording blocks native response previews
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
+
+std::vector<std::string> TripleTriadProvider::TutorCandidates(
+    const GameState& state, int controller, const CardParams& params) const
+{
+    std::vector<std::string> all = DeckProvider::TutorCandidates(state, controller, params);
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor) || all.size() < 2
+        || controller != state.active_player_index || !params.tutor_to_top || params.tutor_top_count > 1)
+    { return all; }
+    auto legal = [&](const char* name)
+    { return std::find(all.begin(), all.end(), name) != all.end(); };
+    bool triad_live = false, multiverse_live = false, triad_held = false, threat = false, arbor = false;
+    auto see_owned = [&](const Card& card, bool live)
+    {
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+        if (!def) { return; }
+        const auto& pp = def->params;
+        triad_held = triad_held || pp.upkeep_triad_exile_free_play;
+        triad_live = triad_live || (live && pp.upkeep_triad_exile_free_play);
+        multiverse_live = multiverse_live || (live && pp.free_hand_or_top_cast_once_own_turn);
+        // The shipped threat set is explicit policy, not a generic mana-value proof.
+        const auto& name = card.m_name;
+        threat = threat || name == "Emrakul, the Aeons Torn" || name == "Kozilek, Butcher of Truth"
+            || name == "Ulamog, the Ceaseless Hunger" || name == "Terastodon";
+        arbor = arbor || name == "Arbor Elf";
+    };
+    for (const Card& card : state.players[controller].hand) { see_owned(card, false); }
+    for (const Permanent& permanent : state.battlefield)
+    {
+        if (permanent.controller_index == controller && !permanent.def_absent && !permanent.pay_sac_eaten)
+        { see_owned(permanent.card, true); }
+    }
+    // A presently playable native-exile card is already available; expired exile
+    // is not a held piece. Exact permission legality is shared with the emitter.
+    for (const auto& permission : state.exile_play_permissions)
+    {
+        if (permission.caster_index != controller || permission.expiry_turn_seq != state.TurnSeq()
+            || !permission.mana_cost_waived) { continue; }
+        for (const Card& card : state.exile)
+        { if (card.m_number == permission.card_number) { see_owned(card, false); break; } }
+    }
+    const bool enabler = triad_live || multiverse_live;
+    const bool enchantment_tutor = params.tutor_types == std::vector<std::string>{"Artifact","Enchantment"};
+    const bool creature_tutor = params.tutor_types == std::vector<std::string>{"Creature"};
+    if (enchantment_tutor)
+    {
+        if (!triad_held && legal("Triple Triad")) { return {"Triple Triad"}; }
+        if (triad_live && legal("One with the Multiverse"))
+        {
+            if (!threat && legal("Platinum Emperion"))
+            { return {"One with the Multiverse", "Platinum Emperion"}; }
+            return {"One with the Multiverse"};
+        }
+        if (triad_live && !threat && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
+    }
+    if (creature_tutor)
+    {
+        if (enabler && legal("Emrakul, the Aeons Torn")) { return {"Emrakul, the Aeons Torn"}; }
+        if (enabler && !threat && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
+        if (!enabler && state.turn_number <= 2 && !arbor && legal("Arbor Elf")) { return {"Arbor Elf"}; }
+    }
+    return all;
+}
+
+// The cast-trigger target fan held lazily (DecisionProvider::LazyCastTriggerTargetFan): an identity of the candidate
+// list -- the same plans in the same order, only clones nothing reads are never built (MTG_PB_LAZY_CANDS_VERIFY checks
+// every index). A Triple Triad T8 board casting Ulamog from the library top fanned ~600 target ranks per plan, ~41k
+// materialised plans per enumeration, and the main-preparation endpoints each re-ran it. =0 materialises the fan.
+bool TripleTriadProvider::LazyCastTriggerTargetFan() const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_LAZY_CTT", true);   // DEFAULT ON (exact); =0 materialises the fan
+    return on;
+}
+
+std::optional<std::vector<std::string>> TripleTriadProvider::OrderedTutorTopSinglePackage(
+    const GameState& state, int controller, const CardParams& params,
+    const std::vector<std::pair<std::string,int>>& copies) const
+{
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
+        || controller != state.active_player_index || !params.tutor_to_top || params.tutor_top_count != 3)
+    { return std::nullopt; }
+    bool enabler = false;
+    for (const auto& permanent : state.battlefield)
+    {
+        if (permanent.controller_index != controller || permanent.def_absent || permanent.pay_sac_eaten) { continue; }
+        const auto* def = CardDatabase::Instance().LookupCached(permanent.card);
+        if (def && (def->params.upkeep_triad_exile_free_play || def->params.free_hand_or_top_cast_once_own_turn))
+        { enabler = true; break; }
+    }
+    if (!enabler) { return std::nullopt; }
+    constexpr const char* emrakul = "Emrakul, the Aeons Torn";
+    const auto found = std::find_if(copies.begin(), copies.end(), [](const auto& entry)
+    { return entry.first == "Emrakul, the Aeons Torn" && entry.second >= 2; });
+    if (found == copies.end()) { return std::nullopt; }
+    // USER: the established finishing line does not search over the middle.
+    // Select one legal remaining copy deterministically, including a third
+    // Emrakul when available. The engine has not built any permutations yet.
+    for (const auto& entry : copies)
+    {
+        const int remaining = entry.second - (entry.first == emrakul ? 2 : 0);
+        if (remaining > 0) { return std::vector<std::string>{emrakul, entry.first, emrakul}; }
+    }
+    return std::nullopt;
+}
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
     const GameState&, const std::vector<Action>& actions,
@@ -3435,7 +3541,7 @@ void StuffyDollProvider::IndestructibleGrantTargetCandidates(const GameState& s,
         }
         if (gc != nullptr)
         {
-            std::vector<int> hosts = LegalEnchantTargets(s, me, gc->params);
+            std::vector<int> hosts = LegalEnchantTargets(s, me, gc->params, gc);
             if (hosts.size() > 1) { DamageBackAuraHostCandidates(s, *gc, hosts); }   // lifted by its own gate inside
             for (int h : hosts)
             {
@@ -3681,6 +3787,16 @@ bool StuffyDollProvider::PlanMoveOrderBack(const GameState& s, const std::vector
     return false;
 }
 
+// DEFAULT ON: Stuffy's -1 tap value belongs to greedy play. Keeping the
+// searched menu's ordinary value preserves its earlier move order without
+// removing any plan. =0 retains the old hold value in searched collection too.
+extern bool TurnSolverInGreedySolve();
+static bool OrchardHoldEvalApplies()
+{
+    static const bool greedy_only_env = EnvOn("MTG_ORCHARD_HOLD_EVAL_GREEDY_ONLY", true);
+    return !heurarm::Flag(heurarm::ORCHARD_HOLD_EVAL_GREEDY_ONLY, greedy_only_env) || TurnSolverInGreedySolve();
+}
+
 int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                       const CardDefinition* def, bool is_pre_combat) const
 {
@@ -3691,7 +3807,7 @@ int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& sou
     // cases recover at depth 8 / unlimited. Every tap/cast plan stays offered.
     static const bool hold = EnvOn("MTG_STUFFY_ORCHARD_HOLD_EVAL", true); // DEFAULT ON; =0 restores tap value 2
     if (def != nullptr && def->params.taps_spawn_opp_token
-        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold)) { return -1; }
+        && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold) && OrchardHoldEvalApplies()) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
 
@@ -3732,8 +3848,110 @@ static bool StuffyCollectedActionAllowedOnBoard(const GameState& s, const Action
         >= s.players[static_cast<std::size_t>(1 - s.active_player_index)].life;
 }
 
+// THE ORCHARD READER FOLD (MTG_STUFFY_ORCHARD_READER_FOLD, DEFAULT ON; a sound fold, not a heuristic; 2026-12-13,
+// docs/design/orchard-deck-slowdown-recovery.md). USER: "If we need the mana in main 1 we create the token then. If we
+// don't we create it at the beginning of main 2, since all of our sweepers (that care about opponent creatures) are
+// cast there." An explicit Forbidden Orchard pre-cast tap (IsOrchardPreCastTap: it runs before every cast of its plan)
+// differs from leaving that Orchard to the payer only in WHEN its Spirit appears. In this deck the only readers of the
+// opposing creature count are the sweepers (Blasphemous Act's cost, Chain Reaction's X, and the Shaman en-Kor pulls
+// and reflections they drive); the goldfish opponent's Spirits never block or attack. The one other spell that can
+// read the Spirit is Loran's Escape (trick_targets_artifact_or_creature: its target is any artifact or creature, either
+// side): a pre-cast tap can create the Spirit that Escape then targets, which the plan without the tap cannot (the
+// target is chosen before the payer's tap makes its Spirit), and an Escaped Spirit survives a later sweeper into the
+// next turn. So Escape counts as a reader here too (2026-12-13: the fold first missed it; unit test "Orchard prefix
+// admission: Escape can target the Spirit a real selected tap creates"). So a plan that taps an Orchard
+// and casts no reader (call it A) is dominated by the same plan without the tap (B): B's payer may tap the same
+// Orchard for the same mana (the identical board), and if it pays from another source instead, B keeps the Orchard
+// untapped, which can still tap for any colour plus the same Spirit before the next sweeper (a pre-cast tap in that
+// plan, or a breakpoint continuation's) and otherwise makes it at last priority before our next untap
+// (MTG_ORCHARD_LAST_PRIORITY_TAP). Every Spirit that A puts in front of a reader, B can put there too. Hence:
+//   * SelectedPrefixActionsAllowed / CollectedOrchardTailAllowed drop an Orchard pre-tap whose plan casts no reader
+//     (sweeper or Escape);
+//   * CollectedActionAllowed does not even collect the tap when no reader this phase could be cast: no Escape in hand
+//     and either no sweeper in hand, or main 1 under the USER's main split with no sweeper passing the (optimistic,
+//     all-Orchards-tapped) lethal exception -- the same test the sweeper's own main-1 admission makes.
+// Never consulted under human play (the viewer keeps every tap); lifted with the provider prunes (DecisionUnpruned).
+static bool StuffyOrchardReaderFoldOn()
+{
+    static const bool on = EnvOn("MTG_STUFFY_ORCHARD_READER_FOLD", true);   // DEFAULT ON; =0 collects every tap
+    return heurarm::Flag(heurarm::STUFFY_ORCHARD_READER_FOLD, on) && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+static bool StuffyCastsSweeper(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && StuffyIsCreatureSweeper(*d);
+}
+
+// A fold READER: a creature-count sweeper, or a Loran's Escape that can be reading the tap's Spirit (above). An Escape
+// whose target is OUR permanent (on `board` under our control, or a same-plan hand card: trick_hand_target) reads no
+// Spirit: the plan without the tap casts the same Escape on the same target, so the tap stays dominated exactly as in
+// a plan with no reader. Only an Escape on an opponent's permanent -- or on a target `board` does not hold yet (the
+// Spirit a selected tap is about to create) -- keeps the tap. (2026-12-13: counting EVERY Escape as a reader re-admitted
+// a tap into every Escape plan, own-creature targets included; at the shipped budget that moved seven Stuffy searched
+// games one turn slower than pre-Coin, smoke d5 g7 / g27, reg d5 g101 / g148, 2HG reg g3 / smoke g7.)
+static bool StuffyCastsOrchardReader(const GameState& board, const Action& a)
+{
+    if (StuffyCastsSweeper(a)) { return true; }
+    if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || !d->params.trick_targets_artifact_or_creature) { return false; }
+    if (!a.trick_hand_target.empty()) { return false; }
+    for (const Permanent& p : board.battlefield)
+    {
+        if (p.card.m_number == a.enchant_target) { return p.controller_index != board.active_player_index; }
+    }
+    return true;
+}
+
+// Could any sweeper be cast in this phase (the collection-time half of the fold)? Main 2, or main 1 without the
+// split: any sweeper in hand. Main 1 under the split: one whose lethal exception holds with every untapped Orchard
+// tapped (the optimistic bound the sweeper's own collection uses).
+static bool StuffyOrchardTapHasReader(const GameState& s, bool is_pre_combat)
+{
+    std::vector<const CardDefinition*> sweepers;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.trick_targets_artifact_or_creature) { return true; }   // Escape: either main
+        if (d != nullptr && StuffyIsCreatureSweeper(*d)) { sweepers.push_back(d); }
+    }
+    if (sweepers.empty()) { return false; }
+    if (!is_pre_combat || !StuffyMainSplitOn()) { return true; }
+    if (!StuffySplitLethalM1On()) { return false; }
+    GameState all = s;
+    std::vector<Action> taps;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd == nullptr || !pd->params.taps_spawn_opp_token) { continue; }
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
+        if (offer.free_faces.empty()) { continue; }
+        Action tap;
+        tap.kind = Action::Kind::BankManaTap;
+        tap.card_name = p.card.m_name;
+        tap.sac_source_id = p.card.m_number;
+        tap.chosen_float_color = std::string(1, offer.free_faces.front());
+        if (TurnSolver::IsOrchardPreCastTap(tap)) { taps.push_back(std::move(tap)); }
+    }
+    if (!taps.empty() && !TurnSolver::ApplyOrchardPreCastTaps(all, taps)) { all = s; }
+    for (const CardDefinition* d : sweepers)
+    {
+        Action cast;
+        cast.kind = Action::Kind::CastFromHand;
+        cast.card_name = d->card.m_name;
+        cast.def = d;
+        if (StuffyCollectedActionAllowedOnBoard(all, cast, is_pre_combat)) { return true; }
+    }
+    return false;
+}
+
 bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
 {
+    if (a.kind == Action::Kind::BankManaTap && StuffyOrchardReaderFoldOn() && TurnSolver::IsOrchardPreCastTap(a))
+    { return StuffyOrchardTapHasReader(s, is_pre_combat); }
     if (StuffyCollectedActionAllowedOnBoard(s, a, is_pre_combat)) { return true; }
     // Optimistic COLLECTION only: keep a main-1 sweeper whose existing lethal exception could
     // become true after legal pre-cast Orchard taps. The selected-prefix hook below rechecks the
@@ -3765,10 +3983,72 @@ bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action
         && StuffyCollectedActionAllowedOnBoard(prefix, a, is_pre_combat);
 }
 
-bool StuffyDollProvider::RestrictsSelectedPrefixActions() const { return StuffyMainSplitOn(); }
+// THE CHAIN REACTION ORCHARD CREDIT (MTG_STUFFY_ORCHARD_CHAIN_CREDIT, DEFAULT ON). GREEDY ONLY: this hook is read
+// solely by SolveUncachedBody (the depth-0 runner and the beyond-horizon playout, both behind a GreedyPermit), never
+// by a node with search depth left. Chain Reaction's X is the number of creatures on the battlefield as it resolves,
+// and every reflector of ours (Stuffy Doll, Mogg Maniac, Boros Reckoner, Screaming Nemesis, Spiteful Sliver) turns
+// one more point of X into one more point at the opponent. An Orchard tapped before the cast adds its Spirit to X; an
+// Orchard the payer leaves untapped adds nothing to this Chain Reaction (its last-priority Spirit comes after). The
+// greedy ranks a plan by the sum of its action evals, which cannot see X, and this deck prices a bare Orchard tap at
+// -1 (MTG_STUFFY_ORCHARD_HOLD_EVAL), so the greedy always left the Orchards to the payer and cast a smaller Chain
+// Reaction than the pre-Coin engine (whose Spirits came for free), e.g. regression d0 gi204: two untapped Orchards
+// beside a T5 Chain Reaction, X 8 instead of 10, the kill a turn later. Credit 3 per creature the selected Orchard
+// prefix adds, on a plan that casts Chain Reaction. A playout policy, permitted beyond the horizon.
+static bool StuffyOrchardChainCreditOn()
+{
+    static const bool on = EnvOn("MTG_STUFFY_ORCHARD_CHAIN_CREDIT", true);   // DEFAULT ON; =0 no credit
+    return heurarm::Flag(heurarm::STUFFY_ORCHARD_CHAIN_CREDIT, on);
+}
+bool StuffyDollProvider::HasGreedyPrefixValueAdjustment() const { return StuffyOrchardChainCreditOn(); }
+int StuffyDollProvider::GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                                    const std::vector<Action>& cands, const std::vector<int>& sel,
+                                                    bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (!StuffyOrchardChainCreditOn()) { return 0; }
+    bool chain = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d != nullptr && d->params.damage_all_creatures_count_creatures) { chain = true; break; }
+    }
+    if (!chain) { return 0; }
+    const auto creatures = [](const GameState& g)
+    {
+        int n = 0;
+        for (const Permanent& p : g.battlefield) { if (p.card.IsCreature()) { ++n; } }
+        return n;
+    };
+    return 3 * std::max(0, creatures(prefix) - creatures(before));
+}
+
+bool StuffyDollProvider::RestrictsSelectedPrefixActions() const { return StuffyMainSplitOn() || StuffyOrchardReaderFoldOn(); }
+bool StuffyDollProvider::CollectedOrchardTailAllowed(const GameState& prefix, const std::vector<Action>& tail,
+                                                     bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (!StuffyOrchardReaderFoldOn()) { return true; }
+    return std::any_of(tail.begin(), tail.end(),   // the ORCHARD READER FOLD (above)
+                       [&](const Action& a) { return StuffyCastsOrchardReader(prefix, a); });
+}
 bool StuffyDollProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
                                                       const std::vector<int>& sel, bool is_pre_combat) const
 {
+    if (StuffyOrchardReaderFoldOn())
+    {
+        // The ORCHARD READER FOLD (above): an Orchard pre-tap in a plan that casts no reader is dominated.
+        bool tap = false, reader = false;
+        for (int j : sel)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            tap = tap || TurnSolver::IsOrchardPreCastTap(a);
+            reader = reader || StuffyCastsOrchardReader(prefix, a);
+        }
+        if (tap && !reader) { return false; }
+        if (!StuffyMainSplitOn()) { return true; }
+    }
     for (int j : sel)
     {
         if (!StuffyCollectedActionAllowedOnBoard(prefix, cands[static_cast<std::size_t>(j)], is_pre_combat))
@@ -7057,6 +7337,15 @@ static bool HinataPayoffOrchardPrepOn()
         && !HumanPlayActive() && !DecisionUnpruned();
 }
 
+// Soulfire's existing cast choice owns its pre-declaration Orchard timing.
+// Colours remain the selected line's ordinary mana-payment problem.
+static bool HinataSoulfireOrchardPrepOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_SOULFIRE_ORCHARD_PREP", true); // DEFAULT ON; =0 restores ordinary payment timing
+    return heurarm::Flag(heurarm::HINATA_SOULFIRE_ORCHARD_PREP, on)
+        && !HumanPlayActive() && !DecisionUnpruned();
+}
+
 // The initial setup policy is cast-only and land-free; ordinary plans remain.
 static bool HinataSetupNativeBoard(const GameState& s)
 {
@@ -7271,7 +7560,33 @@ bool HinataProvider::AutomaticOrchardSetupTailAllowed(const GameState& s,
     return false;
 }
 
-bool HinataProvider::UsesAutomaticOrchardPreparations() const { return HinataPayoffOrchardPrepOn(); }
+bool HinataProvider::UsesAutomaticOrchardPreparations() const
+{ return HinataPayoffOrchardPrepOn(); }
+bool HinataProvider::UsesPlanOwnedOrchardPreparation() const
+{ return HinataSoulfireOrchardPrepOn(); }
+
+bool HinataProvider::PlanOwnedOrchardPreparation(const GameState& s, bool pre,
+    const std::vector<Action>& legal, std::vector<Action>& taps,
+    std::vector<int>& payoffs) const
+{
+    taps.clear(); payoffs.clear();
+    if (!HinataSoulfireOrchardPrepOn()) { return false; }
+    for (const Card& card : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+        if (d == nullptr || !d->params.damage_equals_top_mv) { continue; }
+        if (taps.empty())
+        {
+            std::vector<std::vector<Action>> preparations;
+            if (!AutomaticOrchardPreparations(s, pre, card, legal, preparations)) { return false; }
+            if (preparations.size() != 1)
+            { throw std::logic_error("Plan-owned Orchard preparation must be deterministic"); }
+            taps = std::move(preparations.front());
+        }
+        payoffs.push_back(card.m_number);
+    }
+    return !taps.empty() && !payoffs.empty();
+}
 
 bool HinataProvider::RestrictsSelectedPrefixActions() const { return HinataPayoffOrchardPrepOn(); }
 
@@ -7311,8 +7626,10 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     std::vector<std::vector<Action>>& preparations) const
 {
     preparations.clear();
-    if (!HinataPayoffOrchardPrepOn() || pre || !HinataInPlay(s)) { return false; }
     const CardDefinition* pd = CardDatabase::Instance().LookupCached(payoff);
+    const bool soulfire_prep = HinataSoulfireOrchardPrepOn() && pd != nullptr
+        && pd->params.damage_equals_top_mv && !LandNonManaAbilitiesSuppressed(s);
+    if (!soulfire_prep && (pre || !HinataPayoffOrchardPrepOn() || !HinataInPlay(s))) { return false; }
     if (pd == nullptr
         || !(pd->params.damage_equals_top_mv || IsCrackleCountSpell(*pd) || pd->params.damage_divided))
     { return false; }
@@ -7321,76 +7638,27 @@ bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
     // The prepared-board collector and actual payer validate the complete bill.
     ManaCost bill = EffectiveSpellCost(*pd, s);
     bill.generic = 0;
-    // The provider offers concrete colour-count allocations for every certified
-    // Orchard. A first-success payment query's used sources/faces are not forced
-    // choices: it can waste an Orchard on surplus W before paying RRR elsewhere.
-    // Keep actual U/R alternatives across unknown reveals, with no recolouring
-    // at spend time. Canonical physical order and tapping all supported sources
-    // are named provider prunes; their quality and cost remain measured gates.
-    std::vector<int> sources;
-    std::string colors;
+    std::vector<Action> taps;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index || p.tapped
             || p.card.m_name != "Forbidden Orchard") { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr || ManaProducedPerTap(*d) != 1 || LandAuraBonus(s, p) != 0) { continue; }
-        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
-        if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice) { continue; }
-        sources.push_back(p.card.m_number);
+        const auto it = std::find_if(legal_taps.begin(), legal_taps.end(), [&](const Action& a)
+            { return a.sac_source_id == p.card.m_number; });
+        if (it == legal_taps.end()) { continue; }
+        taps.push_back(*it);
+        taps.back().chosen_float_color = "";
+        taps.back().sac_victim_id = 0;
+        taps.back().eval = soulfire_prep ? 0 : -1;
     }
-    std::sort(sources.begin(), sources.end());
-    // legal_taps already carries CollectBankManaActions' demanded-colour fold.
-    // Four W/U/R sources have fifteen count allocations; an explicit full-face
-    // oracle may expose more, and each literal board needs its own collector.
-    for (char face : std::string("URWBG"))
-    {
-        bool all = !sources.empty();
-        for (int source : sources)
-        {
-            all = all && std::any_of(legal_taps.begin(), legal_taps.end(), [&](const Action& tap)
-                { return tap.sac_source_id == source && tap.chosen_float_color == std::string(1, face); });
-        }
-        if (all) { colors.push_back(face); }
-    }
-    std::vector<int> counts(colors.size(), 0);
-    std::function<void(std::size_t, int)> assign = [&](std::size_t slot, int left)
-    {
-        if (slot == colors.size())
-        {
-            if (left != 0) { return; }
-            std::vector<Action> taps;
-            std::size_t source_index = 0;
-            for (std::size_t c = 0; c < colors.size(); ++c)
-            {
-                for (int k = 0; k < counts[c]; ++k)
-                {
-                    const int source = sources[source_index++];
-                    for (const Action& tap : legal_taps)
-                    {
-                        if (tap.sac_source_id == source && tap.chosen_float_color == std::string(1, colors[c]))
-                        { taps.push_back(tap); taps.back().eval = -1; break; }
-                    }
-                }
-            }
-            if (taps.empty()) { return; }
-            std::sort(taps.begin(), taps.end(), [](const Action& a, const Action& b)
-                { return a.sac_source_id < b.sac_source_id; });
-            GameState prepared = s;
-            if (!TurnSolver::ApplyOrchardPreCastTaps(prepared, taps)) { return; }
-            // Query on a copy only. Its additional taps and flexible bookkeeping
-            // are discarded; the returned preparation owns literal Orchard faces.
-            GameState paid = prepared;
-            ManaPool leftover, produced;
-            BtFlexCollectScope collect(true);
-            if (!TapForCostBacktrack(paid, bill, false, prepared.floating_mana,
-                nullptr, nullptr, &leftover, 0, -1, 0, &produced)) { return; }
-            preparations.push_back(std::move(taps));
-            return;
-        }
-        for (int k = left; k >= 0; --k) { counts[slot] = k; assign(slot + 1, left - k); }
-    };
-    if (!colors.empty()) { assign(0, static_cast<int>(sources.size())); }
+    if (taps.empty()) { return false; }
+    GameState paid = s;
+    if (!TapForCostDirect(paid, bill, false)) { return false; }
+    std::sort(taps.begin(), taps.end(), [](const Action& a, const Action& b)
+        { return a.sac_source_id < b.sac_source_id; });
+    preparations.push_back(std::move(taps));
     return !preparations.empty();
 }
 
@@ -7457,7 +7725,7 @@ bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a,
         // Measurement proposal: spend this provider's explicit tap on Soulfire's
         // three required red pips. Other colours remain in human/unpruned play;
         // this is a named heuristic, not a generic equivalence claim.
-        if (a.chosen_float_color != "R") { return false; }
+        if (!a.chosen_float_color.empty() && a.chosen_float_color != "R") { return false; }
         for (const Card& card : s.ActivePlayer().hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
@@ -25740,6 +26008,19 @@ bool CreatureGivingProvider::SacTutorFreeGainPut(const CardDefinition& d) const
     return CgPutClassOf(d) == CgPutClass::kFreeGain;
 }
 
+int CreatureGivingProvider::BankManaTapEval(const GameState& s, const Permanent& source,
+                                           const CardDefinition* def, bool is_pre_combat) const
+{
+    // Late zero-valued creatures otherwise lose to a bare tap's +2 and the
+    // greedy tie-break drops the cast from {tap, creature}. Keep the mana for
+    // its actual payment. This is the earlier held-out hold-policy candidate,
+    // narrowed to greedy play: searched ordering and all legal choices remain.
+    static const bool hold = EnvOn("MTG_CG_ORCHARD_HOLD_EVAL"); // DEFAULT OFF pending measured adoption.
+    if (heurarm::Flag(heurarm::CG_ORCHARD_HOLD_EVAL, hold) && TurnSolverInGreedySolve()
+        && !HumanPlayActive() && def != nullptr && def->params.taps_spawn_opp_token) { return -1; }
+    return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
+}
+
 namespace
 {
 bool CgResponseNativeBoard(const GameState& s)
@@ -25821,6 +26102,90 @@ bool CgResponseForeignContext(const GameState& s)
         || !s.pending_incinerator_damage.empty() || s.players_cant_gain_life_this_turn
         || s.cant_gain_life_rest_of_game_mask != 0;
 }
+}
+
+bool CreatureGivingProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool) const
+{
+    if (!TurnSolver::IsOrchardPreCastTap(a)) { return true; }
+    static const bool on = EnvOn("MTG_CG_ORCHARD_NO_READER_FOLD", true); // DEFAULT ON; =0 retains early taps.
+    static const bool last_priority = EnvOn("MTG_ORCHARD_LAST_PRIORITY_TAP", true);
+    if (!heurarm::Flag(heurarm::CG_ORCHARD_NO_READER_FOLD, on) || !last_priority
+        || s.active_player_index != 0 || CgResponseForeignContext(s) || !CgResponseNativeBoard(s))
+    { return true; }
+    const Player& ap = s.ActivePlayer();
+    if (!ap.staged_cards.empty() || !ap.suspended_cards.empty() || !ap.sideboard.empty()) { return true; }
+    static const std::vector<std::string> native_names{
+        "Forbidden Orchard", "Reflecting Pool", "City of Brass", "Windswept Heath", "Temple Garden",
+        "Breeding Pool", "Azorius Chancery", "Stomping Ground", "Tree of Tales", "Forest",
+        "Misty Rainforest", "Overgrown Tomb", "Defense of the Heart", "Hunted Phantasm", "Suture Priest",
+        "Massacre Wurm", "Soul Warden", "Essence Warden", "Varchild's War-Riders", "Birds of Paradise",
+        "Crop Rotation", "Enlightened Tutor", "Sylvan Scrying"};
+    const auto native_zone = [&](const auto& zone)
+    {
+        return std::all_of(zone.begin(), zone.end(), [&](const Card& c)
+            { return std::find(native_names.begin(), native_names.end(), c.m_name.str()) != native_names.end(); });
+    };
+    if (!native_zone(ap.hand) || !native_zone(ap.library) || !native_zone(ap.graveyard)) { return true; }
+    const bool searched = !TurnSolverInGreedySolve();
+    const int open_drops = std::max(0, ap.LandDropsAvailable() - ap.lands_played_this_turn);
+    int phase_mana_bound = s.floating_mana.Total() + s.floating_creature_mana.Total()
+        + s.floating_bigspell_mana.Total() + open_drops;
+    bool warden = false;
+    int priests = 0, ready_orchards = 0;
+    int payment_life_bound = 3 * std::max(0, ap.LandDropsAvailable() - ap.lands_played_this_turn);
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        if (p.card.m_name == "Suture Priest") { ++priests; }
+        warden = warden || p.card.m_name == "Soul Warden" || p.card.m_name == "Essence Warden";
+        if (p.tapped) { continue; }
+        if (p.card.IsLand()) { phase_mana_bound += p.card.m_name == "Azorius Chancery" ? 2 : 1; }
+        else if (p.card.m_name == "Birds of Paradise") { ++phase_mana_bound; }
+        if (p.card.m_name == "Forbidden Orchard") { ++ready_orchards; }
+        if (p.card.m_name == "City of Brass") { ++payment_life_bound; }
+        if (p.card.m_name == "Windswept Heath" || p.card.m_name == "Misty Rainforest")
+        { payment_life_bound += 3; }
+    }
+    // Each ready Orchard can create one Spirit in this native pool; each live
+    // Priest drains its controller once, including in two-headed games. Keep
+    // early taps when their drain can win immediately. Otherwise postponing
+    // them until payment or last priority preserves the drain, and casting
+    // another Priest first can only increase it. Removal and new-land timing
+    // readers remain guarded below, as does necessary Warden life gain.
+    if (priests > 0 && s.players[1].life <= priests * ready_orchards) { return true; }
+    // In this native pool nothing untaps a source: each ready City costs at
+    // most one life, each fetch plus shock at most three, and each remaining
+    // land drop at most three. Strictly surviving ALL those payments proves
+    // that delaying Warden gains cannot remove a payable continuation. Unknown
+    // cards/boards and Orchard-removal spells are excluded separately.
+    if (warden && ap.life <= payment_life_bound) { return true; }
+    for (const Card& c : ap.hand)
+    {
+        // Chancery (direct or Scrying-tutored) can return this Orchard only
+        // with a land drop left. Keep the measured greedy policy unchanged.
+        if (c.m_name == "Azorius Chancery")
+        { if (!searched || open_drops > 0) { return true; } continue; }
+        if (c.m_name != "Massacre Wurm" && c.m_name != "Crop Rotation" && c.m_name != "Sylvan Scrying")
+        { continue; }
+        if (!searched || c.m_is_staged) { return true; }
+        if (c.m_name == "Sylvan Scrying" && open_drops == 0) { continue; }
+        // An optimistic whole-phase mana ceiling, not a colour/payer pick:
+        // every ready native land yields <=1 (Chancery 2), every Bird <=1,
+        // and each remaining drop adds <=1 immediately (Chancery enters
+        // tapped). Count sick Birds, unfixed Pools and restricted float too.
+        // Crop costs one and replaces a land with at most one ready mana;
+        // Scrying costs mana, and this pool has no rituals or source untaps.
+        // Neither can lift that ceiling. An unreachable reader cannot justify
+        // any pre-cast Spirit; all ordinary plans and payable readers remain.
+        const CardDefinition* reader = CardDatabase::Instance().LookupCached(c);
+        if (reader == nullptr || EffectiveSpellCost(*reader, s).ManaValue() <= phase_mana_bound) { return true; }
+    }
+    // No lethal drain, necessary life gain or same-phase sweep reads the early Spirit, and no native
+    // remaining action can remove its Orchard. Ordinary payments still create Spirits;
+    // an unused Orchard creates one at last priority before Defense's next upkeep check.
+    // Casting a watcher first can only improve that delayed entry. No mana colour is lost:
+    // the ordinary payer can still tap this source in any colour when it needs it.
+    return false;
 }
 
 bool CreatureGivingProvider::CanRespondToSacTutor(const GameState& s,
@@ -30293,7 +30658,9 @@ static bool ModernFetchCollapsible(const GameState& state, const CardParams& p)
     return !p.fetch_land_types.empty() && p.land_search_activation_cost.has_value()
         && p.land_search_activation_cost->ManaValue() == 0 && p.land_search_activation_life_cost == 1
         && p.land_search_activation_sacrifice_self && p.land_search_count == 1
-        && state.players[state.active_player_index].life > 3;
+        && state.players[state.active_player_index].life > 3
+        && lifechange::CanPay(state, state.active_player_index, 1)
+        && FetchEntryCallbacksAllowCollapse(state, state.active_player_index);
 }
 
 // Tarn and Delta were legacy immediate fetches before Mill needed battlefield timing.
@@ -30303,6 +30670,9 @@ static bool ModernFetchCollapsible(const GameState& state, const CardParams& p)
 // in every deck: the battlefield model (and its hold) is the viewer's; the search keeps the immediate route.
 static bool LegacyImmediateOutsideMill(const GameState& state, const CardDefinition& land)
 {
+    // Native Triad priority can respond with this actual battlefield activation.
+    // Its provider owns whether the hold is useful; old decks keep their shim.
+    if (state.triad_rules_observable) { return false; }
     if (land.params.fetch_hold_human_only && !HumanPlayActive()) { return true; }
     const std::string& name = land.card.m_name.str();
     return (name == "Scalding Tarn" || name == "Polluted Delta")
@@ -30370,6 +30740,9 @@ bool FetchResolvesOnPlay(const GameState& state, const CardDefinition& land)
 {
     const CardParams& p = land.params;
     if (p.fetch_land_types.empty()) { return false; }
+    // This tests the activation, not the land drop: a forbidden crack still permits held entry.
+    if (!lifechange::CanPay(state, state.active_player_index, 1)
+        || !FetchEntryCallbacksAllowCollapse(state, state.active_player_index)) { return false; }
     if (LegacyImmediateOutsideMill(state, land)) { return true; }
     if (!p.land_search_activation_cost.has_value() || LegacyFetchImmediateOn()) { return true; }
     if (!OnePayLifeFetch(p)) { return false; }
@@ -31283,6 +31656,7 @@ namespace
     const EquipmentProvider      g_equipment;
     const MartyrLifegainProvider g_martyr_lifegain;
     const StompyProvider         g_stompy;
+    const TripleTriadProvider    g_triple_triad;
     const JumboCactuarProvider   g_jumbo_cactuar;
     const MinotaurProvider       g_minotaur;
     const DragonsProvider        g_dragons;
@@ -32850,7 +33224,7 @@ void CoinFlipProvider::TavernVictimCandidates(
             && !p.pay_sac_eaten && !p.marked_for_destruction
             && !p.is_animated && !p.exile_at_end && !p.sac_at_end_step
             && !p.skip_next_untap && !p.etb_tap_pending
-            && !p.storage_hold_this_turn && p.mana_tap_mark == 0
+            && !p.storage_hold_this_turn && p.mana_tap_mark == 0 && p.mana_tap_life_loss == 0
             && p.counters.empty() && p.charge_counters == 0
             && p.storage_counters == 0 && unattached(p);
     };
@@ -37088,6 +37462,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Order matters only if a deck mixed signatures; today each is exclusive (verified).
     bool anti = false, th = false, vial = false, hinata = false, burn = false, dragonstorm = false;
     bool treefolk = false;
+    bool triple_triad = false;
     bool mill = false; // gated library effects; fetch lands alone cannot set this signature
     bool extra_turn_resolve = false, extra_turn_signature = false;
     bool slivers = false;   // Hatchery Sliver / Thrumming Hivepool: SliversProvider, inside `vial`
@@ -37485,6 +37860,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // exchanged during deck screening without reverting to another deck's provider.
         if (p.pyromancer_ascension || p.scepter_imprint_instant)
         { creatureless_burn = true; }
+        if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
         { coin_flip = true; }
@@ -38194,6 +38570,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Shades: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras` (Gauntlet of
     // Power's land_tap_bonus) and `anti` (the tutors).
     if (shades) { return g_shades; }
+    if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
     if (creatureless_burn) { return g_creatureless_burn; }
     if (buyback) { return g_buyback; }
     // Donate: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the
@@ -44340,8 +44717,17 @@ static BrunaCensus BrunaTakeCensus(const GameState& s, int me)
             if (y > 0) { (p.creature_mana_only ? cen.supply_cre : cen.supply_any) += y; }
             ((p.creature_mana_only || p.mana_only_spell_min_mv > 0) ? cen.col_cre : cen.col_any) |= WishColourBits(p.produces);
         }
-        if (p.is_land_aura)   // Wild Growth: its extra mana (an empty list = any colour)
-        { cen.col_any |= p.land_aura_produces.empty() ? 0x1fu : WishColourBits(p.land_aura_produces); }
+        if (q.card.IsLand())
+        {
+            for (const Permanent& aura : s.battlefield)
+            {
+                if (aura.aura_attached_to != q.card.m_number || aura.pay_sac_eaten) { continue; }
+                const CardDefinition* ad = db.LookupCached(aura.card);
+                if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+                const auto& prod = LandAuraProducesFor(*ad, aura);
+                cen.col_any |= prod.empty() ? 0x1fu : WishColourBits(prod);
+            }
+        }
         if (q.card.IsCreature())
         {
             cen.creature_bf = true;
@@ -45864,21 +46250,25 @@ Census CensusOf(const GameState& s, int controller)
             if (LandHasSubtypeNow(s, p, "Forest")) { ++c.forests; }
             continue;
         }
-        if (IsManaAura(d) && p.aura_attached_to != 0)
+    }
+    // The host's controller receives this mana even when another player controls the Aura.
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.aura_attached_to == 0 || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!IsManaAura(d)) { continue; }
+        bool on_our_land = false;
+        for (const Permanent& h : s.battlefield)
         {
-            bool on_our_land = false;
-            for (const Permanent& h : s.battlefield)
-            {
-                if (h.card.m_number == p.aura_attached_to)
-                { on_our_land = h.controller_index == controller && h.card.IsLand(); break; }
-            }
-            if (!on_our_land) { continue; }
-            const std::vector<Color>& prod = LandAuraProducesFor(*d, p);
-            bool w = prod.empty();
-            for (Color col : prod) { w = w || col == Color::White; }
-            c.total += d->params.land_aura_extra_mana;
-            if (w) { c.white += d->params.land_aura_extra_mana; }
+            if (h.card.m_number == p.aura_attached_to)
+            { on_our_land = h.controller_index == controller && h.card.IsLand() && !h.pay_sac_eaten; break; }
         }
+        if (!on_our_land) { continue; }
+        const std::vector<Color>& prod = LandAuraProducesFor(*d, p);
+        bool w = prod.empty();
+        for (Color col : prod) { w = w || col == Color::White; }
+        c.total += d->params.land_aura_extra_mana;
+        if (w) { c.white += d->params.land_aura_extra_mana; }
     }
     for (const Card& lc : pl.library)
     {
@@ -50498,10 +50888,19 @@ std::vector<int> SeaCreaturesProvider::CleanupDiscardCandidates(
         if (p.controller_index != me) { continue; }
         const CardDefinition* d = def_of(p.card);
         if (p.card.IsLand())
-        { board_mana += d ? std::max(1, d->params.produces_amount) : 1; own_lands.push_back(&p); }
+        {
+            board_mana += d ? std::max(1, d->params.produces_amount) : 1;
+            own_lands.push_back(&p);
+            for (const Permanent& aura : s.battlefield)
+            {
+                if (aura.aura_attached_to != p.card.m_number || aura.pay_sac_eaten) { continue; }
+                const CardDefinition* ad = def_of(aura.card);
+                if (ad != nullptr && ad->params.is_land_aura)
+                { board_mana += std::max(0, ad->params.land_aura_extra_mana); }
+            }
+        }
         else if (d != nullptr && (d->params.mana_rock || d->tmpl == CardTemplate::ManaDork))
         { board_mana += std::max(1, d->params.produces_amount); }
-        else if (d != nullptr && d->params.is_land_aura) { board_mana += std::max(0, d->params.land_aura_extra_mana); }
         if (d != nullptr && d->params.saga_chapters > 0) { own_sagas.push_back(&p); }
         if (p.card.IsCreature() || p.is_animated) { board_power += std::max(0, p.EffectivePower()); }
     }
@@ -55244,6 +55643,7 @@ static void SigCard(std::vector<long long>& v, const Card& c)
     v.push_back(c.m_supertype_mask); v.push_back(c.m_color_mask); v.push_back(static_cast<long long>(c.m_keyword_mask));
     v.push_back(c.m_power.has_value() ? *c.m_power : -100000); v.push_back(c.m_toughness.has_value() ? *c.m_toughness : -100000);
     v.push_back(c.m_is_staged); v.push_back(c.m_impulse_no_land); v.push_back(c.m_staged_expiry);
+    FoldCardOrigin(c, [&](std::uint64_t value) { v.push_back(static_cast<long long>(value)); });
     SigCost(v, c.m_mana_cost);
 }
 static void SigCards(std::vector<long long>& v, const std::vector<Card>& cs)
@@ -55313,6 +55713,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(static_cast<long long>(s.game_seed)); v.push_back(static_cast<long long>(s.search_count));
     v.push_back(s.opponent_search_count);
     v.push_back(s.opponent2_slot); v.push_back(s.opponent2_search_count);
+    FoldTriadRulesState(s, [&](std::uint64_t value) { v.push_back(static_cast<long long>(value)); });
     v.push_back(static_cast<long long>(s.opponent2_library.size())); SigCards(v, s.opponent2_hand);
     v.push_back(static_cast<long long>(s.shuffle_salt)); v.push_back(static_cast<long long>(s.shuffle_salt_opening));
     v.push_back(static_cast<long long>(s.shuffle_salt_search));
@@ -55346,6 +55747,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         SigCard(v, p.card);
         if (p.upkeep_sac_tutor_source) { v.push_back(0xD07A6034LL); v.push_back(p.card.m_number); }
         v.push_back(p.controller_index); v.push_back(p.owner_index); v.push_back(p.tapped); v.push_back(p.def_absent);
+        if (p.declared_attack_member) { v.push_back(0x4445434C4D454D42LL); v.push_back(p.card.m_number); }
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
         v.push_back(p.animated_printed_types); v.push_back(p.temp_haste); v.push_back(p.temp_lifelink);
@@ -55353,13 +55755,18 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         if (p.temp_attack_despite_defender) { v.push_back(0xADF0D); }   // Assault Formation grant (gated)
         v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
         v.push_back(p.exile_at_end); v.push_back(p.pay_sac_eaten); v.push_back(p.mana_tap_mark); v.push_back(p.echo_resolved);
+        if (p.mana_tap_life_loss != 0) { v.push_back(0x11FEC055); v.push_back(p.mana_tap_life_loss); }
+        if (p.multiverse_free_cast_used) { v.push_back(0x4D554C5449564552LL); }
         v.push_back(p.storage_hold_this_turn); v.push_back(p.loyalty_activated_this_turn);
         v.push_back(p.colored_cast_lifegain_used_this_turn); v.push_back(p.storied_draw_used_this_turn);
         v.push_back(p.lifegain_counters_used_this_turn); v.push_back(p.chosen_color); v.push_back(p.garth_chosen_mask);
         v.push_back(p.chosen_keyword_mask); v.push_back(p.chosen_subtype_id); v.push_back(p.paired_with);
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);
-        v.push_back(p.aura_attached_to); v.push_back(p.pending_death_trigger); v.push_back(p.charge_counters);
+        v.push_back(p.aura_attached_to); v.push_back(0);
+        if (p.delayed_death_head != 0)
+        { delayeddeath::FoldContent(s, p.delayed_death_head, [&](std::uint64_t z) { v.push_back(static_cast<long long>(z)); }); }
+        v.push_back(p.charge_counters);
         v.push_back(p.verse_counters); v.push_back(p.lore_counters); v.push_back(p.storage_counters); v.push_back(p.loyalty);
         v.push_back(p.ice_counters); v.push_back(p.age_counters); v.push_back(p.spore_counters); v.push_back(p.fade_counters);
         v.push_back(p.created_by_number); v.push_back(p.quest_counters); v.push_back(p.hone_counters);
@@ -55538,11 +55945,12 @@ static void TapLand(Ctx& cx, int bf_idx)
     ManaPool eff = cx.s.floating_mana;
     for (const Permanent& a : cx.s.battlefield)
     {
-        if (a.aura_attached_to != p.card.m_number || a.controller_index != cx.me) { continue; }
+        if (a.aura_attached_to != p.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = DefOf(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
-        if (ad->params.land_aura_produces.size() == 1)
-        { eff.Add(ad->params.land_aura_produces[0], ad->params.land_aura_extra_mana); }
+        const std::vector<Color>& aura_prod = LandAuraProducesFor(*ad, a);
+        if (aura_prod.size() == 1)
+        { eff.Add(aura_prod[0], ad->params.land_aura_extra_mana); }
     }
     auto want = [&](Color c) -> int
     {
@@ -55597,10 +56005,11 @@ static void TapLand(Ctx& cx, int bf_idx)
         std::fprintf(stderr, "[combo-route]     t%d tap %s -> %s%s%s\n", cx.s.turn_number,
                      d->card.m_name.str().c_str(), ColorName(best), a.empty() ? "" : " +aura ", a.c_str());
     }
+    const int tapped_number = p.card.m_number;
     TapSourceIntoFloat(cx.s, cx.me, p, *d, best, cx.s.floating_mana, nullptr,
                        /*for_creature=*/false, aura_colors.empty() ? nullptr : &aura_colors);
     if (IsForbiddenOrchard(d) && !LandNonManaAbilitiesSuppressed(cx.s))
-    { SpawnOpponentSpirit(cx.s); }
+    { OrchardTapTrigger(cx.s, tapped_number); }
 }
 
 // Pay a FLAT cost out of the float: coloured pips from their colour then from wild, {C} pips from
@@ -57647,6 +58056,18 @@ static std::uint64_t BoardKey(const GameState& s, int me)
                        ? 1315423911ULL * static_cast<std::uint64_t>(p.equipped_to) + 17
                        : 0);
         }
+    }
+    // The trial taps our lands, so foreign attached mana Auras are inputs too. Color locks and
+    // logical sacrifices must split a certificate even when the Aura's physical slot stays put.
+    for (const Permanent& aura : s.battlefield)
+    {
+        if (aura.aura_attached_to == 0) { continue; }
+        const CardDefinition* ad = CardDatabase::Instance().LookupCached(aura.card);
+        if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+        Mix(h, 0xA02A11ull + static_cast<std::uint64_t>(aura.card.m_number));
+        Mix(h, static_cast<std::uint64_t>(aura.aura_attached_to));
+        Mix(h, static_cast<std::uint64_t>(aura.chosen_color + 1));
+        Mix(h, aura.pay_sac_eaten ? 1ull : 0ull);
     }
     const ManaPool& f = s.floating_mana;
     Mix(h, static_cast<std::uint64_t>(f.white + 31 * f.blue + 961 * f.black));
@@ -64205,7 +64626,7 @@ AaWishCensus AaTakeWishCensus(const GameState& s, int controller)
             int bonus = 0;
             for (const Permanent& a : s.battlefield)
             {
-                if (a.aura_attached_to != p.card.m_number || a.controller_index != controller) { continue; }
+                if (a.aura_attached_to != p.card.m_number || a.pay_sac_eaten) { continue; }
                 const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
                 if (ad == nullptr || !ad->params.is_land_aura) { continue; }
                 c.land_aura = true;
@@ -64763,7 +65184,8 @@ std::vector<int> AccomplishedAlchemistProvider::CleanupDiscardShedOrder(
             || (witch_win && AaIsWitch(pp))) { filled[kWin] = true; }
         if (pp.sac_outlet_lifegain > 0) { filled[kGain] = true; }
         if (d->card.IsLand() && AaHasColour(pp.produces, Color::Blue)) { board_blue = true; }
-        if (pp.is_land_aura && AaHasColour(LandAuraProducesFor(*d, p), Color::Blue))
+        if (p.card.IsLand() && !p.pay_sac_eaten
+            && (LandAuraColorMaskOfLand(s, p) & (1 << static_cast<int>(Color::Blue))))
         { board_blue = true; }
         if (d->card.IsCreature() && !AaIsAlchemist(pp) && AaHasColour(pp.produces, Color::Blue)) { board_blue = true; }
     }
@@ -69510,7 +69932,20 @@ inline bool HasColorSource(const GameState& s, int c, const Color* want, int n_w
         if (d == nullptr) { continue; }
         for (Color col : EffectiveProduces(s, c, *d, /*in_hand=*/false))
         { for (int i = 0; i < n_want; ++i) { if (col == want[i]) { return true; } } }
-        if (aura_wild_counts && LandAuraMakesAnyColor(*d)) { return true; }
+    }
+    if (aura_wild_counts)
+    {
+        for (const Permanent& aura : s.battlefield)
+        {
+            if (aura.aura_attached_to == 0 || aura.pay_sac_eaten) { continue; }
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(aura.card);
+            if (ad == nullptr || !LandAuraMakesAnyColor(*ad)) { continue; }
+            for (const Permanent& host : s.battlefield)
+            {
+                if (host.card.m_number == aura.aura_attached_to && host.controller_index == c
+                    && host.card.IsLand() && !host.pay_sac_eaten) { return true; }
+            }
+        }
     }
     return false;
 }
@@ -71052,12 +71487,27 @@ std::vector<int> EldraziFlickerProvider::CleanupDiscardCandidates(
             if (comboroute::IsGorge(d)) { board_gorge = true; }
             continue;
         }
-        board_bits |= aura_bits(d);
-        if (aura_bits(d) & kW) { ++board_w; }
         if (comboroute::IsOutlet(d))   { board_outlet = true;   board_outlets.push_back(d); }
         if (comboroute::IsUntapper(d)) { board_untapper = true; board_untappers.push_back(d); }
         if (comboroute::IsReducer(d))
         { board_reducer = true; board_reducer_amt = std::max(board_reducer_amt, d->params.reduces_creature_activation); }
+    }
+    for (const Permanent& aura : s.battlefield)
+    {
+        if (aura.aura_attached_to == 0 || aura.pay_sac_eaten) { continue; }
+        const CardDefinition* ad = def_of(aura.card);
+        if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+        bool own_host = false;
+        for (const Permanent& host : s.battlefield)
+        {
+            if (host.card.m_number == aura.aura_attached_to)
+            { own_host = host.controller_index == me && host.card.IsLand() && !host.pay_sac_eaten; break; }
+        }
+        if (!own_host) { continue; }
+        const auto& prod = LandAuraProducesFor(*ad, aura);
+        const unsigned bits = prod.empty() ? kWUBRG : bits_of(prod);
+        board_bits |= bits;
+        if (bits & kW) { ++board_w; }
     }
     auto on_our_board = [&](const Card& hc)
     {

@@ -1383,6 +1383,61 @@ TEST_CASE("Forbidden Orchard creates a Spirit only after a committed mana tap")
     CHECK(s.floating_mana.red == 1);
 }
 
+TEST_CASE("Forbidden Orchard joint prepayment creates its Spirit before the spells")
+{
+    EnsureCards();
+    GameState s = MakeBoard({"Forbidden Orchard", "Island"});
+    s.battlefield[0].card.m_number = 41;
+    s.battlefield[1].card.m_number = 42;
+    std::vector<Action> line;
+    for (const char* name : {"Lightning Bolt", "Ponder"})
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        Card c = d->card;
+        c.m_number = 100 + static_cast<int>(line.size());
+        s.ActivePlayer().hand.push_back(c);
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = c.m_name;
+        a.def = d;
+        a.cost = c.m_mana_cost;
+        a.is_noncreature = true;
+        a.card_mv = a.cost.ManaValue();
+        a.hand_index = static_cast<int>(line.size());
+        line.push_back(a);
+    }
+    auto spirits = [](const GameState& board)
+    {
+        return std::count_if(board.battlefield.begin(), board.battlefield.end(),
+            [](const Permanent& p) { return p.controller_index == 1 && p.card.IsCreature(); });
+    };
+    SUBCASE("the committed batch triggers once and spending its float does not trigger again")
+    {
+        REQUIRE(TurnSolver::BatchPrepayMainCasts(s, line));
+        CHECK(s.battlefield[0].tapped);
+        CHECK(spirits(s) == 1);
+        for (const Action& a : line) { REQUIRE(TapForCostDirect(s, a.cost, false)); }
+        CHECK(spirits(s) == 1);
+    }
+    SUBCASE("an unaffordable batch does not create a Spirit")
+    {
+        s.battlefield[1].tapped = true;
+        CHECK_FALSE(TurnSolver::BatchPrepayMainCasts(s, line));
+        CHECK_FALSE(s.battlefield[0].tapped);
+        CHECK(spirits(s) == 0);
+    }
+    SUBCASE("Blood Sun removes the trigger from a committed batch")
+    {
+        Permanent sun = MakeLand("Blood Sun");
+        sun.card.m_number = 43;
+        s.battlefield.push_back(sun);
+        REQUIRE(TurnSolver::BatchPrepayMainCasts(s, line));
+        CHECK(s.battlefield[0].tapped);
+        CHECK(spirits(s) == 0);
+    }
+}
+
 TEST_CASE("Forbidden Orchard's ritual tap-ahead creates a Spirit only after the cast commits")
 {
     EnsureCards();

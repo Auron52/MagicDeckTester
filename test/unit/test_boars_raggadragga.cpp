@@ -84,9 +84,9 @@ struct RaggadraggaChooserScope
 {
     LoyaltyTargetChooser chooser;
     LoyaltyTargetChooser* saved;
-    explicit RaggadraggaChooserScope(LoyaltyTargetChooser fn)
+    explicit RaggadraggaChooserScope(LoyaltyTargetChooser fn, bool enabled = true)
         : chooser(std::move(fn)), saved(g_play_loyalty_chooser)
-    { g_play_loyalty_chooser = &chooser; }
+    { if (enabled) { g_play_loyalty_chooser = &chooser; } }
     ~RaggadraggaChooserScope() { g_play_loyalty_chooser = saved; }
 };
 }   // namespace
@@ -375,18 +375,42 @@ TEST_CASE("Raggadragga I4c: the search untaps two different creatures with two q
         s.players[0].hand.push_back(RCard("Elderscale Wurm", 61));
         return s;
     };
+    // Human play chooses each target at the actual trigger; autonomous search owns the rank axis.
+    auto choose_tapped_altisaur = [](std::vector<int>& selected) -> LoyaltyTargetChooser {
+        return [&selected](const GameState& state, int controller, const std::string& source,
+                           const std::string&, const std::vector<int>& legal, int) -> int {
+            CHECK(controller == 0);
+            CHECK(source == kRagga);
+            for (int k = 0; k < static_cast<int>(legal.size()); ++k)
+            {
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(legal[k])];
+                if ((p.card.m_number == 11 || p.card.m_number == 12) && p.tapped)
+                {
+                    selected.push_back(p.card.m_number);
+                    return k;
+                }
+            }
+            FAIL("no still-tapped Altisaur in the full Human target menu");
+            return 0;
+        };
+    };
     {
         GameState s = board();
         const TurnSolver::Plan pick = TurnSolver::SolveWithLookahead(s, /*is_pre_combat=*/true, /*depth=*/2);
+        std::vector<int> selected;
+        RaggadraggaChooserScope chooser(choose_tapped_altisaur(selected), HumanPlayActive());
         TurnSolver::ApplyPlan(s, pick, /*is_pre_combat=*/true);
         CHECK(s.cast_target_trigger_ordinal == 2);
         CHECK_FALSE(RNum(s, 11).tapped);
         CHECK_FALSE(RNum(s, 12).tapped);
         CHECK(RNum(s, 11).temp_power_bonus == 7);
         CHECK(RNum(s, 12).temp_power_bonus == 7);
+        if (HumanPlayActive()) { CHECK(selected == std::vector<int>{11, 12}); }
     }
     {
         GameState s = board();
+        std::vector<int> selected;
+        RaggadraggaChooserScope chooser(choose_tapped_altisaur(selected), HumanPlayActive());
         AIEngine eng(MulliganProfile::DefaultProfile(), 2, 20);
         eng.TakeTurn(s, /*is_pre_combat_main=*/true, [](GameState& st) {
             while (!st.stack.empty())
@@ -401,5 +425,6 @@ TEST_CASE("Raggadragga I4c: the search untaps two different creatures with two q
         CHECK_FALSE(RNum(s, 12).tapped);
         CHECK(RNum(s, 11).temp_power_bonus == 7);
         CHECK(RNum(s, 12).temp_power_bonus == 7);
+        if (HumanPlayActive()) { CHECK(selected == std::vector<int>{11, 12}); }
     }
 }

@@ -1,0 +1,11 @@
+--- a/src/ai/data/heuristic_defaults.env
++++ b/src/ai/data/heuristic_defaults.env
+@@ -6,4 +6,7 @@
+ # (adopt-then-review). To disable an adopted heuristic: set its env var to the baseline, or delete
+ # its line here. Empty (no KEY=VALUE lines) = stock engine behavior (byte-identical).
+ #
+-# (no adopted heuristics yet)
++# Orchard recovery settings: provider policies validated on 2026-12-16.
++MTG_HINATA_SOULFIRE_ORCHARD_PREP=1
++MTG_STUFFY_ESCAPE_SCRY_LAST=1
++MTG_CG_ORCHARD_HOLD_EVAL=1

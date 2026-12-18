@@ -1,0 +1,171 @@
+{
+  "deck": "decks/Hinata/Hinata.cod",
+  "profile": "decks/Hinata/Hinata.profile.json",
+  "turn": 6,
+  "resume_at": "main1",
+  "max_turns": 6,
+  "depth": 0,
+  "budget_ms": 0,
+  "active_life": 20,
+  "opponent_life": 18,
+  "battlefield": [
+    {
+      "name": "Forbidden Orchard",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Forbidden Orchard",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Reflecting Pool",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Cascade Bluffs",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Sol Ring",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Ornithopter of Paradise",
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "token": true,
+      "power": 2,
+      "toughness": 2,
+      "controller": 1,
+      "subtypes": []
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1,
+      "subtypes": [
+        "Spirit"
+      ]
+    }
+  ],
+  "hand": [
+    "Soulfire Eruption",
+    "Mystic Monastery",
+    "Mystic Monastery",
+    "Reality Spasm",
+    "Irencrag Feat"
+  ],
+  "library_top": [
+    "Soulfire Eruption",
+    "Hinata, Dawn-Crowned",
+    "Memory Lapse",
+    "Ponder",
+    "Distorting Wake",
+    "Reality Spasm",
+    "Forbidden Orchard",
+    "Memory Lapse",
+    "Gamble",
+    "Magma Opus",
+    "Reflecting Pool",
+    "Hinata, Dawn-Crowned",
+    "Ornithopter of Paradise",
+    "Crackle with Power"
+  ],
+  "library_filler": "Mountain",
+  "library_size": 40,
+  "env": {
+    "MTG_HINATA_SOULFIRE_ORCHARD_PREP": "1"
+  },
+  "expect_log_sequence": [
+    "CAST_SPELL Irencrag Feat",
+    "CAST_SPELL Soulfire Eruption",
+    "Ornithopter of Paradise, Crackle with Power"
+  ],
+  "expect_no_win": true,
+  "comment": "Hinata held-out seed7052/global45 T6 shape: prepared Soulfire must retain the fixed mana ritual that funds it. Two Orchard pre-taps make fourteen legal targets; the fourteenth exiled card is Crackle. The prepared stream previously removed Irencrag Feat as an earlier cast, fell back to unprepared Feat plus Soulfire and revealed only thirteen cards."
+}

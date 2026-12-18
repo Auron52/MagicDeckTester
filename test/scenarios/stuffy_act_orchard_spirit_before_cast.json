@@ -1,0 +1,27 @@
+{
+  "_comment": [
+    "Forbidden Orchard before a creature-count cost (2026-12-13; USER: 'The token should be created before we",
+    "cast and pay for the costs' ... 'to pay the higher cost for Blasphemous Act'). Act costs {8}{R}, {1} less",
+    "per creature on the battlefield, locked at CR 601.2f before mana is paid. Mogg Maniac + three opponent",
+    "Spirits + the one the Orchard's last-priority tap made before our untap = 5: {3}{R}, and only three lands",
+    "(the library is Stuffy Doll, uncastable here). Tapping the Orchard for mana BEFORE the cast makes a sixth",
+    "creature ({2}{R}), paid by the Orchard's floating mana and the two Mountains; Act deals 13 to Maniac, which",
+    "deals 13 to the opponent at 13. An Orchard tapped DURING the payment makes its Spirit too late, so a T4 win",
+    "needs the pre-cast tap (the search's Orchard BankManaTap, or the payment fold MTG_ORCHARD_COST_PRETAP)."
+  ],
+  "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+  "turn": 4, "on_the_play": false, "active_life": 20, "opponent_life": 13,
+  "battlefield": [
+    { "name": "Forbidden Orchard" },
+    { "name": "Mountain" },
+    { "name": "Mountain" },
+    { "name": "Mogg Maniac" },
+    { "token": true, "power": 1, "toughness": 1, "subtypes": ["Spirit"], "controller": 1 },
+    { "token": true, "power": 1, "toughness": 1, "subtypes": ["Spirit"], "controller": 1 },
+    { "token": true, "power": 1, "toughness": 1, "subtypes": ["Spirit"], "controller": 1 }
+  ],
+  "hand": [ "Blasphemous Act" ],
+  "library_filler": "Stuffy Doll", "library_size": 40,
+  "depth": 3, "budget_ms": 50, "max_turns": 6,
+  "expect_win_turn": 4
+}

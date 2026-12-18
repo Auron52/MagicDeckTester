@@ -499,6 +499,40 @@ TEST_CASE("PerformDrawX: a self over-draw is a loss; within the library it is a 
     CHECK(s.player_lost_on_draw);
 }
 
+TEST_CASE("Braingeyser: collected floating mana sizes the max-only Coin X exactly once")
+{
+    GameState s = FreshAa();
+    static const CoinFlipProvider provider;
+    s.m_provider = &provider;
+    REQUIRE(FloatLeftoverManaEnabled());
+    PutAa(s, "Island");
+    PutAa(s, "Island");
+    const int orchard = PutAa(s, "Forbidden Orchard");
+    for (Permanent& p : s.battlefield)
+    { if (p.card.m_number == orchard) { p.tapped = true; } }
+    s.floating_mana.red = 1;   // Orchard already tapped: two Islands + one banked unit.
+    HandAa(s, "Braingeyser");
+    REQUIRE(AvailableManaPool(s).Total() == 3);
+    std::set<int> offered;
+    bool realised = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand || a.card_name != "Braingeyser"
+                || a.draw_target != 0) { continue; }
+            offered.insert(a.chosen_x);
+            GameState played = s;
+            TurnSolver::ApplyPlan(played, p, true);
+            realised = played.players[0].hand.size() == 1
+                && played.players[0].hand.front().m_name == "Forest"
+                && played.players[0].library.size() == 9;
+        }
+    }
+    CHECK(offered == std::set<int>{1});   // {U}{U}+X=1; the phantom X=2 must not replace it.
+    CHECK(realised);
+}
+
 TEST_CASE("Stroke of Genius: the search is offered BOTH targets; the opponent variant is the lethal X")
 {
     GameState s = FreshAa();
@@ -1804,11 +1838,11 @@ TEST_CASE("Arbor Elf facing incomparable Forests ({U} Sprawl vs {G} Wild Growth)
     { GameState t = s; CHECK(TapForCostShared(t, gg, false, nullptr, true)); }
     { GameState t = s; CHECK(TapForCostBacktrack(t, gg, false, ManaPool{})); }
     { GameState t = s; CHECK_FALSE(TapForCostShared(t, uu, false, nullptr, true)); }
-    // A Forest whose bonus is a superset ({U} + {G}) dominates both: one class again.
+    // A larger bonus sorts first; both physical hosts remain choices.
     GameState d = s;
     const int wg2 = PutAa(d, "Wild Growth");
     AttachAa(d, wg2, fu);
-    CHECK(UntapLandHostCount(d, *ByNumAa(d, arbor)) == 1);
+    CHECK(UntapLandHostCount(d, *ByNumAa(d, arbor)) == 2);
     CHECK(LandAuraBonus(d, *ByNumAa(d, arbor)) == 2);
 }
 
