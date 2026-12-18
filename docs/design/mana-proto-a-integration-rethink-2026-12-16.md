@@ -753,3 +753,22 @@ Reading against the bar: fixing leaks 1–7 by construction made base accounting
 worse-deck set moved (Hinata/JumboCactuar → Hinata/BloodSun/Snow/FiveColour), two A-only fds remain, four gains are lost, and the real
 cost is ~10% units / ~20% CPU at 100%. This is the "moves a loss" pattern the checkpoint set as the rethink trigger, pending the d8/b0
 result.
+
+**Inner-node pass** (December 18, `wip/mana-proto-a-allowance-inner-20261218`, HEAD `de29bf40c`, `HEAD:src` `ff1271701dd2`; +136/−40
+on `d22ef42c3` in one file; [handoff](../../.claude/worktrees/mana-proto-a-allowance-inner/logs/mana-proto-a/allowance-inner-handoff.md)).
+- **Task 1** (+53/−17): A children in both breakpoint-node continuation loops and A tails in the group/Revelation walkers. Niv
+  1542367 returns to T3 at p50 and p100 (the sidecar's digest). Focused gate: switch-off arms 46/46 identical, **34/34 gains kept**
+  (Elves 1542447 included), every control. Drift over the unchanged-result games falls 2,845 → 757 (8 of 9 exact; the one
+  nonzero, Cyclone 1542744, is A-in-playouts and is exact with P on). Witnesses 9 of 11 exact (AA 1543088 now exact); EDF 1543574
+  −81 and EDF 1541798 +215 persist with P on, so their source is not located.
+- **Task 2** (output-channel frame: a registry of the delta's per-thread outputs, including `groupwave::g_state`, saved/restored at
+  every outermost A scope) and **Task 2b** (A child polls `Overrun()` inside its scope; budget read counters and breakpoint-apply
+  outputs registered): byte-identical to Task 1 on every focused row, witness and replay. They closed no observable leak.
+- **The pooled screen's A-only fd games are unchanged by any of the three:** Niv 1541369 diverges inside T4's committed continuation
+  with no refusals (needs its own trace); AA 1544185 is no-win in the sidecar arm too, so it is prior A itself, not the allowance.
+- **Entanglement:** ~564 `thread_local`s in TurnSolver.cpp and ~527 more in ai/core headers, unmarked as input or output. A registry
+  of 23 scalars caught nothing, and the residuals survive with playouts split, so the remaining leaks are probably shared stores (line
+  cache, `dvs_tails`, transposition table) that A subtrees write and base reads. The agent's recommended guard: compare base units
+  decision by decision against the original up to each game's first executed A plan (the `[augx]` trace already prints them), which
+  covers every game and localises a leak to a turn.
+- A pooled four-cohort screen of `de29bf40c` at p100 (`run-inner3-pooled.py`) is queued behind the d8/b0 replay.
