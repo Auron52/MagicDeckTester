@@ -14,6 +14,15 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-18 10:45 UTC (coordinator): USER RULINGS (verbatim): "1. Yeah, I think its fine to accept. 2. I don't want
+  to mess around too much. Let's run it as-is. It sounds like we are pretty close to the goal. 3. Sure, that makes
+  sense, we should only prune if we cannot extort."
+  - SETTLED: (1) run 5 resuming run 4's journal (mixed play ~1.25%) is accepted; (2) generation settings stay at
+    recipe `fast` as-is; (3) In Garruk's Wake: keep fold W (cast only for extort), `MTG_SHADES_WIPE_NEVER` stays OFF.
+  - Run 5 at 28,214 s: size-7 floor done (roll7=230,800), sub-table floor 47.7% (41,071/86,070, ~6-9/s), idle 0%.
+  - Still OPEN for the USER: SOLVE_CHARGE/OVERRUN (rec. off); ritual fold (rec. out now, re-test after keep-table
+    adoption); tutor reading (rec. castable-now); MYRIAD_MAX (rec. keep); cleanup discard order (default generic).
+  - Owed (agent): replay the two WIPE_NEVER-slower games with logs after the generation, before the value leaf.
 - 2026-12-18 08:40 UTC (coordinator): run 5 healthy, phase=floor, roll7=226,458 at 21,010 s (last 2 h 13.6/s, rising
   past the no-Ghast region), idle 0%, K=15. Waiter on PID 1427781; 2-hourly session cron. Next: let it finish,
   then `valueleaf.sh run decks/Shades`, then land via the push queue. Open USER questions: run-4 journal reuse
