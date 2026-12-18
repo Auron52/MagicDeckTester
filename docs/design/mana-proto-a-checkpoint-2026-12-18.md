@@ -1,13 +1,14 @@
-# Mana prototype A: running-work checkpoint (December 18, 21:40 UTC)
+# Mana prototype A: running-work checkpoint (December 18, 21:25 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
 `logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete` (`$E`). Results so far are in
-`mana-proto-a-integration-rethink-2026-12-16.md` (sections "Pooled screen of the split-lists candidate" and "Inner-node pass").
+`mana-proto-a-integration-rethink-2026-12-16.md` (sections from "Pooled screen of the split-lists candidate" on, incl. the USER
+rulings of 18 Dec on the rollout split and the two-way design).
 
 ## Running
 USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidate is inner3 with both split components on.
-1. **Big slot: full-suite paired blocks (P off)** (chain `$L/inner3-paired-chain.sh`, pid `$L/inner3-paired-chain.pid`). Out
+1. **Big slot: full-suite paired blocks (P off)**, 15,812/27,600 jobs at 21:20 UTC, heavy decks first (chain `$L/inner3-paired-chain.sh`, pid `$L/inner3-paired-chain.pid`). Out
    `$L/inner3-paired-full`; check `$L/inner3-paired-full.check.txt`; DONE `$L/inner3-paired-full.DONE` (STOPPED on failure). Its d8/b0
    replay is cancelled (placeholder dir `$L/inner3-heldout-recover`, so the chain's last step refuses and writes a nonzero DONE).
    Next: archive into `$E/inner3_paired_full` (batch.out, meta, manifest, batch.err.gz, wins tarball), doc, push.
@@ -32,8 +33,14 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
 
 ## Then
 - Archive the recoveries into `$E`, regenerate `$E/SHA256SUMS` over `git ls-files`, update the doc, push (`git add -f`).
-- Write the December 22 convergence recommendation. Current reading: fixing leaks by construction made the base budget honest
-  (−0.35%) but moved the worse-deck set (Hinata +7, BloodSun +2, Snow +2, FiveColour +1 pooled), costs ~+10% units / ~+21% CPU at
-  p100, and a 23-channel output frame caught nothing; that is the "moves a loss" rethink trigger unless the inner3 screen says otherwise.
-- Question 1 answered (split rollouts). p100 vs p50: the USER's "rather cost CPU than quality" points to p100; drop it as a question if the same-batch CPU stays near single digits.
+- d8/b0 runs no rollouts (depth 8 spans the 8-turn game) and the allowance is inert at unlimited budget, so a d8/b0 replay does not
+  depend on P or PCT: a game's d8/b0 result on inner3/inner4 holds for every arm. Replay only S's later games not already replayed.
+- Current reading (to update with S): the inner3 pooled screen equals the split-lists screen (0 win-turn changes), so the inner-node
+  gap was not the cause of the pooled losses. On four FRESH blocks the six previously worse decks are all <= 0 (Hinata −1, BloodSun
+  −12, Snow 0, FiveColour 0, Gods −28, JumboCactuar −4); pooled over 8 blocks Hinata +6, Snow +2, FiveColour +1 remain. Same-batch
+  cost on those decks: units +4.5%, CPU +6.6% (the cross-batch +21% was wrong). The "moves a loss" reading is weaker than it looked;
+  the Dec 22 recommendation waits on the P-off full-suite blocks (suite-wide same-batch CPU, unbiased nets) and on S.
+- Dec 22 recommendation: doc + report; include the extra-search site list of the recommended option.
+- p100 vs p50: the USER's "rather cost CPU than quality" points to p100; drop it as a question if the suite same-batch CPU stays near
+  single digits.
 - Session close: `python3 scripts/check_references_safe.py`; CronDelete the session status timer.
