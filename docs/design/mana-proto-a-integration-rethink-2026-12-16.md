@@ -842,7 +842,8 @@ identity (block 1542000, ~1 h) â†’ S (below, ~9 h). R (blocks 1541000, 1543000â€
 shows a problem (a placeholder directory makes the chain's R step refuse). What counts, USER (verbatim): *"No, only averages should
 count here. Unrecoverable games are a problem that doesn't care about rollouts and a bug to fix."* So the trigger is the pooled
 per-deck averages at play settings (S worse than the original, or notably worse than A in both); a d8/b0 non-recovery is a bug to fix
-whatever the rollouts do, and never a reason to run R.
+whatever the rollouts do, and never a reason to run R. USER: *"(because d8 b0 doesn't even run rollouts)"*: depth 8 covers the
+whole 8-turn game, so no search reaches a horizon leaf and the split cannot affect a d8/b0 replay.
 
 **Rollouts-split population screen** (queued behind the paired blocks; `run-psplit-pooled.py`): inner3 at p100 with both split
 components on; A arms of seven held-out blocks (1541000, 1542000 = the 34-gains cohort, 1543000, 1544000, 1545000, 1550000,
