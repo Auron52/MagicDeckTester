@@ -1,6 +1,21 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-### Actual game209 memory failure; repair continues — December18,05:22UTC
+### Actual native209 repair diagnosis launched — 2026-12-18T05:19:59.929438+00:00
+
+Root finitefunctions1903/unified70231 LIVE; native209 driver995155/start23365644,
+GDB995213/start23366031, actual analyzer995227/start23366107. Started05:19:01,
+R/triple-native209-b023-20261218/receipt.json; same verifiedPGO/sourceb023,
+one actualfailedcase209/14GiB/20min bound, originalallocator, frozenoriginalinputs.
+Exactobserver jobs now register driver/GDB and separate engine-observer identity;
+verify actual timers on next observer heartbeat. HelperSHA
+7c36e5560c0bdd50a97d35169aacd5b182f2d5c9a9aa787d2e62e999d285fee9 PINNED;
+DO NOT EDIT the running native209 helper. Oldbaseline/PGO/CI identities terminal.
+User responded to the stale03:15 stop question; root clarified it is obsolete
+because originalbaseline already guard-stopped. NO approval question blocks work.
+Latest user direction is diagnose/fix directly and complete Triple readiness.
+Root main goalACTIVE/soleowner; backup monitoronly. No adoptable profile yet.
+
+### Actual game209 memory failure; repair continues — December18,05:18UTC
 
 USER now explicitly directs: "Frankly that is a bug in your process." / "If
 there is a problem then fix it." Root continues diagnosis, repair and actual
