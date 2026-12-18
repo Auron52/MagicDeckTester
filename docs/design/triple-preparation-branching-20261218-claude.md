@@ -128,14 +128,24 @@ resolution: target x entry x shock pay. Provider rules to build from the USER's 
 with a known library top a shuffle would destroy; target order = Forests first (2), then the colour of the
 first likely drop (Triple Triad: red, picking up white when a land offers both), blue rarely early.
 
-## State / next
+## State / next (2026-12-18 ~11:30 UTC)
 
-* [x] Release build with the tutor-pin census; 32-worker census run; (B) data above.
-* [ ] (A) USER OK'd non-byte-identical, BUT: no lines cut except low-value ones; a high finite budget must
-  equal unlimited, a high-ish one must explore most of the same lines. So the endpoint-ply design must
-  spend budget so that endpoint ORDER does not starve good endpoints (budget-staged waves / best-first by
-  a real value estimate), and be measured on quality, not only memory.
-* [ ] Elf untaps out of the search (mana engine) -- IN PROGRESS, see section.
-* [ ] Fetch hold + target provider rules.
-* [ ] Tutor prune proposals to the USER with these numbers.
-* Landing batch (separate): e90801dc2 squash; Release+unit build bj2g2hlzf was at unit 345/417.
+* [x] Census build + 32-worker census runs; (B) tutor data above.
+* [x] f967ef752: Triple provider fetch hold (stacked top only), USER fetch target order (width 1, 2 when the
+  top pick enters tapped), Aura stacking host (Jumbo shape). Flags MTG_TRIPLE_FETCH_HOLD_TOP /
+  MTG_TRIPLE_FETCH_RANK / MTG_TRIPLE_AURA_STACK (default on).
+* [ ] RUNNING: fetch A/B `build/scratch/claude-triple/fetchab/` (run.sh; arms on/off, 64 g, d5 b20 T8, 32 thr,
+  census=1, self-stop 14 GB; results in `trace`, `{on,off}.{out,err}`; DONE marker).
+* [ ] RUNNING (subagent, own worktree `.claude/worktrees/triple-elf-payer-20261218`, branch
+  `wip/triple-elf-payer-20261218`): Elf/Satyr untaps as exact payer-owned mana in Triad states; UntapLand
+  out of the PaymentOwned preparation menu; tests + census/RSS before/after.
+* [ ] Tutor prune proposals to the USER (questions: Enlightened/Worldly fail-to-find with a legal target;
+  Enlightened with Triad held but not out; Congregation with no enabler -- it enumerates every ordered
+  package, e.g. all 6 orders of Emperion/Ulamog/Kozilek at ~700 endpoints each).
+* [ ] (A) endpoint-as-ply design, after re-census with the prunes. Note: `RunNativeMainContinuation`
+  (mid-plan re-solve after a cast opens native priority) nests another union list.
+* [ ] Shock pay/tapped choice on fetch resolution still branches.
+* [ ] Triple Triad is NOT in test/regression_cases.sh -- required (suite_gate) before its mulligan profile.
+* Landing batch (separate): e90801dc2 squash on `wip/triple-coin-landing-squash-20261218-claude`; Release +
+  unit build rc=0; full unit run PASS (unit_exit=0, `build/scratch/claude-triple/landing-unit.log`). Next:
+  smoke under the lease, push_queue join/land, CI watch.
