@@ -52,6 +52,12 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
     Sol Ring / Bauble. Shed first: In Garruk's Wake, Hymn, Thoughtseize, then extra Arena / Bauble / lands above the
     floor. Agent defaults (stated to the USER): "early" = before our turn 5; Myriad Landscape counts toward the land
     floor only when no Swamp fills it.
+  - USER amendment (verbatim): "Early in the game you should keep more lands of course. Even 4 could make sense when
+    we need them to drop our doublers. Keeping 3 is not a bad bet when there is extra space." As written into the
+    spec: EARLY (before our turn 5), lands in hand are kept at MANA priority up to the count that lets the board's
+    lands plus the hand's reach the mana value of the doublers in hand (Ghast 4, Gauntlet 5, Nirkana 6, Liliana 4),
+    at most 4 in hand; a 3rd land is otherwise kept when space remains after every higher bucket (ahead of the
+    shed-first group, behind the tutors). LATE: the floor above (2; 1 with 2 Dark Ritual + Sol Ring; never 0).
 - 2026-12-18 08:40 UTC (coordinator): run 5 healthy, phase=floor, roll7=226,458 at 21,010 s (last 2 h 13.6/s, rising
   past the no-Ghast region), idle 0%, K=15. Waiter on PID 1427781; 2-hourly session cron. Next: let it finish,
   then `valueleaf.sh run decks/Shades`, then land via the push queue. Open USER questions: run-4 journal reuse
