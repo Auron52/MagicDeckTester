@@ -3801,3 +3801,7 @@ TEST_CASE("Initial main preparation list uses exact compact rows in both host co
     CHECK(LazyInitialPreparationStorageMatchesForTest(state,true));
     CHECK(LazyInitialPreparationStorageMatchesForTest(state,false));
 }
+
+extern bool LazyPrototypeStorageMatchesForTest();
+TEST_CASE("Segmented lazy prototypes retain vector cache prices and exact plan payloads")
+{ CHECK(LazyPrototypeStorageMatchesForTest()); }

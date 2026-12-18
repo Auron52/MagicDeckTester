@@ -5726,6 +5726,67 @@ static bool PbSameActionCapacities(const Action& a, const Action& b)
     return true;
 }
 
+// A preparation can join millions of prototype shells. A contiguous vector
+// temporarily keeps both its old and grown arrays alive; native209 exhausted
+// the guard even after its initial actions were compacted. Segmented storage
+// avoids that copy/growth peak. Retain the old vector's *priced* capacity so
+// cache admission and deterministic work do not change with this representation.
+class PbPlanPrototypes
+{
+    using Storage = std::deque<TurnSolver::Plan>;
+    Storage m_entries;
+    std::size_t m_priced_capacity = 0;
+public:
+    using iterator = Storage::iterator;
+    using const_iterator = Storage::const_iterator;
+    PbPlanPrototypes() = default;
+    PbPlanPrototypes(const PbPlanPrototypes& other)
+        : m_entries(other.m_entries), m_priced_capacity(other.size()) {}
+    PbPlanPrototypes(PbPlanPrototypes&& other) noexcept
+        : m_entries(std::move(other.m_entries)), m_priced_capacity(other.m_priced_capacity)
+    { other.m_priced_capacity = 0; }
+    PbPlanPrototypes& operator=(const PbPlanPrototypes& other)
+    { if (this != &other) { PbPlanPrototypes copy(other); swap(copy); } return *this; }
+    PbPlanPrototypes& operator=(PbPlanPrototypes&& other) noexcept
+    {
+        if (this != &other)
+        {
+            m_entries = std::move(other.m_entries);
+            m_priced_capacity = other.m_priced_capacity; other.m_priced_capacity = 0;
+        }
+        return *this;
+    }
+    std::size_t size() const { return m_entries.size(); }
+    std::size_t capacity() const { return m_priced_capacity; }
+    TurnSolver::Plan& operator[](std::size_t i) { return m_entries[i]; }
+    const TurnSolver::Plan& operator[](std::size_t i) const { return m_entries[i]; }
+    iterator begin() { return m_entries.begin(); }
+    iterator end() { return m_entries.end(); }
+    const_iterator begin() const { return m_entries.begin(); }
+    const_iterator end() const { return m_entries.end(); }
+    void push_back(TurnSolver::Plan&& plan)
+    {
+        if (size() == m_priced_capacity)
+        {
+            // The same library-specific growth model as PbPushBackCapacity:
+            // libstdc++ doubles; MSVC grows by half. Only byte-sized scratch
+            // grows contiguously, never another multi-gigabyte Plan array.
+            std::vector<char> model;
+            model.reserve(m_priced_capacity); model.resize(m_priced_capacity);
+            model.push_back(0); m_priced_capacity = model.capacity();
+        }
+        m_entries.push_back(std::move(plan));
+    }
+    iterator erase(iterator first, iterator last) { return m_entries.erase(first,last); }
+    void swap(PbPlanPrototypes& other) noexcept
+    { m_entries.swap(other.m_entries); std::swap(m_priced_capacity,other.m_priced_capacity); }
+    void PriceCapacityTo(std::size_t capacity)
+    {
+        if (capacity < size()) { throw std::length_error("prototype priced capacity"); }
+        m_priced_capacity = capacity;
+    }
+};
+
 struct PbLazyLayout
 {
     bool active = false;                    // at least one fan is held lazily (nothing materialised it)
@@ -5739,7 +5800,7 @@ struct PbLazyLayout
     std::vector<std::size_t> fan_end;       // prefix sums of fan_n over every fan (synthesised ordinal)
     std::vector<std::size_t> fan_base;      // its base plan's index in L WHILE the axes run (a twin: its
                                             // source's); not maintained by final preparation or bp compaction
-    std::vector<TurnSolver::Plan> protos;   // its prototype: every field of its entries but the varied one
+    PbPlanPrototypes protos;              // its prototype: every field of its entries but the varied one
     std::vector<char> fan_kind;             // kFanPutBack / kFanLookTop / kFanPonder
     std::vector<std::size_t> fan_pin_off;   // kFanLookTop: its first row in pin_flat (else 0)
     std::vector<int> fan_pin_w;             // kFanLookTop: the row width (else 0)
@@ -5994,7 +6055,8 @@ static_assert(std::is_nothrow_move_constructible_v<TurnSolver::Plan>,
               "the in-place compaction's identity argument assumes vector growth moves Plans");
 #endif
 // v[dst] := move-constructed from v[src] (dst < src; v[src] is left moved-from, as the old code left it).
-static inline void PbMoveSlot(std::vector<TurnSolver::Plan>& v, std::size_t dst, std::size_t src)
+template<class PlanContainer>
+static inline void PbMoveSlot(PlanContainer& v, std::size_t dst, std::size_t src)
 {
     TurnSolver::Plan* const d = &v[dst];
     std::destroy_at(d);
@@ -6026,6 +6088,11 @@ static void PbCapacityTo(std::vector<T>& v, std::size_t cap)
     for (T& x : v) { t.push_back(std::move(x)); }
     v.swap(t);
 }
+
+// The segmented prototype payload need not move when its virtual vector
+// capacity changes; each element already retains its exact moved capacities.
+static void PbCapacityTo(PbPlanPrototypes& prototypes, std::size_t capacity)
+{ prototypes.PriceCapacityTo(capacity); }
 
 // Builds the full list in place from L + the layout and retires the layout.
 static void PbLazyMaterialize(std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz, int dbg_line = __builtin_LINE())
@@ -123926,7 +123993,8 @@ namespace plancache
         }
     };
     inline PoolDumper g_pool_dumper;
-    inline std::size_t ApproxPlansBytes(const std::vector<TurnSolver::Plan>& plans)
+    template<class PlanContainer>
+    inline std::size_t ApproxPlansBytes(const PlanContainer& plans)
     {
         std::size_t b = plans.capacity() * sizeof(TurnSolver::Plan);
         for (const TurnSolver::Plan& p : plans) { b += ApproxPlanBytes(p) - sizeof(TurnSolver::Plan); }
@@ -127055,6 +127123,50 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     }
     return plans;
 }
+// Compare the prototype container's vector-compatible byte ledger through
+// growth, copying, tail compaction and capacity changes. Fields stay exact.
+bool LazyPrototypeStorageMatchesForTest();
+bool LazyPrototypeStorageMatchesForTest()
+{
+    PbPlanPrototypes segmented;
+    std::vector<TurnSolver::Plan> contiguous;
+    const auto plan = [](int i)
+    {
+        TurnSolver::Plan p; p.value = i;
+        p.land_to_play = "A long land name used to retain its owned capacity";
+        p.actions.reserve(7); p.actions.resize(2);
+        p.actions[0].hand_index = i;
+        return p;
+    };
+    const auto same = [](const PbPlanPrototypes& a, const std::vector<TurnSolver::Plan>& b)
+    {
+        if (a.size() != b.size() || a.capacity() != b.capacity()
+            || plancache::ApproxPlansBytes(a) != plancache::ApproxPlansBytes(b)) { return false; }
+        for (std::size_t i = 0; i < b.size(); ++i)
+        { if (!(a[i] == b[i]) || ApproxPlanBytes(a[i]) != ApproxPlanBytes(b[i])) { return false; } }
+        return true;
+    };
+    for (int i = 0; i < 513; ++i)
+    {
+        segmented.push_back(plan(i)); contiguous.push_back(plan(i));
+        if (!same(segmented,contiguous)) { return false; }
+    }
+    PbPlanPrototypes copy(segmented); auto reference = contiguous;
+    if (!same(copy,reference)) { return false; }
+    copy.erase(copy.begin()+5,copy.end()); reference.erase(reference.begin()+5,reference.end());
+    if (!same(copy,reference)) { return false; }
+    PbCapacityTo(copy,PbPushBackCapacity(copy.size()));
+    PbCapacityTo(reference,PbPushBackCapacity(reference.size()));
+    if (!same(copy,reference)) { return false; }
+    PbMoveSlot(copy,1,4); PbMoveSlot(reference,1,4);
+    copy.erase(copy.begin()+2,copy.end()); reference.erase(reference.begin()+2,reference.end());
+    if (!same(copy,reference)) { return false; }
+    PbPlanPrototypes moved(std::move(copy)); auto moved_reference = std::move(reference);
+    if (!same(moved,moved_reference)) { return false; }
+    moved.swap(segmented); moved_reference.swap(contiguous);
+    return same(moved,moved_reference) && same(segmented,contiguous);
+}
+
 // Test the initial-list path through the actual preparation collector, including
 // an existing lazy axis and the legacy representative contract.
 bool LazyInitialPreparationStorageMatchesForTest(const GameState&, bool);
