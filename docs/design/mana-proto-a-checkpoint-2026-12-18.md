@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 18, 10:50 UTC)
+# Mana prototype A: running-work checkpoint (December 18, 14:30 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -6,12 +6,12 @@ Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidenc
 `mana-proto-a-integration-rethink-2026-12-16.md` (sections "Pooled screen of the split-lists candidate" and "Inner-node pass").
 
 ## Running
-1. **Big slot: inner-node pooled screen.** `de29bf40c` (`HEAD:src` `ff1271701dd2`), binary `$L/inner/mtg.inner3`, p100, four cohorts,
-   27,600 trial jobs. Chain pid `$L/inner3-chain.pid`; output `$L/inner3-p100-pooled`; DONE `$L/inner3-p100-pooled.DONE`; the chain runs
-   `check-lsplit-pooled.py $L/inner3-p100-pooled` into `$L/inner3-p100-pooled.check.txt`. ETA about 14:00 UTC.
-   Next: compare with `$E/lsplit_p100_pooled/pooled-table.md` (does closing the inner gap move the pooled losses?), archive
-   (adapt `archive-lsplit-pooled.py`), doc, push; d8/b0-recover its new later games on the big slot with at most 4 workers (the
-   8-worker lsplit replay was killed at its 30 GiB cap).
+1. **Big slot: worse-deck held-out re-measure** (started 14:20 UTC). Inner3 binary, p100, blocks 1546000–1549000 × Hinata, BloodSun,
+   Snow, FiveColour, Gods, JumboCactuar, both arms in one batch (4,800 jobs). Chain pid `$L/inner3-worse-chain.pid`; output
+   `$L/inner3-worse-heldout`; DONE `$L/inner3-worse-heldout.DONE`. ETA ~19:00 UTC. Next: `python3 $E/check-inner3-worse-heldout.py
+   $E/inner3_worse_heldout` (writes table/result/all-games; then copy batch.out, meta, manifest and a wins tarball), doc, push;
+   d8/b0-recover its new later games (≤4 workers).
+   (Done: the inner3 pooled screen equals the split-lists screen, 0 win-turn changes; archived `$E/inner3_p100_pooled`, `b1db36459`.)
 2. **Lane: rest of the lsplit d8/b0 replay.** `recover-lsplit-later.py rest` (2 workers), pid `$L/lsplit-recover-rest.pid`, output
    `$L/lsplit-p100-pooled-recover-rest`. Seven games: Hinata 1541439/1545657, Gods 1544095/1545377/1545677, EDF 1545011, AA 1544185.
    The first replay (`$L/lsplit-p100-pooled-recover`, exit 137) recovered all 14 it finished.
