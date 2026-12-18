@@ -131,7 +131,7 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         // automatically at the selected untap/destruction window, never as
         // source/colour permutations. Unsupported effects keep their old menu.
         if (control == UpkeepResponseScript::Control::PaymentOwned
-            && CanBankNativePreparationLand(state, source.card.m_number)) { continue; }
+            && NativePreparationLandPayerOwned(state, source.card.m_number)) { continue; }
         const auto offer = HumanPreTapOfferFor(state, source);
         if (offer.route == HumanPreTapOffer::Route::None) { continue; }
         std::vector<std::string> faces = offer.fed_faces;
