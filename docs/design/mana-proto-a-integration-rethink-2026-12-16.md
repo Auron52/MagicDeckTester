@@ -837,8 +837,9 @@ budgeted search that sees only the original's lists: `a06ccf523` (`HEAD:src` `42
 (the clamp was 1), which refuses every A plan and skips the delta walk; PCT ≥ 1 is unchanged. The same lever with P on gives an
 **identity arm** that must equal the original game for game, the strongest leak test of the split so far (any difference is base
 state that A's unbilled executor walks or shared stores disturbed). Big-slot order (`$L/big-chain-1218.sh`): build inner4 →
-identity (block 1542000, ~1 h) → S (below, ~9 h) → R (blocks 1541000, 1543000–1545000, 1550000, 1551000, ~7 h;
-`run-pct0-arm.py`).
+identity (block 1542000, ~1 h) → S (below, ~9 h). R (blocks 1541000, 1543000–1545000, 1550000, 1551000, ~7 h;
+`run-pct0-arm.py reverse`) is **deferred**: USER (verbatim) *"Yes, I would only run step 4 if 3 shows a problem."* It runs only if S
+shows a problem (a placeholder directory makes the chain's R step refuse).
 
 **Rollouts-split population screen** (queued behind the paired blocks; `run-psplit-pooled.py`): inner3 at p100 with both split
 components on; A arms of seven held-out blocks (1541000, 1542000 = the 34-gains cohort, 1543000, 1544000, 1545000, 1550000,
