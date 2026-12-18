@@ -5,29 +5,61 @@
     "(CR 603.3d; DecisionProvider::EtbDestroyTargetPicks). The opponent controls ONE land, so instance 0",
     "takes it and instance 1 re-targets it (no other opponent permanent) -- instance 1 then finds its",
     "target gone and does nothing (CR 608.2b). Our five Forests and the Panharmonicon all survive: a",
-    "naive per-instance pick would have destroyed one of our own permanents with the second instance."
+    "naive per-instance pick would have destroyed one of our own permanents with the second instance.",
+    "opponent_library_size stages the opponent's library (no dealt real list), so its end-of-turn land drop",
+    "cannot put a fresh Plains onto the battlefield after the Slime resolved and mask the count."
   ],
   "deck": "decks/Flicker/Flicker.cod",
   "turn": 5,
   "on_the_play": true,
   "active_life": 20,
   "opponent_life": 20,
+  "opponent_library_size": 30,
   "battlefield": [
-    { "name": "Panharmonicon", "controller": 0 },
-    { "name": "Forest", "controller": 0 },
-    { "name": "Forest", "controller": 0 },
-    { "name": "Forest", "controller": 0 },
-    { "name": "Forest", "controller": 0 },
-    { "name": "Forest", "controller": 0 },
-    { "name": "Plains", "controller": 1 }
+    {
+      "name": "Panharmonicon",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 1
+    }
   ],
-  "hand": [ "Acidic Slime" ],
+  "hand": [
+    "Acidic Slime"
+  ],
   "library_filler": "Reflector Mage",
   "library_size": 30,
   "depth": 3,
   "budget_ms": 50,
   "max_turns": 5,
   "expect_no_win": true,
-  "expect_battlefield_counts": { "Forest": 5, "Panharmonicon": 1, "Acidic Slime": 1 },
-  "expect_opponent_battlefield_counts": { "Plains": 0 }
+  "expect_battlefield_counts": {
+    "Forest": 5,
+    "Panharmonicon": 1,
+    "Acidic Slime": 1
+  },
+  "expect_opponent_battlefield_counts": {
+    "Plains": 0
+  }
 }

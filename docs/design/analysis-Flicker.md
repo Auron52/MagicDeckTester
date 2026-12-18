@@ -71,6 +71,32 @@ Integrator #1 (Hinterland Harbor, Reflector Mage, Panharmonicon, Acidic Slime mu
 6. **Panharmonicon: a cast-pinned ETB choice (a modal mode / tutor name pin) is read by every instance alike.**
    No such pin in my slice; Aether Channeler (integrator #4) must read `g_etb_instance` for a per-instance pin.
 
+### Integrator #1 validation (2026-12-18)
+
+- Build: `MTG_BUILD_JOBS=8 ./build.sh` rc=0. `audit_card_costs.py` rc=0 (844/844 match).
+- `test/scenarios.sh`: 798/798 pass. Seven Flicker fixtures (`test/scenarios/flicker_panharmonicon_*`). Three
+  first-draft fixtures were wrong; the engine was right in each case:
+  - `slime_one_opp_land` / `slime_two_opp_lands`: the Slime did destroy the Plains (the log shows the opponent's
+    battlefield empty after main 1). The opponent's end-of-turn land drop from its dealt list then put a new
+    Plains down before the count was taken. Fixed by staging `opponent_library_size`.
+  - `wall_draws_two`: the draws were worthless (an uncastable filler), so the search correctly saw casting
+    Wall of Blossoms as a no-op and did not cast it. The fixture was redesigned so the draws matter: a library of
+    Bolts with the opponent at 9 makes the turn-3 kill need both doubled draws. A `_control` without
+    Panharmonicon reaches 6 damage and does not win.
+- Flicker 40 games (seed 9001, d3 b20, 8 threads): avg 8.10. The logs show the doubled triggers working.
+  Wall of Blossoms draws 2 (3 with two Panharmonicons). Thragtusk gains 10. One Slime under one Panharmonicon
+  destroyed 2 opponent lands; under two it destroyed both opponent lands, and the third instance did nothing
+  with no own loss. Reflector Mage under two Panharmonicons returned both opponent creature tokens.
+  `MTG_FD_ORACLE=1` reported 0 `[fd-diverge]`.
+- Byte-identity, base (`mtg.base`, the pre-slice src) vs new, 100 games each (seed 5101, d3 b20, 8 threads,
+  deck profile, `--ignore-play-profile` where the profile pins a depth): Prevent Damage, Sea Creatures and
+  Angels match on every per-game win turn (`MTG_DUMP_WINS`) and on the full game-log JSON. Prevent Damage never
+  wished for Slime or Shriekmaw in those games, so the single-instance `ResolveEtbDestroyMandatory` path was
+  also checked with PD-deck scenarios (Shriekmaw vs two opponent creatures; Slime vs own-only and vs opponent
+  lands; Slime with an own indestructible permanent). All matched base byte for byte. PD's provider overrides
+  the pick, so the new own-indestructible tier only moves decks on the BASE provider. Checked on the Flicker
+  deck: Slime targets Nylea and no Forest is lost.
+
 ## Approved deferrals
 
 (none)
