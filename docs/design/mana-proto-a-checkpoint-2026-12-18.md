@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 18, 21:10 UTC)
+# Mana prototype A: running-work checkpoint (December 18, 21:40 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -11,11 +11,16 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    `$L/inner3-paired-full`; check `$L/inner3-paired-full.check.txt`; DONE `$L/inner3-paired-full.DONE` (STOPPED on failure). Its d8/b0
    replay is cancelled (placeholder dir `$L/inner3-heldout-recover`, so the chain's last step refuses and writes a nonzero DONE).
    Next: archive into `$E/inner3_paired_full` (batch.out, meta, manifest, batch.err.gz, wins tarball), doc, push.
-2. **Then big slot: rollouts-split screen (P on)** (chain `$L/psplit-chain.sh`, pid `$L/psplit-chain.pid`, waits for chain 1).
-   `run-psplit-pooled.py` → `$L/psplit-p100-pooled`, DONE `$L/psplit-p100-pooled.DONE`. ~9 h. Next: write its checker (per-block
-   nets against each block's original arm: 1541000 published, 1542000 same batch (also check = archived 1542000 old), 1543000 slim
-   block, 1544000/1545000 `block<N>_allowance_p50`, 1550000/1551000 `inner3_paired_full`; 34 gains on 1542000; A-only fd; units;
-   same-batch CPU on 1542000; compare with P off), archive, doc, push; d8/b0-recover its later games (≤6 workers, big slot).
+2. **Then big slot: `$L/big-chain-1218.sh`** (pid `$L/big-chain-1218.pid`; waits for chain 1; final marker `$L/big-chain-1218.DONE`):
+   a. build inner4 = `a06ccf523` (PCT=0 allowed) in `.claude/worktrees/mana-proto-a-allowance-inner` → `$L/inner/mtg.inner4`
+      (`inner4-build.DONE` / `.STOPPED`, log `inner4-build.log`);
+   b. identity arm `run-pct0-arm.py identity` (PCT=0, P on, block 1542000; must equal the original digest for digest) → `$L/pct0-identity`,
+      DONE `$L/pct0-identity.DONE`;
+   c. rollouts-split screen S `run-psplit-pooled.py` (inner3, p100, P on; 7 blocks + 1542000 original arm) → `$L/psplit-p100-pooled`,
+      DONE `$L/psplit-p100-pooled.DONE`, ~9 h;
+   d. reverse arm R `run-pct0-arm.py reverse` (PCT=0, P off; 6 blocks) → `$L/pct0-reverse`, DONE `$L/pct0-reverse.DONE`, ~7 h.
+   Next for each: write the checkers (identity: digest equality vs `../bp-wave-balanced-positive-fresh1542000-complete` old and S's old arm;
+   S and R: per-block nets vs each block's original arm; 2x2: S−O vs RS−R per deck), archive, doc, push; d8/b0-recover S's later games.
 3. **Lane: rest of the lsplit d8/b0 replay.** `recover-lsplit-later.py rest` (2 workers), pid `$L/lsplit-recover-rest.pid`, output
    `$L/lsplit-p100-pooled-recover-rest`. Queued behind the two block recoveries (the lane is full: each holds 2 slots for its last game). Seven games: Hinata 1541439/1545657, Gods 1544095/1545377/1545677, EDF 1545011, AA 1544185.
    The first replay (`$L/lsplit-p100-pooled-recover`, exit 137) recovered all 14 it finished.

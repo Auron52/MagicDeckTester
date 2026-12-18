@@ -823,6 +823,23 @@ arms in one batch on inner3, for unbiased per-deck nets and the suite's same-bat
 `check-inner3-paired.py` (pooling with the four cohorts and the re-measure). Its d8/b0 replay of the P-off later games was
 cancelled before it started, after the ruling above.
 
+USER, same day (verbatim), on the risk of the split: *"Now, to be fair, if we do at some point expect that the split is the cause
+of issues we encounter we may have to play around with it a little, perhaps evaluating the other way around. The reason there is
+some concern this could come up is that the rollouts not reaching the same set of possibilities could cause it to miss lines that
+the search would find, leading to a mismatch. That said, I'm not sure how big a concern this is given how unreliable rollouts are in
+the first place and we could potentially compare the other way around (A in rollouts, comparing original vs A in search) for
+certainty."*
+
+**Two-way design.** Four arms on the same held-out blocks: O = original; S = A in search, rollouts original (P on, p100); RS = A in
+both (P off, p100; the inner3 runs); R = A in rollouts only, original search (P off, **PCT=0**). A in search is then measured both
+ways, S − O and RS − R; their difference is the search/rollout interaction, i.e. the mismatch the USER describes. R needs a
+budgeted search that sees only the original's lists: `a06ccf523` (`HEAD:src` `42e8ee1e849b`) lets `MTG_AUG_ALLOWANCE_PCT` be 0
+(the clamp was 1), which refuses every A plan and skips the delta walk; PCT ≥ 1 is unchanged. The same lever with P on gives an
+**identity arm** that must equal the original game for game, the strongest leak test of the split so far (any difference is base
+state that A's unbilled executor walks or shared stores disturbed). Big-slot order (`$L/big-chain-1218.sh`): build inner4 →
+identity (block 1542000, ~1 h) → S (below, ~9 h) → R (blocks 1541000, 1543000–1545000, 1550000, 1551000, ~7 h;
+`run-pct0-arm.py`).
+
 **Rollouts-split population screen** (queued behind the paired blocks; `run-psplit-pooled.py`): inner3 at p100 with both split
 components on; A arms of seven held-out blocks (1541000, 1542000 = the 34-gains cohort, 1543000, 1544000, 1545000, 1550000,
 1551000) plus the original arm of 1542000 in the same batch (same-batch CPU/units, and a re-check that the original arm is
