@@ -1,5 +1,27 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Actual segmented build/native948 PASS; same209 running — December18,05:49UTC
+
+Official optimized build ACTUALrc0 at05:47:37, peak4,907,462,656bytes. Fresh native
+ACTUALrc0 at05:47:56:948cases/3,402,815assertions/0skip. Independent reviews
+05:48:21 verify exact currentfourtrees/flags/snapshot hashes/processabsences;
+new independent prototype-vector price oracle PASS. R/plan-owned-build-9e0ac75b7c75-segmented-prototypes.
+
+Actualsame209 root1994/unified6369 LIVE, driver1002902/start23542202,
+GDB1002965/start23542575, started05:48:27; source9e0ac frozen,14GiB/20min,
+originalallocator/native5215210/exactfrozenoriginalinputs. R/triple-native209-segmented-9e0a-20261218.
+Same existing30 current-arm replay1996/unified82406 LIVE; driverinreceipt,
+child1003078/start23544647;1worker/2GiBsmalllaneCPU1. R/triple-segmented-existing30-9e0a-20261218.
+Both registered exactobserver with actualengine identity. NewWindowsCI50234382163
+head d20d0ac6d38f84c8ba573374aafacedeac167b22 is pending behind olderCI; watch
+1988/unified14317, driver1002323/start23528878, child1002325/start23528881.
+It is asynchronous/no cancellation/no nextstageblock. Older1951 remains separate.
+CandidatePRIMARYpatch preflight applycheckPASS,81711bytes,SHA7b523bcaa2d2c52f47e46968026241b0c032aea0d92e480e95dab88ce80c4037,
+R/primary-prepared-adoption-9e0a. NOT applied/no profile/deployment.
+RootmainACTIVE/soleowner; backupreadonly. Next actual209memory completion and
+archived30 parity; only then official current-sourcePGO and genuine1000/profile.
+No newcohort, unnecessary baseline or mana branches. No approvalquestion.
+
 ### Segmented prototype build LIVE — December18,05:45UTC
 
 Root1981/unified14020, actualdriver1001526/child1001658/start23514500,

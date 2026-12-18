@@ -20,6 +20,9 @@ EXPECTED = {
     'de473bf8db2d7102e069c52dc60a0baee83d0f25': (
         'ecc50a497ebcf9798f40d4bb45627066a7d886ee',
         'triple-prepared-endpoint-20261217-codex'),
+    '9e0ac75b7c75b26dcbcb9b6151b4562ed609a310': (
+        '248e78cd8dd29a3d8e553efbcac11e0cdd44480d',
+        'triple-tutor-target-hash-20261218-codex'),
     'b023e4528f92245cac5e758e050664245f742928': (
         '2d630ed0af1eafcdde420aba80517efcbdc78e0e',
         'triple-tutor-target-hash-20261218-codex'),
