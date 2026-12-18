@@ -36321,6 +36321,16 @@ struct PutBounceFold
         // 98.5% of the O(bucket^2) Plan== probes differing only in main_preparation).
         mix(p.main_preparation ? UpkeepResponseScriptKeyOf(*p.main_preparation) + 1 : 0);
         mix(p.upkeep_responses ? UpkeepResponseScriptKeyOf(*p.upkeep_responses) + 1 : 0);
+        // The script key folds each choice's card numbers but not its action's tutor_target, which
+        // UpkeepResponseScriptsEqual compares: every package order of a Congregation at Dawn cast inside a
+        // preparation script shared one bucket, and PbPlanPrototypes::InternLast walked it quadratically (a
+        // Triple Triad game >1 h on one core, 2026-12-18). Mixing the targets only splits buckets.
+        for (const UpkeepResponseScriptRef* r : {&p.main_preparation, &p.upkeep_responses})
+        {
+            if (!*r) { continue; }
+            for (const auto& choice : (*r)->choices)
+            { if (!choice.action.tutor_target.empty()) { mix(std::hash<std::string>{}(choice.action.tutor_target)); } }
+        }
         // These fields all participate in final Plan== and are never masked
         // by this fold. Huge ordinary tails can remain after preparation has
         // finished, so their dig/breakpoint identities need the same separation.
@@ -125054,8 +125064,25 @@ static void PledgerEnumStore(std::uint64_t lk, bool found, const cachecharge::Co
     pledger::PutMarker(pledger::t_enum, lk);
     pledger::NotePeak();
 }
+// The intern's bucketing hash (equality decides). MaskedHash leaves out the pin vectors, which Plan== compares, so
+// prepared-action prototypes differing only in them -- a tutor-to-top package's look-top pins above all -- shared
+// one bucket and every InternLast walked it: O(n^2). A Triple Triad game (combined A/B, 2026-12-18) spent >1 h on
+// one core in this walk (perf: InternLast 60%, memcmp 35%, Plan== 3.5%). Mixing the vectors only splits buckets.
 static std::uint64_t PbPrototypeHash(const TurnSolver::Plan& plan)
-{ return PutBounceFold::MaskedHash(plan); }
+{
+    std::uint64_t h = PutBounceFold::MaskedHash(plan);
+    auto mix = [&h](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
+    for (const std::vector<int>* v : {&plan.look_top_pins, &plan.sac_pins, &plan.champion_pins, &plan.dredge_pins,
+                                      &plan.keranos_targets, &plan.next_draw_dredge_pins, &plan.incinerator_targets,
+                                      &plan.reflect_targets, &plan.bp_pre, &plan.prophets_sac_choice})
+    {
+        mix(v->size() + 0x51ull);
+        for (const int x : *v) { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(x) + 7)); }
+    }
+    mix(plan.would_drop.size());
+    for (const std::string& s : plan.would_drop) { mix(std::hash<std::string>{}(s)); }
+    return h;
+}
 void PbPlanPrototypes::InternLast()
 {
     auto& slot = m_entries.back();

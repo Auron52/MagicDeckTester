@@ -1616,7 +1616,7 @@ TEST_CASE("native main preparation: a new land aura re-arms a same-main literal 
     CHECK(actual.players[0].hand.empty());
 }
 
-TEST_CASE("native held fetch: each Triple fetch keeps both held and crack-on-play choices")
+TEST_CASE("native held fetch: a Triple fetch cracks on play unless it would shuffle away a stacked top")
 {
     HumanPlaySuppress autonomous;
     TripleTriadProvider provider;
@@ -1628,6 +1628,12 @@ TEST_CASE("native held fetch: each Triple fetch keeps both held and crack-on-pla
         state.players[0].library.push_back(TriadCard("Forest",2));
         state.players[0].library.push_back(TriadCard("Temple Garden",3));
         const auto* def = CardDatabase::Instance().Lookup(name); REQUIRE(def != nullptr);
+        // USER 2026-12-18 (MTG_TRIPLE_FETCH_HOLD_TOP): crack fetches unless there is a topdeck setup.
+        const bool unpruned = DecisionUnpruned(UnprunedGate::Fetch);
+        CHECK(FetchResolvesOnPlay(state,*def) == !unpruned);
+        CHECK(FetchCrackOnPlayOffered(state,*def) == unpruned);
+        // A deliberately stacked top (tutor-to-top) keeps the hold beside the crack.
+        state.top_stacked_card_number = 2;
         CHECK_FALSE(FetchResolvesOnPlay(state,*def));
         CHECK(FetchCrackOnPlayOffered(state,*def));
         const auto plans = TurnSolver::EnumerateMainPlans(state,true);
@@ -3215,7 +3221,9 @@ GameState CommutingNativeBoundary()
     state.battlefield.push_back(UpkeepPermanent("Snow-Covered Island",23));
     state.players[0].hand.push_back(TriadCard("Worldly Tutor",31));
     for (const auto& item : std::vector<std::pair<const char*,int>>{
-        {"Forest",11},{"Arbor Elf",12},{"Terastodon",13}})
+        // Two creature destinations the Triple provider keeps with Triad out and no Emrakul left
+        // (MTG_TRIPLE_WORLDLY_ELDRAZI offers the other big threats).
+        {"Forest",11},{"Kozilek, Butcher of Truth",12},{"Terastodon",13}})
     { state.players[0].library.push_back(TriadCard(item.first,item.second)); }
     state.players[1].library.push_back(TriadCard("Forest",100011));
     state.players[1].library.push_back(TriadCard("Forest",100012));
