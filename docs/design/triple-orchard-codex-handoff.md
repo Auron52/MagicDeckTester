@@ -1,5 +1,36 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Actual two-hour review — December18,04:34UTC
+
+Immutable R/root-two-hour-reviewed-20261218-043207.json verifies all12 exact
+process identities live, all baseline/PGO input pins and both frozen four-tree
+identities, clean PRIMARY references, and normal viewer92rows: Coin Flip profile
+true/10refs, Triple false/0refs. Original baseline passed200/1000 and logged
+slow gi202; memory6,377,189,376bytes, peak10,443,829,248. PGO still compiler
+training, current517,353,472bytes, peak8,343,789,568; no guards or terminal.
+CI remains asynchronous/running. Global timer actually fired04:31:18 and advanced
+to06:30:58. Root exactobserver actually fired04:33:53 for both original baseline
+identities and advanced each deadline7200seconds to06:33:32; immutable
+R/root-baseline-two-hour-fire-reviewed-20261218-0434.json records that proof.
+Root main goal remains ACTIVE and sole owner through compaction; backup read-only.
+Restart reply still PENDING. No source/profile/image adoption or Donate run.
+Next: actual PGO/CI terminal review; keep protected baseline unless user approves
+its offered restart, or use its genuine completed profile with b023 as below.
+
+### Actual scheduled owner review — 2026-12-18T04:13:23.932177+00:00
+
+Immutable R/root-owner-status-reviewed-20261218-041257.json verifies all12 exact
+process identities live, baseline+PGO pins unchanged, C/NW src/test/scripts/CMake
+clean/exact, PRIMARY references clean. Owner timer advanced to04:40:58; global
+04:30:58 preserved, exactobserver fresh. Root soleowner; backup read-only.
+PGO1800/72716 remains compiler training: its slow Coin Flip gi1 ACTUALLY completed
+1,580,690ms (26m20.690s), now through logged gi18. No new Coin issue or quality
+cohort; these are compiler-training timings. Whole PGO peak8,343,789,568bytes,
+current503,480,320 at04:12:57; host14,049,234,944 available, no guard. Original
+baseline1536 now through logged gi193=797,971ms; current6,377,189,376,
+peak10,443,829,248. No terminal/profile/adoption; restart reply still pending.
+CI1765 continues asynchronously. All finite waiters and pinned helper unchanged.
+
 ### Preserve a completed original baseline — December18,03:47UTC
 
 The possible restart is a SPEED decision, not a new quality/source-fingerprint
