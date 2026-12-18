@@ -208,3 +208,9 @@ Next steps, in order:
   budgeted (100 ms) turn is unbounded. The run is the USER's: not killed. A root-cause agent is reproducing it on the
   small-job lane (original binary + landed tip `68e259575`); findings to `logs/duel/k16-stuck/findings.md`, any fix on
   `wip/duel-k16-stall`.
+* **USER 12-18 on the stalled K16 game:** *"its fine to keep going if it isn't holding anything else up"* and *"I would
+  like to keep an eye on it as an extremely slow game is something we want to address in future performance work."*
+  So: leave PID 2768539 running (it holds up only set5 phase 2's possible one extra replay). The game is a tracked
+  PERFORMANCE item, not just a K16 footnote: whatever the root-cause agent finds (fix or not) gets a standalone
+  `docs/design/` entry naming the game, seeds, binary, the perf profile and the repro command, and the USER gets a
+  report on its progress/outcome.
