@@ -190,3 +190,9 @@ Next steps, in order:
   `batch.DONE` marker (gate wrote only `ab_batch.DONE`); gate patched to write them, failed markers kept in
   `failed-compare-marker/`, relaunched resumable (PID 3538501). Smoke on the exact tree is the last step; then land
   by cherry-picking `a01872859` onto primary HEAD, tree check src `0d6ee422`, test `d2dc8c60`, decks `01c14fa5`.
+* **06:24 UTC 12-18, Force LANDED** on `feature/control-mode` at `68e259575` (cherry-pick of `a01872859`; src
+  `0d6ee422`, test `d2dc8c60`, decks `01c14fa5` equal the gated tree). Combined-tree smoke 255/255, 0 configs
+  changed, `check_gt_logs` consistent (1483); reference scan OK (209 trees). Windows CI run 50239677726 under watch.
+  **Every handoff source item is now landed** (final-capture, Hydra..Jorn, Force). Remaining: the K16 last pair
+  (`E315H__prevent_damage__01`, ~20 h; `k16_extension/ALL.DONE` -> final 420-pair report) and set5 phase 2 (runs
+  automatically after it). Then session close: reference scan, backup push, CronDelete.
