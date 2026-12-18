@@ -1,5 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Actual optimized build/native947 PASS; failed209 repair running — December18,05:37UTC
+
+Buildd05a ACTUALrc0 at05:35:02, peak4,893,769,728bytes. Fresh native ACTUALrc0
+05:35:31:947cases/3,402,814assertions/0skip. Independent reviews05:36:11 verify
+exact clean srcd05a/test4f2d7/scriptsf734/CMake9099, four process absences,
+O3/NDEBUGReleaseflags and555snapshot hashes. New actual collector fixture PASS.
+R/plan-owned-build-d05ac5bf7838-initial-preparation/{development,native}-terminal-reviewed.json.
+
+Same actual failed209 development witness1960/unified43628 LIVE, started05:36:18,
+driver999706/start23469311, GDB999769/start23469690,14GiB/20min/originalallocator,
+exact original frozen inputs/native5215210. R/triple-native209-initial-preparation-d05a-20261218.
+The single existing30 current-arm replay1962/unified74770 also LIVE,
+R/triple-initial-preparation-existing30-d05a-20261218;1worker/2GiBsmalllaneCPU1.
+No new cohort or fullbaseline. Source/test/CMake/currenthelper frozen. Exact
+observer registers both; rootowns actualterminalreviews. CI50232825976/source
+9e0bab149 watched asynchronously1951/unified71631 (driver998924/child998926),
+never blocks nextstage. Main goalACTIVE/soleowner; backupreadonly. No approval
+question. Next actual209memory result and archived30 parity, then currentPGO and
+genuine1000/profile/adoption only if repair works. PRIMARY/Donate untouched.
+
 ### Initial-list allocation repair building — December18,05:32UTC
 
 Composition trace ACTUALLY10GiBguard-ended05:28:44; independent review05:30:51
