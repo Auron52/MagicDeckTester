@@ -42,7 +42,7 @@ for arm in arms:
     env.update(extra)
     with (d / 'batch.out').open('w') as so, (d / 'batch.err').open('w') as se:
         rc = subprocess.call([str(binary), '--batch', str(d / 'manifest.json'), '--threads', '2',
-                              '--game-log-dir', str(d / 'wins')], cwd=SRC, env=env, stdout=so, stderr=se)
+                              '--game-log-dir', str(d / 'wins'), '--game-trace-dir', str(d / 'trace')], cwd=SRC, env=env, stdout=so, stderr=se)
     for n in names:
         w = (d / 'wins' / f'{n}.wins').read_text().split()
         u = (d / 'wins' / f'{n}.units').read_text().split()

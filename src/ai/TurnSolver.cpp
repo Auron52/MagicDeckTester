@@ -130596,6 +130596,15 @@ inline bool Refuses(const SearchBudget* b, const TurnSolver::Plan& p)
     if (augtrace::On() && augtrace::t_open == 0) { std::fprintf(stderr, "[lt] refuse b=%lld\n", b->Used()); }
     return true;
 }
+// The same two tests for a hand-out whose A tag is decided before its Plan is built (a breakpoint node's A child).
+inline bool OuterTag(const SearchBudget* b, bool tagged) { return tagged && Live(b) && !b->InAllowance(); }
+inline bool RefusesTag(const SearchBudget* b, bool tagged)
+{
+    if (!OuterTag(b, tagged) || b->AllowanceLeft(Cap(b)) > 0) { return false; }
+    ++gamework::t_allow_refused;
+    if (augtrace::On() && augtrace::t_open == 0) { std::fprintf(stderr, "[lt] refuse b=%lld\n", b->Used()); }
+    return true;
+}
 }
 // MTG_AUG_LEAK_TRACE (print-only): a plan about to be scored outside every allowance scope (see augtrace).
 static void AugLeakTracePlan(const char* where, const GameState& st, int depth, const TurnSolver::Plan& p,
@@ -131460,6 +131469,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                 // strand tail ranks. Child k=0 measures it via g_bp_cands_last; k == n is the
                 // explicit EMPTY continuation.
                 int node_n = -1;
+                int node_aug = 0;   // augview: A's continuations behind the old list (see the FSLineWin host's twin)
                 // Dupe-structure probe scratch (MTG_ROLLOUT_STATS only): this pend's own child
                 // keys, so a dupe splits in-node (predictable from this pend's cands list) vs
                 // cross-node. g_bp_cands_fp_distinct is filled by child k=0's in-scope enumeration.
@@ -131470,8 +131480,9 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                 NodePutBackFold pb_node;              // MTG_BP_NODE_PUTBACK_FOLD (see NodePutBackFold)
                 pb_node.on = BpNodePutBackFoldOn();
                 g_bp_cands_pb_ok = false;
-                for (int k = 0; node_n < 0 || k <= node_n; ++k)
+                for (int k = 0; node_n < 0 || k <= node_n + node_aug; ++k)
                 {
+                    const bool a_child = node_n >= 0 && k > node_n;   // augview: A tail entry k - node_n - 1
                     // Mid-pass overrun: same abort the recursion's entry guards take.
                     if (budget != nullptr && budget->Overrun())
                     {
@@ -131492,19 +131503,25 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     {
                         if (s_rollout_stats)
                         { bpnode::g_empty_preskips.fetch_add(1, std::memory_order_relaxed); }
+                        if (node_aug > 0) { continue; }   // augview: A's tail is still owed
                         break;
                     }
+                    // augview: an A child's unit, apply and subtree are the allowance's; spent = the tail is not scored.
+                    const bool a_outer = a_child && augallow::OuterTag(budget, true);
+                    if (a_outer && augallow::RefusesTag(budget, true)) { break; }
+                    const AugAllowanceScope _aas_c(budget, a_outer);
                     ConsumeAt(budget, unitsite::kFsBpNode);
                     // THE NODE PUT-BACK FOLD: a clamped repeat of a sibling this pend already applied
                     // -- the post-apply dedup's skip without the apply (charged and counted the same).
-                    if (pb_node.Folds(k))
+                    if (!a_child && pb_node.Folds(k))
                     {
                         if (s_rollout_stats) { bpnode::CountFoldedChild(depth, state); }
                         continue;
                     }
                     TurnSolver::Plan v = q;
-                    v.bp_choice = (node_n >= 0 && k == node_n) ? kBpEmptyChoice : k;
+                    v.bp_choice = a_child ? k - 1 : (node_n >= 0 && k == node_n) ? kBpEmptyChoice : k;
                     v.bp_at     = node_snap.bp_seen;
+                    if (a_child) { v.mana_solver_added = true; }   // resolved against the full list, billed as A
                     std::chrono::steady_clock::time_point t0, t1, t2;
                     if (ct) { t0 = std::chrono::steady_clock::now(); }
                     LoadPlanState(s3_buf, node_snap.state, reuse_s2);
@@ -131516,10 +131533,10 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     cantripattr::t_last_cont_axis = -1;
                     if (m2_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
                     ApplyPlanDirect(s3, v, false, &bp3, nullptr, &node_snap);
-                    if (m2_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
+                    if (!a_child && m2_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
                     { m2_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(&q - post.data()), v.bp_at, v.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
                     if (k == 0) { pb_node.TakeChannel(); }
-                    pb_node.Record(k);
+                    if (!a_child) { pb_node.Record(k); }
                     // MTG_CANTRIP_ATTRIB: the rest of this child (dedup, recursion) is spent under the
                     // variant its continuation resolved to, if any (the apply itself is not counted).
                     cantripattr::Scope _cas_node(cantripattr::On() ? cantripattr::t_last_cont_axis : -1);
@@ -131541,6 +131558,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     if (node_n < 0)
                     {
                         node_n = g_bp_cands_last < 0 ? 0 : g_bp_cands_last;
+                        node_aug = (augallow::Live(budget) && augview::t_cands_aug_last > 0) ? augview::t_cands_aug_last : 0;
                         if (s_rollout_stats && g_bp_cands_fp_distinct >= 0
                             && g_bp_cands_fp_distinct < node_n)
                         {
@@ -131558,7 +131576,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                                             : bpnode::g_children_search).fetch_add(1, std::memory_order_relaxed);
                     }
                     const TranspositionTable::Key child_key = BuildDedupKey(s3);
-                    if (aug_outer ? (node_child_seen.count(child_key) != 0 || !m2_aug_child.insert(child_key).second)   // MTG_AUG_ALLOWANCE
+                    if ((aug_outer || a_child) ? (node_child_seen.count(child_key) != 0 || !m2_aug_child.insert(child_key).second)   // MTG_AUG_ALLOWANCE
                                   : !node_child_seen.insert(child_key).second)
                     {
                         if (s_rollout_stats)
@@ -135049,6 +135067,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 // CantripOrderScope and could disagree, stranding tail ranks. k == n is the
                 // explicit EMPTY continuation.
                 int node_n = -1;
+                // augview (MTG_AUG_ALLOWANCE, budgeted games): A's continuations behind the old list. The base view
+                // capped the list at its old prefix, so children 0 .. node_n (EMPTY) are exactly the original's; the
+                // node_aug A entries come AFTER them, each tagged and billed to the allowance (AugAllowanceScope),
+                // resolved against the full list (rank node_n + j). Measured by child 0's apply, like node_n; 0 with
+                // the switch off, at an unlimited budget, under an A-tagged base plan (the full view) and inside an
+                // allowance scope (no base view there).
+                int node_aug = 0;
                 // Dupe-structure probe scratch (MTG_ROLLOUT_STATS only) -- see the m2 host.
                 std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> pend_local;
                 g_bp_cands_fp_distinct = -1;
@@ -135056,8 +135081,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 NodePutBackFold pb_node;              // MTG_BP_NODE_PUTBACK_FOLD (see NodePutBackFold)
                 pb_node.on = BpNodePutBackFoldOn();
                 g_bp_cands_pb_ok = false;
-                for (int k = 0; node_n < 0 || k <= node_n; ++k)
+                for (int k = 0; node_n < 0 || k <= node_n + node_aug; ++k)
                 {
+                    const bool a_child = node_n >= 0 && k > node_n;   // augview: A tail entry k - node_n - 1
                     // Mid-pass overrun: same abort the recursion's entry guards take (see the
                     // m2 host for what g_child_cut is measuring).
                     if (budget != nullptr && budget->Overrun())
@@ -135076,8 +135102,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     {
                         if (s_rollout_stats)
                         { bpnode::g_empty_preskips.fetch_add(1, std::memory_order_relaxed); }
+                        if (node_aug > 0) { continue; }   // augview: A's tail is still owed
                         break;
                     }
+                    // augview: an A child's unit, apply and subtree are the allowance's; spent = the tail is not scored.
+                    const bool a_outer = a_child && augallow::OuterTag(budget, true);
+                    if (a_outer && augallow::RefusesTag(budget, true)) { break; }
+                    const AugAllowanceScope _aas_c(budget, a_outer);
                     ConsumeAt(budget, unitsite::kFsBpNode);
                     nodekind::Scope _nk_node(nodekind::On() ? nodekind::kBpChild : -1);   // MTG_NODE_KIND_ATTRIB
                     if (s_rollout_stats)
@@ -135086,14 +135117,15 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                         if (g_force_heuristic_leaf) { g_interior_nodes_esc.fetch_add(1, std::memory_order_relaxed); }
                     }
                     // THE NODE PUT-BACK FOLD -- see the m2 host.
-                    if (pb_node.Folds(k))
+                    if (!a_child && pb_node.Folds(k))
                     {
                         if (s_rollout_stats) { bpnode::CountFoldedChild(depth, state); }
                         continue;
                     }
                     TurnSolver::Plan v = p;
-                    v.bp_choice = (node_n >= 0 && k == node_n) ? kBpEmptyChoice : k;
+                    v.bp_choice = a_child ? k - 1 : (node_n >= 0 && k == node_n) ? kBpEmptyChoice : k;
                     v.bp_at     = node_snap.bp_seen;
+                    if (a_child) { v.mana_solver_added = true; }   // resolved against the full list, billed as A
                     LoadPlanState(s3_buf, node_snap.state, reuse_s);
                     GameState& s3 = s3_buf;
                     std::vector<Action> bp3;
@@ -135101,10 +135133,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     g_bp_demoted_last = 0;
                     if (m1_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
                     ApplyPlanDirect(s3, v, true, &bp3, nullptr, &node_snap);
-                    if (m1_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
+                    if (!a_child && m1_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
                     { m1_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(p_pos), v.bp_at, v.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
                     if (k == 0) { pb_node.TakeChannel(); }
-                    pb_node.Record(k);
+                    if (!a_child) { pb_node.Record(k); }
                     // Child 0 is cands.front() -- what MTG_BP_NESTED_CANON hands every variant at an
                     // index it does not target -- so the class-on breakpoints IT reaches past the pend
                     // are exactly the nested slots the walker owes this plan (AddHostedNested), and its
@@ -135115,6 +135147,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     if (node_n < 0)
                     {
                         node_n = g_bp_cands_last < 0 ? 0 : g_bp_cands_last;
+                        node_aug = (augallow::Live(budget) && augview::t_cands_aug_last > 0) ? augview::t_cands_aug_last : 0;
                         if (s_rollout_stats && g_bp_cands_fp_distinct >= 0
                             && g_bp_cands_fp_distinct < node_n)
                         {
@@ -135132,7 +135165,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                             : bpnode::g_children_search).fetch_add(1, std::memory_order_relaxed);
                     }
                     const TranspositionTable::Key child_key = BuildDedupKey(s3);
-                    if (post_dup(aug_outer, s3, child_key))   // P5b-3: exact, or an uncut twin (MTG_AUG_ALLOWANCE: private)
+                    if (post_dup(aug_outer || a_child, s3, child_key))   // P5b-3: exact, or an uncut twin (MTG_AUG_ALLOWANCE: private)
                     {
                         FswDeclinedTrace(state, depth, v, "node-dupe", bp3, s3, -1, best.win_turn);
                         if (s_rollout_stats)
@@ -135183,12 +135216,13 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                             dvs_g.Done(tail, dvs_cut);
                         }
                     }
-                    twins_here.Close(!tail.truncated, tail.win_turn);   // P5b-3: this node child's evaluation ends here
+                    (a_child ? aug_twins : twins_here).Close(!tail.truncated, tail.win_turn);   // P5b-3: this node child's evaluation ends here
                     if (bp_root && FsRootDumpTurn() == state.turn_number)
                     { FsDumpPlan("bp-child", v, tail.win_turn); }
                     FswDeclinedTrace(state, depth, v, "node-child", bp3, s3, tail.win_turn, best.win_turn);
-                    if (tail.win_turn < node_best_val) { node_best_val = tail.win_turn; }
-                    if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn))
+                    if (!a_child && tail.win_turn < node_best_val) { node_best_val = tail.win_turn; }
+                    // augview: an A child replaces the incumbent only when strictly better (never on a base tie-break).
+                    if (tail.win_turn < best.win_turn || (!a_child && idh_tie_wins(tail.win_turn)))
                     {
                         if (p_pos > 0) { idh_pending = false; }   // a lower-index plan takes the held end over
                         best_sidx = p_sidx;
@@ -136117,7 +136151,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             if (BpWavesHere(budget))
             {
                 BpWaveWalker gw_walker(state, tp, tp.size(), nullptr, nullptr, nullptr,
-                                       /*host_pends=*/false);   // tranche plans apply without a capture
+                                       /*host_pends=*/false,   // tranche plans apply without a capture
+                                       nullptr, 0, /*aug_tail=*/augallow::Live(budget));   // score_tranche_plan bills A
                 TurnSolver::Plan v;
                 while (gw_walker.Next(tp, v))
                 {
@@ -136240,7 +136275,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             // continuation stays unreachable at an unlimited budget).
             if (!rv_stop && best.win_turn > state.turn_number && BpWavesHere(budget))
             {
-                BpWaveWalker rv_walker(state, tp, tp.size(), nullptr, nullptr, nullptr, /*host_pends=*/false);
+                BpWaveWalker rv_walker(state, tp, tp.size(), nullptr, nullptr, nullptr, /*host_pends=*/false,
+                                       nullptr, 0, /*aug_tail=*/augallow::Live(budget));   // score_rev_plan bills A
                 TurnSolver::Plan v;
                 while (rv_walker.Next(tp, v))
                 {
