@@ -734,10 +734,21 @@ inline bool PaymentOverCap(const GameState& s, int ctrl)
 
 // The cap as a KEY component (mana cache, fail memo): what the rest of this solve may still spend,
 // clamped; 0xFF = unbounded. A solve is a function of this, never of the absolute cap.
+// ...AND OF THE PRICE OF A LAND TAP (bits 11-18, when Manabarbs counts): the same room buys one
+// land tap at barb_total 1 and none at barb_total 2, and the DFS prunes on barb_total (TapDamageDelta,
+// the land-need bound in TapForCostBacktrackWorker). Manabarbs is the OPPONENT's permanent, so the
+// mana cache's source scan never sees it. Without this bit a solve stored on a one-Manabarbs board
+// replayed on a two-Manabarbs board under the same room: a payment over its cap, which the
+// pain-aware policy's descending retry (PainAwarePay) re-asked forever -- the K16 duel stall
+// (E315H prevent_damage gi14 round 2, 2026-12-17: cap 1, Temple Garden + Utopia Sprawl + Wild Growth
+// for {2}{W}, 2 damage, replayed from the cache on every retry). The fail memo reads only the low
+// byte (the room) and lives inside one solve, where barb_total is constant.
 inline std::uint64_t PaymentCapKey(const GameState& s, int ctrl, const int* dmg_now = nullptr)
 {
     if (!t_pay_cap.live) { return 0; }
     std::uint64_t k = 0x100 | (t_pay_cap.barbs ? 0x200 : 0) | (t_pay_cap.pain_first ? 0x400 : 0);
+    if (t_pay_cap.barbs)
+    { k |= static_cast<std::uint64_t>(std::clamp(t_pay_cap.barb_total, 0, 255)) << 11; }
     if (t_pay_cap.cap >= kNoCap) { return k | 0xFF; }
     const int room = t_pay_cap.cap - (dmg_now ? *dmg_now : PaymentDamage(s, ctrl, t_pay_cap.barbs));
     return k | static_cast<std::uint64_t>(std::clamp(room, -1, 254) + 1);
@@ -810,7 +821,7 @@ inline bool On() { static const bool v = EnvOn("MTG_PD_PAY_STATS"); return v; }
 enum { kPolicy, kUseful, kUsefulSkip, kUsefulFail, kHarm, kHarmFirstOk, kHarmAtFloor, kExactRetry,
        kExactRetryFail, kDescRetry, kDescFail, kDeferLive, kDeferSame, kDeferTried, kDeferKept,
        kDeferRejected, kLineStrand, kLineRepaired, kQOffGate, kQOffHazard, kQSame, kQNotExact, kDeferNoPred,
-       kDeferNoCover, kN };
+       kDeferNoCover, kDescNoProgress, kN };
 inline std::atomic<std::uint64_t>* C()
 {
     static std::atomic<std::uint64_t> c[kN];
@@ -823,7 +834,7 @@ inline std::atomic<std::uint64_t>* C()
                 "useful_capped_fail", "harmful", "harm_first_ok", "harm_at_floor", "exact_retry",
                 "exact_retry_fail", "desc_retry", "desc_fail", "defer_live", "defer_same",
                 "defer_tried", "defer_kept", "defer_rejected", "useful_line_strand", "useful_line_repaired", "q_off_gate", "q_off_hazard", "q_same_chain",
-                "q_not_exact", "defer_no_pred", "defer_no_cover" };
+                "q_not_exact", "defer_no_pred", "defer_no_cover", "desc_no_progress" };
             std::fprintf(stderr, "[pd-pay-stats]");
             for (int i = 0; i < kN; ++i)
             { std::fprintf(stderr, " %s=%llu", names[i], (unsigned long long)C()[i].load()); }
@@ -1540,7 +1551,15 @@ inline bool PainAwarePay(GameState& s, ManaPool* available, bool allow_lethal, A
         t_pay_cap.cap = base + best - 1;
         paystats::Inc(paystats::kDescRetry);
         if (!attempt()) { paystats::Inc(paystats::kDescFail); break; }
-        best = PaymentDamage(s, ctrl, barbs) - base;
+        // TERMINATION. The loop ends because each successful attempt honours its cap, so `best` falls
+        // by at least one per pass. A payer that returns a payment OVER the cap breaks that contract,
+        // and the identical retry then repeats forever (the K16 duel stall: a stale mana-cache hit,
+        // see PaymentCapKey, 26 h on one payment). Such a payment is no better than `best_post`, which
+        // already holds a valid one at `best`, so keep that and stop. (The guard only fires where the
+        // loop would otherwise never return; the cap contract itself is fixed at its source.)
+        const int got = PaymentDamage(s, ctrl, barbs) - base;
+        if (got >= best) { paystats::Inc(paystats::kDescNoProgress); break; }
+        best = got;
         best_post.Take(s, available);
     }
     best_post.Restore(s, available);

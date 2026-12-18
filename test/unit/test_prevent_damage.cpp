@@ -1886,3 +1886,45 @@ TEST_CASE("Prevent Damage: floated pain -- a Tamanoa pays each tap back before t
     const bool paid = Pay(d, Cost(2, 0, /*b=*/1));
     CHECK((!paid || SelfHasLost(d)));
 }
+
+// ---- The payable-mana cache keys the PRICE of a land tap under a live cap (K16 duel stall, 2026-12-17) ----
+// The pain-aware policy's damage room is in the cache key (PaymentCapKey), but the room alone does not
+// say what a land tap costs: under the OPPONENT's Manabarbs each land tap costs barb_total, and the
+// cache's source scan never sees the opponent's enchantments. A solve stored with one Manabarbs out
+// (room 1 buys one land tap) was replayed with two out (the same tap costs 2, over the cap), and the
+// policy's descending retry re-asked the identical capped payment forever: duel E315H prevent_damage gi14
+// round 2 ran one payment for 26 h. Board B must be solved, not served from board A's entry.
+TEST_CASE("Prevent Damage: a capped solve stored under one Manabarbs is not replayed under two")
+{
+    ManaCacheClearPerGame();
+    struct CapScope
+    {
+        dmgev::PayDmgCap prev = dmgev::t_pay_cap;
+        ~CapScope() { dmgev::t_pay_cap = prev; }
+    } cap_scope;
+    auto board = [](int barbs)
+    {
+        GameState s = Board();
+        for (int i = 0; i < barbs; ++i) { Put(s, "Manabarbs", /*controller=*/1); }
+        Put(s, "Plains");
+        return s;
+    };
+    // Board A: one Manabarbs, room 1 -> Plains pays {W} for 1 damage (fits).
+    GameState a = board(1);
+    dmgev::t_pay_cap = { true, /*cap=*/1, /*barbs=*/true, /*pain_first=*/false, /*barb_total=*/1 };
+    ManaPool left_a;
+    REQUIRE(TapForCostBacktrack(a, Cost(0, /*w=*/1), false, ManaPool{}, nullptr, nullptr, &left_a));
+    CHECK(dmgev::PaymentDamage(a, 0, true) == 1);
+    // Board B: two Manabarbs, the same room -> the only land tap costs 2: NOT payable under the cap.
+    GameState b = board(2);
+    dmgev::t_pay_cap = { true, /*cap=*/1, /*barbs=*/true, /*pain_first=*/false, /*barb_total=*/2 };
+    ManaPool left_b;
+    CHECK_FALSE(TapForCostBacktrack(b, Cost(0, /*w=*/1), false, ManaPool{}, nullptr, nullptr, &left_b));
+    CHECK(dmgev::PaymentDamage(b, 0, true) == 0);
+    // ...and the same room keys differently at the two prices.
+    dmgev::t_pay_cap.barb_total = 1;
+    const std::uint64_t k1 = dmgev::PaymentCapKey(b, 0);
+    dmgev::t_pay_cap.barb_total = 2;
+    CHECK(dmgev::PaymentCapKey(b, 0) != k1);
+    ManaCacheClearPerGame();
+}
