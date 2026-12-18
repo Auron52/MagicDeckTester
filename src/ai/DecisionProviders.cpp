@@ -43,6 +43,17 @@
 #include "../core/RouteTape.h"     // active route replay/recording blocks native response previews
 #include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
+namespace {
+// Coloured-pip shortfall of `c` against `pool` (wild units fill any colour). The USER's "ease of casting is
+// more about colours than anything else" comparison between Triple Triad and One with the Multiverse.
+int TripleColourShort(const ManaPool& pool, const ManaCost& c)
+{
+    const int pips = std::max(0, c.red - pool.red) + std::max(0, c.blue - pool.blue)
+        + std::max(0, c.white - pool.white) + std::max(0, c.green - pool.green);
+    return std::max(0, pips - pool.wild);
+}
+} // namespace
+
 std::vector<std::string> TripleTriadProvider::TutorCandidates(
     const GameState& state, int controller, const CardParams& params) const
 {
@@ -53,6 +64,7 @@ std::vector<std::string> TripleTriadProvider::TutorCandidates(
     auto legal = [&](const char* name)
     { return std::find(all.begin(), all.end(), name) != all.end(); };
     bool triad_live = false, multiverse_live = false, triad_held = false, threat = false, arbor = false;
+    bool multiverse_held = false;   // in hand, on the battlefield, or a live free exile permission
     auto see_owned = [&](const Card& card, bool live)
     {
         const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
@@ -61,6 +73,7 @@ std::vector<std::string> TripleTriadProvider::TutorCandidates(
         triad_held = triad_held || pp.upkeep_triad_exile_free_play;
         triad_live = triad_live || (live && pp.upkeep_triad_exile_free_play);
         multiverse_live = multiverse_live || (live && pp.free_hand_or_top_cast_once_own_turn);
+        multiverse_held = multiverse_held || pp.free_hand_or_top_cast_once_own_turn;
         // The shipped threat set is explicit policy, not a generic mana-value proof.
         const auto& name = card.m_name;
         threat = threat || name == "Emrakul, the Aeons Torn" || name == "Kozilek, Butcher of Truth"
@@ -87,22 +100,166 @@ std::vector<std::string> TripleTriadProvider::TutorCandidates(
     const bool creature_tutor = params.tutor_types == std::vector<std::string>{"Creature"};
     if (enchantment_tutor)
     {
+        // "And, to be clear, if you have one with the Multiverse already out, you would probably want the
+        // Emperion as you can already cast something for free." (USER 2026-12-18; MTG_TRIPLE_ET_EMPERION.)
+        static const bool s_et_emperion = EnvOn("MTG_TRIPLE_ET_EMPERION", true);
+        if (s_et_emperion && multiverse_live && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
+        // "If you have no Triple Triad or One with the Multiverse you should get one." (USER 2026-12-18.)
+        // Neither held nor out: Triad (the USER's usual first drop), plus One with the Multiverse when the
+        // colours favour it (the colour-ease rule below); One with the Multiverse alone if no Triad is left.
+        if (s_et_emperion && !triad_held && !multiverse_held)
+        {
+            std::vector<std::string> out;
+            if (legal("Triple Triad")) { out.emplace_back("Triple Triad"); }
+            if (legal("One with the Multiverse"))
+            {
+                const CardDefinition* owm = CardDatabase::Instance().Lookup("One with the Multiverse");
+                const CardDefinition* tt = CardDatabase::Instance().Lookup("Triple Triad");
+                const ManaPool pool = AvailableManaPool(state);
+                const auto colour_short = [&](const ManaCost& c) { return TripleColourShort(pool, c); };
+                if (out.empty() || (owm && tt && colour_short(owm->card.m_mana_cost) < colour_short(tt->card.m_mana_cost)))
+                { out.emplace_back("One with the Multiverse"); }
+            }
+            if (!out.empty()) { return out; }
+        }
         if (!triad_held && legal("Triple Triad")) { return {"Triple Triad"}; }
+        // USER 2026-12-18 (Emperion last resort is for the CREATURE tutors): "No, that applies to the creature
+        // searching tutors. Enlightened Tutor should consider its only creature unless it has an Emrakul
+        // deployment from hand with One with the Multiverse kind of plan." MTG_TRIPLE_ET_EMPERION (DEFAULT
+        // ON): with Triad out, One with the Multiverse + Emperion, or One with the Multiverse alone when a big
+        // Eldrazi in hand is waiting for it. =0 restores the earlier "Emperion while no threat" pairing.
         if (triad_live && legal("One with the Multiverse"))
         {
-            if (!threat && legal("Platinum Emperion"))
+            bool eldrazi_in_hand = false;
+            for (const Card& c : state.players[controller].hand)
+            {
+                const auto& n = c.m_name;
+                eldrazi_in_hand = eldrazi_in_hand || n == "Emrakul, the Aeons Torn"
+                    || n == "Kozilek, Butcher of Truth" || n == "Ulamog, the Ceaseless Hunger";
+            }
+            const bool with_emperion = s_et_emperion ? !eldrazi_in_hand : !threat;
+            if (with_emperion && legal("Platinum Emperion"))
             { return {"One with the Multiverse", "Platinum Emperion"}; }
             return {"One with the Multiverse"};
         }
         if (triad_live && !threat && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
+        // USER 2026-12-18, Enlightened Tutor with Triple Triad held but not out: the mana Aura that most
+        // advances casting Triad -- "That makes sense. One with the multiverse search is probably not
+        // great, though, unless you can cast it more easily than the Triple Triad." and "The ease of casting
+        // is more about colours than anything else. The bigger thing is that Triple Triad into Enlightened
+        // tutor for One with the Multiverse is an easier way to get out One with the Multiverse. That said,
+        // if you can actually cast one after the other (and start dropping threats instead of more
+        // enablers) I could see a use for having both in hand." MTG_TRIPLE_ET_HELD (DEFAULT ON): the legal
+        // mana Auras (Sprawl names red, then Overgrowth, then Wild Growth -- all searched), plus One with
+        // the Multiverse only when (a) its COLOUR shortfall against the mana available now is smaller than
+        // Triad's, or (b) Triad is castable now and One with the Multiverse's colours are covered with
+        // enough mana for it next turn (the pool plus one land drop). =0 restores the full menu.
+        static const bool s_et_held = EnvOn("MTG_TRIPLE_ET_HELD", true);
+        if (s_et_held && triad_held && !triad_live && !multiverse_live)   // OwtM out: Triad casts free; menu unchanged
+        {
+            const ManaPool pool = AvailableManaPool(state);
+            const CardDefinition* owm = CardDatabase::Instance().Lookup("One with the Multiverse");
+            const CardDefinition* tt = CardDatabase::Instance().Lookup("Triple Triad");
+            const auto colour_short = [&](const ManaCost& c) { return TripleColourShort(pool, c); };
+            const bool triad_castable = tt != nullptr && colour_short(tt->card.m_mana_cost) == 0
+                && tt->card.m_mana_cost.ManaValue() <= pool.Total();
+            std::vector<std::string> out;
+            // USER 2026-12-18: "But most redundant search-to-top effects should just be used to drop something
+            // for free with Triple Triad." Once Triad is castable the Auras no longer advance it: the tutor is
+            // redundant and is held (no candidate -> not cast, TutorNeedsCandidate) for a Triad free drop.
+            // ...but only when it is our LAST search-to-top effect: "All that said, Enlightened Tutor is the
+            // weakest of the search-to-top effects. If we use it early, but have any other effects available
+            // (especially Congregation at Dawn) we don't need to retain it." Another tutor-to-top card in hand
+            // (Congregation, Worldly, a second Enlightened) or our own one on the stack besides this one
+            // releases the hold.
+            int to_top_effects = 0;
+            const auto is_to_top = [](const Card& c)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                return d != nullptr && d->params.tutor_to_top && TopTutorSpellChoosesAtResolution(*d);
+            };
+            for (const Card& c : state.players[controller].hand) { to_top_effects += is_to_top(c); }
+            for (const StackEntry& e : state.stack)
+            {
+                if (e.type == StackEntry::EntryType::Spell && e.controller_index == controller)
+                { to_top_effects += is_to_top(e.source); }
+            }
+            const bool other_to_top = to_top_effects >= 2;   // the one being cast/resolved is one of them
+            if (!triad_castable || other_to_top)
+            {
+                for (const char* aura : {"Utopia Sprawl", "Overgrowth", "Wild Growth"})
+                { if (legal(aura)) { out.emplace_back(aura); } }
+            }
+            if (legal("One with the Multiverse") && owm != nullptr && tt != nullptr)
+            {
+                const ManaCost& oc = owm->card.m_mana_cost;
+                const ManaCost& tc = tt->card.m_mana_cost;
+                const bool colour_easier = colour_short(oc) < colour_short(tc);
+                const bool back_to_back = triad_castable
+                    && colour_short(oc) == 0 && oc.ManaValue() <= pool.Total() + 1;
+                if (colour_easier || back_to_back) { out.emplace_back("One with the Multiverse"); }
+            }
+            return out;   // may be empty: hold the tutor for a Triad free drop
+        }
     }
     if (creature_tutor)
     {
         if (enabler && legal("Emrakul, the Aeons Torn")) { return {"Emrakul, the Aeons Torn"}; }
+        // USER 2026-12-18: "With Worldly Tutor it might still be helpful as one Emrakul will not lethal on its
+        // own and the One with the Multiverse can cash any Emrakul (or other tough eldrazi in hand) into a card
+        // on the field." With an enabler out and no Emrakul left: the other Eldrazi (searched), plus Emperion
+        // while no threat is out. MTG_TRIPLE_WORLDLY_ELDRAZI (DEFAULT ON); =0 restores the rule below.
+        static const bool s_worldly_eldrazi = EnvOn("MTG_TRIPLE_WORLDLY_ELDRAZI", true);
+        if (s_worldly_eldrazi && enabler)
+        {
+            std::vector<std::string> out;
+            for (const char* e : {"Kozilek, Butcher of Truth", "Ulamog, the Ceaseless Hunger", "Terastodon"})
+            { if (legal(e)) { out.emplace_back(e); } }
+            // USER 2026-12-18: "I would skip Platinum Emperion unless nothing else is available." (creature
+            // tutors). MTG_TRIPLE_EMPERION_LAST (DEFAULT ON); =0 keeps Emperion beside the Eldrazi.
+            static const bool s_emperion_last_w = EnvOn("MTG_TRIPLE_EMPERION_LAST", true);
+            if (!s_emperion_last_w && !threat && legal("Platinum Emperion")) { out.emplace_back("Platinum Emperion"); }
+            if (!out.empty()) { return out; }   // Emperion (below) only when no other threat is left
+        }
         if (enabler && !threat && legal("Platinum Emperion")) { return {"Platinum Emperion"}; }
         if (!enabler && state.turn_number <= 2 && !arbor && legal("Arbor Elf")) { return {"Arbor Elf"}; }
     }
     return all;
+}
+
+void TripleTriadProvider::OrderedTutorTopCandidateFilter(const GameState& state, int controller,
+    const CardParams& params, std::vector<std::pair<std::string,int>>& copies) const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_WORLDLY_ELDRAZI", true);
+    if (!on || controller != state.active_player_index || !params.tutor_to_top) { return; }
+    bool enabler = false, threat = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && (d->params.upkeep_triad_exile_free_play || d->params.free_hand_or_top_cast_once_own_turn))
+        { enabler = true; }
+        const auto& n = p.card.m_name;
+        threat = threat || n == "Emrakul, the Aeons Torn" || n == "Kozilek, Butcher of Truth"
+            || n == "Ulamog, the Ceaseless Hunger" || n == "Terastodon";
+    }
+    if (!enabler) { return; }
+    const auto big = [](const std::string& n)
+    {
+        return n == "Emrakul, the Aeons Torn" || n == "Kozilek, Butcher of Truth"
+            || n == "Ulamog, the Ceaseless Hunger" || n == "Terastodon";
+    };
+    // USER 2026-12-18: "I would skip Platinum Emperion unless nothing else is available."
+    static const bool emperion_last = EnvOn("MTG_TRIPLE_EMPERION_LAST", true);
+    const bool other_big = std::any_of(copies.begin(), copies.end(),
+                                       [&](const auto& e) { return e.second > 0 && big(e.first); });
+    std::erase_if(copies, [&](const std::pair<std::string,int>& e)
+    {
+        const std::string& n = e.first;
+        const bool keep = big(n)
+            || (!threat && n == "Platinum Emperion" && (!emperion_last || !other_big));
+        return !keep;
+    });
 }
 
 // The cast-trigger target fan held lazily (DecisionProvider::LazyCastTriggerTargetFan): an identity of the candidate

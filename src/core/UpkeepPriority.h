@@ -76,7 +76,23 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         return RankedUpkeepResponses(std::move(out));
     }
     const auto searches = GameEngine::UpkeepLandSearchChoices(state);
-    const auto tutors = GameEngine::UpkeepTutorResolutionOptions(state);
+    auto tutors = GameEngine::UpkeepTutorResolutionOptions(state);
+    // Provider restriction (TutorFailToFindSearched): the searched menu may drop a fail-to-find
+    // when a real pick exists. The filter runs before ranking, so search and replay (both reading
+    // this function under the same control) see the same menu_rank ordinals.
+    if (control == UpkeepResponseScript::Control::PaymentOwned && tutors.size() > 1
+        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        const auto* tdef = CardDatabase::Instance().LookupCached(state.stack.back().source);
+        if (tdef && !ResolveProvider(state).TutorFailToFindSearched(state, *tdef))
+        {
+            const std::string empty_package = orderedtutor::Encode({});
+            std::vector<std::string> kept;
+            for (const auto& pin : tutors)
+            { if (pin != kTutorDeclineTarget && pin != empty_package) { kept.push_back(pin); } }
+            if (!kept.empty()) { tutors = std::move(kept); }
+        }
+    }
     if (!tutors.empty())
     {
         for (const auto& pin : tutors)

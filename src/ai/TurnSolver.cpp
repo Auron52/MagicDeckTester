@@ -51240,6 +51240,13 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // No library card/order is chosen on announcement. The owned
             // current-resolution menu supplies it after intervening responses,
             // so do not eagerly build a cast-target × resolution-target product.
+            // A provider that requires a candidate (TutorNeedsCandidate) holds the spell when its list is
+            // empty now, exactly as the announcement path below does (Triple: a redundant Enlightened Tutor
+            // waits for a Triad free drop). Single-target tutors only; human play is always offered it.
+            if (!HumanPlayActive() && def.params.tutor_top_count <= 1
+                && ResolveProvider(state).TutorNeedsCandidate(state, state.active_player_index, def.params)
+                && RankedTutorCandidates(ResolveProvider(state), state, state.active_player_index, def.params).empty())
+            { continue; }
             Action a;
             a.kind = Action::Kind::CastFromHand; a.card_name = source_card.m_name;
             a.hand_index = source_hand_index; a.cost = spell_cost(def, state);

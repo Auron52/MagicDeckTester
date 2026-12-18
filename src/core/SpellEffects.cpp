@@ -8318,7 +8318,22 @@ std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int con
             if (valid) { return {orderedtutor::Encode(*package)}; }
         }
     }
-    std::vector<std::string> legal = orderedtutor::Enumerate({copies.begin(), copies.end()}, pp.tutor_top_count);
+    std::vector<std::pair<std::string,int>> admitted{copies.begin(), copies.end()};
+    if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        auto filtered = admitted;
+        ResolveProvider(state).OrderedTutorTopCandidateFilter(state, controller, pp, filtered);
+        bool any = false;
+        for (const auto& entry : filtered)
+        {
+            // Restriction only: a name/count the legal census lacks is ignored, never added.
+            const auto found = copies.find(entry.first);
+            if (found != copies.end() && entry.second > 0 && entry.second <= found->second) { any = true; }
+            else { any = false; break; }
+        }
+        if (any) { admitted = std::move(filtered); }
+    }
+    std::vector<std::string> legal = orderedtutor::Enumerate(admitted, pp.tutor_top_count);
     const auto preferred = ResolveProvider(state).OrderedTutorTopPriorityPackages(state, controller, pp);
     if (preferred.empty()) { return legal; }
     std::unordered_map<std::string, std::size_t> legal_index;

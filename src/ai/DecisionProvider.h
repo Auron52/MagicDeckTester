@@ -4038,6 +4038,16 @@ public:
     virtual std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
         const GameState&, int, const CardParams&,
         const std::vector<std::pair<std::string,int>>&) const { return std::nullopt; }
+    // Candidate-NAME restriction for ordered tutor-to-top packages (Congregation at Dawn), applied to the
+    // censused legal copies before every ordered package is enumerated. The engine keeps the original
+    // copies when the filtered set is empty. Human/unpruned callers bypass it. Default: no change.
+    virtual void OrderedTutorTopCandidateFilter(const GameState&, int, const CardParams&,
+                                                std::vector<std::pair<std::string,int>>&) const {}
+    // Restriction of a resolution-time tutor menu (UpkeepTutorResolutionOptions, searched under
+    // the PaymentOwned preparation control): false drops the fail-to-find pins (kTutorDeclineTarget
+    // and the empty ordered package) WHEN another legal pick exists. A whiff is never removed when it
+    // is the only option. Human play and MTG_UNPRUNE=tutor bypass it. Default true: menu unchanged.
+    virtual bool TutorFailToFindSearched(const GameState&, const CardDefinition&) const { return true; }
     // Provider-owned X restriction. Priority packages are emitted before this
     // ordinary X loop and remain available at their own X. Default: all X.
     virtual bool RevelationXPruneActive() const { return false; }

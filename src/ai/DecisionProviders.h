@@ -488,8 +488,25 @@ public:
     // USER 2026-12-18: "the land enchantments should be stacked on a forest (preferably a stomping ground or
     // the like) to get the best use of untaps." MTG_TRIPLE_AURA_STACK (DEFAULT ON); =0 no narrowing.
     std::vector<int> LandAuraHostCandidates(const GameState&, int) const override;
+    // USER 2026-12-18 on Enlightened/Worldly fail-to-find: "The find nothing option is worse than not
+    // casting except because of clairvoyance. Arguably you could say because of cards you know about on
+    // top, but this deck doesn't run Brainstorm or other cards that like to stick junk on top."
+    // MTG_TRIPLE_TUTOR_NO_WHIFF (default on) drops the whiff whenever a legal pick exists.
+    bool TutorFailToFindSearched(const GameState&, const CardDefinition&) const override
+    { static const bool s_on = EnvOn("MTG_TRIPLE_TUTOR_NO_WHIFF", true); return !s_on; }
+    // USER 2026-12-18: "But most redundant search-to-top effects should just be used to drop something for
+    // free with Triple Triad." An empty TutorCandidates list (e.g. Enlightened with Triad held and already
+    // castable) means HOLD the tutor, not cast it to whiff. Under MTG_TRIPLE_ET_HELD (default on).
+    bool TutorNeedsCandidate(const GameState&, int, const CardParams&) const override
+    { static const bool s_on = EnvOn("MTG_TRIPLE_ET_HELD", true); return s_on; }
     CertStance Certificate() const override
     { return {CertState::NotAssessed, "Extra turns, upkeep exile and free top/hand casts require reachable-state verification."}; }
+    // USER 2026-12-18 (Worldly, and by the same doctrine Congregation): "it should always get something
+    // powerful that will end the game earlier if we can drop something for free. The whole creature list
+    // would be a poor choice." With Triad / One with the Multiverse out, Congregation's package is built
+    // from the threats only. MTG_TRIPLE_WORLDLY_ELDRAZI (DEFAULT ON).
+    void OrderedTutorTopCandidateFilter(const GameState&, int, const CardParams&,
+                                        std::vector<std::pair<std::string,int>>&) const override;
     std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
         const GameState&, int, const CardParams&,
         const std::vector<std::pair<std::string,int>>&) const override;

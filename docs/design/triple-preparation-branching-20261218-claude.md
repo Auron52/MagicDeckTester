@@ -20,6 +20,20 @@ Owner: Claude session of 2026-12-18 (Triple+Coin takeover). Branch `wip/triple-p
 > "Forests are important up front, though, as we are heavily reliant on Green acceleration. So unless we already have the forests we need that is the place to start."
 > "As a side note, the land enchantments should be stacked on a forest (preferably a stomping ground or the like) to get the best use of untaps."
 
+Tutor prune questions (Q1-Q3, asked 2026-12-18 ~11:40 UTC):
+> Q1 (fail-to-find when a legal target exists): "Yes, that sounds good. The find nothing option is worse than not casting except because of clairvoyance. Arguably you could say because of cards you know about on top, but this deck doesn't run Brainstorm or other cards that like to stick junk on top."
+> Q2 (Enlightened with Triad held, not out -> the mana Aura that most advances Triad, plus One with the Multiverse): "That makes sense. One with the multiverse search is probably not great, though, unless you can cast it more easily than the Triple Triad."
+> Q2 follow-up: "The ease of casting is more about colours than anything else. The bigger thing is that Triple Triad into Enlightened tutor for One with the Multiverse is an easier way to get out One with the Multiverse. That said, if you can actually cast one after the other (and start dropping threats instead of more enablers) I could see a use for having both in hand."
+> "But most redundant search-to-top effects should just be used to drop something for free with Triple Triad."
+> "I also just realized that the opponents have cards. I suppose those should be castable."
+> "All that said, Enlightened Tutor is the weakest of the search-to-top effects. If we use it early, but have any other effects available (especially Congregation at Dawn) we don't need to retain it."
+> "With Worldly Tutor it might still be helpful as one Emrakul will not lethal on its own and the One with the Multiverse can cash any Emrakul (or other tough eldrazi in hand) into a card on the field."
+> "Yeah, it should always get something powerful that will end the game earlier if we can drop something for free. The whole creature list would be a poor choice."
+> "I would skip Platinum Emperion unless nothing else is available."
+> "No, that applies to the creature searching tutors. Enlightened Tutor should consider its only creature unless it has an Emrakul deployment from hand with One with the Multiverse kind of plan."
+> "And, to be clear, if you have one with the Multiverse already out, you would probably want the Emperion as you can already cast something for free."
+> "If you have no Triple Triad or One with the Multiverse you should get one."
+
 So: (A) a GENERAL memory fix that does not rely on prunes, and (B) provider tutor prunes for speed.
 
 ## Where the memory is (measured)
@@ -139,7 +153,36 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
 * [ ] RUNNING (subagent, own worktree `.claude/worktrees/triple-elf-payer-20261218`, branch
   `wip/triple-elf-payer-20261218`): Elf/Satyr untaps as exact payer-owned mana in Triad states; UntapLand
   out of the PaymentOwned preparation menu; tests + census/RSS before/after.
-* [ ] Tutor prune proposals to the USER (questions: Enlightened/Worldly fail-to-find with a legal target;
+* [x] Q1 implemented: `TutorFailToFindSearched` provider hook (DecisionProvider.h), applied in
+  `CollectUpkeepResponses` under PaymentOwned (human / MTG_UNPRUNE=tutor bypass); Triple returns false under
+  MTG_TRIPLE_TUTOR_NO_WHIFF (default on): drops "(decline search)" AND Congregation's empty package (same
+  argument: a whiff is worse than not casting) whenever another pick exists.
+* [x] Q2 implemented in `TripleTriadProvider::TutorCandidates` (MTG_TRIPLE_ET_HELD, default on): Triad held
+  and not out -> Utopia Sprawl / Overgrowth / Wild Growth (legal ones, all searched) + One with the
+  Multiverse only when (a) its COLOUR shortfall against AvailableManaPool is smaller than Triad's, or (b) Triad
+  is castable now and One with the Multiverse's colours are covered with MV <= pool + 1 (back to back).
+  Redundant-tutor follow-up: once Triad is castable the Auras are dropped; an empty list HOLDS the tutor
+  (Triple `TutorNeedsCandidate` true under the same flag; the priority-window announcement path in
+  TurnSolver now honours TutorNeedsCandidate too, single-target tutors, never human play). Not applied with
+  One with the Multiverse out (Triad casts free there).
+  The hold applies only when this is our LAST tutor-to-top effect (another Congregation / Worldly /
+  Enlightened in hand, or our own on the stack besides this one, releases it).
+* Worldly with Triad/OwtM out: Emrakul first (already, even with one out); no Emrakul left -> Kozilek /
+  Ulamog / Terastodon (+ Emperion while no threat out) instead of the full list. MTG_TRIPLE_WORLDLY_ELDRAZI (default on).
+* Same doctrine for Congregation with an enabler out: new hook `OrderedTutorTopCandidateFilter` (restriction
+  only, validated against the legal census, human/unpruned bypass); Triple keeps Emrakul/Kozilek/Ulamog/
+  Terastodon (+ Emperion while no threat out), every ordered package of those still searched. Same flag.
+* Emperion last resort for the CREATURE tutors (MTG_TRIPLE_EMPERION_LAST, default on): Worldly -> Emperion only when no Emrakul/Kozilek/Ulamog/Terastodon is left;
+  Congregation keeps Emperion only when no other threat copy remains.
+* Enlightened with Triad out (MTG_TRIPLE_ET_EMPERION, default on): One with the Multiverse + Emperion; One
+  with the Multiverse alone when an Emrakul/Kozilek/Ulamog in hand waits for it.
+  One with the Multiverse already out -> Emperion alone. Neither enabler held nor out -> Triple Triad, plus One
+  with the Multiverse when its colour shortfall is smaller (alone if no Triad is left). Same flag.
+* Opponent cards: already castable. Every game deals the opponent a pool list (GoldFishRunner Deal);
+  `ResolveTriadUpkeepTrigger` exiles every head's top and permits opposing cards with lower MV; the cast
+  emitter offers every permitted exile card regardless of owner (TurnSolver ~49252). To confirm in a log.
+* [ ] Q3 (Congregation with no enabler) still open with the USER.
+* [ ] (was) Tutor prune proposals to the USER (questions: Enlightened/Worldly fail-to-find with a legal target;
   Enlightened with Triad held but not out; Congregation with no enabler -- it enumerates every ordered
   package, e.g. all 6 orders of Emperion/Ulamog/Kozilek at ~700 endpoints each).
 * [ ] (A) endpoint-as-ply design, after re-census with the prunes. Note: `RunNativeMainContinuation`
