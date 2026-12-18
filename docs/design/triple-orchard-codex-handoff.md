@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Actual owner check and game179 progress — December18,03:44UTC
+
+Owner timer actually advanced to04:11:58, global04:30:58 preserved. Independent
+03:43:52 immutable R/root-owner-status-reviewed-20261218-034352.json verifies
+all12 exact process identities live; all original baseline and new PGO input
+pins; both clean exact src/test/scripts/CMake tuples; PRIMARY references clean.
+Root ownership unchanged, standby read-only. Exactobserver registered PGO
+child+driver03:31:35 with recurring2h deadlines05:31:35; old baseline04:33:32.
+
+Original baseline now ACTUALLY completed slow gi179=12,663,973ms (3h31m3.973s).
+Its memory dropped to6,377,189,376bytes, peak10,443,829,248. No full1000 terminal,
+profile or adoption; same1536/24549 still running, restart approval pending.
+This confirms the sampled expensive game finished; do not infer current game
+index or full-run ETA. PGO ACTUALLY reached phase2/3: one pooled compiler-only
+batch2jobs96games. Peak8,343,789,568bytes (~7.77GiB), current554,119,168bytes,
+host13,419,675,648 available. No guard. Same1800/72716 and pinned helper continue.
+No new cohort or extra witness, PRIMARY/Donate unchanged. CI stays asynchronous.
+
 ### Actual bounded PGO launched — December18,03:31UTC
 
 Official PGO started03:31:12.551753, root finitefunctions1800/unified72716,
