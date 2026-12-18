@@ -138,3 +138,16 @@ Next steps, in order:
 * **Force (`dc1d0a4e3`, parent `0f462937a`) and the S1 chain are SIBLINGS off final-capture.** Whichever lands
   second becomes an untested combined tree. It needs its own Release build, full units and 23-game identity
   (plus smoke under the lease) before it lands.
+* **01:13 UTC 12-18, Force A/B and trace scan done; Force does NOT land.** Paired 60 EE-vs-Anti-Lifegain K8
+  games: EE wins candidate 15 vs control 14, +1.67 points (95% CI -4.02 to +7.36), flips 2/1, CPU 1.05x
+  (`build/scratch/duel/m1_force_final_ci_fix_ab/result.txt`). But the trace scan (`trace_audit/result.txt`) shows
+  27 after-cast Force of Vigor responses, and **14 of them destroy only EE's OWN permanents**: Wild Growth,
+  Exploration, Utopia Sprawl, Sterling Grove, Oblivion Ring, Parallax Wave, and once Sterling Grove plus
+  Enchantress's Presence. The proof: `[duel-msg] from=B destroy #<A card number> <EE card>` in the same round, and
+  Anti-Lifegain's list holds none of those cards. In the menu text B's permanents are unsuffixed and EE's carry
+  " (opp)". The control arm has no after-cast Force window (new in `284da5211`/`dc1d0a4e3`). The suspected path is
+  `ForceMenuOptions` (EnchantedEveningDuel.cpp) -> `DestroyUpToArtEnchOptions(act, controller=1, 2)`. It lists
+  both sides (rules-correct), and the response search then picks own-only sets. Either the response valuation
+  reads the wrong side, or the goldfish own-target prune is missing on this path. Root cause and fix are delegated
+  (agent `force-own-target`, worktree `.claude/worktrees/duel-force-own-target`). After the fix: re-run the paired
+  60 and the scan.
