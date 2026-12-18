@@ -13,6 +13,10 @@ Owner: Claude session of 2026-12-18 (Triple+Coin takeover). Branch `wip/triple-p
 
 > "For (a) not being byte identical is okay. However, I'm a bit leery of your comment about unlimited depth. I very much want any changes to retain the quality and use the budget effectively. This means that a high finite budget is going to the same as unlimited and a highish finite budget will explore most of the same lines. We don't want to cut any lines except those that are relatively low value and hence don't reduce the average to skip even under budgeted play. Also, I don't get why elf untaps are searched. Those should be treated as part of the mana engine and not searched."
 
+> "Yes, fetch activations should also not be hitting us hard. In fact in this deck I would only consider holding if we have a topdeck setup that we don't want to disturb."
+> "And fetch searches shouldn't be too difficult to prune either."
+> "Although the fetch choices are not 100% obvious because there are 4 relevant colours. That said, they are usually not too difficult, since we only need 2 forests, 3 red, 2 blue and 1 white in the ideal situation. The forests are usually a priority up front. At the start landing Triple Triad and sometimes One with the Multiverse is the priority, so we would target whatever we are likely to drop first. If we have the option there we would also get white while doing so. Only rarely do we target blue for One with the Multiverse early. I more often find myself using an Enlightened Tutor with Triple Triad already out."
+
 So: (A) a GENERAL memory fix that does not rely on prunes, and (B) provider tutor prunes for speed.
 
 ## Where the memory is (measured)
@@ -101,10 +105,25 @@ Congregation ordered packages beyond the provider's current single package; mana
 Wild Growth / Overgrowth / Elf / Satyr) when the mana is not needed.
 
 ### Arbor Elf untaps (USER: should be the mana engine's, not searched)
-Census: Activation (Elf untap / fetch) 9.05M DFS children. Per the USER's mana rule (2026-12-16) Elf untaps
-belong to the mana solver like any tap. To do: find why the preparation menu offers UntapLand activations
-(`UpkeepActivationOptions`) and fold them into the payer/banking (`CanBankNativePreparationLand` already
-banks free land taps).
+Census: Activation (Elf untap / fetch) 9.05M DFS children. WHY they are searched: the Triple integration
+(192476787, 12-15) made `NativeUntapPreparationRequired` (SpellEffects.h) true for every untapper in a
+`triad_rules_observable` game. That zeroes the payer's projection for Arbor Elf / Voyaging Satyr
+(`EffectiveProducesFor`, `AddSourceToPool`, `UntapLandSourceDef` all return nothing), so their mana exists
+only as literal preparation scripts (untap activation, host taps, banking pass) -- per host, per order.
+Codex's reason (analysis-Triple Triad.md "Untappers -- confirmed gaps"): the legacy projection is printed
+{G} + the best host's Aura bonus, so it misses host base colours (Elf on Breeding Pool = U), unenchanted
+hosts, and Satyr's any-land target (cards.json gives Satyr `mana_requires_land_subtype: Forest`).
+Fix direction: the payer owns untapper mana, exactly -- an untapper = one more tap of ONE legal host, host
+recipe = base colours + Aura output (`UntapLandManaModesFor` / `LandManaModeRecipesFor` already exist), the
+payer choosing the host. State-exact: tap host / untap / re-tap leaves the host's tapped flag as it was;
+only the untapper taps. Then UntapLand leaves the PaymentOwned preparation menu and an untapped untapper
+no longer makes `MainPreparationLive` true. Human play keeps the literal activation.
+
+### Fetches (USER: crack unless a topdeck setup; targets prunable)
+Default policy already cracks on play (`ConsiderFetchHold` false). What branches is the land-search
+resolution: target x entry x shock pay. Provider rules to build from the USER's guidance above: hold only
+with a known library top a shuffle would destroy; target order = Forests first (2), then the colour of the
+first likely drop (Triple Triad: red, picking up white when a land offers both), blue rarely early.
 
 ## State / next
 
@@ -113,6 +132,7 @@ banks free land taps).
   equal unlimited, a high-ish one must explore most of the same lines. So the endpoint-ply design must
   spend budget so that endpoint ORDER does not starve good endpoints (budget-staged waves / best-first by
   a real value estimate), and be measured on quality, not only memory.
-* [ ] Elf untaps out of the search (mana engine).
+* [ ] Elf untaps out of the search (mana engine) -- IN PROGRESS, see section.
+* [ ] Fetch hold + target provider rules.
 * [ ] Tutor prune proposals to the USER with these numbers.
 * Landing batch (separate): e90801dc2 squash; Release+unit build bj2g2hlzf was at unit 345/417.
