@@ -176,9 +176,32 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
   5242/5242. 8-game smoke (seed 2215001, d5 b20 T8, 2 threads) before -> after: avg 6.25 (1 unwon) -> 6.125;
   wall 9:49 -> 4:33; peak 3.94 -> 2.36 GB; preparation children 15.33M -> 0.668M; Activation 4.42M -> 25k;
   TutorResolve 3.44M -> 154k. gi2 T5 -> T6 (Satyr no longer attacks for 1 on T3: attack choice, not payment).
-* [ ] RUNNING: tutor census `build/scratch/claude-triple/tutorab/` (binary = f81984ba5: fetch rules + all
-  tutor prunes, WITHOUT the Elf payer; same recipe as fetchab; `trace`, `tut.{out,err}`, DONE). Next: the
-  combined binary (tutor prunes + Elf payer) on the same recipe.
+* [x] (superseded) the tutor-only census was stopped; the combined binary was measured instead.
+* [x] Quadratic intern walk (35a5eb61c, exact): the combined A/B's first arm stalled three times (>2 h, one
+  core) in `PbPlanPrototypes::InternLast` (perf: InternLast 58%, memcmp 37%, Plan== 3%). Two guessed hash fixes
+  (pin vectors; the scripts' tutor targets, 2e17a6624) did not clear it; `MTG_INTERN_DIAG` (new, default off)
+  did: one bucket of 26,001 distinct same-byte prototypes differing only in `bounce_choice` / `bounce_group`,
+  which `MaskedHash` (the put/bounce fold's hash) omits by design. The intern hash now mixes them and the other
+  per-plan choice pins. Equality decides, so play is byte-identical (same per-game units before and after).
+  OPEN: `UpkeepResponseScriptKeyOf` omits each choice's `action.tutor_target`, and it is used as an identity in
+  the state key (CardOrigins.h) and `ActionFoldSig` -> two preparation lines differing only in a Congregation
+  package can collide there. Fix = fold it into the key (moves play; validate as a play change).
+* [x] Combined A/B (`build/scratch/claude-triple/diag/`, binary 35a5eb61c = fetch rules + tutor prunes +
+  Congregation plan + Elf payer + intern fix; same recipe as fetchab; arm notutor = the six tutor flags 0):
+
+  | arm | avg win turn | unwon | wall | peak RSS | prep children | tails (endpoint x base plans) | Mana | TutorResolve |
+  |---|---|---|---|---|---|---|---|---|
+  | fetchab on (earlier binary) | 6.9375 | 17 | 2869 s | 10.4 GB | ~94M | | | 16.7M |
+  | all | 5.2969 | 3 | 767 s | 17.1 GB | 4.94M | 89.4M | 2.04M | 651K |
+  | notutor | 5.6250 | 3 | 683 s | 14.2 GB | 3.22M | 166.7M | 113K | 1.55M |
+
+  The tutor prunes buy 0.33 turns over notutor; the Elf payer + intern fix buy most of the rest. Slowest
+  games (all): gi21 767 s (8.1M units), gi10 647 s, gi6 357 s. Peak RSS is the concern (17.1 GB, host 23 GB).
+* [ ] NEXT CUT: Mana choices = 41% of the remaining preparation children (2.04M, zero endpoints) in the all
+  arm. `CollectUpkeepResponses` (UpkeepPriority.h ~127) still offers per-source x face x Aura-colour taps for
+  every land the payer cannot bank (`CanBankNativePreparationLand`) -- Aura'd Forests above all. USER: do not
+  branch on mana -> make those lands payer-owned like the untappers.
+* [ ] Census printer: `TOTAL TUTOR` labels print freed memory (dangling c_str); cosmetic.
 * [x] Q1 implemented: `TutorFailToFindSearched` provider hook (DecisionProvider.h), applied in
   `CollectUpkeepResponses` under PaymentOwned (human / MTG_UNPRUNE=tutor bypass); Triple returns false under
   MTG_TRIPLE_TUTOR_NO_WHIFF (default on): drops "(decline search)" AND Congregation's empty package (same
