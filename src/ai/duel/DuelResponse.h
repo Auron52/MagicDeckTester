@@ -39,6 +39,9 @@ struct Option
     std::string label;                                   // the [duel-resp] log ("Lightning Bolt -> Tarmogoyf")
     std::function<void(GameState& active)> pay_active;   // casting it, in the active side's state (may be empty)
     std::function<void(GameState& active)> resolve;      // resolving it, in the active side's state (may be empty)
+    // A destroy option can report targets that LEFT before death triggers return them under the same card number.
+    // GenericWindow uses this only to invalidate the pending spell's targets; it invokes this INSTEAD of resolve.
+    std::function<void(GameState& active, std::vector<int>& departed)> resolve_with_departures;
     std::function<void(GameState& owner)> pay;           // in the responder's own state, after the turn (may be empty)
     // AfterCast, a responder's option only: it counters the spell that opened the window, which goes to this zone of
     // its owner's (the driver moves it: a copy ceases to exist, a flashback spell is exiled). None = not a counter.
@@ -67,9 +70,9 @@ struct Option
     // keeps "pass wins every tie". Set ONLY by a deck rule the USER gave (Enchanted Evening's loop sweep: "eliminate
     // creatures at the first chance"); the search still decides -- a strictly better pass or option beats it.
     bool wins_ties = false;
-    // WP10e, AfterCast / EtbTrigger: the option moves permanents the spell does NOT target (an exile, a blink), so the
-    // spell's permanent targets -- battlefield indices -- are re-found by card number after it (DuelRunner GenericWindow).
-    // An option that removes a target must not set this (it sets `counter`, or is not offered).
+    // WP10e, AfterCast / EtbTrigger: after an option moves permanents, the pending spell's permanent targets --
+    // battlefield indices -- are re-found by card number (DuelRunner GenericWindow). A target in
+    // drop_spell_targets that left stays illegal even if a trigger returned that card number as a new object.
     bool remap_spell_targets = false;
     // AfterCast, a spell with SEVERAL targets that the option makes only PARTLY illegal (Searing Blaze: its creature
     // exiled or blinked by the Wave, its player still there): the active-state card numbers of the permanent targets it
@@ -87,6 +90,10 @@ struct MenuCtx
     const GameState* owner = nullptr;    // the responder's own state NOW: as before the turn, with the costs of its
                                          // earlier responses this turn paid (read only; the responder is player 0)
     const duelhook::PrioritySite* site = nullptr;   // the attackers / blocks / spell of the window
+    // The responder is a HUMAN (its menu is shown, it picks): the provider's heuristic prunes of the responder's own
+    // decisions do not apply (human play keeps every legal option). The window runs on the ACTIVE side's thread
+    // in-process, where HumanPlayActive() reads false even for a human responder, so the driver says so here.
+    bool human = false;
 };
 
 // The responder's action the active side is asked to answer.
