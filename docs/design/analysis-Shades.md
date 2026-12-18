@@ -85,6 +85,10 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
     isn't obviously the worst compared to Gauntlet as discussed. The reason is that it is still a 4/4 body. Gauntlet
     only gives a small pump." So: one Nirkana is always kept; Ghast beats a 2nd Nirkana; a 2nd Nirkana beats
     Gauntlet (a 4/4 body vs Gauntlet's +1/+1) except when our mana reaches 5 but not 6.
+  - USER amendment (verbatim): "But, keeping a mix is often better because it allows us to curve out, so the Gauntlet
+    may often be better than the second Nirkana." SUPERSEDES the 2nd-Nirkana-vs-Gauntlet clause: Gauntlet beats a
+    2nd Nirkana while our mana (lands on board + lands and mana in hand) is below 6 -- a mixed hand curves 4-5-6;
+    once our mana reaches 6 both are castable and the 2nd Nirkana's 4/4 body wins.
 - 2026-12-18 08:40 UTC (coordinator): run 5 healthy, phase=floor, roll7=226,458 at 21,010 s (last 2 h 13.6/s, rising
   past the no-Ghast region), idle 0%, K=15. Waiter on PID 1427781; 2-hourly session cron. Next: let it finish,
   then `valueleaf.sh run decks/Shades`, then land via the push queue. Open USER questions: run-4 journal reuse
