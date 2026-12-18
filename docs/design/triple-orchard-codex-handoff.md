@@ -1,5 +1,40 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Actual Windows CI passed — December18,04:53UTC
+
+Exact-head run50214994483/a8a8655387588a35928e033875e89808ffdf492c ACTUALLY
+completed04:51:10Z SUCCESS. Root finite1765/10057 endedrc0 at04:51:57; driver
+963860/child963881 physically absent. Root independently checked official
+run-view.json/full.log, exact headsrcb023/test2d630/scriptsf734/CMake9099,
+and current clean frozen trees. Immutable
+R/ci-watch-b023-50214994483/terminal-reviewed.json at04:52:56 records
+EXACT_SOURCE_WINDOWS_CI_PASS. Configure/Releasebuild/units/viewerlinebuild/
+refsafety all PASS. Windows CTest wrapper1/1 in256.55seconds; Linux946cases
+remain separate. Viewer6196lines/1100refs/0FAIL, all pickerfixtures and reference
+backupcheck PASS. Missing-remote push errors are deliberate passing fixtures.
+PGO1800 remains phase3/3 profile-use+LTO linking. This CI pass satisfies the
+conditional part of the offered restart question but IS NOT user authorization;
+original baseline1536 stays LIVE, reply still PENDING. No deployment/profile yet.
+
+### Verified read-only backup replacement — December18,04:51UTC
+
+Root remains SOLE ACTIVE OWNER/main goal ACTIVE. Old standby auxiliary meter
+ACTUALLY observed436,572 at04:47; replacement is
+/root/overnight_continuity_backup/continuity_replacement/fresh_recovery_standby/fresh_passive_backup.
+It acknowledged repository/tools access, ACTIVE auxiliary goal and verified
+29min timer981867/start23187540 (functions4/unified63239, next05:18:20), plus
+read-only observer982078/start23189384 (functions5/unified20413) of PRESERVED
+root timer724711/start15042207. Root independently verified all three physical
+identities and fresh launch/heartbeat receipts: immutable
+R/root-replacement-backup-reviewed-20261218-0451.json. Existing root timer
+05:09:58/global06:30:58 deadlines unchanged. Old standby ACTUALLY retired ONLY
+910806/911631 at04:50:24 (old3/11 rc143); its authorized read-only close reference
+scan remains pending. No ROOT session, source, run or ownership changed. Current
+PGO receipt's old backup string is historical launch metadata, not current owner.
+New backup is monitor/failure recovery only; never poll root sessions or launch
+builds/games. Root owns PGO/CI terminal review, protected baseline and adoption.
+Original baseline restart approval still PENDING. Closed-host wake unavailable.
+
 ### Actual PGO training finished — December18,04:49UTC
 
 Official build1800/72716 ACTUALLY completed phase2/3: two compiler-training jobs,
