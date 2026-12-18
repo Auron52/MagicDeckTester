@@ -1,5 +1,23 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Preserve a completed original baseline — December18,03:47UTC
+
+The possible restart is a SPEED decision, not a new quality/source-fingerprint
+requirement for this one-field hash fix. Stage4 baseline profiles contain only
+card_scores, threshold, static mulligan settings and version (no source identity).
+The full Plan==, first-equivalent-base maps and all archived30 decisions/work/cache
+are unchanged by b023; hashing separates unequal tutor targets only. If the
+original actual1000 finishes before an approved restart, review its genuine
+de473 profile with the existing exact de473 reviewer and USE IT with the verified
+b023 deployment. Record profile-generation source de473 and deployed source b023
+honestly, with the hash-equivalence proof. Do not run another1000 merely to match
+a source hash or rewrite any evidence. If an approved restart happens while it
+is incomplete, partial results cannot resume, so the new b023 run starts1000
+normally for the intended speed improvement. The profile is not an exhaustive
+keep/bottom table or value leaf; those source/policy fingerprints remain strict.
+Original run remains protected; user reply pending. Root PGO1800 and CI1765
+continue independently. This avoids manufacturing an additional baseline gate.
+
 ### Actual owner check and game179 progress — December18,03:44UTC
 
 Owner timer actually advanced to04:11:58, global04:30:58 preserved. Independent
