@@ -1,12 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "feature/control-mode",
-   "head_since": "2026-12-18T02:15:12Z",
-   "host": "67d5329561c0",
-   "id": "67d5329561c0:feature/control-mode",
-   "joined": "2026-12-18T02:15:12Z",
-   "note": "duel S1 chain Hydra..Jorn 19d19513f (all gates + smoke 255/255)"
-  }
- ]
+ "entries": []
 }
