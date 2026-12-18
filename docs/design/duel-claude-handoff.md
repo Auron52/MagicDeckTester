@@ -151,3 +151,9 @@ Next steps, in order:
   reads the wrong side, or the goldfish own-target prune is missing on this path. Root cause and fix are delegated
   (agent `force-own-target`, worktree `.claude/worktrees/duel-force-own-target`). After the fix: re-run the paired
   60 and the scan.
+* **01:22 UTC 12-18, Jorn attack probe and route gate PASSED:** 2 of 15 Snow games had Jorn attacking (5 attacks),
+  every trigger route covered; inproc vs split 25/25 frames, first_diff none, same result and trace. The Jorn chain
+  (Hydra..Jorn) is green on its own gates. Smoke runs next on its exact tree: `logs/duel/s1-jorn-priority/smoke_gate.sh`
+  -> `build/scratch/duel/s1_jorn_timing_validation/smoke/ALL.DONE`. On green: join the queue,
+  `git rebase --onto HEAD 2131e7955 19d19513f`-equivalent (cherry-pick `2131e7955..19d19513f` onto primary HEAD),
+  verify src `38b9aba6`, test `93c310d2`, decks `01c14fa5`, then land.
