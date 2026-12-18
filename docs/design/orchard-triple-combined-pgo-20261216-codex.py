@@ -1,5 +1,5 @@
 """Build one official PGO of the combined candidate after its fresh native pass."""
-import argparse, atexit, datetime, fcntl, hashlib, importlib.util, json, os
+import argparse, atexit, contextlib, datetime, fcntl, hashlib, importlib.util, json, os
 from pathlib import Path
 import shutil, signal, subprocess, time
 
@@ -11,6 +11,8 @@ p.add_argument('--training-workers',type=int)
 p.add_argument('--training-reason',default='')
 p.add_argument('--owner',default='/root')
 p.add_argument('--backup',default='/root/resume_continuity_backup')
+p.add_argument('--lane',type=int,choices=(1,2))
+p.add_argument('--lane-cap-gb',type=int,choices=(4,6),default=4)
 a=p.parse_args()
 P=Path('/workspaces/MagicDeckTester')
 build=json.loads(a.build_receipt.read_text())
@@ -20,6 +22,8 @@ machine_workers=int(subprocess.check_output(['nproc'],text=True))
 training_workers=a.training_workers or machine_workers
 assert a.games>0 and 0<training_workers<=machine_workers
 assert training_workers==machine_workers or a.training_reason, 'Record the measured concurrency exception'
+assert not a.lane or training_workers <= a.lane
+whole_cap_gib=a.lane*a.lane_cap_gb if a.lane else 12
 assert build['stage']=='DEVELOPMENT_BUILD_COMPLETE_REQUIRES_TESTS' and build['returncode']==0
 native=json.loads(a.build_receipt.with_name('native.json').read_text())
 assert native['returncode']==0 and native['source']==build['source'] and native['test']==build['test']
@@ -51,7 +55,7 @@ r=dict(owner=a.owner,backup=a.backup,pid=os.getpid(),started=now(),worktree=str(
        source=trees['src'],trees=trees,pins=pins,stage='WAIT_BIG',peak_bytes=0,adopted=False,
        trained_decks=decks,training_games_per_deck=a.games,machine_nproc=machine_workers,
        training='Official named-deck compiler training in one pooled queue; not quality evidence. Untrained code optimized normally with partial-training.',
-       whole_cap_gib=12,compiler_workers=2,training_concurrency_exception=a.training_reason,
+       whole_cap_gib=whole_cap_gib,lane_slots=a.lane,compiler_workers=a.lane or 2,training_concurrency_exception=a.training_reason,
        compiler_exception='Measured compiler peaks require bounded parallelism.')
 def save():
     t=O/'receipt.tmp';t.write_text(json.dumps(r,indent=2)+'\n');t.replace(O/'receipt.json')
@@ -64,14 +68,16 @@ def cleanup():
 atexit.register(cleanup)
 signal.signal(signal.SIGTERM,lambda s,f:exit(128+s))
 frozen();save()
-with (P/'build/scratch/claude_box.lock').open('a') as lock:
-    fcntl.flock(lock,fcntl.LOCK_EX)
+with (contextlib.nullcontext() if a.lane else (P/'build/scratch/claude_box.lock').open('a')) as lock:
+    if lock is not None: fcntl.flock(lock,fcntl.LOCK_EX)
     frozen();m=mem()
-    assert m['MemAvailable']>=16*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
+    assert m['MemAvailable']>=(whole_cap_gib+2 if a.lane else 16)*GIB and m['SwapFree']>=10*GIB and shutil.disk_usage(P).free>=6*GIB
     workers=training_workers
     env={k:v for k,v in os.environ.items() if not k.startswith(('MTG_','PGO_','KM_','MULLGEN_','H_')) and k not in ('LD_PRELOAD','MALLOC_CONF','THREADS')}
-    env.update(MTG_RSS_CAP_GB='12',MTG_BUILD_JOBS='2',PGO_COMPILE_JOBS='2',PGO_THREADS=str(workers),PGO_GAMES=str(a.games))
+    env.update(MTG_RSS_CAP_GB=str(whole_cap_gib),MTG_BUILD_JOBS=str(a.lane or 2),PGO_COMPILE_JOBS=str(a.lane or 2),PGO_THREADS=str(workers),PGO_GAMES=str(a.games))
     command=['bash','build.sh','pgo',*decks]
+    if a.lane:
+        command=['bash',str(P/'scripts/box_lane.sh'),'--slots',str(a.lane),'--cap-gb',str(a.lane_cap_gb),'--']+command
     with (O/'build.log').open('w') as log:
         child=subprocess.Popen(command,cwd=W,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
         start=Path(f'/proc/{child.pid}/stat').read_text().split(') ',1)[1].split()[19]
@@ -79,7 +85,7 @@ with (P/'build/scratch/claude_box.lock').open('a') as lock:
         while child.poll() is None:
             m=mem();used=sum(x['rss_bytes']+x['swap_bytes'] for x in guard.session_members(child.pid))
             r.update(observed=now(),bytes=used,host_available_bytes=m['MemAvailable']);r['peak_bytes']=max(used,r['peak_bytes']);save()
-            if used>12*GIB or m['MemAvailable']<4*GIB or m['SwapFree']<10*GIB or shutil.disk_usage(P).free<4*GIB:
+            if used>whole_cap_gib*GIB or m['MemAvailable']<4*GIB or m['SwapFree']<10*GIB or shutil.disk_usage(P).free<4*GIB:
                 r['guard_fired']=now();save();raise RuntimeError('Own-session resource stop; review required')
             time.sleep(1)
         rc=child.wait()

@@ -65,7 +65,13 @@ review = dict(reviewed=datetime.datetime.now(datetime.timezone.utc).isoformat(),
 
 if a.kind == 'pgo':
     assert r['stage'] == 'COMPLETE_CURRENT_SOURCE_PGO'
-    assert r['peak_bytes'] < 12 * 1024**3 and r['whole_cap_gib'] == 12
+    assert r['peak_bytes'] < r['whole_cap_gib'] * 1024**3
+    if r.get('lane_slots'):
+        assert r['lane_slots'] == 2 and r['whole_cap_gib'] == 8
+        assert r['workers'] == 2 and r['compiler_workers'] == 2
+        assert r['training_concurrency_exception']
+    else:
+        assert r['whole_cap_gib'] == 12
     assert r['trained_decks'] == ['decks/Coin Flip', 'decks/Accomplished Alchemist']
     for key, expected in r['trees'].items():
         assert git('rev-parse', 'HEAD:' + key) == expected

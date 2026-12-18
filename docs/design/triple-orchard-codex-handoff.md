@@ -1,6 +1,31 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-### Replacement commands prepared, not launched — December18,03:22UTC
+### CI stays asynchronous; bounded PGO preparation — December18,03:33UTC
+
+Root corrected an unnecessary CI prerequisite introduced in the preparation:
+CLAUDE.md779--805 explicitly says never hold a next step for pending Windows CI.
+The baseline launcher now optionally pins a completed CI verdict; pending CI is
+not a Linux correctness gate. The existing user question offered an actual stop
+AFTER CI passes, so that conditional question remains pending as stated; do not
+interpret silence as approval. No stop occurred.
+
+The official PGO helper now supports the SAME established small lane as the
+successful development build. Prior de473 official PGO ACTUAL peak5,563,187,200bytes;
+current development ACTUAL peak7,630,671,872bytes. Current host13.23GBavailable,
+24.47GBswapfree. Use2slots*4GiB =8GiB WHOLE-session cap,2compiler jobs and2training
+workers, >=10GiB initial admission,4GiB host/10GiBswap floors. Original baseline
+remains the sole big job unchanged. This bounded necessary build progresses
+independently of the stop decision; no new quality cohort or repeated witness.
+Same official build.sh pgo named two-deck compiler training,48games each,96total.
+Modified helper and reviewers compile and diff-check; root freezes the launched
+helper under its pinned receipt. Planned immediate command, BROAD cwd:
+
+    python3 -u docs/design/orchard-triple-combined-pgo-20261216-codex.py --build-receipt R/plan-owned-build-b023e4528f92-tutor-target-hash/engines-and-units.json --deck 'decks/Coin Flip' --deck 'decks/Accomplished Alchemist' --games 48 --training-workers 2 --training-reason 'Small lane beside protected baseline: prior official PGO peak5.56GB; current development peak7.63GB. Two compiler/training workers within8GiB whole cap.' --lane 2 --lane-cap-gb 4 --owner /root --backup /root/overnight_continuity_backup/continuity_replacement/fresh_recovery_standby
+
+Actual launch/PIDs/waiter and observer registration follow immediately. NOT a
+completed PGO or restart/adoption verdict. PRIMARY and original C remain frozen.
+
+### Replacement commands prepared, not launched — December18,03:21UTC
 
 Existing PGO helper already accepts the isolated worktree via its development
 receipt. Use official named-deck compiler training only (same96games/two decks):
@@ -30,6 +55,16 @@ baseline or PGO results. Pending command (BROAD cwd, R expanded absolute):
 Root must register each actual PID/start with exactobserver, retain finite waiter,
 review actual terminal, adopt source+actual profile+PGO into PRIMARY normal picker,
 then proceed with Donate easy-prune conclusion and authorized17bucket generation.
+
+Actual adoption preparation03:23:25: R/primary-prepared-adoption-b023/
+source-and-tests.patch is71,044bytes, SHA8e52842e913313faeb1b6912033ad61563b62f2293e1863da9a548ce71bd5fc7.
+Its immutable prepared.json verifies PRIMARY src/test equal the6f2e359e6 base,
+new exact b023/2d630 trees clean, and git apply --check PASS. Only TurnSolver.cpp,
+TurnSolver.h and test_triad_permissions.cpp. NOT applied; no profile/PGO available.
+PRIMARY unchanged. Exactobserver03:21:50 confirms all new build/native/replay
+identities terminal and both CI watcher identities registered; baseline remains
+live, no guard. Latest03:24:59 baseline observed7,283,093,504 current bytes,
+10,443,829,248 peak; CI still Build Release, approval still pending.
 
 ### Verified tutor-target replay and restart decision — December18,03:18UTC
 
