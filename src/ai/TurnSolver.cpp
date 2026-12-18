@@ -131520,8 +131520,9 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                 for (int k = 0; node_n < 0 || k <= node_n + node_aug; ++k)
                 {
                     const bool a_child = node_n >= 0 && k > node_n;   // augview: A tail entry k - node_n - 1
-                    // Mid-pass overrun: same abort the recursion's entry guards take.
-                    if (budget != nullptr && budget->Overrun())
+                    // Mid-pass overrun: same abort the recursion's entry guards take. An A child polls inside its
+                    // scope (below).
+                    if (!a_child && budget != nullptr && budget->Overrun())
                     {
                         ++g_fs_trunc_events;
                         if (s_rollout_stats)
@@ -131547,6 +131548,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     const bool a_outer = a_child && augallow::OuterTag(budget, true);
                     if (a_outer && augallow::RefusesTag(budget, true)) { break; }
                     const AugAllowanceScope _aas_c(budget, a_outer);
+                    if (a_child && budget != nullptr && budget->Overrun()) { break; }   // A's poll, A's counters
                     ConsumeAt(budget, unitsite::kFsBpNode);
                     // THE NODE PUT-BACK FOLD: a clamped repeat of a sibling this pend already applied
                     // -- the post-apply dedup's skip without the apply (charged and counted the same).
@@ -135122,8 +135124,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 {
                     const bool a_child = node_n >= 0 && k > node_n;   // augview: A tail entry k - node_n - 1
                     // Mid-pass overrun: same abort the recursion's entry guards take (see the
-                    // m2 host for what g_child_cut is measuring).
-                    if (budget != nullptr && budget->Overrun())
+                    // m2 host for what g_child_cut is measuring). An A child polls inside its scope (below).
+                    if (!a_child && budget != nullptr && budget->Overrun())
                     {
                         ++g_fs_trunc_events;
                         if (s_rollout_stats)
@@ -135146,6 +135148,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     const bool a_outer = a_child && augallow::OuterTag(budget, true);
                     if (a_outer && augallow::RefusesTag(budget, true)) { break; }
                     const AugAllowanceScope _aas_c(budget, a_outer);
+                    if (a_child && budget != nullptr && budget->Overrun()) { break; }   // A's poll, A's counters
                     ConsumeAt(budget, unitsite::kFsBpNode);
                     nodekind::Scope _nk_node(nodekind::On() ? nodekind::kBpChild : -1);   // MTG_NODE_KIND_ATTRIB
                     if (s_rollout_stats)
@@ -149584,6 +149587,26 @@ static void BpSideReplay(const cachecharge::Cost& c)
     g_fs_trunc_events += c.trunc;
     budgetbind::t_binds += c.binds;
 }
+// A's output-channel frame (augout), second ring (MTG_AUG_OUT_FRAME_EXTRA, experiment, DEFAULT ON): the budget READ
+// counters (a cacheable computation that saw a read is stored budget-dependent) and the breakpoint apply's OUT channels
+// (BpChannels) a host reads after an apply. The scope's own hand list (AugAllowanceScope) keeps the trunc / bind / drop
+// counters, which it must NOT restore after a decision or game ceiling fired.
+static bool AugOutExtraOn() { static const bool v = EnvOn("MTG_AUG_OUT_FRAME_EXTRA", true); return v; }
+#define AUG_OUT_CHANNEL_X(var) AUG_OUT_SAVER(+[]() -> std::function<void()> \
+    { if (!AugOutExtraOn()) { return []() {}; } auto v = (var); return [v]() { (var) = v; }; })
+AUG_OUT_CHANNEL_X(budgetbind::t_reads);
+AUG_OUT_CHANNEL_X(budgetbind::t_preads);
+AUG_OUT_CHANNEL_X(g_bp_any_last);
+AUG_OUT_CHANNEL_X(g_bp_classon_last);
+AUG_OUT_CHANNEL_X(g_bp_latent9_last);
+AUG_OUT_CHANNEL_X(g_bp_truncasym_last);
+AUG_OUT_CHANNEL_X(g_look_top_resolved);
+AUG_OUT_CHANNEL_X(g_bp_seen_last);
+AUG_OUT_CHANNEL_X(g_bp_fired_last);
+AUG_OUT_CHANNEL_X(g_bp_cands_last);
+AUG_OUT_CHANNEL_X(augview::t_cands_aug_last);
+AUG_OUT_CHANNEL_X(g_bp_demoted_last);
+AUG_OUT_CHANNEL_X(g_bp_chain_ci_last);
 // MTG_BP_VERIFY_STATE_SWAP (diagnostic): at a CONTENT-DIFF, re-derive on the STORED state now. Same size as
 // the served list => the state differs in a field the key misses; same size as the fresh list => a global
 // input changed. Then graft store-state pieces onto a copy of the hit state to name the piece.
