@@ -14,6 +14,15 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-18 03:55 UTC (coordinator): MULLGEN RUN 5 RUNNING on 7fb546217 (src tree 9e8274ee25dc...), PGO built
+  (training ~1 h 50 min under host contention); GEN started 02:45 UTC. K=15 OK (discovery cache hit, 16 -> 15).
+  - CORRECTION to the 00:20 entry: NOT a fresh freeze. The d1/b1 64-game play digest is UNCHANGED by folds DS+W
+    (c1d95d359536cbe3), so the gate resumed run 4's journal (44,564 cell-sides, commit 4160669f0) by design.
+    The folds change ~1.25% of uniform rollouts' win turns (25/2000, 15 faster / 10 slower), so the table mixes
+    run-4 and run-5 rollouts at that level. Reported to the USER; the run continues (user-requested, past 10 min).
+    Pre-run copy: decks/Shades/...journal.backup-20261218T024510Z and logs/shades/journal-backup/run4-20261217T2212/.
+  - Rate: 28,521 roll7 in 3,901 s (7.3/s), still in the expensive no-Ghast region; idle 0%.
+  - Wrapper PID 1427781 (logs/shades/mullgen.pid); log logs/shades/mullgen.log; marker logs/shades/mullgen.DONE.
 - 2026-12-18 00:20 UTC (coordinator): RELAUNCHING mullgen (run 5) with the folds (cherry-picked from wip/shades-cost),
   per the USER ("Please continue pruning and optimizing and then go straight into the mulligan generation.").
   Fresh freeze (play changed); run-4 journal backed up in `logs/shades/journal-backup/run4-20261217T2212/` and set
