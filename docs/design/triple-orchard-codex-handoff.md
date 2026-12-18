@@ -1,5 +1,24 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Actual PGO training finished — December18,04:49UTC
+
+Official build1800/72716 ACTUALLY completed phase2/3: two compiler-training jobs,
+96games total (48each). NW/build/pgo-work/train.log records Coin Flip48,
+digest28dc145a809c6ac3, units21,271,935, ms7,982,742; Alchemist48,
+digestb484df7dfbfa4171, units282,930, ms56,125. These are instrumented compiler
+training, not quality evidence or an added cohort. build.log now phase3/3:
+profile-use+LTO recompilation. Still RUNNING_OFFICIAL_PGO, peak8,343,789,568bytes,
+no guard/terminal/adoption; same pinned helper and frozen source/test/scripts/CMake.
+Windows CI50214994483 BuildRelease now PASS; Unit tests RUNNING, watch1765 live.
+
+Owner timer actually fired04:41:03, next05:09:58/global06:30:58. Immutable
+R/root-owner-status-reviewed-20261218-0441.json verifies all12 exact processes;
+baseline CPU advanced558.13seconds since04:32, same6,377,189,376bytes/no guard.
+Last baseline logged202; user restart reply still PENDING. Root soleowner/main
+goalACTIVE. Read-only standby observed its auxiliary meter436,572 at04:47 and
+is arranging verified replacement coverage, ROOT ownership never transfers.
+Next root action: actual PGO and CI terminal reviews; no unapproved baseline stop.
+
 ### Actual two-hour review — December18,04:34UTC
 
 Immutable R/root-two-hour-reviewed-20261218-043207.json verifies all12 exact
