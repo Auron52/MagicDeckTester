@@ -125081,7 +125081,142 @@ static std::uint64_t PbPrototypeHash(const TurnSolver::Plan& plan)
     }
     mix(plan.would_drop.size());
     for (const std::string& s : plan.would_drop) { mix(std::hash<std::string>{}(s)); }
+    // MaskedHash belongs to the put/bounce fold and deliberately leaves the bounce pins out. MTG_INTERN_DIAG on the
+    // stalled Triple Triad game: one bucket of 26,001 distinct prototypes, all differing only in bounce_choice /
+    // bounce_group. Mix those and the other per-plan choice pins here.
+    for (const int v : {plan.bounce_choice, plan.bounce_group, plan.scry_choice, plan.rad_mode, plan.etbdig_choice,
+                        plan.upkeep_land_search_choice, plan.ponder_choice, plan.etbcounter_choice, plan.sweep_choice,
+                        plan.discard_choice, plan.saga_target_choice, plan.attack_land_search_choice,
+                        plan.combat_crack_choice, plan.lackey_choice, plan.combat_dig_choice})
+    { mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(v) + 0x101)); }
     return h;
+}
+// MTG_INTERN_DIAG (diagnostic, default off): a bucket walk past 20,000 probes reports the bucket's make-up and the
+// Plan members that differ from its first live entry (2026-12-18 Triple Triad quadratic-walk investigation).
+static std::string PbPlanMemberDiff(const TurnSolver::Plan& a, const TurnSolver::Plan& b)
+{
+    std::string out;
+        if (!(a.actions == b.actions)) { out += " actions"; }
+        if (!(a.orchard_collection_prefix == b.orchard_collection_prefix)) { out += " orchard_collection_prefix"; }
+        if (!(a.main_setup_prefix == b.main_setup_prefix)) { out += " main_setup_prefix"; }
+        if (!(a.value == b.value)) { out += " value"; }
+        if (!(a.land_tie_key == b.land_tie_key)) { out += " land_tie_key"; }
+        if (!(a.wins_this_turn == b.wins_this_turn)) { out += " wins_this_turn"; }
+        if (!(a.combo_off_verified == b.combo_off_verified)) { out += " combo_off_verified"; }
+        if (!(a.combo_off_offered == b.combo_off_offered)) { out += " combo_off_offered"; }
+        if (!(a.early_ondemand_crack == b.early_ondemand_crack)) { out += " early_ondemand_crack"; }
+        if (!(a.doth_put_choice == b.doth_put_choice)) { out += " doth_put_choice"; }
+        if (!(a.combo_off_rule == b.combo_off_rule)) { out += " combo_off_rule"; }
+        if (!(a.pump_waste == b.pump_waste)) { out += " pump_waste"; }
+        if (!(a.atk_forfeit == b.atk_forfeit)) { out += " atk_forfeit"; }
+        if (!(a.echo_choice == b.echo_choice)) { out += " echo_choice"; }
+        if (!(a.atk_dork_release == b.atk_dork_release)) { out += " atk_dork_release"; }
+        if (!(a.searched_order == b.searched_order)) { out += " searched_order"; }
+        if (!(a.wf_skerry_ponder_before_brainstorm == b.wf_skerry_ponder_before_brainstorm)) { out += " wf_skerry_ponder_before_brainstorm"; }
+        if (!(a.soulbond_decline == b.soulbond_decline)) { out += " soulbond_decline"; }
+        if (!(a.cont_canon == b.cont_canon)) { out += " cont_canon"; }
+        if (!(a.human_action_order == b.human_action_order)) { out += " human_action_order"; }
+        if (!(a.human_sequence == b.human_sequence)) { out += " human_sequence"; }
+        if (!(a.human_land_step == b.human_land_step)) { out += " human_land_step"; }
+        if (!(a.human_seq_len == b.human_seq_len)) { out += " human_seq_len"; }
+        if (!(a.human_joint_pay == b.human_joint_pay)) { out += " human_joint_pay"; }
+        if (!(a.human_pre_taps == b.human_pre_taps)) { out += " human_pre_taps"; }
+        if (!(a.human_untap_need == b.human_untap_need)) { out += " human_untap_need"; }
+        if (!(a.landfall_target_choice == b.landfall_target_choice)) { out += " landfall_target_choice"; }
+        if (!(a.would_drop == b.would_drop)) { out += " would_drop"; }
+        if (!(a.land_decided == b.land_decided)) { out += " land_decided"; }
+        if (!(a.land_slot == b.land_slot)) { out += " land_slot"; }
+        if (!(a.land_from_top == b.land_from_top)) { out += " land_from_top"; }
+        if (!(a.land_to_play == b.land_to_play)) { out += " land_to_play"; }
+        if (!(a.fetch_target == b.fetch_target)) { out += " fetch_target"; }
+        if (!(a.land_face == b.land_face)) { out += " land_face"; }
+        if (!(a.scry_choice == b.scry_choice)) { out += " scry_choice"; }
+        if (!(a.rad_mode == b.rad_mode)) { out += " rad_mode"; }
+        if (!(a.bounce_choice == b.bounce_choice)) { out += " bounce_choice"; }
+        if (!(a.bounce_group == b.bounce_group)) { out += " bounce_group"; }
+        if (!(a.etbdig_choice == b.etbdig_choice)) { out += " etbdig_choice"; }
+        if (!(a.tutor_choice == b.tutor_choice)) { out += " tutor_choice"; }
+        if (!(a.sac_pins == b.sac_pins)) { out += " sac_pins"; }
+        if (!(a.land_search_pins == b.land_search_pins)) { out += " land_search_pins"; }
+        if (!(a.attack_land_search_choice == b.attack_land_search_choice)) { out += " attack_land_search_choice"; }
+        if (!(a.upkeep_land_search_choice == b.upkeep_land_search_choice)) { out += " upkeep_land_search_choice"; }
+        if (!(a.look_top_pins == b.look_top_pins)) { out += " look_top_pins"; }
+        if (!(a.champion_pins == b.champion_pins)) { out += " champion_pins"; }
+        if (!(a.dredge_pins == b.dredge_pins)) { out += " dredge_pins"; }
+        if (!(a.keranos_targets == b.keranos_targets)) { out += " keranos_targets"; }
+        if (!(a.next_draw_dredge_choice == b.next_draw_dredge_choice)) { out += " next_draw_dredge_choice"; }
+        if (!(a.eot_face_up_choice == b.eot_face_up_choice)) { out += " eot_face_up_choice"; }
+        if (!(a.crossing_land_choice == b.crossing_land_choice)) { out += " crossing_land_choice"; }
+        if (!(a.next_draw_dredge_pins == b.next_draw_dredge_pins)) { out += " next_draw_dredge_pins"; }
+        if (!(a.next_klothys_choice == b.next_klothys_choice)) { out += " next_klothys_choice"; }
+        if (!(a.next_keranos_choice == b.next_keranos_choice)) { out += " next_keranos_choice"; }
+        if (!(a.incinerator_targets == b.incinerator_targets)) { out += " incinerator_targets"; }
+        if (!(a.reflect_targets == b.reflect_targets)) { out += " reflect_targets"; }
+        if (!(a.bp_pre == b.bp_pre)) { out += " bp_pre"; }
+        if (!(a.combat_crack_choice == b.combat_crack_choice)) { out += " combat_crack_choice"; }
+        if (!(a.combat_transform_choice == b.combat_transform_choice)) { out += " combat_transform_choice"; }
+        if (!(a.militia_pride_pay_choice == b.militia_pride_pay_choice)) { out += " militia_pride_pay_choice"; }
+        if (!(a.well_combat_pay == b.well_combat_pay)) { out += " well_combat_pay"; }
+        if (!(a.mihail_pay_choice == b.mihail_pay_choice)) { out += " mihail_pay_choice"; }
+        if (!(a.attack_put_choice == b.attack_put_choice)) { out += " attack_put_choice"; }
+        if (!(a.legend_keep_turn == b.legend_keep_turn)) { out += " legend_keep_turn"; }
+        if (!(a.upkeep_legend_keep_choice == b.upkeep_legend_keep_choice)) { out += " upkeep_legend_keep_choice"; }
+        if (!(a.land_search_act_slot == b.land_search_act_slot)) { out += " land_search_act_slot"; }
+        if (!(a.land_search_before_land == b.land_search_before_land)) { out += " land_search_before_land"; }
+        if (!(a.combat_landfall_target_choice == b.combat_landfall_target_choice)) { out += " combat_landfall_target_choice"; }
+        if (!(a.fb_hold_choice == b.fb_hold_choice)) { out += " fb_hold_choice"; }
+        if (!(a.cast_trigger_target_choice == b.cast_trigger_target_choice)) { out += " cast_trigger_target_choice"; }
+        if (!(a.demon_trigger_choice == b.demon_trigger_choice)) { out += " demon_trigger_choice"; }
+        if (!(a.prophets_sac_choice == b.prophets_sac_choice)) { out += " prophets_sac_choice"; }
+        if (!(a.tapmode_choice == b.tapmode_choice)) { out += " tapmode_choice"; }
+        if (!(a.freshmode_choice == b.freshmode_choice)) { out += " freshmode_choice"; }
+        if (!(a.lackey_choice == b.lackey_choice)) { out += " lackey_choice"; }
+        if (!(a.fling_victim_choice == b.fling_victim_choice)) { out += " fling_victim_choice"; }
+        if (!(a.tectonic_mode_choice == b.tectonic_mode_choice)) { out += " tectonic_mode_choice"; }
+        if (!(a.tectonic_keep_choice == b.tectonic_keep_choice)) { out += " tectonic_keep_choice"; }
+        if (!(a.bruna_gather_choice == b.bruna_gather_choice)) { out += " bruna_gather_choice"; }
+        if (!(a.combat_aura_swap_choice == b.combat_aura_swap_choice)) { out += " combat_aura_swap_choice"; }
+        if (!(a.attack_attach_choice == b.attack_attach_choice)) { out += " attack_attach_choice"; }
+        if (!(a.attack_reanimate_choice == b.attack_reanimate_choice)) { out += " attack_reanimate_choice"; }
+        if (!(a.attack_choose_mode_choice == b.attack_choose_mode_choice)) { out += " attack_choose_mode_choice"; }
+        if (!(a.combat_dig_choice == b.combat_dig_choice)) { out += " combat_dig_choice"; }
+        if (!(a.horizon_leaf == b.horizon_leaf)) { out += " horizon_leaf"; }
+        if (!(a.looktake_choice == b.looktake_choice)) { out += " looktake_choice"; }
+        if (!(a.upkeep_gy_reanimate_choice == b.upkeep_gy_reanimate_choice)) { out += " upkeep_gy_reanimate_choice"; }
+        if (!(a.upkeep_tutor_choice == b.upkeep_tutor_choice)) { out += " upkeep_tutor_choice"; }
+        if (!(a.upkeep_responses == b.upkeep_responses)) { out += " upkeep_responses"; }
+        if (!(a.main_preparation == b.main_preparation)) { out += " main_preparation"; }
+        if (!(a.upkeep_horn_choice == b.upkeep_horn_choice)) { out += " upkeep_horn_choice"; }
+        if (!(a.miracle_choice == b.miracle_choice)) { out += " miracle_choice"; }
+        if (!(a.move_tier == b.move_tier)) { out += " move_tier"; }
+        if (!(a.suspend_tutor_choice == b.suspend_tutor_choice)) { out += " suspend_tutor_choice"; }
+        if (!(a.ponder_choice == b.ponder_choice)) { out += " ponder_choice"; }
+        if (!(a.putback_choice == b.putback_choice)) { out += " putback_choice"; }
+        if (!(a.putback_group == b.putback_group)) { out += " putback_group"; }
+        if (!(a.etbcounter_choice == b.etbcounter_choice)) { out += " etbcounter_choice"; }
+        if (!(a.sweep_choice == b.sweep_choice)) { out += " sweep_choice"; }
+        if (!(a.le_fire_choice == b.le_fire_choice)) { out += " le_fire_choice"; }
+        if (!(a.discard_choice == b.discard_choice)) { out += " discard_choice"; }
+        if (!(a.vial_charge_choice == b.vial_charge_choice)) { out += " vial_charge_choice"; }
+        if (!(a.saga_target_choice == b.saga_target_choice)) { out += " saga_target_choice"; }
+        if (!(a.grace_choice == b.grace_choice)) { out += " grace_choice"; }
+        if (!(a.athreos_coin_choice == b.athreos_coin_choice)) { out += " athreos_coin_choice"; }
+        if (!(a.saga_ch1_choice == b.saga_ch1_choice)) { out += " saga_ch1_choice"; }
+        if (!(a.dig_choice == b.dig_choice)) { out += " dig_choice"; }
+        if (!(a.breakpoint_actions == b.breakpoint_actions)) { out += " breakpoint_actions"; }
+        if (!(a.bp_choice == b.bp_choice)) { out += " bp_choice"; }
+        if (!(a.bp_at == b.bp_at)) { out += " bp_at"; }
+        if (!(a.bp_all == b.bp_all)) { out += " bp_all"; }
+        if (!(a.bp_wave0 == b.bp_wave0)) { out += " bp_wave0"; }
+        if (!(a.sacfod_admit == b.sacfod_admit)) { out += " sacfod_admit"; }
+        if (!(a.sacfod_credit == b.sacfod_credit)) { out += " sacfod_credit"; }
+        if (!(a.rv_cont_wave == b.rv_cont_wave)) { out += " rv_cont_wave"; }
+        if (!(a.rv_cont_at == b.rv_cont_at)) { out += " rv_cont_at"; }
+        if (!(a.bp_sched == b.bp_sched)) { out += " bp_sched"; }
+        if (!(a.bp_base == b.bp_base)) { out += " bp_base"; }
+        if (!(a.bp_self == b.bp_self)) { out += " bp_self"; }
+        if (!(a.dig_group == b.dig_group)) { out += " dig_group"; }
+    return out;
 }
 void PbPlanPrototypes::InternLast()
 {
@@ -125091,15 +125226,34 @@ void PbPlanPrototypes::InternLast()
     if (ApproxPlanBytes(copy) != ApproxPlanBytes(*slot)) { return; }
     const auto hash = PbPrototypeHash(*slot);
     const auto range = m_interned.equal_range(hash);
+    static const bool s_diag = EnvOn("MTG_INTERN_DIAG");
+    long long probes = 0, equal = 0, same_bytes = 0;
+    std::string first_diff;
     for (auto it = range.first; it != range.second;)
     {
         if (auto old = it->second.lock())
         {
-            if (*old == *slot && ApproxPlanBytes(*old) == ApproxPlanBytes(*slot))
+            const bool eq = *old == *slot;
+            if (eq && ApproxPlanBytes(*old) == ApproxPlanBytes(*slot))
             { slot = std::move(old); return; }
+            if (s_diag)
+            {
+                ++probes; equal += eq; same_bytes += ApproxPlanBytes(*old) == ApproxPlanBytes(*slot);
+                if (first_diff.empty()) { first_diff = eq ? std::string(" <equal, bytes differ>") : PbPlanMemberDiff(*old, *slot); }
+            }
             ++it;
         }
         else { it = m_interned.erase(it); }
+    }
+    if (s_diag && probes > 20000)
+    {
+        static thread_local long long t_reports = 0;
+        if (t_reports++ % 2000 == 0)
+        {
+            std::fprintf(stderr, "[intern-diag] gi=%d probes=%lld equal=%lld same_bytes=%lld bucket=%zu size=%zu bytes=%zu diff:%s\n",
+                         escstats::t_gi, probes, equal, same_bytes, m_interned.count(hash), m_entries.size(),
+                         ApproxPlanBytes(*slot), first_diff.c_str());
+        }
     }
     m_interned.emplace(hash,slot);
 }
