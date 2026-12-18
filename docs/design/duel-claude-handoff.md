@@ -182,3 +182,11 @@ Next steps, in order:
 * **Known gap for the heuristic design:** the response-window leaf ignores the responder's non-creature
   permanents (`DefenderPermanentValue` is not passed). Changing that would move every response window and needs its
   own A/B.
+* **06:05 UTC 12-18, combined Force + S1 gate past A/B.** Units 4789/4789, focused 12/12, identity 23/23, early
+  smoke 255/255, Windows CI on `wip/duel-force-combined` (run 50218664303) SUCCESS. Paired 60 (K8 EE vs
+  Anti-Lifegain, candidate `a01872859` vs landed `57bbf1d6d`): EE 16/14, +3.33pp, 95% CI [-1.25,+7.91], flips 2/0,
+  CPU 1.01x. Trace scan: 16 after-cast Force responses, **0 name our own permanent** (was 14/27), 15 hit Tainted
+  Remedy, 1 the opponent's Birds of Paradise. The gate's compare step first stopped on a missing per-arm
+  `batch.DONE` marker (gate wrote only `ab_batch.DONE`); gate patched to write them, failed markers kept in
+  `failed-compare-marker/`, relaunched resumable (PID 3538501). Smoke on the exact tree is the last step; then land
+  by cherry-picking `a01872859` onto primary HEAD, tree check src `0d6ee422`, test `d2dc8c60`, decks `01c14fa5`.
