@@ -2288,8 +2288,8 @@
   "Draco": {
     "cmc": 16.0,
     "keywords": [
-      "Flying",
-      "Domain"
+      "Domain",
+      "Flying"
     ],
     "mana_cost": "{16}",
     "oracle_text": "Domain — This spell costs {2} less to cast for each basic land type among lands you control.\nFlying\nDomain — At the beginning of your upkeep, sacrifice this creature unless you pay {10}. This cost is reduced by {2} for each basic land type among lands you control.",
@@ -4283,6 +4283,15 @@
     "power": "4",
     "toughness": "4",
     "type_line": "Legendary Creature — Kirin Spirit"
+  },
+  "Hinterland Harbor": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped unless you control a Forest or an Island.\n{T}: Add {G} or {U}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Hollow One": {
     "cmc": 5.0,
@@ -6596,6 +6605,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Panharmonicon": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{4}",
+    "oracle_text": "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Paradise Mantle": {
     "cmc": 0.0,
     "keywords": [
@@ -7271,6 +7289,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Reflector Mage": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}{U}",
+    "oracle_text": "When this creature enters, return target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same name as that creature until your next turn.",
+    "power": "2",
+    "toughness": "3",
+    "type_line": "Creature — Human Wizard"
   },
   "Regrowth": {
     "cmc": 2.0,
