@@ -261,3 +261,27 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
 * Landing batch (separate): e90801dc2 squash on `wip/triple-coin-landing-squash-20261218-claude`; Release +
   unit build rc=0; full unit run PASS (unit_exit=0, `build/scratch/claude-triple/landing-unit.log`). Next:
   smoke under the lease, push_queue join/land, CI watch.
+
+## Mana taps into the payer (2026-12-18, cherry-picked bf76fc68f -> 6308d5139)
+
+Census of the 2.04M `Mana` preparation children (64 games, seed 2215001, d5 b20 T8): the Aura'd Forests
+were already the payer's. 98% were an OPPONENT's Vivid Creek played through Triad (its charge-counter tap
+made the payer refuse it; one board, Emrakul on the stack in main 1, 5 colours x 400,850). ~25k were an
+opponent's Ferrous Lake, whose presence blocked payer ownership of every land we control. Rest: Myriad
+Landscape 7k, Forbidden Orchard 3.2k, small pain/creature/snow rows.
+
+Change (Triad only; human/viewer keep the literal model): a filter land / Omnath blocks payer ownership only
+when WE control it (Manabarbs whoever controls it); counter-cost lands (Vivid, Remote Farm) are payer-owned
+(`NativePreparationLandPayerOwned`), and Terastodon's drain taps one into the pool before it dies (exact: the
+counters die with it); single-output lands (colourless only, or N of one colour) are fixed-output.
+
+| 64 games | avg | unwon | wall | peak RSS | prep children | Mana children |
+|---|---|---|---|---|---|---|
+| before (ea9a10c3a) | 5.2969 | 3 | 12:42 | 16.8 GB | 4.94M | 2,043,134 |
+| after (bf76fc68f) | 5.2500 | 2 | 13:09 | 16.3 GB | 2.92M | 9,118 |
+
+Unit 5245/5245 (3 new). Jumbo Cactuar (no Triad) 4 games before == after (logs identical but for runId).
+Peak memory is unchanged: that is (A)'s job (MTG_PREP_PLY, wip/triple-prep-ply-20261218).
+Still searched: Forbidden Orchard (payer ownership would let Terastodon's drain tap it and give the
+opponent a Spirit; needs a menu-only check), pain lands / mana creatures / snow / Aether Hub (side effects or
+not payer-handled), 93 Jetmir's Garden / Breeding Pool rows refused for an extra output (unidentified).
