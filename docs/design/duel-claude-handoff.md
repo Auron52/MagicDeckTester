@@ -214,3 +214,11 @@ Next steps, in order:
   PERFORMANCE item, not just a K16 footnote: whatever the root-cause agent finds (fix or not) gets a standalone
   `docs/design/` entry naming the game, seeds, binary, the perf profile and the repro command, and the USER gets a
   report on its progress/outcome.
+* **20:40 UTC 12-18, after the session restart.** The OOM (~15:48/15:50 UTC) killed `mtg.int4` (38-39 GB) in the OTHER
+  container; here the K16 run, set5 runner and viewer survived, but the old Claude session ended and took the
+  root-cause agent and its repro with it. The agent had committed the fix `7bd6b9eaf` on `wip/duel-k16-stall`
+  (worktree `.claude/worktrees/duel-k16-stall`): Manabarbs count in `PaymentCapKey` + the descending pain retry must
+  progress. The stuck game is a true infinite loop. Write-up: `docs/design/duel-k16-stall.md`. Validation chain
+  `logs/duel/k16-stall-fix/chain.sh` (PID in `build/scratch/duel/k16_stall_fix/chain.pid`): rebuild (the agent's binary
+  was built dirty), units, fixed-build repro, then `gate.sh` (identity, smoke, check_gt_logs, 60-game K8 EE-vs-Prevent
+  Damage A/B). On ALL.DONE: land via the push queue. New 2-hourly cron `990c3578`.

@@ -1,0 +1,52 @@
+# Duel K16 stall: one payment that never finished (performance item)
+
+Status: ROOT-CAUSED, fix `7bd6b9eaf` on `wip/duel-k16-stall` IN VALIDATION (2026-12-18). The USER asked for this game to
+be tracked: *"I would like to keep an eye on it as an extremely slow game is something we want to address in future
+performance work."*
+
+## The game
+
+* Job `E315H__prevent_damage__01` of the K8-vs-K16 extension (`build/scratch/duel/k16_extension/manifest.json`):
+  Enchanted Evening (side A, seed 8200015, game_index 14, `a_nc_k` 16) vs Prevent Damage (side B, seed 8100002,
+  game_index 1, `b_nc_k` 8), 100 ms turn budgets, 20 ms search budget, max 15 turns.
+* Binary `build/scratch/duel/k16_independent/mtg.run` (sha256 `77c10bf0...`), cards
+  `build/scratch/duel/tpland2/cards_wt.json`. It also stalls on the landed tip `68e259575` (agent repro, 2+ h at round 2).
+* Its K8 twin `E315B__prevent_damage__01` (same seeds) finished in 87 min (A won round 6, A CPU 3879 s). That twin is
+  itself one of the slowest duel games and is worth its own look.
+* The K16 run (PID 2768539) has sat on this game since ~2026-12-17 08:00 UTC, logging nothing after round 2, side A's
+  develop step.
+
+## Where the time went
+
+perf of the stuck thread (`build/scratch/duel/k16_stuck/perf*.data`): ~98% under `TurnSolver::SolveWithLookahead ->
+ApplyPlanDirect -> TapForCostDirect -> TapForCostShared... -> dmgev::PainAwarePay -> TapForCostSharedOnceImpl`, about
+half also under `SimulateToEnd` (a horizon playout).
+
+## Root cause (agent, commit message of `7bd6b9eaf`)
+
+A horizon playout paid {2}{W} under the pain-aware policy (`dmgev::PainAwarePay`, harmful mode, non-exact floor). Its
+descending retry set cap = 1 (best 2), and the per-cast backtracker's payable-mana cache answered with a stored solve
+that tapped Temple Garden + Utopia Sprawl + Wild Growth for 2 damage, over the cap. So `best` never fell and the
+identical retry repeated forever. A budget does not bound it: the loop never reaches a budget check.
+
+`PaymentCapKey` folded the damage ROOM into the cache key but not what a land tap costs (`t_pay_cap.barb_total`, the
+opponent's Manabarbs count, which the cache's source scan cannot see). A solve stored on a one-Manabarbs NC sample was
+replayed on a two-Manabarbs sample. K16's extra opponent samples produced that pair; K8's did not.
+
+Fix: `barb_total` joins `PaymentCapKey`, and the descending loop stops when an attempt does not lower the damage (it
+keeps `best_post`, a valid payment at `best`), counted as `[pd-pay-stats] desc_no_progress`. A unit test fails on the old
+code and passes on the new.
+
+## Validation (in flight)
+
+`logs/duel/k16-stall-fix/chain.sh` -> `gate.sh`, markers in `build/scratch/duel/k16_stall_fix/`: clean rebuild at
+`7bd6b9eaf`, units, the fixed-build single-game repro (`build/scratch/duel/k16_stuck/repro/fix`; an earlier run on the
+agent's build passed round 2 and was in round 4 when the session ended), 23-game identity, smoke + `check_gt_logs`
+(Prevent Damage goldfish has its own Manabarbs, so smoke may move), and a paired 60-game K8 EE-vs-Prevent Damage A/B
+against the landed tip (Manabarbs is only in Prevent Damage).
+
+## Still open for future performance work
+
+* Any other retry loop in payment that can repeat without progress and without a budget check. This one was found only
+  because it never ended; a loop that ends after many identical attempts would just look slow.
+* The K8 twin's 87 min: profile it once the fix lands, to see whether the same payment path dominates.
