@@ -1698,10 +1698,15 @@ LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
 // base pip and fixed Aura output. Its base colour remains the payer's decision;
 // human pre-taps keep their concrete face. Refusal leaves the state untouched.
 bool CanBankNativePreparationLand(const GameState& state, int source_number);
+bool BankNativePreparationLand(GameState& state, int source_number, bool doomed = false);
+// The autonomous preparation menu's test (CollectUpkeepResponses): the land's taps belong to the payer and are
+// not offered as searched Mana choices. CanBankNativePreparationLand, plus counter-cost faces (Vivid lands,
+// Remote Farm) outside the literal untap model -- the payer pays such a counter at its tap, and a doomed land
+// (Terastodon's drain) banks it exactly.
+bool NativePreparationLandPayerOwned(const GameState& state, int source_number);
 // The same answer; `offer` receives HumanPreTapOfferFor(state, source) whenever the test computed it (`offer_set`), so a
-// caller that falls back to the offer for a land that does not bank need not build it again.
-bool CanBankNativePreparationLand(const GameState& state, int source_number, HumanPreTapOffer& offer, bool& offer_set);
-bool BankNativePreparationLand(GameState& state, int source_number);
+// caller that falls back to the offer for a land that the payer does not own need not build it again.
+bool NativePreparationLandPayerOwned(const GameState& state, int source_number, HumanPreTapOffer& offer, bool& offer_set);
 
 
 // Intrinsic host modes for a physical targeted land untapper. This is an owned

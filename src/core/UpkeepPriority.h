@@ -133,7 +133,7 @@ inline std::vector<UpkeepResponseChoice> CollectUpkeepResponses(const GameState&
         HumanPreTapOffer offer;
         bool offer_set = false;
         if (control == UpkeepResponseScript::Control::PaymentOwned
-            && CanBankNativePreparationLand(state, source.card.m_number, offer, offer_set)) { continue; }
+            && NativePreparationLandPayerOwned(state, source.card.m_number, offer, offer_set)) { continue; }
         if (!offer_set) { offer = HumanPreTapOfferFor(state, source); }
         if (offer.route == HumanPreTapOffer::Route::None) { continue; }
         std::vector<std::string> faces = offer.fed_faces;

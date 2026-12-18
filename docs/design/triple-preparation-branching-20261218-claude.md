@@ -743,10 +743,19 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
 
   The tutor prunes buy 0.33 turns over notutor; the Elf payer + intern fix buy most of the rest. Slowest
   games (all): gi21 767 s (8.1M units), gi10 647 s, gi6 357 s. Peak RSS is the concern (17.1 GB, host 23 GB).
-* [ ] NEXT CUT: Mana choices = 41% of the remaining preparation children (2.04M, zero endpoints) in the all
-  arm. `CollectUpkeepResponses` (UpkeepPriority.h ~127) still offers per-source x face x Aura-colour taps for
-  every land the payer cannot bank (`CanBankNativePreparationLand`) -- Aura'd Forests above all. USER: do not
-  branch on mana -> make those lands payer-owned like the untappers.
+* [x] Mana-choice cut (wip/triple-aura-payer-20261218). MEASURED (temporary per-source census, 64 g, seed 2215001,
+  d5 b20 T8): the 2.04M Mana children were NOT Aura'd Forests (locked Sprawl / Overgrowth hosts were already
+  bankable): Vivid Creek (an opponent land played through Triad; charge-counter faces) 2,004,250 = 98%, all on one
+  board shape (Emrakul on the stack, main 1); then lands refused because an OPPONENT's filter (Ferrous Lake) was on
+  the battlefield (Stomping Ground 11,032, Remote Farm 7,241, Sacred Foundry 2,973, Breeding Pool 2,518, Jetmir's
+  Garden 867, ...); Myriad Landscape ({C}) 7,074; Forbidden Orchard 3,200; pain lands / dorks / snow small.
+  Change: (1) filters and Omnath block banking only when WE control them (Manabarbs still any controller);
+  (2) counter-cost faces (Vivid charge, Remote Farm depletion) are payer-owned in the autonomous menu
+  (NativePreparationLandPayerOwned) and banked exactly when doomed (Terastodon drain), never for a surviving land;
+  (3) a land's sole face may be {C} or n > 1 units (literal, no flex). Literal untap model (human / test) keeps
+  the old menu. Left searched: Forbidden Orchard (bank would gift a Spirit), pain lands, creatures, snow.
+  8-game smoke: avg 5.500 -> 5.375 (gi3 T7 -> T6, the Ferrous Lake game), Mana children 25,659 -> 3,293
+  (residual = Orchard 3,200 + 93 L20301 rows), prep children 862,007 -> 824,718, peak RSS 1.51 -> 1.51 GB.
 * [ ] Census printer: `TOTAL TUTOR` labels print freed memory (dangling c_str); cosmetic.
 * [x] Q1 implemented: `TutorFailToFindSearched` provider hook (DecisionProvider.h), applied in
   `CollectUpkeepResponses` under PaymentOwned (human / MTG_UNPRUNE=tutor bypass); Triple returns false under
