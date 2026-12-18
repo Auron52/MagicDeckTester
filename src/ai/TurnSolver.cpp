@@ -130739,6 +130739,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     const int abandon_acc = g_walk_abandon_acc;
     const long long charge_acc = decisionwork::t_charge_acc;
     const bool from_odo = foldsel::g_from_odometer;
+    // The Revelation package waves' OUT channels (revwave): the wave's price is the packages the HOST'S enumeration
+    // emitted (RevWaveTranche), and a host walks the continuation waves only when its own applies read a list past its
+    // wave (ContPendScope) -- the delta walk's emissions and reads are A's, not the original walk's (Blood Sun 1541874:
+    // the base priced 38 packages where the original priced 10).
+    const revwave::State rv_state = revwave::g_state;
+    revwave::ContPendScope* const rv_scope = revwave::t_cont_scope;
+    const long long rv_pend = rv_scope != nullptr ? rv_scope->n : 0;
     cachecharge::Rec* const rec = cachecharge::t_rec;
     cachecharge::t_rec = nullptr;
     std::vector<TurnSolver::Plan> full;
@@ -130757,6 +130764,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     g_walk_abandon_acc = abandon_acc;
     decisionwork::t_charge_acc = charge_acc;
     foldsel::g_from_odometer = from_odo;
+    revwave::g_state = rv_state;
+    if (rv_scope != nullptr) { rv_scope->n = rv_pend; }
     // A's DELTA is the A walk less the original walk: every plan of the A walk that is not (but for the tag) an
     // original plan. That is A's admissions (tagged), AND the untagged plans only A's generation reaches -- a subset
     // past the original mana bound, on a haste chain or a scaled source, that the ORIGINAL chain then accepts. Those

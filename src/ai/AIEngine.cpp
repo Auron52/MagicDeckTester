@@ -6989,6 +6989,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const std::size_t dj = TurnSolver::IsBpDemotedChoice(bp_ch)
                 ? static_cast<std::size_t>(bp_ch - TurnSolver::kBpDemotedChoice) : 0;
             dbg_cands = n_cands; dbg_resolved = bp_idx_resolved;
+            {   // MTG_AUG_EXEC_TRACE (print-only): the breakpoint continuation the executor resolves for the plan
+                static const bool s_ax = EnvOn("MTG_AUG_EXEC_TRACE");
+                if (s_ax && !m_in_rollout && m_shared_tt == nullptr)
+                {
+                    std::string txt;
+                    if (!TurnSolver::IsBpDemotedChoice(bp_ch)) { for (const Action& a : bp_pick.actions) { txt += " " + a.card_name.str(); } }
+                    std::fprintf(stderr, "[augx-bp] job=%s T%d occ=%d ch=%d resolved=%d n=%d plan_aug=%d pick_aug=%d land=%s pick:%s\n",
+                                 heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", state.turn_number, bp_idx, bp_ch,
+                                 bp_idx_resolved, n_cands, plan.mana_solver_added ? 1 : 0, bp_pick.mana_solver_added ? 1 : 0,
+                                 bp_pick.land_to_play.c_str(), txt.c_str());
+                }
+            }
             if (bp_ch == TurnSolver::kBpEmptyChoice
                 || (TurnSolver::IsBpDemotedChoice(bp_ch) && dj >= demoted.size()))
             {
