@@ -33,7 +33,10 @@ bool AugmentOn()
     return heurarm::Flag(heurarm::MANA_SOLVER_AUGMENT, v);
 }
 bool NativeManaTailActive() { return t_native_mana_tail; }
-bool AugmentGenerationOn() { return AugmentOn() && !NativeManaTailActive(); }
+namespace { bool (*g_generation_gate)() = nullptr; }
+void SetGenerationGate(bool (*gated_off)()) { g_generation_gate = gated_off; }
+static bool GenerationGatedOff() { return g_generation_gate != nullptr && g_generation_gate(); }
+bool AugmentGenerationOn() { return AugmentOn() && !NativeManaTailActive() && !GenerationGatedOff(); }
 NativeManaTailScope::NativeManaTailScope(bool native) : previous(t_native_mana_tail)
 { t_native_mana_tail = previous || (native && AugmentOn()); }
 NativeManaTailScope::~NativeManaTailScope() { t_native_mana_tail = previous; }
@@ -451,7 +454,7 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
 bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
                    bool plan_land, int freshmode)
 {
-    if (NativeManaTailActive()) { return false; }
+    if (NativeManaTailActive() || GenerationGatedOff()) { return false; }
     return AskImpl(s, st, acts, sel, plan_land, /*augment=*/true, freshmode) == 1;
 }
 

@@ -171,12 +171,15 @@ public:
     long long AllowanceLeft(long long cap) const { return cap > m_allow_used ? cap - m_allow_used : 0; }
     // The absolute used-unit line the budget predicates test: the allowance's line inside a scope, else the limit.
     long long CutLine() const { return m_allow_nest > 0 ? m_allow_line : m_limit; }
-    void EnterAllowance(long long cap)
+    // `credit` (outermost scope only): units the scope may spend beyond the allowance without being billed for them
+    // -- the original walk's own cost, which a split enumeration's A walk repeats (augview, TurnSolver.cpp).
+    void EnterAllowance(long long cap, long long credit = 0)
     {
         if (m_allow_nest++ > 0) { return; }
         m_allow_entry = m_used;
         m_allow_saved_overrun = m_overrun_limit;
-        m_allow_line = m_used + AllowanceLeft(cap);
+        m_allow_credit = credit > 0 ? credit : 0;
+        m_allow_line = m_used + AllowanceLeft(cap) + m_allow_credit;
         m_overrun_limit = m_allow_line;   // the subtree's own ceiling; restored on the outermost Leave
     }
     // Returns the units this scope billed to the allowance (outermost Leave only; 0 for a nested one).
@@ -184,7 +187,8 @@ public:
     {
         if (--m_allow_nest > 0) { return 0; }
         const long long spent = m_used > m_allow_entry ? m_used - m_allow_entry : 0;
-        m_allow_used += spent;
+        m_allow_used += spent > m_allow_credit ? spent - m_allow_credit : 0;
+        m_allow_credit = 0;
         m_used = m_allow_entry;
         m_overrun_limit = m_allow_saved_overrun;
         m_allow_line = 0;
@@ -200,5 +204,6 @@ private:
     long long m_allow_entry = 0;         // m_used when the outermost scope opened
     long long m_allow_saved_overrun = 0; // the overrun ceiling the outermost scope replaced
     long long m_allow_line = 0;          // the absolute exhaustion line while a scope is open
+    long long m_allow_credit = 0;        // the outermost scope's unbilled units (see EnterAllowance)
     int       m_allow_nest = 0;          // open scopes (nested A plans inside an A subtree just nest)
 };

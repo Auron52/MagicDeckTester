@@ -28,6 +28,9 @@ bool AugmentOn();   // AUGMENT: MTG_MANA_SOLVER_AUGMENT (default OFF)
 // Payment/certificate code uses AugmentOn(), so an already admitted plan stays payable.
 bool AugmentGenerationOn();
 bool NativeManaTailActive();
+// MTG_AUG_ALLOWANCE (TurnSolver's augview): a gate the search installs once; while it answers true, generation is
+// the original engine's (A admits nothing and widens no walk), exactly as with augment off. Null = never gated.
+void SetGenerationGate(bool (*gated_off)());
 struct NativeManaTailScope
 {
     explicit NativeManaTailScope(bool native);
