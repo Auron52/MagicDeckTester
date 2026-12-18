@@ -717,3 +717,39 @@ CPU: a [paired same-batch run](../../logs/mana-proto-a/bpcomp1057-depth-guard/na
 on the published cohort (original and allowance A in one batch, 27,600/27,600 result files byte-identical to the screens) gives an A
 premium of **+6.74% CPU for +0.242% units**. The allowance source does not carry the play-identical CPU cuts; the cut build measured
 +6.20% in its own same-batch run.
+
+**Pooled screen of the split-lists candidate** (December 18; `d22ef42c3`, binary sha256 `a898670a…`, `MTG_AUG_ALLOWANCE_PCT=100`,
+play settings; trial arms of four held-out cohorts, 1541000/1543000/1544000/1545000, 1,000 games per deck each, in one pooled batch;
+[table](../../logs/mana-proto-a/bpcomp1057-depth-guard/narrow-slotbound-followup-complete/lsplit_p100_pooled/pooled-table.md),
+`check-lsplit-pooled.py`). Each cohort is compared with its own original arm.
+
+| Deck | 1541000 | 1543000 | 1544000 | 1545000 | Pooled | m2 p50 pooled |
+|---|---:|---:|---:|---:|---:|---:|
+| AccomplishedAlchemist | −7 | −6 | −2 | −5 | **−20** | −17 |
+| EldraziDisplacerFlicker | −4 | −1 | −2 | −3 | **−10** | −10 |
+| Elves | −18 | −13 | −13 | −15 | **−59** | −59 |
+| Gods | −5 | −7 | −3 | +2 | **−13** | 0 |
+| NivMizzetCombo | −2 | 0 | 0 | −1 | **−3** | −4 |
+| Hinata | 0 | +4 | +1 | +2 | **+7** | +1 |
+| BloodSun | 0 | −2 | 0 | +4 | **+2** | 0 |
+| Snow | 0 | 0 | +2 | 0 | **+2** | 0 |
+| FiveColour | +1 | 0 | 0 | 0 | **+1** | 0 |
+| JumboCactuar | 0 | 0 | 0 | 0 | 0 | +1 |
+
+Five more decks are −1 pooled (Beasts, Bruna, Fungus, StorageLands; Dragonstorm 0 vs m2's −2). Pooled: **9 better / 56 tied / 4
+worse** (the m2 p50 build: 2 worse, one game each). 118 earlier and 21 later games.
+- **A-only forecast divergence:** NivMizzetCombo 1541369 (T4→T5) and AccomplishedAlchemist 1544185 (T7→no win; also A-only on m2).
+- **Slim-A gains not kept** (1541000/1543000): AA 1541434, Dragonstorm 1541476 and 1541621, EDF 1543574.
+- **Hinata** has no earlier game at all and five later ones (1541439, 1543458→no win, 1544019→no win, 1545153, 1545657); three of
+  them score fewer than 200 allowance units, so they change through base-side effects of A (A in base playouts) rather than through an
+  A-added plan winning.
+- **Cost, now honest.** Units are deterministic: base meter −0.35% of the original's, allowance meter +10.4%, total **+9.5–10.0%** per
+  cohort. On m2 the A work sat mostly inside the base budget (leak 5), which is why m2 showed +0.24% units. Trial CPU against the
+  paired original arms of blocks 1544000/1545000 (same box and worker count, different batch) is about **+21–23%**; a same-batch
+  figure has not been run.
+- d8/b0 recovery of all 21 later games on the candidate binary is running (`recover-lsplit-later.py`, 8 workers, big slot).
+
+Reading against the bar: fixing leaks 1–7 by construction made base accounting honest but did not converge the quality picture. The
+worse-deck set moved (Hinata/JumboCactuar → Hinata/BloodSun/Snow/FiveColour), two A-only fds remain, four gains are lost, and the real
+cost is ~10% units / ~20% CPU at 100%. This is the "moves a loss" pattern the checkpoint set as the rethink trigger, pending the d8/b0
+result.
