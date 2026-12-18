@@ -146,6 +146,172 @@ std::optional<std::vector<std::string>> TripleTriadProvider::OrderedTutorTopSing
     return std::nullopt;
 }
 
+bool TripleTriadProvider::ConsiderFetchHold(const GameState& s, const CardDefinition&) const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_FETCH_HOLD_TOP", true);   // DEFAULT ON; =0 always holds
+    if (!on) { return true; }
+    // A shuffle disturbs only a top we deliberately set up (tutor-to-top); otherwise crack on play.
+    const Player& pl = s.players[static_cast<std::size_t>(s.active_player_index)];
+    return s.top_stacked_card_number > 0 && !pl.library.empty()
+        && pl.library.front().m_number == s.top_stacked_card_number;
+}
+
+static bool TripleFetchRankOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_FETCH_RANK", true);   // DEFAULT ON; =0 generic order, full width
+    return on;
+}
+
+namespace {
+// What the USER's fetch doctrine reads: Forest-typed lands (cap 2), red (cap 3), blue (cap 2) and white (cap 1)
+// sources among our lands and chosen-colour land Auras, and whether Triple Triad is already out.
+struct TripleFetchNeeds { int forests = 0, red = 0, blue = 0, white = 0; bool triad_out = false; };
+TripleFetchNeeds ReadTripleFetchNeeds(const GameState& s, int controller)
+{
+    TripleFetchNeeds n;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& pp = d->params;
+        n.triad_out = n.triad_out || pp.upkeep_triad_exile_free_play;
+        const auto count = [&](const std::vector<Color>& colours)
+        {
+            for (const Color c : colours)
+            {
+                n.red += c == Color::Red; n.blue += c == Color::Blue; n.white += c == Color::White;
+            }
+        };
+        if (p.card.IsLand())
+        {
+            if (!pp.fetch_land_types.empty()) { continue; }   // a fetch's `produces` is a proxy, not mana
+            n.forests += LandHasSubtypeNow(s, p, "Forest");
+            count(pp.produces);
+        }
+        else if (pp.is_land_aura && pp.etb_choose_color && p.aura_attached_to > 0)
+        { count(LandAuraProducesFor(*d, p)); }
+    }
+    n.forests = std::min(n.forests, 2); n.red = std::min(n.red, 3);
+    n.blue = std::min(n.blue, 2); n.white = std::min(n.white, 1);
+    return n;
+}
+bool TripleSingleLandPicks(int count, int to_hand, bool basic_only,
+                           const std::vector<std::vector<std::string>>& picks)
+{
+    if (count != 1 || to_hand != 0 || basic_only) { return false; }
+    for (const auto& pk : picks) { if (pk.size() != 1) { return false; } }
+    return true;
+}
+} // namespace
+
+void TripleTriadProvider::LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand,
+    bool basic_only, bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+    std::vector<std::vector<std::string>>& picks) const
+{
+    DecisionProvider::LandSearchFetchPickOrder(s, controller, count, to_hand, basic_only, share_land_type,
+                                               subtype, subtype_alt, picks);
+    if (!TripleFetchRankOn() || picks.size() < 2 || !TripleSingleLandPicks(count, to_hand, basic_only, picks))
+    { return; }
+    const TripleFetchNeeds n = ReadTripleFetchNeeds(s, controller);
+    // The likely first drop: Triple Triad (red) until it is out; then Enlightened Tutor's white, then blue
+    // for One with the Multiverse ("Only rarely do we target blue for One with the Multiverse early").
+    const Color primary = !n.triad_out ? Color::Red : (n.white < 1 ? Color::White : Color::Blue);
+    const auto rank = [&](const std::string& name)
+    {
+        std::array<int, 6> key{};
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        if (d == nullptr) { return key; }
+        const auto makes = [&](Color c)
+        { return std::find(d->params.produces.begin(), d->params.produces.end(), c) != d->params.produces.end(); };
+        const auto need = [&](Color c)
+        { return c == Color::Red ? n.red < 3 : c == Color::Blue ? n.blue < 2 : c == Color::White && n.white < 1; };
+        key[0] = n.forests < 2 && CardHasSubtype(d->card, "Forest");          // Forests first
+        key[1] = need(primary) && makes(primary);                             // the first drop's colour
+        key[2] = n.white < 1 && makes(Color::White);                          // white second
+        key[3] = (n.red < 3 && makes(Color::Red)) + (n.blue < 2 && makes(Color::Blue));
+        key[4] = !d->params.enters_tapped;
+        return key;
+    };
+    std::stable_sort(picks.begin(), picks.end(), [&](const std::vector<std::string>& a,
+                                                     const std::vector<std::string>& b)
+    {
+        const auto ra = rank(a.front()), rb = rank(b.front());
+        if (ra != rb) { return ra > rb; }
+        return a.front() < b.front();
+    });
+}
+
+int TripleTriadProvider::LandSearchFetchPickWidth(const GameState& s, int controller, int count, int to_hand,
+    bool basic_only, bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+    const std::vector<std::vector<std::string>>& picks) const
+{
+    if (TripleFetchRankOn() && picks.size() >= 2 && TripleSingleLandPicks(count, to_hand, basic_only, picks))
+    {
+        // Confidence-conditional: a tapped top pick (Jetmir's Garden) keeps the best untapped one beside it.
+        const CardDefinition* a = CardDatabase::Instance().Lookup(picks[0].front());
+        const CardDefinition* b = CardDatabase::Instance().Lookup(picks[1].front());
+        return a && b && a->params.enters_tapped && !b->params.enters_tapped ? 2 : 1;
+    }
+    return DecisionProvider::LandSearchFetchPickWidth(s, controller, count, to_hand, basic_only, share_land_type,
+                                                      subtype, subtype_alt, picks);
+}
+
+bool TripleTriadProvider::LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const
+{
+    const bool cacheable = DecisionProvider::LandSearchPickOrderKey(s, controller, key);
+    if (!TripleFetchRankOn()) { return cacheable; }
+    const TripleFetchNeeds n = ReadTripleFetchNeeds(s, controller);
+    key |= std::uint64_t{1} << 5;
+    key |= static_cast<std::uint64_t>(n.forests) << 6;
+    key |= static_cast<std::uint64_t>(n.red) << 8;
+    key |= static_cast<std::uint64_t>(n.blue) << 10;
+    key |= static_cast<std::uint64_t>(n.white) << 12;
+    key |= static_cast<std::uint64_t>(n.triad_out) << 13;
+    return cacheable;
+}
+
+// The stack host: a Forest (Arbor Elf can untap it; Voyaging Satyr any land), the one already producing the most,
+// then a red dual (Stomping Ground "or the like"), then card number. As JumboCactuarProvider (the same Elf / Satyr
+// / Growth package), untapped alternatives stay beside it -- Overgrowth costs three and its payment can tap the
+// stack host before the Aura enters -- up to four ready hosts. Human play / MTG_UNPRUNE=landaurahost reopen all.
+std::vector<int> TripleTriadProvider::LandAuraHostCandidates(const GameState& s, int controller) const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_AURA_STACK", true);   // DEFAULT ON; =0 no narrowing
+    if (!on) { return {}; }
+    struct Host { int number; bool forest; int yield; bool red_dual; bool tapped; };
+    std::vector<Host> hosts;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || !p.card.IsLand() || p.def_absent || p.pay_sac_eaten
+            || LandHasShroud(p, s)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }   // a fetch makes no mana
+        const auto& prod = d->params.produces;
+        const bool red = std::find(prod.begin(), prod.end(), Color::Red) != prod.end();
+        hosts.push_back({p.card.m_number, LandHasSubtypeNow(s, p, "Forest"), PermanentManaYield(s, p, *d),
+                         red && prod.size() > 1, p.tapped});
+    }
+    if (hosts.empty()) { return {}; }
+    std::stable_sort(hosts.begin(), hosts.end(), [](const Host& a, const Host& b)
+    {
+        if (a.forest != b.forest) { return a.forest; }
+        if (a.yield != b.yield) { return a.yield > b.yield; }
+        if (a.red_dual != b.red_dual) { return a.red_dual; }
+        return a.number < b.number;
+    });
+    std::vector<int> out{hosts.front().number};
+    int ready = hosts.front().tapped ? 0 : 1;
+    for (const Host& h : hosts)
+    {
+        if (ready >= 4) { break; }
+        if (h.tapped || h.number == hosts.front().number) { continue; }
+        out.push_back(h.number);
+        ++ready;
+    }
+    return out;
+}
+
 int DecisionProvider::ProphetsMerfolkVictimWidth(
     const GameState&, const std::vector<Action>& actions,
     int board_merfolk, int added_merfolk) const

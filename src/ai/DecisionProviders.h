@@ -472,7 +472,22 @@ class TripleTriadProvider : public DeckProvider
 public:
     const char* Name() const override { return "TripleTriad"; }
     std::vector<std::string> TutorCandidates(const GameState&, int, const CardParams&) const override;
-    bool ConsiderFetchHold(const GameState&, const CardDefinition&) const override { return true; }
+    // USER 2026-12-18: "in this deck I would only consider holding if we have a topdeck setup that we don't
+    // want to disturb". MTG_TRIPLE_FETCH_HOLD_TOP (DEFAULT ON): hold only while the deliberately stacked card
+    // (a tutor-to-top) is still on top; =0 restores always-hold.
+    bool ConsiderFetchHold(const GameState&, const CardDefinition&) const override;
+    // USER fetch doctrine (2026-12-18, see docs/design/triple-preparation-branching-20261218-claude.md):
+    // Forests first (2), then the colour of the likely first drop (Triple Triad: red), white second, blue
+    // rarely early. MTG_TRIPLE_FETCH_RANK (DEFAULT ON): the order + a width of 1 (2 when the top pick enters
+    // tapped and the next does not); =0 restores the generic order and full width.
+    void LandSearchFetchPickOrder(const GameState&, int, int, int, bool, bool, std::uint16_t, std::uint16_t,
+                                  std::vector<std::vector<std::string>>&) const override;
+    int LandSearchFetchPickWidth(const GameState&, int, int, int, bool, bool, std::uint16_t, std::uint16_t,
+                                 const std::vector<std::vector<std::string>>&) const override;
+    bool LandSearchPickOrderKey(const GameState&, int, std::uint64_t&) const override;
+    // USER 2026-12-18: "the land enchantments should be stacked on a forest (preferably a stomping ground or
+    // the like) to get the best use of untaps." MTG_TRIPLE_AURA_STACK (DEFAULT ON); =0 no narrowing.
+    std::vector<int> LandAuraHostCandidates(const GameState&, int) const override;
     CertStance Certificate() const override
     { return {CertState::NotAssessed, "Extra turns, upkeep exile and free top/hand casts require reachable-state verification."}; }
     std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(

@@ -16,6 +16,9 @@ Owner: Claude session of 2026-12-18 (Triple+Coin takeover). Branch `wip/triple-p
 > "Yes, fetch activations should also not be hitting us hard. In fact in this deck I would only consider holding if we have a topdeck setup that we don't want to disturb."
 > "And fetch searches shouldn't be too difficult to prune either."
 > "Although the fetch choices are not 100% obvious because there are 4 relevant colours. That said, they are usually not too difficult, since we only need 2 forests, 3 red, 2 blue and 1 white in the ideal situation. The forests are usually a priority up front. At the start landing Triple Triad and sometimes One with the Multiverse is the priority, so we would target whatever we are likely to drop first. If we have the option there we would also get white while doing so. Only rarely do we target blue for One with the Multiverse early. I more often find myself using an Enlightened Tutor with Triple Triad already out."
+> "White is a good thing to get as the second priority or when we have the option to get it as well as the Red or occasionally Blue mana."
+> "Forests are important up front, though, as we are heavily reliant on Green acceleration. So unless we already have the forests we need that is the place to start."
+> "As a side note, the land enchantments should be stacked on a forest (preferably a stomping ground or the like) to get the best use of untaps."
 
 So: (A) a GENERAL memory fix that does not rely on prunes, and (B) provider tutor prunes for speed.
 
