@@ -1458,7 +1458,10 @@ public:
     // restrict -- never add; an emptied list is ignored) one instance's searched options: -1 = draw, -2 = the token,
     // > 0 = a bounce target's m_number. Rank 0 = the front = the playout policy beyond the horizon. Base order: draw,
     // the token, our own nontoken permanents cheapest first (a re-cast replays its enter trigger), our tokens, the
-    // opponent's permanents. ORDER ONLY in the base: every option stays a searched rank.
+    // opponent's permanents. ORDER ONLY in the base: every option stays a searched rank. AN OVERRIDE MUST KEEP THE
+    // ORDER A SORT BY A KEY FIXED PER OPTION FOR THE WHOLE DRAIN, modes first, with each identity class's members
+    // adjacent in the incoming order (a stable sort on fixed per-card fields does): the search enumerates one entering
+    // Channeler's instance ranks non-decreasing only (EtbChooseOneDigitLayout, TurnSolver), complete only under that.
     virtual void EtbChooseOneOrder(const GameState& s, int controller, const CardDefinition& src,
                                    std::vector<int>& opts) const
     {

@@ -68984,6 +68984,17 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
 constexpr int kEtbChooseDraw  = -1;
 constexpr int kEtbChooseToken = -2;
 inline std::atomic<long long> g_etb_choose_overflow{0};
+// THE ONE-AXIS-AT-A-TIME CENSUS (Flicker int#4 gap; MTG_ENDSTEP_BLINK_STATS only). AppendSubdecisionAxes fans the
+// cast-trigger tuple on BASE plans only, so a plan that is already a variant on another axis (scry, tutor, a breakpoint,
+// sac pins, ...) and casts an etb_choose_one card resolves those instances at the provider's front (digit 0) with depth
+// remaining. Counted per such enumerated plan, by the axis it is a variant on (kEtbAxisCollisionNames), and per
+// enumeration frame holding at least one. Diagnostic: nothing reads it but the census line.
+inline constexpr int kEtbAxisCollisionKinds = 12;
+inline constexpr const char* kEtbAxisCollisionNames[kEtbAxisCollisionKinds] = {
+    "landfall", "scry", "bp", "etbdig", "lackey", "ponder", "putback", "looktake", "tutor", "discard", "etbcounter",
+    "sac_pins" };
+inline std::atomic<long long> g_etb_axis_collision[kEtbAxisCollisionKinds] = {};
+inline std::atomic<long long> g_etb_axis_collision_frames{0};
 inline void EtbChooseOverflowWarn(const GameState& s, const char* what)
 {
     g_etb_choose_overflow.fetch_add(1, std::memory_order_relaxed);
@@ -69023,6 +69034,27 @@ inline void EtbChooseOneOptions(const GameState& s, int controller, int src_numb
             if (fold && VenserBlinkClassKey(s, q, linked, m.key))
             { m.key ^= 0xC7A6E7ull * (static_cast<std::uint64_t>(q.controller_index) + 1); m.keyed = true; }
             mem.push_back(m);
+        }
+        // THE FIXED OPTION KEY (Flicker int#4c; the search only): name, identity class (an unkeyed singleton by its
+        // object number), restriction bits DESCENDING, battlefield order -- then the provider's stable (tier, MV) sort
+        // on top. Each option's key is fixed for the whole drain and a restricted twin a bounce reveals sorts after
+        // the bounced object, which is what makes the same-entry order fold (EtbChooseOneDigitLayout, TurnSolver)
+        // complete. The name leads so the order never depends on a platform string hash between different cards.
+        if (fold)
+        {
+            std::stable_sort(mem.begin(), mem.end(), [&s](const Member& a, const Member& b)
+            {
+                const Card& ca = s.battlefield[static_cast<std::size_t>(a.idx)].card;
+                const Card& cb = s.battlefield[static_cast<std::size_t>(b.idx)].card;
+                const int nc = ca.m_name.str().compare(cb.m_name.str());
+                if (nc != 0) { return nc < 0; }
+                if (a.keyed != b.keyed) { return a.keyed; }
+                const std::uint64_t ka = a.keyed ? a.key : static_cast<std::uint64_t>(ca.m_number);
+                const std::uint64_t kb = b.keyed ? b.key : static_cast<std::uint64_t>(cb.m_number);
+                if (ka != kb) { return ka < kb; }
+                if (a.bits != b.bits) { return a.bits > b.bits; }
+                return a.idx < b.idx;
+            });
         }
         std::vector<std::pair<std::uint64_t, int>> seen;   // (class key, restrict bits) already offered
         for (std::size_t a = 0; a < mem.size(); ++a)

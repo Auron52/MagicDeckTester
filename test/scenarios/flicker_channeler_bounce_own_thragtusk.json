@@ -1,9 +1,11 @@
 {
   "_comment": [
-    "Aether Channeler's BOUNCE of our own creature to REPLAY it: Thragtusk (cast this turn, sick) is returned to hand,",
-    "its LTB makes a 3/3 Beast, and the mid-phase continuation (site 10, the hand gained a card) recasts it. T6: Beast 3",
-    "+ Thragtusk 5 + Channeler 2 = 10 = the opponent's life. Without the bounce T6 is at most Thragtusk 5 + Channeler 2",
-    "+ Bird 1 = 8 (the draws are Plains). Life 20 + 5 (the recast's gain)."
+    "Aether Channeler's BOUNCE of our own creature to REPLAY it: a frame inside T5's first main (resume_at: no untap, so",
+    "the Thragtusk cast this turn stays summoning-sick). Channeler {2}{U} bounces Thragtusk (its LTB makes a 3/3 Beast) and",
+    "the mid-phase continuation (site 10, the hand gained a card) recasts it with the other 5 lands. T6: Beast 3 +",
+    "Thragtusk 5 + Channeler 2 = 10 = the opponent's life. Without the bounce T6 is at most Thragtusk 5 + Channeler 2 +",
+    "Bird 1 = 8 (the draws are Plains). Life 20 + 5 (the recast's gain). (The brief named Acidic Slime; replaying a Slime",
+    "never moves a goldfish win turn, so Thragtusk exercises the same bounce-then-recast path.)"
   ],
   "deck": "decks/Flicker/Flicker.cod",
   "on_the_play": true,
@@ -13,6 +15,7 @@
   "library_size": 30,
   "max_turns": 7,
   "turn": 5,
+  "resume_at": "main1",
   "opponent_life": 10,
   "battlefield": [
     {

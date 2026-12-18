@@ -6844,6 +6844,123 @@ static void AppendRaggaInstanceVariants(const GameState& state, const TurnSolver
     }
 }
 
+// THE CHANNELER TUPLE'S PER-DIGIT LAYOUT (Flicker int#4c -- the memory blowup fix). The uniform tuple above crosses
+// EVERY instance digit over ONE shared upper bound, so a plan casting two Aether Channelers under two Panharmonicons
+// (six instances) at w = 13 emitted 13^6 = 4.8M clones of ONE base plan (~7 GB; gi 10 of seed 9001 at d3 b20 was
+// OOM-killed at 9.4 GB in 7 s). Two SOUND collapses remove that waste and keep every distinct choice searched:
+//   (1) A TIGHT WIDTH PER DIGIT: an instance of a Channeler cast as the plan's i-th cast sees our nonland permanents
+//       now + at most TWO per nonland permanent cast BEFORE it (the permanent and one enter token; the uniform bound
+//       also counted the casts AFTER it, which cannot exist when it resolves) + one for its OWN group's token mode (all
+//       of a group's Birds are one identity class) + the opponent's permanents only while MTG_UNPRUNE=channeleropp opens
+//       them. A rank past an instance's real list clamps onto its last option, so every digit value past that list is a
+//       DUPLICATE clone the post-apply dedup discards after paying for it; the per-digit bound drops only such values.
+//       Venser's emblem digits (one per emblem per cast, fired at the cast, before the spell's enter triggers) keep
+//       VenserEmblemAxisWidth, in firing order.
+//   (2) THE SAME-ENTRY ORDER FOLD: the instances of ONE entering Channeler (its Panharmonicon copies, consecutive in the
+//       drain with nothing between them) commute -- draw, a Bird token and the bounce of one other permanent reach the
+//       same board in any order (up to which object number a token gets). So the digits of one group are enumerated
+//       NON-DECREASING only. That is complete because EtbChooseOneOptions lists options by a FIXED per-object key
+//       (draw, the token, then [provider tier, MV, name, identity class, restriction bits DESCENDING, battlefield
+//       order]): the modes are ranks 0 and 1, and for bounces taken in key order each target's rank is >= the previous
+//       one's (every option counted before the previous target is still on the list with the same key; the only option
+//       a bounce can reveal is a restricted twin of the bounced object, and its key sorts AFTER it). A multiset of
+//       choices is therefore always reachable as a non-decreasing tuple, up to the restricted-twin weak dominance the
+//       option list already applies. Groups never fold with each other (other plan actions sit between them).
+// Used only when the tuple's contributors are Channeler groups and Venser's emblem (the Raggadragga / bounce-trigger
+// digits keep the uniform emitter: no deck holds both kinds). Inert for every deck without an etb_choose_one card.
+static void EtbChooseOneDigitLayout(const GameState& state, const TurnSolver::Plan& p, std::vector<int>& wd,
+                                    std::vector<int>& grp)
+{
+    wd.clear();
+    grp.clear();
+    const int me = state.active_player_index;
+    int doublers = 0;
+    long long own = 0, opp = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.IsLand()) { continue; }
+        if (q.controller_index != me) { ++opp; continue; }
+        ++own;
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+    }
+    const int emblems = state.players[static_cast<std::size_t>(me)].emblem_spell_cast_exile;
+    const long long em_w = emblems > 0 ? VenserEmblemAxisWidth(state, p) : 0;
+    const bool opp_open = DecisionUnpruned(UnprunedGate::ChannelerOpp);
+    long long cast_before = 0;   // nonland permanents the plan cast before this action
+    int g = 0;
+    for (const Action& a : p.actions)
+    {
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        if (em_w > 0)
+        { for (int e = 0; e < emblems; ++e) { wd.push_back(static_cast<int>(std::min<long long>(em_w, 1 << 20))); grp.push_back(g++); } }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { continue; }
+        if (a.kind == Action::Kind::CastFromHand && d->params.etb_choose_one)
+        {
+            const CardParams& cp = d->params;
+            const bool token_mode = cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0;
+            long long w = (cp.etb_choose_draw > 0 ? 1 : 0) + (token_mode ? 1 : 0);
+            if (cp.etb_choose_bounce_other_nonland)
+            { w += own + 2 * cast_before + (token_mode ? 1 : 0) + (opp_open ? opp : 0); }
+            const int wi = static_cast<int>(std::max<long long>(1, std::min<long long>(w, 1 << 20)));
+            for (int i = 0; i < 1 + doublers; ++i) { wd.push_back(wi); grp.push_back(g); }
+            ++g;
+        }
+        if (d->card.IsPermanentCard() && !d->card.IsLand()) { ++cast_before; }
+        if ((d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++doublers; }
+    }
+}
+
+// The tuple variants over a per-digit layout (above): digit j in [0, wd[j]), digits of one group non-decreasing,
+// packed exactly as AppendRaggaInstanceVariants packs them (UntapPumpRankPack, B = the widest digit's bits), so the
+// resolution-side decode is unchanged. Every tuple but the inherited one (the base plan's own) is a variant; the
+// inherited tuple itself is never folded away (the base plays it). Digit 0 varies fastest, as in the uniform emitter.
+static void AppendEtbChooseLayoutVariants(const GameState& state, const TurnSolver::Plan& p, const std::vector<int>& wd,
+                                          const std::vector<int>& grp, std::vector<TurnSolver::Plan>& extra)
+{
+    const int n = static_cast<int>(wd.size());
+    if (n == 0) { return; }
+    const int wmax = *std::max_element(wd.begin(), wd.end());
+    if (wmax <= 1) { return; }
+    int b = 1;
+    while ((1LL << b) < wmax) { ++b; }
+    const int m = std::max(1, std::min(n, kUntapPumpPayloadBits / b));
+    // THE STORAGE GUARD (as in AppendRaggaInstanceVariants): never silent.
+    if (m < n) { EtbChooseOverflowWarn(state, "cast-trigger tuple has more instances than its 27 bits hold"); }
+    std::vector<int> inh(static_cast<std::size_t>(m), 0);
+    for (int j = 0; j < m; ++j)
+    {
+        inh[static_cast<std::size_t>(j)]
+            = std::min<int>(std::max(0, CastTargetTriggerRankFor(state, j)), wd[static_cast<std::size_t>(j)] - 1);
+    }
+    const int inh_k = UntapPumpRankPack(inh, b);
+    std::vector<int> d(static_cast<std::size_t>(m), 0);
+    for (;;)
+    {
+        const int k = UntapPumpRankPack(d, b);
+        if (k != inh_k)
+        {
+            TurnSolver::Plan v = p;
+            v.cast_trigger_target_choice = k;
+            extra.push_back(std::move(v));
+        }
+        // Digit j's ceiling: its own width, and (same group as digit j+1) digit j+1's value. A carry resets the lower
+        // digits to 0, which every ceiling admits.
+        int j = 0;
+        for (; j < m; ++j)
+        {
+            const std::size_t ju = static_cast<std::size_t>(j);
+            int ub = wd[ju] - 1;
+            if (j + 1 < m && grp[ju + 1] == grp[ju]) { ub = std::min(ub, d[ju + 1]); }
+            if (d[ju] < ub) { ++d[ju]; break; }
+            d[ju] = 0;
+        }
+        if (j == m) { break; }
+    }
+}
+
 static bool BpSiteAddedMana(const GameState& state)
 {
     if (!BpCondemnManaSiteExemptEnabled() || g_bp_site_def == nullptr) { return false; }
@@ -113293,6 +113410,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         const bool ctt_lazy = pb_lazy != nullptr && !cont_axes_only && ResolveProvider(state).LazyCastTriggerTargetFan();
         struct CttFan { std::size_t at; std::size_t pi; int n; int inh; };   // `at`: extra.size() when recorded
         std::vector<CttFan> ctt_fans;
+        std::vector<int> ec_wd, ec_grp;   // EtbChooseOneDigitLayout scratch, reused across plans
+        static const bool etb_collision_census = EnvOn("MTG_ENDSTEP_BLINK_STATS");
+        bool etb_collision_frame = false;
         for (std::size_t ctt_pi = 0, ctt_n = all.size(); ctt_pi < ctt_n; ++ctt_pi)
         {
             const TurnSolver::Plan& p = all[ctt_pi];
@@ -113300,7 +113420,22 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (p.cast_trigger_target_choice >= 0 || p.landfall_target_choice >= 0 || p.scry_choice >= 0
                 || p.bp_choice >= 0 || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0
                 || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.tutor_choice >= 0 || p.discard_choice >= 0
-                || p.etbcounter_choice >= 0 || !p.sac_pins.empty()) { continue; }
+                || p.etbcounter_choice >= 0 || !p.sac_pins.empty())
+            {
+                // The census of the one-axis-at-a-time gap for Aether Channeler (g_etb_axis_collision): a variant on
+                // another axis that casts an etb_choose_one card with more than one option.
+                if (etb_collision_census && p.cast_trigger_target_choice < 0 && EtbChooseOneAxisWidth(state, p) > 1)
+                {
+                    const int k = p.landfall_target_choice >= 0 ? 0 : p.scry_choice >= 0 ? 1 : p.bp_choice >= 0 ? 2
+                                : p.etbdig_choice >= 0 ? 3 : p.lackey_choice >= 0 ? 4 : p.ponder_choice >= 0 ? 5
+                                : p.putback_choice >= 0 ? 6 : p.looktake_choice >= 0 ? 7 : p.tutor_choice >= 0 ? 8
+                                : p.discard_choice >= 0 ? 9 : p.etbcounter_choice >= 0 ? 10 : 11;
+                    g_etb_axis_collision[k].fetch_add(1, std::memory_order_relaxed);
+                    if (!etb_collision_frame)
+                    { etb_collision_frame = true; g_etb_axis_collision_frames.fetch_add(1, std::memory_order_relaxed); }
+                }
+                continue;
+            }
             int ragga_inst = 0;
             long long ragga_w = RaggaUntapPumpAxisWidth(state, p, &ragga_inst);   // Raggadragga (Boars I3b/I4c)
             // Hullbreaker / Brinelin bounce instances (Sea Creatures I4) share the per-instance digits and the ordinal:
@@ -113316,6 +113451,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     ragga_inst += bounce_inst;
                 }
             }
+            const int other_inst = ragga_inst;   // Raggadragga + bounce-trigger digits (uniform emitter only)
             // Venser's emblem instances (Flicker int#3): the same per-instance digits, in firing order. 0 without one.
             {
                 int em_inst = 0;
@@ -113328,6 +113464,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             // Aether Channeler's modal enter-trigger instances (Flicker int#4): the same per-instance digits, in firing
             // order (one per Panharmonicon instance). 0 for every plan that casts none.
+            bool ec_layout = false;
             {
                 int ec_inst = 0;
                 const long long ec_w = EtbChooseOneAxisWidth(state, p, &ec_inst);
@@ -113335,11 +113472,23 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 {
                     ragga_w = std::max(ragga_w, ec_w);
                     ragga_inst += ec_inst;
+                    ec_layout = other_inst == 0;
                 }
             }
+            // A Channeler plan takes the per-digit layout (tight widths + the same-entry order fold; Flicker int#4c),
+            // every other plan the uniform tuple (byte-identical).
+            auto emit_instance_tuple = [&]()
+            {
+                if (ec_layout)
+                {
+                    EtbChooseOneDigitLayout(state, p, ec_wd, ec_grp);
+                    AppendEtbChooseLayoutVariants(state, p, ec_wd, ec_grp, extra);
+                }
+                else { AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra); }
+            };
             if (cont_axes_only)
             {
-                AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra);
+                emit_instance_tuple();
                 continue;
             }
             int n_max = 0, added = p.land_to_play.empty() ? 0 : 1;
@@ -113362,7 +113511,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             if (n_max <= 0)
             {
                 // Raggadragga only: one searched digit per trigger instance (Boars I4c).
-                AppendRaggaInstanceVariants(state, p, ragga_w, ragga_inst, extra);
+                emit_instance_tuple();
                 continue;
             }
             // An Ulamog in the same plan: the shared whole-turn rank (unchanged). OWED (no deck runs both): a Ragga
@@ -132707,6 +132856,14 @@ struct Installer
                              "etb-choose main-phase overflow=%lld (must be 0)\n",
                      g_searched.load(), g_narrow.load(), g_edge.load(), g_outside.load(), g_real.load(),
                      g_overflow.load(), g_etb_choose_overflow.load());
+        std::string col;
+        for (int k = 0; k < kEtbAxisCollisionKinds; ++k)
+        {
+            const long long n = g_etb_axis_collision[k].load();
+            if (n != 0) { col += " " + std::string(kEtbAxisCollisionNames[k]) + "=" + std::to_string(n); }
+        }
+        std::fprintf(stderr, "[endstep-blink] etb-choose one-axis-at-a-time gap: frames=%lld plans:%s\n",
+                     g_etb_axis_collision_frames.load(), col.empty() ? " none" : col.c_str());
     }
 };
 static Installer s_installer;

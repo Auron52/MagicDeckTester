@@ -2075,6 +2075,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool endstep_reanimate = false;
         // End-step blinkers and the creature-exiled watcher (Flicker 2026-12-18).
         bool endstep_blink = false, exile_watcher = false;
+        bool venser_return = false, etb_choose = false;   // the end-step return route of a searched enter choice
         // Sterling Grove's shroud grant (GameState::deck_has_enchantment_shroud): the param the walk tests.
         bool ench_shroud = false;
         // Tectonic Giant's modal attack trigger: the Tectonic axis's cast route (GameState::deck_has_attack_modal).
@@ -2221,6 +2222,12 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 { land_etb_target = true; }
                 if (d->params.endstep_modal_reanimate_mv >= 0) { endstep_reanimate = true; }
                 if (d->params.endstep_blink_target != 0) { endstep_blink = true; }
+                // A Venser-style delayed return (+2 exile, back at the end step) brings a permanent back at the end step
+                // even with no blinker in the deck; an enter choice it carries (Aether Channeler) is searched by the end
+                // step's ETB ordinals, so the stamp must open them. Both kinds present -> the stamp (Flicker int#4).
+                if (d->params.etb_choose_one) { etb_choose = true; }
+                for (const auto& ab : d->params.loyalty_abilities)
+                { if (ab.effect == "blink_own_permanent_until_end_step") { venser_return = true; } }
                 if (d->params.creature_exiled_self_counters > 0) { exile_watcher = true; }
                 if (d->params.grants_other_enchantments_shroud) { ench_shroud = true; }
                 if (d->params.attack_trigger_modal)            { attack_modal = true; }
@@ -2398,7 +2405,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit proves no end-step reanimator can exist, so the end-step
         // Grace walk (both worlds) and the plan axis's consumer scan are dead code for that deck.
         state.deck_has_endstep_reanimate   = garth || endstep_reanimate;
-        state.deck_has_endstep_blink       = garth || endstep_blink;
+        state.deck_has_endstep_blink       = garth || endstep_blink || (venser_return && etb_choose);
         state.deck_has_exile_watcher       = garth || exile_watcher;
         // Same reasoning, no lever: a clear bit proves no Sterling Grove can exist, so the shroud grant's
         // board walk (EnchantmentShroudFromGrant) finds nothing for that deck.

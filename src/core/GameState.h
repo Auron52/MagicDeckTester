@@ -2261,7 +2261,9 @@ struct GameState
     // never folded.
     bool                     deck_has_endstep_reanimate        = true;
     // END-STEP BLINK presence stamps (Flicker 2026-12-18). deck_has_endstep_blink: some card can carry
-    // CardParams::endstep_blink_target (gates PerformEndStepBlinks' walk and the plan / crossing fans).
+    // CardParams::endstep_blink_target (gates PerformEndStepBlinks' walk and the plan / crossing fans), or the deck
+    // holds both a Venser-style end-step return and an etb_choose_one card (the returned card's enter choice rides the
+    // crossing's ETB ordinals; Flicker int#4).
     // deck_has_exile_watcher: some card carries creature_exiled_self_counters (gates
     // NoteCreatureExiledFromBattlefield). DECK CONSTANTS, never folded; DEFAULT TRUE == walk (the scenario harness).
     bool                     deck_has_endstep_blink            = true;
