@@ -126262,6 +126262,12 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         // when the ordinary M2 enumerator has no casts to append.
         if (plans.empty() && lazy_entries() == 0)
         { TurnSolver::Plan idle; idle.land_decided = true; plans.push_back(std::move(idle)); }
+        // The no-preparation branch is retained beside every completed endpoint.
+        // Native209 held555182 full root plans while already compacting each
+        // endpoint tail. Give the initial list the same exact representation;
+        // legacy hosts retain representatives through prepared_full_view.
+        if (lazy && state.triad_rules_observable)
+        { PbLazyCompactPreparedActions(plans, *lazy, prepared_full_view); }
     }
     const auto priority_key = [&](const GameState& board)
     { MainPreparationContextScope context; return BuildBreakpointKey(board, pre); };
@@ -127049,6 +127055,47 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
     }
     return plans;
 }
+// Test the initial-list path through the actual preparation collector, including
+// an existing lazy axis and the legacy representative contract.
+bool LazyInitialPreparationStorageMatchesForTest(const GameState&, bool);
+bool LazyInitialPreparationStorageMatchesForTest(const GameState& state, bool full_view)
+{
+    const auto base = [](const GameState&, PbLazyLayout* layout)
+    {
+        std::vector<TurnSolver::Plan> plans;
+        TurnSolver::Plan idle; idle.land_decided = true; plans.push_back(idle);
+        for (int i = 0; i < 128; ++i)
+        {
+            TurnSolver::Plan plan; plan.land_decided = true; plan.value = i / 32;
+            plan.actions.resize(2);
+            plan.actions[0].hand_index = i;
+            plan.actions[1].hand_index = 128 - i;
+            plans.push_back(std::move(plan));
+        }
+        PbLazyLayout local;
+        local.OpenBlock(17);
+        TurnSolver::Plan proto = plans[27]; proto.land_search_pins = {1};
+        local.pin_flat = {1,3,2};
+        local.AddFan(std::move(proto),3,kFanLandSearch,27,0,1); local.CloseBlock();
+        if (layout) { *layout = std::move(local); return plans; }
+        return CandSeq(plans,&local).Materialised();
+    };
+    const auto eager = MainPreparationPlans(state,true,base,nullptr,full_view);
+    PbLazyLayout layout;
+    const auto real = MainPreparationPlans(state,true,base,&layout,full_view);
+    const auto got = CandSeq(real,&layout).Materialised();
+    if (!(got == eager) || real.size() >= eager.size()) { return false; }
+    if (full_view && real.size() != 1) { return false; } // apply-empty witness stays real
+    if (!full_view && real.size() <= 1) { return false; } // legacy summaries keep representatives
+    long long bytes = 0;
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        if (got[i].main_preparation || ApproxPlanBytes(got[i]) != ApproxPlanBytes(eager[i])) { return false; }
+        bytes += static_cast<long long>(ApproxPlanBytes(eager[i]));
+    }
+    return BpLazyFullBytes(real,layout,CandOrder{}) == bytes;
+}
+
 static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& state,
     bool is_pre_combat, PbLazyLayout* pb_lazy, bool prepared_full_view)
 {

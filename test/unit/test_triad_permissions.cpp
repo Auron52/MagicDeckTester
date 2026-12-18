@@ -3788,3 +3788,16 @@ TEST_CASE("Prepared action rows preserve contents, capacity prices, joins and or
         REQUIRE(TurnSolver::LazyPreparedActionStorageMatchesForTest(variant));
     }
 }
+
+extern bool LazyInitialPreparationStorageMatchesForTest(const GameState&,bool);
+TEST_CASE("Initial main preparation list uses exact compact rows in both host contracts")
+{
+    (void)TriadCard("Forest",1); // load card data before collecting the native priority menu
+    GameState state;
+    state.turn_number = 8;
+    state.phase = Phase::PreCombatMain;
+    state.triad_rules_observable = true;
+    HumanPlaySuppress autonomous;
+    CHECK(LazyInitialPreparationStorageMatchesForTest(state,true));
+    CHECK(LazyInitialPreparationStorageMatchesForTest(state,false));
+}
