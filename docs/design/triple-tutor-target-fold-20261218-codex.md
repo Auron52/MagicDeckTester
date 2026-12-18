@@ -1,5 +1,35 @@
 # Triple Triad tutor-target fold lookup (December18)
 
+### Actual independently verified PGO completed — December18,04:58UTC
+
+Official PGO1800/72716 ACTUALLY completedrc0 at04:57:46.408495. Independent
+review04:57:53 in R/plan-owned-build-b023e4528f92-tutor-target-hash/pgo/
+terminal-reviewed.json PASS: all13input pins, exact clean srcb023/test2d630/
+scriptsf734/CMake9099, genuinePGO+LTOReleaseflags, source/trainingstamps, two
+compiler-training jobs96games, binary hashes/555snapshots and physical driver
+967863/child967927 absence. Actual peak8,343,789,568bytes within whole8GiB
+small-lane guard; no guard fired. mtgSHA
+fce607ee04f17e8805d711959833370bff829dd962b98ab0490e1a8f007fb8f8;
+analyzerSHA41a34aa4bd28a54463f0f9985b10c2469fa5558b65569af975857e1162e3abbc.
+No speedup or gameplay quality is inferred from compiler-training results.
+Windows CI also independently PASS as above. No extra build/cohort required.
+
+Only workflow run still LIVE is protected original standard1000 baseline
+1536/24549, driver853893/start18771478 + child853966/start18771828. It remains
+through logged202, restart reply PENDING. Both offered restart prerequisites
+(verified build and Windows CI pass) are ready, but NO USER REPLY means NO STOP.
+If original finishes, review/use its genuine profile with b023 as documented.
+If explicit approval arrives while incomplete, preserve intentional supersession
+and exact process absence, then launch prepared b023 standard1000 (no native96
+rerun). Actual failure also permits necessary recovery; never label partial a
+profile or readiness. PRIMARY source/profile/image and Donate remain unchanged.
+
+Old read-only backup finished authorized close scanrc0:226checkouts all reference
+files protected onorigin/autosave. Root verified its logSHAc48e09287e51815b600e94e7d9818b72a3fbf2943d0fb07316165297bf32ff82;
+R/fresh-recovery-standby-20261217-2228/reference-scan-close-reviewed.json.
+Fresh passive backup now sole designated read-only coverage; ROOT soleowner/main
+goalACTIVE unchanged. Next owner05:09:58/global06:30:58/baseline2h06:33:32.
+
 ### Actual Windows CI passed — December18,04:53UTC
 
 Exact-head run50214994483/a8a8655387588a35928e033875e89808ffdf492c ACTUALLY
