@@ -222,3 +222,9 @@ Next steps, in order:
   `logs/duel/k16-stall-fix/chain.sh` (PID in `build/scratch/duel/k16_stall_fix/chain.pid`): rebuild (the agent's binary
   was built dirty), units, fixed-build repro, then `gate.sh` (identity, smoke, check_gt_logs, 60-game K8 EE-vs-Prevent
   Damage A/B). On ALL.DONE: land via the push queue. New 2-hourly cron `990c3578`.
+* **USER 12-18: a proven infinite loop is stopped without asking** (rule added to CLAUDE.md under the no-cancel rule).
+  Stopped K16 PID 2768539 (batch rc=143, `k16_extension/STOPPED`, BOX.lock released); set5 phase 2 then STOPPED as
+  expected ("K16 extension did not finish green"; phase 1's 130/130 flips stand). **K16 CLOSED on 419 pairs**
+  (`logs/duel/k16-extension/report419.py` = the strict report minus the stalled pair): K16 vs K8 -0.72pp, 95% CI
+  [-4.49, +3.06], flips 31/34, A-CPU 2.09x. K8 stays; no K32. The stalled pair's K16 game is replayed on the fixed
+  binary only as the fix's repro, not as a K16 data point.

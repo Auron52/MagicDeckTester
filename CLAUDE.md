@@ -384,6 +384,15 @@ the CPU if possible."*), checking memory (`free -g`) first.
   cheap; guessing wrong in the protective direction costs only a couple of cores, guessing
   wrong the other way destroys user work.
 
+  **EXCEPTION — a proven infinite loop (USER 2026-12-18).** *"If we know something is an infinite loop we
+  shouldn't keep it running. That should be another exception to the 'ask the user' rule."* When a root
+  cause shows a run (or one game in it) can never finish — e.g. a retry that repeats the identical attempt
+  forever with no budget check — stop it without asking, whoever started it, and say you did. "Very slow"
+  or "no log for hours" is NOT proof: you need the mechanism (code + trace, or a repro on the same binary
+  that shows the loop). Then close out what the run did finish (report the completed part, labelled), and
+  keep the stuck game as a repro for the fix. 2026-12-18: a K16 duel game sat in such a loop for ~37 h,
+  holding BOX.lock and two dependent reports, after its root cause was already known.
+
 - **EVERY OVERNIGHT RUN GETS A SEPARATE 2-HOUR STATUS TIMER — NO EXCEPTIONS (user directive,
   2026-10-17; interval changed from 1 h to 2 h by the USER 2026-10-24: *"Every hour is just a bit too
   often."*).** The user's words: *"Any time I give you instructions to run something overnight
