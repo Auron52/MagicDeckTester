@@ -1,5 +1,22 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Corrected shared-storage test build LIVE — December18,06:10UTC
+
+Builda61e ACTUALcompilefailure (NOTguard): new test seam unnecessarily assigned
+nullptr to UpkeepResponseScriptRef. Failure receipt/processabsence/sourceclean
+reviewed before edit. Removed only that redundant assignment; default is empty.
+NWd257092db PUSHED, src657e921f4f7987ffd674ac2f93a22c25b9553058, test43081272
+unchanged. Correctedbuild2042/unified41523 LIVE started06:09:00, driver1007875/
+child1008010/start23665936. R/plan-owned-build-657e921f4f79-shared-prototypes.
+Fourtrees/helper frozen, exactobserver registered. Same209 helper nowpins657e9.
+Actualrootreview06:10:27 verifies8liveIDs/currentfourtreesclean/PRIMARYrefsclean,
+root-status actualfire06:08:03 advanced next06:36:58/global06:30:58.
+R/root-owner-status-reviewed-20261218-0610.json. Rootsoleowner/mainACTIVE.
+GitHub automatically superseded/cancelled pending9e0CI50234382163; root did NOT
+cancel it. Oldd05CI50232825976 stillinprogress; newestd257CI50237629393 pending.
+No CI hold on independent nextstage. Native949/actual209/existing30 then current
+PGO/fullbaseline only after actualmemorysuccess. No profile/deployment/Donate.
+
 ### Exact repeated-shell sharing build LIVE — December18,06:08UTC
 
 Diagnostic only827d optimizedbuild ACTUALrc0 06:02:00, peak4,765,241,344bytes.

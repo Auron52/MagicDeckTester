@@ -22,7 +22,7 @@ v = json.loads((B / 'development-terminal-reviewed.json').read_text())
 n = json.loads((B / 'native-terminal-reviewed.json').read_text())
 f = json.loads((F / 'failure-terminal-reviewed.json').read_text())
 assert b['stage'] == 'DEVELOPMENT_BUILD_COMPLETE_REQUIRES_TESTS' and b['returncode'] == 0
-assert b['source'] == 'a61ee049060a6375bf22efd99bd8be6fe9d776e9'
+assert b['source'] == '657e921f4f7987ffd674ac2f93a22c25b9553058'
 assert v['actual_processes_terminal'] and n['actual_processes_terminal']
 assert v['receipt_sha256'] == sha(a.build_receipt)
 assert v['source'] == n['source'] == b['source']
