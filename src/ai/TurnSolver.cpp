@@ -127271,7 +127271,7 @@ bool LazySharedPrototypeStorageMatchesForTest()
     {
         TurnSolver::Plan p;
         p.value=i%3; p.bp_wave0=(i%3)==1; p.land_to_play="Forest";
-        p.land_search_pins={1,2}; p.main_preparation=nullptr;
+        p.land_search_pins={1,2};
         oracle.push_back(p); stored.push_back(std::move(p)); stored.InternLast();
         if (!same(stored,oracle)) { return false; }
     }
