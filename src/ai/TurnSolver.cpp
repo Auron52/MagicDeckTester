@@ -130622,9 +130622,13 @@ namespace augallow
 {
 inline bool SwitchOn() { static const bool v = EnvOn("MTG_AUG_ALLOWANCE"); return v; }   // experiment, DEFAULT OFF
 // The cap, as a percentage of the budget object's limit (experiment value; default 25).
+// 0 is an EVALUATION ARM, not a setting: every A plan is refused and the delta walk never runs, so a budgeted search sees
+// exactly the original's lists. With MTG_AUG_SPLIT_PLAYOUT=1 the game must then equal the original (the strongest leak
+// test: any difference is base state A disturbed); with it off, only the rollouts use A (the "A in rollouts, original
+// search" arm of the USER's 2026-12-18 two-way comparison).
 inline long long Cap(const SearchBudget* b)
 {
-    static const long long pct = std::max(1LL, std::min(100LL, static_cast<long long>(EnvInt("MTG_AUG_ALLOWANCE_PCT", 25))));
+    static const long long pct = std::max(0LL, std::min(100LL, static_cast<long long>(EnvInt("MTG_AUG_ALLOWANCE_PCT", 25))));
     return (b->Limit() / 100) * pct;
 }
 inline bool Live(const SearchBudget* b)
