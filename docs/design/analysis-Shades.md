@@ -80,6 +80,9 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
   - USER clarification (verbatim): "(in the second spot)" and "I would keep 1 Nirkana pretty much either way,".
     SUPERSEDES the Gauntlet clause above: slot 1 = one Nirkana, always. Slot 2 = Ghast; with no Ghast, Gauntlet beats
     a 2nd Nirkana when our mana reaches 5 but not 6, else the 2nd Nirkana.
+  - USER rationale (verbatim): "And that's also important because the Nirkana is a mana sink." and "We don't
+    necessarily need two of that effect, even if the creature is bigger". (Why one Nirkana is always kept and a 2nd
+    Nirkana is the weakest doubler keep.)
 - 2026-12-18 08:40 UTC (coordinator): run 5 healthy, phase=floor, roll7=226,458 at 21,010 s (last 2 h 13.6/s, rising
   past the no-Ghast region), idle 0%, K=15. Waiter on PID 1427781; 2-hourly session cron. Next: let it finish,
   then `valueleaf.sh run decks/Shades`, then land via the push queue. Open USER questions: run-4 journal reuse
