@@ -1,5 +1,22 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Segmented prototype build LIVE — December18,05:45UTC
+
+Root1981/unified14020, actualdriver1001526/child1001658/start23514500,
+started05:43:45. R/plan-owned-build-9e0ac75b7c75-segmented-prototypes/
+engines-and-units.json.2compilerworkers/8GiBsmalllane; source9e0ac/test248e7
+frozen. Exactobserver registered build+driver. New helper
+triple-native209-segmented-20261218-codex.py uses reviewed current development
+snapshot and same native209/originalinputs/14GiB/20min; removes the obsolete
+raw-vector-layout GDB counter because prototypes are now segmented. No new cohort.
+
+Prior d05a archived30 review ACTUAL05:45:02 PASS: all30wins/digests,8nonwall
+summaries,251nonwallcensusrows and7planpoollines EXACT versusb023, allpins and
+processabsence verified. R/triple-initial-preparation-existing30-d05a-20261218/
+terminal-reviewed.json. This establishes storage parity, not memoryclosure.
+Root remainsactiveowner; newbuild/native/actual209 then currentPGO/fullbaseline.
+Main goalACTIVE; PRIMARY/Donate unchanged; no pending approval.
+
 ### Prototype growth repair — December18,05:43UTC
 
 Initial-list compaction947native/archived30 outcome+work parity PASS, but actual
