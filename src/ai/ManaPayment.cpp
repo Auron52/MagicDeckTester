@@ -20238,8 +20238,13 @@ struct NativePreparationBank
     ManaPool literal_output;
 };
 
+// `counter_costs`: admit modes whose only cost beyond the tap is removing one of the land's own charge or
+// depletion counters (Vivid lands, Remote Farm). Such a tap cannot be banked for a land that SURVIVES the bank
+// (the literal untap pass): a banked flexible unit would have to defer the counter. It is exact for a land about
+// to be destroyed (its counters die with it) and for the payer-owned menu test, where the payer taps the land
+// and pays its counter exactly as it does for any payment.
 static bool DescribeNativePreparationBank(const GameState& state, int number,
-                                           NativePreparationBank& bank)
+                                           NativePreparationBank& bank, bool counter_costs = false)
 {
     if (!state.triad_rules_observable || !PrepayWildTrueOn() || !PrepayWildLiteralOn()) { return false; }
     const Permanent* land = nullptr;
@@ -20258,12 +20263,19 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
     { return false; }
     // These readers require concrete colours before a payment, or make a tap
     // observable independently of its output. They are outside the native list.
+    // Manabarbs-style damage fires on ANY player's land tap, whoever controls it. A filter (fed from the
+    // pool) and Omnath (reads its controller's unspent green) read only their CONTROLLER's pool: an opposing
+    // one can never read the mana banked here (a Triad opponent's Ferrous Lake used to make every one of
+    // our lands a searched tap).
     for (const Permanent& p : state.battlefield)
     {
         if (p.pay_sac_eaten) { continue; }
         const auto* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && (d->params.land_tap_damage_each_player || d->params.pump_per_unspent_green_mana
-            || d->params.is_filter || d->params.ramp_filter || d->params.any_color_filter))
+        if (!d) { continue; }
+        if (d->params.land_tap_damage_each_player) { return false; }
+        if (p.controller_index == state.active_player_index
+            && (d->params.pump_per_unspent_green_mana || d->params.is_filter || d->params.ramp_filter
+                || d->params.any_color_filter))
         { return false; }
     }
     const auto offer = HumanPreTapOfferFor(state, *land);
@@ -20283,14 +20295,19 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
     for (const auto& mode : catalog.modes)
     {
         if (mode.route != HumanPreTapOffer::Route::Plain || mode.fed || mode.generic_feed != ManaCost{}
-            || mode.hybrid_feed_mask || mode.pay_life || mode.self_damage || mode.energy || mode.remove_charge
-            || mode.remove_storage || mode.remove_depletion || mode.exile_graveyard_land || mode.sacrifices_host
-            || mode.outputs.size() != first.outputs.size() || mode.tap.color < 0 || mode.tap.color >= 5
+            || mode.hybrid_feed_mask || mode.pay_life || mode.self_damage || mode.energy
+            || (mode.remove_charge && !counter_costs) || (mode.remove_depletion && !counter_costs)
+            || mode.remove_storage || mode.exile_graveyard_land || mode.sacrifices_host
+            || mode.outputs.size() != first.outputs.size() || mode.tap.color < 0 || mode.tap.color > 5
             || !mode.tap.combo.empty() || !mode.tap.aura_colors.empty())
         { return false; }
         const auto& base = mode.outputs.front();
-        ManaPool one; one.Add(static_cast<Color>(mode.tap.color));
-        if (!unrestricted(base) || base.producer_number != number || base.fixed != one) { return false; }
+        // The base is n units of the face's colour. n > 1 (Remote Farm's {W}{W}) and {C} (Myriad Landscape) are
+        // literal outputs: they are admitted only as a land's SOLE face (checked below), so nothing is converted.
+        ManaPool units_of_face; units_of_face.Add(static_cast<Color>(mode.tap.color), base.fixed.Total());
+        if (!unrestricted(base) || base.producer_number != number || base.fixed.Total() < 1
+            || base.fixed != units_of_face) { return false; }
+        if ((base.fixed.Total() > 1 || mode.tap.color == 5) && catalog.modes.size() != 1) { return false; }
         faces |= 1u << mode.tap.color;
         for (std::size_t i = 1; i < mode.outputs.size(); ++i)
         {
@@ -20305,7 +20322,7 @@ static bool DescribeNativePreparationBank(const GameState& state, int number,
     for (char c : offer.free_faces)
     {
         const char* at = std::strchr(kPreTapColorLetters, c);
-        if (!at || at - kPreTapColorLetters >= 5) { return false; }
+        if (!at || at - kPreTapColorLetters > 5) { return false; }
         offered |= 1u << (at - kPreTapColorLetters);
     }
     if (!faces || faces != offered) { return false; }
@@ -20336,10 +20353,18 @@ bool CanBankNativePreparationLand(const GameState& state, int source_number)
     return DescribeNativePreparationBank(state, source_number, bank);
 }
 
-bool BankNativePreparationLand(GameState& state, int source_number)
+bool NativePreparationLandPayerOwned(const GameState& state, int source_number)
 {
     NativePreparationBank bank;
-    if (!DescribeNativePreparationBank(state, source_number, bank)) { return false; }
+    // The literal untap model (human play, or a test pinning it) keeps an untap that resolves onto a banked
+    // land, and a counter-cost tap cannot be banked for a surviving land: keep those lands' taps explicit there.
+    return DescribeNativePreparationBank(state, source_number, bank, !LiteralUntapModelActive());
+}
+
+bool BankNativePreparationLand(GameState& state, int source_number, bool doomed)
+{
+    NativePreparationBank bank;
+    if (!DescribeNativePreparationBank(state, source_number, bank, doomed)) { return false; }
     WildTrueRec units;
     PrepayWildTrueLoad(state, 0, units);
     const bool flexible = std::popcount(bank.base_mask) > 1;
@@ -20564,9 +20589,11 @@ struct TeraDrainInstaller
     static void Drain(GameState& state, int controller, int num)
     {
         if (controller != state.active_player_index) { return; }
-        if (!HumanPlayActive() && CanBankNativePreparationLand(state, num))
+        // A doomed land's own counters die with it, so a counter-cost face is banked exactly here.
+        NativePreparationBank doomed_bank;
+        if (!HumanPlayActive() && DescribeNativePreparationBank(state, num, doomed_bank, /*counter_costs=*/true))
         {
-            if (!BankNativePreparationLand(state, num))
+            if (!BankNativePreparationLand(state, num, /*doomed=*/true))
             { throw std::logic_error("native doomed-land bank did not commit its checked activation"); }
             return;
         }

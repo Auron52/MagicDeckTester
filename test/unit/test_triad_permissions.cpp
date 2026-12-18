@@ -3655,6 +3655,93 @@ TEST_CASE("native mana preparation: unsafe or coupled tap recipes remain explici
     { return c.kind == UpkeepResponseChoice::Kind::Mana && c.mana.num == 1; }));
 }
 
+namespace
+{
+bool PreparationMenuTaps(const GameState& s, int number)
+{
+    const auto menu = CollectUpkeepResponses(s,UpkeepResponseScript::Control::PaymentOwned);
+    return std::any_of(menu.begin(),menu.end(),[&](const auto& c)
+    { return c.kind == UpkeepResponseChoice::Kind::Mana && c.mana.num == number; });
+}
+}
+
+TEST_CASE("native mana preparation: an OPPOSING filter or Omnath does not make our lands searched taps")
+{
+    // A Triad opponent's Ferrous Lake once kept every one of our lands on the searched Mana menu. A filter is
+    // fed from its controller's pool and Omnath reads its controller's unspent green; neither reads ours.
+    HumanPlaySuppress autonomous;
+    for (const char* reader : {"Ferrous Lake","Omnath, Locus of Mana"})
+    {
+        CAPTURE(reader);
+        GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+        s.battlefield.push_back(UpkeepPermanent("Stomping Ground",1));
+        auto theirs = UpkeepPermanent(reader,2); theirs.controller_index = theirs.owner_index = 1;
+        s.battlefield.push_back(theirs);
+        CHECK(CanBankNativePreparationLand(s,1));
+        CHECK_FALSE(PreparationMenuTaps(s,1));
+        s.battlefield[1].controller_index = s.battlefield[1].owner_index = 0;   // our own reader still counts
+        CHECK_FALSE(CanBankNativePreparationLand(s,1));
+        CHECK(PreparationMenuTaps(s,1));
+    }
+    // Manabarbs damages whoever taps, whoever controls it.
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    s.battlefield.push_back(UpkeepPermanent("Forest",1));
+    auto barbs = UpkeepPermanent("Manabarbs",2); barbs.controller_index = barbs.owner_index = 1;
+    s.battlefield.push_back(barbs);
+    CHECK_FALSE(CanBankNativePreparationLand(s,1));
+    CHECK(PreparationMenuTaps(s,1));
+}
+
+TEST_CASE("native mana preparation: single-face multi-unit and colourless lands bank literally")
+{
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    s.battlefield.push_back(UpkeepPermanent("Myriad Landscape",1));
+    REQUIRE(CanBankNativePreparationLand(s,1));
+    CHECK_FALSE(PreparationMenuTaps(s,1));
+    REQUIRE(BankNativePreparationLand(s,1));
+    CHECK(s.battlefield[0].tapped);
+    CHECK(s.floating_mana.colorless == 1); CHECK(s.floating_mana.Total() == 1);
+}
+
+TEST_CASE("native mana preparation: counter-cost lands are payer-owned and banked only when doomed")
+{
+    // Vivid Creek: {T}: {U}; {T}, remove a charge counter: any colour. The payer pays that counter at its own
+    // tap, so the autonomous preparation offers no searched tap. A SURVIVING land cannot be banked (the flexible
+    // unit would have to defer the counter); a doomed one can, since its counters die with it.
+    HumanPlaySuppress autonomous;
+    GameState s; s.triad_rules_observable = true; s.phase = Phase::PreCombatMain;
+    auto creek = UpkeepPermanent("Vivid Creek",1); creek.charge_counters = 2;
+    s.battlefield.push_back(creek);
+    CHECK_FALSE(CanBankNativePreparationLand(s,1));
+    CHECK(NativePreparationLandPayerOwned(s,1));
+    CHECK_FALSE(PreparationMenuTaps(s,1));
+    {
+        LiteralUntapModel literal;   // human play keeps every literal tap
+        CHECK_FALSE(NativePreparationLandPayerOwned(s,1));
+        CHECK(PreparationMenuTaps(s,1));
+    }
+    GameState live = s;
+    CHECK_FALSE(BankNativePreparationLand(live,1));
+    CHECK(boardid::BoardsEqual(live,s));
+    GameState doomed = s;
+    REQUIRE(BankNativePreparationLand(doomed,1,/*doomed=*/true));
+    CHECK(doomed.battlefield[0].tapped);
+    CHECK(doomed.floating_mana.wild == 1); CHECK(doomed.floating_mana.Total() == 1);
+    ManaCost red; red.red = 1;
+    CHECK(PayCostFromFloat(doomed,red));
+    // Remote Farm: {T}, remove a depletion counter: {W}{W}.
+    GameState farm; farm.triad_rules_observable = true; farm.phase = Phase::PreCombatMain;
+    auto remote = UpkeepPermanent("Remote Farm",1); remote.counters.Add(Counter::Type::Depletion, 2);
+    farm.battlefield.push_back(remote);
+    CHECK_FALSE(CanBankNativePreparationLand(farm,1));
+    CHECK(NativePreparationLandPayerOwned(farm,1));
+    CHECK_FALSE(PreparationMenuTaps(farm,1));
+    REQUIRE(BankNativePreparationLand(farm,1,/*doomed=*/true));
+    CHECK(farm.floating_mana.white == 2); CHECK(farm.floating_mana.Total() == 2);
+    CHECK(DepletionCountersOn(farm.battlefield[0]) == 1);
+}
+
 
 namespace
 {
