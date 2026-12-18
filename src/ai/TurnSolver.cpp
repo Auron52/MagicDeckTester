@@ -5804,12 +5804,12 @@ public:
         auto& slot = m_entries[i];
         // Only copy-price-exact plans are shared. Detaching therefore preserves
         // every priced capacity as well as every Plan member.
-        if (!slot.unique()) { slot = std::make_shared<Plan>(*slot); }
+        if (slot.use_count() != 1) { slot = std::make_shared<Plan>(*slot); }
         return *slot;
     }
     Plan Take(std::size_t i)
     {
-        if (m_entries[i].unique()) { return std::move(*m_entries[i]); }
+        if (m_entries[i].use_count() == 1) { return std::move(*m_entries[i]); }
         return Plan(*m_entries[i]);
     }
     iterator begin() const { return iterator(m_entries.begin()); }
