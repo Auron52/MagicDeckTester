@@ -124,3 +124,17 @@ Next steps, in order:
   HEAD:src=775e11b4 and HEAD:test=1fe9c7fb, then land and watch CI.
 * **Flip replays reproduce:** the first 30/30 match their original winner, round and digests. The viewer serves
   set5 (HTTP 200), and the replay checker passes 30/30.
+* **00:30 UTC 12-18, final-capture LANDED** on `feature/control-mode` at `5e75ab741`: cherry-pick of
+  `7e71c2d16..0f462937a` onto the docs tip, with src `775e11b4`, test `1fe9c7fb` and decks `01c14fa5` equal to the
+  tested candidate. The gates before landing: 300/arm audit (0 changed), changed-trace (nothing to trace), smoke
+  255/255 with 0 configs changed and `check_gt_logs` consistent, `git diff --check` clean, reference scan (207
+  checkouts) OK. Windows CI run 50192993001 is under background watch. The primary `build/Release/mtg` is now
+  older than `HEAD:src`. The viewer was NOT restarted, because the USER may be reviewing set5.
+* **Correction to "Landing topology" above:** the S1 chain (Hydra `095ad7f5c` .. Jorn `19d19513f`) is built on
+  `2131e7955` (final-capture minus its MSVC test commit), not on `7e71c2d16`. `rebase --onto 5e75ab741 2131e7955`
+  is conflict-free, and its src/test/decks equal Jorn's tested trees exactly (the chain carries the same Thunderkin
+  MSVC fix). So the rebased chain needs NO new combined build. Jorn (and with it Hydra, Ulamog and Guide, each
+  green on its own gates) lands on Jorn's attack probe and route gates.
+* **Force (`dc1d0a4e3`, parent `0f462937a`) and the S1 chain are SIBLINGS off final-capture.** Whichever lands
+  second becomes an untested combined tree. It needs its own Release build, full units and 23-game identity
+  (plus smoke under the lease) before it lands.
