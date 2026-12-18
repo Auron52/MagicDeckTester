@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "feature/control-mode",
+   "head_since": "2026-12-18T23:22:31Z",
+   "host": "67d5329561c0",
+   "id": "67d5329561c0:feature/control-mode",
+   "joined": "2026-12-18T23:22:31Z",
+   "note": ""
+  }
+ ]
 }
