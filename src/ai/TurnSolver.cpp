@@ -165231,6 +165231,11 @@ std::uint64_t UpkeepResponseScriptKeyOf(const UpkeepResponseScript& script)
         fold(choice.action.cast_card_number); fold(choice.action.free_mana_source_number);
         fold(choice.action.exile_cast_source_number); fold(choice.action.sac_source_id);
         fold(choice.action.sac_victim_id); fold(choice.mana.num);
+        // UpkeepResponseScriptsEqual compares the whole Action; its tutor pin is the part that varies between a
+        // Congregation at Dawn cast's package orders. The key is an IDENTITY in the state key (CardOrigins) and
+        // ActionFoldSig, so leaving it out let two preparation lines differing only in the package collide.
+        if (!choice.action.tutor_target.empty())
+        { fold(0x5455544F52ull); fold(std::hash<std::string>{}(choice.action.tutor_target)); }
     }
     return key;
 }
