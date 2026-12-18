@@ -1,5 +1,30 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Actual segmented209 still fails; focused retained-field trace — December18,06:00UTC
+
+Same actual209 automatically guard-ended05:52:40, peak15,247,491,072bytes.
+Independent standby review05:57:22 verifies13pins/frozen9e0ac fourtrees/three
+process absences/one START/no COMPLETE/no profile. R/triple-native209-segmented-9e0a-20261218/terminal-reviewed.json
+SHA637ef8ad49837b27f512fba315893dfdb1315506e780d7016813f65810cecf11.
+Existing30 actualrc0: all30wins/digests,8nonwallsummary,251nonwallcensus,7pool
+lines EXACT versusb023; all42pins/processabsence reviewed05:57:22.
+R/triple-segmented-existing30-9e0a-20261218/terminal-reviewed.json
+SHA74dd6f8cf96a075bbae2ecf0b28b54830aa601359597b53be14b2994d7f0d7ea.
+
+No fullbaseline/PGO/profile launched because retained prototype shells still
+grow at each preparation endpoint. Root ad1eed544 adds ONLY existing census4
+field reporting for prototypes when the real tails are empty (previously the
+field report inspected zero objects). src827d3d9729b7282e33d9233692d3cb78933c48aa,
+test unchanged248e7. Optimized diagnostic build2015/unified99470 driver1004993/
+child1005083/start23601126 LIVE,2compiler/8GiBsmalllane, R/plan-owned-build-827d3d9729b7-prototype-field-census.
+Then same209 bounded census4 stops deliberately after first T8 prototype-field
+report with>=100000prototypes;3min/14GiB bound/no gamecompletion/profile claim.
+Helper triple-native209-prototype-fields-20261218-codex.py prepared. Next use
+actual differing fields to compress retained shells without choices/order/work
+changes; no mana branches/new cohort. Root remainsACTIVEsoleowner, standby
+readonly; PRIMARY/Donate untouched. Stale cancellation question retired/no
+approval blocks work. OldWindowsCI1951/1988 remain asynchronous.
+
 ### Actual segmented build/native948 PASS; same209 running — December18,05:49UTC
 
 Official optimized build ACTUALrc0 at05:47:37, peak4,907,462,656bytes. Fresh native
