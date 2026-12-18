@@ -747,7 +747,9 @@ worse** (the m2 p50 build: 2 worse, one game each). 118 earlier and 21 later gam
   cohort. On m2 the A work sat mostly inside the base budget (leak 5), which is why m2 showed +0.24% units. Trial CPU against the
   paired original arms of blocks 1544000/1545000 (same box and worker count, different batch) is about **+21–23%**; a same-batch
   figure has not been run.
-- d8/b0 recovery of all 21 later games on the candidate binary is running (`recover-lsplit-later.py`, 8 workers, big slot).
+- d8/b0 recovery of the 21 later games on the candidate binary (`recover-lsplit-later.py`): the 8-worker run hit its 30 GiB RSS cap
+  (exit 137) after recovering **all 14 games it finished**; the seven long ones (Hinata 1541439 and 1545657, Gods 1544095, 1545377 and
+  1545677, EDF 1545011, AA 1544185) are re-running in the lane at two workers (`recover-lsplit-later.py rest`).
 
 Reading against the bar: fixing leaks 1–7 by construction made base accounting honest but did not converge the quality picture. The
 worse-deck set moved (Hinata/JumboCactuar → Hinata/BloodSun/Snow/FiveColour), two A-only fds remain, four gains are lost, and the real
@@ -771,4 +773,13 @@ on `d22ef42c3` in one file; [handoff](../../.claude/worktrees/mana-proto-a-allow
   cache, `dvs_tails`, transposition table) that A subtrees write and base reads. The agent's recommended guard: compare base units
   decision by decision against the original up to each game's first executed A plan (the `[augx]` trace already prints them), which
   covers every game and localises a leak to a turn.
-- A pooled four-cohort screen of `de29bf40c` at p100 (`run-inner3-pooled.py`) is queued behind the d8/b0 replay.
+- **Pooled four-cohort screen of `de29bf40c` at p100** (`run-inner3-pooled.py`, binary sha256 `be0bf811…`; archive
+  `inner3_p100_pooled/`): the same as the split-lists screen. Over all 276,000 games, **no win turn changes**; 6 game digests change
+  (NivMizzetCombo 1541591, 1544668, 1545757 and 1545908, AA 1541434, EDF 1541078) and 2,153 games change units, +0.007% in total.
+  Trial CPU +0.8% against the split-lists run (same box, both 4 h 40 min wall). The pooled table, the 21 later games, the two A-only
+  fds and the four lost slim gains are identical. **Closing the inner-node gap does not move any pooled loss.** The pooled losses
+  are therefore not caused by the missing inner-node A children or by any registered thread-local output; they come from A being
+  present at all (A in base playouts, shared stores) or from the allowance's re-pricing of the decision.
+- A held-out re-measure of the six decks worse on any pooled measure (Hinata, BloodSun, Snow, FiveColour, Gods, JumboCactuar) on four
+  fresh blocks 1546000–1549000, both arms in one batch on the inner3 binary (`run-inner3-worse-heldout.py`), is running: it separates
+  seed noise from a systematic loss, and gives the first same-batch CPU figure.
