@@ -48,6 +48,14 @@ break GameEngine::RunGame(GameState&, int)
 run
 disable 1
 printf "MDT_NATIVE_GAME_START\\n"
+break *'PbLazyAppend(std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&, PbLazyLayout&, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&&, PbLazyLayout&&)'
+condition 2 *(unsigned long*)($rsi+272) > 800000
+commands 2
+silent
+printf "MDT_INITIAL_STORAGE real=%lu fans=%lu protos=%lu actions=%lu lazy=%lu tail_real=%lu tail_fans=%lu tail_actions=%lu tail_lazy=%lu\\n", (*(unsigned long*)($rdi+8)-*(unsigned long*)$rdi)/880, (*(unsigned long*)($rsi+64)-*(unsigned long*)($rsi+56))/4, (*(unsigned long*)($rsi+136)-*(unsigned long*)($rsi+128))/880, (*(unsigned long*)($rsi+256)-*(unsigned long*)($rsi+248))/680, *(unsigned long*)($rsi+272), (*(unsigned long*)($rdx+8)-*(unsigned long*)$rdx)/880, (*(unsigned long*)($rcx+64)-*(unsigned long*)($rcx+56))/4, (*(unsigned long*)($rcx+256)-*(unsigned long*)($rcx+248))/680, *(unsigned long*)($rcx+272)
+disable 2
+continue
+end
 finish
 printf "MDT_NATIVE_GAME_COMPLETE win_turn=%d\\n", (int)$eax
 bt 3
