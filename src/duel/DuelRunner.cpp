@@ -2064,6 +2064,7 @@ void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::PrioritySit
     mc.active = &s;
     mc.owner = &own;
     mc.site = &site;
+    mc.human = HumanResponder(&r) != nullptr;
     r.y_menu->DuelResponseMenu(mc, menu);
 }
 

@@ -331,6 +331,64 @@ TEST_CASE("Duel M1: a countered pitched Force spends its cards; a later window s
     CHECK(second_mana);
 }
 
+// The 2026-12-18 K8 A/B (EE vs Anti-Lifegain): 14 of 27 after-cast Forces destroyed only EE's OWN permanents
+// (K8__antilife__e011_g10n round 3: "Force of Vigor (pitch Utopia Sprawl) -> Oblivion Ring (opp)" on B's Tainted Remedy
+// cast). The duel menu bypassed EnchantedEveningProvider::DestroyUpToArtEnchTargetOptions (the USER's own-target prune,
+// 2026-11-29), and the window's scorer does not price our non-creature permanents, so noise picked them.
+TEST_CASE("Duel M1: Force of Vigor at AfterCast never offers a set holding our own permanent; a human keeps them")
+{
+    Board b{ Fresh10(), Fresh10() };
+    for (int n = 10; n < 14; ++n) { Put(b.own, "Forest", n); }
+    Put(b.own, "Exploration", 15);
+    Put(b.own, "Oblivion Ring", 16);
+    b.own.players[0].hand.push_back(C10("Force of Vigor", 30));
+    b.own.players[0].hand.push_back(C10("Wild Growth", 32));
+    Put(b.act, "Tainted Remedy", 50);
+    ProjectOwn(b);
+    REQUIRE(At(b.act, kP + 15) != nullptr);
+    REQUIRE(At(b.act, kP + 16) != nullptr);
+    REQUIRE(DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, kP + 15)));   // a legal target: only the prune drops it
+    const StackEntry cutter = Spell("Skyshroud Cutter", 60, {});
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::AfterCast;
+    site.spell = &cutter;
+    auto forces = [](const std::vector<duelresp::Option>& m)
+    {
+        std::vector<const duelresp::Option*> f;
+        for (const duelresp::Option& o : m) { if (o.spell_number == 30) { f.push_back(&o); } }
+        return f;
+    };
+    auto names_own = [](const duelresp::Option& o)
+    { return o.label.find("Exploration") != std::string::npos || o.label.find("Oblivion Ring") != std::string::npos; };
+
+    // The engine responder: Tainted Remedy alone, by mana and by the pitch; nothing of ours.
+    const std::vector<duelresp::Option> m = Menu(b, site);
+    INFO(Labels(m));
+    const auto f = forces(m);
+    CHECK(f.size() == 2);
+    for (const duelresp::Option* o : f)
+    {
+        CHECK_FALSE(names_own(*o));
+        CHECK(o->label.find("-> Tainted Remedy") != std::string::npos);
+        CHECK(o->label.find("(opp)") == std::string::npos);
+    }
+
+    // A HUMAN responder keeps every legal set (human play is never pruned), our own included.
+    const EnchantedEveningDuel prov{ duelprov::OpponentProfile{} };
+    std::vector<duelresp::Option> hm;
+    duelresp::MenuCtx mc;
+    mc.window = site.window;
+    mc.active = &b.act;
+    mc.owner = &b.own;
+    mc.site = &site;
+    mc.human = true;
+    prov.DuelResponseMenu(mc, hm);
+    INFO(Labels(hm));
+    const auto hf = forces(hm);
+    CHECK(hf.size() > f.size());
+    CHECK(std::any_of(hf.begin(), hf.end(), [&](const duelresp::Option* o) { return names_own(*o); }));
+}
+
 TEST_CASE("Duel M1: Force reports a persisted target's departure, but not an indestructible survivor")
 {
     GameState s = Fresh10();

@@ -489,15 +489,31 @@ std::string SpellName(const duelresp::MenuCtx& c)
 
 // Force is an ordinary AfterCast spell in the response ledger. Its card, pitch and mana are paid in
 // the owner's state even if the active side counters it; only its destroy effect is conditional.
-void ForceMenuOptions(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out)
+//
+// THE TARGET SETS go through this deck's provider restriction (`prov`, EnchantedEveningProvider::
+// DestroyUpToArtEnchTargetOptions), exactly as TurnSolver's own-turn Force cast does: the sound empty-set fold and the
+// USER's own-target prune (2026-11-29: *"Yes, we should not target our own permanents, at least in this deck."*; S13:
+// *"Hitting our own stuff is useless in most decks, so the default prune should be to treat it as not cast"*). Without
+// it this menu offered every set holding one of OUR permanents (projections, controller 1 in the active state), and
+// the window's whole-position scorer cannot tell them apart from pass: its leaf (DefenderLeaf, no provider) prices only
+// creatures, life and the race, so a lost Exploration / Wild Growth / Utopia Sprawl / Sterling Grove / Oblivion Ring
+// and the pitched card are worth nothing to it, and the budgeted forecast's play-to-play noise decides. The 2026-12-18
+// K8 EE vs Anti-Lifegain A/B: 14 of 27 after-cast Forces destroyed only our own permanents (e011_g10n round 3: Force,
+// pitching Utopia Sprawl, on our empty Oblivion Ring -- tier 8 -> 11 only because the scored Y turns happened to cast
+// Opalescence + Wave in the Force branch). Restrict only: opponent-only sets stay, pass stays, and a HUMAN responder
+// (c.human) keeps every legal set. MTG_UNPRUNE=counterdestroy restores our own targets (the provider's gate).
+void ForceMenuOptions(const duelresp::MenuCtx& c, const DecisionProvider& prov, std::vector<duelresp::Option>& out)
 {
     if (c.window != duelhook::Window::AfterCast || c.site == nullptr || c.site->spell == nullptr) { return; }
     const GameState& act = *c.active;
     const GameState& own = *c.owner;
     const CardDefinition* force = CardDatabase::Instance().Lookup("Force of Vigor");
     if (force == nullptr) { return; }
-    const auto sets = DestroyUpToArtEnchOptions(act, /*controller=*/1, /*n_max=*/2);
-    if (sets.size() <= 1) { return; }
+    auto sets = DestroyUpToArtEnchOptions(act, /*controller=*/1, /*n_max=*/2);
+    if (!c.human) { prov.DestroyUpToArtEnchTargetOptions(act, /*controller=*/1, sets); }
+    sets.erase(std::remove_if(sets.begin(), sets.end(), [](const std::vector<int>& set) { return set.empty(); }),
+               sets.end());   // pass dominates a Force that destroys nothing
+    if (sets.empty()) { return; }
     std::vector<int> forces;
     for (const Card& h : own.players[0].hand)
     { if (h.m_name.str() == "Force of Vigor") { forces.push_back(h.m_number); } }
@@ -522,7 +538,6 @@ void ForceMenuOptions(const duelresp::MenuCtx& c, std::vector<duelresp::Option>&
         if (!mana && pitches.empty()) { continue; }
         for (const auto& set : sets)
         {
-            if (set.empty()) { continue; }   // pass dominates a Force that destroys nothing
             std::vector<int> nums;
             for (int i : set) { nums.push_back(act.battlefield[static_cast<std::size_t>(i)].card.m_number); }
             auto add = [&](int pitch)
@@ -789,7 +804,7 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     if (c.active == nullptr || c.owner == nullptr || c.site == nullptr) { return; }
     LoopSweepOption(c, out);       // WP10e: first in the menu
     opresp::CounterMenu(c, out);   // WP10d: card-driven counters (none in the current list)
-    ForceMenuOptions(c, out);
+    ForceMenuOptions(c, *this, out);
     const GameState& act = *c.active;
     const GameState& own = *c.owner;
     using duelresp::Option;

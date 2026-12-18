@@ -90,6 +90,10 @@ struct MenuCtx
     const GameState* owner = nullptr;    // the responder's own state NOW: as before the turn, with the costs of its
                                          // earlier responses this turn paid (read only; the responder is player 0)
     const duelhook::PrioritySite* site = nullptr;   // the attackers / blocks / spell of the window
+    // The responder is a HUMAN (its menu is shown, it picks): the provider's heuristic prunes of the responder's own
+    // decisions do not apply (human play keeps every legal option). The window runs on the ACTIVE side's thread
+    // in-process, where HumanPlayActive() reads false even for a human responder, so the driver says so here.
+    bool human = false;
 };
 
 // The responder's action the active side is asked to answer.
