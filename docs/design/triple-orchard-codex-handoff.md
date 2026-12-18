@@ -1,5 +1,42 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Actual game209 memory failure; repair continues — December18,05:22UTC
+
+USER now explicitly directs: "Frankly that is a bug in your process." / "If
+there is a problem then fix it." Root continues diagnosis, repair and actual
+Triple viewer readiness autonomously; status reports are not completion.
+Original baseline ACTUALLY failed configured14GiB resourceguard05:12:05,
+peak15,041,024,000bytes, host5,970,055,168available. Last completed208;
+engine context identifies in-flight209/dispatched210. No profile. Independent
+R/triple-standard-baseline-de473bf8db2d-20261217/failure-terminal-reviewed.json
+PASS05:13:29 verifies all12pins, exact clean oldC fourtrees, both process identities
+ABSENT, zero stdout/no profile. Receipt/logs immutable444. This was configured
+safety termination, not user/agent cancellation; prior stop question is moot.
+
+New helper docs/design/triple-native209-resource-20261218-codex.py syntax/help
+checked. One actual failed case209 on verified b023 PGO, original allocator,
+14GiB/20minbound/biglock, original frozen inputs. Unmodified analyzer seed2215210
++3000000=5215210 reproduces original2215001+3000000+209; GDB finish stops after
+first actual RunGame. SetupGame index affects only inactive legacy lands; do not
+substitute ordinary GoldFishRunner wrapper spawns. Existing census3/axes/pool
+flags diagnose allocation only. Output R/triple-native209-b023-20261218.
+No new full1000 or repeated native15/48/61/96. Root owns next actual result,
+repair and verification; maintain main goal ACTIVE. PRIMARY/Donate unchanged.
+
+### Actual owner review — December18,05:11UTC
+
+Root main goal ACTIVE/soleowner, backup read-only. Immutable
+R/root-owner-status-reviewed-20261218-0510.json verifies all8 current exact
+identities live,4completed CI/PGO identities absent, all12baseline+13PGO pins,
+both frozen four-tree identities, PRIMARY references clean. Owner timer actually
+advanced05:10:18 to05:38:58, global06:30:58 unchanged. Original baseline passed
+slow203=2,334,750ms and logged208; current8,437,166,080bytes,
+peak10,443,829,248, no guard/terminal/profile. Restart reply PENDING.
+Read-only Donate preparation rechecked currentb023 control/Brainstorm/Dig/Puca
+folds and prior rejected comparisons; same no-obvious-new-material-safe-prune
+conclusion. No new experiment, policy, source, engine job or generation. This
+preparation does not bypass Triple actualprofile/adoption/normalpicker readiness.
+
 ### Actual independently verified PGO completed — December18,04:58UTC
 
 Official PGO1800/72716 ACTUALLY completedrc0 at04:57:46.408495. Independent
