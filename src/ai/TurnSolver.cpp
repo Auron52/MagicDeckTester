@@ -126636,13 +126636,19 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                          child.turn_number, combat_pin, winners, putbacks);
             if (child.turn_number >= 5)
             {
-                std::fprintf(stderr, "[prep-census] FIELD_DIFF T%d pairs=%zu", child.turn_number,
-                    std::min<std::size_t>(tails.size() > 0 ? tails.size() - 1 : 0, 256));
+                // Final compaction can leave no real tails. Inspect the retained
+                // prototypes then: an empty real-vector report hid native209's
+                // remaining shell growth after its actions were pooled.
+                const std::size_t fields_n = tails.empty() ? part.protos.size() : tails.size();
+                const auto field_plan = [&](std::size_t i) -> const TurnSolver::Plan&
+                { return tails.empty() ? part.protos[i] : tails[i]; };
+                std::fprintf(stderr, "[prep-census] FIELD_DIFF T%d prototypes=%zu pairs=%zu", child.turn_number,
+                    part.protos.size(), std::min<std::size_t>(fields_n > 0 ? fields_n - 1 : 0, 256));
                 const auto differences = [&](auto member)
                 {
                     std::size_t n = 0;
-                    for (std::size_t i = 1; i < tails.size() && i <= 256; ++i)
-                    { n += !(tails[i].*member == tails[i - 1].*member); }
+                    for (std::size_t i = 1; i < fields_n && i <= 256; ++i)
+                    { n += !(field_plan(i).*member == field_plan(i - 1).*member); }
                     return n;
                 };
                 const auto field = [&](const char* name, auto member)
