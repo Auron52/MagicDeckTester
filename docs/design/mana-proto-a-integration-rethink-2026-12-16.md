@@ -780,6 +780,31 @@ on `d22ef42c3` in one file; [handoff](../../.claude/worktrees/mana-proto-a-allow
   fds and the four lost slim gains are identical. **Closing the inner-node gap does not move any pooled loss.** The pooled losses
   are therefore not caused by the missing inner-node A children or by any registered thread-local output; they come from A being
   present at all (A in base playouts, shared stores) or from the allowance's re-pricing of the decision.
-- A held-out re-measure of the six decks worse on any pooled measure (Hinata, BloodSun, Snow, FiveColour, Gods, JumboCactuar) on four
-  fresh blocks 1546000–1549000, both arms in one batch on the inner3 binary (`run-inner3-worse-heldout.py`), is running: it separates
-  seed noise from a systematic loss, and gives the first same-batch CPU figure.
+
+**Worse-deck held-out re-measure** (December 18, 14:20–18:33 UTC; `run-inner3-worse-heldout.py`, archive `inner3_worse_heldout/`).
+The six decks worse on any pooled measure, on four fresh blocks 1546000–1549000, both arms (original `old__`, A `trial__`) in one
+batch on the inner3 binary at p100:
+
+| Deck | 1546000 | 1547000 | 1548000 | 1549000 | Fresh 4 | Earlier | Later | Prior 4 cohorts | Pooled 8 | Units | CPU |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hinata | 0 | 0 | −1 | 0 | **−1** | 2 | 1 | +7 | +6 | +5.6% | +2.8% |
+| BloodSun | −1 | −3 | −2 | −6 | **−12** | 14 | 2 | +2 | −10 | +2.8% | +3.0% |
+| Snow | 0 | 0 | 0 | 0 | **0** | 0 | 0 | +2 | +2 | +5.5% | +11.6% |
+| FiveColour | 0 | 0 | 0 | 0 | **0** | 0 | 0 | +1 | +1 | +5.2% | +11.2% |
+| Gods | −4 | −1 | −19 | −4 | **−28** | 35 | 13 | −13 | −41 | +10.6% | +16.6% |
+| JumboCactuar | −3 | +1 | 0 | −2 | **−4** | 5 | 1 | 0 | −4 | +46.3% | +32.6% |
+
+- On fresh seeds **none of the six is worse** and there is no A-only forecast divergence. These decks were chosen because they
+  measured worse, so the fresh blocks are the unbiased estimate; the prior cohorts' +7/+2/+2/+1 look like seed variance concentrated
+  in single cohorts (Hinata's +4 in 1543000, BloodSun's +4 in 1545000, Snow's +2 in 1544000, FiveColour's +1 in 1541000).
+- Pooled over eight blocks Hinata (+6), Snow (+2) and FiveColour (+1) are still above zero; that is the bar as written, so these
+  three need either more blocks or a fix for the specific later games (all d8/b0-recovered so far).
+- **First same-batch cost:** units +4.5%, CPU **+6.6%** over these six decks (BloodSun, 30% of the suite's CPU, is +3.0%). The
+  earlier "+21–23%" compared against old arms from a different batch and overstated the cost; the full-suite same-batch figure is
+  running (below).
+- 17 later games (Gods 13, BloodSun 2, Hinata 1, JumboCactuar 1) go to the d8/b0 replay.
+
+**Full-suite paired blocks** (started 18:45 UTC; `run-inner3-paired-full.py`): blocks 1550000 and 1551000 × all 69 decks, both
+arms in one batch on inner3, for unbiased per-deck nets and the suite's same-batch CPU/units. The chain then runs
+`check-inner3-paired.py` (pooling with the four cohorts and the re-measure) and replays every later game of both runs at d8/b0
+(`recover-inner3-later.py`, 6 workers, big slot).

@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 18, 14:30 UTC)
+# Mana prototype A: running-work checkpoint (December 18, 18:50 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -6,14 +6,15 @@ Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidenc
 `mana-proto-a-integration-rethink-2026-12-16.md` (sections "Pooled screen of the split-lists candidate" and "Inner-node pass").
 
 ## Running
-1. **Big slot: worse-deck held-out re-measure** (started 14:20 UTC). Inner3 binary, p100, blocks 1546000–1549000 × Hinata, BloodSun,
-   Snow, FiveColour, Gods, JumboCactuar, both arms in one batch (4,800 jobs). Chain pid `$L/inner3-worse-chain.pid`; output
-   `$L/inner3-worse-heldout`; DONE `$L/inner3-worse-heldout.DONE`. ETA ~19:00 UTC. Next: `python3 $E/check-inner3-worse-heldout.py
-   $E/inner3_worse_heldout` (writes table/result/all-games; then copy batch.out, meta, manifest and a wins tarball), doc, push;
-   d8/b0-recover its new later games (≤4 workers).
-   (Done: the inner3 pooled screen equals the split-lists screen, 0 win-turn changes; archived `$E/inner3_p100_pooled`, `b1db36459`.)
+1. **Big slot: full-suite paired blocks → d8/b0 replay** (chain `$L/inner3-paired-chain.sh`, pid `$L/inner3-paired-chain.pid`,
+   started 18:45 UTC). `run-inner3-paired-full.py` (blocks 1550000–1551000 × 69 decks, both arms, inner3, p100; out
+   `$L/inner3-paired-full`), then `check-inner3-paired.py $E/inner3_paired_full` (→ `$L/inner3-paired-full.check.txt`; DONE
+   `$L/inner3-paired-full.DONE`, failure `$L/inner3-paired-full.STOPPED`), then `recover-inner3-later.py` over both inner3 held-out
+   runs (out `$L/inner3-heldout-recover`, DONE `$L/inner3-heldout-recover.DONE`). ETA paired ~23:30 UTC.
+   Next: archive (`batch.out`, meta, manifest, `batch.err.gz`, wins tarball into `$E/inner3_paired_full`), doc, push; record the replay.
+   (Done: inner3 pooled screen = split-lists, `b1db36459`; worse-deck re-measure: fresh blocks all ≤ 0, CPU +6.6% same-batch.)
 2. **Lane: rest of the lsplit d8/b0 replay.** `recover-lsplit-later.py rest` (2 workers), pid `$L/lsplit-recover-rest.pid`, output
-   `$L/lsplit-p100-pooled-recover-rest`. Seven games: Hinata 1541439/1545657, Gods 1544095/1545377/1545677, EDF 1545011, AA 1544185.
+   `$L/lsplit-p100-pooled-recover-rest`. Queued behind the two block recoveries (the lane is full: each holds 2 slots for its last game). Seven games: Hinata 1541439/1545657, Gods 1544095/1545377/1545677, EDF 1545011, AA 1544185.
    The first replay (`$L/lsplit-p100-pooled-recover`, exit 137) recovered all 14 it finished.
 3. **Lane: m2 block recoveries.** `$L/block1544000-recover.pid` (AA 1544185 pending; 9/10 recovered) and `$L/block1545000-recover.pid`
    (EDF 1545011 pending; AA 1545067 recovered at T5). Outputs `$L/allowance-p50-block<N>-recover`.

@@ -1,0 +1,841 @@
+{
+ "binary_sha256": "be0bf811a47cf3ddbfe4e09a0e1c9e6c5f505329a8e52654de32531bbb1a3a43",
+ "changes": [
+  {
+   "block": 1548000,
+   "deck": "Hinata",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1548342,
+   "trial_wt": 6
+  },
+  {
+   "block": 1548000,
+   "deck": "Hinata",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1548346,
+   "trial_wt": 6
+  },
+  {
+   "block": 1548000,
+   "deck": "Hinata",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1548851,
+   "trial_wt": 6
+  },
+  {
+   "block": 1546000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1546124,
+   "trial_wt": 7
+  },
+  {
+   "block": 1547000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1547049,
+   "trial_wt": 4
+  },
+  {
+   "block": 1547000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1547072,
+   "trial_wt": 5
+  },
+  {
+   "block": 1547000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1547445,
+   "trial_wt": 6
+  },
+  {
+   "block": 1547000,
+   "deck": "BloodSun",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1547550,
+   "trial_wt": 7
+  },
+  {
+   "block": 1547000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1547953,
+   "trial_wt": 4
+  },
+  {
+   "block": 1548000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1548491,
+   "trial_wt": 4
+  },
+  {
+   "block": 1548000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1548978,
+   "trial_wt": 7
+  },
+  {
+   "block": 1549000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1549219,
+   "trial_wt": 4
+  },
+  {
+   "block": 1549000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1549618,
+   "trial_wt": 3
+  },
+  {
+   "block": 1549000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": -1,
+   "seed": 1549682,
+   "trial_wt": 8
+  },
+  {
+   "block": 1549000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1549701,
+   "trial_wt": 3
+  },
+  {
+   "block": 1549000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1549736,
+   "trial_wt": 7
+  },
+  {
+   "block": 1549000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": -1,
+   "seed": 1549864,
+   "trial_wt": 8
+  },
+  {
+   "block": 1549000,
+   "deck": "BloodSun",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1549909,
+   "trial_wt": 7
+  },
+  {
+   "block": 1549000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1549939,
+   "trial_wt": 6
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 7,
+   "seed": 1546017,
+   "trial_wt": 8
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1546330,
+   "trial_wt": 6
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1546412,
+   "trial_wt": 7
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1546428,
+   "trial_wt": 5
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1546440,
+   "trial_wt": 7
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1546497,
+   "trial_wt": 7
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1546549,
+   "trial_wt": 5
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1546586,
+   "trial_wt": 6
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": -3,
+   "old_wt": 8,
+   "seed": 1546600,
+   "trial_wt": 5
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1546605,
+   "trial_wt": 5
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1546659,
+   "trial_wt": 7
+  },
+  {
+   "block": 1546000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1546778,
+   "trial_wt": 7
+  },
+  {
+   "block": 1547000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 7,
+   "seed": 1547033,
+   "trial_wt": 8
+  },
+  {
+   "block": 1547000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1547531,
+   "trial_wt": 6
+  },
+  {
+   "block": 1547000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1547801,
+   "trial_wt": 6
+  },
+  {
+   "block": 1547000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1547880,
+   "trial_wt": 5
+  },
+  {
+   "block": 1547000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1547936,
+   "trial_wt": 7
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1548099,
+   "trial_wt": 7
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1548192,
+   "trial_wt": 7
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1548198,
+   "trial_wt": 7
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -2,
+   "old_wt": 8,
+   "seed": 1548199,
+   "trial_wt": 6
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1548293,
+   "trial_wt": 7
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1548297,
+   "trial_wt": 5
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1548408,
+   "trial_wt": 4
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1548482,
+   "trial_wt": 5
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1548485,
+   "trial_wt": 5
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1548569,
+   "trial_wt": 5
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1548606,
+   "trial_wt": 6
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1548711,
+   "trial_wt": 5
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1548730,
+   "trial_wt": 6
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1548895,
+   "trial_wt": 5
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": -1,
+   "seed": 1548915,
+   "trial_wt": 8
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1548921,
+   "trial_wt": 5
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1548936,
+   "trial_wt": 6
+  },
+  {
+   "block": 1548000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1548937,
+   "trial_wt": 5
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1549114,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1549161,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1549202,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1549227,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1549255,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1549306,
+   "trial_wt": 7
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1549356,
+   "trial_wt": 7
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": -2,
+   "old_wt": 8,
+   "seed": 1549653,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": -3,
+   "old_wt": -1,
+   "seed": 1549704,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1549798,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 4,
+   "seed": 1549925,
+   "trial_wt": 5
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1549930,
+   "trial_wt": 5
+  },
+  {
+   "block": 1549000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1549960,
+   "trial_wt": 6
+  },
+  {
+   "block": 1546000,
+   "deck": "JumboCactuar",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1546140,
+   "trial_wt": 4
+  },
+  {
+   "block": 1546000,
+   "deck": "JumboCactuar",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1546142,
+   "trial_wt": 4
+  },
+  {
+   "block": 1546000,
+   "deck": "JumboCactuar",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1546618,
+   "trial_wt": 4
+  },
+  {
+   "block": 1547000,
+   "deck": "JumboCactuar",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1547111,
+   "trial_wt": 6
+  },
+  {
+   "block": 1549000,
+   "deck": "JumboCactuar",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1549253,
+   "trial_wt": 3
+  },
+  {
+   "block": 1549000,
+   "deck": "JumboCactuar",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1549831,
+   "trial_wt": 3
+  }
+ ],
+ "cost_totals": {
+  "old": {
+   "cpu_ms": 228241224,
+   "units": 2831976098
+  },
+  "trial": {
+   "cpu_ms": 243398765,
+   "units": 2960209960
+  }
+ },
+ "fd": {
+  "old": [
+   [
+    "BloodSun",
+    1546806
+   ],
+   [
+    "Gods",
+    1546220
+   ],
+   [
+    "Gods",
+    1546290
+   ],
+   [
+    "Gods",
+    1546314
+   ],
+   [
+    "Gods",
+    1546599
+   ],
+   [
+    "Gods",
+    1546987
+   ],
+   [
+    "Gods",
+    1549704
+   ],
+   [
+    "Gods",
+    1549722
+   ],
+   [
+    "Snow",
+    1547269
+   ],
+   [
+    "Snow",
+    1547332
+   ],
+   [
+    "Snow",
+    1548713
+   ],
+   [
+    "Snow",
+    1549582
+   ]
+  ],
+  "trial": [
+   [
+    "BloodSun",
+    1546806
+   ],
+   [
+    "Gods",
+    1546220
+   ],
+   [
+    "Gods",
+    1546290
+   ],
+   [
+    "Gods",
+    1546314
+   ],
+   [
+    "Gods",
+    1546599
+   ],
+   [
+    "Gods",
+    1546987
+   ],
+   [
+    "Gods",
+    1549722
+   ],
+   [
+    "Snow",
+    1547269
+   ],
+   [
+    "Snow",
+    1547332
+   ],
+   [
+    "Snow",
+    1548713
+   ],
+   [
+    "Snow",
+    1549582
+   ]
+  ]
+ },
+ "fd_only_trial": [],
+ "manifest_sha256": "6cb435067b4cdbe08e348a44de5f88d1900cb72922f049cad6816a46e12b7818",
+ "source_tree": "ff1271701dd24d82a491174de9bcefbc3b576552",
+ "status": "COMPLETE",
+ "summary": {
+  "BloodSun": {
+   "cpu_pct": 3.02,
+   "earlier": 14,
+   "later": 2,
+   "new4": -12,
+   "old_cost": {
+    "cpu_ms": 130216553,
+    "units": 1944078808
+   },
+   "per_block": {
+    "1546000": -1,
+    "1547000": -3,
+    "1548000": -2,
+    "1549000": -6
+   },
+   "pooled8": -10,
+   "prior4": 2,
+   "trial_cost": {
+    "cpu_ms": 134152757,
+    "units": 1999004636
+   },
+   "units_pct": 2.83
+  },
+  "FiveColour": {
+   "cpu_pct": 11.18,
+   "earlier": 0,
+   "later": 0,
+   "new4": 0,
+   "old_cost": {
+    "cpu_ms": 10212838,
+    "units": 114286002
+   },
+   "per_block": {
+    "1546000": 0,
+    "1547000": 0,
+    "1548000": 0,
+    "1549000": 0
+   },
+   "pooled8": 1,
+   "prior4": 1,
+   "trial_cost": {
+    "cpu_ms": 11355102,
+    "units": 120178106
+   },
+   "units_pct": 5.16
+  },
+  "Gods": {
+   "cpu_pct": 16.56,
+   "earlier": 35,
+   "later": 13,
+   "new4": -28,
+   "old_cost": {
+    "cpu_ms": 37684893,
+    "units": 195730100
+   },
+   "per_block": {
+    "1546000": -4,
+    "1547000": -1,
+    "1548000": -19,
+    "1549000": -4
+   },
+   "pooled8": -41,
+   "prior4": -13,
+   "trial_cost": {
+    "cpu_ms": 43924159,
+    "units": 216456731
+   },
+   "units_pct": 10.59
+  },
+  "Hinata": {
+   "cpu_pct": 2.82,
+   "earlier": 2,
+   "later": 1,
+   "new4": -1,
+   "old_cost": {
+    "cpu_ms": 26652754,
+    "units": 282359393
+   },
+   "per_block": {
+    "1546000": 0,
+    "1547000": 0,
+    "1548000": -1,
+    "1549000": 0
+   },
+   "pooled8": 6,
+   "prior4": 7,
+   "trial_cost": {
+    "cpu_ms": 27405440,
+    "units": 298258769
+   },
+   "units_pct": 5.63
+  },
+  "JumboCactuar": {
+   "cpu_pct": 32.56,
+   "earlier": 5,
+   "later": 1,
+   "new4": -4,
+   "old_cost": {
+    "cpu_ms": 1771429,
+    "units": 35406136
+   },
+   "per_block": {
+    "1546000": -3,
+    "1547000": 1,
+    "1548000": 0,
+    "1549000": -2
+   },
+   "pooled8": -4,
+   "prior4": 0,
+   "trial_cost": {
+    "cpu_ms": 2348282,
+    "units": 51808006
+   },
+   "units_pct": 46.32
+  },
+  "Snow": {
+   "cpu_pct": 11.57,
+   "earlier": 0,
+   "later": 0,
+   "new4": 0,
+   "old_cost": {
+    "cpu_ms": 21702757,
+    "units": 260115659
+   },
+   "per_block": {
+    "1546000": 0,
+    "1547000": 0,
+    "1548000": 0,
+    "1549000": 0
+   },
+   "pooled8": 2,
+   "prior4": 2,
+   "trial_cost": {
+    "cpu_ms": 24213025,
+    "units": 274503712
+   },
+   "units_pct": 5.53
+  }
+ }
+}
