@@ -285,3 +285,50 @@ Peak memory is unchanged: that is (A)'s job (MTG_PREP_PLY, wip/triple-prep-ply-2
 Still searched: Forbidden Orchard (payer ownership would let Terastodon's drain tap it and give the
 opponent a Spirit; needs a menu-only check), pain lands / mana creatures / snow / Aether Hub (side effects or
 not payer-handled), 93 Jetmir's Garden / Breeding Pool rows refused for an extra output (unidentified).
+
+## Forbidden Orchard and Fertile Ground into the payer (2026-12-18, wip/triple-orchard-payer-20261218)
+
+USER ruling (2026-12-18, verbatim): *"Yes, orchard should definitely not be searched in goldfishing where it is
+pure upside."*
+
+Census (64 games, seed 2215001, d5 b20 T8, temporary per-land census as before): the 9,118 remaining `Mana`
+preparation children were Forbidden Orchard 3,200 (an opponent's Orchard played through Triad, refused by name;
+5 colour branches per preparation point), the "extra output" rows Jetmir's Garden 81 + Breeding Pool 12 (the host
+carried Fertile Ground, whose "additional one mana of any color" output the bank refused), and the rest listed
+below.
+
+Change (`DescribeNativePreparationBank`, Triad only as before):
+* **Orchard, goldfish only** (`GoldfishOrchardSpiritIsPureUpside()`): the Orchard is a plain any-colour land for the
+  bank. It leaves the searched menu (`NativePreparationLandPayerOwned`), the untap pass banks it (Voyaging Satyr's
+  tap-before-untap) and Terastodon's drain banks it before it dies. The bank IS the literal tap
+  (`ApplyEnginePreTap`), so the Spirit trigger resolves once per tap, exactly as for every committed tap. That is
+  exact in the goldfish: the opponent never blocks, attacks or acts, and every card reading its creatures gains from
+  one more (the dominance `PerformOrchardLastPriorityTaps` already rests on), so tapping before an untap / a
+  destruction weakly dominates not tapping, and an unspent banked unit costs nothing.
+* **Fertile Ground's extra unit**: an extra output that is "one mana of any colour" (`choose_color_mask == 0x1f`)
+  and identical for every face is credited by the literal tap as `wild` (LandAuraAddToPoolOfLand, no pick), which
+  is the any-colour unit the payer spends. The colour is allocation, not a branch. A restricted or face-tied choice
+  (Extraplanar Lens) still refuses.
+
+**OWED where the opponent PLAYS (1v1 / control mode, `feature/control-mode`, signal `duelhook::t_orchard_tap`).**
+There the Spirit has a price, so keep today's behaviour (Orchard refused, searched as explicit taps) until the
+exact version exists: bank the Orchard unit with a deferred trigger that resolves the Spirit only when (and once
+per tap that) the banked unit is actually spent -- the pool would carry a count of pending Orchard units, settled
+when its `wild` units are spent (Orchard units last, since equal units are interchangeable) and dropped unspent at
+the pool's emptying. A duel merge must make `GoldfishOrchardSpiritIsPureUpside()` return `!duelhook::t_orchard_tap`.
+
+| 64 games (census binaries both arms) | avg | unwon | wall | user CPU | peak RSS | prep children | Mana children |
+|---|---|---|---|---|---|---|---|
+| before (5993b4984) | 5.2500 | 2 (gi24, gi39) | 12:56 | 4,139 s | 16.7 GB | 2,922,845 | 9,118 |
+| after | 5.2500 | 2 (gi24, gi39) | 12:31 | 3,955 s | 16.9 GB | 2,939,019 | 5,825 |
+
+Every game's win turn is identical. Units are identical in every slow game except gi6 (3,715,240 -> 3,684,275) and
+gi10 (768,778 -> 767,186), both fewer; no game got slower in units (wall moved within noise: gi1 +5 s, gi6 +7 s,
+gi19 +3 s, all at equal or fewer units). Prep children +0.6% elsewhere: the freed budget is spent on Pass / Spell /
+Tutor children at the same boards (budget-ms 20). 8-game smoke (Orchard part only): Mana 3,293 -> 93.
+
+Still searched, with the reason: Ornithopter of Paradise 2,425 / Faeburrow Elder 885 / Birds 100 (creature mana:
+summoning sickness and combat use), City of Brass 1,870 / Yavimaya Coast 108 / Fiery Islet 12 / Brushland 6 (pain:
+our life is a real cost -- City of Brass on every tap, the painlands on a coloured tap), Snow-Covered Island 383 (snow units),
+Secluded Courtyard 30 (creature-only colour), Mind Stone 6 (nonland).
+Unit tests 5248/5248 (2 Orchard tests, Fertile Ground test replacing the old refusal assertion).
