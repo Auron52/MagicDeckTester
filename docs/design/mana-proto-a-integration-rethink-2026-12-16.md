@@ -839,7 +839,10 @@ budgeted search that sees only the original's lists: `a06ccf523` (`HEAD:src` `42
 state that A's unbilled executor walks or shared stores disturbed). Big-slot order (`$L/big-chain-1218.sh`): build inner4 →
 identity (block 1542000, ~1 h) → S (below, ~9 h). R (blocks 1541000, 1543000–1545000, 1550000, 1551000, ~7 h;
 `run-pct0-arm.py reverse`) is **deferred**: USER (verbatim) *"Yes, I would only run step 4 if 3 shows a problem."* It runs only if S
-shows a problem (a placeholder directory makes the chain's R step refuse).
+shows a problem (a placeholder directory makes the chain's R step refuse). What counts, USER (verbatim): *"No, only averages should
+count here. Unrecoverable games are a problem that doesn't care about rollouts and a bug to fix."* So the trigger is the pooled
+per-deck averages at play settings (S worse than the original, or notably worse than A in both); a d8/b0 non-recovery is a bug to fix
+whatever the rollouts do, and never a reason to run R.
 
 **Rollouts-split population screen** (queued behind the paired blocks; `run-psplit-pooled.py`): inner3 at p100 with both split
 components on; A arms of seven held-out blocks (1541000, 1542000 = the 34-gains cohort, 1543000, 1544000, 1545000, 1550000,

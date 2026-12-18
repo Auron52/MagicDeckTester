@@ -18,7 +18,8 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
       DONE `$L/pct0-identity.DONE`;
    c. rollouts-split screen S `run-psplit-pooled.py` (inner3, p100, P on; 7 blocks + 1542000 original arm) → `$L/psplit-p100-pooled`,
       DONE `$L/psplit-p100-pooled.DONE`, ~9 h;
-   d. reverse arm R: DEFERRED (USER: "I would only run step 4 if 3 shows a problem"). The placeholder `$L/pct0-reverse/DEFERRED.txt`
+   d. reverse arm R: DEFERRED (USER: "I would only run step 4 if 3 shows a problem"; "only averages should count here. Unrecoverable
+      games are a problem that doesn't care about rollouts and a bug to fix" -> trigger = pooled per-deck averages only). The placeholder `$L/pct0-reverse/DEFERRED.txt`
       makes the chain's step refuse (nonzero `pct0-reverse.DONE`). If S shows a problem: remove the placeholder, run
       `run-pct0-arm.py reverse` (PCT=0, P off; 6 blocks; ~7 h).
    Next for each: write the checkers (identity: digest equality vs `../bp-wave-balanced-positive-fresh1542000-complete` old and S's old arm;
