@@ -849,3 +849,37 @@ whole 8-turn game, so no search reaches a horizon leaf and the split cannot affe
 components on; A arms of seven held-out blocks (1541000, 1542000 = the 34-gains cohort, 1543000, 1544000, 1545000, 1550000,
 1551000) plus the original arm of 1542000 in the same batch (same-batch CPU/units, and a re-check that the original arm is
 binary-independent). 55,200 jobs, about 9 h.
+
+### Full-suite paired blocks: result (December 18, 23:06 UTC)
+
+`inner3_paired_full/` (rollouts with A, i.e. RS; p100; blocks 1550000 + 1551000 × 69 decks, both arms in one batch on inner3,
+27,600 jobs, engine exit 0, 4 h 21 min). Decks that moved (every other deck is +0 on both blocks and pooled):
+
+| Deck | 1550000 | 1551000 | New | Earlier | Later | Prior | Pooled | Units | CPU |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| AccomplishedAlchemist | −9 | −11 | −20 | 20 | 0 | −20 | −40 | +18.3% | **+137.5%** |
+| Elves | −19 | −23 | −42 | 42 | 0 | −59 | −101 | +17.7% | +47.0% |
+| Gods | −5 | −6 | −11 | 21 | 14 | −41 | −52 | +10.4% | +14.4% |
+| EldraziDisplacerFlicker | −4 | −6 | −10 | 10 | 0 | −10 | −20 | +28.3% | +39.6% |
+| MazesEnd | −8 | −6 | −14 | 14 | 0 | 0 | −14 | +8.1% | +6.9% |
+| BloodSun | 0 | −1 | −1 | 4 | 2 | −10 | −11 | +2.7% | +2.9% |
+| Hinata | 0 | −1 | −1 | 1 | 0 | +6 | **+5** | +5.9% | +3.9% |
+| Snow | 0 | 0 | 0 | 0 | 0 | +2 | **+2** | | |
+| FiveColour | 0 | 0 | 0 | 0 | 0 | +1 | **+1** | | |
+| 17 further decks | | | −1 to −3 each | | 0 | | | | |
+
+(Prior = the four inner3 cohorts plus the worse-deck re-measure; Pooled = ten blocks for the six re-measured decks, six for the rest.)
+
+- **On the two fresh blocks no deck is worse** (22 better, 47 tied). Pooled: 23 better, 43 tied, 3 worse (Hinata +5, Snow +2,
+  FiveColour +1); all three come from single earlier cohorts and do not recur on fresh seeds.
+- **A-only forecast divergences: two new ones**, EldraziDisplacerFlicker 1550546 and Snow 1551632 (the bar says none). To diagnose.
+- 16 later games (Gods 14, BloodSun 2), all one turn except BloodSun 1550084 (T5→T7). The P-off d8/b0 replay is cancelled; a d8/b0
+  replay does not depend on P or PCT, so they are replayed with S's later games.
+- **Suite same-batch cost: units +7.65%, CPU +11.92%** (old 224.1 M ms, A 250.8 M ms). This is the first full-suite same-source
+  figure. BloodSun (31% of the suite's CPU) is +2.9%; the delta is concentrated in AccomplishedAlchemist (19% of the delta from 1.7%
+  of the CPU), Gods (12%), EldraziDisplacerFlicker (9%) and Dragonstorm (+179%, 5%).
+- **New defect: A games whose wall time is far out of line with their units.** Same seed, same budget, old vs A:
+  AccomplishedAlchemist 1551042 2,135 s vs 118 s (90 K vs 97 K units); Dragonstorm 1550838 937 s vs 54 s (87 K vs 73 K);
+  AccomplishedAlchemist 1551806 776 s vs 31 s; EldraziDisplacerFlicker 1551110 601 s vs 35 s (2.6 K vs 2.0 K units). Seven such games
+  account for 4.9 M ms of the 26.7 M ms delta; without them the suite CPU delta is +9.7%. Since the budget is charged in units, this is
+  A work the units do not bill, and a budget cannot bound it. Single-game perf repros are running (`$L/wallunits-repro`).

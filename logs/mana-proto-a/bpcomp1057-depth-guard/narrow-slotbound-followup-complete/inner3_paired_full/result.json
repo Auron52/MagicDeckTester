@@ -1,0 +1,2873 @@
+{
+ "binary_sha256": "be0bf811a47cf3ddbfe4e09a0e1c9e6c5f505329a8e52654de32531bbb1a3a43",
+ "changes": [
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550120,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550473,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550530,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550603,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550654,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550704,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550712,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550783,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550965,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551023,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551037,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551207,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551567,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551626,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551743,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551782,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551803,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551924,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551931,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "AccomplishedAlchemist",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551944,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "Beasts",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551575,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "BloodSun",
+   "delta": 2,
+   "old_wt": 5,
+   "seed": 1550084,
+   "trial_wt": 7
+  },
+  {
+   "block": 1550000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": -1,
+   "seed": 1550360,
+   "trial_wt": 8
+  },
+  {
+   "block": 1550000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1550473,
+   "trial_wt": 7
+  },
+  {
+   "block": 1551000,
+   "deck": "BloodSun",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1551495,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1551748,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "BloodSun",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551752,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "Bruna",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550462,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550252,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550553,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1550579,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550618,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551081,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551134,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551384,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551653,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1551806,
+   "trial_wt": 7
+  },
+  {
+   "block": 1551000,
+   "deck": "EldraziDisplacerFlicker",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551817,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550015,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550017,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550081,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550084,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550087,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550114,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550120,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550178,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550394,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550397,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550469,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550569,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550705,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550737,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550741,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550773,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550793,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550957,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550985,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551075,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551169,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551177,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551203,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551373,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551394,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551494,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551495,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551525,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551597,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551630,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551659,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551693,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551694,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551766,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551791,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551819,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551827,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551865,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551871,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551973,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551977,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Elves",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551978,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Fluctuator",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1550441,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "Fluctuator",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551338,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "Goblins",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1550241,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Goblins",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551729,
+   "trial_wt": 3
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1550020,
+   "trial_wt": 7
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1550141,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550245,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550275,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1550308,
+   "trial_wt": 7
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 7,
+   "seed": 1550401,
+   "trial_wt": 8
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1550410,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -2,
+   "old_wt": 8,
+   "seed": 1550498,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 7,
+   "seed": 1550515,
+   "trial_wt": 8
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550534,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1550590,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1550626,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -2,
+   "old_wt": -1,
+   "seed": 1550659,
+   "trial_wt": 7
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550662,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 4,
+   "seed": 1550677,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550694,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": -1,
+   "seed": 1550853,
+   "trial_wt": 8
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1550873,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1550889,
+   "trial_wt": 7
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 7,
+   "seed": 1550919,
+   "trial_wt": 8
+  },
+  {
+   "block": 1550000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1550921,
+   "trial_wt": 7
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1551038,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -2,
+   "old_wt": 8,
+   "seed": 1551080,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551114,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551162,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1551233,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1551277,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 5,
+   "seed": 1551390,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1551483,
+   "trial_wt": 7
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -2,
+   "old_wt": 8,
+   "seed": 1551514,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551695,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 8,
+   "seed": 1551720,
+   "trial_wt": 7
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551805,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": 1,
+   "old_wt": 6,
+   "seed": 1551943,
+   "trial_wt": 7
+  },
+  {
+   "block": 1551000,
+   "deck": "Gods",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1551977,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "Hinata",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551005,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "JumboCactuar",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551849,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "LandfallElementals",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550514,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MartyrLifegain",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550564,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1550448,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550473,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550620,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550665,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550758,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550791,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550927,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550984,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551202,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551600,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551603,
+   "trial_wt": 5
+  },
+  {
+   "block": 1551000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551744,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1551931,
+   "trial_wt": 6
+  },
+  {
+   "block": 1551000,
+   "deck": "MazesEnd",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1551939,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MeliraPod",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550189,
+   "trial_wt": 5
+  },
+  {
+   "block": 1550000,
+   "deck": "MeliraPod",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550637,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "MeliraPod",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551330,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "MidrangeBurn",
+   "delta": -1,
+   "old_wt": 7,
+   "seed": 1551068,
+   "trial_wt": 6
+  },
+  {
+   "block": 1550000,
+   "deck": "Minotaur",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550471,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "Minotaur",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550554,
+   "trial_wt": 4
+  },
+  {
+   "block": 1551000,
+   "deck": "MirrorwingDragon",
+   "delta": -1,
+   "old_wt": 4,
+   "seed": 1551147,
+   "trial_wt": 3
+  },
+  {
+   "block": 1551000,
+   "deck": "Morph",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1551022,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "NivMizzetCombo",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550373,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "TreasureHunt",
+   "delta": -1,
+   "old_wt": 5,
+   "seed": 1550292,
+   "trial_wt": 4
+  },
+  {
+   "block": 1550000,
+   "deck": "UnpredictableCyclone",
+   "delta": -1,
+   "old_wt": 6,
+   "seed": 1550161,
+   "trial_wt": 5
+  }
+ ],
+ "cost_totals": {
+  "old": {
+   "cpu_ms": 224112979,
+   "units": 3168675645
+  },
+  "trial": {
+   "cpu_ms": 250825036,
+   "units": 3411028558
+  }
+ },
+ "fd": {
+  "old": [
+   [
+    "AntiLifegain",
+    1551115
+   ],
+   [
+    "Clerics",
+    1550194
+   ],
+   [
+    "Clerics",
+    1550390
+   ],
+   [
+    "Clerics",
+    1550825
+   ],
+   [
+    "Clerics",
+    1551506
+   ],
+   [
+    "Clerics",
+    1551622
+   ],
+   [
+    "EldraziDisplacerFlicker",
+    1550213
+   ],
+   [
+    "EldraziDisplacerFlicker",
+    1551653
+   ],
+   [
+    "Fluctuator",
+    1550063
+   ],
+   [
+    "Gods",
+    1550089
+   ],
+   [
+    "MazesEnd",
+    1551223
+   ],
+   [
+    "MazesEnd",
+    1551483
+   ],
+   [
+    "MidrangeBurn",
+    1550434
+   ],
+   [
+    "MidrangeBurn",
+    1551437
+   ],
+   [
+    "NivMizzetCombo",
+    1550103
+   ],
+   [
+    "NivMizzetCombo",
+    1550362
+   ],
+   [
+    "NivMizzetCombo",
+    1550683
+   ],
+   [
+    "NivMizzetCombo",
+    1550715
+   ],
+   [
+    "NivMizzetCombo",
+    1551598
+   ],
+   [
+    "NivMizzetCombo",
+    1551718
+   ],
+   [
+    "Snow",
+    1550196
+   ],
+   [
+    "TreasureHunt",
+    1550282
+   ],
+   [
+    "Vampires",
+    1550725
+   ],
+   [
+    "Worldfire",
+    1550086
+   ],
+   [
+    "Worldfire",
+    1551284
+   ]
+  ],
+  "trial": [
+   [
+    "AntiLifegain",
+    1551115
+   ],
+   [
+    "Clerics",
+    1550194
+   ],
+   [
+    "Clerics",
+    1550390
+   ],
+   [
+    "Clerics",
+    1550825
+   ],
+   [
+    "Clerics",
+    1551506
+   ],
+   [
+    "Clerics",
+    1551622
+   ],
+   [
+    "EldraziDisplacerFlicker",
+    1550213
+   ],
+   [
+    "EldraziDisplacerFlicker",
+    1550546
+   ],
+   [
+    "Fluctuator",
+    1550063
+   ],
+   [
+    "Gods",
+    1550089
+   ],
+   [
+    "MazesEnd",
+    1551223
+   ],
+   [
+    "MazesEnd",
+    1551483
+   ],
+   [
+    "MidrangeBurn",
+    1550434
+   ],
+   [
+    "MidrangeBurn",
+    1551437
+   ],
+   [
+    "NivMizzetCombo",
+    1550103
+   ],
+   [
+    "NivMizzetCombo",
+    1550362
+   ],
+   [
+    "NivMizzetCombo",
+    1550683
+   ],
+   [
+    "NivMizzetCombo",
+    1550715
+   ],
+   [
+    "NivMizzetCombo",
+    1551598
+   ],
+   [
+    "NivMizzetCombo",
+    1551718
+   ],
+   [
+    "Snow",
+    1550196
+   ],
+   [
+    "Snow",
+    1551632
+   ],
+   [
+    "TreasureHunt",
+    1550282
+   ],
+   [
+    "Vampires",
+    1550725
+   ],
+   [
+    "Worldfire",
+    1550086
+   ],
+   [
+    "Worldfire",
+    1551284
+   ]
+  ]
+ },
+ "fd_only_trial": [
+  [
+   "EldraziDisplacerFlicker",
+   1550546
+  ],
+  [
+   "Snow",
+   1551632
+  ]
+ ],
+ "manifest_sha256": "e268991def052571a33bdb1c0b448ecbdd918c6c86ee2b568a3f3b83d22e62bc",
+ "source_tree": "ff1271701dd24d82a491174de9bcefbc3b576552",
+ "status": "COMPLETE",
+ "summary": {
+  "1DropBurn": {
+   "cpu_pct": 4.39,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 296071,
+    "units": 7321060
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 309081,
+    "units": 7778957
+   },
+   "units_pct": 6.25
+  },
+  "AccomplishedAlchemist": {
+   "cpu_pct": 137.54,
+   "earlier": 20,
+   "later": 0,
+   "new": -20,
+   "old_cost": {
+    "cpu_ms": 3753208,
+    "units": 38529913
+   },
+   "per_block": {
+    "1550000": -9,
+    "1551000": -11
+   },
+   "pooled": -40,
+   "prior": -20,
+   "trial_cost": {
+    "cpu_ms": 8915241,
+    "units": 45596914
+   },
+   "units_pct": 18.34
+  },
+  "Angels": {
+   "cpu_pct": 9.95,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 145778,
+    "units": 2403965
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 160279,
+    "units": 2403965
+   },
+   "units_pct": 0.0
+  },
+  "AntiLifegain": {
+   "cpu_pct": 11.43,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 403206,
+    "units": 6922334
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 449293,
+    "units": 6922334
+   },
+   "units_pct": 0.0
+  },
+  "Auras": {
+   "cpu_pct": 7.7,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 299353,
+    "units": 6374067
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 322396,
+    "units": 6369069
+   },
+   "units_pct": -0.08
+  },
+  "Beasts": {
+   "cpu_pct": 13.3,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 4020661,
+    "units": 49568986
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": -1
+   },
+   "pooled": -2,
+   "prior": -1,
+   "trial_cost": {
+    "cpu_ms": 4555369,
+    "units": 51803836
+   },
+   "units_pct": 4.51
+  },
+  "BlackDrain": {
+   "cpu_pct": 9.44,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 370743,
+    "units": 7181559
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 405730,
+    "units": 7199936
+   },
+   "units_pct": 0.26
+  },
+  "BloodSun": {
+   "cpu_pct": 2.9,
+   "earlier": 4,
+   "later": 2,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 70239983,
+    "units": 970961525
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": -1
+   },
+   "pooled": -11,
+   "prior": -10,
+   "trial_cost": {
+    "cpu_ms": 72273995,
+    "units": 997649173
+   },
+   "units_pct": 2.75
+  },
+  "Boars": {
+   "cpu_pct": 10.63,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 1074988,
+    "units": 21574727
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 1189259,
+    "units": 24180560
+   },
+   "units_pct": 12.08
+  },
+  "BreachingDragonstorm": {
+   "cpu_pct": 49.25,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 9306,
+    "units": 113397
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 13889,
+    "units": 113397
+   },
+   "units_pct": 0.0
+  },
+  "Bruna": {
+   "cpu_pct": 23.21,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 2347188,
+    "units": 34137228
+   },
+   "per_block": {
+    "1550000": -1,
+    "1551000": 0
+   },
+   "pooled": -2,
+   "prior": -1,
+   "trial_cost": {
+    "cpu_ms": 2891971,
+    "units": 35865879
+   },
+   "units_pct": 5.06
+  },
+  "Burn": {
+   "cpu_pct": 9.45,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 240659,
+    "units": 5885903
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 263407,
+    "units": 6034133
+   },
+   "units_pct": 2.52
+  },
+  "Clerics": {
+   "cpu_pct": 7.07,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 520273,
+    "units": 8863009
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 557073,
+    "units": 9039573
+   },
+   "units_pct": 1.99
+  },
+  "ColossusHammer": {
+   "cpu_pct": 6.9,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 261266,
+    "units": 4170255
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 279285,
+    "units": 4195224
+   },
+   "units_pct": 0.6
+  },
+  "CreatureBurn": {
+   "cpu_pct": 3.44,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 922985,
+    "units": 20256940
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 954758,
+    "units": 20256940
+   },
+   "units_pct": 0.0
+  },
+  "CreatureGiving": {
+   "cpu_pct": 9.54,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 1977322,
+    "units": 31156874
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 2165952,
+    "units": 31874485
+   },
+   "units_pct": 2.3
+  },
+  "CritterLifegain": {
+   "cpu_pct": 6.2,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 124996,
+    "units": 2023445
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 132740,
+    "units": 2023447
+   },
+   "units_pct": 0.0
+  },
+  "Dragons": {
+   "cpu_pct": 7.41,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 276562,
+    "units": 4971234
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 297049,
+    "units": 4988245
+   },
+   "units_pct": 0.34
+  },
+  "Dragonstorm": {
+   "cpu_pct": 178.81,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 683272,
+    "units": 3946818
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 1905037,
+    "units": 4713081
+   },
+   "units_pct": 19.41
+  },
+  "EldraziDisplacerFlicker": {
+   "cpu_pct": 39.58,
+   "earlier": 10,
+   "later": 0,
+   "new": -10,
+   "old_cost": {
+    "cpu_ms": 6132410,
+    "units": 21798734
+   },
+   "per_block": {
+    "1550000": -4,
+    "1551000": -6
+   },
+   "pooled": -20,
+   "prior": -10,
+   "trial_cost": {
+    "cpu_ms": 8559377,
+    "units": 27972000
+   },
+   "units_pct": 28.32
+  },
+  "Elves": {
+   "cpu_pct": 46.96,
+   "earlier": 42,
+   "later": 0,
+   "new": -42,
+   "old_cost": {
+    "cpu_ms": 247829,
+    "units": 3757035
+   },
+   "per_block": {
+    "1550000": -19,
+    "1551000": -23
+   },
+   "pooled": -101,
+   "prior": -59,
+   "trial_cost": {
+    "cpu_ms": 364201,
+    "units": 4423408
+   },
+   "units_pct": 17.74
+  },
+  "FiveColour": {
+   "cpu_pct": 10.02,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 5462038,
+    "units": 58912034
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 1,
+   "prior": 1,
+   "trial_cost": {
+    "cpu_ms": 6009203,
+    "units": 61805988
+   },
+   "units_pct": 4.91
+  },
+  "Fluctuator": {
+   "cpu_pct": 32.88,
+   "earlier": 2,
+   "later": 0,
+   "new": -2,
+   "old_cost": {
+    "cpu_ms": 546039,
+    "units": 38689426
+   },
+   "per_block": {
+    "1550000": -1,
+    "1551000": -1
+   },
+   "pooled": -2,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 725601,
+    "units": 59157323
+   },
+   "units_pct": 52.9
+  },
+  "Fungus": {
+   "cpu_pct": 11.55,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 722195,
+    "units": 13170986
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": -1,
+   "prior": -1,
+   "trial_cost": {
+    "cpu_ms": 805593,
+    "units": 14853204
+   },
+   "units_pct": 12.77
+  },
+  "Galadriel": {
+   "cpu_pct": 6.42,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 455159,
+    "units": 11075127
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 484359,
+    "units": 11076103
+   },
+   "units_pct": 0.01
+  },
+  "Giants": {
+   "cpu_pct": 6.9,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 389025,
+    "units": 8471788
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 415875,
+    "units": 8471788
+   },
+   "units_pct": 0.0
+  },
+  "Goblins": {
+   "cpu_pct": 20.02,
+   "earlier": 2,
+   "later": 0,
+   "new": -2,
+   "old_cost": {
+    "cpu_ms": 1693365,
+    "units": 31134646
+   },
+   "per_block": {
+    "1550000": -1,
+    "1551000": -1
+   },
+   "pooled": -2,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 2032356,
+    "units": 44219773
+   },
+   "units_pct": 42.03
+  },
+  "Gods": {
+   "cpu_pct": 14.43,
+   "earlier": 21,
+   "later": 14,
+   "new": -11,
+   "old_cost": {
+    "cpu_ms": 21960016,
+    "units": 106855630
+   },
+   "per_block": {
+    "1550000": -5,
+    "1551000": -6
+   },
+   "pooled": -52,
+   "prior": -41,
+   "trial_cost": {
+    "cpu_ms": 25129058,
+    "units": 117972538
+   },
+   "units_pct": 10.4
+  },
+  "Hinata": {
+   "cpu_pct": 3.85,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 12588380,
+    "units": 139248432
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": -1
+   },
+   "pooled": 5,
+   "prior": 6,
+   "trial_cost": {
+    "cpu_ms": 13073339,
+    "units": 147517956
+   },
+   "units_pct": 5.94
+  },
+  "Hydras": {
+   "cpu_pct": 8.28,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 2779220,
+    "units": 35128656
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 3009285,
+    "units": 37796076
+   },
+   "units_pct": 7.59
+  },
+  "JumboCactuar": {
+   "cpu_pct": 30.93,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 1034129,
+    "units": 18851822
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": -1
+   },
+   "pooled": -5,
+   "prior": -4,
+   "trial_cost": {
+    "cpu_ms": 1354030,
+    "units": 26506538
+   },
+   "units_pct": 40.6
+  },
+  "Kithkin": {
+   "cpu_pct": 16.19,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 204547,
+    "units": 4573881
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 237660,
+    "units": 4580904
+   },
+   "units_pct": 0.15
+  },
+  "KittyEquipment": {
+   "cpu_pct": 2.95,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 1878134,
+    "units": 14172027
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 1933568,
+    "units": 14171992
+   },
+   "units_pct": -0.0
+  },
+  "Knights": {
+   "cpu_pct": 16.93,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 134569,
+    "units": 2206870
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 157358,
+    "units": 2206870
+   },
+   "units_pct": 0.0
+  },
+  "Landfall": {
+   "cpu_pct": 10.52,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 5625770,
+    "units": 79945645
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 6217401,
+    "units": 84362012
+   },
+   "units_pct": 5.52
+  },
+  "LandfallElementals": {
+   "cpu_pct": 10.72,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 3254484,
+    "units": 45455185
+   },
+   "per_block": {
+    "1550000": -1,
+    "1551000": 0
+   },
+   "pooled": -1,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 3603270,
+    "units": 46173918
+   },
+   "units_pct": 1.58
+  },
+  "LifegainHeliodCombo": {
+   "cpu_pct": 4.71,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 317651,
+    "units": 5370482
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 332615,
+    "units": 5473995
+   },
+   "units_pct": 1.93
+  },
+  "MartyrLifegain": {
+   "cpu_pct": 3.15,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 2375856,
+    "units": 45893526
+   },
+   "per_block": {
+    "1550000": -1,
+    "1551000": 0
+   },
+   "pooled": -1,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 2450593,
+    "units": 47871011
+   },
+   "units_pct": 4.31
+  },
+  "MazesEnd": {
+   "cpu_pct": 6.89,
+   "earlier": 14,
+   "later": 0,
+   "new": -14,
+   "old_cost": {
+    "cpu_ms": 4134201,
+    "units": 70138598
+   },
+   "per_block": {
+    "1550000": -8,
+    "1551000": -6
+   },
+   "pooled": -14,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 4419028,
+    "units": 75800978
+   },
+   "units_pct": 8.07
+  },
+  "MeliraPod": {
+   "cpu_pct": 13.99,
+   "earlier": 3,
+   "later": 0,
+   "new": -3,
+   "old_cost": {
+    "cpu_ms": 8696128,
+    "units": 236062311
+   },
+   "per_block": {
+    "1550000": -2,
+    "1551000": -1
+   },
+   "pooled": -3,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 9913149,
+    "units": 285831267
+   },
+   "units_pct": 21.08
+  },
+  "Merfolk": {
+   "cpu_pct": 30.64,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 403824,
+    "units": 6905884
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 527570,
+    "units": 7002868
+   },
+   "units_pct": 1.4
+  },
+  "MerfolkTurns": {
+   "cpu_pct": 3.26,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 3745229,
+    "units": 58760494
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 3867143,
+    "units": 58892799
+   },
+   "units_pct": 0.23
+  },
+  "MidrangeBurn": {
+   "cpu_pct": 19.79,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 1067100,
+    "units": 24267658
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": -1
+   },
+   "pooled": -1,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 1278250,
+    "units": 25925897
+   },
+   "units_pct": 6.83
+  },
+  "Mill": {
+   "cpu_pct": 1.88,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 2085252,
+    "units": 64849230
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 2124405,
+    "units": 65588581
+   },
+   "units_pct": 1.14
+  },
+  "Minotaur": {
+   "cpu_pct": 19.64,
+   "earlier": 2,
+   "later": 0,
+   "new": -2,
+   "old_cost": {
+    "cpu_ms": 302066,
+    "units": 8872016
+   },
+   "per_block": {
+    "1550000": -2,
+    "1551000": 0
+   },
+   "pooled": -2,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 361384,
+    "units": 10607914
+   },
+   "units_pct": 19.57
+  },
+  "MirrorwingDragon": {
+   "cpu_pct": 21.83,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 689803,
+    "units": 13309059
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": -1
+   },
+   "pooled": -1,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 840415,
+    "units": 15736736
+   },
+   "units_pct": 18.24
+  },
+  "ModernRWBurn": {
+   "cpu_pct": 3.61,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 788980,
+    "units": 16813477
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 817454,
+    "units": 16813218
+   },
+   "units_pct": -0.0
+  },
+  "Morph": {
+   "cpu_pct": 10.27,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 537682,
+    "units": 9658713
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": -1
+   },
+   "pooled": -1,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 592878,
+    "units": 9672738
+   },
+   "units_pct": 0.15
+  },
+  "NivMizzetCombo": {
+   "cpu_pct": 11.54,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 4923796,
+    "units": 72836563
+   },
+   "per_block": {
+    "1550000": -1,
+    "1551000": 0
+   },
+   "pooled": -4,
+   "prior": -3,
+   "trial_cost": {
+    "cpu_ms": 5491762,
+    "units": 84177004
+   },
+   "units_pct": 15.57
+  },
+  "Pirates": {
+   "cpu_pct": 20.31,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 579501,
+    "units": 9188623
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 697204,
+    "units": 9297954
+   },
+   "units_pct": 1.19
+  },
+  "PreventDamage": {
+   "cpu_pct": 8.0,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 4395270,
+    "units": 79573950
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 4746947,
+    "units": 80065763
+   },
+   "units_pct": 0.62
+  },
+  "RedElementals": {
+   "cpu_pct": 11.42,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 353585,
+    "units": 6895101
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 393947,
+    "units": 6926116
+   },
+   "units_pct": 0.45
+  },
+  "SeaCreatures": {
+   "cpu_pct": 5.77,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 2364324,
+    "units": 23021191
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 2500675,
+    "units": 23055632
+   },
+   "units_pct": 0.15
+  },
+  "SelesnyaLifegain": {
+   "cpu_pct": 10.54,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 513231,
+    "units": 7070779
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 567318,
+    "units": 7164127
+   },
+   "units_pct": 1.32
+  },
+  "ShadowbornApostle": {
+   "cpu_pct": 4.16,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 3681814,
+    "units": 58289640
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 3835006,
+    "units": 64204026
+   },
+   "units_pct": 10.15
+  },
+  "Slivers": {
+   "cpu_pct": 23.27,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 140994,
+    "units": 2941451
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 173809,
+    "units": 2941451
+   },
+   "units_pct": 0.0
+  },
+  "Snow": {
+   "cpu_pct": 11.5,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 11073728,
+    "units": 133803881
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 2,
+   "prior": 2,
+   "trial_cost": {
+    "cpu_ms": 12346879,
+    "units": 141372131
+   },
+   "units_pct": 5.66
+  },
+  "Soldiers": {
+   "cpu_pct": 13.01,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 245691,
+    "units": 4217948
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 277653,
+    "units": 4226201
+   },
+   "units_pct": 0.2
+  },
+  "Spirits": {
+   "cpu_pct": 15.13,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 738718,
+    "units": 16600524
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 850498,
+    "units": 17584577
+   },
+   "units_pct": 5.93
+  },
+  "StompySurprise": {
+   "cpu_pct": 10.08,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 518901,
+    "units": 9158019
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 571202,
+    "units": 9825098
+   },
+   "units_pct": 7.28
+  },
+  "StorageLands": {
+   "cpu_pct": 3.48,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 1506225,
+    "units": 43240922
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": -1,
+   "prior": -1,
+   "trial_cost": {
+    "cpu_ms": 1558627,
+    "units": 43264823
+   },
+   "units_pct": 0.06
+  },
+  "StuffyDoll": {
+   "cpu_pct": 8.27,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 1060983,
+    "units": 19808112
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 1148700,
+    "units": 19857994
+   },
+   "units_pct": 0.25
+  },
+  "TreasureHunt": {
+   "cpu_pct": 10.65,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 722893,
+    "units": 19858394
+   },
+   "per_block": {
+    "1550000": -1,
+    "1551000": 0
+   },
+   "pooled": -1,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 799888,
+    "units": 20193543
+   },
+   "units_pct": 1.69
+  },
+  "Treefolk": {
+   "cpu_pct": 1.17,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 847744,
+    "units": 23552003
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 857630,
+    "units": 23581936
+   },
+   "units_pct": 0.13
+  },
+  "UnpredictableCyclone": {
+   "cpu_pct": 20.89,
+   "earlier": 1,
+   "later": 0,
+   "new": -1,
+   "old_cost": {
+    "cpu_ms": 7937729,
+    "units": 140677662
+   },
+   "per_block": {
+    "1550000": -1,
+    "1551000": 0
+   },
+   "pooled": -1,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 9595602,
+    "units": 159373365
+   },
+   "units_pct": 13.29
+  },
+  "Vampires": {
+   "cpu_pct": 15.67,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 768373,
+    "units": 15588777
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 888758,
+    "units": 16325297
+   },
+   "units_pct": 4.72
+  },
+  "WhiteKnights": {
+   "cpu_pct": 10.48,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 49005,
+    "units": 752928
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 54142,
+    "units": 752928
+   },
+   "units_pct": 0.0
+  },
+  "Worldfire": {
+   "cpu_pct": 9.47,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 3295952,
+    "units": 58052307
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 3608023,
+    "units": 66504997
+   },
+   "units_pct": 14.56
+  },
+  "Zombies": {
+   "cpu_pct": 3.94,
+   "earlier": 0,
+   "later": 0,
+   "new": 0,
+   "old_cost": {
+    "cpu_ms": 175621,
+    "units": 2834259
+   },
+   "per_block": {
+    "1550000": 0,
+    "1551000": 0
+   },
+   "pooled": 0,
+   "prior": 0,
+   "trial_cost": {
+    "cpu_ms": 182544,
+    "units": 2838054
+   },
+   "units_pct": 0.13
+  }
+ }
+}
