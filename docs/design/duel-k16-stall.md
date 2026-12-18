@@ -1,6 +1,7 @@
 # Duel K16 stall: one payment that never finished (performance item)
 
-Status: ROOT-CAUSED, fix `7bd6b9eaf` on `wip/duel-k16-stall` IN VALIDATION (2026-12-18). The USER asked for this game to
+Status: FIXED (2026-12-18): `7bd6b9eaf` validated and landed on `feature/control-mode`. The K16 run was stopped as a
+proven infinite loop (USER: a known infinite loop is stopped without asking) and K16 was reported on 419 pairs. The USER asked for this game to
 be tracked: *"I would like to keep an eye on it as an extremely slow game is something we want to address in future
 performance work."*
 
@@ -37,13 +38,18 @@ Fix: `barb_total` joins `PaymentCapKey`, and the descending loop stops when an a
 keeps `best_post`, a valid payment at `best`), counted as `[pd-pay-stats] desc_no_progress`. A unit test fails on the old
 code and passes on the new.
 
-## Validation (in flight)
+## Validation (passed 2026-12-18)
 
 `logs/duel/k16-stall-fix/chain.sh` -> `gate.sh`, markers in `build/scratch/duel/k16_stall_fix/`: clean rebuild at
 `7bd6b9eaf`, units, the fixed-build single-game repro (`build/scratch/duel/k16_stuck/repro/fix`; an earlier run on the
 agent's build passed round 2 and was in round 4 when the session ended), 23-game identity, smoke + `check_gt_logs`
 (Prevent Damage goldfish has its own Manabarbs, so smoke may move), and a paired 60-game K8 EE-vs-Prevent Damage A/B
 against the landed tip (Manabarbs is only in Prevent Damage).
+
+Results: clean rebuild + units 4790/4790; identity 23/23 exact; smoke 255/255, 0 configs changed (Prevent Damage
+goldfish unmoved); `check_gt_logs` consistent; A/B 60/60 games byte-identical (EE 36/36, CPU 0.99x). So K8 duels never
+hit the stale entry; only K16's extra samples did. The fixed-build repro of the stalled game passed round 2 (where the
+old code hangs) and kept playing; at K16 it is still a slow game (round 5 after ~2 h).
 
 ## Still open for future performance work
 
