@@ -3782,7 +3782,7 @@ TEST_CASE("Triad tutor runs: completed preparation with no ready untapper stays 
 
 TEST_CASE("Prepared action rows preserve contents, capacity prices, joins and ordering")
 {
-    for (int variant = 0; variant < 5; ++variant)
+    for (int variant = 0; variant < 6; ++variant)
     {
         CAPTURE(variant);
         REQUIRE(TurnSolver::LazyPreparedActionStorageMatchesForTest(variant));

@@ -36172,6 +36172,9 @@ struct PutBounceFold
             mix(static_cast<std::uint64_t>(a.kind));
             mix(static_cast<std::uint64_t>(a.hand_index + 7));
             mix(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(a.card_name.c_str())));
+            // Action== compares the interned tutor target too. Two Congregations
+            // otherwise put 102,400 distinct target pairs in one live fold bucket.
+            mix(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(a.tutor_target.c_str())));
             mix(static_cast<std::uint64_t>(a.chosen_x));
             mix(static_cast<std::uint64_t>(a.sac_source_id));
         }
@@ -125875,9 +125878,26 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
                 }
                 p.actions.push_back(std::move(action));
             }
+            if (variant == 5)
+            {
+                // The live two-Congregation family: only the encoded tutor
+                // targets differ, so dig/breakpoint/payment hashes cannot help.
+                static const char* names[] = {"Arbor Elf", "Voyaging Satyr", "Terastodon", "Platinum Emperion"};
+                p.value = 201; p.bp_base = 0; p.dig_group = 0;
+                for (int j = 0; j < 2; ++j)
+                {
+                    const int code = j == 0 ? family : k;
+                    Action& action = p.actions[static_cast<std::size_t>(j)];
+                    action.card_name = "Congregation at Dawn";
+                    action.hand_index = 1 + 2 * j; action.enchant_target = 0;
+                    action.tutor_target = std::string(1, '\x1e') + names[code / 4]
+                        + std::string(1, '\x1f') + names[code % 4];
+                }
+            }
             real.push_back(std::move(p));
         }
     }
+    if (variant == 5) { real[17] = real[18]; } // duplicate exact bases retain their existing tie order
     PbLazyLayout lz;
     if (variant & 1)
     {
@@ -125917,6 +125937,44 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
     PutBounceFold eager_fold, compact_fold;
     eager_fold.BuildInPlanView(eager_fold_real, CandSeq(eager_fold_real), true);
     compact_fold.BuildInPlanView(real, CandSeq(real, &lz), true);
+    if (variant == 5)
+    {
+        std::unordered_map<std::uint64_t, int> widths;
+        for (const Plan& p : eager_copy)
+        {
+            if (p.land_search_pins.empty())
+            { PREP_ACTION_CHECK(++widths[PutBounceFold::MaskedHash(p, false)] <= 2); }
+        }
+        // Reconstruct the old, tutor-blind bucket membership independently.
+        // Full equality still decides, including which duplicate base wins.
+        const auto blind_hash = [](Plan p)
+        {
+            for (Action& action : p.actions) { action.tutor_target = ""; }
+            return PutBounceFold::MaskedHash(p, false);
+        };
+        std::unordered_multimap<std::uint64_t, int> blind_bases;
+        for (std::size_t i = 0; i < eager_copy.size(); ++i)
+        {
+            const Plan& p = eager_copy[i];
+            if (p.land_search_pins.empty() && p.bounce_group == 0 && p.bp_choice < 0)
+            { blind_bases.emplace(blind_hash(p), static_cast<int>(i)); }
+        }
+        std::vector<int> expected(eager_copy.size(), -1);
+        for (std::size_t i = 0; i < eager_copy.size(); ++i)
+        {
+            int ord = -1, val = 0;
+            if (!PutBounceFold::SingleDeviationInPlan(eager_copy[i], ord, val)) { continue; }
+            Plan masked = eager_copy[i]; masked.land_search_pins.clear();
+            const auto range = blind_bases.equal_range(blind_hash(masked));
+            for (auto it = range.first; it != range.second; ++it)
+            {
+                const Plan& q = eager_copy[static_cast<std::size_t>(it->second)];
+                masked.bp_self = q.bp_self; masked.bp_wave0 = q.bp_wave0;
+                if (q == masked) { expected[i] = it->second; break; }
+            }
+        }
+        PREP_ACTION_CHECK(eager_fold.base_of == expected);
+    }
     PREP_ACTION_CHECK(eager_fold.on == ((variant & 1) != 0 || variant == 4));
     PREP_ACTION_CHECK(compact_fold.on == eager_fold.on);
     PREP_ACTION_CHECK(compact_fold.base_of == eager_fold.base_of);
