@@ -33,6 +33,14 @@ Tutor prune questions (Q1-Q3, asked 2026-12-18 ~11:40 UTC):
 > "No, that applies to the creature searching tutors. Enlightened Tutor should consider its only creature unless it has an Emrakul deployment from hand with One with the Multiverse kind of plan."
 > "And, to be clear, if you have one with the Multiverse already out, you would probably want the Emperion as you can already cast something for free."
 > "If you have no Triple Triad or One with the Multiverse you should get one."
+> Congregation (Q3): "That's a good question on Congregation. I essentially always hold it, but I could see an argument in the situation where you know you can bring the engine online in the next couple of turns. Potentially you could even get an Arbor Elf to play next turn and enable it the turn after. So you obviously want emrakul to be dropped by Triad or One with the Multiverse. The question would be which other creatures you want in hand. If you are dropping One with the Multiverse (or have a plan to do so) extra Emrakuls are the obvious choice. If Triple Triad you would prefer something you can actually cast on the turn when Emrakul drops, to go for lethal."
+> "So it would be a hold unless you have a setup in mind."
+> On searching the package order: "We don't want to search it. That makes no sense. The Elf should always go first if we need it. If we don't need it don't get an elf."
+> "The threats should always come later, unless we would draw them rather than Triad cast them into play. So Emrakul we need to be a bit careful that it ends up on top after we play triad. So really the "threat to draw" is the one we need to place correctly."
+> "But with One with the Multiverse you can just spam Emrakuls after we believe it will be active." / "Because they are castable no matter where they are."
+> "Naturally, you might still need the Elf first if we are casting One with the Multiverse and need the mana."
+> "In the One with the Multiverse play we might even want to consider the 3-turn horizon. i.e. Draw Elf, Elf, Emrakul and play one with the multiverse."
+> "Keep in mind it is not 2 mana short. It is two untaps short."
 
 So: (A) a GENERAL memory fix that does not rely on prunes, and (B) provider tutor prunes for speed.
 
@@ -181,7 +189,18 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
 * Opponent cards: already castable. Every game deals the opponent a pool list (GoldFishRunner Deal);
   `ResolveTriadUpkeepTrigger` exiles every head's top and permits opposing cards with lower MV; the cast
   emitter offers every permitted exile card regardless of owner (TurnSolver ~49252). To confirm in a log.
-* [ ] Q3 (Congregation with no enabler) still open with the USER.
+* [x] Q3 Congregation before an enabler (MTG_TRIPLE_CONG_SETUP, default on): HOLD (new hook
+  `OrderedTutorTopHold`, honoured on both emission paths) unless Triad / One with the Multiverse is in hand
+  within one unit of reach (colour pips, or amount after the next land drop) and an Emrakul is left. Then ONE
+  package (OrderedTutorTopSinglePackage), never an order search. Triad plan: D = our draws before Triad is
+  cast (0 castable this turn after paying Congregation; 1 next turn; 2 with an Elf, which is draw one and
+  summoning sick); positions 1..D drawn (Elf first if needed, then the threat to draw), Emrakul at D+1 (top
+  right after Triad is cast), then one more castable threat drawn on the drop turn. Two plain draws (upkeep
+  cast) -> hold until after the draw. One with the Multiverse plan: up to two
+  mana pieces first (2 UNTAPS short of the best Forest host's yield,
+  Auras included -> [Elf, Elf, Emrakul]), then Emrakuls. Threat to
+  draw = strongest the drop turn pays (Kozilek > Ulamog > Terastodon > Emperion); none -> hold. Elf only
+  when needed (Satyr if no Elf is left).
 * [ ] (was) Tutor prune proposals to the USER (questions: Enlightened/Worldly fail-to-find with a legal target;
   Enlightened with Triad held but not out; Congregation with no enabler -- it enumerates every ordered
   package, e.g. all 6 orders of Emperion/Ulamog/Kozilek at ~700 endpoints each).

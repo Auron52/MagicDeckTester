@@ -272,6 +272,181 @@ bool TripleTriadProvider::LazyCastTriggerTargetFan() const
     return on;
 }
 
+namespace {
+// What Congregation at Dawn is set up for (USER 2026-12-18; docs/design/triple-preparation-branching-20261218-claude.md).
+struct TripleCongPlan
+{
+    bool live = false;        // Triple Triad / One with the Multiverse already on the battlefield
+    bool setup = false;       // pre-enabler: a layout exists for an enabler in hand
+    bool triad = false;       // the plan is Triple Triad (else One with the Multiverse)
+    int mana_pieces = 0;      // Elves (Satyrs) to draw first: the enabler is this many UNTAPS short
+    int draws_before = 0;     // our draws between now and the Triad cast (Emrakul sits right below them)
+    int drop_mana = 0;        // rough mana on the turn Emrakul drops (what "castable" means)
+};
+TripleCongPlan ReadTripleCongPlan(const GameState& s, int controller)
+{
+    TripleCongPlan p;
+    for (const Permanent& perm : s.battlefield)
+    {
+        if (perm.controller_index != controller || perm.def_absent || perm.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(perm.card);
+        if (d && (d->params.upkeep_triad_exile_free_play || d->params.free_hand_or_top_cast_once_own_turn))
+        { p.live = true; return p; }
+    }
+    bool triad_hand = false, owm_hand = false, land_hand = false;
+    for (const Card& c : s.players[controller].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (!d) { continue; }
+        triad_hand = triad_hand || d->params.upkeep_triad_exile_free_play;
+        owm_hand = owm_hand || d->params.free_hand_or_top_cast_once_own_turn;
+        land_hand = land_hand || d->card.IsLand();
+    }
+    if (!triad_hand && !owm_hand) { return p; }
+    const ManaPool pool = AvailableManaPool(s);
+    const int draw_pending = (s.step == Step::Untap || s.step == Step::Upkeep) ? 1 : 0;
+    const bool land_now = land_hand && s.players[controller].lands_played_this_turn == 0;
+    const CardDefinition* cong = CardDatabase::Instance().Lookup("Congregation at Dawn");
+    const int cong_mv = cong ? cong->card.m_mana_cost.ManaValue() : 3;
+    // USER: "Keep in mind it is not 2 mana short. It is two untaps short." One Elf untap re-taps our best
+    // Forest host, Aura bonuses included (PermanentManaYield), so the shortfall is counted in UNTAPS.
+    int untap_yield = 1;
+    for (const Permanent& perm : s.battlefield)
+    {
+        if (perm.controller_index != controller || !perm.card.IsLand() || !LandHasSubtypeNow(s, perm, "Forest"))
+        { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(perm.card);
+        if (d) { untap_yield = std::max(untap_yield, PermanentManaYield(s, perm, *d)); }
+    }
+    // Untaps short of `name` this turn (after paying for Congregation, plus this turn's land drop) or next
+    // turn (all mana back, plus one land drop). Colours are never assumed from a land drop; a missing colour
+    // pip needs at least one untap.
+    const auto shortfall = [&](const char* name, bool this_turn)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        if (!d) { return 99; }
+        const ManaCost& c = d->card.m_mana_cost;
+        const int supply = this_turn ? pool.Total() - cong_mv + (land_now ? 1 : 0)
+                                     : pool.Total() + (land_hand ? 1 : 0);
+        const int amount = std::max(0, c.ManaValue() - supply);
+        const int untaps = (amount + untap_yield - 1) / untap_yield;
+        return std::max(TripleColourShort(pool, c), untaps);
+    };
+    if (triad_hand)
+    {
+        // USER: "Emrakul we need to be a bit careful that it ends up on top after we play triad."
+        p.triad = true;
+        if (shortfall("Triple Triad", true) == 0) { p.draws_before = draw_pending; p.setup = true; }
+        else if (shortfall("Triple Triad", false) == 0)
+        {
+            p.draws_before = draw_pending + 1;
+            p.setup = p.draws_before <= 1;   // two plain draws first: cast Congregation after this turn's draw
+        }
+        else if (shortfall("Triple Triad", false) == 1)
+        {
+            // "get an Arbor Elf to play next turn and enable it the turn after": the Elf is draw one, it is
+            // summoning sick the turn it lands, and Triad is cast after draw two.
+            p.mana_pieces = 1; p.draws_before = 2; p.setup = true;
+        }
+    }
+    if (!p.setup && owm_hand)
+    {
+        p.triad = false; p.draws_before = 0;
+        // USER: "In the One with the Multiverse play we might even want to consider the 3-turn horizon. i.e. Draw
+        // Elf, Elf, Emrakul and play one with the multiverse." Up to two mana pieces, one per draw.
+        const int so = shortfall("One with the Multiverse", false);
+        if (so <= 2) { p.setup = true; p.mana_pieces = so; }
+    }
+    p.drop_mana = pool.Total() + (land_hand ? 1 : 0) + p.mana_pieces * untap_yield;
+    return p;
+}
+bool TripleCongSetupOn() { static const bool on = EnvOn("MTG_TRIPLE_CONG_SETUP", true); return on; }
+constexpr const char* kEmrakul = "Emrakul, the Aeons Torn";
+} // namespace
+
+namespace {
+// ONE package, top first (USER 2026-12-18): "We don't want to search it. That makes no sense. The Elf should
+// always go first if we need it. If we don't need it don't get an elf." / "The threats should always come
+// later, unless we would draw them rather than Triad cast them into play. So Emrakul we need to be a bit
+// careful that it ends up on top after we play triad. So really the "threat to draw" is the one we need to
+// place correctly." / "If you are dropping One with the Multiverse (or have a plan to do so) extra Emrakuls
+// are the obvious choice. If Triple Triad you would prefer something you can actually cast on the turn when
+// Emrakul drops, to go for lethal."
+std::optional<std::vector<std::string>> TriplePlannedCongregation(
+    const TripleCongPlan& plan, const std::vector<std::pair<std::string,int>>& copies)
+{
+    std::map<std::string, int> left(copies.begin(), copies.end());
+    const auto take = [&](const std::string& name)
+    {
+        auto it = left.find(name);
+        if (it == left.end() || it->second <= 0) { return false; }
+        --it->second;
+        return true;
+    };
+    if (!plan.setup || !take(kEmrakul)) { return std::nullopt; }   // the dropped Emrakul, reserved
+    std::vector<std::string> above;   // drawn before the enabler is cast
+    for (int k = 0; k < plan.mana_pieces; ++k)   // "Naturally, you might still need the Elf first if we are
+    {                                             // casting One with the Multiverse and need the mana."
+        if (take("Arbor Elf")) { above.emplace_back("Arbor Elf"); }
+        else if (take("Voyaging Satyr")) { above.emplace_back("Voyaging Satyr"); }
+        else { return std::nullopt; }
+    }
+    if (!plan.triad)
+    {
+        // One with the Multiverse casts from hand or top: the Elf (if needed), then Emrakuls. USER: "But with One
+        // with the Multiverse you can just spam Emrakuls after we believe it will be active." / "Because they are
+        // castable no matter where they are."
+        std::vector<std::string> pkg = above;
+        pkg.emplace_back(kEmrakul);
+        while (pkg.size() < 3 && take(kEmrakul)) { pkg.emplace_back(kEmrakul); }
+        return pkg;
+    }
+    // The threat to draw: the strongest one the drop turn pays (Emrakul's extra turn removes its summoning
+    // sickness). Emperion last (USER: creature tutors).
+    const auto castable_threat = [&]() -> std::string
+    {
+        for (const char* t : {"Kozilek, Butcher of Truth", "Ulamog, the Ceaseless Hunger", "Terastodon",
+                              "Platinum Emperion"})
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(t);
+            if (d && d->card.m_mana_cost.ManaValue() <= plan.drop_mana && take(t)) { return t; }
+        }
+        return {};
+    };
+    std::vector<std::string> pkg = above;
+    while (static_cast<int>(pkg.size()) < plan.draws_before)
+    {
+        const std::string x = castable_threat();
+        if (x.empty()) { return std::nullopt; }   // nothing worth drawing there: hold instead
+        pkg.push_back(x);
+    }
+    pkg.emplace_back(kEmrakul);                 // on top right after Triad is cast
+    if (pkg.size() < 3)
+    {
+        const std::string y = castable_threat(); // drawn on the drop turn
+        if (!y.empty()) { pkg.push_back(y); }
+    }
+    return pkg;
+}
+} // namespace
+
+bool TripleTriadProvider::OrderedTutorTopHold(const GameState& state, int controller, const CardParams& params) const
+{
+    if (!TripleCongSetupOn() || controller != state.active_player_index || !params.tutor_to_top
+        || params.tutor_top_count != 3) { return false; }
+    const TripleCongPlan plan = ReadTripleCongPlan(state, controller);
+    if (plan.live) { return false; }
+    if (!plan.setup) { return true; }
+    std::map<std::string, int> copies;
+    for (const Card& c : state.players[controller].library)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if ((d ? d->card : c).IsCreature()) { ++copies[c.m_name.str()]; }   // Congregation: creature cards
+    }
+    // A setup with no legal package (no Emrakul, no castable threat to draw) is a hold too.
+    return !TriplePlannedCongregation(plan, {copies.begin(), copies.end()}).has_value();
+}
+
 std::optional<std::vector<std::string>> TripleTriadProvider::OrderedTutorTopSinglePackage(
     const GameState& state, int controller, const CardParams& params,
     const std::vector<std::pair<std::string,int>>& copies) const
@@ -279,26 +454,22 @@ std::optional<std::vector<std::string>> TripleTriadProvider::OrderedTutorTopSing
     if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
         || controller != state.active_player_index || !params.tutor_to_top || params.tutor_top_count != 3)
     { return std::nullopt; }
-    bool enabler = false;
-    for (const auto& permanent : state.battlefield)
+    const TripleCongPlan plan = ReadTripleCongPlan(state, controller);
+    if (!plan.live)
     {
-        if (permanent.controller_index != controller || permanent.def_absent || permanent.pay_sac_eaten) { continue; }
-        const auto* def = CardDatabase::Instance().LookupCached(permanent.card);
-        if (def && (def->params.upkeep_triad_exile_free_play || def->params.free_hand_or_top_cast_once_own_turn))
-        { enabler = true; break; }
+        if (!TripleCongSetupOn()) { return std::nullopt; }
+        return TriplePlannedCongregation(plan, copies);
     }
-    if (!enabler) { return std::nullopt; }
-    constexpr const char* emrakul = "Emrakul, the Aeons Torn";
     const auto found = std::find_if(copies.begin(), copies.end(), [](const auto& entry)
-    { return entry.first == "Emrakul, the Aeons Torn" && entry.second >= 2; });
+    { return entry.first == kEmrakul && entry.second >= 2; });
     if (found == copies.end()) { return std::nullopt; }
     // USER: the established finishing line does not search over the middle.
     // Select one legal remaining copy deterministically, including a third
     // Emrakul when available. The engine has not built any permutations yet.
     for (const auto& entry : copies)
     {
-        const int remaining = entry.second - (entry.first == emrakul ? 2 : 0);
-        if (remaining > 0) { return std::vector<std::string>{emrakul, entry.first, emrakul}; }
+        const int remaining = entry.second - (entry.first == kEmrakul ? 2 : 0);
+        if (remaining > 0) { return std::vector<std::string>{kEmrakul, entry.first, kEmrakul}; }
     }
     return std::nullopt;
 }

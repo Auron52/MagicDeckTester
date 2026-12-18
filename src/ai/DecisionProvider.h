@@ -4043,6 +4043,9 @@ public:
     // copies when the filtered set is empty. Human/unpruned callers bypass it. Default: no change.
     virtual void OrderedTutorTopCandidateFilter(const GameState&, int, const CardParams&,
                                                 std::vector<std::pair<std::string,int>>&) const {}
+    // Hold a multi-card ordered tutor-to-top (Congregation at Dawn): no cast is emitted while the provider
+    // has no setup for it. Human/unpruned callers bypass it. Default false: every deck byte-identical.
+    virtual bool OrderedTutorTopHold(const GameState&, int, const CardParams&) const { return false; }
     // Restriction of a resolution-time tutor menu (UpkeepTutorResolutionOptions, searched under
     // the PaymentOwned preparation control): false drops the fail-to-find pins (kTutorDeclineTarget
     // and the empty ordered package) WHEN another legal pick exists. A whiff is never removed when it

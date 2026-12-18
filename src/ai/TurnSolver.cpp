@@ -51247,6 +51247,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 && ResolveProvider(state).TutorNeedsCandidate(state, state.active_player_index, def.params)
                 && RankedTutorCandidates(ResolveProvider(state), state, state.active_player_index, def.params).empty())
             { continue; }
+            if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor) && def.params.tutor_top_count > 1
+                && ResolveProvider(state).OrderedTutorTopHold(state, state.active_player_index, def.params))
+            { continue; }
             Action a;
             a.kind = Action::Kind::CastFromHand; a.card_name = source_card.m_name;
             a.hand_index = source_hand_index; a.cost = spell_cost(def, state);
@@ -51257,6 +51260,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
         if (def.params.tutor_top_count > 1)
         {
+            // Provider hold (OrderedTutorTopHold; Triple: Congregation without a setup) -- not cast at all.
+            if (!HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
+                && ResolveProvider(state).OrderedTutorTopHold(state, state.active_player_index, def.params))
+            { continue; }
             auto emit = [&](const std::string& package)
             {
                 Action a;

@@ -507,6 +507,10 @@ public:
     // from the threats only. MTG_TRIPLE_WORLDLY_ELDRAZI (DEFAULT ON).
     void OrderedTutorTopCandidateFilter(const GameState&, int, const CardParams&,
                                         std::vector<std::pair<std::string,int>>&) const override;
+    // USER 2026-12-18 on Congregation at Dawn before an enabler: "I essentially always hold it, but I could
+    // see an argument in the situation where you know you can bring the engine online in the next couple of
+    // turns." / "So it would be a hold unless you have a setup in mind." MTG_TRIPLE_CONG_SETUP (DEFAULT ON).
+    bool OrderedTutorTopHold(const GameState&, int, const CardParams&) const override;
     std::optional<std::vector<std::string>> OrderedTutorTopSinglePackage(
         const GameState&, int, const CardParams&,
         const std::vector<std::pair<std::string,int>>&) const override;
