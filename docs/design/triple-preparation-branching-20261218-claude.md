@@ -1,0 +1,118 @@
+# Triple Triad: the preparation cross product (memory AND branching)
+
+Owner: Claude session of 2026-12-18 (Triple+Coin takeover). Branch `wip/triple-prep-branching-20261218-claude`
+(from b76b95801, the tutor tip the landing batch carries). Checkpoint for this work stream.
+
+## USER direction (2026-12-18, verbatim)
+
+> "4.3 GB is nowhere near the limit and the first few GB is expected. The real question is where the rest is coming from."
+> "Are there heavy branches for Triple Triad? We might want to tackle those if so."
+> "We especially need some good heuristics to cover our tutor branches. My experience is that often branching causes high memory usage, so what you said makes sense."
+> "Though we should perhaps have a more general answer that handles this memory problem since we won't always be able to rely on heavy prunes in say 1v1 mode."
+> "But, if anything, I'm just saying we should do both, because we need the additional prunes for performance reasons even if memory is under control."
+
+> "For (a) not being byte identical is okay. However, I'm a bit leery of your comment about unlimited depth. I very much want any changes to retain the quality and use the budget effectively. This means that a high finite budget is going to the same as unlimited and a highish finite budget will explore most of the same lines. We don't want to cut any lines except those that are relatively low value and hence don't reduce the average to skip even under budgeted play. Also, I don't get why elf untaps are searched. Those should be treated as part of the mana engine and not searched."
+
+So: (A) a GENERAL memory fix that does not rely on prunes, and (B) provider tutor prunes for speed.
+
+## Where the memory is (measured)
+
+Standard1000 recipe (`mtg-analyze "Triple Triad.cod" --seed 2215001`, d5 b20 max_turns 8), 32 workers.
+glibc: RSS 19 GB at 4 min, host swapping; MemReport pools held only ~154 MB.
+
+jemalloc heap profile (`build/scratch/claude-triple/memprof-32w/`, `jeprof --inuse_space`), 10.2 GB live:
+* 93% under `MainPreparationPlans` (via `EnumeratePlansWithLand`);
+* 52% of the total inside rollouts (`SimulateToEnd -> RolloutPreCombatSolve -> SolveWithLookahead`), 38% in
+  `ApplyPlanDirect -> RunNativeMainContinuation`; each nested level holds its own list.
+* Top self sites: base enumeration emission (2.2 GB), vector insert/copy (3 GB), `PbLazyAppend` (0.9 GB).
+
+It is not cache, fragmentation or a leak: it is live candidate lists.
+
+## Why: the list is a SUM over preparation endpoints
+
+`MainPreparationLive` holds in almost every Triple main phase: an untapped Arbor Elf (untap a land), an
+uncracked fetch, or anything on the stack. `MainPreparationPlans` then DFS-explores every response script
+(taps, Elf untaps, fetch cracks with target pins, tutor resolutions with target pins, spells), and at
+EACH completed endpoint runs the full base enumeration, concatenating all of them into ONE candidate list:
+
+    candidates(node) = U_e { script_e + p : p in base(board_e) }
+
+Every nested search level does the same, so memory ~ depth x endpoints x |base|. Codex's ~20 storage
+compactions (lazy fans, compact tutor runs, pooled prepared-action rows, shared prototypes) shrink the
+bytes per plan; none changes the product, which is why each fixed one game and the next one failed.
+
+`MTG_PREP_CENSUS=4` run (`build/scratch/claude-triple/prepcensus-32w/`, ~2 min, 32 games, stopped at 11 GB):
+* 13,485 preparation calls with >200 DFS children; endpoints per call p50 33, p90 198, p99 1,597, max 8,475;
+  1.44M endpoints in total, each one a full base enumeration.
+* Endpoint scripts' last choice: Pass 1.37M, TutorResolve 884k, LandSearch 125k. DFS children: Pass 11.8M,
+  Activation (Elf untap / fetch) 9.05M, TutorResolve 6.86M, LandSearch 2.0M, Spell 1.66M, Mana 0.85M.
+* Lists over 100k: all at depth 1 (rollout solves), largest 1,006,822 candidates from 118 endpoints
+  (~8.5k plans per endpoint); 4 of the 10 were built with the node's budget ALREADY EXHAUSTED.
+* 9,190 of the calls are greedy (`Solve`, depth 0) rollout calls: those keep one plan per endpoint, so
+  they cost CPU (the DFS) but little memory.
+
+## (A) General fix: make preparation a search PLY, not a list prefix
+
+Proposal: when preparation is live, the host's candidate list is the ENDPOINTS (plus the no-preparation
+branch), not their union of base lists. Searching an endpoint = apply its script, then run the ordinary
+main-phase search at `board_e` (same turn, same depth; preparation closed for that window), and drop
+that list before the next endpoint. The endpoint's value is the best of its own search, so the node's
+value at unlimited budget is max over endpoints of max over plans: the same set of lines, nothing
+unfindable (USER budget rule). Memory per level becomes O(#endpoints + one endpoint's list), i.e.
+depth x width instead of depth x width^2, at every budget including b0, and independent of any prune.
+It is also the shape a 1v1 priority window needs: each priority decision is a node, never a prefix
+fanned into the next node's list.
+
+Second effect (performance): base enumeration then runs only for endpoints the budget actually
+visits. Today every endpoint is enumerated even where the budget is already exhausted.
+
+Costs and open design points:
+* It changes budgeted play (endpoint order and the per-endpoint budget share decide what a finite budget
+  reaches). Validate as a play change: smoke/regression GT accept plus a Triple held-out A/B, and the
+  slower-game recovery at d8 b0. Endpoint ORDER is the lever: rank by a cheap static read of board_e
+  (or by budget-staged waves, the sanctioned shape: wave 0 = no-preparation branch plus best-ranked
+  endpoints). The search over endpoints is a real search, so no greedy pick is introduced.
+* The executor follows the chosen endpoint's script and then RE-SOLVES at board_e (a real decision with
+  its own budget), as breakpoints already do.
+* Exact alternative considered and NOT recommended: keep the union list but hold each endpoint as a
+  regenerable block (compact order keys + re-run base on access). Exact, but every whole-list
+  consumer (several `PbLazyMaterialize` sites, the idle-pass appenders, ordering) would need auditing.
+  It keeps the CPU cost of enumerating every endpoint and reproduces the per-case work Codex did.
+
+## (B) Tutor prunes (provider, for speed)
+
+Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
+`RankedTutorCandidates` (provider-pruned: `TripleTriadProvider::TutorCandidates`) or, for Congregation,
+`OrderedTutorTopPackages`, plus a fail-to-find option for every typed search. The provider narrows only
+a few states (Triad not held, enabler live, the Emrakul-X-Emrakul package); otherwise every legal name.
+A per-(tutor, pin) census (`MTG_PREP_CENSUS>=1`, `TUTOR` lines, added on this branch) measures which
+tutors and pins create the endpoints. Prune proposals follow from it and are a USER sign-off (deck policy).
+
+### Tutor-pin census (MTG_PREP_CENSUS=1, `build/scratch/claude-triple/tutorcensus-32w/`, 32 games, ~3 min)
+
+3,407,872 endpoints; 2,678,951 (79%) hold a tutor resolution. Per tutor (endpoints / DFS children):
+* Congregation at Dawn 2,416,628 / 5,705,700. Emrakul-Elf-Emrakul alone 257,418; the EMPTY package 136,104;
+  the long tail is ordered Elf/Satyr/Emrakul triples (10-18k each).
+* Enlightened Tutor 1,008,709 / 1,989,709. FAIL-TO-FIND 433,959 (43% of its endpoints); Utopia Sprawl 185,931;
+  Triple Triad 125,948; One with the Multiverse 116,602; Wild Growth 56,985; Overgrowth 45,879; Emperion 43,405.
+* Worldly Tutor 174,346 / 659,339. Emrakul 59,420; FAIL-TO-FIND 56,212; Satyr 14,060; Elf 13,742.
+Obvious first candidates (USER sign-off): fail-to-find for a tutor-to-top when a legal target exists;
+Congregation ordered packages beyond the provider's current single package; mana-piece pins (Sprawl /
+Wild Growth / Overgrowth / Elf / Satyr) when the mana is not needed.
+
+### Arbor Elf untaps (USER: should be the mana engine's, not searched)
+Census: Activation (Elf untap / fetch) 9.05M DFS children. Per the USER's mana rule (2026-12-16) Elf untaps
+belong to the mana solver like any tap. To do: find why the preparation menu offers UntapLand activations
+(`UpkeepActivationOptions`) and fold them into the payer/banking (`CanBankNativePreparationLand` already
+banks free land taps).
+
+## State / next
+
+* [x] Release build with the tutor-pin census; 32-worker census run; (B) data above.
+* [ ] (A) USER OK'd non-byte-identical, BUT: no lines cut except low-value ones; a high finite budget must
+  equal unlimited, a high-ish one must explore most of the same lines. So the endpoint-ply design must
+  spend budget so that endpoint ORDER does not starve good endpoints (budget-staged waves / best-first by
+  a real value estimate), and be measured on quality, not only memory.
+* [ ] Elf untaps out of the search (mana engine).
+* [ ] Tutor prune proposals to the USER with these numbers.
+* Landing batch (separate): e90801dc2 squash; Release+unit build bj2g2hlzf was at unit 345/417.

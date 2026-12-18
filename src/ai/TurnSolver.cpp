@@ -125746,6 +125746,36 @@ inline void BigList(const char* site, std::size_t real, std::size_t lazy, const 
 }
 inline Counts& Total() { static Counts c; return c; }
 inline std::mutex& Mu() { static std::mutex m; return m; }
+// Level >= 1: per (tutor card, pin) -- resolutions applied in the DFS, and completed endpoints whose script
+// holds that resolution (each endpoint runs one base enumeration). Printed at exit and every 2^20 endpoints.
+struct TutorTally { std::uint64_t children = 0, endpoints = 0; };
+inline std::map<std::string, TutorTally>& Tutors() { static std::map<std::string, TutorTally> m; return m; }
+inline std::mutex& TutorMu() { static std::mutex m; return m; }
+inline std::uint64_t& EndpointsTotal() { static std::uint64_t n = 0; return n; }
+inline std::uint64_t& EndpointsWithTutor() { static std::uint64_t n = 0; return n; }
+inline void PrintTutors(const char* tag)
+{
+    std::vector<std::pair<std::string, TutorTally>> rows(Tutors().begin(), Tutors().end());
+    std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) { return a.second.endpoints > b.second.endpoints; });
+    std::fprintf(stderr, "[prep-census] %s TUTOR endpoints_total=%llu endpoints_with_tutor=%llu\n", tag,
+                 (unsigned long long)EndpointsTotal(), (unsigned long long)EndpointsWithTutor());
+    for (const auto& [name, t] : rows)
+    { std::fprintf(stderr, "[prep-census] %s TUTOR %s children=%llu endpoints=%llu\n", tag, name.c_str(),
+                   (unsigned long long)t.children, (unsigned long long)t.endpoints); }
+}
+inline void TutorChild(const std::string& card, const std::string& pin)
+{
+    std::lock_guard<std::mutex> lock(TutorMu());
+    ++Tutors()[card + " -> " + pin].children; ++Tutors()[card + " (any pin)"].children;
+}
+inline void TutorEndpoint(const std::vector<std::pair<std::string, std::string>>& pins)
+{
+    std::lock_guard<std::mutex> lock(TutorMu());
+    ++EndpointsTotal();
+    if (!pins.empty()) { ++EndpointsWithTutor(); }
+    for (const auto& [card, pin] : pins) { ++Tutors()[card + " -> " + pin].endpoints; ++Tutors()[card + " (any pin)"].endpoints; }
+    if ((EndpointsTotal() & 0x3FFFF) == 0) { PrintTutors("SOFAR"); }
+}
 inline void Print(const char* tag, const Counts& c)
 {
     std::fprintf(stderr, "[prep-census] %s calls=%llu budgeted=%llu trunc=%llu nodes=%llu children=%llu invalid=%llu "
@@ -125769,7 +125799,7 @@ inline void Print(const char* tag, const Counts& c)
     }
     std::fprintf(stderr, "\n");
 }
-struct Reporter { ~Reporter() { if (Level() > 0) { Print("TOTAL", Total()); } } };
+struct Reporter { ~Reporter() { if (Level() > 0) { Print("TOTAL", Total()); std::lock_guard<std::mutex> l(TutorMu()); PrintTutors("TOTAL"); } } };
 inline void Merge(const Counts& c)
 {
     static Reporter reporter;
@@ -127132,6 +127162,8 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
             const std::size_t length = (node.tail ? node.tail->length : 0) + 1;
             const int census_kind = static_cast<int>(it->kind);
             ++census.children; ++census.by_kind[census_kind];
+            if (prepcensus::Level() >= 1 && it->kind == RKind::TutorResolve)
+            { prepcensus::TutorChild(it->action.card_name.str(), it->action.tutor_target.str()); }
             if (censusing && prepcensus::Level() >= 3 && (census.children & 0xFFFF) == 0)
             {
                 prepcensus::Print("PROGRESS", census);
@@ -127229,6 +127261,18 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
                 if (!completed.insert(key).second) { ++census.complete_dup; continue; }
                 ++census.complete;
                 if (node.tail) { ++census.end_by_kind[static_cast<int>(node.tail->choice.kind)]; }
+                if (prepcensus::Level() >= 1)
+                {
+                    std::vector<std::pair<std::string, std::string>> pins;
+                    if (it->kind == RKind::TutorResolve)
+                    { pins.emplace_back(it->action.card_name.str(), it->action.tutor_target.str()); }
+                    for (const ScriptLink* l = node.tail.get(); l; l = l->parent.get())
+                    {
+                        if (l->choice.kind == RKind::TutorResolve)
+                        { pins.emplace_back(l->choice.action.card_name.str(), l->choice.action.tutor_target.str()); }
+                    }
+                    prepcensus::TutorEndpoint(pins);
+                }
                 if (s_pool_fold && !SelfHasLost(child) && !OpponentHasLost(child))
                 {
                     // Deferred (POOL DOMINANCE, below): the base runs once every endpoint is known.
