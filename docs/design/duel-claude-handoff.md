@@ -157,3 +157,11 @@ Next steps, in order:
   -> `build/scratch/duel/s1_jorn_timing_validation/smoke/ALL.DONE`. On green: join the queue,
   `git rebase --onto HEAD 2131e7955 19d19513f`-equivalent (cherry-pick `2131e7955..19d19513f` onto primary HEAD),
   verify src `38b9aba6`, test `93c310d2`, decks `01c14fa5`, then land.
+* **02:16 UTC 12-18, S1 chain LANDED** (Hydra, Ulamog, Guide, Jorn) on `feature/control-mode` at `57bbf1d6d`:
+  cherry-pick of `2131e7955..19d19513f`, skipping the Thunderkin MSVC commit already present. src `38b9aba6`,
+  test `93c310d2` and decks `01c14fa5` equal Jorn's tested trees. Jorn smoke 255/255 with 0 configs changed and
+  `check_gt_logs` consistent; reference scan OK. Windows CI run 50208056964 is under background watch.
+  Final-capture CI 50192993001 PASSED (Windows build and checks).
+* **Force is now the only pending source.** Its fix (agent `force-own-target`, branch `wip/duel-force-own-target`
+  from `dc1d0a4e3`) must be rebased onto `57bbf1d6d`. That gives a combined tree (Force + S1 chain): Release
+  build, full units, 23-game identity, the paired 60 plus trace scan, and smoke, all before landing.
