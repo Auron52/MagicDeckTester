@@ -1870,6 +1870,10 @@ TEST_CASE("prep ply: an unlimited-budget search finds the same win turn with end
                     TurnSolver::ApplyPlanInSearchForTest(played,best_on,pre,depth);
                     if (win_on == state.turn_number) { CHECK(OpponentHasLost(played)); }
                 }
+                // The fixture's only kill this turn needs the preparation (Thalia taxes the Bolt to two mana:
+                // the Foundry, untapped by the Satyr, taps twice), so the old path finds it and the stub path
+                // must find the same line through a stub, not through the unchanged no-preparation list.
+                CHECK(win_off == state.turn_number);
                 CHECK(win_on == win_off);
             }
         }

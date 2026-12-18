@@ -150,6 +150,31 @@ Settled after reading the code:
   not passed into the nested search; (3) the endpoint base is enumerated twice when the stub is scored
   (cheap read + nested root). None changes what is findable at an unlimited budget.
 
+### (A) results (2026-12-18, binary d79e53d4e + test-only change, `build/scratch/prepply/`)
+
+Compiled clean (sizeof(Plan) pin unchanged). `mtg-test` 5245/5245 with `MTG_PREP_PLY` unset and with `=1`.
+The three "prep ply:" cases pass; the unlimited-budget case now also asserts that the fixture's kill needs the
+preparation (Thalia-taxed Bolt via the Satyr's Foundry untap), so the stub path is what finds it. 8-game smoke
+(flag on, seed 2215001, d5 b20 T8, 2 threads): no logic_error, avg 5.50, 6:49, peak 1.43 GB.
+
+A/B, both arms in one heavy.lock slot, same binary, 64 g, seed 2215001, d5 b20 T8, 32 threads, census on:
+
+| arm | avg win turn | unwon | wall | peak RSS | listed tails (endpoint plans) | stubs / stub searches | prep children | base calls |
+|---|---|---|---|---|---|---|---|---|
+| off (`MTG_PREP_PLY=0`) | 5.2969 | 3 (gi 24, 39, 63) | 779 s | 16.98 GB | 89.37M | 0 / 0 | 4.94M | 925K |
+| on  (`MTG_PREP_PLY=1`) | 5.2969 | 3 (gi 24, 39, 63) | 758 s | 14.84 GB | 0.63M | 568K / 646K | 3.17M | 610K |
+
+* The off arm reproduces the combined A/B's "all" row exactly (5.2969, same unwon).
+* **Per game: all 61 won games win on the same turn in both arms.** No game is slower, so the d8 b0 recovery
+  check has nothing to recover. Internals did move (units per game differ, e.g. gi21 8.07M -> 9.75M,
+  gi52 1.01M -> 1.57M, gi6 3.72M -> 2.40M, gi18 4.36M -> 3.16M). Slow-game (>30 s) CPU 3945 s -> 3703 s.
+* **Memory:** the listed preparation union fell 142x (89.4M -> 0.63M entries), but peak RSS fell only
+  2.1 GB (-13%). So the union was no longer the dominant peak-RSS holder on this binary: most of the
+  remaining ~14.8 GB is elsewhere (next step: per-game RSS / heap profile of the slowest games gi21, gi10).
+* Default stays OFF in the code. Recommendation: ON. At an unlimited budget it finds the same lines (see the
+  plan above), and on this sample it is outcome-identical with less memory and wall time. Flipping it is a
+  play change: accept smoke/regression GT for Triple.
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
