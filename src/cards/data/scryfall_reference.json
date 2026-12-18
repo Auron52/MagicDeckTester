@@ -8456,6 +8456,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Soulherder": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}{U}",
+    "oracle_text": "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.\nAt the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Spirit"
+  },
   "Spara's Headquarters": {
     "cmc": 0.0,
     "keywords": [
@@ -9127,6 +9136,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Teleportation Circle": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{W}",
+    "oracle_text": "At the beginning of your end step, exile up to one target artifact or creature you control, then return that card to the battlefield under its owner's control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Temple Garden": {
     "cmc": 0.0,
     "keywords": [],
@@ -9341,6 +9359,17 @@
     "power": "0",
     "toughness": "5",
     "type_line": "Creature — Fungus"
+  },
+  "Thassa, Deep-Dwelling": {
+    "cmc": 4.0,
+    "keywords": [
+      "Indestructible"
+    ],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "Indestructible\nAs long as your devotion to blue is less than five, Thassa isn't a creature.\nAt the beginning of your end step, exile up to one other target creature you control, then return that card to the battlefield under your control.\n{3}{U}: Tap another target creature.",
+    "power": "6",
+    "toughness": "5",
+    "type_line": "Legendary Enchantment Creature — God"
   },
   "The Black Gate": {
     "cmc": 0.0,

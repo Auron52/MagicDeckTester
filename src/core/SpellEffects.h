@@ -5155,6 +5155,35 @@ inline void PutPlusCounters(GameState& state, Permanent& p, int n)
     AddPlusCounters(p, n << DoublerShift(state, p.controller_index, /*for_tokens=*/false));
 }
 
+// SOULHERDER (Flicker 2026-12-18): "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on
+// this creature." THE ONE HELPER every battlefield -> exile route calls, AFTER the leaving permanent is off the
+// battlefield (`left` = its last-known copy, CR 608.2h / 603.10a): creature-ness is LAST-KNOWN (a noncreature
+// Thassa under devotion 5 does not count; a creature token does; either player's creature counts). Every watcher
+// still ON the battlefield gets its counters, so a watcher exiled by this very event (it has left; a blink returns
+// it as a NEW object, CR 400.7) gets none from its own exile, while a watcher returned earlier sees later exiles.
+// The counter trigger is resolved at once: the event's other triggers (an LTB, the returning object's ETB) are ours
+// to order (CR 603.3b), and nothing between them can move the watcher. Not an enter trigger: Panharmonicon does
+// not double it. Deck-gated (deck_has_exile_watcher; DEFAULT TRUE walks). Integrators adding an exile route (Venser
+// +2, an emblem exile) call this with the departed copy.
+inline void NoteCreatureExiledFromBattlefield(GameState& state, const Permanent& left)
+{
+    if (!state.deck_has_exile_watcher) { return; }
+    if (!(left.card.IsCreature() || left.is_animated)) { return; }
+    for (Permanent& w : state.battlefield)
+    {
+        if (w.def_absent || w.card.m_number == left.card.m_number) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
+        if (d == nullptr || d->params.creature_exiled_self_counters <= 0) { continue; }
+        PutPlusCounters(state, w, d->params.creature_exiled_self_counters);
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "trigger", w.card.m_name.str() + ": " + left.card.m_name.str()
+                          + " was exiled -- +" + std::to_string(d->params.creature_exiled_self_counters)
+                          + "/+" + std::to_string(d->params.creature_exiled_self_counters) + " counter");
+        }
+    }
+}
+
 // Life from the Loam's targets are physical graveyard cards, not names: two
 // copies of a land are independently targetable. A missing target simply fails
 // to resolve for that card, while surviving targets still return (CR 608.2b).
@@ -19868,7 +19897,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
                     if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
                 }
                 state.battlefield.erase(state.battlefield.begin() + i);
-                ResolveAthreosExile(state, leaving);
+                ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
             }
             RefreshDevotionCreatures(state);   // Ajani's {W}{W} left devotion
             RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
@@ -23207,7 +23236,7 @@ inline void UnearthedLeftBattlefield(GameState& state, const Permanent& leaving)
     RefreshDevotionCreatures(state);
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
     RefreshReconfigureCreatures(state);
-    ResolveAthreosExile(state, leaving);
+    ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
 }
 
 // MANY permanents left the battlefield in ONE event without dying (Worldfire's "exile all permanents") -- the
@@ -23241,6 +23270,7 @@ inline void PermanentsLeftBattlefieldTogether(GameState& state, const std::vecto
         if (!state.athreos_coin_ids.empty())
         { for (const Permanent& p : departed) { ResolveAthreosExile(state, p, &departed, who); } }
     }
+    for (const Permanent& p : departed) { NoteCreatureExiledFromBattlefield(state, p); }   // Soulherder (exile, not death)
     // A coin mark whose creature left with no Athreos anywhere: the new object has no counter (CR 400.7).
     // (Erased directly: an Athreos that ENTERED after the event -- a champion return -- must not trigger for it.)
     for (const Permanent& p : departed)
@@ -23549,6 +23579,7 @@ inline void ResolveMerfolkChampion(GameState& state, int controller, int entered
     // resolves. A returning Prophets may champion this entrant and must find its
     // newly linked card in exile when the entrant leaves.
     FireLeavesBattlefieldTriggers(state, victim.controller_index, victim.card);
+    NoteCreatureExiledFromBattlefield(state, victim);   // a champion exile is an exile (Soulherder)
 }
 
 inline int ProphetsSacrificePriority(const Permanent& p)
@@ -24585,7 +24616,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         if (destroy) { state.players[dead_owner].graveyard.push_back(RevealedCard(dead)); }
         else if (!was_token) { state.exile.push_back(RevealedCard(dead)); }   // a token ceases to exist (CR 111.7)
         state.battlefield.erase(state.battlefield.begin() + bi);
-        if (!destroy) { ResolveAthreosExile(state, leaving); }
+        if (!destroy) { ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving); }
         for (Permanent& o : state.battlefield)
         {
             if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
@@ -25269,6 +25300,7 @@ inline void ResolveEtbExileUpToOne(GameState& state, int controller, int source_
     }
     // The exiled permanent's own leave triggers (none for a goldfish spawn; generic correctness).
     FireLeavesBattlefieldTriggers(state, gone.controller_index, gone.card);
+    NoteCreatureExiledFromBattlefield(state, gone);   // Soulherder: an exile from the battlefield
 }
 
 // The LTB half. Nothing exiled (or the link already spent) -> no token. X = 0 (every goldfish spawn)
@@ -25500,7 +25532,7 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
                       + (token ? std::string(" (a token: it ceases to exist)")
                                : std::string(" until it leaves the battlefield")));
     }
-    ResolveAthreosExile(state, gone);
+    ResolveAthreosExile(state, gone); NoteCreatureExiledFromBattlefield(state, gone);
     if (gone.controller_index == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
     // The exiled permanent's own leave triggers (a returning Oblivion Ring's linked card, a Grove...).
     FireLeavesBattlefieldTriggers(state, gone.controller_index, gone.card);
@@ -25662,7 +25694,7 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
         state.exile.push_back(c);
     }
     state.battlefield.erase(state.battlefield.begin() + bi);
-    ResolveAthreosExile(state, leaving);
+    ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
     for (Permanent& o : state.battlefield)
     {
         if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
@@ -36241,6 +36273,7 @@ inline void ExileOppCreatureUntilLeaves(GameState& state, int controller, int so
                       src_name + ": exiles the opponent's " + gone.card.m_name.str()
                       + " until it leaves the battlefield");
     }
+    NoteCreatureExiledFromBattlefield(state, gone);   // Soulherder: an exile from the battlefield
 }
 
 // Linked exiles whose source has left the battlefield return under their owner (see the block note).
@@ -36740,7 +36773,9 @@ inline void ExileEndOfCombatTokens(GameState& state, const std::vector<int>& num
             const Permanent& t = state.battlefield[i];
             if (!t.is_token || t.card.m_number != num) { continue; }
             const std::string name = t.card.m_name.str();
+            const Permanent left = t;
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+            NoteCreatureExiledFromBattlefield(state, left);   // a token exiled from the battlefield (Soulherder)
             for (Permanent& o : state.battlefield)
             {
                 if (o.equipped_to      == num) { o.equipped_to      = 0; }
@@ -41483,6 +41518,21 @@ struct TapAheadUndo
 // permanent leaves; nothing in this deck attaches to a creature, so the two agree here -- but a
 // deck that did would need the detach, so it is called out rather than assumed. Returns false if
 // the target is gone (a stranded activation must not pay).
+// Which objects a blink may exile. Creature = the creature-only outlets (Displacer, Emiel: IsCreature, exactly as
+// before); Permanent = Felidar Guardian ("another target permanent you control"); ArtifactOrCreature = Teleportation
+// Circle (an animated permanent counts as a creature).
+enum class BlinkFilter : std::uint8_t { Creature, Permanent, ArtifactOrCreature, AnyCreature };
+inline bool BlinkFilterAdmits(const Permanent& p, BlinkFilter f)
+{
+    switch (f)
+    {
+    case BlinkFilter::Creature:           return p.card.IsCreature();
+    case BlinkFilter::Permanent:          return true;
+    case BlinkFilter::ArtifactOrCreature: return p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Artifact);
+    case BlinkFilter::AnyCreature:        return p.card.IsCreature() || p.is_animated;
+    }
+    return false;
+}
 inline bool CanApplyBlink(const GameState& state, int controller, int source_id, int target_id,
                           bool own_only, bool permanents_ok = false)
 {
@@ -41501,28 +41551,64 @@ inline bool CanApplyBlink(const GameState& state, int controller, int source_id,
     return src_ok && tgt_ok;
 }
 
-inline void ApplyBlink(GameState& state, int controller, int source_id, int target_id,
-                       bool returns_tapped, bool permanents_ok = false)
+// THE SHARED BLINK: exile `target_id` (it must pass `filter`, and != source_id -- pass -1 for no "another"
+// exclusion), then return it under its OWNER's control as a NEW OBJECT (CR 400.7). Returns true when something
+// was exiled. Every blink route goes through here (Displacer / Emiel's ApplyBlinkLoop, Felidar's ETB, the end-step
+// blinkers' PerformEndStepBlinks):
+//   * the exile half is a LEAVE (FireLeavesBattlefieldTriggers: a Thragtusk's Beast, a Reveillark's returns) and a
+//     battlefield -> exile event (NoteCreatureExiledFromBattlefield: Soulherder);
+//   * a TOKEN ceases to exist in exile and never returns (CR 111.7 / 111.8) -- before 2026-12-18 it came back as a
+//     non-token card, a play change for every deck that blinks a token;
+//   * a LAND returns through EnterLand (its own enters-tapped / shock / as-enters rules, landfall; not a land drop),
+//     a planeswalker with its starting loyalty, anything else untapped (or tapped for Displacer) with no counters;
+//   * the return runs the shared enter cascade (FireEtbWatchers, FireOwnEtbTriggers -> Panharmonicon doubles it).
+// m_number is PRESERVED across the blink so every id-keyed relationship stays coherent (an aura's
+// aura_attached_to, an Equipment's equipped_to). Real Magic drops those attachments when the permanent leaves;
+// no blink deck attaches to a blinked object today, so the two agree -- called out, not assumed.
+inline bool ApplyBlinkFiltered(GameState& state, int controller, int source_id, int target_id,
+                               bool returns_tapped, BlinkFilter filter)
 {
     int idx = -1;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         if (state.battlefield[i].card.m_number == target_id
-            && (permanents_ok || state.battlefield[i].card.IsCreature())
+            && BlinkFilterAdmits(state.battlefield[i], filter)
             && state.battlefield[i].card.m_number != source_id)
         { idx = i; break; }
     }
-    if (idx < 0) { return; }
-    const Card    raw   = state.battlefield[idx].card;
-    const int     owner = state.battlefield[idx].owner_index;
-    if (state.battlefield[idx].controller_index == state.active_player_index)
+    if (idx < 0) { return false; }
+    const Permanent leaving = state.battlefield[idx];
+    const Card    raw   = leaving.card;
+    const int     owner = leaving.owner_index;
+    if (leaving.controller_index == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }
     state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
     // The exile half IS a leave: a flickered Reveillark fires its LTB ("return up to two creature
     // cards with power 2 or less") before it returns. No-op for every card without an LTB param.
     FireLeavesBattlefieldTriggers(state, owner, raw);
+    NoteCreatureExiledFromBattlefield(state, leaving);
+    RefreshDevotionCreatures(state);   // its pips left (Thassa); gated no-op for every deck without a god
+    if (leaving.is_token)
+    {
+        // CR 111.7: a token that leaves the battlefield ceases to exist -- "return that card" finds nothing.
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          "\xE2\x9C\xA8 blinked " + raw.m_name.str() + " (a token: it ceases to exist)");
+        }
+        return true;
+    }
 
     const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+    if (d != nullptr && d->card.IsLand())
+    {
+        // A land returns through the shared effect-put land entry: its enters-tapped condition, a shock's pay,
+        // an as-enters choice, a bounce land's ETB, landfall. Not a land drop.
+        EnterLand(state, *d, raw.m_number, /*resolve_full_etb=*/true, /*fire_landfall=*/true,
+                  returns_tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural, owner);
+    }
+    else
+    {
     Permanent perm;
     perm.card              = d ? d->card : raw;
     perm.card.m_number     = raw.m_number;
@@ -41530,6 +41616,12 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
     perm.owner_index       = owner;
     perm.entered_this_turn = true;    // a new object: summoning sick again
     perm.tapped            = returns_tapped;
+    if (d != nullptr && d->params.loyalty_start > 0)
+    {
+        // A planeswalker returns with its starting loyalty (CR 306.5b), the EnterBattlefield shape.
+        perm.loyalty = d->params.loyalty_start;
+        perm.counters.Add(Counter{Counter::Type::Loyalty, d->params.loyalty_start});
+    }
     state.battlefield.push_back(perm);   // may reallocate -- no Permanent& into battlefield survives
     const int slot = static_cast<int>(state.battlefield.size()) - 1;
     {
@@ -41541,9 +41633,20 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
         EtbOptionalPayerScope _flicker_counter(decline_counter ? &decline : g_etb_optional_payer);
         FireEtbWatchers(state, owner, slot);   // Emiel's +1/+1 counter watcher lives here
     }
-    FireOwnEtbTriggers(state, owner, slot);    // the Drake's "untap up to five lands" lives here
-    if (state.battlefield[slot].card.HasSupertype(Supertype::Legendary))
-    { EnforceLegendRule(state, owner); }
+    // FireEtbWatchers may have moved things (a watcher's own effect); re-find the entrant by number.
+    int now = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[i].card.m_number == raw.m_number) { now = i; break; } }
+    if (now >= 0)
+    {
+        FireOwnEtbTriggers(state, owner, now);    // the Drake's "untap up to five lands" lives here
+        int after = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[i].card.m_number == raw.m_number) { after = i; break; } }
+        if (after >= 0 && state.battlefield[after].card.HasSupertype(Supertype::Legendary))
+        { EnforceLegendRule(state, owner); }
+    }
+    }
     if (g_play_event_sink)
     {
         // NAME THE OUTLET. USER, 2026-09-10: *"Combo Off needs to list exactly how we reached the
@@ -41559,6 +41662,266 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
                                                           : src_name + ": blinked ")
                       + raw.m_name.str()
                       + (returns_tapped ? " (returns tapped)" : ""));
+    }
+    return true;
+}
+inline void ApplyBlink(GameState& state, int controller, int source_id, int target_id,
+                       bool returns_tapped, bool permanents_ok = false)
+{
+    ApplyBlinkFiltered(state, controller, source_id, target_id, returns_tapped,
+                       permanents_ok ? BlinkFilter::Permanent : BlinkFilter::Creature);
+}
+
+inline std::string SacReadinessBaseKey(const GameState& state, const Permanent& v);   // defined with the sac classes
+// ==== END-STEP BLINK (Flicker 2026-12-18): Teleportation Circle, Soulherder, Thassa, Deep-Dwelling =====================
+// "At the beginning of your end step, exile up to one [other] target <creature | artifact or creature> you control,
+// then return that card to the battlefield under its owner's control." (Soulherder: "you may exile another target
+// creature" -- the same choice.) ONE shared resolver, called identically from GameEngine::EndStep and its rollout
+// twin TurnSolver's SimulateEndAndStartNextTurn.
+//
+// TRIGGERS + TARGETS. Every source we control at the BEGINNING of the end step triggers once (the snapshot,
+// SnapshotEndStepBlinks, taken beside Abiding Grace's -- before any beginning-of-step effect resolves; a God's
+// ability triggers whether or not it is a creature). Legal targets are fixed then too (CR 603.3d): a permanent that
+// enters later in the step (an earlier blink's returning object, a Beast from a blinked Thragtusk, a delayed
+// return) is never targetable; a target that is gone, or blinked already by an earlier trigger (a NEW object,
+// CR 400.7 -- m_number survives, so a step-local list excludes it), or no longer matches the filter (Thassa
+// stopped being a creature) is not offered (picking it would only fizzle, CR 608.2b -- the same as declining).
+// Triggers resolve in snapshot (battlefield) order; their order is ours (CR 603.3b) and the per-ordinal searched pin
+// ranks each independently, so every ordered outcome is reachable. A trigger resolves even if its source left
+// (CR 113.7a).
+//
+// THE OPTION LIST (EndStepBlinkOptions): one representative per CLASS of identical permanents (SacReadinessBaseKey:
+// name, MV, P/T, counters, token-ness, animation, attachments -- at the END STEP nothing reads tapped / summoning
+// sickness before our untap, and the returned object is untapped and new either way: an IDENTITY fold), minus the
+// NO-OP class (CardDefinition::blink_noop: a plain noncreature artifact whose exile-and-return re-fires nothing --
+// Panharmonicon; folded INTO the decline), plus DECLINE (kEndStepBlinkDeclineOption, always legal). Default order
+// (branch order + the playout's front): clean nontokens by mana value (descending), then decline, then the rest
+// (tokens -- they would cease to exist -- and permanents carrying counters or attachments). The provider may
+// reorder / restrict on proven dominance (DecisionProvider::EndStepBlinkOptions).
+//
+// THE SEARCHED PIN (GameState::scripted_endstep_blink, int64): kEndStepBlinkPinBits per trigger ordinal (low
+// first), each a RANK into that ordinal's list, clamped (duplicate-not-whiff). -1 = every trigger takes its front
+// (the playout beyond the horizon). A width-1 list (decline only) consumes nothing but keeps its ordinal position.
+// OVERFLOW IS LOUD, NEVER A SILENT FRONT: an ordinal past kEndStepBlinkMaxOrdinals or a list wider than the rank
+// field is reported to the census hook (g_endstep_blink_unpinned_hook, `overflow` = true; must read 0) and to
+// stderr once per process.
+constexpr int kEndStepBlinkPinBits     = 5;
+constexpr int kEndStepBlinkPinMask     = (1 << kEndStepBlinkPinBits) - 1;
+constexpr int kEndStepBlinkMaxOrdinals = 12;   // 60 bits of the int64 pin
+struct EndStepBlinkProbe
+{
+    int n = 0;
+    int size[kEndStepBlinkMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+};
+// The crossing fan's width probe (TurnSolver BoundaryFan's end-step blink digit) and the plan fan's ordinal count.
+inline thread_local EndStepBlinkProbe* t_endstep_blink_probe = nullptr;
+// MTG_ENDSTEP_BLINK_STATS (TurnSolver.cpp blinkcensus): the no-greedy census. `overflow` = a decision the pin
+// cannot address (must read 0); otherwise an UNPINNED decision with a real choice (width > 1), classified by frame.
+using EndStepBlinkUnpinnedHook = void (*)(const GameState&, int width, bool overflow);
+inline EndStepBlinkUnpinnedHook g_endstep_blink_unpinned_hook = nullptr;
+// Integrator #3 (Venser, the Sojourner): delayed "return it at the beginning of the next end step" effects run
+// HERE -- after the snapshot (so a returned permanent is a new object no blink can target), before the blinks.
+// Lockstep in both worlds because PerformEndStepBlinks is the one caller. nullptr = none.
+inline void (*g_endstep_pre_blink_returns)(GameState&) = nullptr;
+
+inline BlinkFilter EndStepBlinkFilterOf(const CardParams& p)
+{ return p.endstep_blink_target == 2 ? BlinkFilter::ArtifactOrCreature : BlinkFilter::AnyCreature; }
+
+struct EndStepBlinkSnapshot
+{
+    std::vector<int>              src;      // source m_number per trigger, in resolution order
+    std::vector<std::string>      name;     // source name (narration / the human prompt)
+    std::vector<BlinkFilter>      filter;
+    std::vector<bool>             other;    // "another" / "other": the source itself is excluded
+    std::vector<std::vector<int>> legal;    // legal target m_numbers at the beginning of the end step
+    bool empty() const { return src.empty(); }
+};
+inline bool EndStepBlinkTargetLegal(const GameState& s, const Permanent& q, int controller, int src_num,
+                                    BlinkFilter f, bool other)
+{
+    if (q.controller_index != controller) { return false; }
+    if (other && q.card.m_number == src_num) { return false; }
+    if (!BlinkFilterAdmits(q, f)) { return false; }
+    if (CreatureHasShroud(q, s, nullptr)) { return false; }
+    return true;
+}
+inline EndStepBlinkSnapshot SnapshotEndStepBlinks(const GameState& state)
+{
+    EndStepBlinkSnapshot snap;
+    if (!state.deck_has_endstep_blink) { return snap; }
+    const int me = state.active_player_index;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.endstep_blink_target == 0) { continue; }
+        const BlinkFilter f = EndStepBlinkFilterOf(d->params);
+        const bool other = d->params.endstep_blink_other;
+        std::vector<int> legal;
+        for (const Permanent& q : state.battlefield)
+        { if (EndStepBlinkTargetLegal(state, q, me, p.card.m_number, f, other)) { legal.push_back(q.card.m_number); } }
+        snap.src.push_back(p.card.m_number);
+        snap.name.push_back(p.card.m_name.str());
+        snap.filter.push_back(f);
+        snap.other.push_back(other);
+        snap.legal.push_back(std::move(legal));
+    }
+    return snap;
+}
+// The physical legal targets of trigger `j` now (battlefield indices): snapshot targets still here, not blinked by
+// an earlier trigger this step, still matching. Unfolded -- the human prompt's list and the fold's input.
+inline std::vector<int> EndStepBlinkLegalNow(const GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j,
+                                             const std::vector<int>& blinked)
+{
+    std::vector<int> out;
+    const int me = s.active_player_index;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        const int num = q.card.m_number;
+        if (std::find(snap.legal[j].begin(), snap.legal[j].end(), num) == snap.legal[j].end()) { continue; }
+        if (std::find(blinked.begin(), blinked.end(), num) != blinked.end()) { continue; }
+        if (!EndStepBlinkTargetLegal(s, q, me, snap.src[j], snap.filter[j], snap.other[j])) { continue; }
+        out.push_back(i);
+    }
+    return out;
+}
+inline bool EndStepBlinkHasAttachments(const GameState& s, const Permanent& q)
+{
+    if (q.card.m_number == 0) { return false; }
+    for (const Permanent& a : s.battlefield)
+    { if (a.equipped_to == q.card.m_number || a.aura_attached_to == q.card.m_number) { return true; } }
+    return false;
+}
+// ONE trigger's option list (class representatives' m_numbers + kEndStepBlinkDeclineOption), in rank order.
+inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j,
+                                            const std::vector<int>& blinked)
+{
+    constexpr int kDecline = DecisionProvider::kEndStepBlinkDeclineOption;
+    const std::vector<int> legal = EndStepBlinkLegalNow(s, snap, j, blinked);
+    struct Rep { int num; int tier; int mv; };
+    std::vector<Rep> reps;
+    std::vector<std::string> seen;
+    for (int i : legal)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        const bool attached = EndStepBlinkHasAttachments(s, q);
+        if (!q.def_absent && !q.is_token && !q.is_animated && q.counters.empty() && !attached
+            && !q.card.IsCreature())
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && d->blink_noop) { continue; }   // the NO-OP fold: same as declining
+        }
+        std::string key = SacReadinessBaseKey(s, q);
+        if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }   // the IDENTITY fold
+        seen.push_back(std::move(key));
+        const bool clean = !q.is_token && q.counters.empty() && !attached;
+        reps.push_back(Rep{ q.card.m_number, clean ? 0 : 2, q.card.m_mana_cost.ManaValue() });
+    }
+    std::stable_sort(reps.begin(), reps.end(), [](const Rep& a, const Rep& b)
+    { return a.tier != b.tier ? a.tier < b.tier : (a.tier == 0 && a.mv > b.mv); });
+    std::vector<int> opts;
+    bool declined = false;
+    for (const Rep& r : reps)
+    {
+        if (r.tier > 0 && !declined) { opts.push_back(kDecline); declined = true; }
+        opts.push_back(r.num);
+    }
+    if (!declined) { opts.push_back(kDecline); }
+    if (opts.size() > 1)
+    {
+        std::vector<int> pv = opts;
+        ResolveProvider(s).EndStepBlinkOptions(s, s.active_player_index, snap.src[j], pv);
+        if (!pv.empty()) { opts.swap(pv); }
+    }
+    return opts;
+}
+inline void EndStepBlinkOverflowWarn(const GameState& s, int ordinal, int width)
+{
+    static std::atomic<bool> warned{false};
+    if (!warned.exchange(true))
+    {
+        std::fprintf(stderr, "[endstep-blink] WARNING: decision past the pin's reach (ordinal %d, width %d, seed=%llu "
+                     "T%d) -- it takes its front; widen kEndStepBlinkPinBits / kEndStepBlinkMaxOrdinals\n",
+                     ordinal, width, static_cast<unsigned long long>(s.game_seed), s.turn_number);
+    }
+}
+// Resolve one ordinal's pick from the pin (and report what the census needs). Returns the option index.
+inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, int width)
+{
+    if (EndStepBlinkProbe* pr = t_endstep_blink_probe)
+    {
+        if (ordinal < kEndStepBlinkMaxOrdinals) { pr->size[ordinal] = std::min(width, kEndStepBlinkPinMask + 1); }
+        pr->n = std::max(pr->n, ordinal + 1);
+    }
+    if (width <= 1) { return 0; }
+    const bool overflow = ordinal >= kEndStepBlinkMaxOrdinals || width > kEndStepBlinkPinMask + 1;
+    if (overflow && pin >= 0)
+    {
+        if (g_endstep_blink_unpinned_hook != nullptr) { g_endstep_blink_unpinned_hook(s, width, true); }
+        EndStepBlinkOverflowWarn(s, ordinal, width);
+    }
+    if (pin < 0)
+    {
+        if (g_endstep_blink_unpinned_hook != nullptr) { g_endstep_blink_unpinned_hook(s, width, false); }
+        return 0;
+    }
+    if (ordinal >= kEndStepBlinkMaxOrdinals) { return 0; }
+    const int r = static_cast<int>((pin >> (kEndStepBlinkPinBits * ordinal)) & kEndStepBlinkPinMask);
+    return std::min(r, width - 1);
+}
+// Apply one trigger's choice (an option value): the blink, or nothing. Shared by the resolver and the fans.
+inline void ApplyEndStepBlinkChoice(GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j, int choice,
+                                    std::vector<int>& blinked)
+{
+    if (choice == DecisionProvider::kEndStepBlinkDeclineOption) { return; }
+    if (ApplyBlinkFiltered(s, s.active_player_index, snap.other[j] ? snap.src[j] : -1, choice,
+                           /*returns_tapped=*/false, snap.filter[j]))
+    { blinked.push_back(choice); }
+}
+inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& snap)
+{
+    const std::int64_t pin = state.scripted_endstep_blink;
+    state.scripted_endstep_blink = -1;   // consumed by this end step whatever happens below
+    if (g_endstep_pre_blink_returns != nullptr) { g_endstep_pre_blink_returns(state); }
+    if (snap.empty()) { return; }
+    const int me = state.active_player_index;
+    std::vector<int> blinked;
+    for (std::size_t j = 0; j < snap.src.size(); ++j)
+    {
+        const std::vector<int> opts = EndStepBlinkOptions(state, snap, j, blinked);
+        const int k = EndStepBlinkRank(state, pin, static_cast<int>(j), static_cast<int>(opts.size()));
+        int choice = opts[static_cast<std::size_t>(k)];
+        const std::string label = snap.name[j] + " (end step)";
+        // Human play (`flicker`, optional): every legal target, unfolded; -1 declines.
+        if (g_play_flicker_chooser != nullptr)
+        {
+            const std::vector<int> legal = EndStepBlinkLegalNow(state, snap, j, blinked);
+            if (!legal.empty())
+            {
+                int heur = -1;
+                for (std::size_t li = 0; li < legal.size(); ++li)
+                { if (state.battlefield[legal[li]].card.m_number == choice) { heur = static_cast<int>(li); break; } }
+                const int c = (*g_play_flicker_chooser)(state, me, label, legal, heur);
+                choice = (c >= 0 && c < static_cast<int>(legal.size()))
+                    ? state.battlefield[legal[static_cast<std::size_t>(c)]].card.m_number
+                    : DecisionProvider::kEndStepBlinkDeclineOption;
+            }
+        }
+        if (choice == DecisionProvider::kEndStepBlinkDeclineOption)
+        {
+            if (g_play_event_sink && opts.size() > 1)
+            { EmitPlayEvent(state.turn_number, "trigger", label + ": no blink"); }
+            continue;
+        }
+        if (g_play_event_sink)
+        {
+            std::string tname;
+            for (const Permanent& q : state.battlefield)
+            { if (q.card.m_number == choice) { tname = q.card.m_name.str(); break; } }
+            EmitPlayEvent(state.turn_number, "trigger", label + ": exile and return " + tname);
+        }
+        ApplyEndStepBlinkChoice(state, snap, j, choice, blinked);
     }
 }
 
@@ -47928,7 +48291,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                 const int bnum = bq.card.m_number;
                 if (!bq.is_token) { state.exile.push_back(RevealedCard(bq.card)); }
                 state.battlefield.erase(state.battlefield.begin() + idx);
-                ResolveAthreosExile(state, leaving);
+                ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
                 for (Permanent& o : state.battlefield)
                 {
                     if (o.equipped_to      == bnum) { o.equipped_to      = 0; }
@@ -65988,6 +66351,7 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
                 if (g_play_event_sink && !g_tap_speculating)
                 { EmitPlayEvent(state.turn_number, "removal", "exiles " + gone.card.m_name.str()); }
                 FireLeavesBattlefieldTriggers(state, gone.controller_index, gone.card);
+                NoteCreatureExiledFromBattlefield(state, gone);   // Soulherder: an exile from the battlefield
                 break;
             }
             return;
@@ -68981,7 +69345,7 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     if (def.params.damage > 0 || unearth_exile) { state.exile.push_back(RevealedCard(target.card)); }   // exile
     else { state.players[static_cast<std::size_t>(target.owner_index)].graveyard.push_back(RevealedCard(target.card)); }
     state.battlefield.erase(state.battlefield.begin() + bi);
-    if (def.params.damage > 0 || unearth_exile) { ResolveAthreosExile(state, leaving); }
+    if (def.params.damage > 0 || unearth_exile) { ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving); }
     RefreshDevotionCreatures(state);   // an own white permanent leaving lowers devotion (Heliod)
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
     for (Permanent& e : state.battlefield)

@@ -880,6 +880,18 @@ struct CardParams
     bool karametra_cast_land_search = false;
     bool athreos_passage = false;
     bool athreos_shroud = false;
+    // ---- END-STEP BLINK (Flicker 2026-12-18): Teleportation Circle, Soulherder, Thassa, Deep-Dwelling ----------
+    // "At the beginning of your end step, exile up to one [other] target <X> you control, then return that card to
+    // the battlefield under its owner's control." JSON "endstep_blink_target": "creature" | "artifact_or_creature"
+    // -> 1 | 2 (0 = no such trigger; an unknown string throws). "endstep_blink_other": the "another" / "other"
+    // self-exclusion. Decline ("up to one" / "you may") is always legal. ONE shared resolver for every source
+    // (PerformEndStepBlinks, SpellEffects.h), searched per trigger ordinal (Plan::endstep_blink_choice).
+    std::uint8_t endstep_blink_target = 0;
+    bool         endstep_blink_other  = false;
+    // Soulherder: "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature."
+    // N counters per creature exiled (LKI creature-ness), fired by NoteCreatureExiledFromBattlefield at every
+    // battlefield -> exile route. 0 = not a watcher.
+    int          creature_exiled_self_counters = 0;
 
     // Land's Edge pattern: "Discard a land card: deal this much damage to target player."
     // When > 0 this permanent provides the ability; AI will discard all hand lands for damage.
@@ -6357,6 +6369,14 @@ struct CardDefinition
     // unknown key (a param invented tomorrow) makes a reader, and a definition registered without JSON stays a
     // reader -- because a false "non-reader" licenses a collapse while a false "reader" only declines one.
     bool bpput_land_reader = true;
+    // "Exiling and returning this permanent changes nothing" -- the reader byte of the END-STEP BLINK's
+    // NO-OP FOLD (PerformEndStepBlinks / EndStepBlinkOptions, SpellEffects.h): such a target is folded into
+    // the trigger's decline. Derived at load (BlinkNoopFromJson, CardDatabase.cpp): a NONCREATURE, nonland,
+    // non-enchantment, non-snow ARTIFACT, template custom, no keywords, whose every JSON parameter key is on a
+    // reviewed whitelist of pure statics with no enter / leave behaviour (today: Panharmonicon's
+    // enter_trigger_doubler_types). FAILS TOWARD FALSE (no fold): an unknown key declines the fold. The board
+    // half (no counters, nothing attached, not a token, not animated) is checked per permanent at the fold.
+    bool blink_noop = false;
     // ...and its MANA half: a definition whose only reads are a non-cast MANA SINK outside the cast funding order (a
     // suspend from hand, a mana-cost activation). It reads an UNTAPPED put land's mana -- the land-put credit funds
     // later CASTS only -- and nothing of a tapped one. Same derivation, same fail-toward-reader default.

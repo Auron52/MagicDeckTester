@@ -486,6 +486,7 @@ void GameEngine::UntapStep(GameState& state)
     state.scripted_tectonic_mode = -1;  // searched Tectonic mode is per-turn (same lockstep)
     state.scripted_grace_choice = -1;   // searched Abiding Grace pin is per-turn (same lockstep)
     state.scripted_athreos_coin = -1;   // searched Shroud-Veiled end-step target is per-turn
+    state.scripted_endstep_blink = -1;  // searched end-step blink pin is per-turn (Flicker; lockstep with the rollout)
     state.scripted_tectonic_keep = -1;  // ...and its mode-B keep pin (same lockstep)
     state.scripted_bruna_gather = -1;   // searched Bruna gather subset is per-turn (same lockstep)
     state.scripted_combat_aura_swap = -1;   // searched Arcanum Wings combat swap (same lockstep)
@@ -1603,6 +1604,10 @@ void GameEngine::EndStep(GameState& state)
     // this step, before any other beginning-of-step effect below resolves (CR 603.3d). Lockstep twin
     // at the top of TurnSolver::SimulateEndAndStartNextTurn; empty for every deck without the card.
     const std::vector<int> grace_snapshot = SnapshotEndStepGraceTargets(state);
+    // The end-step blinkers' triggers and legal targets (Teleportation Circle / Soulherder / Thassa; CR 603.3d),
+    // fixed at the same moment. Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; empty for every
+    // deck without one.
+    const EndStepBlinkSnapshot blink_snapshot = SnapshotEndStepBlinks(state);
     // Reaper from the Abyss's intervening if ("if a creature died this turn") is checked as the step
     // begins, with its trigger (CR 603.4) -- snapshotted here, before any beginning-of-step effect below.
     // Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; 0 for every deck without it.
@@ -1625,7 +1630,7 @@ void GameEngine::EndStep(GameState& state)
             const Permanent leaving = state.battlefield[i];
             state.exile.push_back(RevealedCard(leaving.card));
             state.battlefield.erase(state.battlefield.begin() + i);
-            ResolveAthreosExile(state, leaving);
+            ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
         }
     }
     // Unearth's "exile it at the beginning of the next end step" (Permanent::unearthed). Lockstep twin
@@ -1654,6 +1659,10 @@ void GameEngine::EndStep(GameState& state)
     // creature on the battlefield by the time this checks (both are beginning-of-end-step triggers
     // we control; making the token first is the order that keeps the enchantment).
     PerformEndStepNoCreatureSacrifice(state);
+    // The end-step blinks (searched Plan::endstep_blink_choice, consumed here; ONE shared resolver). After the
+    // intervening-if checks above, before Manabond / Grace. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn,
+    // same position. Deck-gated no-op elsewhere.
+    PerformEndStepBlinks(state, blink_snapshot);
     // Abiding Grace's "choose one" (gain 1 / return an MV-1 creature card), the searched
     // Plan::grace_choice pin. Last: the intervening-ifs above (Ocelot's "if you gained life this
     // turn", Pyrohemia's "if no creatures") were checked as the step began (CR 603.4), so neither may

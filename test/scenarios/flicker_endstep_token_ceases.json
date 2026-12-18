@@ -1,0 +1,53 @@
+{
+  "_comment": [
+    "A blinked TOKEN ceases to exist (CR 111.7; ApplyBlink used to return it as a non-token card). Soulherder +",
+    "a 0/1 Plant token: blinking the token (a rank AFTER decline in the default order -- the search must find it)",
+    "gives Soulherder a counter (the token was exiled) and the token does not come back. T6: the 2/2 attacks for",
+    "2 = win (T5's 1 took 3 -> 2). The Plant is gone at the end."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 3,
+  "battlefield": [
+    {
+      "name": "Soulherder",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "token": true,
+      "power": 0,
+      "toughness": 1,
+      "subtypes": [
+        "Plant"
+      ],
+      "color": "G",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 6,
+  "expect_win_turn": 6,
+  "expect_battlefield_counts": {
+    "0/1 Plant Token": 0,
+    "Soulherder": 1
+  }
+}

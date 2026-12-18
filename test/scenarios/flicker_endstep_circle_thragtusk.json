@@ -1,0 +1,55 @@
+{
+  "_comment": [
+    "End-step blink (Flicker 2026-12-18): Teleportation Circle at OUR end step exiles Thragtusk and returns it --",
+    "the exile half fires its LTB (a 3/3 Beast token), the return its ETB (gain 5). One trigger, one legal class.",
+    "20 + 5 = 25 life, Thragtusk still on the battlefield (a new object), one Beast token."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 20,
+  "battlefield": [
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Thragtusk",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 5,
+  "expect_no_win": true,
+  "expect_active_life": 25,
+  "expect_battlefield_counts": {
+    "Thragtusk": 1,
+    "3/3 Beast Token": 1
+  }
+}

@@ -38,9 +38,9 @@ Goldfish notes that shape this deck:
 | Hinterland Harbor | 1 | implemented (int#1) | none | checkland Forest/Island (checkland_subtypes) |
 | Reflector Mage | 2 | implemented (int#1) | A (target, once per instance) | etb_bounce_opp_creature -> ResolveEtbBounceOppCreature; provisional: identity-fold pick, cast-lock rider |
 | Panharmonicon | 3 | implemented (int#1) | none (doubled choices A, per instance) | enter_trigger_doubler_types -> EnterTriggerCount; instance loop in FireOwnEtbTriggers + FireCreatureEnterWatchers; Slime/Reflector pick-all-first |
-| Teleportation Circle | 3 | drafted | A (flicker, needs optional:true decline) | shared end-step blink resolver + searched pin |
-| Soulherder | 3 | drafted | A (flicker) | + exile watcher |
-| Thassa, Deep-Dwelling | 3 | drafted | A (flicker) | provisional: {3}{U} tap ability inert |
+| Teleportation Circle | 3 | implemented (int#2) | A (`flicker`, optional:true) | shared end-step blink resolver PerformEndStepBlinks + searched pin Plan::endstep_blink_choice |
+| Soulherder | 3 | implemented (int#2) | A (`flicker`) | + exile watcher NoteCreatureExiledFromBattlefield at every battlefield->exile route |
+| Thassa, Deep-Dwelling | 3 | implemented (int#2) | A (`flicker`) | devotion gate (Heliod path); provisional: {3}{U} tap ability inert |
 | Venser, the Sojourner | 3 | drafted | A (target) | delayed end-step return; -1 no-op provisional; emblem |
 | Aether Channeler | 3 | drafted | A (attack_mode etb + target) | per-instance searched modal ETB incl. non-cast entries |
 | Acidic Slime (existing) | - | revisited (int#1) | A (target, once per instance) | multi-instance pick (EtbDestroyTargetPicks), own-indestructible tier, oracle bracket refreshed (opponent lands exist) |
@@ -96,6 +96,80 @@ Integrator #1 (Hinterland Harbor, Reflector Mage, Panharmonicon, Acidic Slime mu
   lands; Slime with an own indestructible permanent). All matched base byte for byte. PD's provider overrides
   the pick, so the new own-indestructible tier only moves decks on the BASE provider. Checked on the Flicker
   deck: Slime targets Nylea and no Forest is lost.
+
+Integrator #2 (Teleportation Circle, Soulherder, Thassa, the shared end-step blink, ApplyBlink fixes), 2026-12-18:
+
+7. **Thassa's `{3}{U}: Tap another target creature` is not modelled** (`[PARTIAL]`): the opponent never blocks, and
+   tapping one of our own creatures has no payoff in this list.
+8. **End-step blink default order** (the playout's front beyond the horizon, and branch order): clean nontokens by mana
+   value (descending), then decline, then tokens / permanents with counters or attachments. Order only: every class
+   and decline is a searched rank in the window.
+9. **End-step blink folds (sound, default ON, reported for visibility):** identical permanents fold to one class
+   (SacReadinessBaseKey); a plain noncreature artifact whose every JSON key is on a reviewed static whitelist
+   (`CardDefinition::blink_noop`, today only Panharmonicon's `enter_trigger_doubler_types`) folds into decline.
+10. **Fixed trigger order:** the end-step blinks resolve after Pyrohemia's no-creature check and before Manabond /
+    Abiding Grace, in battlefield order (all ours, CR 603.3b; per-ordinal ranks make every ordered outcome reachable).
+11. **Plan-fan headroom is an upper bound** (creature / artifact casts of the plan + 1 slack for a token); a board with
+    more new targets than that before the end step is covered by the crossing's BoundaryFan digit, not the plan fan.
+12. **Known residuals:** `ApplyBlink` keeps m_number, so an Aura / Equipment on a blinked permanent stays attached
+    (real Magic drops it; no blink deck attaches to a blinked object today). The Extraplanar Lens imprint of an animated
+    land creature does not call the exile watcher (no deck pairs them). The game-log JSON records no END-step action
+    (the blinks show in the viewer's play events and in the next phase's board).
+13. **Human prompt timing:** the viewer asks each end-step trigger's target as that trigger RESOLVES (in battlefield
+    order), so a person choosing the second target has seen the first blink's result (e.g. a Wall draw); in real Magic
+    every target is chosen as the triggers go on the stack. The autonomous search is unaffected (its per-ordinal ranks
+    are fixed before the step).
+
+### Integrator #2 implementation notes (2026-12-18)
+
+- **Shared resolver** `PerformEndStepBlinks(state, snapshot)` (SpellEffects.h, after ApplyBlink): snapshot
+  `SnapshotEndStepBlinks` taken beside Abiding Grace's at the top of `GameEngine::EndStep` and of the rollout twin
+  `SimulateEndAndStartNextTurn`; resolution after `PerformEndStepNoCreatureSacrifice` in both. Options
+  `EndStepBlinkOptions` (classes + decline, `DecisionProvider::EndStepBlinkOptions` may reorder/restrict).
+- **Pin** `GameState::scripted_endstep_blink` (int64, 5 bits x 12 ordinals, -1 = front) <- `Plan::endstep_blink_choice`.
+  Searched by (a) the post-dedup plan fan beside Grace/Athreos (`EnumerateEndStepBlinkCodes`, idle plan included),
+  (b) a BoundaryFan odometer digit (`eb_`, widths learned via `t_endstep_blink_probe`), (c) the executor's crossing node
+  (`ChooseRealCrossingReanimate`, now also returns the blink pin; AIEngine::DecideCrossingFetch). Overflow (a 13th
+  ordinal or a list wider than 32) is reported to the census and to stderr once -- never a silent front.
+- **Census** `MTG_ENDSTEP_BLINK_STATS=1` (blinkcensus, TurnSolver.cpp).
+- **Exile watcher** `NoteCreatureExiledFromBattlefield(state, departed_copy)` (SpellEffects.h beside PutPlusCounters):
+  called at every battlefield->exile route (ApplyBlink, the Athreos-hooked sites, UnearthedLeftBattlefield (unearth +
+  champion), PermanentsLeftBattlefieldTogether (Worldfire), Merfolk champion, Skyclave, linked "until leaves" exile,
+  Archdruid's Charm, end-of-combat token exile, the end-step exile_at_end sweeps in both worlds).
+- **ApplyBlink** -> `ApplyBlinkFiltered(..., BlinkFilter)`: target filter (Creature / Permanent / ArtifactOrCreature /
+  AnyCreature); a blinked TOKEN ceases to exist (CR 111.7); a LAND returns through `EnterLand` (enters-tapped rules,
+  landfall); a planeswalker returns with its starting loyalty; devotion refreshed on the exile.
+- **Thassa / the "Nylea fought as a creature" observation:** the scenario harness stamps deck constants from the
+  fixture's DECK (`StampDeckTraits`), so a god staged on a fixture board whose deck holds no devotion card has
+  `deck_has_devotion_creature` false and is never retyped -- a harness partial-state artifact, not a runner bug. In real
+  games only our own deck's gods reach the battlefield (the opponent only plays lands), and the Flicker deck now stamps
+  the bit through Thassa. Fixtures `thassa_devotion_off/on` pin both sides.
+- **Hooks for integrator #3 (Venser):** `g_endstep_pre_blink_returns` (a function pointer run inside
+  PerformEndStepBlinks after the snapshot, before the blinks -- install the delayed "return at the next end step" there
+  so a returned permanent is a new object no blink can target); `NoteCreatureExiledFromBattlefield` for the +2 exile and
+  any emblem exile; the pin plumbing pattern = every site that mentions `endstep_blink_choice` /
+  `scripted_endstep_blink` / `EndStepBlinkPin` (mirrors `crossing_land_choice` site by site, plus the Grace-shaped plan fan).
+
+### Integrator #2 validation (2026-12-18)
+
+- Build `MTG_BUILD_JOBS=8 ./build.sh` rc=0 (GameState 1920 -> 1928, Plan 848 -> 856, both folded).
+- `test/scenarios.sh`: 807/807 pass, 9 new `test/scenarios/flicker_endstep_*`: Circle blinks Thragtusk (LTB Beast +
+  ETB 5), the SEARCHED non-front pick (Circle blinks the MV-2 Wall of Omens over the MV-5 Slime for the T6 kill),
+  Soulherder's counter from its blink, a blinked token ceases to exist (and the search picks the after-decline rank),
+  the Circle DECLINES on a lone lethal token, Thassa devotion off (no attack) / on (6/5 kill), Thassa blinks Wall while
+  not a creature, and a creature blinked at our end step attacks next turn (CR 302.6).
+- Flicker 40 games (seed 9001, d3 b20, 8 threads), `MTG_FD_ORACLE=1`: 0 `[fd-diverge]`; avg 6.55 (7.95 on the
+  pre-slice binary, where the three cards were inert). Census: searched-frame 0, overflow 0, real 0.
+- **Search cost:** the same 40 games, no oracle: pre-slice 69.6 s wall / 288 CPU-s (7.2 CPU-s/game) -> 207.8 s wall /
+  1098 CPU-s (27.5 CPU-s/game), 3.8x; the slowest game 208 s (gi 0). Known shape: at a node with depth left an
+  unfanned base plan's crossing fans the blink digit again while its plan variants cover the same codes (the Abiding
+  Grace precedent has the same duplication).
+- Byte-identity, pre-slice binary vs new, 100 games each (seed 5101, d3 b20, 8 threads, `--ignore-play-profile`):
+  Prevent Damage, Sea Creatures, Angels, Eldrazi Displacer Flicker identical in full game-log JSON. Melira Pod: every
+  win turn identical; 2 game logs differ, both from the ApplyBlink LAND fix -- Felidar Guardian blinks a fast land
+  (Razorverge Thicket / Blooming Marsh) beside three other lands, which now correctly returns TAPPED (gi 75), and in
+  gi 69 Felidar's searched cast variant therefore blinks a Darkbore Pathway instead. The token fix moved no game in
+  this sample (no blink of a token occurred).
 
 ## Approved deferrals
 

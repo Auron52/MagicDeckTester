@@ -1,0 +1,61 @@
+{
+  "_comment": [
+    "Thassa at devotion to blue 5 (her {U} + two Soulherders + two Reflector Mages, all summoning sick) IS a",
+    "6/5 creature and attacks for the kill on turn 5."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 6,
+  "battlefield": [
+    {
+      "name": "Thassa, Deep-Dwelling",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Soulherder",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Soulherder",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Reflector Mage",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Reflector Mage",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "max_turns": 5,
+  "expect_win_turn": 5
+}

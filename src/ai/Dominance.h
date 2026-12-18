@@ -742,7 +742,11 @@ static_assert(sizeof(Player) == 224,
 // flip tape) on a blinded search copy, FOLDED in Build() value-gated (0 in real play and every unblinded search).
 // DotH pending queue/cursor (+32): transient obligations are rejected by AtCleanBoundary.
 // 1912 + 8 (merge with the Donate cluster stamps; both sides folded their own fields).
-static_assert(sizeof(GameState) == 1920,
+// +8 bytes (2026-12-18, Flicker end-step blinks; 1920 -> 1928): `scripted_endstep_blink` (int64, the searched per-ordinal
+// blink pin). FUTURE-DETERMINING (set by the turn's plan apply or the crossing fan, consumed by this turn's end step),
+// FOLDED in Build() value-gated (and in the TurnSolver keys). `deck_has_endstep_blink` / `deck_has_exile_watcher`
+// (bools in padding): DECK CONSTANTS, never folded.
+static_assert(sizeof(GameState) == 1928,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1274,6 +1278,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     { fold(0x464355500000ull + static_cast<std::uint64_t>(s.scripted_eot_face_up)); }
     if (s.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (Maze's End I3), same class, value-gated
     { fold(0x584C414E440000ull); fold(static_cast<std::uint64_t>(s.scripted_crossing_lands)); }
+    if (s.scripted_endstep_blink >= 0)   // the end-step blinkers (Flicker), same class, value-gated
+    { fold(0x45424C4E4B0000ull); fold(static_cast<std::uint64_t>(s.scripted_endstep_blink)); }
     if (s.deck_has_turn_gods)
     {
         fold(0x474F44530000ull + (s.keranos_first_own_draw_seen ? 1ull : 0ull));

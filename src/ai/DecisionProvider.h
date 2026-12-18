@@ -654,6 +654,16 @@ public:
     virtual int FlickerTarget(const GameState&, int /*controller*/, int /*self_num*/) const
     { return 0; }
 
+    // EndStepBlinkOptions -- the end-step blinkers (Teleportation Circle, Soulherder, Thassa, Deep-Dwelling; the
+    // shared resolver PerformEndStepBlinks). `opts` = ONE trigger's resolution-time list: target class
+    // representatives (battlefield m_numbers) and kEndStepBlinkDeclineOption, in the engine's default order. The
+    // searched pin is a RANK into this list, so a provider may only REORDER, or RESTRICT on a proven dominance
+    // (and must leave at least one entry -- an emptied list is ignored). Default: untouched. Never consulted in
+    // human play's prompt (the human sees every legal target and decline).
+    static constexpr int kEndStepBlinkDeclineOption = -1;
+    virtual void EndStepBlinkOptions(const GameState& s, int controller, int source_num, std::vector<int>& opts) const
+    { (void)s; (void)controller; (void)source_num; (void)opts; }
+
     // TreasurifyTarget -- Kitesail Larcenist's ETB ("for each player, choose up to one other target
     // artifact or creature that player controls ... become Treasure artifacts"): the m_number of the
     // permanent `target_player` controls to convert, or 0 to choose none. Consulted on the PUT path

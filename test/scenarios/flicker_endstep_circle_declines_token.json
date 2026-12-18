@@ -1,0 +1,54 @@
+{
+  "_comment": [
+    "DECLINE is a searched option: Teleportation Circle's only legal target is a 3/3 Beast token (opponent at 6).",
+    "It attacks on T5 (6 -> 3) and again on T6 for the kill -- only if it survives the T5 end step. Blinking it would",
+    "end it (a token ceases to exist, CR 111.7), so the Circle must decline."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 6,
+  "battlefield": [
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "token": true,
+      "power": 3,
+      "toughness": 3,
+      "subtypes": [
+        "Beast"
+      ],
+      "color": "G",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 6,
+  "expect_win_turn": 6,
+  "expect_battlefield_counts": {
+    "3/3 Beast Token": 1
+  }
+}

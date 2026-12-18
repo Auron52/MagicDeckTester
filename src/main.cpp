@@ -5041,6 +5041,9 @@ static void WriteFlickerDecisionJson(std::ostream& os, const GameState& s, const
     const bool champion = source == "Wanderwine Prophets champion";
     d.Type(champion ? "champion" : "flicker").Source(source).Turn(s)
      .Board(s).HeuristicDefault(heuristic_default);
+    // Every `flicker` decision may be declined (-1: Felidar's "you may", the Lens's "you may", the end-step blinkers'
+    // "up to one" / "you may"), so the GUI must ask even with ONE option (ONE_OPTION_AUTO exempts optional:true).
+    if (!champion) { d.Bool("optional", true); }
     d.Array("options", legal.size(), [&](std::size_t i)
     {
         const Permanent& p = s.battlefield[legal[i]];
@@ -5055,7 +5058,8 @@ static void WriteFlickerDecisionJson(std::ostream& os, const GameState& s, const
     { d.Note("reply a Merfolk option index to exile under this Prophets until it leaves, or -1 to sacrifice Prophets instead. A token ceases to exist on exile."); }
     else
     { d.Note("reply an option index -- the permanent to exile and return (it re-enters untapped and "
-             "fresh; its ETB/LTB triggers fire), or -1 to decline the flicker. Default = the AI's pick."); }
+             "fresh; its ETB/LTB triggers fire; a token ceases to exist), or -1 to decline the flicker. "
+             "Default = the AI's pick."); }
 }
 
 // MORPH -- turn face up at the OPPONENT'S END STEP (the `face_up` decision, SpellEffects.h

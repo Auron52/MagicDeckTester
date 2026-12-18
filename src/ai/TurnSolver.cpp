@@ -1800,6 +1800,7 @@ inline void Record(const GameState& s, const TurnSolver::Plan& first, const Turn
     pl("doth", first.doth_put_choice != dup.doth_put_choice);
     pl("eotfu", first.eot_face_up_choice != dup.eot_face_up_choice);
     pl("xland", first.crossing_land_choice != dup.crossing_land_choice);
+    pl("esblink", first.endstep_blink_choice != dup.endstep_blink_choice);
     pl("atkrel", first.atk_dork_release != dup.atk_dork_release);
     pl("bp", first.bp_choice != dup.bp_choice || first.bp_base != dup.bp_base);
     pl("etbc", first.etbcounter_choice != dup.etbcounter_choice);
@@ -34841,6 +34842,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     { fold(0x454F54465550ull); fold(static_cast<uint64_t>(p.eot_face_up_choice)); }
     if (p.crossing_land_choice >= 0)   // Maze's End I3: Manabond / Burgeoning (value-gated, own domain tag)
     { fold(0x584C414E44ull); fold(static_cast<uint64_t>(p.crossing_land_choice)); }
+    if (p.endstep_blink_choice >= 0)   // the end-step blinkers (Flicker; value-gated, own domain tag)
+    { fold(0x45424C4E4Bull); fold(static_cast<uint64_t>(p.endstep_blink_choice)); }
     // Shadowborn INT-2's demon-trigger pin -- same must-fold rule, value-gated (own domain tag).
     if (p.demon_trigger_choice >= 0)
     { fold(0x44454D4F4Eull); fold(static_cast<uint64_t>(p.demon_trigger_choice)); }   // "DEMON"
@@ -35327,7 +35330,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.suspend_tutor_choice == -1
         && p.next_draw_dredge_choice == -1 && p.next_draw_dredge_pins.empty()
         && p.next_klothys_choice == -1 && p.next_keranos_choice == -1
-        && p.eot_face_up_choice == -1 && p.crossing_land_choice == -1
+        && p.eot_face_up_choice == -1 && p.crossing_land_choice == -1 && p.endstep_blink_choice == -1
         && p.echo_choice == -1 && p.doth_put_choice == -1
         && p.fling_victim_choice == -1 && p.tectonic_mode_choice == -1
         && p.tectonic_keep_choice == -1
@@ -35415,6 +35418,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
         || p.next_keranos_choice >= 0
         || p.eot_face_up_choice >= 0
         || p.crossing_land_choice >= 0
+        || p.endstep_blink_choice >= 0
         // Look-top pins (Risen Reef): every variant is a clone of its base differing only in a land /
         // order entry, and an entry past the decisions the apply actually reaches (a nonland top, a
         // look that never happened) leaves it on its base plan's state -- the inert-duplicate shape.
@@ -36442,6 +36446,8 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
     { h = Mix(h, 0x46435550ull + static_cast<std::uint64_t>(p.eot_face_up_choice)); }
     if (p.crossing_land_choice >= 0)
     { h = Mix(Mix(h, 0x584C414E44ull), static_cast<std::uint64_t>(p.crossing_land_choice)); }
+    if (p.endstep_blink_choice >= 0)
+    { h = Mix(Mix(h, 0x45424C4E4Bull), static_cast<std::uint64_t>(p.endstep_blink_choice)); }
     if (p.demon_trigger_choice >= 0)
     { h = Mix(h, 0x444Dull + static_cast<std::uint64_t>(p.demon_trigger_choice)); }   // value-gated (Shadowborn)
     if (!p.champion_pins.empty())
@@ -68941,6 +68947,7 @@ namespace solvememo
             || a.next_keranos_choice != b.next_keranos_choice
             || a.eot_face_up_choice != b.eot_face_up_choice
             || a.crossing_land_choice != b.crossing_land_choice
+            || a.endstep_blink_choice != b.endstep_blink_choice
             || a.bp_pre != b.bp_pre
             || a.attack_land_search_choice != b.attack_land_search_choice
             || a.upkeep_land_search_choice != b.upkeep_land_search_choice
@@ -93283,6 +93290,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // Abiding Grace's legal-target snapshot, taken as its trigger goes on the stack (the beginning of the
     // end step, before the sweeps below) -- lockstep twin of GameEngine::EndStep's.
     const std::vector<int> grace_snapshot = SnapshotEndStepGraceTargets(state);
+    // The end-step blinkers' trigger + target snapshot -- lockstep twin of GameEngine::EndStep's.
+    const EndStepBlinkSnapshot blink_snapshot = SnapshotEndStepBlinks(state);
     // Reaper's morbid snapshot -- lockstep twin of GameEngine::EndStep's.
     const int morbid_triggers = SnapshotEndStepMorbidTriggers(state);
     // Zhur-Taa Druid's free end-step ping -- lockstep twin of GameEngine::EndStep's. A lethal sweep stops
@@ -93302,7 +93311,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
             const Permanent leaving = state.battlefield[i];
             state.exile.push_back(RevealedCard(leaving.card));
             state.battlefield.erase(state.battlefield.begin() + i);
-            ResolveAthreosExile(state, leaving);
+            ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
         }
     }
     // Unearth's end-step exile (Permanent::unearthed) -- lockstep twin of GameEngine::EndStep, same
@@ -93328,6 +93337,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     PerformEndStepLifegainTokens(state);
     // Pyrohemia's no-creatures end-step sacrifice (lockstep twin of GameEngine::EndStep).
     PerformEndStepNoCreatureSacrifice(state);
+    PerformEndStepBlinks(state, blink_snapshot);   // the end-step blinks (lockstep twin of GameEngine::EndStep)
     // Abiding Grace's end-step "choose one" (lockstep twin of GameEngine::EndStep, same position: last).
     // Manabond's optional end-step dump (Maze's End I3; the searched crossing-land pin). Lockstep twin in the
     // other world, same position. Deck-gated -> a no-op for every other deck.
@@ -93624,6 +93634,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.scripted_tectonic_mode  = -1;            // searched Tectonic mode is per-turn (same lockstep)
     state.scripted_grace_choice   = -1;            // searched Abiding Grace pin is per-turn (same lockstep)
     state.scripted_athreos_coin   = -1;            // searched Shroud-Veiled end-step target is per-turn
+    state.scripted_endstep_blink  = -1;            // searched end-step blink pin is per-turn (Flicker; lockstep w/ GameEngine)
     state.scripted_tectonic_keep  = -1;            // ...and its mode-B keep pin (same lockstep)
     state.scripted_bruna_gather   = -1;            // searched Bruna gather subset (same lockstep)
     state.scripted_combat_aura_swap = -1;          // searched Arcanum Wings combat swap (same lockstep)
@@ -108812,6 +108823,40 @@ static void EnumerateReanimateCodes(const GameState& s, const ReanimateAxisSpec&
     { EnumerateReanimateCodes(s, spec, j + 1, packed | (spec.decline_code << shift), out); }
 }
 
+// THE END-STEP BLINK codes (Flicker 2026-12-18): the EnumerateReanimateCodes walk for the int64 per-ordinal blink pin.
+// Each ordinal's option list is the resolver's own (EndStepBlinkOptions: classes + decline, provider-ordered), applied
+// on COPIES through the resolver's own primitive (ApplyEndStepBlinkChoice -> ApplyBlinkFiltered), so each emitted
+// code is one distinct ordered outcome sequence on this board. `headroom` extra ranks per ordinal stand for permanents
+// the plan puts onto the battlefield before its end step (an upper bound; a rank past the real list clamps,
+// duplicate-not-whiff). ORDER IS KEPT (a Soulherder blinked first sees the later exiles; a Thragtusk's Beast).
+static void EnumerateEndStepBlinkCodes(const GameState& s, const EndStepBlinkSnapshot& snap, int n, int headroom,
+                                       int j, std::int64_t packed, std::vector<int>& blinked,
+                                       std::vector<std::int64_t>& out)
+{
+    if (j == n) { out.push_back(packed); return; }
+    const int shift = kEndStepBlinkPinBits * j;
+    std::vector<int> opts;
+    if (static_cast<std::size_t>(j) < snap.src.size())
+    { opts = EndStepBlinkOptions(s, snap, static_cast<std::size_t>(j), blinked); }
+    else { opts.push_back(DecisionProvider::kEndStepBlinkDeclineOption); }
+    const int w = std::min(static_cast<int>(opts.size()), kEndStepBlinkPinMask + 1);
+    if (w <= 1 && headroom == 0) { EnumerateEndStepBlinkCodes(s, snap, n, headroom, j + 1, packed, blinked, out); return; }
+    for (int r = 0; r < w; ++r)
+    {
+        const int opt = opts[static_cast<std::size_t>(r)];
+        const std::int64_t code = packed | (static_cast<std::int64_t>(r) << shift);
+        if (opt == DecisionProvider::kEndStepBlinkDeclineOption)
+        { EnumerateEndStepBlinkCodes(s, snap, n, headroom, j + 1, code, blinked, out); continue; }
+        GameState c = s;
+        std::vector<int> b2 = blinked;
+        ApplyEndStepBlinkChoice(c, snap, static_cast<std::size_t>(j), opt, b2);
+        EnumerateEndStepBlinkCodes(c, snap, n, headroom, j + 1, code, b2, out);
+    }
+    const int top = std::min(w + headroom, kEndStepBlinkPinMask + 1);
+    for (int r = w; r < top; ++r)
+    { EnumerateEndStepBlinkCodes(s, snap, n, headroom, j + 1, packed | (static_cast<std::int64_t>(r) << shift), blinked, out); }
+}
+
 // How many distinct eligible card NAMES that are not in the graveyard now could be there when the
 // trigger resolves -- the width headroom both axes add per ordinal. An UPPER BOUND: a name counts when
 // a copy is on our battlefield or in hand (or, while we hold a tutor / draw source, in the library) AND
@@ -114044,6 +114089,108 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
     }
 
+    // SEARCHED END-STEP BLINKS (Flicker 2026-12-18; Teleportation Circle / Soulherder / Thassa) -- the post-dedup
+    // fan-out for the blink triggers that resolve at THIS turn's end step, after the plan apply has returned (so the
+    // pick rides the STATE, GameState::scripted_endstep_blink: the Abiding Grace shape). One ORDINAL per blink source
+    // that will be on our battlefield at the end step (the sources out now + every source THIS plan casts or puts),
+    // each a rank into that trigger's resolution-time list (classes + DECLINE, always legal). THE CODES are the
+    // distinct ordered outcome sequences on this board (EnumerateEndStepBlinkCodes) plus `headroom` ranks per ordinal
+    // for the creatures / artifacts the plan adds before its end step (+1 slack for a token one of them may make).
+    // Every plan gets the fan, the idle plan ("do nothing more") included; the base plan itself carries the
+    // all-front code (or the inherited pin). A plan carrying another axis is left to the crossing's BoundaryFan digit.
+    if (!cont_axes_only && state.deck_has_endstep_blink && !HumanPlayActive())
+    {
+        const int me = state.active_player_index;
+        int n_bf = 0;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && d->params.endstep_blink_target != 0) { ++n_bf; }
+        }
+        struct PlanBlink { int sources = 0; int bodies = 0; std::vector<const CardDefinition*> cast_src; };
+        auto plan_blink = [&](const TurnSolver::Plan& p) -> PlanBlink
+        {
+            PlanBlink pb;
+            bool any_cast = false;
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard
+                    && a.kind != Action::Kind::ActivateVial && a.kind != Action::Kind::BronzePut) { continue; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr) { continue; }
+                any_cast = true;
+                if (d->params.endstep_blink_target != 0) { ++pb.sources; pb.cast_src.push_back(d); }
+                if (d->card.IsCreature() || d->card.HasType(CardType::Artifact)) { ++pb.bodies; }
+            }
+            if (any_cast) { ++pb.bodies; }   // slack: a token one of them makes
+            return pb;
+        };
+        std::vector<PlanBlink> per_plan(all.size());
+        bool any_consumer = n_bf > 0;
+        for (std::size_t i = 0; i < all.size(); ++i)
+        { per_plan[i] = plan_blink(all[i]); if (per_plan[i].sources > 0) { any_consumer = true; } }
+        if (any_consumer)
+        {
+            const EndStepBlinkSnapshot snap_now = SnapshotEndStepBlinks(state);
+            // Codes per (cast sources' definitions, headroom): the synthetic snapshot appends the cast sources (they
+            // enter after everything on the board now, so they trigger last), each targeting what is here now.
+            std::map<std::pair<std::vector<const CardDefinition*>, int>, std::vector<std::int64_t>> codes_cache;
+            auto codes_for = [&](const PlanBlink& pb) -> const std::vector<std::int64_t>&
+            {
+                auto key = std::make_pair(pb.cast_src, pb.bodies);
+                auto it = codes_cache.find(key);
+                if (it != codes_cache.end()) { return it->second; }
+                EndStepBlinkSnapshot snap = snap_now;
+                for (const CardDefinition* d : pb.cast_src)
+                {
+                    const BlinkFilter f = EndStepBlinkFilterOf(d->params);
+                    std::vector<int> legal;
+                    for (const Permanent& q : state.battlefield)
+                    { if (EndStepBlinkTargetLegal(state, q, me, -1, f, false)) { legal.push_back(q.card.m_number); } }
+                    snap.src.push_back(-1);
+                    snap.name.push_back(d->card.m_name.str());
+                    snap.filter.push_back(f);
+                    snap.other.push_back(d->params.endstep_blink_other);
+                    snap.legal.push_back(std::move(legal));
+                }
+                const int n = std::min(kEndStepBlinkMaxOrdinals, static_cast<int>(snap.src.size()));
+                std::vector<std::int64_t> codes;
+                std::vector<int> blinked;
+                EnumerateEndStepBlinkCodes(state, snap, n, pb.bodies, 0, 0, blinked, codes);
+                return codes_cache.emplace(std::move(key), std::move(codes)).first->second;
+            };
+            const std::int64_t inherited = state.scripted_endstep_blink;
+            std::vector<TurnSolver::Plan> extra;
+            for (std::size_t i = 0, n_base = all.size(); i < n_base; ++i)
+            {
+                const TurnSolver::Plan& p = all[i];
+                // Base plans only -- one axis at a time, so cost stays additive (the Grace filter).
+                if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
+                    || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
+                    || p.discard_choice >= 0 || p.vial_charge_choice >= 0
+                    || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
+                    || p.tectonic_keep_choice >= 0
+                    || p.bruna_gather_choice >= 0 || p.combat_aura_swap_choice >= 0
+                    || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.combat_dig_choice >= 0
+                    || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
+                    || p.athreos_coin_choice >= 0 || p.endstep_blink_choice >= 0
+                    || !p.sac_pins.empty()) { continue; }
+                if (n_bf + per_plan[i].sources <= 0) { continue; }
+                for (const std::int64_t code : codes_for(per_plan[i]))
+                {
+                    if (inherited >= 0 ? code == inherited : code == 0) { continue; }
+                    TurnSolver::Plan v = p;
+                    v.endstep_blink_choice = code;
+                    extra.push_back(std::move(v));
+                }
+            }
+            TRACE("blinkaxis", "T%d %zu plan(s) -> %zu end-step blink variant(s) (bf=%d)",
+                  state.turn_number, all.size(), extra.size(), n_bf);
+            all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
+        }
+    }
+
     // SEARCHED DEMON TRIGGERS (Shadowborn INT-2) -- the post-dedup fan-out for Reaper from the Abyss's
     // end-step morbid destroy TARGET and Abhorrent Overlord's next-upkeep sacrifice VICTIM. Both resolve
     // after the plan apply has returned, so the pick rides the STATE (Plan::demon_trigger_choice ->
@@ -119075,7 +119222,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 848;   // +16: setup prefix, content-keyed by AppendOrchardCollectionSignature in Xaxes.
+static constexpr std::size_t kPlanDomAssertedSize = 856;   // +8: endstep_blink_choice (Flicker; in Xaxes). +16: setup prefix, content-keyed by AppendOrchardCollectionSignature in Xaxes.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -119268,6 +119415,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.next_klothys_choice);
             add(pl.next_keranos_choice);
             add(pl.crossing_land_choice);   // Manabond / Burgeoning (I3): in padding, so the size pin cannot catch it
+            add(pl.endstep_blink_choice);   // the end-step blinkers (Flicker)
             add(pl.eot_face_up_choice);   // morph's opponent-end-step flip: in padding, so the size pin cannot catch it
             add(pl.demon_trigger_choice);   // Shadowborn's demon triggers: in padding, so the size pin cannot catch it
             add(pl.echo_choice);   // the searched echo pin: in padding, so the size pin cannot catch it
@@ -119507,6 +119655,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (a.next_keranos_choice != b.next_keranos_choice) { d += " next_keranos_choice"; }
     if (a.eot_face_up_choice != b.eot_face_up_choice) { d += " eot_face_up_choice"; }
     if (a.crossing_land_choice != b.crossing_land_choice) { d += " crossing_land_choice"; }
+    if (a.endstep_blink_choice != b.endstep_blink_choice) { d += " endstep_blink_choice"; }
     if (!(a.combat_crack_choice == b.combat_crack_choice)) { d += " combat_crack_choice"; }
     if (!(a.combat_transform_choice == b.combat_transform_choice)) { d += " combat_transform_choice"; }
     if (!(a.militia_pride_pay_choice == b.militia_pride_pay_choice)) { d += " militia_pride_pay_choice"; }
@@ -119711,6 +119860,7 @@ inline void Note(const GameState& node, int depth, const TurnSolver::Plan& v, co
     base += "]";
     if (!v.fetch_target.empty()) { base += " fetch=" + v.fetch_target; }
     if (v.crossing_land_choice >= 0) { base += " xl=" + std::to_string(v.crossing_land_choice); }
+    if (v.endstep_blink_choice >= 0) { base += " esb=" + std::to_string(v.endstep_blink_choice); }
     std::vector<std::string> cn;
     for (const Action& a : bp) { cn.push_back(ActName(a)); }
     std::sort(cn.begin(), cn.end());
@@ -122680,6 +122830,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         if (state.scripted_boundary_keranos >= 0) { mix(0x4B455241ull + state.scripted_boundary_keranos); }
         if (state.scripted_eot_face_up >= 0) { mix(0x46435550ull + static_cast<std::uint64_t>(state.scripted_eot_face_up)); }
         if (state.scripted_crossing_lands >= 0) { mix(0x584C414E44ull); mix(static_cast<std::uint64_t>(state.scripted_crossing_lands)); }
+        if (state.scripted_endstep_blink >= 0) { mix(0x45424C4E4Bull); mix(static_cast<std::uint64_t>(state.scripted_endstep_blink)); }
         if (state.m1_hand_turn == state.TurnSeq())
         {
             mix(0x11BA + static_cast<std::uint64_t>(state.m1_hand_n));
@@ -126084,6 +126235,8 @@ static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const 
     if (stored.deck_has_draw_ping != now.deck_has_draw_ping) { d += " deck_has_draw_ping=" + std::to_string(static_cast<long long>(stored.deck_has_draw_ping)) + "/" + std::to_string(static_cast<long long>(now.deck_has_draw_ping)); }
     if (stored.deck_has_echo != now.deck_has_echo) { d += " deck_has_echo=" + std::to_string(static_cast<long long>(stored.deck_has_echo)) + "/" + std::to_string(static_cast<long long>(now.deck_has_echo)); }
     if (stored.deck_has_endstep_reanimate != now.deck_has_endstep_reanimate) { d += " deck_has_endstep_reanimate=" + std::to_string(static_cast<long long>(stored.deck_has_endstep_reanimate)) + "/" + std::to_string(static_cast<long long>(now.deck_has_endstep_reanimate)); }
+    if (stored.deck_has_endstep_blink != now.deck_has_endstep_blink) { d += " deck_has_endstep_blink=" + std::to_string(static_cast<long long>(stored.deck_has_endstep_blink)) + "/" + std::to_string(static_cast<long long>(now.deck_has_endstep_blink)); }
+    if (stored.deck_has_exile_watcher != now.deck_has_exile_watcher) { d += " deck_has_exile_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_exile_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_exile_watcher)); }
     if (stored.deck_has_equip_ds_grant != now.deck_has_equip_ds_grant) { d += " deck_has_equip_ds_grant=" + std::to_string(static_cast<long long>(stored.deck_has_equip_ds_grant)) + "/" + std::to_string(static_cast<long long>(now.deck_has_equip_ds_grant)); }
     if (stored.deck_has_equip_mana_grant != now.deck_has_equip_mana_grant) { d += " deck_has_equip_mana_grant=" + std::to_string(static_cast<long long>(stored.deck_has_equip_mana_grant)) + "/" + std::to_string(static_cast<long long>(now.deck_has_equip_mana_grant)); }
     if (stored.deck_has_etb_counter_payer != now.deck_has_etb_counter_payer) { d += " deck_has_etb_counter_payer=" + std::to_string(static_cast<long long>(stored.deck_has_etb_counter_payer)) + "/" + std::to_string(static_cast<long long>(now.deck_has_etb_counter_payer)); }
@@ -126179,6 +126332,7 @@ static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const 
     if (stored.scripted_fb_hold != now.scripted_fb_hold) { d += " scripted_fb_hold=" + std::to_string(static_cast<long long>(stored.scripted_fb_hold)) + "/" + std::to_string(static_cast<long long>(now.scripted_fb_hold)); }
     if (stored.scripted_fling_victim != now.scripted_fling_victim) { d += " scripted_fling_victim=" + std::to_string(static_cast<long long>(stored.scripted_fling_victim)) + "/" + std::to_string(static_cast<long long>(now.scripted_fling_victim)); }
     if (stored.scripted_grace_choice != now.scripted_grace_choice) { d += " scripted_grace_choice=" + std::to_string(static_cast<long long>(stored.scripted_grace_choice)) + "/" + std::to_string(static_cast<long long>(now.scripted_grace_choice)); }
+    if (stored.scripted_endstep_blink != now.scripted_endstep_blink) { d += " scripted_endstep_blink=" + std::to_string(static_cast<long long>(stored.scripted_endstep_blink)) + "/" + std::to_string(static_cast<long long>(now.scripted_endstep_blink)); }
     if (stored.scripted_saga_target != now.scripted_saga_target) { d += " scripted_saga_target=" + std::to_string(static_cast<long long>(stored.scripted_saga_target)) + "/" + std::to_string(static_cast<long long>(now.scripted_saga_target)); }
     if (stored.scripted_tectonic_keep != now.scripted_tectonic_keep) { d += " scripted_tectonic_keep=" + std::to_string(static_cast<long long>(stored.scripted_tectonic_keep)) + "/" + std::to_string(static_cast<long long>(now.scripted_tectonic_keep)); }
     if (stored.scripted_tectonic_mode != now.scripted_tectonic_mode) { d += " scripted_tectonic_mode=" + std::to_string(static_cast<long long>(stored.scripted_tectonic_mode)) + "/" + std::to_string(static_cast<long long>(now.scripted_tectonic_mode)); }
@@ -128203,6 +128357,8 @@ static TranspositionTable::Key BuildDedupKeyBeforeLandSearchPins(const GameState
     { Fold(k, 0x46435550ull + static_cast<std::uint64_t>(state.scripted_eot_face_up)); }
     if (state.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (I3)
     { Fold(k, 0x584C414E44ull); Fold(k, static_cast<std::uint64_t>(state.scripted_crossing_lands)); }
+    if (state.scripted_endstep_blink >= 0)   // the end-step blinkers (Flicker)
+    { Fold(k, 0x45424C4E4Bull); Fold(k, static_cast<std::uint64_t>(state.scripted_endstep_blink)); }
     if (state.deck_has_turn_gods)
     {
         Fold(k, 0x474F44530000ull + (state.keranos_first_own_draw_seen ? 1ull : 0ull));
@@ -132246,6 +132402,46 @@ struct Installer
 static Installer s_installer;
 }
 long long TurnSolver::ChampionSearchedFrameUnpinnedForTest() { return championcensus::g_searched.load(); }
+
+// MTG_ENDSTEP_BLINK_STATS: the no-greedy census for the END-STEP BLINKS (Flicker 2026-12-18; PerformEndStepBlinks'
+// unpinned branch, the provider's front). Every in-window end step is pinned -- by the plan fan (a base plan's own
+// all-front branch rides the BoundaryFan digit when its crossing has depth left) or by the crossing fan -- so an
+// UNPINNED decision with a real choice must be a playout beyond the horizon (permitted), outside any search, or the
+// executor's real end step (whose crossing node searched it, or the committed line carried a pin). The
+// searched-frame bucket and the overflow bucket must read 0. =2 prints each searched-frame hit.
+namespace blinkcensus
+{
+inline std::atomic<long long> g_searched{0}, g_narrow{0}, g_edge{0}, g_outside{0}, g_real{0}, g_overflow{0};
+static void Note(const GameState& s, int width, bool overflow)
+{
+    if (overflow) { g_overflow.fetch_add(1, std::memory_order_relaxed); return; }
+    if (g_real_resolution) { g_real.fetch_add(1, std::memory_order_relaxed); return; }
+    if (HumanPlayActive() || !greedywindow::InWindow(0)) { g_outside.fetch_add(1, std::memory_order_relaxed); return; }
+    if (t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0))
+    { g_narrow.fetch_add(1, std::memory_order_relaxed); return; }
+    if (EchoEdgeFoldHere(s)) { g_edge.fetch_add(1, std::memory_order_relaxed); return; }
+    g_searched.fetch_add(1, std::memory_order_relaxed);
+    if (EnvInt("MTG_ENDSTEP_BLINK_STATS", 0) >= 2)
+    {
+        std::fprintf(stderr, "[endstep-blink] SEARCHED-FRAME unpinned decision: seed=%llu T%d width=%d nest=%d "
+                     "echo_td=%d bp=%d\n", static_cast<unsigned long long>(s.game_seed), s.turn_number, width,
+                     g_rollout_nest, t_echo_rollout_turn_depth, g_bp_enum_depth);
+    }
+}
+struct Installer
+{
+    Installer() { if (EnvOn("MTG_ENDSTEP_BLINK_STATS")) { g_endstep_blink_unpinned_hook = &Note; } }
+    ~Installer()
+    {
+        if (g_endstep_blink_unpinned_hook == nullptr) { return; }
+        std::fprintf(stderr, "[endstep-blink] unpinned decisions: searched-frame=%lld (must be 0) playout=%lld "
+                             "edge=%lld outside-window=%lld real=%lld | overflow=%lld (must be 0)\n",
+                     g_searched.load(), g_narrow.load(), g_edge.load(), g_outside.load(), g_real.load(),
+                     g_overflow.load());
+    }
+};
+static Installer s_installer;
+}
 void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &championcensus::Note; }
 
 // THE BOUNDARY FAN, generalised (searched echo + searched Defense of the Heart). Every in-window crossing site
@@ -132258,6 +132454,25 @@ void TurnSolver::ArmChampionCensusForTest() { g_champion_unpinned_hook = &champi
 // fixed list, as before); the Defense of the Heart ranks are the inner ODOMETER over the trigger ordinals the
 // state's pin does not cover, its radices learned crossing by crossing. With no Defense of the Heart live the
 // iteration, the copies and the recording are exactly the echo boundary fan's (byte-identical).
+// THE END-STEP BLINK digit's liveness (Flicker 2026-12-18): our end step will resolve at least one end-step blink
+// trigger (a Teleportation Circle / Soulherder / Thassa of ours is on the battlefield) and the state's pin does not
+// cover it (the plan fan sets it; an unfanned plan -- one carrying another axis -- leaves it to this crossing). Same
+// scope as the crossing-land digit (beyond the horizon -- a narrowed playout, the d0 runner -- the front is the
+// permitted playout; at a constant-leaf edge a deeper pass searches the crossing; human play answers the prompt).
+// Each ordinal's width is learned per crossing (t_endstep_blink_probe). False for every deck without a blinker.
+static bool EndStepBlinkUncoveredPending(const GameState& state)
+{
+    if (!state.deck_has_endstep_blink || state.scripted_endstep_blink >= 0 || g_bp_enum_depth != 0
+        || t_rollout_narrow || HumanPlayActive() || EchoEdgeFoldHere(state)) { return false; }
+    const int me = state.active_player_index;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.endstep_blink_target != 0) { return true; }
+    }
+    return false;
+}
 class BoundaryFan
 {
 public:
@@ -132277,7 +132492,7 @@ public:
             if (stut_) { InitStutCover(pre); }
             return;
         }
-        if (reanim_only) { InitReanim(pre); return; }
+        if (reanim_only) { InitReanim(pre); eb_ = EndStepBlinkUncoveredPending(pre); return; }
         if (land_only) { land_ = UpkeepLandUncoveredPending(pre); return; }
         if (with_echo) { echo_ = EchoBoundaryPins(pre); }
         // Upkeep effects can change the top card before the first draw. Fan
@@ -132358,11 +132573,14 @@ public:
         // Manabond / Burgeoning (Maze's End I3): an odometer over the crossing's land-put decisions, in event order,
         // each ordinal's width learned by the crossing that resolves it. False for every other deck.
         cl_ = CrossingLandUncoveredPending(pre);
+        // The end-step blinkers (Flicker): an odometer over this end step's blink triggers, widths learned per crossing.
+        eb_ = EndStepBlinkUncoveredPending(pre);
     }
     // Will the site cross more than once? Decided BEFORE the first crossing, so a live Defense of the Heart counts
     // (its menu is learned on the first crossing): the site then crosses per-crossing copies of its state.
-    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_; }
+    bool Copies() const { return echo_.size() > 1 || doth_ || tutor_ || stut_ || miracle_ || land_ || grace_ || emeria_ || dredge_ || klothys_ || keranos_ || fu_ || horn_ || ulk_ || cl_ || eb_; }
     bool CrossingLandLive() const { return cl_; }
+    bool EndStepBlinkLive() const { return eb_; }
     bool FaceUpLive() const { return fu_; }
     bool HornLive() const { return horn_; }
     bool UpkeepLegendLive() const { return ulk_; }
@@ -132446,6 +132664,22 @@ public:
                 }
             }
             ResetCl();
+        }
+        // The end-step blinks: OUTSIDE the digits above (our end step precedes the opponent's turn and our upkeep, whose
+        // menus those re-learn per crossing), an odometer over the blink ordinals, each width learned per crossing.
+        if (eb_)
+        {
+            for (int j = std::min(eb_nobs_, kEndStepBlinkMaxOrdinals) - 1; j >= 0; --j)
+            {
+                if (eb_ranks_[j] + 1 < eb_sizes_[j])
+                {
+                    ++eb_ranks_[j];
+                    for (int k = j + 1; k < kEndStepBlinkMaxOrdinals; ++k) { eb_ranks_[k] = 0; eb_sizes_[k] = 1; }
+                    eb_nobs_ = j + 1;
+                    return true;
+                }
+            }
+            ResetEb();
         }
         if (dredge_ && !dredge_pending_.empty())
         {
@@ -132562,6 +132796,7 @@ public:
         if (horn_) { sx.scripted_upkeep_horn = horn_rank_; }
         if (ulk_) { SetLegendKeepUpkeepPin(sx, ulk_menu_[ulk_rank_]); }
         if (cl_) { sx.scripted_crossing_lands = ClPack(); }
+        if (eb_) { sx.scripted_endstep_blink = EbPack(); }
     }
     // The crossing itself (SimulateEndAndStartNextTurn), with the probe open when a Defense of the Heart is live
     // so the fan learns the menu sizes this crossing met.
@@ -132613,6 +132848,13 @@ public:
         for (int j = 0; j < std::min(cl_nobs_, kCrossingLandMaxOrdinals); ++j) { if (cl_sizes_[j] > 1) { return ClPack(); } }
         return -2;
     }
+    // The end-step blink pin to RECORD: the ranks this crossing resolved, when any ordinal had a choice (-2 = none).
+    std::int64_t EndStepBlinkPin() const
+    {
+        if (!eb_) { return -2; }
+        for (int j = 0; j < std::min(eb_nobs_, kEndStepBlinkMaxOrdinals); ++j) { if (eb_sizes_[j] > 1) { return EbPack(); } }
+        return -2;
+    }
     void Record(TurnSolver::Plan& p) const
     {
         if (EchoPin() != -2) { p.echo_choice = static_cast<std::int16_t>(EchoPin()); }
@@ -132630,15 +132872,17 @@ public:
         if (HornPin() != -2) { p.upkeep_horn_choice = HornPin(); }
         if (UpkeepLegendPin() != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(UpkeepLegendPin()); }
         if (CrossingLandPin() != -2) { p.crossing_land_choice = CrossingLandPin(); }
+        if (EndStepBlinkPin() != -2) { p.endstep_blink_choice = EndStepBlinkPin(); }
     }
     // Write the recorded pins onto a state (the one-rollout hosts re-cross their own copy with the winner).
     void RecordOnState(GameState& sx, int echo_pin, int doth_pin, int tutor_pin, int stut_pin,
                        int miracle_pin, int grace_pin, int emeria_pin, int land_pin,
                        const std::vector<int>& dredge_pins, int klothys_pin, int keranos_pin,
                        int face_up_pin = -2, std::int64_t horn_pin = -2, int ulk_pin = -2,
-                       std::int64_t cl_pin = -2) const
+                       std::int64_t cl_pin = -2, std::int64_t eb_pin = -2) const
     {
         if (cl_pin != -2) { sx.scripted_crossing_lands = cl_pin; }
+        if (eb_pin != -2) { sx.scripted_endstep_blink = eb_pin; }
         if (ulk_pin != -2) { SetLegendKeepUpkeepPin(sx, ulk_pin); }
         if (horn_pin != -2) { sx.scripted_upkeep_horn = horn_pin; }
         if (face_up_pin != -2) { sx.scripted_eot_face_up = static_cast<std::int16_t>(face_up_pin); }
@@ -132668,6 +132912,18 @@ private:
         for (int j = 0; j < kCrossingLandMaxOrdinals; ++j)
         { pin |= static_cast<std::int64_t>(cl_ranks_[j] & kCrossingLandPinMask) << (kCrossingLandPinBits * j); }
         return pin;
+    }
+    std::int64_t EbPack() const
+    {
+        std::int64_t pin = 0;
+        for (int j = 0; j < kEndStepBlinkMaxOrdinals; ++j)
+        { pin |= static_cast<std::int64_t>(eb_ranks_[j] & kEndStepBlinkPinMask) << (kEndStepBlinkPinBits * j); }
+        return pin;
+    }
+    void ResetEb()
+    {
+        eb_nobs_ = 0;
+        for (int k = 0; k < kEndStepBlinkMaxOrdinals; ++k) { eb_ranks_[k] = 0; eb_sizes_[k] = 1; }
     }
     void ResetCl()
     {
@@ -132778,6 +133034,10 @@ private:
     int              cl_nobs_ = 0;
     int              cl_ranks_[kCrossingLandMaxOrdinals] = {};
     int              cl_sizes_[kCrossingLandMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    bool             eb_ = false;   // the end-step blink triggers (Teleportation Circle / Soulherder / Thassa)
+    int              eb_nobs_ = 0;
+    int              eb_ranks_[kEndStepBlinkMaxOrdinals] = {};
+    int              eb_sizes_[kEndStepBlinkMaxOrdinals] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
     int              ulk_width_ = 1;
     int              ulk_menu_[3] = { kLegendKeepUpkeepFollow, 1, 2 };   // rank -> pin; [0] = the provider's own pick
     int              fu_rank_ = 0;
@@ -132812,7 +133072,7 @@ static void DothStatsFanCounts(long long* fans, long long* crossings)
 // namespace deadfanfold). Without one, every crossing of the fan has the same pre-advance history: the DEAD-FAN FOLD
 // proves the fan's dead crossings after the first one redundant, and the DEAD-CROSSING UNIT PRICE does not bill it.
 static inline bool FanPreAdvanceLive(const BoundaryFan& fan)
-{ return fan.CrossingLandLive() || fan.FaceUpLive() || fan.GraceLive(); }
+{ return fan.CrossingLandLive() || fan.FaceUpLive() || fan.GraceLive() || fan.EndStepBlinkLive(); }
 // (THE DEAD-FAN FOLD's per-fan state; the argument is at namespace deadfanfold above.)
 struct DeadFanFold
 {
@@ -132889,8 +133149,12 @@ struct DeadCrossMeter
 bool BoundaryFan::Cross(GameState& sx)
 {
     if (!doth_ && !tutor_ && !stut_ && !miracle_ && !land_ && !grace_ && !emeria_ && !dredge_ && !klothys_ && !keranos_ && !fu_
-        && !horn_ && !ulk_ && !cl_)
+        && !horn_ && !ulk_ && !cl_ && !eb_)
     { return SimulateEndAndStartNextTurn(sx); }
+    // The end-step blinks: the probe records each ordinal's width as this crossing resolves it.
+    EndStepBlinkProbe eb_probe;
+    EndStepBlinkProbe* prior_eb_probe = t_endstep_blink_probe;
+    if (eb_) { t_endstep_blink_probe = &eb_probe; }
     // The crossing land puts (I3): the probe records each ordinal's width as this crossing resolves it.
     CrossingLandProbe cl_probe;
     CrossingLandProbe* prior_cl_probe = t_crossing_land_probe;
@@ -132983,6 +133247,12 @@ bool BoundaryFan::Cross(GameState& sx)
     // later rank discovered on another branch.
     if (horn_) { horn_width_ = std::max(horn_width_, std::int64_t{1} << std::min(horn_residuals, kHornPinOrdinals)); }
     t_crossing_land_probe = prior_cl_probe;
+    t_endstep_blink_probe = prior_eb_probe;
+    if (eb_)
+    {
+        eb_nobs_ = std::min(eb_probe.n, kEndStepBlinkMaxOrdinals);
+        for (int j = 0; j < eb_nobs_; ++j) { eb_sizes_[j] = std::max(1, eb_probe.size[j]); }
+    }
     if (cl_)
     {
         cl_nobs_ = std::min(cl_probe.n, kCrossingLandMaxOrdinals);
@@ -133269,20 +133539,26 @@ int TurnSolver::ChooseRealCrossingFetch(GameState& state, int depth, int max_tur
 // The real turn may commit before its searched line reaches the end step. Search any unresolved
 // Abiding Grace / Emeria choices from that turn's actual board before the engine crosses it.
 std::pair<int, int> TurnSolver::ChooseRealCrossingReanimate(GameState& state, int depth, int max_turns,
-                                                            SearchBudget* budget, bool second_main)
+                                                            SearchBudget* budget, bool second_main,
+                                                            std::int64_t* blink_out)
 {
+    // ...and the end-step blinkers' targets (Flicker 2026-12-18), which resolve at the same end step: the committed
+    // line's plan normally carries Plan::endstep_blink_choice; when it carried none, the blinks are searched here.
+    if (blink_out != nullptr) { *blink_out = -2; }
     if (depth <= 0) { return { -2, -2 }; }
     BoundaryFan check(state, /*with_echo=*/false, /*stut_only=*/false, /*reanim_only=*/true);
-    if (!check.GraceLive() && !check.EmeriaLive()) { return { -2, -2 }; }
+    if (!check.GraceLive() && !check.EmeriaLive() && !check.EndStepBlinkLive()) { return { -2, -2 }; }
     RevealLogPause _rlp;
     TranspositionTable tt;
     std::pair<int, int> chosen{ -2, -2 };
+    std::int64_t chosen_eb = -2;
+    auto any_pin = [](BoundaryFan& f) { return f.GracePin() != -2 || f.EmeriaPin() != -2 || f.EndStepBlinkPin() != -2; };
     // Nothing to decide unless some crossing has a pin: answer that from the crossings alone, before any rollout
     // (CrossingFanWide, an identity -- the pass-0 loop below would return the same thing after its rollouts).
     if (CrossingWidthProbeOn(/*last_node=*/false))
     {
         BoundaryFan f(state, /*with_echo=*/false, /*stut_only=*/false, /*reanim_only=*/true);
-        if (!(f.GraceLive() || f.EmeriaLive()) || !CrossingFanWide(f, state, [](BoundaryFan& f) { return f.GracePin() != -2 || f.EmeriaPin() != -2; }))
+        if (!(f.GraceLive() || f.EmeriaLive() || f.EndStepBlinkLive()) || !CrossingFanWide(f, state, any_pin))
         { return { -2, -2 }; }
     }
     for (int sub = 0; sub <= depth - 1; ++sub)
@@ -133292,6 +133568,7 @@ std::pair<int, int> TurnSolver::ChooseRealCrossingReanimate(GameState& state, in
         BoundaryFan fan(state, /*with_echo=*/false, /*stut_only=*/false, /*reanim_only=*/true);
         int best_wt = max_turns + 2;
         std::pair<int, int> best{ -2, -2 };
+        std::int64_t best_eb = -2;
         bool wide = false;
         while (fan.Next())
         {
@@ -133300,16 +133577,19 @@ std::pair<int, int> TurnSolver::ChooseRealCrossingReanimate(GameState& state, in
             int wt = max_turns + 1;
             const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
             if (fan.Cross(ce)) { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
-            if (fan.GracePin() != -2 || fan.EmeriaPin() != -2) { wide = true; }
+            if (any_pin(fan)) { wide = true; }
             if (wt < best_wt)
-            { best_wt = wt; best = { fan.GracePin(), fan.EmeriaPin() }; }
+            { best_wt = wt; best = { fan.GracePin(), fan.EmeriaPin() }; best_eb = fan.EndStepBlinkPin(); }
         }
         if (!wide) { return { -2, -2 }; }
         if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
         chosen = best;
+        chosen_eb = best_eb;
     }
     if (chosen.first != -2) { state.scripted_grace_choice = static_cast<std::int16_t>(chosen.first); }
     if (chosen.second != -2) { state.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(chosen.second); }
+    if (chosen_eb != -2) { state.scripted_endstep_blink = chosen_eb; }
+    if (blink_out != nullptr) { *blink_out = chosen_eb; }
     return chosen;
 }
 // THE EXECUTOR'S CROSSING NODE for morph's opponent-end-step flip (the ChooseRealCrossingFetch shape): the committed
@@ -135294,6 +135574,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             int  best_keranos = -2;
             int  best_face_up = -2;
             std::int64_t best_cl = -2;
+            std::int64_t best_eb = -2;
             std::int64_t best_horn = -2;
             int  best_ulk = -2;
             std::vector<int> best_dredge;
@@ -135339,6 +135620,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
                     best_keranos = fan.KeranosPin();
                     best_face_up = fan.FaceUpPin();
                     best_cl = fan.CrossingLandPin();
+                    best_eb = fan.EndStepBlinkPin();
                     best_horn = fan.HornPin();
                     best_ulk = fan.UpkeepLegendPin();
                     best_dredge = fan.DredgePins();
@@ -135360,6 +135642,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
             best_tail.boundary_keranos = best_keranos;
             best_tail.boundary_face_up = best_face_up;
             best_tail.boundary_crossing_lands = best_cl;
+            best_tail.boundary_endstep_blink = best_eb;
             best_tail.boundary_horn = best_horn;
             best_tail.boundary_ulk = best_ulk;
             best_tail.boundary_dredge_pins = std::move(best_dredge);
@@ -135394,6 +135677,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
     tail_line.boundary_keranos = -2;
     tail_line.boundary_face_up = -2;
     tail_line.boundary_crossing_lands = -2;
+    tail_line.boundary_endstep_blink = -2;
     tail_line.boundary_horn = -2;
     tail_line.boundary_ulk = -2;
     tail_line.boundary_dredge_pins.clear();
@@ -135415,6 +135699,7 @@ static void StampBoundaryPins(TurnSolver::Plan& p, const TurnSolver::SearchLine&
     if (tail.boundary_keranos != -2) { p.next_keranos_choice = tail.boundary_keranos; }
     if (tail.boundary_face_up != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(tail.boundary_face_up); }
     if (tail.boundary_crossing_lands != -2) { p.crossing_land_choice = tail.boundary_crossing_lands; }
+    if (tail.boundary_endstep_blink != -2) { p.endstep_blink_choice = tail.boundary_endstep_blink; }
     if (tail.boundary_horn != -2) { p.upkeep_horn_choice = tail.boundary_horn; }
     if (tail.boundary_ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(tail.boundary_ulk); }
     if (!tail.boundary_dredge_pins.empty()) { p.next_draw_dredge_pins = tail.boundary_dredge_pins; }
@@ -145414,6 +145699,7 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
                 iv("doth", q.doth_put_choice, -1);
                 iv("eotfu", q.eot_face_up_choice, -1);
                 iv("xland", q.crossing_land_choice, -1);
+                iv("esblink", q.endstep_blink_choice, -1);
                 std::fprintf(stderr, "[nc]   #%zu %s |%s\n", i, FsPlanText(q).c_str(), ax.c_str());
             }
         }
@@ -145807,6 +146093,7 @@ struct BoundaryChoice
     int klothys = -2, keranos = -2, face_up = -2, ulk = -2;
     std::int64_t horn = -2;
     std::int64_t crossing_lands = -2;   // Manabond / Burgeoning (I3)
+    std::int64_t endstep_blink = -2;    // the end-step blinkers (Flicker)
     std::vector<int> dredge;
 };
 static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
@@ -145824,6 +146111,7 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
     if (bc.keranos != -2) { p.next_keranos_choice = bc.keranos; }
     if (bc.face_up != -2) { p.eot_face_up_choice = static_cast<std::int16_t>(bc.face_up); }
     if (bc.crossing_lands != -2) { p.crossing_land_choice = bc.crossing_lands; }
+    if (bc.endstep_blink != -2) { p.endstep_blink_choice = bc.endstep_blink; }
     if (bc.horn != -2) { p.upkeep_horn_choice = bc.horn; }
     if (bc.ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(bc.ulk); }
 }
@@ -145856,6 +146144,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
             best.dredge = fan.DredgePins(); best.klothys = fan.KlothysPin(); best.keranos = fan.KeranosPin();
             best.face_up = fan.FaceUpPin();
             best.crossing_lands = fan.CrossingLandPin();
+            best.endstep_blink = fan.EndStepBlinkPin();
             best.horn = fan.HornPin();
             best.ulk = fan.UpkeepLegendPin();
         }
@@ -145863,7 +146152,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
     fan.RecordOnState(copy, best.echo, best.doth, best.tutor, best.stut,
                       best.miracle, best.grace, best.emeria, best.land,
                       best.dredge, best.klothys, best.keranos, best.face_up, best.horn, best.ulk,
-                      best.crossing_lands);
+                      best.crossing_lands, best.endstep_blink);
     return best;
 }
 
@@ -150425,6 +150714,8 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
         { Fold(k, 0x46435550ull + static_cast<std::uint64_t>(state.scripted_eot_face_up)); }
         if (state.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (I3)
         { Fold(k, 0x584C414E44ull); Fold(k, static_cast<std::uint64_t>(state.scripted_crossing_lands)); }
+        if (state.scripted_endstep_blink >= 0)   // the end-step blinkers (Flicker)
+        { Fold(k, 0x45424C4E4Bull); Fold(k, static_cast<std::uint64_t>(state.scripted_endstep_blink)); }
     }
     // Shadowborn's demon-trigger pin (Reaper end step + Overlord next upkeep): the axis skips the variant
     // equal to the inherited pin, so a memoised list under one pin is not another's. Value-gated.
@@ -159828,6 +160119,8 @@ void TurnSolver::WritePostApplyStatePins(GameState& s, const Plan& p)
     if (p.eot_face_up_choice >= 0) { s.scripted_eot_face_up = p.eot_face_up_choice; }
     // Manabond / Burgeoning (I3), chosen where the line crossed the boundary (BoundaryFan) -- write-when-set.
     if (p.crossing_land_choice >= 0) { s.scripted_crossing_lands = p.crossing_land_choice; }
+    // The end-step blinkers' packed ranks, read at THIS turn's end step (PerformEndStepBlinks, both worlds).
+    if (p.endstep_blink_choice >= 0) { s.scripted_endstep_blink = p.endstep_blink_choice; }
     // Shadowborn's demon triggers (Reaper end step + Overlord next upkeep): the end step and the upkeep
     // consume their own halves (PerformEndStepMorbidDestroy / PerformUpkeepSacrificeCreature).
     if (p.demon_trigger_choice >= 0) { s.scripted_demon_trigger = p.demon_trigger_choice; }

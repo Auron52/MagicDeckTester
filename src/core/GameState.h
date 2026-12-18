@@ -1815,6 +1815,14 @@ struct GameState
     // front: rank 0). Chosen where the line crosses the boundary (BoundaryFan), consumed by that crossing,
     // expired at the turn boundary like scripted_eot_face_up.
     std::int64_t             scripted_crossing_lands = -1;
+    // END-STEP BLINK (Flicker 2026-12-18; Teleportation Circle / Soulherder / Thassa): the searched pin
+    // (Plan::endstep_blink_choice), PACKED kEndStepBlinkPinBits per trigger ORDINAL (low first; ordinal j = the
+    // j-th end-step blink trigger of THIS end step, in battlefield order), each a RANK into that trigger's
+    // resolution-time option list (EndStepBlinkOptions: target classes + decline, provider-ordered). -1 =
+    // unpinned (every trigger takes its list's front: the playout beyond the horizon). Written by the turn's plan
+    // apply (WritePostApplyStatePins) or the crossing fan (BoundaryFan), consumed + cleared by THIS turn's end step
+    // (PerformEndStepBlinks, both worlds), cleared at both turn starts. FUTURE-DETERMINING: folded value-gated.
+    std::int64_t             scripted_endstep_blink = -1;
     // Physical IDs with Athreos coin counters. Kept until a marked permanent
     // leaves, so the death/exile event can read its last-known counter state.
     std::vector<int>         athreos_coin_ids;
@@ -2238,6 +2246,12 @@ struct GameState
     // consumer scan, so a clear bit PROVES both find nothing. Same DEFAULT TRUE rule. A deck constant:
     // never folded.
     bool                     deck_has_endstep_reanimate        = true;
+    // END-STEP BLINK presence stamps (Flicker 2026-12-18). deck_has_endstep_blink: some card can carry
+    // CardParams::endstep_blink_target (gates PerformEndStepBlinks' walk and the plan / crossing fans).
+    // deck_has_exile_watcher: some card carries creature_exiled_self_counters (gates
+    // NoteCreatureExiledFromBattlefield). DECK CONSTANTS, never folded; DEFAULT TRUE == walk (the scenario harness).
+    bool                     deck_has_endstep_blink            = true;
+    bool                     deck_has_exile_watcher            = true;
     // Searched ABIDING GRACE END-STEP PIN (Plan::grace_choice): PACKED per trigger ordinal
     // (kGracePinBits bits each, low first), each a RANK into that trigger's GraceOptions; -1 = unpinned
     // (every trigger takes its list's front). Written during a turn's apply (WritePostApplyStatePins,

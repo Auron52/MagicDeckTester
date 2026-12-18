@@ -781,7 +781,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
         || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
-        || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0
+        || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0 || p.endstep_blink_choice >= 0
         || p.atk_dork_release >= 0 || p.combat_landfall_target_choice >= 0 || p.landfall_target_choice >= 0
         || p.cast_trigger_target_choice >= 0
         || p.combat_transform_choice >= 0
@@ -856,6 +856,7 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.doth_put_choice >= 0         && s.scripted_doth_put != p.doth_put_choice)                { ok = false; }
     if (p.eot_face_up_choice >= 0      && s.scripted_eot_face_up != p.eot_face_up_choice)          { ok = false; }
     if (p.crossing_land_choice >= 0    && s.scripted_crossing_lands != p.crossing_land_choice)     { ok = false; }
+    if (p.endstep_blink_choice >= 0    && s.scripted_endstep_blink != p.endstep_blink_choice)      { ok = false; }
     if (p.discard_choice >= 0          && discard_pin != p.discard_choice)                         { ok = false; }
     if (p.vial_charge_choice >= 0      && vial_pin != p.vial_charge_choice)                        { ok = false; }
     if (p.atk_dork_release >= 0        && dork_pin != p.atk_dork_release)                          { ok = false; }
@@ -3471,8 +3472,15 @@ void AIEngine::DecideCrossingFetch(GameState& state)
         state.scripted_suspend_tutor = static_cast<std::int16_t>(pin);
         if (!SuspendTutorPinIsFront(pin)) { ClearCommittedContinuation(); }
     }
+    std::int64_t blink_pin = -2;
     const auto reanim = TurnSolver::ChooseRealCrossingReanimate(view, m_lookahead_depth, m_max_turns, &budget,
-                                                                m_search_post_combat);
+                                                                m_search_post_combat, &blink_pin);
+    // The end-step blinkers (Flicker): a pick other than all-front deviates from what the queued line assumed.
+    if (blink_pin != -2)
+    {
+        state.scripted_endstep_blink = blink_pin;
+        if (blink_pin != 0) { ClearCommittedContinuation(); }
+    }
     if (reanim.first != -2)
     {
         state.scripted_grace_choice = static_cast<std::int16_t>(reanim.first);

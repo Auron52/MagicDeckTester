@@ -7621,7 +7621,10 @@ function autoResolveDecision(dec){
   // ...and so is Raubahn's EQUIPMENT stage (attach_host with `pick: "equipment"`): "attach UP TO ONE
   // target Equipment" -- attaching nothing is always a real option, so a lone Equipment still asks.
   // Its ATTACKER stage keeps the auto rule (the Equipment is chosen; a lone attacker is forced).
+  // ...and an OPTIONAL flicker (`optional: true`: Felidar's "you may", the end-step blinkers' "up to one" -- Teleportation
+  // Circle / Soulherder / Thassa): declining is a real option even with one legal target, so it asks (Raubahn precedent).
   if ((dec.type in ONE_OPTION_AUTO) && !(dec.type==='attach_host' && (dec.soulbond || dec.pick==='equipment'))
+      && !(dec.type==='flicker' && dec.optional)
       && (dec.options||[]).length<=1){
     const def=(dec.heuristic_default==null?-1:dec.heuristic_default);
     const o=(dec.options||[])[0];

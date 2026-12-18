@@ -1,0 +1,47 @@
+{
+  "_comment": [
+    "Thassa's end-step trigger works while she is not a creature: she blinks Wall of Omens ('other target creature')",
+    "and its ETB draws a card. T5 draw (1) + the blink draw (1) = 2 cards in hand (Islands cannot cast the filler)."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 20,
+  "battlefield": [
+    {
+      "name": "Thassa, Deep-Dwelling",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Wall of Omens",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 5,
+  "expect_no_win": true,
+  "expect_hand_size": 2
+}

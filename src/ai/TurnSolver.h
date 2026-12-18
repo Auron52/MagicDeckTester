@@ -1968,6 +1968,11 @@ public:
         // choice, then Burgeoning's which-land per trigger), recorded where the turn's line crossed the boundary
         // (BoundaryFan's crossing-land digit) -> GameState::scripted_crossing_lands. -1 = none recorded.
         std::int64_t crossing_land_choice = -1;
+        // END-STEP BLINK (Flicker 2026-12-18; Teleportation Circle / Soulherder / Thassa): the packed per-ordinal
+        // ranks (kEndStepBlinkPinBits each) -> GameState::scripted_endstep_blink, consumed at THIS turn's end step
+        // (PerformEndStepBlinks, both worlds). Set by the post-dedup plan fan or recorded where the line crossed
+        // the boundary (BoundaryFan's end-step blink digit). -1 = none.
+        std::int64_t endstep_blink_choice = -1;
         std::vector<int> next_draw_dredge_pins; // all eligible boundary draws, in event order
         int next_klothys_choice = -1; // resolution-time graveyard card and mana mode
         int next_keranos_choice = -1; // resolution-time damage target
@@ -3471,7 +3476,8 @@ public:
     static int ChooseRealCrossingFetch(GameState& state, int depth, int max_turns, SearchBudget* budget,
                                        bool second_main);
     static std::pair<int, int> ChooseRealCrossingReanimate(GameState& state, int depth, int max_turns,
-                                                           SearchBudget* budget, bool second_main);
+                                                           SearchBudget* budget, bool second_main,
+                                                           std::int64_t* blink_out = nullptr);
     static int ChooseRealCrossingLand(GameState& state, int depth, int max_turns,
                                       SearchBudget* budget, bool second_main);
     // ...and Herald's Horn's upkeep "may" (Boars I1): a residual take/leave the committed line left unpinned is
@@ -5000,6 +5006,7 @@ public:
         int boundary_klothys = -2;
         int boundary_keranos = -2;
         int boundary_face_up = -2;   // morph's opponent-end-step flip (Plan::eot_face_up_choice)
+        std::int64_t boundary_endstep_blink = -2;     // the end-step blinkers (Plan::endstep_blink_choice)
         std::int64_t boundary_crossing_lands = -2;   // Manabond / Burgeoning (Plan::crossing_land_choice, I3)
         int boundary_dredge = -2; // next draw step's physical dredger, 0 = normal draw
         std::vector<int> boundary_dredge_pins;

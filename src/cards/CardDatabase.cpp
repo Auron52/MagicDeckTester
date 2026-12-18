@@ -91,6 +91,33 @@ static ManaCost ManaCostFromString(const std::string& cost_str);   // defined be
 //   (3) it is not an activated ability with a MANA cost (the land-put credit is proven for casts only).
 // Anything else -- including every key not listed, i.e. every param added later -- makes a reader: this byte FAILS
 // TOWARD READER, which only declines a fold. Widening the list needs the same three-way review per key.
+// CardDefinition::blink_noop (the end-step blink's no-op fold). Every enter / leave behaviour in this engine is
+// keyed on a CardParams field (an own ETB, an LTB, an as-enters choice or counter, a watcher) or on a creature /
+// land / enchantment / snow entrant (the creature-enter watchers, landfall, constellation-shaped and snow-permanent
+// watchers); a noncreature plain artifact whose only keys are reviewed statics therefore has nothing that an exile
+// and return can re-fire, and no exile watcher counts it (Soulherder counts creatures). FAILS TOWARD FALSE.
+static bool BlinkNoopFromJson(const json& entry)
+{
+    static const std::unordered_set<std::string> kStatics = { "enter_trigger_doubler_types" };
+    if (entry.value("template", std::string("custom")) != "custom") { return false; }
+    bool artifact = false;
+    for (const auto& t : entry.value("types", json::array()))
+    {
+        const std::string ts = t.get<std::string>();
+        if (ts == "Artifact") { artifact = true; }
+        else { return false; }   // Creature / Land / Enchantment / Planeswalker / anything else: not a no-op
+    }
+    if (!artifact) { return false; }
+    for (const auto& t : entry.value("supertypes", json::array()))
+    { if (t.get<std::string>() == "Snow") { return false; } }
+    if (!entry.value("keywords", json::array()).empty()) { return false; }
+    if (entry.contains("parameters") && entry["parameters"].is_object())
+    {
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kStatics.find(it.key()) == kStatics.end()) { return false; } }
+    }
+    return true;
+}
 static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
 {
     mana_reader = false;
@@ -280,6 +307,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             def.params = BuildParamsFromJson(entry["parameters"]);
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
+        def.blink_noop = BlinkNoopFromJson(entry);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
@@ -1868,6 +1896,17 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.karametra_cast_land_search = params.value("karametra_cast_land_search", false);
     p.athreos_passage = params.value("athreos_passage", false);
     p.athreos_shroud = params.value("athreos_shroud", false);
+    {
+        const std::string eb = params.value("endstep_blink_target", std::string());
+        if (eb.empty())                            { p.endstep_blink_target = 0; }
+        else if (eb == "creature")                 { p.endstep_blink_target = 1; }
+        else if (eb == "artifact_or_creature")     { p.endstep_blink_target = 2; }
+        else { throw std::runtime_error("endstep_blink_target: unknown filter '" + eb + "'"); }
+    }
+    p.endstep_blink_other = params.value("endstep_blink_other", false);
+    p.creature_exiled_self_counters = params.value("creature_exiled_self_counters", 0);
+    if (p.creature_exiled_self_counters < 0)
+    { throw std::runtime_error("creature_exiled_self_counters must be >= 0"); }
     p.discard_land_damage = params.value("discard_land_damage", 0);
     p.cascade_max_mv      = params.value("cascade_max_mv",      0);
     p.cascade_count       = params.value("cascade_count",       1);

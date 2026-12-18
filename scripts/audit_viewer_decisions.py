@@ -442,6 +442,10 @@ MANIFEST = {
     # decline) wired 2026-09-05. Default = the provider's FlickerTarget pick.
     "etb_blink_permanent":   ("flicker",              truthy),
     "lens_imprint_land":     ("flicker",              truthy),
+    # Teleportation Circle / Soulherder / Thassa, Deep-Dwelling (Flicker 2026-12-18): the end-step blink target or
+    # decline, asked by the SHARED resolver PerformEndStepBlinks (both end-step sites) through g_play_flicker_chooser
+    # with every legal target, -1 = decline; the JSON carries optional:true so the GUI asks even with one target.
+    "endstep_blink_target":  ("flicker",              truthy),
     "pyromancer_ascension": ("free_cast", truthy),  # quest counter and optional spell copy use the free-cast chooser
     "scepter_imprint_instant": ("free_cast", truthy),  # ETB imprint uses the free-cast chooser
     "anvil_imprint_nonland": ("free_cast", truthy),
@@ -1592,6 +1596,8 @@ INERT_PARAMS = {
     "quest_anthem_power": "anthem spec constant", "quest_anthem_tough": "anthem spec constant",
     "doubles_tokens": "static replacement effect (CR 614) -- never on the stack, no choice. Ordering multiple copies is technically a CR 616.1 choice but provably inert: every copy applies the same x2 to the same event, so all orderings give 2^N",
     "doubles_counters": "static replacement effect (CR 614) -- as above",
+    "endstep_blink_other": "the end-step blink's 'another' / 'other' self-exclusion -- a constant of the trigger whose choice endstep_blink_target surfaces",
+    "creature_exiled_self_counters": "Soulherder's 'whenever a creature is exiled from the battlefield' watcher -- a mandatory untargeted counter on itself, nothing to choose",
     "enter_trigger_doubler_types": "Panharmonicon: a static trigger multiplier -- never on the stack, no choice of its own. The doubled triggers' choices are surfaced by THEIR params (a targeted ETB is asked once per instance)",
     "upkeep_tokens_per_plus_one_counter": "mandatory untargeted upkeep trigger (a Saproling per +1/+1 counter) -- count is read from board state, nothing to choose",
     "upkeep_token_color": "token spec constant",
