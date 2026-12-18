@@ -156,11 +156,29 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
 * [x] f967ef752: Triple provider fetch hold (stacked top only), USER fetch target order (width 1, 2 when the
   top pick enters tapped), Aura stacking host (Jumbo shape). Flags MTG_TRIPLE_FETCH_HOLD_TOP /
   MTG_TRIPLE_FETCH_RANK / MTG_TRIPLE_AURA_STACK (default on).
-* [ ] RUNNING: fetch A/B `build/scratch/claude-triple/fetchab/` (run.sh; arms on/off, 64 g, d5 b20 T8, 32 thr,
-  census=1, self-stop 14 GB; results in `trace`, `{on,off}.{out,err}`; DONE marker).
-* [ ] RUNNING (subagent, own worktree `.claude/worktrees/triple-elf-payer-20261218`, branch
-  `wip/triple-elf-payer-20261218`): Elf/Satyr untaps as exact payer-owned mana in Triad states; UntapLand
-  out of the PaymentOwned preparation menu; tests + census/RSS before/after.
+* [x] Fetch A/B `build/scratch/claude-triple/fetchab/` (same binary f967ef752, arm off = the three flags 0;
+  64 g, seed 2215001, d5 b20 T8, 32 threads, census on):
+
+  | arm | avg win turn | unwon | wall | peak RSS | slow-game (>30 s) CPU | units in slow games |
+  |---|---|---|---|---|---|---|
+  | on  | 6.9375 | 17 | 2869 s | 10.4 GB | 16113 s | 143.8M |
+  | off | 7.2031 | 20 | 1451 s | 11.2 GB | 10641 s | 89.7M |
+
+  Better play, +51% CPU, concentrated in four games: gi54 (T5 both arms, 22.6M vs 1.2M units, 18x),
+  gi36 (T5 vs T7, 17.8M vs 2.7M), gi5 (T8 vs T7, 17.9M vs 6.8M), gi21 (T5 vs T7, 31.0M vs 12.8M). Wall =
+  the slowest single game (gi54 2819 s). The census also shows the opponent's Eladamri's Call cast through
+  Triad (opponent cards confirmed castable).
+* [x] Elf/Satyr untaps as exact payer-owned mana (subagent, `wip/triple-elf-payer-20261218`, 54e3e6216 +
+  363dfea74; cherry-picked here): an untapper = one more tap of ONE legal host chosen by the payer (base colour
+  + Aura + land-tap bonus from the same host; non-plain-land hosts get no credit); UntapLand out of the
+  autonomous upkeep menu; an untapped untapper no longer makes `MainPreparationLive`; human/viewer keep the
+  literal activation (`LiteralUntapModelActive`). Triad-only (every path needs the Triad flag). mtg-test
+  5242/5242. 8-game smoke (seed 2215001, d5 b20 T8, 2 threads) before -> after: avg 6.25 (1 unwon) -> 6.125;
+  wall 9:49 -> 4:33; peak 3.94 -> 2.36 GB; preparation children 15.33M -> 0.668M; Activation 4.42M -> 25k;
+  TutorResolve 3.44M -> 154k. gi2 T5 -> T6 (Satyr no longer attacks for 1 on T3: attack choice, not payment).
+* [ ] RUNNING: tutor census `build/scratch/claude-triple/tutorab/` (binary = f81984ba5: fetch rules + all
+  tutor prunes, WITHOUT the Elf payer; same recipe as fetchab; `trace`, `tut.{out,err}`, DONE). Next: the
+  combined binary (tutor prunes + Elf payer) on the same recipe.
 * [x] Q1 implemented: `TutorFailToFindSearched` provider hook (DecisionProvider.h), applied in
   `CollectUpkeepResponses` under PaymentOwned (human / MTG_UNPRUNE=tutor bypass); Triple returns false under
   MTG_TRIPLE_TUTOR_NO_WHIFF (default on): drops "(decline search)" AND Congregation's empty package (same
