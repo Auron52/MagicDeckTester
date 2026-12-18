@@ -1,5 +1,25 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Initial-list allocation repair building — December18,05:32UTC
+
+Composition trace ACTUALLY10GiBguard-ended05:28:44; independent review05:30:51
+verifies12pins/fourtrees/processabsence/no profile. Initial555182real/0scripts
+contrasts with completed endpoint incoming0real/834989lazy. No further diagnostic
+cohort. NWcommit9e0bab149 pushed, srcd05ac5bf783880f69528e03d82c0adf730762999,
+test4f2d77c6f77fde7a9138ccc2398c579621f5e3a4. MainPreparationPlans now compacts
+its initial no-preparation list using the SAME exact rows and host contract as
+its endpoint tails. No candidates/prunes/branches added or removed. New actual
+collector test compares eager and lazy initial lists with an interleaved axis,
+both legacy/full-view contracts, full contents/order/cachecapacityprices.
+Official optimized build1939/unified80541 LIVE; driver997836,
+child997972/start23438609;2compilerworkers/8GiB smalllane measured exception.
+R/plan-owned-build-d05ac5bf7838-initial-preparation/engines-and-units.json.
+Current src/test/CMake frozen until terminal. Exactobserver registered build and
+driver. Next actualbuild/native review, same failing209 development witness,
+archived30 replay once; officialPGO/full1000 only after this memory repair works.
+Oldb023PGO/native/CI remain historical evidence only. Rootsoleowner/mainACTIVE;
+standbyreadonly; PRIMARY viewer/Donate unchanged. No approval blocks work.
+
 ### Native209 allocation failure isolated — December18,05:26UTC
 
 Root actual native209 ended05:22:22 on14GiBguard after201seconds, peak
