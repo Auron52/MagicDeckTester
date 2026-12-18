@@ -1,5 +1,32 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
+### Exact repeated-shell sharing build LIVE — December18,06:08UTC
+
+Diagnostic only827d optimizedbuild ACTUALrc0 06:02:00, peak4,765,241,344bytes.
+Same209 census4 deliberately stopped06:03:18 after firstlarge prototype report:
+409579prototypes; first256adjacent pairs differ ONLYbp_wave0 once. No actions,
+dig_group or other Plan field differences. Independent rootreview06:04:29 all
+pins/fourtrees/threeprocessabsences/oneSTART/noCOMPLETE/no profile.
+R/triple-native209-prototype-fields-827d-20261218/terminal-reviewed.json.
+This is targeted diagnosis, never game/profile completion.
+
+NW615e6e0bd PUSHED, srca61ee049060a6375bf22efd99bd8be6fe9d776e9,
+test43081272f9561ca8c78fcdc8ca602008e5b9f206. Prepared-action prototypes now
+share exactly equal empty-action Plan shells ONLY if a copy preserves their
+full cache price. Every logicalslot/count/order and old vector pricedcapacity
+remain; poolprices therefore retain compatibility. Mutations explicitly detach
+and Take preserves shared siblings. New independent oracle checks513slots,
+actual pointer sharing, contents/prices/copy independence/mutations/moves/tail
+compaction and rejection of spare-capacity prototypes. No candidate/prune/mana
+branch changes. Official optimized build2036/unified41731 LIVE, driver1007086/
+child1007221/start23654985;2compiler/8GiBsmalllane. R/plan-owned-build-a61ee049060a-shared-prototypes.
+Exactobserver registered, currentfourtrees frozen. Rootsoleactiveowner; backup
+readonly, rootstatusnext06:07:58/global06:30:58 pendingverification.
+Next actualbuild/native949, same209/native5215210 originalinputs14GiB20min,
+existing30 once. Helper triple-native209-shared-20261218-codex.py prepared.
+PGO/full1000 only after real memory repair passes. PRIMARY refs clean06:07:50.
+No pendingapproval; Donate/profile/deployedengine unchanged.
+
 ### Actual segmented209 still fails; focused retained-field trace — December18,06:00UTC
 
 Same actual209 automatically guard-ended05:52:40, peak15,247,491,072bytes.
