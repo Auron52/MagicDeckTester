@@ -15,8 +15,16 @@ a = p.parse_args()
 O = a.receipt.parent
 r = json.loads(a.receipt.read_text())
 W = Path(r['worktree'])
-SOURCE = 'de473bf8db2d7102e069c52dc60a0baee83d0f25'
-TEST = 'ecc50a497ebcf9798f40d4bb45627066a7d886ee'
+SOURCE = r['source']
+EXPECTED = {
+    'de473bf8db2d7102e069c52dc60a0baee83d0f25': (
+        'ecc50a497ebcf9798f40d4bb45627066a7d886ee',
+        'triple-prepared-endpoint-20261217-codex'),
+    'b023e4528f92245cac5e758e050664245f742928': (
+        '2d630ed0af1eafcdde420aba80517efcbdc78e0e',
+        'triple-tutor-target-hash-20261218-codex'),
+}
+TEST, WORKTREE = EXPECTED[SOURCE]
 sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
 git = lambda *args: subprocess.check_output(['git', *args], cwd=W, text=True).strip()
 
@@ -37,7 +45,7 @@ def finite(value):
     return not isinstance(value, (float, int)) or math.isfinite(value)
 
 
-assert W.name == 'triple-prepared-endpoint-20261217-codex'
+assert W.name == WORKTREE
 assert r['source'] == SOURCE and r['returncode'] == 0
 assert not r['adopted'] and not r.get('guard_fired')
 assert git('rev-parse', 'HEAD:src') == SOURCE

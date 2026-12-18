@@ -1,4 +1,4 @@
-"""Genuine standard1000 after verified completed native96 and exact compact-plan parity."""
+"""Genuine standard1000 with reviewed native, memory and exact parity evidence."""
 import argparse, atexit, datetime, fcntl, hashlib, importlib.util, json, os
 from pathlib import Path
 import shutil, signal, subprocess, time
@@ -9,9 +9,13 @@ p.add_argument('--output', type=Path, required=True)
 p.add_argument('--source', required=True)
 p.add_argument('--native-receipt', type=Path, required=True)
 p.add_argument('--pair-receipt', type=Path, required=True)
+p.add_argument('--worktree', type=Path)
+p.add_argument('--native-unit-receipt', type=Path)
+p.add_argument('--ci-review', type=Path)
 a = p.parse_args()
 P = Path('/workspaces/MagicDeckTester')
-W = P / '.claude/worktrees/triple-prepared-endpoint-20261217-codex'
+W = (a.worktree or P / '.claude/worktrees/triple-prepared-endpoint-20261217-codex').resolve()
+assert W.is_relative_to(P / '.claude/worktrees')
 R = P / 'build/scratch/claude-orchard/current-recovery-20261216'
 O = a.output
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -20,8 +24,8 @@ git = lambda *x: subprocess.check_output(['git', *x], cwd=W, text=True).strip()
 b = json.loads(a.build_receipt.read_text())
 assert b['stage'] == 'COMPLETE_CURRENT_SOURCE_PGO' and b['returncode'] == 0
 assert b['source'] == a.source and len(a.source) == 40
-assert git('rev-parse', 'HEAD:src') == b['source']
-assert not git('status', '--porcelain', '--', 'src', 'test')
+assert {k: git('rev-parse', 'HEAD:' + k) for k in b['trees']} == b['trees']
+assert not git('status', '--porcelain', '--', *b['trees'])
 image = Path(b['binaries']['mtg-analyze']['path'])
 assert sha(image) == b['binaries']['mtg-analyze']['sha256']
 # Read-only prerequisites are checked before acquiring the one-big-run lock.
@@ -30,20 +34,49 @@ pins = {str(x): sha(x) for x in (a.build_receipt,
         a.build_receipt.with_name('terminal-reviewed.json'), image)}
 receipt, review = a.native_receipt, a.native_receipt.with_name('terminal-reviewed.json')
 n, v = json.loads(receipt.read_text()), json.loads(review.read_text())
-assert n['source'] == b['source'] and n['returncode'] == 0
+assert n['returncode'] == 0
 assert n['stage'] == 'ACTUAL_NATIVE_GAME_TERMINAL_REQUIRES_REVIEW'
 assert n['original_index'] == 96 and n['native_seed'] == 5215097
-assert v['case_completed'] and v['source'] == b['source']
+assert v['case_completed'] and v['source'] == n['source']
 assert v['receipt_sha256'] == sha(receipt) and v['all_pins_verified']
 assert n['peak_bytes'] < 12*1024**3
 peaks = [n['peak_bytes']]
 pins.update({str(receipt): sha(receipt), str(review): sha(review)})
+if a.native_unit_receipt:
+    # The one-field hash fix reuses the prior memory measurement, not its
+    # source-specific correctness verdict. The standard1000 rechecks case96.
+    assert b['source'] == 'b023e4528f92245cac5e758e050664245f742928'
+    assert n['source'] == 'de473bf8db2d7102e069c52dc60a0baee83d0f25'
+    unit_review = a.native_unit_receipt.with_name('native-terminal-reviewed.json')
+    un = json.loads(a.native_unit_receipt.read_text())
+    uv = json.loads(unit_review.read_text())
+    assert un['source'] == uv['source'] == b['source'] and un['returncode'] == 0
+    assert un['test'] == uv['test'] == git('rev-parse', 'HEAD:test')
+    assert uv['result'] == 'ACTUAL_NATIVE_UNIT_REVIEW_PASS'
+    assert uv['receipt_sha256'] == sha(a.native_unit_receipt)
+    assert uv['actual_processes_terminal'] and uv['new_target_hash_fixture_pass']
+    assert uv['test_cases'] == 946 and uv['skipped'] == 0
+    assert a.ci_review, 'Exact-source Windows STL tests are required'
+    cv = json.loads(a.ci_review.read_text())
+    assert cv['result'] == 'EXACT_SOURCE_WINDOWS_CI_PASS'
+    assert cv['source'] == b['source'] and cv['test'] == un['test']
+    assert cv['all_required_steps_pass'] and cv['processes_terminal']
+    pins.update({str(x): sha(x) for x in (a.native_unit_receipt, unit_review, a.ci_review)})
+else:
+    assert n['source'] == b['source']
 pr, pv = a.pair_receipt, a.pair_receipt.with_name('terminal-reviewed.json')
 pn, proof = json.loads(pr.read_text()), json.loads(pv.read_text())
 assert pn['source'] == b['source'] and proof['source'] == b['source']
-assert pn['stage'] == 'ACTUAL_PAIRED_TERMINAL_REQUIRES_REVIEW'
+assert pn['stage'] == ('ACTUAL_SINGLE_CURRENT_TERMINAL_REQUIRES_REVIEW' if a.native_unit_receipt
+                       else 'ACTUAL_PAIRED_TERMINAL_REQUIRES_REVIEW')
 assert proof['receipt_sha256'] == sha(pr)
-assert proof['wins_digests_work_and_cache_exact'] and proof['prior_c9dc_exact']
+assert proof['wins_digests_work_and_cache_exact']
+if a.native_unit_receipt:
+    assert proof['result'] == 'ACTUAL_EXISTING30_TUTOR_HASH_REPLAY_EXACT'
+    assert proof['games'] == 30 and proof['nonwall_census_rows'] == 251
+    assert not proof['new_quality_cohort'] and not proof['old_arm_rerun']
+else:
+    assert proof['prior_c9dc_exact']
 pins.update({str(pr): sha(pr), str(pv): sha(pv)})
 assert not O.exists(), 'Preserve every attempt; no automatic retry'
 O.mkdir(parents=True)
@@ -73,15 +106,16 @@ r = dict(owner='/root', pid=os.getpid(), started=now(), stage='WAIT_BIG', source
          recipe=dict(games=1000, depth=5, budget_ms=20, max_turns=8, seed=2215001,
                      keep='static_default', hand_score_gate='NO_GATE', exhaustive_mulligan=False),
          measured_native_peak_bytes=peaks,
-         concurrency_exception='One worker: actual current native96 requires multipleGiB; prior same-plan native48 needed11.49GiB.14GiB guard retains4GiB host/10GiB swap floors and includes retained working sets. Standard1000 itself rechecks15/48/61/96, without extra standalone witnesses. No recipe change.',
+         measured_native_peak_source=n['source'],
+         concurrency_exception='One worker: recorded native96 requires multipleGiB; prior same-plan native48 needed11.49GiB.14GiB guard retains4GiB host/10GiB swap floors and includes retained working sets. Standard1000 itself rechecks15/48/61/96, without extra standalone witnesses. No recipe change.',
          allocator='Original; no LD_PRELOAD or MALLOC_CONF')
 r['driver_starttime'] = Path(f'/proc/{os.getpid()}/stat').read_text().split(') ',1)[1].split()[19]
 def save():
     t=O/'receipt.tmp'; t.write_text(json.dumps(r,indent=2)+'\n'); t.replace(O/'receipt.json')
 def frozen():
     assert all(sha(Path(x)) == v for x,v in pins.items())
-    assert git('rev-parse', 'HEAD:src') == b['source']
-    assert not git('status', '--porcelain', '--', 'src', 'test')
+    assert {k: git('rev-parse', 'HEAD:' + k) for k in b['trees']} == b['trees']
+    assert not git('status', '--porcelain', '--', *b['trees'])
 def mem():
     return {k.rstrip(':'):int(v)*1024 for k,v,*_ in (s.split() for s in Path('/proc/meminfo').read_text().splitlines())}
 child=None; start=None; done=False
