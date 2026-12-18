@@ -1665,7 +1665,9 @@ inline thread_local int t_cands_aug_last = 0;
 // allowance's own work recomputes such a node instead (billed to the allowance). Performance-only: no answer changes.
 // Covers every memo whose answer depends on generation (A's side generates with A, the base without it).
 inline bool NoSharedStore() { return ASide(); }
-// THE SPLIT'S TWO COMPONENTS, independently switchable (both DEFAULT ON = the split1 shape; attribution levers):
+// THE SPLIT'S TWO COMPONENTS, independently switchable. Defaults: (L) ON, (P) OFF -- the attribution's best arm
+// (focused 46: 32/34 gains, every control, base == original on the witnesses; keeping A in base playouts costs no base
+// units, and BloodSun 1542373 / the Hydras 1541284 control need it). Both on = the split1 shape:
 //  (L) MTG_AUG_SPLIT_LISTS: every plan list is built by construction -- the original walk (kOld), then A's delta under
 //      the allowance (EnumeratePlansCore). Off: ONE walk generating with A, its widened visits priced to the allowance
 //      (the fix8 shape; t_whole_walk marks it).
@@ -130611,7 +130613,7 @@ bool augview::Split()
     return on && g_unbudgeted_play == 0;
 }
 bool augview::SplitLists() { static const bool v = EnvOn("MTG_AUG_SPLIT_LISTS", true); return v; }
-bool augview::SplitPlayout() { static const bool v = EnvOn("MTG_AUG_SPLIT_PLAYOUT", true); return v; }
+bool augview::SplitPlayout() { static const bool v = EnvOn("MTG_AUG_SPLIT_PLAYOUT", false); return v; }
 static bool AugAllowanceMenuSplit() { return augview::Split(); }
 // The base view generates as the original engine does (manasolve::play::AugmentGenerationOn), installed once.
 [[maybe_unused]] static const bool s_aug_generation_gate = (manasolve::play::SetGenerationGate(&augview::GenerationGatedOff), true);
