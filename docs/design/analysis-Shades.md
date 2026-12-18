@@ -72,6 +72,11 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
     mana or when we have extra space." SUPERSEDES the above on Liliana: the doublers are Nirkana > Ghast > Gauntlet
     (quota 2, net of board). Liliana is in the MANA bucket as a land engine, behind the lands / Ritual / Sol Ring /
     Bauble while lands on board + mana in hand are below 6, otherwise kept in the extra-space tier.
+  - USER amendment (verbatim): "I would keep Ghast over the second Nirkana. Ghast is easier to cast which is a big
+    deal. Gauntlet is less obvious, but might be worth it if we are short on mana. i.e. If we hit 5 mana first, then
+    Gauntlet is better." As written into the spec: doubler order Nirkana > Ghast > 2nd Nirkana (one Nirkana plus a
+    Ghast beats two Nirkana); Gauntlet ranks after them, EXCEPT when our mana (lands on board + lands and mana in
+    hand) reaches 5 but not 6, where Gauntlet ranks ahead of Nirkana (castable a turn sooner).
 - 2026-12-18 08:40 UTC (coordinator): run 5 healthy, phase=floor, roll7=226,458 at 21,010 s (last 2 h 13.6/s, rising
   past the no-Ghast region), idle 0%, K=15. Waiter on PID 1427781; 2-hourly session cron. Next: let it finish,
   then `valueleaf.sh run decks/Shades`, then land via the push queue. Open USER questions: run-4 journal reuse
