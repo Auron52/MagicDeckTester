@@ -3789,6 +3789,15 @@ TEST_CASE("Prepared action rows preserve contents, capacity prices, joins and or
     }
 }
 
+TEST_CASE("Land-search fans re-housed as prepared action rows preserve contents, prices, joins and ordering")
+{
+    for (int variant = 0; variant < 6; ++variant)
+    {
+        CAPTURE(variant);
+        REQUIRE(TurnSolver::LazyLandSearchActionStorageMatchesForTest(variant));
+    }
+}
+
 extern bool LazyInitialPreparationStorageMatchesForTest(const GameState&,bool);
 TEST_CASE("Initial main preparation list uses exact compact rows in both host contracts")
 {

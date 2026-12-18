@@ -126001,6 +126001,140 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
     lz = std::move(out);
 }
 
+// Native209 (Triple Triad, seed 2215210, turn 8): each main-preparation endpoint retained ~93,000
+// land-search fan prototypes, every one a distinct object carrying its own full action vector, while
+// all of them reduced to SIX distinct values once the actions were set aside (prep census, 2026-12-18).
+// That retained ~600 MB per endpoint. Re-house each such fan as one prepared-action entry per pick:
+// the shell is the prototype with no actions and that pick's land_search_pins row (so the shells are
+// shared by PbPlanPrototypes' exact-equal interning), and the actions are one exact pooled row.
+//
+// EXACTNESS. Entry k of a land-search fan is the prototype with land_search_pins = row k. Entry k of the
+// prepared fan is the shell (prototype, actions empty, land_search_pins = row k) with dig_group and the
+// actions rebuilt from the row: the same Plan. A fan is converted only when
+//   * its actions survive the pool at exactly their priced capacities (PbSameActionCapacities),
+//   * the prototype's land_search_pins is at most one row long, so a materialised copy of either form
+//     ends at the same land_search_pins capacity, and
+//   * the prepared fan's EntryHeapBytes equals the land-search fan's, so cache admission is unchanged.
+// Otherwise the fan is kept as it was. The order of every entry in the full list is unchanged.
+// PlanDupSkippable stays true for each converted shell (it carries a land-search pin), so the
+// post-apply dedup's "variants here" guard reads exactly as before.
+static void PbLazyCompactLandSearchActions(PbLazyLayout& lz)
+{
+    static const bool on = EnvOn("MTG_PB_LAZY_LANDSEARCH_ACTIONS", true); // DEFAULT ON; =0 keeps the land-search prototypes
+    if (!on || !lz.active) { return; }
+    bool any = false;
+    for (std::size_t f = 0; f < lz.fan_n.size() && !any; ++f)
+    { any = lz.fan_kind[f] == kFanLandSearch && !lz.protos[f].actions.empty(); }
+    if (!any) { return; }
+    PbLazyLayout out;
+    out.pin_flat = std::move(lz.pin_flat);       // offsets of every kept fan stay valid
+    out.action_pool = std::move(lz.action_pool); // indices of every existing prepared row stay valid
+    std::unordered_map<std::uint64_t, std::vector<int>> action_index;
+    for (std::size_t i = 0; i < out.action_pool.size(); ++i)
+    { action_index[paycensus::ActSig(out.action_pool[i])].push_back(static_cast<int>(i)); }
+    const auto intern = [&](const Action& action, bool& exact)
+    {
+        auto& bucket = action_index[paycensus::ActSig(action)];
+        for (const int index : bucket)
+        {
+            const Action& old = out.action_pool[static_cast<std::size_t>(index)];
+            if (old == action && PbSameActionCapacities(old, action)) { return index; }
+        }
+        if (out.action_pool.size() >= static_cast<std::size_t>(INT_MAX))
+        { throw std::length_error("prepared action pool index overflow"); }
+        const int index = static_cast<int>(out.action_pool.size());
+        out.action_pool.push_back(action);
+        PbRestoreActionCapacities(out.action_pool.back(), action);
+        exact = exact && PbSameActionCapacities(out.action_pool.back(), action);
+        bucket.push_back(index);
+        return index;
+    };
+    std::size_t converted = 0, entries = 0, kept = 0;
+    for (std::size_t b = 0; b < lz.NumBlocks(); ++b)
+    {
+        out.OpenBlock(lz.blk_at[b]);
+        for (std::size_t f = lz.blk_f0[b], end = lz.BlockFanEnd(b); f < end; ++f)
+        {
+            const TurnSolver::Plan& proto = lz.protos[f];
+            const int n = lz.fan_n[f];
+            const std::size_t w = static_cast<std::size_t>(lz.fan_pin_w[f]);
+            bool convert = lz.fan_kind[f] == kFanLandSearch && n > 0 && w > 0 && !proto.actions.empty()
+                && proto.land_search_pins.size() <= w
+                && proto.actions.capacity() <= static_cast<std::size_t>(INT_MAX)
+                && proto.actions.size() <= static_cast<std::size_t>(INT_MAX - 2);
+            // Pick row k (1-based) of this fan, by value: out.pin_flat grows below.
+            const auto pick_row = [&](int k)
+            {
+                const auto at = out.pin_flat.begin()
+                              + static_cast<std::ptrdiff_t>(lz.fan_pin_off[f] + static_cast<std::size_t>(k - 1) * w);
+                return std::vector<int>(at, at + static_cast<std::ptrdiff_t>(w));
+            };
+            std::vector<int> row;
+            const std::size_t pin_mark = out.pin_flat.size(), pool_mark = out.action_pool.size();
+            if (convert)
+            {
+                row.reserve(proto.actions.size() + 2);
+                row.push_back(proto.dig_group);
+                row.push_back(static_cast<int>(proto.actions.capacity()));
+                bool exact = true;
+                for (const Action& action : proto.actions) { row.push_back(intern(action, exact)); }
+                TurnSolver::Plan shell = proto;
+                std::vector<Action>{}.swap(shell.actions);
+                std::vector<int>(pick_row(1)).swap(shell.land_search_pins);
+                // The prepared form's price of entry 1, computed as EntryHeapBytes computes it.
+                std::size_t priced = ApproxPlanBytes(shell) - sizeof(TurnSolver::Plan)
+                                   + proto.actions.capacity() * sizeof(Action);
+                for (std::size_t j = 2; j < row.size(); ++j)
+                { priced += ApproxActionPayloadBytes(out.action_pool[static_cast<std::size_t>(row[j])]); }
+                convert = exact && priced == lz.EntryHeapBytes(f);
+                if (convert)
+                {
+                    const int width = static_cast<int>(row.size());
+                    for (int k = 1; k <= n; ++k)
+                    {
+                        std::vector<int> pins = pick_row(k);
+                        const std::size_t off = out.pin_flat.size();
+                        out.pin_flat.insert(out.pin_flat.end(), row.begin(), row.end());
+                        TurnSolver::Plan entry_shell = shell;
+                        pins.swap(entry_shell.land_search_pins);
+                        out.AddFan(std::move(entry_shell), 1, kFanPreparedActions, lz.fan_base[f], off, width);
+                    }
+                    ++converted; entries += static_cast<std::size_t>(n);
+                    continue;
+                }
+                // Not exact: drop anything this fan pooled, so the pool holds only referenced actions.
+                out.pin_flat.resize(pin_mark);
+                for (std::size_t i = pool_mark; i < out.action_pool.size(); ++i)
+                {
+                    auto& bucket = action_index[paycensus::ActSig(out.action_pool[i])];
+                    bucket.erase(std::remove(bucket.begin(), bucket.end(), static_cast<int>(i)), bucket.end());
+                }
+                out.action_pool.resize(pool_mark);
+            }
+            if (lz.fan_kind[f] == kFanLandSearch) { ++kept; }
+            out.AddFan(lz.protos.Take(f), n, lz.fan_kind[f], lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
+        }
+        out.CloseBlock();
+    }
+    if (out.P != lz.P) { throw std::logic_error("land-search action compaction changed the entry count"); }
+    if (prepcensus::Level() >= 3 && converted > 0)
+    {
+        std::fprintf(stderr, "[prep-census] LANDSEARCH_COMPACT fans=%zu entries=%zu kept=%zu protos=%zu pool=%zu\n",
+                     converted, entries, kept, out.protos.size(), out.action_pool.size());
+    }
+    lz = std::move(out);
+}
+
+// Set only by LazyLandSearchActionStorageMatchesForTest: the prepared-action oracle below then also
+// re-houses its land-search fans (PbLazyCompactLandSearchActions) and must still pass every check.
+static bool s_prep_test_landsearch_compact = false;
+bool TurnSolver::LazyLandSearchActionStorageMatchesForTest(int variant)
+{
+    s_prep_test_landsearch_compact = true;
+    const bool ok = LazyPreparedActionStorageMatchesForTest(variant);
+    s_prep_test_landsearch_compact = false;
+    return ok;
+}
 bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
 {
 #define PREP_ACTION_CHECK(x) do { if (!(x)) { std::fprintf(stderr, "[prepared-action-test] variant=%d line=%d\n", variant, __LINE__); return false; } } while (false)
@@ -126078,6 +126212,29 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
     PbLazyCompactPreparedActions(real, lz);
     PREP_ACTION_CHECK(real.size() < before);
     PREP_ACTION_CHECK(BpLazyFullBytes(real, lz, CandOrder{}) == full_bytes);
+    if (s_prep_test_landsearch_compact)
+    {
+        const long long list_bytes = PbLazyListBytes(real, lz);
+        const std::size_t P = lz.P;
+        PbLazyCompactLandSearchActions(lz);
+        PREP_ACTION_CHECK(lz.P == P);
+        PREP_ACTION_CHECK(PbLazyListBytes(real, lz) == list_bytes);
+        PREP_ACTION_CHECK(BpLazyFullBytes(real, lz, CandOrder{}) == full_bytes);
+        for (std::size_t f = 0; f < lz.fan_n.size(); ++f)
+        { PREP_ACTION_CHECK(lz.fan_kind[f] != kFanLandSearch || lz.protos[f].actions.empty()); }
+        if ((variant & 1) != 0 || variant == 4)
+        {
+            PREP_ACTION_CHECK(std::count(lz.fan_kind.begin(), lz.fan_kind.end(), kFanLandSearch) == 0);
+            // Each converted pick keeps its pin in an action-free shell.
+            bool pinned_shell = false;
+            for (std::size_t f = 0; f < lz.fan_n.size(); ++f)
+            {
+                if (lz.fan_kind[f] == kFanPreparedActions && !lz.protos[f].land_search_pins.empty())
+                { pinned_shell = true; PREP_ACTION_CHECK(lz.protos[f].actions.empty() && lz.fan_n[f] == 1); }
+            }
+            PREP_ACTION_CHECK(pinned_shell);
+        }
+    }
     // The in-plan exact fold must find the same first base in the eager list
     // and the compressed view, including the interleaved land-search pin fan.
     auto eager_fold_real = eager_copy;
@@ -126661,7 +126818,10 @@ static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state
         for (auto& tail : tails) { tail.main_preparation = owned; }
         for (std::size_t f=0; f<part.protos.size(); ++f) { part.protos.Mutable(f).main_preparation = owned; }
         if (lazy && state.triad_rules_observable)
-        { PbLazyCompactPreparedActions(tails, part, prepared_full_view); }
+        {
+            PbLazyCompactPreparedActions(tails, part, prepared_full_view);
+            PbLazyCompactLandSearchActions(part);
+        }
         // A giant join can exhaust memory before the caller's BIGLIST report.
         // Existing level-4 diagnostics report the incoming tail at geometric
         // thresholds, before vector growth, without scanning the collected list.

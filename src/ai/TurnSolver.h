@@ -3742,6 +3742,7 @@ public:
     // and concatenation of two independent lazy preparation lists against their eager forms.
     static bool LazyTutorRunStorageMatchesForTest(int variant);
     static bool LazyPreparedActionStorageMatchesForTest(int variant);
+    static bool LazyLandSearchActionStorageMatchesForTest(int variant);
     static bool LazySubdecisionStorageMatchesForTest(const GameState& state, bool is_pre_combat,
                                                       const std::vector<Plan>& plans);
 
