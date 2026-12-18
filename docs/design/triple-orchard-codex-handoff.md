@@ -1,6 +1,21 @@
 # Triple Triad + Orchard-deck recovery: handoff to Codex (2026-12-14 ~10:10 UTC)
 
-### CI stays asynchronous; bounded PGO preparation — December18,03:33UTC
+### Actual bounded PGO launched — December18,03:31UTC
+
+Official PGO started03:31:12.551753, root finitefunctions1800/unified72716,
+driver967863/start22718728, child967927/start22719074. Output
+R/plan-owned-build-b023e4528f92-tutor-target-hash/pgo/receipt.json; actual
+build.log confirms box_lane admission2slots/8GiB and instrumented-build phase.
+Exact command is the small-lane command below. Sourceb023/test2d630/scriptsf734/
+CMake9099 remain clean/frozen. Helper is pinned; DO NOT EDIT the running
+orchard-triple-combined-pgo helper. Root exactobserver jobs registered both
+receipt and driver-observer03:31. Verify heartbeat registration next.
+Original baseline1536/24549 remains unchanged, no restart/approval yet. CI1765/
+10057 remains background. New PGObuild is the only small-lane work,2compiler and
+2training workers with whole8GiB guard; original baseline is sole big job.
+Root remains sole active owner; backup is read-only. No completion/adoption claim.
+
+### CI stays asynchronous; bounded PGO preparation — December18,03:30UTC
 
 Root corrected an unnecessary CI prerequisite introduced in the preparation:
 CLAUDE.md779--805 explicitly says never hold a next step for pending Windows CI.
