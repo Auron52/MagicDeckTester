@@ -11410,6 +11410,9 @@ static void WriteGameLog(const std::filesystem::path& dir, const std::string& na
 //     "expect_exile_contains": ["X"],  // optional: X in the exile zone (and not on the battlefield)
 //     "expect_graveyard_contains": ["X"], // optional: X in OUR graveyard at the end (e.g. a cycled card)
 //     "expect_exile_counts": {"X": 2}, // optional: EXACTLY 2 copies of X in exile (copies may remain in play)
+//     "expect_battlefield_counts": {"X": 2}, "expect_opponent_battlefield_counts": {"Y": 0},  // optional:
+//                                    // EXACTLY that many permanents named X under our / the opponent's control
+//     "expect_hand_size": 3,         // optional: OUR hand size at the end
 //                                    // at the end -- removal a passive opponent never notices
 //     "expect_active_life": 20,      // optional: pin OUR life (incidental lifegain / pain taps) --
 //                                    // the only assertion that sees a rider-only illegal cast
@@ -12694,6 +12697,43 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             }
             std::cout << "scenario: PASS (" << got << "x " << want << " exiled)\n";
         }
+    }
+
+    // "expect_battlefield_counts": {"Forest": 5} / "expect_opponent_battlefield_counts": {"Plains": 0} -- EXACTLY
+    // that many permanents of that name under OUR (controller 0) / the opponent's (controller 1) control at the end;
+    // "expect_hand_size": N -- OUR hand size at the end. Panharmonicon (Flicker, 2026-12-18): how many permanents
+    // each side lost to a doubled Acidic Slime, or how many cards a doubled ETB drew, moves no life total and no
+    // win turn.
+    for (int side = 0; side < 2; ++side)
+    {
+        const char* key = side == 0 ? "expect_battlefield_counts" : "expect_opponent_battlefield_counts";
+        if (!j.contains(key)) { continue; }
+        for (const auto& [want, nv] : j.at(key).items())
+        {
+            const int need = nv.get<int>();
+            int got = 0;
+            for (const Permanent& p : state.battlefield)
+            { if (p.controller_index == side && p.card.m_name.str() == want) { ++got; } }
+            if (got != need)
+            {
+                std::cout << "scenario: FAIL expected " << need << "x " << want << " on "
+                          << (side == 0 ? "our" : "the opponent's") << " battlefield, got " << got << "\n";
+                return 1;
+            }
+            std::cout << "scenario: PASS (" << got << "x " << want << " on "
+                      << (side == 0 ? "our" : "the opponent's") << " battlefield)\n";
+        }
+    }
+    if (j.contains("expect_hand_size"))
+    {
+        const int need = j.at("expect_hand_size").get<int>();
+        const int got = static_cast<int>(state.players[0].hand.size());
+        if (got != need)
+        {
+            std::cout << "scenario: FAIL expected hand size " << need << ", got " << got << "\n";
+            return 1;
+        }
+        std::cout << "scenario: PASS (hand size " << got << ")\n";
     }
 
     // Optional ATTACHMENT assertion (end of the run): [{"aura": "Wild Growth", "host": "Azorius

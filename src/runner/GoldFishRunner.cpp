@@ -2005,6 +2005,13 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Doubling Season's two halves, stamped per GAME because DoublerShift's existing
         // CardDatabase::HasTokenDoubler() guard is DB-wide and therefore always true.
         bool token_doubler = false, counter_doubler = false;
+        // Panharmonicon (GameState::deck_has_enter_trigger_doubler).
+        bool enter_trigger_doubler = false;
+        // ...and the enter triggers it does NOT yet double (PROVISIONAL deferral, Flicker 2026-12-18): the
+        // inline watchers in FireEtbWatchers and the own-ETBs resolved outside FireOwnEtbTriggers (etb_dig,
+        // Tourach's kicked discard). None is in the Flicker 60; a deck that pairs one with a doubler gets a
+        // loud warning below rather than a silent under-count.
+        std::vector<std::string> undoubled_enter_triggers;
         // FireCreatureEnterWatchers' own top-level cascade loop. Stamped from the SAME disjunction
         // the loop's per-permanent `enter_watcher` byte is computed from, which is what makes the
         // skip byte-identical by construction rather than by measurement.
@@ -2134,6 +2141,15 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d->params.self_bounce_on_etb_subtype.empty()) { self_bounce_etb = true; }
                 if (d->params.doubles_tokens)   { token_doubler = true; }
                 if (d->params.doubles_counters) { counter_doubler = true; }
+                if (d->params.enter_trigger_doubler_mask != 0) { enter_trigger_doubler = true; }
+                if (d->params.etb_dig_count > 0 || d->params.kicked_etb_opponent_discards_random > 0
+                    || d->params.kicked_etb_target_land_island
+                    || d->params.other_creature_gy_enter_team_counters > 0 || d->params.etb_other_subtype_creates_tokens
+                    || d->params.haste_on_flying_enter || d->params.dragon_ping_on_enter
+                    || d->params.draw_on_equipment_etb || d->params.soulbond
+                    || !d->params.self_bounce_on_etb_subtype.empty() || d->params.enters_look_top_land_or_hand
+                    || d->params.lens_imprint_land || d->params.scepter_imprint_instant || d->params.anvil_imprint_nonland)
+                { undoubled_enter_triggers.push_back(c.m_name.str()); }
                 if (DefHasCreatureEnterWatcher(d->params)) { creature_enter_watcher = true; }
                 if (d->params.soulbond)                    { soulbond = true; }
                 if (d->params.is_land_aura)                { land_aura = true; }
@@ -2436,6 +2452,18 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             state.deck_has_self_bounce_etb        = garth || self_bounce_etb;
             state.deck_has_token_doubler          = garth || token_doubler;
             state.deck_has_counter_doubler        = garth || counter_doubler;
+        }
+        // Exact, no lever: a clear bit proves EnterTriggerCount is 1 for every entrant (no doubler can exist).
+        state.deck_has_enter_trigger_doubler = garth || enter_trigger_doubler;
+        if (enter_trigger_doubler && !undoubled_enter_triggers.empty())
+        {
+            static std::atomic<bool> s_warned{false};
+            if (!s_warned.exchange(true))
+            {
+                std::fprintf(stderr, "[panharmonicon] WARNING: this deck runs an enter-trigger doubler AND %s, whose "
+                             "enter trigger is NOT doubled yet (PROVISIONAL deferral; see EnterTriggerCount)\n",
+                             undoubled_enter_triggers.front().c_str());
+            }
         }
         // Its own lever (MTG_ENTER_WATCHER_GATE), not MTG_ETB_WATCHER_GATES: this one is worth a
         // slot of its own because it is the largest of the family and must be measurable alone --

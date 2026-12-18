@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "Panharmonicon + Acidic Slime (Flicker, 2026-12-18): the opponent controls NO artifact, enchantment or",
+    "land, so both instances must target our own permanents (CR 603.3d). EtbDestroyTargetPicks reuses ONE",
+    "own victim: instance 0 destroys it, instance 1 finds its target gone and does nothing -- exactly ONE",
+    "of our permanents is lost (5 Forests + Panharmonicon -> 5 permanents left), never two."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "battlefield": [
+    { "name": "Panharmonicon", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 }
+  ],
+  "hand": [ "Acidic Slime" ],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 5,
+  "expect_no_win": true,
+  "expect_battlefield_counts": { "Forest": 4, "Panharmonicon": 1, "Acidic Slime": 1 }
+}

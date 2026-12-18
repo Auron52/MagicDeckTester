@@ -633,6 +633,9 @@ MANIFEST = {
     # ResolveEtbDestroyMandatory; a forced single target is not prompted.
     "etb_destroy_nonartifact_nonblack":      ("target", truthy),
     "etb_destroy_artifact_enchantment_land": ("target", truthy),
+    # Reflector Mage: "return target creature an opponent controls to its owner's hand" -- the same `target`
+    # board-click (g_play_loyalty_chooser) at ResolveEtbBounceOppCreature, asked once per Panharmonicon instance.
+    "etb_bounce_opp_creature": ("target", truthy),
     # Foundation Breaker: "you MAY destroy target artifact or enchantment" -- the OPTIONAL twin; the
     # board-click `target` has no decline, so it asks the `dig` modal "(may destroy)" over every legal
     # target's card (both sides; -1 declines) at ResolveEtbDestroyOptional.
@@ -1589,6 +1592,7 @@ INERT_PARAMS = {
     "quest_anthem_power": "anthem spec constant", "quest_anthem_tough": "anthem spec constant",
     "doubles_tokens": "static replacement effect (CR 614) -- never on the stack, no choice. Ordering multiple copies is technically a CR 616.1 choice but provably inert: every copy applies the same x2 to the same event, so all orderings give 2^N",
     "doubles_counters": "static replacement effect (CR 614) -- as above",
+    "enter_trigger_doubler_types": "Panharmonicon: a static trigger multiplier -- never on the stack, no choice of its own. The doubled triggers' choices are surfaced by THEIR params (a targeted ETB is asked once per instance)",
     "upkeep_tokens_per_plus_one_counter": "mandatory untargeted upkeep trigger (a Saproling per +1/+1 counter) -- count is read from board state, nothing to choose",
     "upkeep_token_color": "token spec constant",
     "sac_outlet_add_mana_any_color": "mana-outlet payload; WHICH Saproling is sacrificed rides the existing `sacrifice` decision and the COLOUR is resolved by the shared ChosenFloatColorCandidates fan as a main_phase plan variant (singleton {G} in this mono-green deck)",
@@ -2990,6 +2994,8 @@ def modeled_tokens(card):
     # Prevent Damage phase I3: Shriekmaw / Acidic Slime ETB targets (the `target` board-click);
     # Transmute's and Bilbo's library searches (the tutor chooser / the multi-pick).
     if p.get("etb_destroy_nonartifact_nonblack") or p.get("etb_destroy_artifact_enchantment_land"):
+        t.add("target")
+    if p.get("etb_bounce_opp_creature"):   # Reflector Mage (Flicker): the `target` board-click
         t.add("target")
     # Foundation Breaker's optional twin (the `dig` "(may destroy)" pick IS its target choice) and
     # Fulminator Mage's sacrifice payload (the `target` board-click).

@@ -1531,6 +1531,66 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
 inline int LethalToughness(const Permanent& p, const GameState& state);
 inline void FireOwnEtbTriggers(GameState&, int controller, int entered_index,
                            const std::string& chosen_tutor, int etb_kx);
+// ---- PANHARMONICON: ENTER-TRIGGER INSTANCES (Flicker, 2026-12-18) ------------------------------------------
+// "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that
+// ability triggers an additional time." (CardParams::enter_trigger_doubler_mask.) EnterTriggerCount = how many
+// times ONE enter-triggered ability of a permanent `trigger_controller` controls triggers for `entrant`'s entry:
+// 1 + the number of permanents `trigger_controller` controls whose doubler mask covers the entrant's CURRENT
+// types (two copies = 3; rulings 2016-09-20). The entrant itself counts when it is a doubler (it is on the
+// battlefield when its own enter triggers are checked, CR 603.6a), so Panharmonicon entering beside another
+// sees both. Replacement effects and "as this enters" choices are not triggers and are never repeated.
+// Lands, enchantments and planeswalkers entering are not covered (artifact or creature only). One battlefield
+// walk; the presence stamp (GameState::deck_has_enter_trigger_doubler, exact) makes it O(1) for every deck
+// without a doubler.
+//
+// THE INSTANCE LOOP lives in FireOwnEtbTriggers (the entrant's own triggers) and FireCreatureEnterWatchers (the
+// other permanents' "whenever a creature enters" triggers). While instance k of n of the entrant's own triggers
+// resolves, g_etb_instance = k and g_etb_instances = n -- the HOOK for a per-instance searched pin: a modal or
+// targeted own-ETB reads g_etb_instance to pick its instance's digit (Aether Channeler's mode, integrator #4).
+// A mandatory TARGETED own-ETB (Acidic Slime, Reflector Mage) does its whole job at instance 0: it chooses the
+// targets of ALL n instances from the pre-resolution board (CR 603.3d: every instance is put on the stack, with
+// its targets, before any resolves) and then resolves them in order, each re-checking its target (CR 608.2b);
+// instances >= 1 skip it.
+constexpr int kEnterDoublerArtifact = 1;
+constexpr int kEnterDoublerCreature = 2;
+inline thread_local int g_etb_instance  = 0;   // 0-based instance of the entrant's own enter triggers resolving
+inline thread_local int g_etb_instances = 1;   // EnterTriggerCount for that entry, fixed before any resolves
+inline int EnterDoublerMaskOf(const Permanent& entrant)
+{
+    int m = 0;
+    if (entrant.card.HasType(CardType::Artifact)) { m |= kEnterDoublerArtifact; }
+    if (entrant.card.IsCreature() || entrant.is_animated) { m |= kEnterDoublerCreature; }
+    return m;
+}
+inline int EnterTriggerCount(const GameState& state, int trigger_controller, const Permanent& entrant)
+{
+    if (!state.deck_has_enter_trigger_doubler) { return 1; }
+    const int em = EnterDoublerMaskOf(entrant);
+    if (em == 0) { return 1; }
+    int n = 1;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != trigger_controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && (d->params.enter_trigger_doubler_mask & em) != 0) { ++n; }
+    }
+    return n;
+}
+// Viewer narration: "(Panharmonicon: trigger i of n)" -- the doubler names behind the count.
+inline std::string EnterDoublerLabel(const GameState& state, int trigger_controller, int i, int n)
+{
+    std::string who;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != trigger_controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || d->params.enter_trigger_doubler_mask == 0) { continue; }
+        const std::string nm = q.card.m_name.str();
+        if (who.find(nm) == std::string::npos) { who += (who.empty() ? "" : ", ") + nm; }
+    }
+    if (who.empty()) { who = "enter-trigger doubler"; }
+    return "(" + who + ": trigger " + std::to_string(i + 1) + " of " + std::to_string(n) + ")";
+}
 // Sigarda's Aid's free attach runs inside the ENTER cascade (FireEtbWatchers), which sits well
 // above both the attach primitive and the O-Naginata power gate it must honour. Same ordering
 // constraint the soulbond block beside it documents.
@@ -1538,7 +1598,9 @@ inline void ApplyEquip(GameState& state, int controller, int equip_id, int creat
 inline int  EquipGatePowerOf(const Permanent& host, const GameState& state);
 // Prevent Damage phase I3 ETBs (Shriekmaw / Acidic Slime / Timeless Witness), defined below.
 inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int source_id,
-                                       const CardDefinition& def);
+                                       const CardDefinition& def, int instances = 1);
+// Reflector Mage (CardParams::etb_bounce_opp_creature), defined beside ReturnPermanentToOwnersHand.
+inline void ResolveEtbBounceOppCreature(GameState& state, int controller, const CardDefinition& def, int instances);
 inline void ResolveEtbDestroyOptional(GameState& state, int controller, const CardDefinition& def);
 inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_id,
                                    const std::string& src_name);
@@ -11047,11 +11109,31 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // An evolve counter can trigger Scurry Oak's Squirrel ability. Defer those tokens until
     // this watcher walk ends: token entry re-enters this function and grows battlefield.
     int scurry_evolve_tokens = 0;
+    // PANHARMONICON (EnterTriggerCount): each watcher's trigger fires once per instance its CONTROLLER's doublers
+    // grant for this entrant. The walk is repeated `watch_reps` times (the largest count either player has) and a
+    // watcher sits out the passes past its own controller's count -- all instances of one watcher are not
+    // adjacent, which is a legal stack order (the controller orders simultaneous triggers, CR 603.3b). Counts are
+    // fixed here, before any trigger resolves. 1 for every deck without a doubler (presence stamp).
+    int watch_reps = 1;
+    if (state.deck_has_enter_trigger_doubler)
+    {
+        const Permanent& e = state.battlefield[static_cast<std::size_t>(entered_index)];
+        watch_reps = std::max(EnterTriggerCount(state, 0, e), EnterTriggerCount(state, 1, e));
+    }
+    int watch_count[2] = { 1, 1 };
+    if (watch_reps > 1)
+    {
+        const Permanent& e = state.battlefield[static_cast<std::size_t>(entered_index)];
+        watch_count[0] = EnterTriggerCount(state, 0, e);
+        watch_count[1] = EnterTriggerCount(state, 1, e);
+    }
+    for (int rep = 0; rep < watch_reps; ++rep)
     for (int i = 0; i < n; ++i)
     {
         if (i == entered_index) { continue; }   // "another creature"
         const Permanent& w = state.battlefield[i];
         if (w.def_absent) { continue; }   // known not in the DB -> the !wd continue below, no call
+        if (rep > 0 && rep >= watch_count[w.controller_index & 1]) { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         // ONE byte instead of six scattered CardParams probes. Every `if` in this loop is gated on
         // one of the six payload params CardDefinition::enter_watcher ORs together, so a definition
@@ -11371,10 +11453,12 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // through here too. Defaults true, so an unstamped state keeps the scan.
     const bool skip_optional_etb_counter =
         (HumanPlayActive() && !s_human_etb_counter_pay) || !state.deck_has_etb_counter_payer;
+    for (int rep = 0; rep < watch_reps && !skip_optional_etb_counter; ++rep)   // Panharmonicon (above)
     for (std::size_t wi = 0; wi < state.battlefield.size() && !skip_optional_etb_counter; ++wi)
     {
         const int watcher_ctrl = state.battlefield[wi].controller_index;
         if (watcher_ctrl != entered_controller) { continue; }
+        if (rep > 0 && rep >= watch_count[watcher_ctrl & 1]) { continue; }
         if (static_cast<int>(wi) == entered_index) { continue; }   // "ANOTHER creature"
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(state.battlefield[wi].card);
         if (!wd || !wd->params.other_creature_etb_counter_cost.has_value()
@@ -11414,6 +11498,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // Self-inclusive watcher (Vaultborn Tyrant: "Whenever THIS creature or another creature you
     // control with power 4 or greater enters ..."): the entering permanent's OWN params fire for
     // its own enter. Gated on creature_enters_includes_self -> byte-identical elsewhere.
+    for (int rep = 0; rep < watch_count[state.battlefield[entered_index].controller_index & 1]; ++rep)   // Panharmonicon
     {
         const Permanent& e = state.battlefield[entered_index];
         const CardDefinition* ed = CardDatabase::Instance().LookupCached(e.card);
@@ -11440,7 +11525,9 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         // self-inclusive only with creature_enters_includes_self ("this creature or another"). NO
         // subtype test here: "this creature OR another Elemental" puts the Elemental condition on the
         // other half only.
-        if (ed && ed->params.enters_look_top_land_or_hand && ed->params.creature_enters_includes_self
+        // (Once per entry: the look-top watchers are not doubled yet -- the PROVISIONAL deferral beside
+        // EnterTriggerCount -- and the other-entrant half lives in FireEtbWatchers.)
+        if (rep == 0 && ed && ed->params.enters_look_top_land_or_hand && ed->params.creature_enters_includes_self
             && state.deck_has_look_top_watcher)
         { RecordLookTopTrigger(e.controller_index, e.card.m_number, e.card.m_name.str()); }
     }
@@ -13361,7 +13448,9 @@ inline thread_local std::vector<PendingSelfBounce> g_pending_self_bounces;
 // to its owner's hand"; Sea Creatures I4) -- recorded by FireOwnEtbTriggersBody, drained by DrainPendingEtbBounces
 // (defined with ReturnPermanentToOwnersHand) AFTER the legend rule in both worlds. `src_number` = the entrant's
 // m_number; `src` = its definition (the trigger resolves even if the legend rule removed it).
-struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; };
+// `instance` = the enter-trigger instance (g_etb_instance; Panharmonicon) -- the drain's de-duplication is per
+// (source, instance), so a doubled Brinelin trigger is not dropped as a duplicate record.
+struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int instance = 0; };
 inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
 
 // Marit Lage's Slumber clause 1: "Whenever Marit Lage's Slumber or another snow permanent you
@@ -16187,7 +16276,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_bounce_nonland)
     {
         g_pending_etb_bounces.push_back(
-            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def });
+            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, g_etb_instance });
     }
 
     // SAGA (CR 714.2a): record the enter so the first lore counter -- and therefore chapter I --
@@ -16195,7 +16284,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // appending a permanent here would shift the saved slot indices this cascade's callers hold
     // (the same hazard g_pending_self_bounces exists for). Param-gated -> byte-identical for every
     // deck without a Saga.
-    if (p.saga_chapters > 0)
+    // Not a trigger of ENTERING (chapter I triggers off the lore counter, CR 714.2b), so Panharmonicon does not
+    // repeat it: instance 0 only.
+    if (p.saga_chapters > 0 && g_etb_instance == 0)
     {
         g_pending_saga_enters.push_back(
             PendingSagaEnter{ controller, state.battlefield[entered_index].card.m_number });
@@ -16204,7 +16295,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // Stuffy Doll: "As this creature enters, choose a player." A REPLACEMENT (CR 614.12), resolved here
     // ahead of every trigger like the colour choice below; the fold / the ETB CHOICE AXIS pin (etb_kx 1 =
     // the opponent, 2 = us) / the viewer prompt live in dmgrx::EtbChoosePlayer. Param-gated.
-    if (p.etb_choose_player) { dmgrx::EtbChoosePlayer(state, controller, entered_index, *def, etb_kx); }
+    // A replacement: once per entry, never per enter-trigger instance (Panharmonicon).
+    if (p.etb_choose_player && g_etb_instance == 0)
+    { dmgrx::EtbChoosePlayer(state, controller, entered_index, *def, etb_kx); }
 
     // "As this permanent enters, choose a color" (Coldsteel Heart). A REPLACEMENT effect, not a
     // trigger (CR 614 / the rules skill's "as [source] enters" row): it does not use the stack and
@@ -17264,6 +17357,23 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // entered_index may be stale (an erase shifts indices) -- but only when this very card set
     // the param, and it sets no later-read one.
     if (p.etb_destroy_opp_creature) { DestroyLargestOppCreature(state, controller); }
+    // Reflector Mage: "return target creature an opponent controls to its owner's hand" -- MANDATORY, every
+    // instance's target chosen at instance 0 (the Acidic Slime shape below). The bounce erases a permanent that
+    // may sit BEFORE the entrant, so the entrant is re-found by number (the Oblivion Ring shape).
+    if (p.etb_bounce_opp_creature && g_etb_instance == 0)
+    {
+        const int self_num = state.battlefield[entered_index].card.m_number;
+        const int self_ctl = state.battlefield[entered_index].controller_index;
+        ResolveEtbBounceOppCreature(state, controller, *def, g_etb_instances);
+        entered_index = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_num
+                && state.battlefield[static_cast<std::size_t>(i)].controller_index == self_ctl)
+            { entered_index = i; break; }
+        }
+        if (entered_index < 0) { return; }
+    }
     // Brutal Cathar: "Whenever this creature enters or transforms into Brutal Cathar, exile target
     // creature an opponent controls until this creature leaves the battlefield." The ENTERS half
     // (the transform half fires from SetDayNight). A night entry is already the Moonrage Brute face
@@ -17308,10 +17418,12 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // against the goldfish they hit OUR OWN permanent whenever the opponent offers none. Fired on
     // every entry path (this function is the shared cascade). AFTER this, entered_index may be stale
     // -- nothing below reads it for these two cards (the evoke sacrifice re-finds by m_number).
-    if (p.etb_destroy_nonartifact_nonblack || p.etb_destroy_artifact_enchantment_land)
+    // PANHARMONICON: the resolver chooses the targets of EVERY instance at instance 0 (CR 603.3d) and resolves
+    // them in order; later instances skip (see EnterTriggerCount's block).
+    if ((p.etb_destroy_nonartifact_nonblack || p.etb_destroy_artifact_enchantment_land) && g_etb_instance == 0)
     {
         ResolveEtbDestroyMandatory(state, controller,
-                                   state.battlefield[entered_index].card.m_number, *def);
+                                   state.battlefield[entered_index].card.m_number, *def, g_etb_instances);
     }
     // Foundation Breaker's optional twin ("you MAY destroy target artifact or enchantment"). Same
     // after-this-entered_index-may-be-stale contract: nothing below reads it for this card, and an
@@ -17532,7 +17644,10 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // Extraplanar Lens: optional imprint is a targeted ETB trigger. The searched cast carries the
     // physical land number in etb_kx (zero declines); a human may repick or decline on resolution.
     // Recheck control and land type now. The exiled card stays in exile when Lens later leaves.
-    if (p.lens_imprint_land)
+    // IMPRINT triggers (Lens / Scepter / Anvil) run at enter-trigger instance 0 only: a second Panharmonicon
+    // instance (exile a second card; only the last stays imprinted) is NOT modelled -- PROVISIONAL deferral,
+    // unreachable today (no deck pairs an imprint card with a doubler; GoldFishRunner warns if one does).
+    if (p.lens_imprint_land && g_etb_instance == 0)
     {
         const int lens_num = state.battlefield[entered_index].card.m_number;
         int target = std::max(0, etb_kx);
@@ -17578,7 +17693,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // Isochron Scepter: the optional imprint exiles a physical instant card from hand.
     // The linked number lives on this Scepter copy; leaving the battlefield does not
     // return the card. A human may choose any legal instant or decline at resolution.
-    if (p.scepter_imprint_instant)
+    if (p.scepter_imprint_instant && g_etb_instance == 0)
     {
         const int scepter_number = state.battlefield[entered_index].card.m_number;
         int target = std::max(0, etb_kx);
@@ -17621,7 +17736,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         }
     }
 
-    if (p.anvil_imprint_nonland)
+    if (p.anvil_imprint_nonland && g_etb_instance == 0)
     {
         const int source_number = state.battlefield[entered_index].card.m_number;
         int target = std::max(0, etb_kx);
@@ -17972,12 +18087,60 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
         if (ed != nullptr && ed->params.etb_each_player_sacrifice_creature)
         { fleshbag_etb = true; fleshbag_number = ep.card.m_number; }
     }
+    // PANHARMONICON (EnterTriggerCount): the entrant's own enter triggers trigger n times. n is fixed HERE,
+    // before anything resolves (CR 603.2: the count is decided when the event happens; a doubler that leaves
+    // mid-resolution does not take an instance back). Instance k runs the whole body with g_etb_instance = k;
+    // the body runs its replacement / as-enters / record blocks at instance 0 only. Between instances the
+    // entrant is re-found by number (an instance can erase an earlier slot); if it has LEFT the battlefield
+    // the remaining instances are dropped -- a disclosed approximation (real triggers resolve without their
+    // source), unreachable in the Flicker 60 (no own-ETB there can remove its own source). n == 1 for every
+    // deck without a doubler (presence stamp), so the loop is the old single call.
+    int n_inst = 1;
+    int ent_number = 0, ent_ctl = -1;
+    if (entered_index >= 0 && entered_index < static_cast<int>(state.battlefield.size()))
+    {
+        const Permanent& ep = state.battlefield[static_cast<std::size_t>(entered_index)];
+        n_inst = EnterTriggerCount(state, controller, ep);
+        ent_number = ep.card.m_number;
+        ent_ctl = ep.controller_index;
+    }
     ++g_own_etb_depth;
-    FireOwnEtbTriggersBody(state, controller, entered_index, chosen_tutor, etb_kx);
-    if (champ_def != nullptr) { ResolveChampionEtb(state, controller, champ_number, *champ_def); }
-    if (devil_def != nullptr) { ResolveVexingDevilEtb(state, controller, devil_number, *devil_def); }
-    if (fleshbag_etb)
-    { ResolveEachPlayerSacrificeCreatureEtb(state, controller, fleshbag_number, etb_kx); }
+    const int saved_inst = g_etb_instance, saved_insts = g_etb_instances;
+    for (int k = 0; k < n_inst; ++k)
+    {
+        if (k > 0)
+        {
+            entered_index = -1;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (q.card.m_number == ent_number && q.controller_index == ent_ctl) { entered_index = i; break; }
+            }
+            if (entered_index < 0) { break; }
+        }
+        g_etb_instance = k;
+        g_etb_instances = n_inst;
+        const std::size_t ev_mark = (n_inst > 1 && g_play_event_sink != nullptr && !g_tap_speculating)
+                                  ? g_play_event_sink->size() : static_cast<std::size_t>(-1);
+        const std::string ent_name = ev_mark != static_cast<std::size_t>(-1)
+            ? state.battlefield[static_cast<std::size_t>(entered_index)].card.m_name.str() : std::string();
+        FireOwnEtbTriggersBody(state, controller, entered_index, chosen_tutor, etb_kx);
+        if (champ_def != nullptr) { ResolveChampionEtb(state, controller, champ_number, *champ_def); }
+        if (devil_def != nullptr) { ResolveVexingDevilEtb(state, controller, devil_number, *devil_def); }
+        if (fleshbag_etb)
+        { ResolveEachPlayerSacrificeCreatureEtb(state, controller, fleshbag_number, etb_kx); }
+        // Viewer narration: an instance that did anything visible is headed "(Panharmonicon: trigger k of n)".
+        if (ev_mark != static_cast<std::size_t>(-1) && g_play_event_sink != nullptr
+            && g_play_event_sink->size() > ev_mark)
+        {
+            g_play_event_sink->insert(g_play_event_sink->begin() + static_cast<std::ptrdiff_t>(ev_mark),
+                PlayEvent{ state.turn_number, "trigger",
+                           "\xF0\x9F\x8E\xB6 " + ent_name + " enters "
+                           + EnterDoublerLabel(state, controller, k, n_inst), g_play_extra_turns_taken });
+        }
+    }
+    g_etb_instance = saved_inst;
+    g_etb_instances = saved_insts;
     --g_own_etb_depth;
     if (g_own_etb_depth == 0 && !g_pending_look_top.empty()) { DrainPendingLookTop(state); }
 }
@@ -23916,8 +24079,12 @@ inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_
     }
 }
 
+// PANHARMONICON (`instances` = EnterTriggerCount > 1): every instance's target is chosen HERE, from the same
+// pre-resolution board, before any resolves (CR 603.3d), through DecisionProvider::EtbDestroyTargetPicks; then
+// they resolve in order, each re-checking its target (CR 608.2b) -- an instance whose target already died
+// fizzles. Human play is asked once per instance over the full legal set. instances == 1 is the old path.
 inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int source_id,
-                                       const CardDefinition& def)
+                                       const CardDefinition& def, int instances)
 {
     const CardParams& p = def.params;
     std::vector<int> legal;
@@ -23930,55 +24097,106 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     {
         PdStats::Count(PdStats::EtbRemoved);
         if (g_play_event_sink && !g_tap_speculating)
-        { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no legal target -- the trigger is removed"); }
+        { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no legal target -- the trigger is removed"
+                        + (instances > 1 ? " (every instance)" : "")); }
         return;
     }
-    int k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal);
-    if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
-    // HUMAN PLAY: the full legal set, both sides (the loyalty/`target` board-click shape Heliod and
-    // the Saga chapters use). A forced single target is not a choice (CR 601.2c) -- no prompt.
-    if (g_play_loyalty_chooser && legal.size() > 1)
+    const char* what = p.etb_destroy_nonartifact_nonblack
+                     ? "destroyed (target nonartifact, nonblack creature -- mandatory)"
+                     : "destroyed (target artifact, enchantment, or land -- mandatory)";
+    // Targets of every instance, as (m_number, controller) -- numbers are re-found at each resolution.
+    std::vector<std::pair<int, int>> targets;
+    if (instances <= 1)
     {
-        const char* what = p.etb_destroy_nonartifact_nonblack
-                         ? "destroyed (target nonartifact, nonblack creature -- mandatory)"
-                         : "destroyed (target artifact, enchantment, or land -- mandatory)";
-        const int c = (*g_play_loyalty_chooser)(state, controller, src_name, what, legal, k);
-        if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+        int k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal);
+        if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+        // HUMAN PLAY: the full legal set, both sides (the loyalty/`target` board-click shape Heliod and
+        // the Saga chapters use). A forced single target is not a choice (CR 601.2c) -- no prompt.
+        if (g_play_loyalty_chooser && legal.size() > 1)
+        {
+            const int c = (*g_play_loyalty_chooser)(state, controller, src_name, what, legal, k);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+        }
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+        targets.emplace_back(t.card.m_number, t.controller_index);
     }
-    const int bi = legal[static_cast<std::size_t>(k)];
-    Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (q.HasKeyword(Keyword::Indestructible)) { return; }   // targeted, not destroyed
-    const Card dead = q.card;
-    const int  dead_ctrl = q.controller_index;
-    const int  dead_owner = q.owner_index;
-    const bool was_creature = q.card.IsCreature();
-    const bool was_token = q.is_token;
-    const int  m1 = MinusCountersOn(q);
-    const int  total_counters = DyingCountersTotal(q);
-    PdStats::Count(p.etb_destroy_artifact_enchantment_land ? PdStats::SlimeOwn
-                   : (dead_ctrl == controller ? PdStats::ShriekmawOwn : PdStats::ShriekmawOpp));
-    if (g_play_event_sink && !g_tap_speculating)
+    else
     {
-        EmitPlayEvent(state.turn_number, "trigger",
-                      "\xF0\x9F\x92\x80 " + src_name + ": destroys "
-                      + (dead_ctrl == controller ? std::string("your ") : std::string("the opponent's "))
-                      + dead.m_name.str());
+        std::vector<int> ks = ResolveProvider(state).EtbDestroyTargetPicks(state, controller, legal, instances);
+        ks.resize(static_cast<std::size_t>(instances), ks.empty() ? 0 : ks.front());
+        for (int j = 0; j < instances; ++j)
+        {
+            int k = ks[static_cast<std::size_t>(j)];
+            if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+            if (g_play_loyalty_chooser && legal.size() > 1)
+            {
+                const std::string w = std::string(what) + " " + EnterDoublerLabel(state, controller, j, instances);
+                const int c = (*g_play_loyalty_chooser)(state, controller, src_name, w, legal, k);
+                if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+            }
+            const Permanent& t = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+            targets.emplace_back(t.card.m_number, t.controller_index);
+        }
     }
-    if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }   // CR 702.84a
-    state.players[q.owner_index].graveyard.push_back(RevealedCard(dead));
-    state.battlefield.erase(state.battlefield.begin() + bi);
-    for (Permanent& o : state.battlefield)
+    for (std::size_t j = 0; j < targets.size(); ++j)
     {
-        if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
-        if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
-    }
-    // A creature dies through the ordinary cascade (Purity's shuffle-into-library replacement, LTB,
-    // dies watchers); a land / enchantment just goes to the graveyard (nothing in the engine reads
-    // one leaving). Same shape as PerformDamageAllCreatures' pass 3.
-    if (was_creature)
-    {
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
-        if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
+        int bi = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == targets[j].first && q.controller_index == targets[j].second) { bi = i; break; }
+        }
+        if (bi < 0 || !EtbDestroyTargetLegal(state.battlefield[static_cast<std::size_t>(bi)], p))
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", src_name + ": its target is gone -- the trigger does nothing "
+                              + EnterDoublerLabel(state, controller, static_cast<int>(j), instances));
+            }
+            continue;
+        }
+        Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+        if (q.HasKeyword(Keyword::Indestructible))   // targeted, not destroyed
+        {
+            if (instances > 1 && g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", src_name + ": " + q.card.m_name.str()
+                              + " is indestructible -- nothing happens");
+            }
+            continue;
+        }
+        const Card dead = q.card;
+        const int  dead_ctrl = q.controller_index;
+        const int  dead_owner = q.owner_index;
+        const bool was_creature = q.card.IsCreature();
+        const bool was_token = q.is_token;
+        const int  m1 = MinusCountersOn(q);
+        const int  total_counters = DyingCountersTotal(q);
+        PdStats::Count(p.etb_destroy_artifact_enchantment_land ? PdStats::SlimeOwn
+                       : (dead_ctrl == controller ? PdStats::ShriekmawOwn : PdStats::ShriekmawOpp));
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xF0\x9F\x92\x80 " + src_name + ": destroys "
+                          + (dead_ctrl == controller ? std::string("your ") : std::string("the opponent's "))
+                          + dead.m_name.str());
+        }
+        if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }   // CR 702.84a
+        state.players[q.owner_index].graveyard.push_back(RevealedCard(dead));
+        state.battlefield.erase(state.battlefield.begin() + bi);
+        for (Permanent& o : state.battlefield)
+        {
+            if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
+            if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
+        }
+        // A creature dies through the ordinary cascade (Purity's shuffle-into-library replacement, LTB,
+        // dies watchers); a land / enchantment just goes to the graveyard (nothing in the engine reads
+        // one leaving). Same shape as PerformDamageAllCreatures' pass 3.
+        if (was_creature)
+        {
+            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+            if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
+        }
     }
     (void)source_id;
 }
@@ -67759,6 +67977,78 @@ inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const st
     return true;
 }
 
+// REFLECTOR MAGE (CardParams::etb_bounce_opp_creature; Flicker 2026-12-18): "When this creature enters, return
+// target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same
+// name as that creature until your next turn." Called by FireOwnEtbTriggersBody at enter-trigger instance 0 with
+// `instances` = EnterTriggerCount (Panharmonicon): every instance's target is chosen first, from the same board
+// (CR 603.3d), then each resolves in order re-checking its target (CR 608.2b: gone or no longer an opponent's
+// creature -> that instance does nothing). Legal = a creature (or animated permanent) an opponent controls that
+// an ability of ours can target (SpellCanTargetPermanent: shroud / hexproof); none -> the trigger is removed.
+// A scheduled opponent spawn is a token and ceases to exist (ReturnPermanentToOwnersHand). The target ORDER is
+// DecisionProvider::EtbBounceOppCreatureOrder -- an identity fold (the passive opponent's creatures are
+// outcome-identical to us), PROVISIONAL. Human play is asked per instance over the full legal set (`target`).
+// [PARTIAL] the cast-lock rider: the goldfish opponent never casts a spell, so it is inert -- PROVISIONAL.
+inline void ResolveEtbBounceOppCreature(GameState& state, int controller, const CardDefinition& def, int instances)
+{
+    const std::string src_name = def.card.m_name.str();
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index == controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        if (!SpellCanTargetPermanent(state, controller, q)) { continue; }
+        legal.push_back(i);
+    }
+    if (legal.empty())
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no opponent creature to return -- the trigger is removed"); }
+        return;
+    }
+    const int n = std::max(1, instances);
+    std::vector<int> order = legal;
+    ResolveProvider(state).EtbBounceOppCreatureOrder(state, controller, order);
+    if (order.empty()) { order = legal; }
+    std::vector<std::pair<int, int>> targets;   // (m_number, controller) per instance
+    for (int j = 0; j < n; ++j)
+    {
+        const int pick_bi = order[static_cast<std::size_t>(j) % order.size()];
+        int k = 0;
+        for (int i = 0; i < static_cast<int>(legal.size()); ++i) { if (legal[static_cast<std::size_t>(i)] == pick_bi) { k = i; break; } }
+        if (g_play_loyalty_chooser && legal.size() > 1)
+        {
+            std::string w = "returned to its owner's hand (target creature an opponent controls)";
+            if (n > 1) { w += " " + EnterDoublerLabel(state, controller, j, n); }
+            const int c = (*g_play_loyalty_chooser)(state, controller, src_name, w, legal, k);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+        }
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+        targets.emplace_back(t.card.m_number, t.controller_index);
+    }
+    int returned = 0;
+    for (std::size_t j = 0; j < targets.size(); ++j)
+    {
+        int bi = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == targets[j].first && q.controller_index == targets[j].second
+                && (q.card.IsCreature() || q.is_animated)) { bi = i; break; }
+        }
+        if (bi < 0)
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", src_name + ": its target is gone -- the trigger does nothing "
+                              + EnterDoublerLabel(state, controller, static_cast<int>(j), n));
+            }
+            continue;
+        }
+        if (ReturnPermanentToOwnersHand(state, bi, src_name)) { ++returned; }
+    }
+    if (returned > 0) { SweepOrphanedAuras(state); }
+}
+
 // Sink into Stupor's opponent-nonland bounce (both worlds: EffectHandler's removal resolution, apply_one).
 inline void BounceOpponentNonlandAt(GameState& state, int index)
 {
@@ -67973,10 +68263,11 @@ inline void DrainPendingEtbBounces(GameState& state)
     if (g_pending_etb_bounces.empty()) { return; }
     std::vector<PendingEtbBounce> pend;
     pend.swap(g_pending_etb_bounces);
-    std::vector<int> done;
+    std::vector<std::pair<int, int>> done;   // (src_number, instance)
     for (const PendingEtbBounce& b : pend)
     {
-        if (b.src == nullptr || std::find(done.begin(), done.end(), b.src_number) != done.end()) { continue; }
+        if (b.src == nullptr
+            || std::find(done.begin(), done.end(), std::make_pair(b.src_number, b.instance)) != done.end()) { continue; }
         bool live = false;
         for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { live = true; break; } }
         if (!live && b.controller >= 0 && b.controller < static_cast<int>(state.players.size()))
@@ -67985,7 +68276,7 @@ inline void DrainPendingEtbBounces(GameState& state)
             { if (c.m_number == b.src_number) { live = true; break; } }
         }
         if (!live) { continue; }
-        done.push_back(b.src_number);
+        done.emplace_back(b.src_number, b.instance);
         FireBounceTriggerInstance(state, b.controller, *b.src, "enters");
     }
 }

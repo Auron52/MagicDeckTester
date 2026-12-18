@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "Panharmonicon + Reflector Mage (Flicker, 2026-12-18): 'return target creature an opponent controls",
+    "to its owner's hand' triggers twice; both targets are chosen before either resolves (CR 603.3d), and",
+    "the identity-fold order (EtbBounceOppCreatureOrder) gives each instance a DISTINCT opponent creature",
+    "while one is left, so both opponent Llanowar Elves go back to the opponent's hand."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "battlefield": [
+    { "name": "Panharmonicon", "controller": 0 },
+    { "name": "Breeding Pool", "controller": 0 },
+    { "name": "Temple Garden", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Llanowar Elves", "controller": 1 },
+    { "name": "Llanowar Elves", "controller": 1 }
+  ],
+  "hand": [ "Reflector Mage" ],
+  "library_filler": "Thragtusk",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 4,
+  "expect_no_win": true,
+  "expect_battlefield_counts": { "Reflector Mage": 1 },
+  "expect_opponent_battlefield_counts": { "Llanowar Elves": 0 }
+}

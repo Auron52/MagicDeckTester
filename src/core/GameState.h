@@ -1310,6 +1310,12 @@ struct GameState
     // an O(battlefield) walk per token today to discover it owns no doubler.
     bool                     deck_has_token_doubler          = true;  // Doubling Season, token half
     bool                     deck_has_counter_doubler        = true;  // ... and its counter half
+    // PANHARMONICON's presence stamp (CardParams::enter_trigger_doubler_mask; Flicker 2026-12-18). Clear =
+    // no card in the decklist (main, a wish-reachable sideboard, or Garth's pool) can double an enter
+    // trigger, so EnterTriggerCount is exactly 1 without walking the battlefield. A PERF shortcut that is
+    // semantically exact, not a gate: DEFAULT TRUE == walk and count (an unstamped GameState -- the scenario
+    // harness -- counts the real board).
+    bool                     deck_has_enter_trigger_doubler  = true;
     // AND A FIFTH, 2026-09-24 -- the BIGGEST of the family, and the one every previous pass walked
     // straight past because it does not look like the others. This is not a guard buried inside a
     // walk: it is FireCreatureEnterWatchers' OWN top-level loop, the "whenever another creature

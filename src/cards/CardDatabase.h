@@ -692,6 +692,13 @@ struct CardParams
     // keeps the engine's opponent-gifted tokens (Forbidden Orchard, Varchild's) correctly undoubled.
     bool doubles_tokens = false;
     bool doubles_counters = false;
+    // PANHARMONICON (Flicker, 2026-12-18): "If an artifact or creature entering causes a triggered ability of
+    // a permanent you control to trigger, that ability triggers an additional time." A static TRIGGER
+    // MULTIPLIER (not a replacement on the event), read by EnterTriggerCount (SpellEffects.h) at the shared
+    // own-enter wrapper FireOwnEtbTriggers and in FireCreatureEnterWatchers. JSON
+    // "enter_trigger_doubler_types": ["Artifact","Creature"] -> bit mask (kEnterDoublerArtifact /
+    // kEnterDoublerCreature): which ENTRANT types make the trigger fire again. 0 = not a doubler.
+    int enter_trigger_doubler_mask = 0;
 
     // ---- DEVOUR (Mycoloth) --------------------------------------------------------------------
     // "Devour N (As this creature enters, you may sacrifice any number of creatures. It enters with
@@ -3554,6 +3561,14 @@ struct CardParams
     // stays ~0 because spawns never attack or block, so it carries no eval credit -- implemented
     // faithfully + reusable rather than stubbed.
     bool etb_destroy_opp_creature = false;
+    // Reflector Mage (Flicker, 2026-12-18): "When this creature enters, return target creature an opponent
+    // controls to its owner's hand. That creature's owner can't cast spells with the same name as that
+    // creature until your next turn." MANDATORY targeted trigger; no legal target -> removed (CR 603.3d).
+    // Resolver ResolveEtbBounceOppCreature (SpellEffects.h): every instance's target is chosen before any
+    // resolves (a Panharmonicon pair), order = DecisionProvider::EtbBounceOppCreatureOrder (an identity
+    // fold vs the passive opponent: its creatures never act). The cast-lock rider is inert (the goldfish
+    // opponent never casts) -- [PARTIAL], PROVISIONAL.
+    bool etb_bounce_opp_creature = false;
     // Abominable Treefolk: "When this creature enters, tap target creature an opponent controls.
     // That creature doesn't untap during its controller's next untap step." The tap half is the
     // Chupacabra shape with tapped=true instead of destruction (largest opponent creature via the

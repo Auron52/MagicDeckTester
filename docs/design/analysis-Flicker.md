@@ -35,14 +35,15 @@ Goldfish notes that shape this deck:
 
 | card | tier | status | viewer bucket | notes |
 |---|---|---|---|---|
-| Hinterland Harbor | 1 | drafted | none | checkland Forest/Island |
-| Reflector Mage | 2 | drafted | A (target) | provisional: identity-fold pick, cast-lock rider |
-| Panharmonicon | 3 | drafted | none (doubled choices A) | EnterTriggerCount at FireOwnEtbTriggers; Slime pick-all-first |
+| Hinterland Harbor | 1 | implemented (int#1) | none | checkland Forest/Island (checkland_subtypes) |
+| Reflector Mage | 2 | implemented (int#1) | A (target, once per instance) | etb_bounce_opp_creature -> ResolveEtbBounceOppCreature; provisional: identity-fold pick, cast-lock rider |
+| Panharmonicon | 3 | implemented (int#1) | none (doubled choices A, per instance) | enter_trigger_doubler_types -> EnterTriggerCount; instance loop in FireOwnEtbTriggers + FireCreatureEnterWatchers; Slime/Reflector pick-all-first |
 | Teleportation Circle | 3 | drafted | A (flicker, needs optional:true decline) | shared end-step blink resolver + searched pin |
 | Soulherder | 3 | drafted | A (flicker) | + exile watcher |
 | Thassa, Deep-Dwelling | 3 | drafted | A (flicker) | provisional: {3}{U} tap ability inert |
 | Venser, the Sojourner | 3 | drafted | A (target) | delayed end-step return; -1 no-op provisional; emblem |
 | Aether Channeler | 3 | drafted | A (attack_mode etb + target) | per-instance searched modal ETB incl. non-cast entries |
+| Acidic Slime (existing) | - | revisited (int#1) | A (target, once per instance) | multi-instance pick (EtbDestroyTargetPicks), own-indestructible tier, oracle bracket refreshed (opponent lands exist) |
 
 Drafts: `logs/flicker/draft-*.md` (gitignored scratch).
 Pre-existing bug found: `ApplyBlink` returns a blinked TOKEN as a non-token (must cease to exist) —
@@ -50,7 +51,25 @@ play change for blink decks that blink tokens.
 
 ## Provisional deferrals (need USER sign-off)
 
-(none yet)
+Integrator #1 (Hinterland Harbor, Reflector Mage, Panharmonicon, Acidic Slime multi-instance), 2026-12-18:
+
+1. **Reflector Mage target pick = identity fold** (`DecisionProvider::EtbBounceOppCreatureOrder`, largest power
+   first, distinct creatures per instance first). Every opponent creature is outcome-identical for us (spawns
+   never attack/block; nothing in the deck reads opponent creatures). Human play picks from the full set.
+2. **Reflector Mage cast-lock rider not modelled** (`[PARTIAL]`): the goldfish opponent never casts a spell.
+3. **Acidic Slime own-victim ranking is not searched** (pre-existing; now NARROWER): it only decides anything when
+   no opponent permanent and no own indestructible permanent (Thassa) is legal. The tiers above it (opponent
+   permanent > own indestructible no-op > own victim; distinct opponent targets per instance; at most ONE own
+   permanent lost across instances) are dominance folds, sound for a deck with no own-permanent death payoff.
+4. **Panharmonicon not yet doubling** (none reachable in the Flicker 60; `GoldFishRunner` prints a
+   `[panharmonicon] WARNING` when a deck pairs one with a doubler): the inline watchers in `FireEtbWatchers`
+   (Dragon Tempest, Scourge, Lathliss, Puresteel, soulbond, Risen Reef look-top, gy-enter team counters,
+   Breaching Dragonstorm self-bounce), own-ETBs resolved outside the wrapper (etb_dig, Tourach kicked discard,
+   kicked land-to-Island), and imprint triggers (Lens/Scepter/Anvil: instance 0 only).
+5. **Panharmonicon: an entrant that leaves between its own instances drops the later ones** (real triggers
+   resolve without their source). Unreachable in the Flicker 60.
+6. **Panharmonicon: a cast-pinned ETB choice (a modal mode / tutor name pin) is read by every instance alike.**
+   No such pin in my slice; Aether Channeler (integrator #4) must read `g_etb_instance` for a per-instance pin.
 
 ## Approved deferrals
 

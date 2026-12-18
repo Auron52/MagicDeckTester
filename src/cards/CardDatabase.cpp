@@ -1796,6 +1796,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // Doubling Season's two independent replacement halves, and Mycoloth's devour.
     p.doubles_tokens   = params.value("doubles_tokens", false);
     p.doubles_counters = params.value("doubles_counters", false);
+    for (const std::string& t : params.value("enter_trigger_doubler_types", json::array()))
+    {
+        if (t == "Artifact")      { p.enter_trigger_doubler_mask |= 1; }
+        else if (t == "Creature") { p.enter_trigger_doubler_mask |= 2; }
+        else { throw std::runtime_error("enter_trigger_doubler_types: unknown type '" + t + "'"); }
+    }
     p.devour           = params.value("devour", 0);
     // "This creature enters with N +1/+1 counters on it" (Mossborn Hydra) -- see CardParams.
     p.enters_with_plus_counters = params.value("enters_with_plus_counters", 0);
@@ -2596,6 +2602,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_food_tokens = params.value("etb_food_tokens", 0);
     p.etb_damage_any            = params.value("etb_damage_any", 0);
     p.etb_destroy_opp_creature  = params.value("etb_destroy_opp_creature", false);
+    p.etb_bounce_opp_creature   = params.value("etb_bounce_opp_creature", false);
     p.etb_tap_opp_creature      = params.value("etb_tap_opp_creature", false);
     p.etb_tap_target_permanent  = params.value("etb_tap_target_permanent", false);
     p.etb_damage_equals_power   = params.value("etb_damage_equals_power", false);

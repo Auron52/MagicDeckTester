@@ -5368,6 +5368,10 @@ public:
     // one: a creature/land before a noncreature nonland permanent, tapped before untapped, then the
     // lowest mana value, then the lowest m_number. PreventDamageProvider refines the own-side order
     // (never a lifegain engine / Manabarbs while anything else is legal).
+    //
+    // An OWN INDESTRUCTIBLE target (Thassa, Deep-Dwelling: an indestructible enchantment) ranks right after the
+    // opponent's permanents (Flicker, 2026-12-18): "destroy" does nothing to it (CR 702.12b), so it is a provable
+    // NO-OP target and dominates every destructible own permanent -- a sound dominance, not a value judgement.
     virtual int EtbDestroyTargetPick(const GameState& s, int controller,
                                      const std::vector<int>& legal) const
     {
@@ -5377,13 +5381,64 @@ public:
             const Permanent& q = s.battlefield[static_cast<std::size_t>(legal[k])];
             const bool own = q.controller_index == controller;
             const bool plain = q.card.IsCreature() || q.card.IsLand();
-            const long long key = (own ? 1LL << 40 : 0) + (plain ? 0 : 1LL << 36)
+            const bool noop = own && q.HasKeyword(Keyword::Indestructible);
+            const long long key = (own ? (noop ? 1LL << 39 : 1LL << 40) : 0) + (plain ? 0 : 1LL << 36)
                                 + (q.tapped ? 0 : 1LL << 32)
                                 + (static_cast<long long>(q.card.m_mana_cost.ManaValue()) << 24)
                                 + static_cast<long long>(q.card.m_number & 0xFFFFFF);
             if (best < 0 || key < best_key) { best = k; best_key = key; }
         }
         return best < 0 ? 0 : best;
+    }
+
+    // EtbDestroyTargetPicks -- the same MANDATORY trigger when it triggers `n` > 1 times at once (Panharmonicon:
+    // every instance is put on the stack, with its target, before any resolves -- CR 603.3d; they then resolve in
+    // order and an instance whose target already died does nothing). Returns `n` indices INTO `legal`, instance
+    // order. DEFAULT, a DOMINANCE FOLD (not a value ranking), sound for a deck with no payoff for its own
+    // permanents dying (the Flicker 60):
+    //   instance 0 = this provider's EtbDestroyTargetPick (an opponent permanent, else an own indestructible no-op
+    //                target, else the own-side ranking);
+    //   next       = each further DISTINCT opponent permanent (every one destroyed is a land the opponent loses --
+    //                weakly better for us, the free-turn lock counts its lands; the opponent's lands are
+    //                interchangeable to us);
+    //   the rest   = instance 0's target AGAIN: an opponent permanent or an indestructible one -> a no-op; an own
+    //                victim -> the later instances fizzle, so ONE own permanent is lost instead of n.
+    // Hitting n distinct own victims is dominated by hitting one (a subset of the same losses). The one choice left
+    // that is a HEURISTIC is WHICH own permanent instance 0 takes when no no-op target exists (the existing
+    // EtbDestroyTargetPick own-side ranking -- PROVISIONAL, not searched). Human play is asked per instance.
+    virtual std::vector<int> EtbDestroyTargetPicks(const GameState& s, int controller, const std::vector<int>& legal,
+                                                   int n) const
+    {
+        std::vector<int> out;
+        if (legal.empty() || n <= 0) { return out; }
+        int first = EtbDestroyTargetPick(s, controller, legal);
+        if (first < 0 || first >= static_cast<int>(legal.size())) { first = 0; }
+        out.push_back(first);
+        for (int k = 0; k < static_cast<int>(legal.size()) && static_cast<int>(out.size()) < n; ++k)
+        {
+            if (k == first) { continue; }
+            if (s.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])].controller_index != controller)
+            { out.push_back(k); }
+        }
+        while (static_cast<int>(out.size()) < n) { out.push_back(first); }
+        return out;
+    }
+
+    // EtbBounceOppCreatureOrder -- Reflector Mage's "return target creature an opponent controls to its owner's hand"
+    // (CardParams::etb_bounce_opp_creature): ORDER `legal` (battlefield indices of the legal opponent creatures,
+    // never empty); instance j of the trigger takes entry j (wrapping: a later instance re-targets an earlier
+    // one's creature and fizzles). The passive opponent's creatures never attack, block or are read by any card
+    // in the decks that run this, so every target is OUTCOME-IDENTICAL for us -- an identity fold, PROVISIONAL
+    // until the USER signs it off (the Ravenous Chupacabra / Brutal Cathar convention: largest effective power
+    // first, then battlefield order). Human play picks from the full legal set per instance.
+    virtual void EtbBounceOppCreatureOrder(const GameState& s, int controller, std::vector<int>& legal) const
+    {
+        (void)controller;
+        std::stable_sort(legal.begin(), legal.end(), [&s](int a, int b)
+        {
+            return s.battlefield[static_cast<std::size_t>(a)].EffectivePower()
+                 > s.battlefield[static_cast<std::size_t>(b)].EffectivePower();
+        });
     }
 
     // EtbOptionalDestroyTargetPick -- Foundation Breaker's "When this creature enters, you MAY destroy
