@@ -692,6 +692,13 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         return;
     }
     if (!dmgev::CanPayManaTapLife(state, active, def)) { return; }
+    // A payer-owned untapper can make only its hosts' colours (EffectiveProducesFor already says so, and every
+    // payer picks `col` from that list); a colour outside them would be mana no host makes, so it is never floated.
+    if (!p.card.IsLand() && UntapperPaymentOwned(state, def))
+    {
+        const std::uint8_t m = OwnedUntapHostUnionMask(state, active, def);
+        if (m != 0 && !(m & (1u << static_cast<int>(col)))) { col = OwnedUntapProducesFromMask(m).front(); }
+    }
     CcoAuditTap(def, col, for_creature, &p);   // legality audit (MTG_CCO_AUDIT); inert when off
     // TEMP DIAGNOSTIC (MTG_TAPDBG, default off): every real tap with source, colour and energy.
     { static const bool s_tapdbg = EnvOn("MTG_TAPDBG");
@@ -888,13 +895,17 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
                    def.card.m_name.str().c_str(), (int)col, amt,
                    floating.white, floating.blue, floating.black, floating.red,
                    floating.green, floating.colorless, floating.wild); }
-    if (LandAuraBonus(state, p) > 0)
+    // A PAYER-OWNED UNTAPPER (Triad Arbor Elf / Voyaging Satyr) re-taps ONE host: the bonus is that of a host
+    // that makes `col` (the base unit just floated), never host 0's -- base colour and bonus from the same land.
+    const bool owned_untapper = !p.card.IsLand() && UntapperPaymentOwned(state, def);
+    if (owned_untapper || LandAuraBonus(state, p) > 0)
     {
         ManaPool bonus;
         // `aura_colors` is the human pre-tap's positional pick for the "one mana of any color"
         // Auras (Fertile Ground / Trace of Abundance); nullptr for every payment caller, which is
         // what keeps the allocator's credit -- and therefore GT -- byte-identical.
-        LandAuraAddToPool(bonus, state, p, aura_colors);
+        if (owned_untapper) { (void)OwnedUntapHostBonusFor(state, p, col, bonus); }
+        else { LandAuraAddToPool(bonus, state, p, aura_colors); }
         floating.AddPool(bonus);
         // An Arbor Elf with several incomparable Forest classes was projected as `wild`
         // (AddSourceToPool), so its re-tap retires wild units, not the class's typed colours.

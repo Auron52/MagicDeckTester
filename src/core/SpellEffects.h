@@ -39828,14 +39828,58 @@ inline bool ResolveLiteralUntapLand(GameState& state, int controller,
     return false;
 }
 
-// Targeted land untap is a priority action in native Triad states. Its mana
+// ---- PAYER-OWNED UNTAPPERS (Arbor Elf / Voyaging Satyr in Triad states; USER 2026-12-18) -------------
+// USER: "I don't get why elf untaps are searched. Those should be treated as part of the mana engine and not
+// searched." and (2026-12-16) "we should not be branching on mana. Handling any complexity this brings is the
+// mana solver's job." In an autonomous triad_rules_observable game an untap-target-land source is therefore a
+// MANA SOURCE OWNED BY THE PAYER, modelled exactly: using it is ONE MORE TAP OF ONE LEGAL HOST LAND, with that
+// host's base colour (the payer's choice among the host's own colours) plus everything the host's tap adds
+// (attached land Auras, global land-tap bonuses). State-exact: tap the host, untap it with the untapper, tap it
+// again -- the host's tapped flag ends where it started and only the untapper becomes tapped. Base colour and
+// bonus always come from the SAME host (OwnedUntapHostsBuild, SpellEffects.cpp); the projections built on top
+// of it (union of base colours, largest bonus) are upper bounds used only as gates, and the exact payer
+// (TapForCostBacktrackWorker) and the executor's tap (TapSourceIntoFloat) commit one (host, colour) pair.
+// Human play keeps the literal targeted activation (a priority action on the stack): NativeUntapPreparationRequired.
+// Every other deck (no triad_rules_observable) keeps the legacy printed-{G}-plus-best-Aura projection unchanged.
+// Test-only: 1 forces the literal (human) model in autonomous play, so the literal preparation machinery the
+// viewer still uses stays unit-testable without MTG_HUMAN_PLAY. -1 = no override.
+inline thread_local int t_literal_untap_model_for_test = -1;
+inline bool LiteralUntapModelActive() { return HumanPlayActive() || t_literal_untap_model_for_test == 1; }
+
+// Targeted land untap is a priority action in HUMAN-played Triad states. Its mana
 // comes only from real land taps before/after the stacked literal activation.
 inline bool NativeUntapPreparationRequired(const GameState& state, const CardDefinition& def)
-{ return state.triad_rules_observable && def.params.untap_target_land; }
+{ return state.triad_rules_observable && def.params.untap_target_land && LiteralUntapModelActive(); }
+
+// Autonomous Triad states: the payer owns the untapper's mana (see the block comment above).
+inline bool UntapperPaymentOwned(const GameState& state, const CardDefinition& def)
+{ return state.triad_rules_observable && def.params.untap_target_land && !LiteralUntapModelActive(); }
+
+// The union of base-colour bits (bit i == Color(i), {C} == bit 5) over every exact host `controller` could
+// re-tap with an untapper of definition `sd`; 0 = no usable host (the untapper makes no mana). Defined in
+// SpellEffects.cpp. Meaningful only when UntapperPaymentOwned(state, sd).
+std::uint8_t OwnedUntapHostUnionMask(const GameState& state, int controller, const CardDefinition& sd);
+
+// The colour list for a base-colour mask, the printed colour ({G}) first and then WUBR, {C} last (stable
+// references into a static table; the order is only a tie-break for greedy colour picks).
+inline const std::vector<Color>& OwnedUntapProducesFromMask(std::uint8_t mask)
+{
+    static const std::array<std::vector<Color>, 64> kTable = []
+    {
+        std::array<std::vector<Color>, 64> t;
+        static constexpr Color kOrder[6] = { Color::Green, Color::White, Color::Blue, Color::Black,
+                                             Color::Red, Color::Colorless };
+        for (int m = 0; m < 64; ++m)
+        { for (Color c : kOrder) { if (m & (1 << static_cast<int>(c))) { t[static_cast<std::size_t>(m)].push_back(c); } } }
+        return t;
+    }();
+    return kTable[mask & 63u];
+}
 
 inline bool ManaSubtypeGateLive(const GameState& state, int controller, const CardDefinition& def)
 {
     if (NativeUntapPreparationRequired(state, def)) { return false; }
+    if (UntapperPaymentOwned(state, def)) { return OwnedUntapHostUnionMask(state, controller, def) != 0; }
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
     for (const Permanent& q : state.battlefield)
     {
@@ -40333,14 +40377,27 @@ struct UntapLandHosts
     {
         int number;
         ManaPool bonus;
+        // Payer-owned untappers only (UntapperPaymentOwned): the host's own base colours, bit i == Color(i).
+        // The re-tap makes ONE unit of one of these plus `bonus`. 0 on the legacy path (printed {G}).
+        std::uint8_t base_mask = 0;
     };
     std::vector<Host> hosts;
 };
+// Payer-owned untappers: every exact host of `sd` for `controller`, as (base colours, bonus) pairs with
+// pairs dominated by another host removed, largest bonus first. Returns the union of base colours.
+// Defined in SpellEffects.cpp.
+std::uint8_t OwnedUntapHostsBuild(const GameState& state, int controller, const CardDefinition& sd,
+                                  UntapLandHosts* out);
 
 // The legacy discriminator/data and Aura-only accounting remain in force until
 // every exact payer, projection and literal human action consumes full recipes.
 inline const CardDefinition* UntapLandSourceDef(const GameState& state, const Permanent& p)
 {
+    if (state.triad_rules_observable && !p.card.IsLand() && !p.def_absent)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && UntapperPaymentOwned(state, *d)) { return d; }
+    }
     if (!state.deck_has_land_aura || p.card.IsLand() || p.def_absent) { return nullptr; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
     if (d == nullptr || d->params.mana_requires_land_subtype.empty()
@@ -40355,6 +40412,11 @@ inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src
     out.hosts.clear();
     const CardDefinition* sd = UntapLandSourceDef(state, src);
     if (sd == nullptr) { return 0; }
+    if (UntapperPaymentOwned(state, *sd))
+    {
+        OwnedUntapHostsBuild(state, src.controller_index, *sd, &out);
+        return static_cast<int>(out.hosts.size());
+    }
     for (const Permanent& q : state.battlefield)
     {
         if (q.controller_index != src.controller_index || q.pay_sac_eaten
@@ -40475,6 +40537,24 @@ inline int UntapLandHostsOf(const GameState& state, const Permanent& src, UntapL
         m.hosts_at[i] = static_cast<std::int8_t>(m.n_hosts++);
     }
     return n;
+}
+
+// Payer-owned untapper (UntapperPaymentOwned): the bonus of the host a re-tap whose base unit is `col` uses --
+// the first host (largest bonus) whose own colours include `col` -- added to `pool`. False (nothing added) when
+// no host can make `col`. The executor's greedy tap (TapSourceIntoFloat) commits through this; the exact payer
+// branches over every such host itself.
+inline bool OwnedUntapHostBonusFor(const GameState& state, const Permanent& src, Color col, ManaPool& pool)
+{
+    UntapLandHosts h;
+    const int n = UntapLandHostsOf(state, src, h);
+    const int ci = static_cast<int>(col);
+    for (int k = 0; k < n; ++k)
+    {
+        if (ci < 0 || ci >= 6 || !(h.hosts[static_cast<std::size_t>(k)].base_mask & (1u << ci))) { continue; }
+        pool.AddPool(h.hosts[static_cast<std::size_t>(k)].bonus);
+        return true;
+    }
+    return false;
 }
 
 // Physical enchanted-host count (0 for every other permanent).
@@ -54736,6 +54816,10 @@ inline const std::vector<Color>& EffectiveProduces(const GameState& state, int c
     // A fetchland in HAND: its deck-derived reach (HandFixingProduces above). On the battlefield (in_hand false)
     // EffectiveProducesFor strips it before this is reached.
     if (in_hand && !def.params.fetch_land_types.empty()) { return HandFixingProduces(state, controller, def); }
+    // A payer-owned untapper (Triad) makes whatever one of its hosts makes: the union is the source's colour set;
+    // the payer commits a host that can make the colour it takes (OwnedUntapHostsBuild).
+    if (!in_hand && UntapperPaymentOwned(state, def))
+    { return OwnedUntapProducesFromMask(OwnedUntapHostUnionMask(state, controller, def)); }
     if (def.params.domain_mana) { return DomainColors(state, controller); }
     // A pay-sac source makes one mana of ANY colour. Giving it a real `produces` is what admits it to
     // every source scan, and AddSourceToPool already credits a multi-colour source as `wild += amt`
@@ -67375,7 +67459,8 @@ inline void SourceColorCapLive(const GameState& state, const Permanent& pp, cons
     mask = static_cast<std::uint8_t>(1u << static_cast<int>(Color::Colorless));
     // A Treasure's colours are EffectiveProduces' (its raw `produces` is empty): see BtPaySacColoursOn.
     // Without this the gate credited it {C} only and pruned a coloured payment the worker can make.
-    for (Color c : (BtPaySacColoursOn() && IsPaySacSource(dd))
+    // A payer-owned untapper (Triad Arbor Elf / Voyaging Satyr) makes its HOSTS' base colours, not its printed {G}.
+    for (Color c : ((BtPaySacColoursOn() && IsPaySacSource(dd)) || UntapperPaymentOwned(state, dd))
                        ? EffectiveProducesFor(state, pp.controller_index, dd, &pp, /*in_hand=*/false)
                        : dd.params.produces)
     { mask |= static_cast<std::uint8_t>(1u << static_cast<int>(c)); }

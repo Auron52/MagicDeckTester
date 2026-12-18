@@ -108727,10 +108727,10 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         {
             if (source.controller_index != state.active_player_index || source.def_absent) { continue; }
             const auto* def = CardDatabase::Instance().LookupCached(source.card);
-            if (def && def->params.untap_target_land) { native = true; break; }
+            if (def && NativeUntapPreparationRequired(state, *def)) { native = true; break; }
         }
         for (const auto& action : p.actions)
-        { if (action.def && action.def->params.untap_target_land) { native = true; break; } }
+        { if (action.def && NativeUntapPreparationRequired(state, *action.def)) { native = true; break; } }
         if (native) { mask |= 1 << 9; }
     }
     // Raggadragga (Boars I3b): a plan that can fire its cast trigger can untap a tapped mana creature mid-phase
@@ -125683,7 +125683,9 @@ static bool MainPreparationLive(const GameState& state)
             || source.def_absent || source.pay_sac_eaten) { continue; }
         const auto* def = CardDatabase::Instance().LookupCached(source.card);
         if (!def) { continue; }
-        if (def->params.untap_target_land && !source.tapped && CanTapNow(source, state.battlefield))
+        // An untapped untapper no longer opens preparation: in autonomous play its mana is the payer's
+        // (UntapperPaymentOwned), and this function is never live in human play.
+        if (NativeUntapPreparationRequired(state, *def) && !source.tapped && CanTapNow(source, state.battlefield))
         { return true; }
         const auto& params = def->params;
         if (params.land_search_count > 0 && (params.land_search_activation_cost.has_value()
