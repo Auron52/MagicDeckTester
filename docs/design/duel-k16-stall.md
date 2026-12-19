@@ -49,7 +49,15 @@ against the landed tip (Manabarbs is only in Prevent Damage).
 Results: clean rebuild + units 4790/4790; identity 23/23 exact; smoke 255/255, 0 configs changed (Prevent Damage
 goldfish unmoved); `check_gt_logs` consistent; A/B 60/60 games byte-identical (EE 36/36, CPU 0.99x). So K8 duels never
 hit the stale entry; only K16's extra samples did. The fixed-build repro of the stalled game passed round 2 (where the
-old code hangs) and kept playing; at K16 it is still a slow game (round 5 after ~2 h).
+old code hangs) but did NOT finish: see the memory blowup below.
+
+## Second defect in the same game: a memory blowup (OPEN, 2026-12-19)
+
+The fixed-build repro (`build/scratch/duel/k16_stuck/repro/fix/batch.err`) ran rounds 1-5 at 0.2-1.0 GB RSS for ~40 min,
+then in round 5 (side A's turn search) went 0.7 GB -> 10 GB in under 10 minutes and its own `MTG_RSS_CAP_GB=10` guard
+aborted it. The engine's tracked pools stayed small (plan cache 78 MB, fsl/t2 empty), so the growth is in an untracked
+structure. Reached only via K16's extra opponent samples (the K8 A/B was identical). A root-cause agent is on it;
+findings go to `logs/duel/k16-stuck/mem-findings.md`, any fix to `wip/duel-k16-mem`.
 
 ## Still open for future performance work
 
