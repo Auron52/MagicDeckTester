@@ -404,6 +404,15 @@ that reach it. The forced-choice collapse above keeps that and removes the waste
 
 gi1 (s2216002): T5, 11.4 s, 213,605 units (192,659 before the collapse; same 34 decisions).
 
+64 games (seed 2215001, d5 b20 T8, 32 threads), 104d74cf4: avg 5.3125 against 5.2969 off and on-before (unwon
+24/39/63 as before), wall 765 s (off 837 s, 3de1cf76a 750 s), peak RSS 16.23 GB (off reads 15.83-16.56 GB). NOT
+per-game identical: gi15 T4 -> T6 and gi41 T7 -> T6 (net +1 turn). gi15 single-game (s2215016): 3de1cf76a and the
+order-memo-only build win T4 in ~20 s; with the collapse T6 in 4 s. It diverges at T1: before, the root's deepening
+passes spent 2.7M units on lone-window searches (idwaste_passes=16) and rolled back to the 2,107-unit warm rung;
+with the collapse a deeper rung completes inside the budget (21,407 units committed, a fill-in pass), and that deeper
+pick (Temple Garden + Arbor Elf instead of the fetch for Jetmir's Garden) loses two turns here. The change re-prices
+(the same lines are findable at an unlimited budget), so its quality is a held-out A/B question.
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
