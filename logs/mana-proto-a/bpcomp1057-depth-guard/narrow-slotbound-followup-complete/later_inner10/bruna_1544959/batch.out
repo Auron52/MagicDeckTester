@@ -1,0 +1,4 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+O_Bruna_1544959: played=1 avg=5.0000 digest=a0c1fe07b58235d5 ms=6438 units=52842 cpu=4809
+A_Bruna_1544959: played=1 avg=6.0000 digest=5173c4d291b6f18b ms=8320 units=51974 cpu=6876
+=== BATCH done (2 jobs, 2 games) ===

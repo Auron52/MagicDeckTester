@@ -1,0 +1,9 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+Bruna_1544959_d5b40: played=1 avg=5.0000 digest=d017e8255b252823 ms=16334 units=93960 cpu=13512
+Bruna_1544959_d5b80: played=1 avg=5.0000 digest=d017e8255b252823 ms=12189 units=75240 cpu=10403
+Bruna_1544959_d5b160: played=1 avg=5.0000 digest=d017e8255b252823 ms=12783 units=75240 cpu=10451
+Bruna_1544959_d5b320: played=1 avg=5.0000 digest=d017e8255b252823 ms=13252 units=75240 cpu=10826
+Bruna_1544959_d5b1000: played=1 avg=5.0000 digest=d017e8255b252823 ms=13053 units=75240 cpu=10722
+Bruna_1544959_d6b160: played=1 avg=5.0000 digest=d017e8255b252823 ms=13343 units=75240 cpu=10473
+Bruna_1544959_d6b1000: played=1 avg=5.0000 digest=d017e8255b252823 ms=12626 units=75240 cpu=10357
+=== BATCH done (7 jobs, 7 games) ===

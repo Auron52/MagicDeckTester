@@ -99,7 +99,10 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    vs S on those games). Of the 18 left, **15 are artefacts of the contaminated 1550000/1551000 originals**: A-off on inner10 gives
    the identical digest on all 15 (`$E/later_inner10/aoff_contaminated_blocks/aoff-vs-aon.txt`). **Three are genuinely A-later**:
    AA 1541948 (orig 4, A 5; recovered T4 at d8/b0 on inner9), EDF 1545011 (orig 8, A unwon; recovers at d5 b160 on inner5), and
-   Bruna 1544959 (orig 5, A 6 on inner9 and inner10; under diagnosis in `$L/bruna-1544959/`, A-off vs A-on with `MTG_FD_TRACE=1`).
+   Bruna 1544959 (orig 5, A 6 on inner9 and inner10). Bruna diverges on turn 1 (A-off: tapped Seaside Citadel; A-on: Botanical
+   Sanctum, Sol Ring, Lightning Greaves off the Ring), a search line choice at the shipped budget, not a payment defect; it
+   **recovers T5 at every rung from d5 b40 up, and at d8/b0** (same digest `d017e825`; `$E/later_inner10/bruna_1544959/`).
+   So all three real A-later games recover above play settings.
    Windows CI on the payfix branch (`12aa7c849`): success.
 
 ## Then
