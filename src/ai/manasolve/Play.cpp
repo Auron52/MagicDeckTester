@@ -37,6 +37,7 @@ namespace { bool (*g_generation_gate)() = nullptr; }
 void SetGenerationGate(bool (*gated_off)()) { g_generation_gate = gated_off; }
 static bool GenerationGatedOff() { return g_generation_gate != nullptr && g_generation_gate(); }
 bool AugmentGenerationOn() { return AugmentOn() && !NativeManaTailActive() && !GenerationGatedOff(); }
+bool NativeManaTailMatters() { return NativeManaTailActive() && AugmentOn() && !GenerationGatedOff(); }
 NativeManaTailScope::NativeManaTailScope(bool native) : previous(t_native_mana_tail)
 { t_native_mana_tail = previous || (native && AugmentOn()); }
 NativeManaTailScope::~NativeManaTailScope() { t_native_mana_tail = previous; }

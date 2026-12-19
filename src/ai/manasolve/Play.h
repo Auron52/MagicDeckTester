@@ -28,6 +28,11 @@ bool AugmentOn();   // AUGMENT: MTG_MANA_SOLVER_AUGMENT (default OFF)
 // Payment/certificate code uses AugmentOn(), so an already admitted plan stays payable.
 bool AugmentGenerationOn();
 bool NativeManaTailActive();
+// The native tail CHANGES generation here: it is active, A is on, and A's generation is not already gated off. Cache keys
+// fold this, not NativeManaTailActive(): where the gate already makes generation the original's (outside every A scope
+// with the rollouts split, or inside an original kOld walk), the tail changes nothing, and folding it there only parts
+// entries the original engine shares -- the identity arm's leak (AccomplishedAlchemist 1542513, 2026-12-19).
+bool NativeManaTailMatters();
 // MTG_AUG_ALLOWANCE (TurnSolver's augview): a gate the search installs once; while it answers true, generation is
 // the original engine's (A admits nothing and widens no walk), exactly as with augment off. Null = never gated.
 void SetGenerationGate(bool (*gated_off)());

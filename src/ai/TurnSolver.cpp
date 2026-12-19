@@ -120028,7 +120028,7 @@ static std::uint64_t PlanCacheCtxBits()
     put(EquipRouteInProgress()); put(EquipRouteDfsActive()); put(AlchemistComboRouteInProgress());
     put(gamework::Abandoned());
     put(revwave::g_state.wave > 0);   // Blood Sun step 6 (last: earlier bits keep their positions)
-    put(manasolve::play::NativeManaTailActive()); // appended: inactive keys retain every old bit
+    put(manasolve::play::NativeManaTailMatters()); // appended: inactive keys retain every old bit (Matters: see Play.h)
     return b;
 }
 // MTG_PLAN_CACHE_COST_VERIFY + MTG_BP_ENUM_VERIFY: a wider state fingerprint than the enum memo's, for
@@ -122326,7 +122326,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     // Forecast policy changes menus at the same board/depth. Folding at the
     // common base covers greedy/menu, rollout, full-line and depth-free caches,
     // including callers that do not use the rollout-narrowing flag.
-    if (manasolve::play::NativeManaTailActive()) { Fold(k, kNativeManaTailTag); }
+    if (manasolve::play::NativeManaTailMatters()) { Fold(k, kNativeManaTailTag); }   // Matters, not Active: see Play.h
     // MTG_AUG_ALLOWANCE: A's delta walk generates with A, so everything it caches lives apart from the original's.
     if (augview::t_frame == augview::kDelta) { Fold(k, 0x41554744454C5441ULL); }   // "AUGDELTA"
 
