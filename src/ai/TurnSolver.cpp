@@ -33942,7 +33942,7 @@ TurnSolver::MainContinuationScope::~MainContinuationScope()
 static void RunNativeMainContinuation(const GameState& state, bool pre,
     const std::function<void(const TurnSolver::Plan&)>& apply);
 
-// ---- MAIN PREPARATION AS A SEARCH PLY (MTG_PREP_PLY, default OFF during development) -----------------
+// ---- MAIN PREPARATION AS A SEARCH PLY (MTG_PREP_PLY, DEFAULT ON; =0 restores the union list) ----------------
 // docs/design/triple-preparation-branching-20261218-claude.md, "(A)". Without it a main-phase root where
 // preparation is live lists, for EVERY completed priority script e, the whole base enumeration of the board
 // e reaches (script_e + p for each p): a SUM over endpoints, held by every nested search level at once
@@ -33957,27 +33957,66 @@ static void RunNativeMainContinuation(const GameState& state, bool pre,
 static thread_local int t_prep_ply_override = -1;   // test seam: -1 = env, 0 off, 1 on
 static bool PrepPlyOn()
 {
-    static const bool s_env = EnvOn("MTG_PREP_PLY");
+    static const bool s_env = EnvOn("MTG_PREP_PLY", true);   // DEFAULT ON (2026-12-19); =0 lists the old union
     return t_prep_ply_override >= 0 ? t_prep_ply_override != 0 : s_env;
 }
-// The innermost SolveWithLookahead PASS's fidelity (sub_depth + 1; -1 = no pass open since the last host
-// frame that resets it). A stub scored in pass k is searched at that fidelity, so pass 0 (greedy rollouts)
-// does not pay a full-depth search per endpoint. Read only by PrepPlyMerge.
-static thread_local int t_prep_ply_pass_depth = -1;
-struct PrepPlyPassScope
+// THE SCORING HOST (2026-12-19). A stub is searched by the SAME machinery as the host that scores it, so its
+// endpoint's plans are scored as that host's own children would have been in the old union list: same search
+// shape, same fidelity, same incumbent cutoff, same caches, same budget gates and charging.
+//   * kLa (SolveWithLookahead): the endpoint's list is scored in ONE pass at the host pass's fidelity
+//     (`depth` = sub_depth + 1), never re-deepened from pass 0, and the pass is budget-gated exactly when the
+//     host pass is (`gate`). Results are memoised per decision (PrepPlyMemo) so a stub re-scored by a later
+//     apply of the same candidate does not search twice.
+//   * kFsMain (FSLineWin, main 1) / kFsTail (FSLineTail, main 2): the endpoint is an FSLineWin / FSLineTail
+//     node at the host's depth, with the host's child cut (the node cutoff tightened by the incumbent,
+//     FsChildCut) and the host's line cache.
+// The frame pointer is the INNERMOST open host; every host frame pushes one and pops it on exit.
+struct FSLineCache;
+struct PrepPlyHost
 {
-    int saved;
-    explicit PrepPlyPassScope(int d) : saved(t_prep_ply_pass_depth) { t_prep_ply_pass_depth = d; }
-    ~PrepPlyPassScope() { t_prep_ply_pass_depth = saved; }
+    enum Kind : char { kLa = 0, kFsMain = 1, kFsTail = 2 };
+    Kind kind = kLa;
+    int depth = -1;                       // kLa: fidelity of the open pass (-1 = the stub's own); kFs*: node depth
+    bool gate = false;                    // kLa: the open pass is budget-gated (the enforcing root's passes)
+    int cutoff = 0;                       // kFs*: the node's cutoff
+    const int* best_win = nullptr;        // kFs*: the node's incumbent win turn (nullptr before it exists)
+    int max_turns = 0;
+    bool second_main = false;
+    TranspositionTable* tt = nullptr;
+    FSLineCache* lc = nullptr;
+    SearchBudget* budget = nullptr;
 };
+static thread_local const PrepPlyHost* t_prep_host = nullptr;
+struct PrepPlyHostScope
+{
+    PrepPlyHost h;
+    const PrepPlyHost* saved;
+    explicit PrepPlyHostScope(const PrepPlyHost& host) : h(host), saved(t_prep_host) { t_prep_host = &h; }
+    ~PrepPlyHostScope() { t_prep_host = saved; }
+    PrepPlyHostScope(const PrepPlyHostScope&) = delete;
+    PrepPlyHostScope& operator=(const PrepPlyHostScope&) = delete;
+};
+// kLa: the nested SolveWithLookahead runs only its last pass (read and cleared at its entry), and inherits the
+// host pass's budget gate. Set only by PrepPlyMerge, immediately around that one call.
+static thread_local int t_prep_first_pass = 0;
+static thread_local bool t_prep_inherit_gate = false;
+// The kFs* searches (defined after FSLineTail). True with `chosen` set when the node returned a line; false when
+// it has none (no win under the cut, refused, or a cache answer without a replayable line).
+static bool PrepPlyNestedFs(const GameState& board, bool pre, const PrepPlyHost& h, TurnSolver::Plan& chosen);
 // Preparation CLOSED for exactly one priority window: the endpoint board a stub is searched from (its
 // BuildBreakpointKey and phase). EnumeratePlansWithLand / EnumeratePlansM2Memoized return the base list there,
 // as the old per-endpoint enumeration did; every other board (later windows, other phases) is untouched.
-struct PrepClosedCtx { bool on = false; bool pre = false; std::uint64_t h1 = 0, h2 = 0; };
+struct PrepClosedCtx
+{
+    bool on = false; bool pre = false; std::uint64_t h1 = 0, h2 = 0;
+    // Cheap witnesses of the closed board, compared before the key (PrepClosedSimKeyTag).
+    int turn = -1; std::size_t bf = 0, hand = 0, lib = 0;
+};
 static thread_local PrepClosedCtx t_prep_closed;
 static bool PrepClosedHere(const GameState& state, bool pre);
 // Resolve a stub: `merged` = the endpoint's chosen plan with the stub's script as its main_preparation.
-static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, bool pre, TurnSolver::Plan& merged);
+static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, bool pre, TurnSolver::Plan& merged,
+                         int la_depth = -1);
 
 static bool MainPreparationLive(const GameState& state);
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
@@ -126508,25 +126547,34 @@ static void RunNativeMainContinuation(const GameState& state, bool pre,
     if (!t_main_continuation.live || greedywindow::t_depth < 0)
     { throw std::logic_error("native main continuation has no current search horizon"); }
     MainPreparationContextScope context;
+    int committed_sub = -1;
     const auto plan = TurnSolver::SolveWithLookahead(state,pre,greedywindow::t_depth,
         t_main_continuation.max_turns,TurnSolver::DecisionBudget(),false,
-        t_main_continuation.second_main,t_main_continuation.tt);
+        t_main_continuation.second_main,t_main_continuation.tt,nullptr,&committed_sub);
     if (!plan.main_preparation)
     { throw std::logic_error("native main continuation did not complete priority"); }
     if (plan.prep_ply_depth > 0)
     {
         // MTG_PREP_PLY: the chosen endpoint is a stub; search the rest of this main at its board and hand the
-        // merged plan (the same shape the old list held) to the ordinary continuation apply.
+        // merged plan (the same shape the old list held) to the ordinary continuation apply. The stub was scored
+        // by the solve's committed pass, at that pass's fidelity: the same search (a memo hit when it completed).
         TurnSolver::Plan merged;
-        PrepPlyMerge(state, plan, pre, merged);
+        PrepPlyMerge(state, plan, pre, merged, std::max(1, committed_sub + 1));
         apply(merged);
         return;
     }
     apply(plan);
 }
 
+static thread_local bool t_prep_key_building = false;   // PrepPriorityKey is closure-agnostic (no tag inside)
 static TranspositionTable::Key PrepPriorityKey(const GameState& board, bool pre)
-{ MainPreparationContextScope context; return BuildBreakpointKey(board, pre); }
+{
+    MainPreparationContextScope context;
+    const bool was = std::exchange(t_prep_key_building, true);
+    const auto key = BuildBreakpointKey(board, pre);
+    t_prep_key_building = was;
+    return key;
+}
 
 static bool PrepClosedHere(const GameState& state, bool pre)
 {
@@ -126535,20 +126583,53 @@ static bool PrepClosedHere(const GameState& state, bool pre)
     return key.h1 == t_prep_closed.h1 && key.h2 == t_prep_closed.h2;
 }
 
+// BuildSimKeyBase's tag for the closed window: an answer a cache stores there (the line cache, the game line
+// cache, the transposition table) was computed without that window's preparation, so it must never answer the
+// same board with preparation open.
+static bool PrepClosedSimKeyTag(const GameState& state)
+{
+    const PrepClosedCtx& c = t_prep_closed;
+    if (!c.on || t_prep_key_building || state.turn_number != c.turn
+        || state.phase != (c.pre ? Phase::PreCombatMain : Phase::PostCombatMain)
+        || state.battlefield.size() != c.bf || state.ActivePlayer().hand.size() != c.hand
+        || state.ActivePlayer().library.size() != c.lib) { return false; }
+    return PrepClosedHere(state, c.pre);
+}
+
 struct PrepClosedScope
 {
     PrepClosedCtx saved;
     PrepClosedScope(const GameState& board, bool pre) : saved(t_prep_closed)
     {
         const auto key = PrepPriorityKey(board, pre);
-        t_prep_closed = PrepClosedCtx{true, pre, key.h1, key.h2};
+        t_prep_closed = PrepClosedCtx{true, pre, key.h1, key.h2, board.turn_number, board.battlefield.size(),
+                                      board.ActivePlayer().hand.size(), board.ActivePlayer().library.size()};
     }
     ~PrepClosedScope() { t_prep_closed = saved; }
 };
 
 namespace prepcensus { inline void NotePlyEval(); }
 
-static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, bool pre, TurnSolver::Plan& merged)
+// kLa results, per decision: (endpoint board, phase, fidelity, horizon) -> the endpoint's chosen plan. Stored only
+// for an untruncated search, so a hit is exactly what the search would return again; cleared with the decision
+// epoch, and wholesale past a small cap. A stub is applied by every re-apply of its candidate (the combat-pin
+// share, breakpoint waves, the tie scan, the executor's continuation) and would otherwise search each time.
+namespace prepplymemo
+{
+struct KeyHash { std::size_t operator()(const TranspositionTable::Key& k) const { return static_cast<std::size_t>(k.h1 ^ (k.h2 * 0x9E3779B97F4A7C15ULL)); } };
+struct KeyEq { bool operator()(const TranspositionTable::Key& a, const TranspositionTable::Key& b) const { return a.h1 == b.h1 && a.h2 == b.h2; } };
+static thread_local std::unordered_map<TranspositionTable::Key, TurnSolver::Plan, KeyHash, KeyEq> t_map;
+static thread_local std::uint64_t t_epoch = ~std::uint64_t{0};
+inline auto& Map()
+{
+    if (t_epoch != g_decision_epoch) { t_map.clear(); t_epoch = g_decision_epoch; }
+    if (t_map.size() >= 4096) { t_map.clear(); }
+    return t_map;
+}
+}
+
+static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, bool pre, TurnSolver::Plan& merged,
+                         int la_depth)
 {
     if (!stub.main_preparation || stub.prep_ply_depth <= 0)
     { throw std::logic_error("main preparation stub without a script"); }
@@ -126567,16 +126648,48 @@ static void PrepPlyMerge(const GameState& state, const TurnSolver::Plan& stub, b
         merged = stub; merged.prep_ply_depth = 0; merged.land_decided = true;
         return;
     }
-    // Fidelity: the depth of the host that listed the stub, never deeper than the pass now scoring it.
-    int depth = stub.prep_ply_depth;
-    if (t_prep_ply_pass_depth > 0) { depth = std::min(depth, t_prep_ply_pass_depth); }
     prepcensus::NotePlyEval();
+    const PrepPlyHost* host = la_depth > 0 ? nullptr : t_prep_host;
     TurnSolver::Plan chosen;
+    bool have = false;
+    if (host != nullptr && ((host->kind == PrepPlyHost::kFsMain && pre) || (host->kind == PrepPlyHost::kFsTail && !pre)))
     {
+        // The FullSearchLine host's own node at the endpoint. No line under the cut: every endpoint plan is a
+        // no-win there, so "do nothing more" stands for the endpoint (the host's own tail scores it the same).
         PrepClosedScope closed(board, pre);
-        PrepPlyPassScope fresh(-1);   // the nested host opens its own passes
-        chosen = TurnSolver::SolveWithLookahead(board, pre, depth, t_main_continuation.max_turns,
-            TurnSolver::DecisionBudget(), false, t_main_continuation.second_main, t_main_continuation.tt);
+        if (!PrepPlyNestedFs(board, pre, *host, chosen)) { chosen = TurnSolver::Plan{}; chosen.land_decided = true; }
+        have = true;
+    }
+    if (!have)
+    {
+        // Fidelity: the scoring pass's (la_depth when the caller names it), never deeper than the depth of the
+        // host that listed the stub.
+        int depth = stub.prep_ply_depth;
+        if (la_depth > 0) { depth = std::min(depth, la_depth); }
+        else if (host != nullptr && host->depth > 0) { depth = std::min(depth, host->depth); }
+        TranspositionTable::Key key = PrepPriorityKey(board, pre);
+        Fold(key, 0x9E9A11ULL);
+        Fold(key, (static_cast<std::uint64_t>(depth) << 1) | (pre ? 1u : 0u));
+        Fold(key, (static_cast<std::uint64_t>(t_main_continuation.max_turns) << 1) | (t_main_continuation.second_main ? 1u : 0u));
+        Fold(key, (t_rollout_narrow ? 1u : 0u) | (g_rollout_nest > 0 ? 2u : 0u));   // contexts that reshape the search
+        auto& memo = prepplymemo::Map();
+        const auto hit = memo.find(key);
+        if (hit != memo.end()) { chosen = hit->second; }
+        else
+        {
+            SearchBudget* budget = host != nullptr && host->budget != nullptr ? host->budget : TurnSolver::DecisionBudget();
+            const auto trunc0 = g_fs_trunc_events;
+            {
+                PrepClosedScope closed(board, pre);
+                t_prep_first_pass = depth - 1;
+                t_prep_inherit_gate = host != nullptr && host->gate;
+                chosen = TurnSolver::SolveWithLookahead(board, pre, depth, t_main_continuation.max_turns,
+                    budget, false, t_main_continuation.second_main, t_main_continuation.tt);
+                t_prep_first_pass = 0; t_prep_inherit_gate = false;
+            }
+            if (g_fs_trunc_events == trunc0 && !(budget != nullptr && budget->Overrun()) && !gamework::Abandoned())
+            { prepplymemo::Map().emplace(key, chosen); }
+        }
     }
     if (chosen.main_preparation || chosen.prep_ply_depth > 0)
     { throw std::logic_error("closed main preparation window offered a preparation"); }
@@ -129028,6 +129141,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(k, t.source_number); Fold(k, t.source_def->card.m_name_hash); Fold(k, t.controller); }
     }
     FoldTriadRulesState(state, [&](std::uint64_t value) { Fold(k, value); });
+    if (PrepClosedSimKeyTag(state)) { Fold(k, 0x9E9C105EDull); }   // MTG_PREP_PLY: see PrepClosedSimKeyTag
     const bool canon = CanonSimKeyOn();
     // Order-insensitive fold of a section: sub-hash each item into its own Key, sort the
     // (h1,h2) pairs, fold them in sorted order. Sorting (not a commutative sum) keeps the
@@ -139596,6 +139710,10 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
 {
     // Mid-pass overrun guard (see FSLineWin): abort the runaway pass -- or a VOID game's (see FSLineWin).
     if ((budget && budget->Overrun()) || gamework::Abandoned()) { ++g_fs_trunc_events; return { max_turns + 1, {} }; }
+    // MTG_PREP_PLY: a main-2 preparation stub this tail scores is searched as one of its own children
+    // (PrepPlyMerge): an FSLineTail at the endpoint at this depth, under this tail's child cut.
+    PrepPlyHostScope _prep_host(PrepPlyHost{PrepPlyHost::kFsTail, depth, false, cutoff, nullptr, max_turns,
+                                            second_main, tt, lc, budget});
     // Extra Turns: a verified chain that wins in THIS scored round is optimal
     // at this node. Probe only mature, unbounded interior states; a failure
     // leaves the complete search untouched. The trial's own priced cap keeps
@@ -139854,6 +139972,7 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         // because it re-decides every turn; commit-the-line locks the line in.)
         TurnSolver::SearchLine best;
         best.win_turn = max_turns + 1;
+        _prep_host.h.best_win = &best.win_turn;   // MTG_PREP_PLY: the incumbent a stub's children are cut by
         int _beam_i = 0;
         std::size_t m2_scanned = 0;   // plans the loop actually looked at (the walker's `limit`)
         bool w0_trunc = false;   // wave 0 left plans unexplored (beam) -- a rescue-trace feature
@@ -141526,9 +141645,10 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // frame happened to be outside the whole search (usually none) and passed. Its second main is
     // inside this frame on purpose: that main is part of THIS turn, which the window includes.
     const greedywindow::Frame _gw(depth);
-    // MTG_PREP_PLY: this node scores at its own depth; an enclosing SolveWithLookahead pass does not cap the
-    // preparation stubs it lists (PrepPlyMerge).
-    const PrepPlyPassScope _prep_pass(-1);
+    // MTG_PREP_PLY: a preparation stub this node scores is searched as one of its own children (PrepPlyMerge):
+    // an FSLineWin at the endpoint at this depth, under this node's child cut.
+    PrepPlyHostScope _prep_host(PrepPlyHost{PrepPlyHost::kFsMain, depth, false, cutoff, nullptr, max_turns,
+                                            second_main, tt, lc, budget});
 #ifdef MTG_PROFILE
     if (state.turn_number >= 0 && state.turn_number < 12) { PROF_INC(fsw_by_turn[state.turn_number]); }
     if (depth >= 0 && depth < 12)                         { PROF_INC(fsw_by_depth[depth]); }
@@ -142966,6 +143086,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
 
     TurnSolver::SearchLine best;
     best.win_turn = max_turns + 1;
+    _prep_host.h.best_win = &best.win_turn;   // MTG_PREP_PLY: the incumbent a stub's children are cut by
     int oo_best_idx = -1;   // index in `pre` of the plan that set `best` (the ID hint's record)
     const bool idh_rec = idh_on;
     int _beam_i = 0;
@@ -145318,6 +145439,21 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                        exh_fs_stored, gamework::t_used - exh_fs_u0);
     }
     return best;
+}
+
+// MTG_PREP_PLY (see PrepPlyHost): a stub scored by a FullSearchLine host is that host's own node at the endpoint
+// board (preparation closed there by the caller): FSLineWin for main 1, FSLineTail for main 2, at the host's depth,
+// cache and budget, cut by the host's child cut -- so each endpoint plan is scored exactly as a child of the host
+// would have been. The line's first phase is the endpoint's chosen plan.
+static bool PrepPlyNestedFs(const GameState& board, bool pre, const PrepPlyHost& h, TurnSolver::Plan& chosen)
+{
+    const int cut = h.best_win != nullptr ? FsChildCut(board, h.cutoff, *h.best_win, h.max_turns, h.budget) : h.cutoff;
+    const TurnSolver::SearchLine line = pre
+        ? FSLineWin(board, h.depth, h.max_turns, cut, h.second_main, h.tt, h.lc, h.budget)
+        : FSLineTail(board, h.depth, h.max_turns, cut, h.second_main, h.tt, h.lc, h.budget);
+    if (line.win_turn > h.max_turns || line.phases.empty() || line.phases.front().is_pre_combat != pre) { return false; }
+    chosen = line.phases.front().plan;
+    return true;
 }
 
 // Estimate-and-skip tuning (deterministic budget), shared by FullSearchLine's
@@ -148210,6 +148346,13 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         // SimulateCombat over-counts vs real execution.
         GameState copy  = state;
         bool      first = true;
+        // The search's own context, as its hosts apply these plans under one: a Triad main-phase priority
+        // window mid-plan is searched (RunNativeMainContinuation) and needs a live horizon, and a
+        // MTG_PREP_PLY stub resolves under it. Without it the replay threw "native main continuation has
+        // no current search horizon" on Triple Triad.
+        std::optional<TurnSolver::MainContinuationScope> fd_native;
+        if (state.triad_rules_observable) { fd_native.emplace(max_turns, second_main, tt); }
+        const greedywindow::Frame fd_window(std::max(1, depth));
         // A scratch RECORDING sink, as every FSLineWin/FSLineTail apply passes one: with a null
         // sink, a cantrip cast inside a continuation defers its own continuation instead of
         // resolving it inline, so this replay scored a different turn than the search did
@@ -151709,6 +151852,12 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
 {
     const xtdup::Scope _xtdup(xtdup::On() && is_pre_combat && g_rollout_nest >= 1, state.turn_number, g_rollout_nest);   // MTG_XTURN_DUP_CENSUS
     if (out_observed != nullptr) { *out_observed = {}; }
+    // MTG_PREP_PLY (see PrepPlyHost): a stub's endpoint search runs only its last pass, budget-gated when the
+    // host pass that scores the stub is. Read here, before anything can open another solve.
+    const int  prep_first_pass   = std::exchange(t_prep_first_pass, 0);
+    const bool prep_inherit_gate = std::exchange(t_prep_inherit_gate, false);
+    PrepPlyHostScope _prep_host(PrepPlyHost{PrepPlyHost::kLa, depth, false, 0, nullptr, max_turns, second_main,
+                                            tt, nullptr, budget});
     std::optional<TurnSolver::MainContinuationScope> native_context;
     if (state.triad_rules_observable) { native_context.emplace(max_turns,second_main,tt); }
 
@@ -152074,7 +152223,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     std::vector<std::vector<Plan>> rv_tranches;
     bool rv_more_waves = rv_pending;
 
-    const bool   gate         = enforce_budget && budget != nullptr;
+    const bool   gate         = (enforce_budget || prep_inherit_gate) && budget != nullptr;
     // A nested solve under a finite budget honours a tripped overrun ceiling (see LaNestedBailOn).
     const bool   nested_bail  = !gate && budget != nullptr && !budget->Unlimited() && LaNestedBailOn();
     // MTG_NESTED_EXH_AXIS (see NestedExhAxisW): 0 = off here (the enforcing root, no / an unlimited budget, lever off).
@@ -152218,11 +152367,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         }
     }
 
-    for (int sub_depth = 0; sub_depth <= depth - 1; ++sub_depth)
+    // MTG_PREP_PLY: a stub's endpoint search starts at the scoring pass's fidelity (see PrepPlyHost). Kill-only
+    // answers at pass 0, so it keeps it.
+    const int first_pass = ko ? 0 : std::clamp(prep_first_pass, 0, std::max(0, depth - 1));
+    for (int sub_depth = first_pass; sub_depth <= depth - 1; ++sub_depth)
     {
-        // MTG_PREP_PLY: a preparation stub scored in this pass is searched at this pass's fidelity
-        // (PrepPlyMerge). Read by nothing else.
-        const PrepPlyPassScope _prep_pass(sub_depth + 1);
+        // MTG_PREP_PLY: a preparation stub scored in this pass is searched at this pass's fidelity and under
+        // its budget gate (PrepPlyMerge).
+        PrepPlyHostScope _prep_pass(PrepPlyHost{PrepPlyHost::kLa, sub_depth + 1, gate, 0, nullptr, max_turns,
+                                                second_main, tt, nullptr, budget});
         // Kill-only: a deeper pass would re-run the identical this-turn tests (no rollout reads its
         // sub_depth), so pass 0 is the answer.
         if (ko && sub_depth > 0 && !ko_rolled) { break; }
