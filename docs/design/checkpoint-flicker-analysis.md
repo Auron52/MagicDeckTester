@@ -32,6 +32,10 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
   Earlier wall estimate ~61 s/game at d5. Suite gate (3x Hinata) ~14.5 s/game -> deck is
   ~4x over: PERFORMANCE IS THE FIRST GOAL before Stage 4 suite entry.
 
+## Done 2026-12-19 (perf2 slice, handoff `logs/flicker/perf2-handoff.md`)
+- item 18 Venser +2 same-main target (`ef39d11e7`), item 17 Venser +2 timing rule (`84d97b190`): play-neutral on the 40-game
+  sets except gi 18 (same win turn); d3 b20 21.66M units, d5 b40 44.38M.
+
 ## Running
 - Agent: item 18 (Venser +2 a permanent cast earlier in the same main) then perf pass 2. Handoff file:
   `logs/flicker/perf2-handoff.md`.
