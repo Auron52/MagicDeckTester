@@ -4236,6 +4236,19 @@ public:
     // counter the pump could use. MTG_UNPRUNE=oilgrant restores it.
     virtual bool OffersOilVigilanceMenace(const GameState& s, const CardDefinition& src) const;
 
+    // OffersVenserEmblem -- whether the SEARCH is offered Venser, the Sojourner's -8 ("You get an emblem with 'Whenever you
+    // cast a spell, exile target permanent.'"; loyalty effect emblem_spell_cast_exile_target). The engine implements,
+    // resolves and enumerates it; this hook only decides whether autonomous play branches on it. Human play never consults
+    // it (the viewer offers every legal loyalty ability). ROOT: false -- a HEURISTIC prune by USER ruling (2026-12-19,
+    // Flicker item 28: "I feel like the Venser Emblem is not even something we should create in goldfishing?"). Against
+    // the goldfish the opponent never blocks or acts, so exiling its permanents buys nothing for our clock except the
+    // free-turn lock, and exiling our own is at best neutral; the emblem's per-cast mandatory target is also an eager
+    // cross product (w^casts) that the search cannot afford inside breakpoint continuations (Flicker gi 6, > 10 GB).
+    // MTG_UNPRUNE=venseremblem restores it. GOLDFISH-SCOPED (USER 2026-12-19: "Naturally in 1v1 the emblem can be great
+    // if the game lasts that long ... But goldfishing is quite different as the ability lands late and doesn't
+    // realistically speed up the win."): no 1v1 / control-mode predicate exists in this tree, so a 1v1 mode MUST lift it.
+    virtual bool OffersVenserEmblem(const GameState& s, const CardDefinition& src) const;
+
     // ProliferateCollapse -- Bloated Contaminator's "Whenever this creature deals combat damage to a player, proliferate"
     // (CR 701.34a: choose ANY number of the permanents / players that have a counter; each gets one more of each kind
     // it has). The ENGINE builds and searches the full subset menu (ProliferateMenu, SpellEffects.h; ranked through

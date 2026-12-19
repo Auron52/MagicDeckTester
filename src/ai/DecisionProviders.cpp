@@ -1448,6 +1448,7 @@ static const std::pair<const char*, UnprunedGate> kGateNames[] = {
     {"hedronunusedbits", UnprunedGate::HedronUnusedBits},
     {"channeleropp", UnprunedGate::ChannelerOpp},
     {"channelerbounce", UnprunedGate::ChannelerBounce},
+    {"venseremblem", UnprunedGate::VenserEmblem},
 };
 
 const char* GateName(UnprunedGate g)
@@ -10438,6 +10439,12 @@ bool DecisionProvider::OffersOilVigilanceMenace(const GameState& s, const CardDe
 {
     (void)s; (void)src;
     return true;
+}
+
+bool DecisionProvider::OffersVenserEmblem(const GameState& s, const CardDefinition& src) const
+{
+    (void)s; (void)src;
+    return DecisionUnpruned(UnprunedGate::VenserEmblem);
 }
 
 bool BeastsProvider::RestrictedSecondMainLive(const GameState& s) const

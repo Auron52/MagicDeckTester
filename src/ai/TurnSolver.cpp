@@ -55991,6 +55991,12 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     // Venser -8: the emblem's value is an exile per later spell (opponent lands toward a lock, or a
                     // blink-less exile of our own). Ordering score only; the rollout prices it (and Venser's loyalty).
+                    // NOT OFFERED to autonomous play (DecisionProvider::OffersVenserEmblem: the USER's goldfish prune,
+                    // 2026-12-19; MTG_UNPRUNE=venseremblem restores it). A human still sees it whenever it is legal.
+                    // GOLDFISH-SCOPED: it rests on the passive opponent ("in 1v1 the emblem can be great if the game lasts
+                    // that long", USER 2026-12-19). This tree has no 1v1 / control-mode predicate; a 1v1 mode MUST lift
+                    // this prune (offer the -8) whenever the opponent acts.
+                    if (!HumanPlayActive() && !ResolveProvider(state).OffersVenserEmblem(state, *pd)) { continue; }
                     ev = 2 * DMG;
                 }
                 else if (ab.effect == "elk_transform")

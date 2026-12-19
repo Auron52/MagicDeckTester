@@ -231,6 +231,8 @@ enum class UnprunedGate
                       // option list (EtbChooseOneOptions' provisional drop of the passive opponent's permanents)
     ChannelerBounce,  // Aether Channeler (Flicker int#4d): the whole BOUNCE mode restored to the searched option list (USER
                       // ruling 2026-12-18: the search tests only Draw and Bird; the human viewer always offers all three)
+    VenserEmblem,     // Venser, the Sojourner's -8 emblem offered to the search (DecisionProvider::OffersVenserEmblem's
+                      // goldfish prune; USER ruling 2026-12-19, Flicker item 28)
     _Count
 };
 // The gate masks are a std::bitset (widened from a uint64_t on 2026-11-21, Beasts E: OilGrant was the 65th gate).
