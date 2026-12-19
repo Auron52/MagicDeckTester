@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 17:50 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 20:20 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -104,6 +104,14 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    **recovers T5 at every rung from d5 b40 up, and at d8/b0** (same digest `d017e825`; `$E/later_inner10/bruna_1544959/`).
    So all three real A-later games recover above play settings.
    Windows CI on the payfix branch (`12aa7c849`): success.
+
+8. **Q DONE (20:14 UTC), scored with v2 (`$E/priced_p100_pooled/`; 1550000/1551000 still vs contaminated originals).** Q = S +
+   `MTG_AUG_ALLOWANCE_PRICED_NS=28300` on inner7 (before the augmeter fix): pooled 26 better / 43 tie / 0 worse; earlier 261, later 27;
+   31 of 34 gains kept (lost AA 1542196, BloodSun 1542373, EDF 1542264); same-batch 1542000 CPU +7.39%, units +7.79%. Q vs S per deck
+   (turns, + = Q later): AA +12, Gods +14, EDF +5, Elves +1, Hinata -8, Snow -5, BloodSun -2, others ±1; total +14. Reading: refusing
+   most delta walks avoids the priced-meter leak (Hinata) but gives back A's gains (AA, Gods). Superseded by inner10, which removes
+   the leak and keeps the walks; S10 measures that. **Clean originals launched 20:15 UTC** (engine pid 2423371, `$L/clean-orig-1550-1551`),
+   S10 chained after.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
