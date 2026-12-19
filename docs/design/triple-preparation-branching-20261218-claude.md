@@ -670,3 +670,91 @@ first likely drop (Triple Triad: red, picking up white when a land offers both),
 * Landing batch (separate): e90801dc2 squash on `wip/triple-coin-landing-squash-20261218-claude`; Release +
   unit build rc=0; full unit run PASS (unit_exit=0, `build/scratch/claude-triple/landing-unit.log`). Next:
   smoke under the lease, push_queue join/land, CI watch.
+
+## Landing readiness (2026-12-19, branch `wip/triple-landing-20261219`, scratch `build/scratch/claude-landing/`)
+
+### Reference play-drift fix (e46794f47)
+`Accomplished_Alchemist/claude_s12345681_gi12345680` replayed to a loss. Cause: ae57f73e7 made the DrawX enumerator
+count the floating reserve once (AvailableManaPool already credits it), but `DecisionProvider::DrawXCandidates`'
+human-play branch still subtracted `floating_mana.Total()` to undo the old double count, so it removed the float
+twice; after the Crab Umbra loop (54 floating) the lethal Stroke representative fell to X = 0. Fix: the human branch
+uses `max_affordable` as is (human play only; GT cannot move). Bisect: replays up to 805aec5a1, drifts from ae57f73e7.
+VPC after the fix: all 11 Accomplished_Alchemist references and all Coin_Flip references pass. Unit test
+"Stroke of Genius: a FLOATING pool funds the opponent's lethal X once" passes normal and under MTG_HUMAN_PLAY=1.
+613ef6ddc cherry-picks the MSVC capacity CHECK guard (95880654d).
+
+The same double count in `JumboCactuarProvider::PutTargetPolicy` (put mask sized from
+`AvailableManaPool(s).Total() + floating_mana.Total()`) is fixed in 2222c81f9 with a unit test (4 Forests + 4 floating
+green keeps both Cactuar and Surrak; the old code read 12 and kept Cactuar alone). Jumbo play change: 8 of 2,140
+regression games change play, all on the same turn, every aggregate unchanged; digests move in jumbo_regression
+d0_s2002 / d3_s2002 / d5_s2002 / d5_s3003 and in jumbo_smoke_d5_s1001 (1 game, gi172, T4 both). Other sites with the
+same `AvailableManaPool(..).Total() + floating_mana.Total()` shape, left alone: AIEngine.cpp ~12801 (audit-only
+counter), TurnSolver.cpp ~16879 (census), ~44530 `OptimisticTurnMana` (an upper bound: an over-count only loosens
+it), ~163902 (argmax over TapTutorPut candidate names: the doubled float is a common offset unless a candidate changes the float),
+SpellEffects.h ~55913 `UntapLoopBootOp` P (an abstract loop model whose ops the real payments validate). The last
+can over-credit a boot op when mana floats; flagged, not changed.
+
+### Regression tier (cdc0d76a8 + e46794f47 source, MTG_PGO=0, `reg.out`, logs `reg-logs/`)
+451 pass, 50 FAIL vs committed GT (GT not accepted). Searched: slower 12, faster 297, play-changed 1183. d0: slower
+59, faster 98. Every fingerprint equals the predecessor run (61fa81e0d line + PREP_PLY on) except
+galadriel_regression_d3_s2002 4.68 -> 4.64 (the legend-route fold, below).
+
+Per-deck net (loss-penalized, unwon = 9, tier vs GT; `deckdelta.txt`); negative = faster:
+
+| deck | d0 | d3 | play depth | 2HG play |
+|---|---|---|---|---|
+| alchemist | 0 | | 0 | |
+| breaching | | | 0 | |
+| buyback | | | 0 | |
+| coinflip | +13 | 0 | -1 | |
+| creature_giving | -40 | -29 | -293 | |
+| dragonstorm | 0 | | 0 | |
+| edf | -1 | 0 | 0 | |
+| extraturns | +21 | 0 | 0 | 0 |
+| galadriel | | -2 | | |
+| hinata | -5 | -6 | -17 | -3 |
+| merfolkturns | +1 | 0 | -1 | |
+| stuffy | -13 | -2 | -5 | -3 |
+
+Every deck's searched net is <= 0. d0 net worse: coinflip +13, extraturns +21 (explained below), merfolkturns +1.
+
+All 12 searched slower games recover at depth 8, budget 0 (turn <= the GT turn; `attrib/d8b0/`):
+coinflip d5 s3003 gi12 4->5 (d8b0 T3); creature_giving d5 s2002 gi306 5->6 (T5), gi397 4->5 (T4), d5 s3003 gi258
+4->5 (T4), gi408 4->5 (T4); extraturns d5 s3003 gi41 5->6 (T5); hinata d3 s2002 gi9 5->6 (T5), gi73 5->6 (T5); hinata
+d5 s2002 gi109 5->6 (T5); hinata d5 s3003 gi37 6->7 (T6), gi91 6->7 (T6), gi110 7->8 (T7).
+
+### Legend-route fold 787315f17 (MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE, default ON)
+Flag 0 vs the tier (flag 1), all 95 regression jobs of the 14 fetch/land-route + legend decks (cmcburn beasts cyclone
+fivecolour minotaur landfall galadriel gods hydras spirits boars sea keepmana walls, with 2HG rows; 20,585 games,
+`attrib/legend-off/`): every per-game digest identical except galadriel_regression_d3_s2002 gi2 (T5 both, play
+differs), gi5 5->4 and gi9 5->4 (faster with the fold). No slower game. At depth 3, budget 0 the three games
+finish T5 / T4 / T4 with the flag on AND off (`galb0/`), so the fold changes nothing a large budget can find; the
+d3 b10 gains are budget freed from inert twins. Verdict: sound, keep default ON.
+
+### Attribution (one-game jobs across prebuilt binaries; `attrib/pred.json`, `attrib.py rep`)
+Numbering is the first-parent order from 3e8e42649; b017 = ab6793322 reproduces GT on all 117 sampled games.
+
+| interval | decks moved | cause |
+|---|---|---|
+| #18..#24 (cfa974dae, 0c5875bdc, 9a9997988, ec8b45634, d5f730171, 192476787) | buyback, dragonstorm, edf, extraturns (+2hg), merfolkturns | split with a #24 build: every sampled game of these decks already moves at 192476787, none moves in #25..#56 (2546e7584 etc.) |
+| #57..#153 (Orchard series) | hinata (+2hg), stuffy (+2hg), creature_giving, coinflip, breaching | the four Orchard decks; Breaching: a Sakashima's Protege copying the opponent's Forbidden Orchard is now tapped (pure upside) in the killing main phase, same turn; commit inside the series not split |
+| #153..#165 (incl. ae57f73e7) | alchemist (same turn), more coinflip d0 (Braingeyser) | |
+| after #165 | only galadriel d3 (legend fold) | |
+
+* Extra Turns d0 (+21): gi72, gi315, gi322, gi457, gi859 won -> unwon, gi688 5 -> 6. Every old win cast Walk the
+  Aeons with buyback more often than it sacrificed three Islands each (gi72: two buybacks for 3 Islands; gi457: four
+  for 3), i.e. the old GT wins rested on an unpaid additional cost. cfa974dae ("Validate mandatory cast victims
+  before mana payment", CR 601.2h) makes the cast illegal when the Islands are not there. Correctness fix, not a
+  defect. (The handoff's "Myriad Landscape instead of an Island" reading of gi72 was wrong: both arms play the
+  same lands; the old arm reaches Ulamog off a buyback it never paid.)
+* EDF d0 gi594 7 -> 6: in #19..#24; the d0 runner now casts an Overgrowth drawn mid-turn before the second Trace of
+  Abundance instead of after. Not split further.
+* Buyback d5 gi22 (unwon both): in #19..#24. The new line plays NOTHING on turn 1 (hand: Exploration, two Simic
+  Growth Chambers, Forest, Island, two Utopia Sprawls) and plays the old turn-1 lands on turn 2. The game is unwon
+  either way, so the search's evaluation cannot tell the lines apart. A turn-1 idle with a land in hand is an odd
+  tie break; flagged for a look, no aggregate effect.
+
+### Open
+* GT acceptance (smoke/regression) is the landing's; with 2222c81f9 add the Jumbo keys above.
+* Buyback gi22 turn-1 idle tie break (above).
+* `UntapLoopBootOp` float over-credit (above).
