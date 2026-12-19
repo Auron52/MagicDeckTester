@@ -57,18 +57,22 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    digest `56204f74…` throughout), consistent with the executor payment defect (item 5). Re-ladder AA after the fix.
    **Lane now: `$L/d8b0-offcheck`** (2 slots, inner8, DONE `$L/d8b0-offcheck/DONE`): both deferred games at d8 b0 with A OFF. If the
    original finishes where A ran ~30 h, A has a d8 b0 tractability blowup to find; if not, it is inherent d8 b0 cost.
-5. **Agents (background).** (a) AA 1544185 fd: the search's T6 line (Stroke X=2, Crab Umbra, Utopia Sprawl #57 blue on Forest #28,
-   bp Forest) is only payable if Sprawl #57 is paid by the Alchemist so both Forest taps get #57's bonus; the executor cast Sprawl
-   first but (apparently) paid it from the Forest and had no blue left for Umbra. Agent works in `.claude/worktrees/mana-proto-a-payfix`
-   (branch `wip/mana-proto-a-payfix-20261219` from `d949dcdaa`), report `logs/mana-proto-a/payfix-1544185.md` there, binaries
-   `$L/payfix/`. (b) Triage of the other A-only fds (NivMizzet 1541369, EDF 1550546, Snow 1551632), first re-checking each is A-only
-   against a CLEAN original on inner8: `$L/fdtriage/report.md`. DONE: EDF 1550546 and Snow 1551632 are NOT A-only (A-off on inner8
-   is byte-identical, same fd; the earlier call came from the contaminated originals). Niv 1541369 IS A-only (A on T5, A off T4) and is
-   the same class as AA: a bp phase with recorded continuation; the search pays the resumed child under the certificate's safe script
-   (TurnSolver.cpp:80858) but the executor gets no certificate (PlanCertificateScript refuses records beyond a land tail,
-   manasolve/Play.cpp:470; the ordinary probe at Play.cpp:607/619 reports no repair), so replay_recorded pays the records greedily
-   (AIEngine.cpp:6447ff). Forwarded to the payfix agent; its after-fix check includes Niv 1541369 → T4.
-
+5. **A-only fds: FIXED (payfix agent, 12:50 UTC).** Branch `wip/mana-proto-a-payfix-20261219` (worktree
+   `.claude/worktrees/mana-proto-a-payfix`), fix `b8e0c1e0c` (`HEAD:src 9880817b`), report `45148547d`
+   (`logs/mana-proto-a/payfix-1544185.md` there). Binary `$L/inner/mtg.inner9` (sha `456b6bcd…`). Two root causes, one class (the
+   executor did not follow the payment script the search scored):
+   (a) AA 1544185: the certificate labels Stroke's bill `{X}{4}{U}` (search keeps the X flag after folding X), the executor clears it
+   (AIEngine.cpp:11772) and the safe-script hook matched bills by exact string (ManaPayment.cpp:17778), so the executor dropped the
+   certificate at Stroke and spent the stashed U on generic. Fix: `SafeScriptBillMatches` compares with the X display flag cleared.
+   (b) Niv 1541369: `AddedPlanPaymentScript`'s ordinary probe re-solved the breakpoint child (one Servant vs two recorded) and called
+   the plan complete, so no certificate was installed. Fix: a recorded plan is ordinary-complete only if the ordinary apply
+   reproduces exactly its records (`OrdinaryApplyKeepsRecords`, Certificate.cpp).
+   After: AA 1544185 realises T7 (was T9; = original), Niv 1541369 T4 (was T5; = original); A-off digests byte-identical on 7 games.
+   EDF 1550546 / Snow 1551632 were NOT A-only (artefacts of the contaminated originals; `$L/fdtriage/report.md`). Agent's open note:
+   the native payer's `ExactLineFloatAfter` vs `ScaledFedFloatAfter` split keys on the X flag too, so search and executor can take
+   different paths even with A off; moved no checked game; fixing it moves default play (USER-facing, not done).
+   **Next big run: S9 = S on inner9** (`$E/run-payfix-pooled.py`, dry-run passed both ways; `PRICED=1` = Q9 with the priced allowance),
+   chained after the clean originals. Pick S9 vs Q9 from Q's result.
 6. **S re-scored with the v2 checker (`$E/check-pooled-v2.py`, `$E/psplit_p100_pooled_v2check/`)**: 1542000 against the
    ARCHIVED original (the same-batch original is latch-contaminated); 1550000/1551000 still against the contaminated inner3 originals
    until the clean run lands. Pooled: 22 better / 43 tie / 4 worse: Hinata +6, Snow +4 (1542000 now +2), BloodSun +1 (1545000 +4),
