@@ -340,6 +340,8 @@ PublicView Snapshot(const GameState& s)
                 c.m_power     = twin->card.m_power;
                 c.m_toughness = twin->card.m_toughness;
             }
+            // The keyword only (printed, counter threshold, until end of turn). A lord's grant (Knight Exemplar) is NOT
+            // baked: the projected lord's live twin grants it (CreatureKeywordFromLord), so it ends when the lord leaves.
             if (p.HasKeyword(Keyword::Indestructible)) { c.AddKeyword(Keyword::Indestructible); }
             if (p.HasKeyword(Keyword::Hexproof))       { c.AddKeyword(Keyword::Hexproof); }
             q.card = c;

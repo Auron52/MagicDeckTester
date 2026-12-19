@@ -254,15 +254,20 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             const json& pj = entry["parameters"];
             json live = json::object();
             for (const char* k : kLive) { if (pj.contains(k)) { live[k] = pj[k]; } }
-            if (pj.value("lord_grants_hexproof", false))
+            for (const char* grant : { "lord_grants_hexproof", "lord_grants_indestructible" })
             {
-                // P/T is already baked into the projection. Only the targeting restriction must remain live.
-                live["lord_grants_hexproof"] = true;
+                if (!pj.value(grant, false)) { continue; }
+                // P/T is already baked into the projection. Only the keyword grant must remain live (Drogskol
+                // Captain's hexproof, Knight Exemplar's indestructible: CreatureKeywordFromLord), so the projected
+                // creatures lose it the moment the projected lord leaves.
+                live[grant] = true;
                 live["subtypes_affected"] = pj.value("subtypes_affected", json::array());
                 live["lord_excludes_self"] = pj.value("lord_excludes_self", false);
+                if (pj.contains("affects_all_creatures")) { live["affects_all_creatures"] = pj["affects_all_creatures"]; }
             }
             if (live.contains("life_threshold_pump_life") || live.contains("creature_requires_devotion")
-                || live.contains("toughness_equals_devotion_color") || live.contains("lord_grants_hexproof"))
+                || live.contains("toughness_equals_devotion_color") || live.contains("lord_grants_hexproof")
+                || live.contains("lord_grants_indestructible"))
             { duel_twin_params.emplace_back(def.card.m_name.str(), std::move(live)); }
         }
         // WP10e: CardDefinition::self_etb_trigger, from the raw parameter keys. "etb_*" keys are the card's own enters

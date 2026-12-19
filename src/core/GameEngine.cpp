@@ -2519,7 +2519,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
                     state.NoteDuelLeave(p.card.m_number, GameState::DuelLeave::Sba);
                 }
                 if (p.damage >= tough
-                    && !p.HasKeyword(Keyword::Indestructible)) { destroy = true; }
+                    && !PermanentIndestructible(state, p)) { destroy = true; }   // incl. a lord's grant (Knight Exemplar)
             }
             if (destroy && p.unearthed)
             {

@@ -6908,12 +6908,22 @@ inline bool CanAutoFireAltPayload(const GameState& state, int controller_index,
 
 // Destroy all enchantment permanents (Reverent Silence) -- including the caster's own Aria of
 // Flame / Tainted Remedy. Each goes to its owner's graveyard. Shared by both paths.
+inline bool PermanentIndestructible(const GameState& state, const Permanent& q);   // defined below
 inline void DestroyAllEnchantments(GameState& state)
 {
+    // Indestructible ones stay (CR 702.12b): read for every permanent BEFORE any leaves (the destroy is simultaneous),
+    // so under Enchanted Evening a Knight Exemplar destroyed here still protects its Knights from it.
+    std::vector<int> spared;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.HasType(CardType::Enchantment) && PermanentIndestructible(state, q))
+        { spared.push_back(q.card.m_number); }
+    }
     for (std::vector<Permanent>::iterator it = state.battlefield.begin();
          it != state.battlefield.end(); )
     {
-        if (it->card.HasType(CardType::Enchantment))
+        if (it->card.HasType(CardType::Enchantment)
+            && std::find(spared.begin(), spared.end(), it->card.m_number) == spared.end())
         {
             // An Exploration / Fastbond destroyed here takes its drops with it (Blood Sun step 4; deck-gated).
             OnStaticLandDropSourceLeft(state, it->controller_index,
@@ -7624,17 +7634,21 @@ inline bool PermanentHasShroud(const Permanent& p, const GameState& state)
     return EnchantmentShroudFromGrant(p, state);
 }
 
-// A subtype lord's hexproof is a live static: two Drogskol Captains protect each other, while one does not protect
-// itself. The duel's projected Captain has a live twin with only this grant (its P/T bonus was baked by Snapshot),
-// so removing it mid-turn immediately makes the projected Spirits targetable again.
-inline bool CreatureHexproofFromLord(const GameState& state, const Permanent& q)
+// A subtype lord's keyword grant is a live layer-6 static (CR 613.1f): "Other <subtype> creatures you control ... have
+// <keyword>". It reaches its controller's creatures of subtypes_affected (affects_all_creatures: every creature; an
+// all-types animated land counts as every subtype), "other" by per-copy number (lord_excludes_self), so two lords grant
+// each other the keyword while one does not grant itself; it ends the moment the lord leaves. `grant` names the CardParams
+// flag (lord_grants_hexproof: Drogskol Captain; lord_grants_indestructible: Knight Exemplar). A duel projection's lord has
+// a live twin carrying only the grant (its P/T bonus was baked by Snapshot), so removing it mid-turn immediately removes
+// the keyword from the projected creatures too.
+inline bool CreatureKeywordFromLord(const GameState& state, const Permanent& q, bool CardParams::* grant)
 {
     if (!q.card.IsCreature() && !q.is_animated) { return false; }
     for (const Permanent& a : state.battlefield)
     {
         if (a.controller_index != q.controller_index || a.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
-        if (d == nullptr || !d->params.lord_grants_hexproof
+        if (d == nullptr || !(d->params.*grant)
             || (d->params.lord_excludes_self && a.card.m_number == q.card.m_number)) { continue; }
         if (d->params.affects_all_creatures) { return true; }
         if (q.AnimatedAllTypes() && !d->params.subtypes_affected.empty()) { return true; }
@@ -7643,6 +7657,26 @@ inline bool CreatureHexproofFromLord(const GameState& state, const Permanent& q)
     }
     return false;
 }
+
+// Drogskol Captain: other Spirits you control have hexproof.
+inline bool CreatureHexproofFromLord(const GameState& state, const Permanent& q)
+{ return CreatureKeywordFromLord(state, q, &CardParams::lord_grants_hexproof); }
+
+// Knight Exemplar: other Knight creatures you control have indestructible.
+inline bool CreatureIndestructibleFromLord(const GameState& state, const Permanent& q)
+{ return CreatureKeywordFromLord(state, q, &CardParams::lord_grants_indestructible); }
+
+// THE indestructible test (CR 702.12b), read LIVE: the keyword on the permanent (printed, Voice of the Blessed's counter
+// threshold that RefreshCounterThresholdKeywords writes onto the card, an until-end-of-turn temp_indestructible: Boros
+// Charm, Loran's Escape) or a lord's grant (Knight Exemplar). Every destroy ("destroy target / all", deathtouch) and every
+// lethal-damage death (CR 704.5g) reads it. It does NOT save from toughness 0 or less (CR 704.5f), a sacrifice or an exile.
+// A destroy of several permanents at once reads it for all of them BEFORE any leaves (DestroyRemoveTogether): an
+// Exemplar destroyed beside its Knights still protects them from that destroy. A Knight left with lethal damage marked
+// dies at the next state-based check after its Exemplar leaves (CR 704.3), which the SBA loops' repeat-until-stable gives.
+// Proof-carrying folds that need the protection to last the rest of the turn (dmgrx::ProvenLoopHost, RfxCycleStateKey)
+// deliberately keep reading the keyword alone: a lord's grant can end mid-turn, so for them it is not a proof.
+inline bool PermanentIndestructible(const GameState& state, const Permanent& q)
+{ return q.HasKeyword(Keyword::Indestructible) || CreatureIndestructibleFromLord(state, q); }
 
 inline bool OpposingHexproof(const GameState& state, const Permanent& q, int controller)
 {
@@ -8670,7 +8704,7 @@ inline void FlushIncineratorDamageTriggers(GameState& state)
     {
         const Permanent& p = state.battlefield[i];
         if ((p.card.IsCreature() || p.is_animated) && p.damage > 0
-            && p.damage >= LethalToughness(p, state) && !p.HasKeyword(Keyword::Indestructible))
+            && p.damage >= LethalToughness(p, state) && !PermanentIndestructible(state, p))
         { CounterPingKillAt(state, i, "lethal damage before Incinerator trigger"); }
     }
     --state.noncombat_trigger_depth;
@@ -8723,7 +8757,7 @@ inline void FlushIncineratorDamageTriggers(GameState& state)
                 const int before = p.damage;
                 p.damage += event.amount;
                 ApplyBurnToCreature(state, p, before, 0, event.controller);
-                dead = p.damage >= LethalToughness(p, state) && !p.HasKeyword(Keyword::Indestructible);
+                dead = p.damage >= LethalToughness(p, state) && !PermanentIndestructible(state, p);
             }
             else { break; }
             if (dead)
@@ -15227,7 +15261,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         {
             Permanent& q = state.battlefield[i];
             if (q.card.m_number != num) { continue; }
-            if (q.HasKeyword(Keyword::Indestructible)) { break; }
+            if (PermanentIndestructible(state, q)) { break; }
             const int ctrl = q.controller_index;
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -15652,7 +15686,7 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
         ++hit;
         q.damage += dmg;
         if (q.damage >= q.EffectiveToughness()
-            && !q.HasKeyword(Keyword::Indestructible))
+            && !PermanentIndestructible(state, q))
         {
             ++killed;
             const int dead_controller = q.controller_index;
@@ -16992,7 +17026,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             if (q.controller_index != opp || !q.card.IsCreature()) { continue; }
             q.damage += p.etb_damage_each_opponent;
             if (q.damage >= q.EffectiveToughness()
-                && !q.HasKeyword(Keyword::Indestructible))
+                && !PermanentIndestructible(state, q))
             {
                 const int dead_controller = q.controller_index;
                 if (!UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left))
@@ -20927,7 +20961,7 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
         const int before = p.damage;
         p.damage += amount;
         ApplyBurnToCreature(s, p, before, 0, controller);
-        if (p.damage >= LethalToughness(p, s) && !p.HasKeyword(Keyword::Indestructible))
+        if (p.damage >= LethalToughness(p, s) && !PermanentIndestructible(s, p))
         { CounterPingKillAt(s, i, "lethal ability damage"); }
         return true;
     }
@@ -23052,7 +23086,7 @@ inline void DestroyAttackedAtEndStep(GameState& state)
     {
         if (!p.destroy_at_end_if_attacked) { continue; }
         p.destroy_at_end_if_attacked = false;   // the delayed trigger fires once, whatever it does
-        if (p.AttacksThisTurn() > 0 && !p.HasKeyword(Keyword::Indestructible))
+        if (p.AttacksThisTurn() > 0 && !PermanentIndestructible(state, p))
         { due.emplace_back(p.card.m_number, p.controller_index); }
     }
     for (const std::pair<int, int>& d : due)
@@ -23193,7 +23227,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
         Permanent& q = state.battlefield[i];
         if (!q.card.IsCreature()) { continue; }
         if (q.damage < LethalToughness(q, state)) { continue; }
-        if (q.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (PermanentIndestructible(state, q)) { continue; }
         if (UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left)) { continue; }
         died.push_back({ q.card, q.controller_index, q.is_token,
                          MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
@@ -23393,7 +23427,7 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     }
     const int bi = legal[static_cast<std::size_t>(k)];
     Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (q.HasKeyword(Keyword::Indestructible)) { return; }   // targeted, not destroyed
+    if (PermanentIndestructible(state, q)) { return; }   // targeted, not destroyed
     const Card dead = q.card;
     const int  dead_ctrl = q.controller_index;
     const int  dead_owner = q.owner_index;
@@ -23750,6 +23784,17 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
                                       const std::vector<int>& numbers, bool destroy)
 {
     GyShuffleBatch _gyb(state);   // simultaneous destroys: an Emrakul's graveyard shuffle waits for both
+    // Simultaneous, so indestructibility is read for every target before any leaves (a Knight Exemplar destroyed
+    // beside its Knight still protects it from this destroy: DestroyRemoveTogether's rule).
+    std::vector<int> spared;
+    if (destroy)
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (std::find(numbers.begin(), numbers.end(), q.card.m_number) != numbers.end()
+                && PermanentIndestructible(state, q)) { spared.push_back(q.card.m_number); }
+        }
+    }
     for (int num : numbers)
     {
         int bi = -1;
@@ -23765,7 +23810,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         const bool was_token = q.is_token || GameState::IsSpawnNumber(q.card.m_number);
         const int  m1 = MinusCountersOn(q);
         const int  total_counters = DyingCountersTotal(q);
-        if (destroy && q.HasKeyword(Keyword::Indestructible))
+        if (destroy && std::find(spared.begin(), spared.end(), num) != spared.end())
         {
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -23835,12 +23880,12 @@ struct DestroyedTogether
     int  minus_counters;
     int  total_counters;
 };
-// THE destroy's indestructible test (CR 702.12b), read LIVE off the permanent: a printed keyword, one a counter
-// threshold set on the card (Voice of the Blessed at ten +1/+1 counters), or an until-end-of-turn grant
-// (temp_indestructible: Boros Charm, Loran's Escape). DestroyRemoveTogether keeps every permanent this holds for, and
-// the Force of Vigor target-set fold (DestroyTargetSpared) reads the SAME test, so the two cannot drift apart.
-// (Knight Exemplar's lord grant, Blocking.cpp IsIndestructible, is not read by any destroy today.)
-inline bool DestroyLeavesInPlace(const Permanent& q) { return q.HasKeyword(Keyword::Indestructible); }
+// THE destroy's indestructible test (CR 702.12b): PermanentIndestructible, read LIVE -- a printed keyword, one a counter
+// threshold set on the card (Voice of the Blessed at ten +1/+1 counters), an until-end-of-turn grant
+// (temp_indestructible: Boros Charm, Loran's Escape) or a lord's static grant (Knight Exemplar). DestroyRemoveTogether
+// keeps every permanent this holds for, and the Force of Vigor target-set fold (DestroyTargetSpared) reads the SAME
+// test, so the two cannot drift apart.
+inline bool DestroyLeavesInPlace(const GameState& state, const Permanent& q) { return PermanentIndestructible(state, q); }
 // `sba` (the duel channel's Dies message, R2-17): the permanents are PUT INTO THE GRAVEYARD by a state-based action
 // (CR 704.5f, toughness 0 or less), which is not destruction: indestructible does not keep them (CR 702.12b). Every
 // other caller destroys (false).
@@ -23849,6 +23894,17 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
                                  bool sba = false)
 {
     int n = 0;
+    // The destroy is simultaneous: indestructibility is read for every permanent BEFORE any of them leaves, so a Knight
+    // Exemplar destroyed in the same "destroy all" still protects the other Knights from it (CR 702.12b, 613.1f).
+    std::vector<int> spared;
+    if (!sba)
+    {
+        for (const Permanent& q : state.battlefield)
+        {
+            if (std::find(numbers.begin(), numbers.end(), q.card.m_number) != numbers.end()
+                && DestroyLeavesInPlace(state, q)) { spared.push_back(q.card.m_number); }
+        }
+    }
     for (int num : numbers)
     {
         int bi = -1;
@@ -23856,7 +23912,7 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
         { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { bi = i; break; } }
         if (bi < 0) { continue; }
         const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        if (!sba && DestroyLeavesInPlace(q))
+        if (!sba && std::find(spared.begin(), spared.end(), num) != spared.end())
         {
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -24008,12 +24064,16 @@ inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller
 }
 // CY2 / CL3 (docs/design/duel-threat-tiers-draft.md): THE SPARED-TARGET FOLD, a SOUND identity fold (default ON, no
 // lever: CLAUDE.md "collapse wasted search"). A target the destroy leaves in place (DestroyLeavesInPlace: both Ulamogs,
-// Heliod and the other Theros gods, Voice of the Blessed at ten counters, an until-end-of-turn grant) changes nothing:
+// Heliod and the other Theros gods, Voice of the Blessed at ten counters, an until-end-of-turn grant, a Knight under a
+// Knight Exemplar of its controller) changes nothing:
 // {spared, X} resolves to the board {X} reaches and {spared} to the board the empty set reaches, so every option that
 // holds a spared target is the duplicate of a smaller option the enumeration also lists (DestroyUpToArtEnchOptions
 // lists the empty set and every class representative alone; the duel's FovTargetClasses lists pass and every class).
 // Dropping it removes work and loses no line at any budget. Resolution is the same whether a target is spared or
 // absent: the spell still resolves while one target is legal (CR 608.2b), and nothing reads which targets it had.
+// A lord's grant is read on the board the targets are chosen on, and DestroyRemoveTogether reads it for every target
+// before any leaves, so {Knight, its Exemplar} resolves as {Exemplar} does. The grant could only lapse before resolution
+// if the Exemplar left in response, and no response the engine models removes a permanent of the target's own side.
 // EXCEPTION -- the target set itself is observable when being TARGETED does something, so such a permanent stays in
 // the sets (DestroyTargetSpared false):
 //   * a Phantasmal Image copy ("When this creature becomes the target of a spell or ability, sacrifice it":
@@ -24048,7 +24108,7 @@ inline bool DestroyTargetingObserved(const GameState& state, const Permanent& q)
 }
 inline bool DestroyTargetSpared(const GameState& state, const Permanent& q)
 {
-    return DestroyLeavesInPlace(q) && !DestroyTargetingObserved(state, q);
+    return DestroyLeavesInPlace(state, q) && !DestroyTargetingObserved(state, q);
 }
 // Firing counts of the duel sites (logging only; dumped with MTG_DV_CENSUS=1 by TurnSolver.cpp's dvcensus, which counts
 // the TurnSolver site itself): the after-cast Force menu's dropped options, FovTargetClasses' dropped targets.
@@ -24380,7 +24440,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
     }
     const int bi = legal[static_cast<std::size_t>(k)];
     Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (q.HasKeyword(Keyword::Indestructible)) { return; }   // targeted, not destroyed
+    if (PermanentIndestructible(state, q)) { return; }   // targeted, not destroyed
     const Card dead = q.card;
     const int  dead_ctrl = q.controller_index;
     const int  dead_owner = q.owner_index;
@@ -25232,7 +25292,7 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
     const int  dead_owner = q.owner_index;
     // An indestructible target is not destroyed, but the ability still resolves: "its controller may
     // search" does not depend on the destruction (no "if you do"). Not reachable in the Spirits 60.
-    const bool destroyed = !q.HasKeyword(Keyword::Indestructible);
+    const bool destroyed = !PermanentIndestructible(state, q);
     const bool was_creature = q.card.IsCreature();
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
@@ -25340,7 +25400,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
     for (int i : legal)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        const bool unkillable = q.HasKeyword(Keyword::Indestructible);
+        const bool unkillable = PermanentIndestructible(state, q);
         need.push_back(unkillable ? 0 : std::max(1, LethalToughness(q, state) - q.damage));
     }
     std::vector<int> alloc = ResolveProvider(state).EtbDividedDamageAlloc(state, controller, legal, need, total);
@@ -25398,7 +25458,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
         if (std::find(hit_numbers.begin(), hit_numbers.end(), q.card.m_number) == hit_numbers.end()) { continue; }
         if (!(q.card.IsCreature() || q.is_animated)) { continue; }
         if (q.damage < LethalToughness(q, state)) { continue; }
-        if (q.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (PermanentIndestructible(state, q)) { continue; }
         if (UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left)) { continue; }
         died.push_back({ q.card, q.controller_index, q.is_token,
                          MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
@@ -27562,7 +27622,7 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
     }
     const int bi = legal[static_cast<std::size_t>(k)];
     const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (q.HasKeyword(Keyword::Indestructible)) { return; }
+    if (PermanentIndestructible(state, q)) { return; }
     const Card dead = q.card;
     const int  owner = q.owner_index;
     const bool own = q.controller_index == controller;
@@ -35049,6 +35109,9 @@ inline void DestroyLargestOppCreature(GameState& state, int controller)
         const Permanent& q = state.battlefield[i];
         if (q.controller_index == controller || !q.card.IsCreature()) { continue; }
         if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
+        // An indestructible creature (printed, or a lord's grant: Knight Exemplar) would be targeted and stay (CR
+        // 702.12b): never the pick while a destroyable one exists, and with none left the trigger changes nothing.
+        if (PermanentIndestructible(state, q)) { continue; }
         const int pw = q.EffectivePower();
         if (pw > best_pw) { best_pw = pw; pick = i; }
     }
@@ -43181,7 +43244,7 @@ inline bool CounterPingSbaDead(const Permanent& q, const GameState& state)
     if (!q.card.IsCreature()) { return false; }
     const int t = LethalToughness(q, state);
     if (t <= 0) { return true; }
-    return q.damage > 0 && q.damage >= t && !q.HasKeyword(Keyword::Indestructible);
+    return q.damage > 0 && q.damage >= t && !PermanentIndestructible(state, q);
 }
 
 // Put the creature at battlefield index `i` into the graveyard as an SBA death (the executor's SBA, exactly),
@@ -44226,7 +44289,7 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
     }
     if (bi < 0) { return; }   // the target left: the ability does nothing (CR 608.2b)
     Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (q.HasKeyword(Keyword::Indestructible)) { return; }
+    if (PermanentIndestructible(state, q)) { return; }
     const Card dead = q.card;
     const int  dead_ctrl = q.controller_index;
     const int  dead_owner = q.owner_index;
@@ -44565,7 +44628,7 @@ inline void CollectCounterPingOffers(const GameState& state, int controller, con
     for (const Permanent& q : state.battlefield)
     {
         if (!q.card.IsCreature() || q.card.m_number == 0 || q.card.m_number == src.card.m_number) { continue; }
-        if (DoomedEntrant(q, state) || q.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (DoomedEntrant(q, state) || PermanentIndestructible(state, q)) { continue; }
         if (OpposingUntargetable(state, q, controller)) { continue; }   // hexproof / shroud (WP1)
         const int need_dmg = LethalToughness(q, state) - q.damage;
         if (need_dmg <= 0) { continue; }
@@ -63427,7 +63490,7 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
             }
         }
         Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        if (q.HasKeyword(Keyword::Indestructible)) { continue; }   // targeted, not destroyed
+        if (PermanentIndestructible(state, q)) { continue; }   // targeted, not destroyed
         const Card dead      = q.card;
         const int  dead_ctrl = q.controller_index;
         const int  dead_owner = q.owner_index;
@@ -66415,9 +66478,20 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
 {
     if (bi < 0 || bi >= static_cast<int>(state.battlefield.size())) { return; }
     Permanent& target = state.battlefield[static_cast<std::size_t>(bi)];
-    if ((def.params.destroy_target_creature_max_mv > 0
-         || def.params.modal_counter_or_destroy_by_controller_graveyard)
-        && !MillRemovalTargetLegal(state, caster, def, target)) { return; }
+    const bool destroys = def.params.destroy_target_creature_max_mv > 0
+                       || def.params.modal_counter_or_destroy_by_controller_graveyard;
+    if (destroys && !MillRemovalTargetLegal(state, caster, def, target)) { return; }
+    // Fatal Push / Drown in the Loch DESTROY (Swords / Path exile): an indestructible creature -- printed, or a Knight
+    // under its controller's Knight Exemplar -- is targeted and stays (CR 702.12b). Neither card has a rider to run.
+    if (destroys && PermanentIndestructible(state, target))
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          def.card.m_name.str() + ": " + target.card.m_name.str() + " is indestructible -- it stays");
+        }
+        return;
+    }
     const Permanent leaving = target;
     if (leaving.controller_index == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }

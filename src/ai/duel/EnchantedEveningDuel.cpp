@@ -408,7 +408,7 @@ std::vector<int> MassThreat(const GameState& act, const StackEntry& e, const Car
     if (dmg <= 0 && !ench) { return out; }
     for (const Permanent& p : act.battlefield)
     {
-        if (p.controller_index == act.active_player_index || p.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (p.controller_index == act.active_player_index || PermanentIndestructible(act, p)) { continue; }
         const bool hit = dmg > 0 ? CreatureNow(p) && p.damage + dmg >= LethalToughness(p, act)
                                  : PermanentIsEnchantmentNow(p, act);
         if (hit) { out.push_back(p.card.m_number); }
@@ -1080,7 +1080,7 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
                     const int bi = FindNum(act, b);
                     if (bi < 0) { continue; }
                     const Permanent& q = act.battlefield[static_cast<std::size_t>(bi)];
-                    if (q.controller_index == act.active_player_index || q.HasKeyword(Keyword::Indestructible)) { continue; }
+                    if (q.controller_index == act.active_player_index || PermanentIndestructible(act, q)) { continue; }
                     if (a.HasKeyword(Keyword::Deathtouch) || pw >= LethalToughness(q, act) - q.damage)
                     { if (std::find(threat.begin(), threat.end(), b) == threat.end()) { threat.push_back(b); } }
                 }

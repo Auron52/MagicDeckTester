@@ -480,16 +480,7 @@ bool KillsByDamage(const GameState& s, const Permanent& p)
 
 bool IsIndestructible(const GameState& s, const Permanent& p)
 {
-    if (p.HasKeyword(Keyword::Indestructible)) { return true; }
-    for (const Permanent& q : s.battlefield)
-    {
-        if (q.controller_index != p.controller_index) { continue; }
-        const CardDefinition* d = DefOf(q);
-        if (d == nullptr || !d->params.lord_grants_indestructible) { continue; }
-        if (d->params.lord_excludes_self && q.card.m_number == p.card.m_number) { continue; }
-        if (HasType(p, d->params.subtypes_affected)) { return true; }   // Knight Exemplar: other Knights
-    }
-    return false;
+    return PermanentIndestructible(s, p);   // THE live test every destroy and lethal-damage death reads (SpellEffects.h)
 }
 
 bool CombatDamageToItPrevented(const GameState& s, const Permanent& p)
@@ -601,28 +592,23 @@ bool LureObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan&
     return true;
 }
 
-std::vector<std::pair<int, int>> SaveFromCombatDeath(GameState& s)
+void SaveFromCombatDeath(GameState& s)
 {
-    std::vector<std::pair<int, int>> held;
     std::vector<int> umbra_go;
     std::vector<int> nums;
     for (const Permanent& q : s.battlefield)
     {
         if (!q.card.IsCreature()) { continue; }
         const int t = LethalToughness(q, s);
-        if (t <= 0 || q.damage <= 0 || q.damage < t || q.HasKeyword(Keyword::Indestructible)) { continue; }
+        // Indestructible (printed or a lord's grant) needs no replacement: the SBA's own live test keeps it, and kills it
+        // at a later pass of the same SBA if its Exemplar dies there (CR 704.3).
+        if (t <= 0 || q.damage <= 0 || q.damage < t || IsIndestructible(s, q)) { continue; }
         nums.push_back(q.card.m_number);
     }
     for (int num : nums)
     {
         int i = FindByNumber(s, num);
         if (i < 0) { continue; }
-        if (IsIndestructible(s, s.battlefield[static_cast<std::size_t>(i)]))
-        {
-            held.push_back({ num, s.battlefield[static_cast<std::size_t>(i)].damage });
-            s.battlefield[static_cast<std::size_t>(i)].damage = 0;
-            continue;
-        }
         const Regeneration r = RegenerationFor(s, s.battlefield[static_cast<std::size_t>(i)]);
         if (r.found)
         {
@@ -660,7 +646,6 @@ std::vector<std::pair<int, int>> SaveFromCombatDeath(GameState& s)
         DestroyRemoveTogether(s, umbra_go, "Umbra armor", gone, unearth_left);
         DestroyFireTogether(s, s.active_player_index, gone, unearth_left);
     }
-    return held;
 }
 
 Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& attacker)
@@ -2043,7 +2028,7 @@ int ApplyCombatCreatureDamage(GameState& s, const std::vector<CreatureHit>& hits
 {
     if (hits.empty()) { return 0; }
     int deaths = 0;
-    // A creature a replacement may save (a lord's indestructible, a regeneration shield, umbra armor) is held
+    // A creature a replacement may save (a regeneration shield, umbra armor) is held
     // indestructible while the damage lands: the reflector path's damage event runs its own state-based actions, and the
     // replacements are applied below, before this step's SBA (SaveFromCombatDeath). The keyword audit, 2026-12-04.
     std::vector<int> shielded;
@@ -2053,8 +2038,8 @@ int ApplyCombatCreatureDamage(GameState& s, const std::vector<CreatureHit>& hits
         const int i = FindByNumber(s, h.to_number);
         if (i < 0) { continue; }
         Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
-        if (q.HasKeyword(Keyword::Indestructible)) { continue; }
-        if (!IsIndestructible(s, q) && UmbraArmorOn(s, q) == 0 && !RegenerationFor(s, q).found) { continue; }
+        if (IsIndestructible(s, q)) { continue; }   // the reflector's SBA reads the live test itself
+        if (UmbraArmorOn(s, q) == 0 && !RegenerationFor(s, q).found) { continue; }
         q.temp_indestructible = true;
         shielded.push_back(h.to_number);
     }
@@ -2096,15 +2081,11 @@ int ApplyCombatCreatureDamage(GameState& s, const std::vector<CreatureHit>& hits
         const int i = FindByNumber(s, num);
         if (i >= 0) { s.battlefield[static_cast<std::size_t>(i)].temp_indestructible = false; }
     }
-    // The replacements that keep a creature alive (lord indestructible, regeneration, umbra armor; SaveFromCombatDeath),
-    // then the SBA; a lord-indestructible creature keeps its damage marked.
-    const std::vector<std::pair<int, int>> held = SaveFromCombatDeath(s);
+    // The replacements that keep a creature alive (regeneration, umbra armor; SaveFromCombatDeath), then the SBA. An
+    // indestructible creature (printed or a lord's grant) keeps its damage marked; the SBA's live test keeps it alive
+    // and kills it at a later pass if its Exemplar dies in this one (CR 704.3).
+    SaveFromCombatDeath(s);
     deaths += SbaKillDeadCreatures(s, "combat damage");
-    for (const auto& [num, dmg] : held)
-    {
-        const int i = FindByNumber(s, num);
-        if (i >= 0) { s.battlefield[static_cast<std::size_t>(i)].damage = dmg; }
-    }
     return deaths;
 }
 }  // namespace ctrlblock

@@ -5854,7 +5854,10 @@ struct CardParams
     //     creature's (Indrik Umbra) -- a blocking REQUIREMENT on the defender's declaration (CR 509.1c).
     //   equip_removes_flying: "Equipped creature ... loses flying" (Colossus Hammer).
     //   lord_grants_indestructible: "Other <subtypes_affected> creatures you control ... have indestructible"
-    //     (Knight Exemplar; lord_excludes_self).
+    //     (Knight Exemplar; lord_excludes_self). NOT blocking-only in effect: every destroy and lethal-damage death reads
+    //     it too (PermanentIndestructible, SpellEffects.h; a live twin carries it onto a duel projection). It stays in
+    //     IsBlockingOnlyParamKey because it reads no land, mana, hand or library, and in goldfish nothing destroys or
+    //     deals damage to our Knights, so the premises that whitelist such keys are unaffected.
     //   combat_damage_destroys_creature: "Whenever this creature deals combat damage to a creature, destroy that
     //     creature" (Stinkweed Imp) -- a destroy, so indestructible / regeneration / umbra armor still apply.
     //   regenerate_self_cost (+ regenerate_remove_counter: the cost also removes a +1/+1 counter): "{cost}:

@@ -2,6 +2,7 @@
 // Giants duel overrides (see GiantsDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 #include "../../cards/CardDatabase.h"
 #include "../../core/GameState.h"
+#include "../Blocking.h"   // ctrlblock::IsIndestructible (PermanentIndestructible: printed or a lord's grant)
 
 #include <algorithm>
 
@@ -54,7 +55,7 @@ bool GiantsDuel::OffersCastNow(const GameState& s, int controller, const CardDef
     {
         if (p.controller_index == controller || p.def_absent) { continue; }
         if (!(p.card.IsCreature() || p.is_animated)) { continue; }
-        if (p.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (ctrlblock::IsIndestructible(s, p)) { continue; }
         if (p.EffectiveToughness() - p.damage <= sweep + burn) { return true; }
     }
     return false;

@@ -3952,7 +3952,7 @@ static int StuffyLethalProjection(const GameState& s, const std::vector<const Ca
                 const bool is_enkor = cd != nullptr && cd->params.redirect_shield;
                 const bool reflector = instances(q.card, cd, q.chosen_player) > 0;
                 const long long taken = static_cast<long long>(d) * (reflector ? 1 + enkors : 1);
-                const bool survives = q.HasKeyword(Keyword::Indestructible)
+                const bool survives = PermanentIndestructible(s, q)
                     || q.damage + taken < LethalToughness(q, s)
                     || (is_enkor && !reflector && reflect_mult > 0);
                 if (survives) { proj += power; }
@@ -5074,7 +5074,7 @@ void DecisionProvider::CastTriggerTargetOrder(const GameState& s, int controller
     auto tier = [&](const Permanent& q) -> int
     {
         if (q.controller_index != controller) { return 0; }
-        if (destroy && q.HasKeyword(Keyword::Indestructible)) { return 1; }
+        if (destroy && PermanentIndestructible(s, q)) { return 1; }
         if (q.card.IsLand() && !q.card.IsCreature()) { return q.tapped ? 2 : 3; }
         if (q.card.IsCreature() || q.is_animated) { return q.EffectivePower() >= 10 ? 6 : 4; }
         return 5;
@@ -28498,7 +28498,7 @@ std::vector<int> PreventDamageProvider::XCandidates(const GameState& s, const Ca
         for (const Permanent& p : s.battlefield)
         {
             if (p.controller_index != me || !p.card.IsCreature()) { continue; }
-            if (p.HasKeyword(Keyword::Indestructible)) { continue; }
+            if (PermanentIndestructible(s, p)) { continue; }
             board_ceil = std::min(board_ceil, std::max(0, LethalToughness(p, s) - p.damage - 1));
         }
         ManaPool pool = AvailableManaPool(s);
@@ -28584,7 +28584,7 @@ std::vector<int> PreventDamageProvider::ManaSinkActivationCounts(const GameState
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != me || !p.card.IsCreature()) { continue; }
-        if (p.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (PermanentIndestructible(s, p)) { continue; }
         board_ceil = std::min(board_ceil, std::max(0, LethalToughness(p, s) - p.damage - 1));
     }
     // No creature of ours on the board: nothing to protect, every count "survives" (NO_OVERKILL keeps the

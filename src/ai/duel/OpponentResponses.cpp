@@ -286,7 +286,7 @@ std::function<void(GameState&)> PutResolve(const GameState& own, const GameState
 
 bool Lethal(const GameState& X, const Permanent& p, int amount)
 {
-    return !p.HasKeyword(Keyword::Indestructible) && p.damage + amount >= LethalToughness(p, X);
+    return !PermanentIndestructible(X, p) && p.damage + amount >= LethalToughness(p, X);
 }
 
 // The creatures of X's a burn / ping of `amount` may target at this window (OpponentResponses.h, THE PRUNES): legal
@@ -707,7 +707,7 @@ void FirebreathOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
             const int need = LethalToughness(a, X) - a.damage;
             const int step = d->params.firebreathing_power;
             const bool shared = rows[k].size() > 1;
-            if (!shared && (pw >= need || a.HasKeyword(Keyword::Indestructible))) { continue; }   // nothing to gain
+            if (!shared && (pw >= need || PermanentIndestructible(X, a))) { continue; }   // nothing to gain
             const int kmax = shared ? 20 : (need - pw + step - 1) / step;
             const ManaCost one = *d->params.firebreathing_cost;
             for (int n = 1; n <= kmax; ++n)

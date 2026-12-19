@@ -664,7 +664,7 @@ void DoDestroy(GameState& s, const std::vector<int>& numbers, std::vector<std::s
         const int bi = FindBf(s, num);
         if (bi < 0) { outcome.push_back("gone"); continue; }
         Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
-        if (p.HasKeyword(Keyword::Indestructible)) { outcome.push_back("indestructible"); continue; }
+        if (PermanentIndestructible(s, p)) { outcome.push_back("indestructible"); continue; }   // read before any leaves
         int umbra = 0;
         std::string umbra_name;
         for (const Permanent& a : s.battlefield)

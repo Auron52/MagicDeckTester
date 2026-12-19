@@ -146,7 +146,8 @@ int RampageOf(const Permanent& attacker);
 // indestructible, regeneration and umbra armor still save the creature.
 bool KillsByDamage(const GameState& s, const Permanent& p);
 // Indestructible: the keyword (printed or until end of turn) or a lord's grant (Knight Exemplar,
-// lord_grants_indestructible).
+// lord_grants_indestructible). THE live test every destroy and lethal-damage death reads (SpellEffects.h
+// PermanentIndestructible), exposed here for callers that do not include SpellEffects.h.
 bool IsIndestructible(const GameState& s, const Permanent& p);
 // Iroas, God of Victory (iroas_combat_guard): "Prevent all damage that would be dealt to attacking creatures you
 // control". Applied to the ACTIVE player's creatures (the attackers of every combat ctrlblock resolves).
@@ -178,10 +179,10 @@ bool HasLure(const GameState& s, const Permanent& p);
 // a "can't be blocked by more than one creature" lure attacker that is already blocked).
 bool LureObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
 // Before the state-based actions of a block step: the replacements that keep a creature dealt lethal (or destroying)
-// damage alive -- a lord's indestructible (its damage stays marked), a regeneration shield (paid; the creature is
-// tapped and its damage removed), umbra armor (the Aura is destroyed, the damage removed). Returns the card numbers
-// whose damage must be restored after the SBA (the lord-indestructible ones), as (number, damage).
-std::vector<std::pair<int, int>> SaveFromCombatDeath(GameState& s);
+// damage alive -- a regeneration shield (paid; the creature is tapped and its damage removed), umbra armor (the Aura is
+// destroyed, the damage removed). An indestructible creature (printed or a lord's grant) needs none: the SBA reads
+// PermanentIndestructible itself, and its damage stays marked.
+void SaveFromCombatDeath(GameState& s);
 
 // ---- GANG blocks: k >= 2 blockers on one attacker (design 5.6.1, "Gang blocks"; USER 2026-12-03) ----------------
 // The outcome of `attacker` blocked by `blockers` (card numbers, in declaration order), resolved as the combat core

@@ -96051,7 +96051,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             {
                 if (!any_quake) { break; }
                 if (q.controller_index != me || !q.card.IsCreature()) { continue; }
-                if (q.HasKeyword(Keyword::Indestructible)) { continue; }
+                if (PermanentIndestructible(state, q)) { continue; }
                 board_ceil = std::min(board_ceil, std::max(0, LethalToughness(q, state) - q.damage - 1));
             }
             // key (plan without the quake's X) -> (index of the best kept plan, its X)
@@ -96251,7 +96251,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 for (const Permanent& q : state.battlefield)
                 {
                     if (q.controller_index != me || !q.card.IsCreature()) { continue; }
-                    if (q.HasKeyword(Keyword::Indestructible)) { continue; }
+                    if (PermanentIndestructible(state, q)) { continue; }
                     board_ceil = std::min(board_ceil, std::max(0, LethalToughness(q, state) - q.damage - 1));
                 }
                 std::unordered_map<std::string, std::pair<std::size_t, int>> best;
