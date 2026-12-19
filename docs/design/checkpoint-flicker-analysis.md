@@ -134,7 +134,7 @@ Ledger (full detail): `docs/design/analysis-Flicker.md`. Worktree `.claude/workt
    Default: ON.
 9. Adopt arm G (`MTG_FLICKER_FRESH_WATCHER_LOW` + `MTG_FLICKER_WATCHER_FIRST`) as the Soulherder rule? Best arm both
    depths. Default: off (USER's "Soulherder itself is worst" stands).
-10. Suite entry under the 3x gate before a keep table: bottom trials are ~74-91% of Flicker's gate units and search
-    cuts are worth percent, not 3x. Options: gate a no-keep-table deck differently, a USER waiver
-    (`MTG_ALLOW_UNTESTED_DECK`), or other. Default: keep cutting; deck not added.
+10. (WITHDRAWN 12-19) "search cuts can't close the gate because bottom trials dominate". USER: "Search cuts cut the
+    cost of mulligan trials so I reject that premise." Trials are full games under the same search; the gate target is
+    a ~2.7x per-playthrough search cut (8.14x -> 3x) measured over trials + real game. Perf pass 5 redirected to it.
 11. Ladder gate cache pricing (fleet-wide budgeted play change): being measured by perf pass 5; decision after data.
