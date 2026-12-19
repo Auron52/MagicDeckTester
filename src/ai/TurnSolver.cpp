@@ -41197,6 +41197,17 @@ static bool EtbcFoldOn()
     static const bool on = EnvOn("MTG_ETBC_FOLD", true);   // DEFAULT ON (identity fold); =0 is the A/B hatch
     return on;
 }
+// THE FOLD OVER THE LAZY VIEW (MTG_ETBC_FOLD_VIEW, DEFAULT ON; =0 materialises the list for the fold; 2026-12-19).
+// Both hosts used to materialise a lazy candidate list whenever it held an ETB-counter twin, because Build indexes
+// the whole list. On Triple Triad with a Triad-stolen Emiel that is every big turn-6+ list (475K plans, every one a
+// full Plan with its action vector) -- the compact storage of the twins (MTG_PB_LAZY_ETBC_TWINS) and of the bases
+// bought nothing while the fold handed the list back eager. BuildView reads the same entries at the same positions
+// through the view, so the fold's decisions -- and play -- are unchanged; only the list stays compact.
+static bool EtbcFoldViewOn()
+{
+    static const bool on = EnvOn("MTG_ETBC_FOLD_VIEW", true);
+    return on;
+}
 static bool EtbcFoldVerifyOn()
 {
     static const bool on = EnvOn("MTG_ETBC_FOLD_VERIFY");   // diagnostic, default off: applies, checks
@@ -41279,6 +41290,65 @@ struct EtbcFold
             v.etbcounter_choice = ec;
             v.bp_self  = vs;
             v.bp_wave0 = w0;
+            if (b < 0 || excluded(static_cast<std::size_t>(b))) { continue; }
+            base_of[i] = b;
+            is_base[static_cast<std::size_t>(b)] = 1;
+            on = true;
+        }
+        verify = on && EtbcFoldVerifyOn();
+    }
+    // Build over a LAZY view (EtbcFoldViewOn): the same index, the same multimap built in the same order
+    // and probed the same way, but every entry is read through `view` (one synthesised copy at a time), so
+    // the host never materialises the list for the fold. `any`: the host's own arming scan (a twin in the
+    // real vector or a prototype -- no fan kind varies etbcounter_choice, so that scan answers for the
+    // full list). Positions are the view's, which is how both host loops index the fold.
+    template <class Excl>
+    void BuildView(const CandSeq& view, bool any, bool enabled, Excl excluded)
+    {
+        on = false;
+        if (!enabled || !any) { return; }
+        const std::size_t n = view.size();
+        base_of.assign(n, -1);
+        is_base.assign(n, 0);
+        clean.assign(n, 0);
+        dug.assign(n, 0);
+        is_var.assign(n, 0);
+        why.assign(n, kWhyNotApplied);
+        base_key.clear();
+        TurnSolver::Plan sa, sb;
+        std::unordered_multimap<std::uint64_t, int> bases;
+        // A synthesised entry's etbcounter_choice is its fan prototype's (no fan kind varies it), so the pin is
+        // read off the prototype or the real entry without building the entry.
+        const auto pin_of = [&](std::size_t i)
+        {
+            const TurnSolver::Plan* proto = view.Proto(i);
+            return proto != nullptr ? proto->etbcounter_choice : view.At(i, sa).etbcounter_choice;   // real: no copy
+        };
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const TurnSolver::Plan& q = view.At(i, sa);
+            if (q.etbcounter_choice < 0) { bases.emplace(PutBounceFold::MaskedHash(q), static_cast<int>(i)); }
+        }
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            if (pin_of(i) < 0) { continue; }
+            {
+                const TurnSolver::Plan& q = view.At(i, sb);
+                is_var[i] = q.etbcounter_choice >= 0 ? 1 : 0;
+                if (q.etbcounter_choice < 0 || q.bounce_group != 0 || q.dig_choice == 2 || excluded(i)) { continue; }
+                if (&q != &sb) { sb = q; }
+            }
+            TurnSolver::Plan& v = sb;
+            v.etbcounter_choice = -1;
+            int b = -1;
+            const auto rng = bases.equal_range(PutBounceFold::MaskedHash(v));
+            for (auto it = rng.first; it != rng.second; ++it)
+            {
+                const TurnSolver::Plan& q = view.At(static_cast<std::size_t>(it->second), sa);
+                v.bp_self  = q.bp_self;
+                v.bp_wave0 = q.bp_wave0;
+                if (q == v) { b = it->second; break; }
+            }
             if (b < 0 || excluded(static_cast<std::size_t>(b))) { continue; }
             base_of[i] = b;
             is_base[static_cast<std::size_t>(b)] = 1;
@@ -111905,6 +111975,7 @@ static bool RfxFanShouldStop()
 // MTG_ETBC_TWIN_INERT_VERIFY=1 drops nothing: each twin the test calls inert is kept with its pin marked (+2), and
 // FireEtbWatchers counts any read of a marked pin as a MISMATCH ([rollout-stats] etbc_twin_inert; must be 0).
 static thread_local int t_etbc_twin_inert_override = -1;   // TurnSolver::SetEtbcTwinInertForTest (-1 = env)
+static thread_local int t_etbc_twin_inplace_override = -1;   // TurnSolver::SetEtbcTwinInplaceForTest (-1 = env)
 static bool EtbcTwinInertOn()
 {
     static const bool on = EnvOn("MTG_ETBC_TWIN_INERT", true);   // DEFAULT ON (sound identity fold); =0 keeps every twin
@@ -115386,9 +115457,22 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         if (inert_test) { inert.Build(state); }
         std::map<std::string, long long> why_local;
         long long dropped_local = 0, kept_local = 0;
+        // IN PLACE (MTG_ETBC_TWIN_INPLACE, DEFAULT ON; =0 builds them in a side vector and inserts it; 2026-12-19):
+        // the twins are copied straight onto the end of `all`, after one reserve to exactly the capacity the
+        // insert below would give it (libstdc++'s growth for an n-element range: size + max(size, n)), so the list
+        // is the same Plans at the same capacities. What it removes is the transient: the side vector's own
+        // buffer of Plan shells, and the moment the insert holds the old buffer, the new one and the side vector
+        // at once. MEASURED (gi10, seed 2215011, jemalloc heap profile): the game's peak IS this step on its
+        // biggest list -- the side vector's 224 MB of shells was live at the high-water mark beside the 988 MB of
+        // twin actions and the list's own 224 MB buffer.
+        static const bool s_inplace_env = EnvOn("MTG_ETBC_TWIN_INPLACE", true);
+        const bool s_inplace = t_etbc_twin_inplace_override >= 0 ? t_etbc_twin_inplace_override != 0 : s_inplace_env;
         std::vector<TurnSolver::Plan> extra;
-        for (const TurnSolver::Plan& p : all)
+        std::vector<std::pair<std::size_t, int>> twin_at;   // (base index, pin), in list order
+        const std::size_t n_all = all.size();
+        for (std::size_t pi = 0; pi < n_all; ++pi)
         {
+            const TurnSolver::Plan& p = all[pi];
             if (p.actions.empty() || p.etbcounter_choice >= 0) { continue; }
             if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
                 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.tutor_choice >= 0
@@ -115418,10 +115502,22 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     if (inert_stats) { ++why_local[why]; }
                 }
             }
+            if (s_inplace) { twin_at.emplace_back(pi, pin); continue; }
             TurnSolver::Plan v = p;
             v.etbcounter_choice = pin;
             extra.push_back(std::move(v));
         }
+        if (s_inplace && !twin_at.empty())
+        {
+            const std::size_t k = twin_at.size();
+            if (all.capacity() - n_all < k) { all.reserve(n_all + std::max(n_all, k)); }
+            for (const auto& [bi, pin] : twin_at)
+            {
+                all.push_back(all[bi]);   // no reallocation: reserved above
+                all.back().etbcounter_choice = pin;
+            }
+        }
+        const std::size_t n_twins = s_inplace ? twin_at.size() : extra.size();
         if (inert_test)
         {
             g_etbc_inert_dropped.fetch_add(dropped_local, std::memory_order_relaxed);
@@ -115437,8 +115533,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 for (const auto& kv : why_local) { g_etbc_inert_why[kv.first] += kv.second; }
             }
         }
-        TRACE("etbcounter", "T%d etb-counter axis -> %zu variants", state.turn_number, extra.size());
-        g_axis_etbcounter_vars.fetch_add(static_cast<long long>(extra.size()), std::memory_order_relaxed);
+        TRACE("etbcounter", "T%d etb-counter axis -> %zu variants", state.turn_number, n_twins);
+        g_axis_etbcounter_vars.fetch_add(static_cast<long long>(n_twins), std::memory_order_relaxed);
         all.insert(all.end(), std::make_move_iterator(extra.begin()),
                               std::make_move_iterator(extra.end()));
     }
@@ -121990,6 +122086,10 @@ static void PbLazyCompactTutorRuns(std::vector<TurnSolver::Plan>& all, PbLazyLay
     lz = std::move(out);
 }
 
+static bool PbLazyEtbcTwinsOn();
+static bool PbLazyEtbcTwinsEarlyOn();
+static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz,
+                                        bool full_view = true, bool etbc_twins_only = false);
 static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, PbLazyLayout* pb_lazy)
 {
@@ -122003,6 +122103,9 @@ static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
     // A completed preparation may have tapped its final untapper, making
     // MainPreparationLive false. Its tail still joins the preparation's list.
     if (pb_lazy != nullptr && state.triad_rules_observable) { PbLazyCompactTutorRuns(all, *pb_lazy); }
+    if (pb_lazy != nullptr && state.triad_rules_observable && PbLazyEtbcTwinsOn() && PbLazyEtbcTwinsEarlyOn()
+        && std::any_of(all.begin(), all.end(), [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; }))
+    { PbLazyCompactPreparedActions(all, *pb_lazy, /*full_view=*/false, /*etbc_twins_only=*/true); }
     if (!verify) { return after_axes; }
     const int c1 = t_pb_group_counter;
     t_pb_group_counter = c0;
@@ -126745,12 +126848,28 @@ static bool PbLazyEtbcTwinsOn()
     static const bool v = EnvOn("MTG_PB_LAZY_ETBC_TWINS", true);
     return v;
 }
+// ...AND AT THE TWIN STEP ITSELF (MTG_PB_LAZY_ETBC_TWINS_EARLY, DEFAULT ON; =0 leaves the twins whole outside a main
+// preparation; 2026-12-19). The compaction above runs only on the lists MainPreparationPlans builds (the root list and
+// each endpoint's tail). Every other list a Triple Triad search enumerates -- above all the endpoint list a
+// MTG_PREP_PLY stub's nested search lists (PrepClosedHere: its base only), and every rollout list -- kept each twin a
+// full Plan with its own copy of its base's actions for the life of the list. MEASURED (gi10, seed 2215011, the one
+// game of the 64-game recipe with a Triad-stolen Emiel, jemalloc heap profile at the game's peak): 988 MB of the
+// 3,223 MB live heap was the twin copies (AppendSubdecisionAxes, `TurnSolver::Plan v = p`), all under PrepPlyMerge's
+// nested search. So the twin step's own entry point (PbAxesAndTwins) compacts the twin runs, and only them, once
+// every axis has run: the same exact rows, the same entries at the same full-list indices (copy_price_exact), so the
+// materialised list is unchanged everywhere; a list MainPreparationPlans later compacts carries the rows through.
+// Gated like that compaction on a Triad game, and on a lazy list (a host that takes the layout).
+static bool PbLazyEtbcTwinsEarlyOn()
+{
+    static const bool v = EnvOn("MTG_PB_LAZY_ETBC_TWINS_EARLY", true);
+    return v;
+}
 // Native96 collected millions of full Plan+Action objects. Hold final adjacent
 // tails with identical non-action fields as exact action-index rows. dig_group
 // is an entry's sibling identity, so it is stored too, never normalised away.
 // This runs after the base's axes/filtering; no earlier axis sees this fan kind.
 static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz,
-                                        bool full_view = true)
+                                        bool full_view, bool etbc_twins_only)
 {
     static const bool on = EnvOn("MTG_PB_LAZY_PREPARED_ACTIONS", true); // DEFAULT ON; =0 keeps the eager tails
     if (!on || all.size() < 4) { return; }
@@ -126786,7 +126905,9 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
     {
         while (block < lz.NumBlocks() && lz.blk_at[block] <= i) { ++block; }
         const std::size_t limit = block < lz.NumBlocks() ? lz.blk_at[block] : n;
-        if (!copy_price_exact(all[i])) { ++i; continue; }
+        // etbc_twins_only (PbLazyEtbcTwinsEarlyOn): only runs of ETB-counter twins. A run never mixes a twin with a
+        // base plan (the pin is in the shell the run compares), so gating its first entry gates the run.
+        if (!copy_price_exact(all[i]) || (etbc_twins_only && all[i].etbcounter_choice < 0)) { ++i; continue; }
         TurnSolver::Plan key = all[i]; key.actions.clear(); key.dig_group = 0;
         const std::size_t bytes = ApproxPlanBytes(all[i]);
         const auto portable = PortablePlanBytes(all[i]);
@@ -127055,7 +127176,7 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
         }
     }
     if (variant == 5) { real[17] = real[18]; } // duplicate exact bases retain their existing tie order
-    if (variant == 6)
+    if (variant == 6 || variant == 7)
     {
         // The optional ETB counter axis's twins (MTG_PB_LAZY_ETBC_TWINS): each base copied once with the pin, the
         // copies appended after every base, exactly as AppendSubdecisionAxes appends them.
@@ -127097,9 +127218,21 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
     }
     auto eager_layout = lz; PbLazyMaterialize(eager_move, eager_layout);
     const auto before = real.size();
+    if (variant == 7)
+    {
+        // The twin step's own compaction (MTG_PB_LAZY_ETBC_TWINS_EARLY): twin runs only, each run's first twin kept
+        // real; the same list at every index, every base still real -- and the full compaction below carries it.
+        const std::size_t bases = std::count_if(real.begin(), real.end(), [](const Plan& q) { return q.etbcounter_choice < 0; });
+        PbLazyCompactPreparedActions(real, lz, /*full_view=*/false, /*etbc_twins_only=*/true);
+        PREP_ACTION_CHECK(real.size() < before);
+        PREP_ACTION_CHECK(static_cast<std::size_t>(std::count_if(real.begin(), real.end(),
+                              [](const Plan& q) { return q.etbcounter_choice < 0; })) == bases);
+        PREP_ACTION_CHECK(CandSeq(real, &lz).Materialised() == eager_copy);
+        PREP_ACTION_CHECK(BpLazyFullBytes(real, lz, CandOrder{}) == full_bytes);
+    }
     PbLazyCompactPreparedActions(real, lz);
     PREP_ACTION_CHECK(real.size() < before);
-    if (variant == 6 && PbLazyEtbcTwinsOn())   // every twin went into an action row
+    if (variant >= 6 && PbLazyEtbcTwinsOn())   // every twin went into an action row
     {
         for (const Plan& p : real) { PREP_ACTION_CHECK(p.etbcounter_choice < 0); }
     }
@@ -127177,6 +127310,26 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
     PREP_ACTION_CHECK(compact_fold.is_base == eager_fold.is_base);
     PREP_ACTION_CHECK(compact_fold.dev_ord == eager_fold.dev_ord);
     PREP_ACTION_CHECK(compact_fold.dev_val == eager_fold.dev_val);
+    // The ETB-counter fold over the compact view (MTG_ETBC_FOLD_VIEW) indexes exactly as over the eager list.
+    {
+        auto eager_ec = eager_copy;
+        EtbcFold ef, vf;
+        const auto none = [](std::size_t) { return false; };
+        ef.Build(eager_ec, true, none);
+        const bool any = std::any_of(real.begin(), real.end(), [](const Plan& q) { return q.etbcounter_choice >= 0; })
+            || std::any_of(lz.protos.begin(), lz.protos.end(), [](const Plan& q) { return q.etbcounter_choice >= 0; });
+        vf.BuildView(CandSeq(real, &lz), any, true, none);
+        PREP_ACTION_CHECK(eager_ec == eager_copy);   // Build restores every field it masks
+        PREP_ACTION_CHECK(ef.on == (variant >= 6));
+        PREP_ACTION_CHECK(vf.on == ef.on);
+        if (ef.on)
+        {
+            PREP_ACTION_CHECK(vf.base_of == ef.base_of);
+            PREP_ACTION_CHECK(vf.is_base == ef.is_base);
+            PREP_ACTION_CHECK(vf.is_var == ef.is_var);
+            PREP_ACTION_CHECK(std::count_if(ef.base_of.begin(), ef.base_of.end(), [](int b) { return b >= 0; }) == 72);
+        }
+    }
     const auto copied = CandSeq(real, &lz).Materialised();
     PREP_ACTION_CHECK(copied == eager_copy);
     for (std::size_t i = 0; i < copied.size(); ++i)
@@ -142737,20 +142890,27 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     // under the diagnostic verify modes that bank a candidate's own post-apply key.
     EtbcFold etbc_fold;
     // Arms only on a list holding an ETB-counter variant; that axis runs after the put-back axis, so no
-    // clone carries one and the stored entries answer for the full list. Armed, it indexes the whole list.
-    if (pre_view.Lazy() && bp_variants_here && EtbcFoldOn() && !HumanPlayActive() && !ArmNewVerifyOn()
-        && !fsw_verify
-        && (std::any_of(pre.begin(), pre.end(), [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; })
-            || std::any_of(pre_lazy.protos.begin(), pre_lazy.protos.end(),
-                           [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; })))
-    { PbLazyMaterializeOrdered(pre, pre_lazy, pre_ord); }
-    etbc_fold.Build(pre, bp_variants_here && EtbcFoldOn() && !HumanPlayActive() && !ArmNewVerifyOn()
-                         && !fsw_verify,
-                    [&](std::size_t i)
-                    {
-                        return (put_fold.on && (put_fold.is_base[i] != 0 || put_fold.base_of[i] >= 0))
-                            || (etb_fold.on && (etb_fold.is_base[i] != 0 || etb_fold.dev_ord[i] >= 0));
-                    });
+    // clone carries one and the stored entries answer for the full list. Armed, it indexes the whole list:
+    // through the view (MTG_ETBC_FOLD_VIEW), or -- with that off -- over the materialised list.
+    {
+        const bool etbc_en = bp_variants_here && EtbcFoldOn() && !HumanPlayActive() && !ArmNewVerifyOn() && !fsw_verify;
+        const auto etbc_excl = [&](std::size_t i)
+        {
+            return (put_fold.on && (put_fold.is_base[i] != 0 || put_fold.base_of[i] >= 0))
+                || (etb_fold.on && (etb_fold.is_base[i] != 0 || etb_fold.dev_ord[i] >= 0));
+        };
+        const bool etbc_any = etbc_en
+            && (std::any_of(pre.begin(), pre.end(), [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; })
+                || (pre_view.Lazy()
+                    && std::any_of(pre_lazy.protos.begin(), pre_lazy.protos.end(),
+                                   [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; })));
+        if (pre_view.Lazy() && etbc_any && EtbcFoldViewOn()) { etbc_fold.BuildView(pre_view, etbc_any, etbc_en, etbc_excl); }
+        else
+        {
+            if (pre_view.Lazy() && etbc_any) { PbLazyMaterializeOrdered(pre, pre_lazy, pre_ord); }
+            etbc_fold.Build(pre, etbc_en, etbc_excl);
+        }
+    }
     // MTG_BP_NSKIP_GLOBAL only: this node's state dedup key, the cross-node half of the length
     // memo's key (see BpNSkipGlobalMode). Computed ONCE per node and only when the flag is on, so
     // the default path pays nothing and stays byte-identical.
@@ -152591,21 +152751,29 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         EtbcFold etbc_fold;
         // The fold arms only on a list holding an ETB-counter variant; that axis runs after the put-back
         // axis, so no clone carries one and the lazy list answers for the full one. Armed: it indexes the
-        // whole list, so it gets the full one (MTG_PB_LAZY_CANDS).
-        if (cands.Lazy() && bp_variants_here && EtbcFoldOn() && !HumanPlayActive()
-            && (std::any_of(candidates.begin(), candidates.end(),
-                            [](const Plan& q) { return q.etbcounter_choice >= 0; })
-                || std::any_of(pb_lazy.protos.begin(), pb_lazy.protos.end(),   // compacted twins (PbLazyEtbcTwinsOn)
-                               [](const Plan& q) { return q.etbcounter_choice >= 0; })))
-        { PbLazyMaterialize(candidates, pb_lazy); }
-        etbc_fold.Build(candidates, bp_variants_here && EtbcFoldOn() && !HumanPlayActive(),
-                        [&](std::size_t i)
-                        {
-                            return (!cp_base_of.empty() && cp_base_of[i] >= 0)
-                                || (!cp_is_base.empty() && cp_is_base[i] != 0)
-                                || (put_fold.on && put_fold.base_of[i] >= 0)
-                                || (etb_fold.on && (etb_fold.is_base[i] != 0 || etb_fold.dev_ord[i] >= 0));
-                        });
+        // whole list -- through the view (MTG_ETBC_FOLD_VIEW), or with that off over the full one.
+        {
+            const bool etbc_en = bp_variants_here && EtbcFoldOn() && !HumanPlayActive();
+            const auto etbc_excl = [&](std::size_t i)
+            {
+                return (!cp_base_of.empty() && cp_base_of[i] >= 0)
+                    || (!cp_is_base.empty() && cp_is_base[i] != 0)
+                    || (put_fold.on && put_fold.base_of[i] >= 0)
+                    || (etb_fold.on && (etb_fold.is_base[i] != 0 || etb_fold.dev_ord[i] >= 0));
+            };
+            const bool etbc_any = etbc_en
+                && (std::any_of(candidates.begin(), candidates.end(),
+                                [](const Plan& q) { return q.etbcounter_choice >= 0; })
+                    || (cands.Lazy()
+                        && std::any_of(pb_lazy.protos.begin(), pb_lazy.protos.end(),   // compacted twins (PbLazyEtbcTwinsOn)
+                                       [](const Plan& q) { return q.etbcounter_choice >= 0; })));
+            if (cands.Lazy() && etbc_any && EtbcFoldViewOn()) { etbc_fold.BuildView(cands, etbc_any, etbc_en, etbc_excl); }
+            else
+            {
+                if (cands.Lazy() && etbc_any) { PbLazyMaterialize(candidates, pb_lazy); }
+                etbc_fold.Build(candidates, etbc_en, etbc_excl);
+            }
+        }
         // ...and the Summit-twin fold (see SummitTwinFold): a pinned Guild Summit clone whose count lands on
         // its unpinned twin's. Indexes the whole list, so a lazy one is materialized first (only when armed).
         SummitTwinFold stf;
@@ -165977,6 +166145,7 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationForTest(
 
 void TurnSolver::SetPrepPlyForTest(int value) { t_prep_ply_override = value; }
 void TurnSolver::SetEtbcTwinInertForTest(int value) { t_etbc_twin_inert_override = value; }
+void TurnSolver::SetEtbcTwinInplaceForTest(int value) { t_etbc_twin_inplace_override = value; }
 
 std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth)
 {

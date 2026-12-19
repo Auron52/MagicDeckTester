@@ -4039,7 +4039,7 @@ TEST_CASE("Triad tutor runs: completed preparation with no ready untapper stays 
 
 TEST_CASE("Prepared action rows preserve contents, capacity prices, joins and ordering")
 {
-    for (int variant = 0; variant < 7; ++variant)   // 6: ETB-counter twins (MTG_PB_LAZY_ETBC_TWINS)
+    for (int variant = 0; variant < 8; ++variant)   // 6: ETB-counter twins (MTG_PB_LAZY_ETBC_TWINS); 7: ...compacted early
     {
         CAPTURE(variant);
         REQUIRE(TurnSolver::LazyPreparedActionStorageMatchesForTest(variant));
@@ -4160,6 +4160,41 @@ TEST_CASE("ETB-counter twin: no twin for a plan inside which no creature can ent
     auto fetch = EtbcPlan({"Overgrowth"}, "Misty Rainforest");
     fetch.fetch_target = "Forest";
     CheckEtbcList(s, {fetch, creature}, {fetch});
+}
+TEST_CASE("ETB-counter twin: twins copied in place are the side-vector insert's list, capacities included")
+{
+    const GameState s = EtbcTwinBoard();
+    std::vector<TurnSolver::Plan> plans{EtbcPlan({"Overgrowth"}), EtbcPlan({"Arbor Elf"}), EtbcPlan({"Wild Growth"}, "Forest"),
+                                        EtbcPlan({"Ponder"}), EtbcPlan({"Utopia Sprawl", "Voyaging Satyr"})};
+    for (std::size_t extra_cap : {std::size_t{0}, std::size_t{3}, std::size_t{40}})
+    {
+        CAPTURE(extra_cap);
+        const auto run = [&](int inplace_mode, int inert)
+        {
+            std::vector<TurnSolver::Plan> in = plans;
+            in.reserve(in.size() + extra_cap);   // moved in below, so the spare capacity reaches the axis
+            TurnSolver::SetEtbcTwinInertForTest(inert);
+            TurnSolver::SetEtbcTwinInplaceForTest(inplace_mode);
+            auto out = TurnSolver::SubdecisionAxesForTest(s, true, std::move(in));
+            TurnSolver::SetEtbcTwinInplaceForTest(-1);
+            TurnSolver::SetEtbcTwinInertForTest(-1);
+            return out;
+        };
+        for (int inert : {0, 1})
+        {
+            const auto side = run(0, inert);
+            const auto inplace = run(1, inert);
+            REQUIRE(EtbcTwins(side) > 0);
+            REQUIRE(side.size() == inplace.size());
+            CHECK(side.capacity() == inplace.capacity());
+            for (std::size_t i = 0; i < side.size(); ++i)
+            {
+                CAPTURE(i);
+                CHECK(side[i] == inplace[i]);
+                CHECK(side[i].actions.capacity() == inplace[i].actions.capacity());
+            }
+        }
+    }
 }
 TEST_CASE("ETB-counter twin: an unreviewed source on the board, in a graveyard or in the library keeps every twin")
 {
