@@ -750,8 +750,25 @@ new stamped field. So the timing rides the existing POST-COMBAT TAIL route (Keep
 - Spot-check (100 games, seed 5101, d3 b20, full logs ignoring `runId`): **Keep Mana (the other post-combat-tail user),
   Boars, Melira Pod, Eldrazi Displacer Flicker: 100/100 logs identical** to `fix28/spot-new` (5.81, 4.76, 4.62, 4.15).
   **Flicker vs item 18: avg 6.43 -> 6.44, one game moved: gi 47 (seed 5148) wt 6 -> 7 -- a game the rule LOSES on this
-  sample.** 0 `[fd-diverge]`. OWED: root-cause gi 47 (rerun it with `MTG_UNPRUNE=vensertiming` and at d3 b0 to see
-  whether the timing restriction or budget re-pricing costs the turn) and report it to the USER with the A/B.
+  sample.** 0 `[fd-diverge]`.
+- **gi 47 root cause: BUDGET RE-PRICING, not the rule** (single games, `--seed 5148 --game-index 47 --games 1`, 1 thread,
+  cap 4, `--ignore-play-profile`; outputs `build/scratch/flicker/g47/`):
+
+  | arm | d3 b20 | d3 b0 | d8 b0 |
+  |---|---|---|---|
+  | item 18 (`mtg.i18`) | **T6**, 178,991 units | - | - |
+  | item 17, rule | T7, 157,242 | **T6**, 355,093 | **T6**, 382,702 |
+  | item 17, both mains (`MTG_UNPRUNE=vensertiming`) | T7, 121,233 | **T6**, 369,143 | **T6**, 389,583 |
+
+  The both-mains arm loses the same turn at d3 b20, so the timing restriction is not what costs it, and both arms find
+  the T6 line at every unlimited budget. Where it diverges: T4 main 1, long before any Venser activation -- item 18 plays
+  Misty Rainforest + Panharmonicon, both item-17 arms Soulherder + Azorius Chancery (then Panharmonicon T5, a double Wall
+  of Blossoms T6, Slime T7). Venser is still in the library at T4; the T4 search's rollouts reach a +2 on the deeper
+  turns, and item 17 changes how those lines are priced (the trailing +2 now leaves main 1 for the post-combat tail, a
+  different rollout path with a different unit count), so the b20 budget lands on a different T4 candidate. A small-budget
+  outcome of the re-pricing, the "unchanged average" case in both 40-game cells; no amendment of the rule is indicated.
+  (The first repro attempt used `--seed 5101 --game-index 47`, which replays seed 5101's game 0 with gi 47's spawn slot --
+  a different game; in single-game mode the seed must be base + gi.)
 
 ## Approved deferrals
 
