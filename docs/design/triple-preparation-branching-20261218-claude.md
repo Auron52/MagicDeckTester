@@ -532,6 +532,82 @@ unlimited budget, as the no-greedy adoption bar requires. Held-out 256-game A/B 
 192 games, chunk 2 killed by the gi162 memory outlier in both arms): won 185 / 185, avg_won 5.3568 off vs 5.3459
 on, 9 games differ (on better in 5, worse in 4), wall equal or lower, peak RSS higher in 2 of 3 chunks.
 
+### (A) memory: the 11.2 GB single game (s2216163 gi162) -- the dredge probe materialised a lazy list (2026-12-19, branch `wip/triple-mem162-20261219`)
+
+**The game.** `--seed 2216163 --game-index 162` (d5 b20 T8, one thread, base binary e843f60fe): T6, 6:00, peak RSS
+11.25 GB. With s2216180 gi179 and s2216192 gi191 it never finished inside the 256-game A/B's chunk 2 (24 and 16
+threads, both MTG_PREP_PLY arms killed near 18 GB after ~5 min).
+
+**Where the 11 GB lives** (RSS sampled every 2 s; jemalloc heap dumped at each new 512 MB RSS level by an
+LD_PRELOAD shim, `build/scratch/claude-mem162/shim/peakdump.c` -- `prof_gdump` wrote ~10K dumps/s and is unusable here;
+`MTG_PB_LAZY_MAT_TRACE`): RSS sits at ~0.3 GB, jumps to 9.25 GB within 8 s at ~70 s, stays above 9 GB for ~220 s and
+drops back. The heap at 10.1 GB: 98.7% under `AppendSubdecisionAxes`, of which 8.98 GB under `PbLazyMaterialize`
+(Plan copies 7.16 GB + the full vector's reserve 1.79 GB), called from the DREDGE axis
+(`axes_materialize` before its probe loop). The list: a post-combat main-2 enumeration inside a combat simulation
+(`ChooseDeclaredAttackResponses -> ScoreAfterCurrentCombat -> EnumeratePlansWithLand`), 18,528 stored plans plus
+1,909,976 lazily held cast-trigger fan entries (Ulamog's target ranks). The slow ~8 MB/s growth that follows is the
+probe loop's `expanded` vector: one `ApplyPlanDirect` per entry (~110 us each, ~210 s for 1.93M entries), each probe
+silent.
+
+**Why it fires in Triple Triad.** `deck_has_dredge` is OR-ed from the dealt opponent pool (Triad casts opponents'
+cards), so the axis is live although our deck has no dredger. Its probe offers a menu only when the drawing player's
+graveyard holds a dredge card at a draw; in this game none ever does. The axis then returns the list unchanged, but
+it had already materialised every lazily held clone to probe it.
+
+**The fix (exact, default ON).**
+* `MTG_PB_LAZY_DREDGE`: the probe runs over the FULL list through the lazy layout (each synthesised entry built in
+  one scratch Plan, the same `ApplyPlanDirect` as before, in list order). While every probe is silent the list is
+  unchanged and stays lazy. At the first answering entry the layout is materialised and the eager loop resumes after
+  the silent prefix, reusing that entry's answer, so every entry is still applied exactly once and in the same order.
+  Both branches (the Gods singleton record and the adaptive probe) change a plan only when its probe answers, which
+  is what makes the silent prefix safe to keep as is. `=0` materialises first, as before.
+* `MTG_PB_LAZY_IDLE_PASS`: SolveWithLookahead's idle-pass append (a post-combat main with something castable) no longer
+  materialises a lazy list. The pass pushed onto the stored vector already follows every clone block (a block sits
+  before the stored entry at its `blk_at`, which is at most the stored size), and the helpers after it read and
+  extend only the stored tail. Without this the dredge fix would have moved the same 1.9M materialisation here.
+* `MTG_PB_LAZY_MAT_TRACE` now prints each materialised layout's fan kinds, and at exit a `[pb-lazy-dredge]` census
+  (lazy scans, entries probed, lists kept lazy, lazy idle-pass appends).
+
+Not changed: the CPU. The probe still applies every entry (~210 s of gi162's 5.5 min). A sound gate that skips it
+would need "no dredger can reach the graveyard of a player who draws during the plan"; the dealt opponent owns
+dredgers here, so an ownership gate would not fire, and per-entry probing is what an Ulamog target choice needs anyway
+(exiling a permanent with an Aura puts the Aura in a graveyard).
+
+**Results** (one thread unless stated, d5 b20 T8, `MTG_RSS_CAP_GB=17`; before = base e843f60fe, after = 5c7ce935b):
+
+| game | before: result, wall, peak RSS | after: result, wall, peak RSS |
+|---|---|---|
+| s2216163 gi162 | T6, 6:00, 11.25 GB | T6, 5:37, **0.69 GB** (units 5,198,983 both arms) |
+| s2216180 gi179 | T7, 4:34, 6.00 GB | T7, 4:15, 6.00 GB (unchanged: a different mechanism, below) |
+| s2216192 gi191 | T8, 35:45, 4.22 GB | T8, 34:43, 4.17 GB (unchanged: a CPU problem, below) |
+
+gi162's census after the fix: 45 lazy dredge scans, 3,702,067 entries probed, all 45 lists kept lazy (3,668,597
+entries never materialised), 28 lazy idle-pass appends.
+
+**gi179 (6.0 GB, not fixed).** No dredge scan and no materialisation. The heap at its peak (5.66 GB, under
+`PrepPlyMerge -> FSLineTail -> ScoreAfterCurrentCombat -> EnumeratePlansWithLand`) is a 599,448-plan turn-7 CORE list
+(up to 9 casts per plan): its action vectors 2.39 GB (an exact `reserve(sel.size())`), ~510K full Plan copies made as
+Ulamog cast-trigger fan PROTOTYPES (`Plan::Plan` 1.74 GB + `AddFan` 0.45 GB), outer-list growth 0.91 GB. An exact
+remedy would be a cast-trigger fan that references its base plan instead of copying it into a prototype, or a smaller
+Action (480 B) / Plan (880 B); both are representation work, not attempted here. Nothing in it is a lossy cut to make.
+
+**gi191 (35 min, not a memory problem).** User 651 s against system 1,432 s: 946M minor page faults. A page-fault
+profile (`perf record -e page-faults --call-graph dwarf`) puts 42% under `vector<UpkeepResponseChoice>::emplace_back`
+in `CollectUpkeepResponses <- ApplyUpkeepResponsePrefix <- ChooseDeclaredAttackResponses`, 20.5% in `EmitRipplePins`,
+16% in Action moves and 15% in `CollectActions`' `vector<Action>::emplace_back`. The board holds a Thrumming Stone
+taken through Triad (ripple for every spell), so very large ripple-pin action vectors are built and freed on every
+upkeep-response collection, each large enough to be mmapped and returned to the kernel. A reuse buffer or reserve
+there is the likely CPU fix; it is wall, not peak, and is left as a finding.
+
+**Identity.** 64 games, seed 2215001 (d5 b20 T8, 24 threads, `MTG_DUMP_WINS=1`), MTG_PREP_PLY on: per-game `[win]`
+lines IDENTICAL between base and fix (avg 5.3125; wall 12:50 base vs 13:18 fix; peak 16.0 vs 16.4 GB for the whole
+24-thread process). The fix's census on those 64 games: 196 dredge scans kept lazy, 935 lazy idle-pass appends
+(383,357 entries never materialised). gi162 alone: same result and same unit count. Unit tests (Release mtg-test at
+5c7ce935b + the two new cases at 915e9ee54): 5255/5255 with MTG_PREP_PLY on and off; the two new cases pass, and the
+silent-dredge case FAILS with `MTG_PB_LAZY_DREDGE=0` as intended. Windows CI (run 50527707501): green.
+
+Still running when this was written: the same 64 games with MTG_PREP_PLY=0 (both arms), chunk 2 of the 256-game A/B (seed 2216129, 24 threads) on the fix, an 8-game `MTG_PB_LAZY_CANDS_VERIFY=1` run, and Gods 32 games base vs fix plus 8 verify games.
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
