@@ -883,3 +883,25 @@ binary-independent). 55,200 jobs, about 9 h.
   AccomplishedAlchemist 1551806 776 s vs 31 s; EldraziDisplacerFlicker 1551110 601 s vs 35 s (2.6 K vs 2.0 K units). Seven such games
   account for 4.9 M ms of the 26.7 M ms delta; without them the suite CPU delta is +9.7%. Since the budget is charged in units, this is
   A work the units do not bill, and a budget cannot bound it. Single-game perf repros are running (`$L/wallunits-repro`).
+
+**Wall/units outliers: root cause located (December 19, 00:10 UTC).** All three reproduce alone on one thread with the
+batch's outcome digest and units, so they are deterministic: Dragonstorm 1550838 909 s vs 12.5 s, EldraziDisplacerFlicker 1551110
+498 s vs 7 s, AccomplishedAlchemist 1551042 2,126 s vs 26 s (A vs original; same digest on both arms in every case). DWARF profile
+(Dragonstorm): 83% of A's time is `EnumeratePlansCoreBody → SubsetPayableSequential → SeqWalkFixedOrder → UnlockOrderSearch`,
+the original engine's exact sequential payability walk. `MTG_PAY_CENSUS`, same game:
+
+| Site | Original calls | A calls | Original false-verdict Gcyc | A false-verdict Gcyc |
+|---|---:|---:|---:|---:|
+| SubsetPayableSequential | 64,988 | 1,877,971 (29×) | 61 | 2,108 (35×) |
+| OrderPaysSequentially | 149,888 | 7,740,307 (52×) | 5.8 | 264 |
+| OrderPrepaysWholeTurn | 8,393 | 280,831 | 0.2 | 8.3 |
+
+Repeats are low (15.6 K of 1.88 M), so these are distinct questions, and 77% come back unpayable at the original's per-call
+cost. A's widened generation feeds about 29× more candidate subsets into the exact walk, and the walk is unmetered (an
+enumeration charges no units), so neither the decision budget nor A's allowance bounds it. Next: split the calls by context
+(kOld walk, kDelta billed, kDelta unbilled in the executor), then either bill the walk to the allowance on A's side (a
+re-pricing, inert at an unlimited budget) or stop the widened subsets earlier with a sound bound.
+
+**Chain fix:** `run-psplit-pooled.py` asserted the inner worktree's `HEAD:src` was inner3's (`ff1271701`), but the worktree had moved to
+inner4 for the PCT=0 arms, so the screen would have refused to launch. It now runs on `mtg.inner4` (a06ccf523, `42e8ee1e849b`): inner3
+plus only the allowance clamp's floor 1 → 0, inert at PCT=100. The pre-launch assertions were dry-checked.
