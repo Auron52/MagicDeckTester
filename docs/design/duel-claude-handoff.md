@@ -301,3 +301,23 @@ Next steps, in order:
   Evening Force of Vigor would destroy a protected Knight. Next after this landing.
 * Next: Stompy tutor ST3 test (adjusts a USER-authored rule: test, then USER approval before landing); threat-tier
   questions to the USER are in `docs/design/duel-threat-tiers-draft.md`.
+
+## Checkpoint 19:40 UTC 12-19 (pre-compact #3)
+
+* Landed today on feature/control-mode: `4d032287e` (dedup + tail dv_space + GT rebaseline), `6cda3bc06` (Drogskol
+  hexproof, Force spared-target fold, NC-K land tie / lone proposal). Windows CI green on both.
+* READY TO LAND, waiting in the push queue (another session holds the head): `6e7432a02` on
+  wip/knight-exemplar-indestructible (worktree `.claude/worktrees/knight-exemplar`). Validated: units, identity 23/23,
+  smoke 255/255 0 changed, regression 409/409 0 changed, gt_logs consistent, refsafe OK
+  (`logs/knight-exemplar/findings.md`). A background `push_queue.py wait` is armed; at the head: fetch, rebase if
+  origin moved (re-validate if gated changes came in), refsafe, `land`, CI watch, fast-forward primary.
+* RUNNING: Opus agent testing Stompy tutor ST3 (duel-only lever, default off) in `.claude/worktrees/duel-stompy-st3`,
+  findings `logs/duel/stompy-st3/findings.md`, scratch `build/scratch/duel/stompy-st3/` (pipeline.pid). USER-authored
+  rule: bring the numbers to the USER; do NOT land.
+* RUNNING: USER-approved worktree prune (PID 3944316, `build/scratch/prune_run.txt`; ~120/179 done at 18:47). When it
+  ends: `python3 build/scratch/rm_orphan_builds.py`, report freed space (C: was 680 MB free this morning, 150 GB at 18:47).
+* Cron `81be2667` (2-hourly, session-only). Merged worktrees to remove later via scripts/safe_worktree_remove.sh:
+  duel-landtie, duel-drogskol-int, duel-int-1219, knight-exemplar (after landing), build/scratch/duel/dvfix_wt.
+* Open USER questions: EE duel K (default 8); aggregate rule when 1-2 samples win (unchanged); NoLandPlanDominated
+  prune (not built); threat-tier Qs in `docs/design/duel-threat-tiers-draft.md` (Ajani, lone Sterling Grove,
+  islandizing a Sprawl land, approval granularity for opponent-side rules).
