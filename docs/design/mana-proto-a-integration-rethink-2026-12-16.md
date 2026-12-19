@@ -952,3 +952,37 @@ allowance (a re-pricing, inert at an unlimited budget), so the allowance bounds 
 block 1542000): **69,000 of 69,000 games equal the original digest for digest, and units are identical to the unit** (1,586,329,796
 both). With A refused everywhere, the split now leaves no trace of A in a game. The rollouts-split screen S launched on inner5 at
 01:28 (engine pid in `$L/psplit-p100-pooled/meta.json`, ~9 h).
+
+### Priced allowance: A-scope work billed to the allowance (December 19, 02:40 UTC)
+
+Lever `MTG_AUG_ALLOWANCE_PRICED_NS=N` (inner branch `fd0f1d451`, `HEAD:src 84aabfaf`, binary `mtg.inner6`; default off). Inside an
+open `AugAllowanceScope`, the priced work (`workctr::t_priced`: deterministic, cache-residency independent) done since the scope
+opened is converted to units at N ns per unit and charged to the allowance alone (`SearchBudget::ChargeAllowance`), on top of the
+nodes already billed. So the allowance bounds the work A's subtrees really do, enumeration included, and not only their node count.
+It is a re-pricing of a finite budget: at an unlimited budget the allowance is never read, so it cannot make any line unfindable.
+
+- **Off is byte-identical to inner5:** Goblins c0, Hinata c3 and BloodSun c1 of k1550000 (30 games), digests and units equal.
+- **On at N = 28,300, the three wall/units outliers (single game, one thread, box loaded):**
+
+| Game | Original | A (inner5 / inner3) | A + priced | Allowance refusals | Outcome |
+|---|---:|---:|---:|---:|---|
+| AccomplishedAlchemist 1551042 | 26 s | 2,126 s | **30 s** | 0 → 10,970 | original's digest |
+| Dragonstorm 1550838 | 12.5 s | 909 s | **25 s** | 0 → 6,726 | original's digest |
+| EldraziDisplacerFlicker 1551110 | 7 s | 498 s | 271 s | 0 → 10 | original's digest |
+
+  In the first two the A scopes' plan repair also collapses (Dragonstorm 13,775 repair probes, 852 s → 354 probes, 11 s), because
+  fewer A-added plans are admitted at all.
+- **EldraziDisplacerFlicker is a second, separate defect: A's plan certification.** Its counters (`pc=`): 342 certificate asks, 338
+  solver-payable, **338 failed, 0 passed**, 233-461 s inclusive, i.e. 98% of the game. The asks are made at search nodes
+  (`AddedPlanPaymentScript` from `ApplyPlanDirect`) outside every allowance scope and are not billed, which is why the priced
+  allowance does not reach them. Trace (`MTG_MANA_SOLVER_PLAY_AUDIT_TRACE`): every T4 plan is the Emiel the Blessed + Peregrine Drake
+  loop (with Cloud of Faeries / Overgrowth / Mariposa Military Base), and the certificate replay fails with "a payment of {3} / {5} /
+  {G} past the script's end": the whole apply runs the blink loop and pays bills the certificate's step list never contained, so no
+  certificate for such a plan can pass. This corrects the context split above: the unmetered enumeration there is ~8 s of the game;
+  the rest is this certification.
+- **Where the certification's time goes** (print-only sub-timers, `$L/wallunits-repro/pcx.patch`, reverted after the build): of
+  565 s over the 338 asks, the solver takes 8 ms, the audit 0.04 ms, the two SAFE replays 0 (never reached), and **the certificate
+  replay (`CheckCertificate` → `CheckScript` → `ApplyPlan` under the oracle hook) 565 s, 1.67 s per replay**, where the ordinary
+  apply of the same plan (the repair probe) costs ~1 ms. Every replay ends at the hook's frontier (a payment past the script's end),
+  whose verdict (ScriptShort, or a tap error) is already a failure the moment it is reached, yet the apply runs on to its end. A
+  full-stack profile of what the replay does after the frontier is running.
