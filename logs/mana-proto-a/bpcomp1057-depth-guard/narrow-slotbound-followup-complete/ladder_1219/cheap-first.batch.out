@@ -1,0 +1,21 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+AccomplishedAlchemist_1544185_d5b40: played=1 avg=9.0000 digest=56204f74624374a3 ms=34496 units=372864 cpu=28948
+EldraziDisplacerFlicker_1545011_d5b40: played=1 avg=9.0000 digest=d00a3b7e76f7c2bb ms=58482 units=598415 cpu=48695
+AccomplishedAlchemist_1544185_d5b80: played=1 avg=9.0000 digest=56204f74624374a3 ms=61901 units=655526 cpu=50493
+EldraziDisplacerFlicker_1545011_d5b80: played=1 avg=9.0000 digest=d00a3b7e76f7c2bb ms=88964 units=1082241 cpu=73544
+AccomplishedAlchemist_1544185_d5b160: played=1 avg=9.0000 digest=56204f74624374a3 ms=120880 units=1345474 cpu=102038
+EldraziDisplacerFlicker_1545011_d5b160: played=1 avg=8.0000 digest=d39d0e5c1e29a14d ms=125012 units=1907088 cpu=108045
+EldraziDisplacerFlicker_1545011_d5b320: played=1 avg=8.0000 digest=d39d0e5c1e29a14d ms=172928 units=3344546 cpu=145664
+AccomplishedAlchemist_1544185_d5b320: played=1 avg=9.0000 digest=56204f74624374a3 ms=307106 units=2796893 cpu=257677
+EldraziDisplacerFlicker_1545011_d5b1000: played=1 avg=8.0000 digest=d39d0e5c1e29a14d ms=426409 units=9613951 cpu=346511
+AccomplishedAlchemist_1544185_d6b40: played=1 avg=9.0000 digest=56204f74624374a3 ms=36223 units=372864 cpu=28991
+EldraziDisplacerFlicker_1545011_d6b40: played=1 avg=9.0000 digest=d00a3b7e76f7c2bb ms=63593 units=604695 cpu=49834
+AccomplishedAlchemist_1544185_d6b80: played=1 avg=9.0000 digest=56204f74624374a3 ms=92469 units=623719 cpu=71553
+EldraziDisplacerFlicker_1545011_d6b80: played=1 avg=9.0000 digest=d00a3b7e76f7c2bb ms=93266 units=1102101 cpu=72419
+AccomplishedAlchemist_1544185_d5b1000: played=1 avg=9.0000 digest=56204f74624374a3 ms=857824 units=7360831 cpu=698074
+EldraziDisplacerFlicker_1545011_d6b160: played=1 avg=8.0000 digest=d39d0e5c1e29a14d ms=125590 units=1907088 cpu=97735
+AccomplishedAlchemist_1544185_d6b160: played=1 avg=9.0000 digest=56204f74624374a3 ms=192533 units=1252376 cpu=151460
+EldraziDisplacerFlicker_1545011_d6b320: played=1 avg=8.0000 digest=d39d0e5c1e29a14d ms=160374 units=3344546 cpu=131763
+AccomplishedAlchemist_1544185_d6b320: played=1 avg=9.0000 digest=56204f74624374a3 ms=539746 units=2618480 cpu=423054
+EldraziDisplacerFlicker_1545011_d6b1000: played=1 avg=8.0000 digest=d39d0e5c1e29a14d ms=421077 units=9613951 cpu=331205
+AccomplishedAlchemist_1544185_d7b40: played=1 avg=9.0000 digest=56204f74624374a3 ms=36231 units=372864 cpu=27924

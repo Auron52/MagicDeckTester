@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 12:00 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 12:20 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -31,7 +31,7 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
 1. **S: DONE (10:52 UTC), archived `$E/psplit_p100_pooled`.** S equals RS (S−O −219 vs RS−O −216 over six blocks), so R is not
    triggered. Doc: "Rollouts-split screen S: result". Open: the original-arm drift on 1542000 (90 games), being tested by
    `$L/drift1542000` (lane, pid `$L/drift1542000/lane.pid`, DONE marker `$L/drift1542000/DONE`, expectations in `expected.json`).
-1b. **Big slot NOW: priced-allowance screen Q** (launched 10:53 UTC) (`$L/big-chain-1219b.sh`, pid `$L/big-chain-1219b.pid`): waits for S's chain
+1b. **Big slot NOW: priced-allowance screen Q** (launched 10:53 UTC; 12:18 UTC 11,761/55,200 jobs, ETA ~17:30 UTC) (`$L/big-chain-1219b.sh`, pid `$L/big-chain-1219b.pid`): waits for S's chain
    (pid 2229301) to exit, then `run-priced-pooled.py` (dry asserts passed) → `$L/priced-p100-pooled`, DONE
    `$L/priced-p100-pooled.DONE`, chain marker `$L/big-chain-1219b.DONE`. Same jobs as S plus `MTG_AUG_ALLOWANCE_PRICED_NS=28300` on
    `mtg.inner7`. Checker: adapt `check-psplit-pooled.py` (run dir + output dir), adding a Q-vs-S column. Single-game results already in
@@ -50,14 +50,24 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    still suspect."*). The first ladder (`$L/ladder-1219`) was scheduled most-expensive-first by the batch LPT order: EDF 1545011
    recovered at d8 b10000 (T8 = original, 2,619 s, 73.3 M units). I stopped it at 12:00 UTC (AA's d8 b10000 / b3000 rungs at
    3.7 h / 2.9 h). AA's fd looks like an executor payment defect that no budget fixes, so AA is re-laddered after the fix.
-   **Now: `$L/ladder-cheap`** (lane, 2 slots, DONE `$L/ladder-cheap/DONE`): the other 41 rungs (d5 b40 … d8 b1000) with a manifest
-   `weight` so the cheapest run first, on `mtg.inner5` with S's flags.
+   `$L/ladder-cheap` (cheapest first via manifest `weight`, inner5, S flags) ran 20 rungs, then I stopped it at 12:18 UTC to free
+   the lane for the payment fix. Archived `$E/ladder_1219/`. **EDF 1545011 recovers at d5 b160** (T8 = original, digest `d39d0e5c…`,
+   125 s, 1.9 M units; same digest at d5 b320/b1000, d6 b160/b320/b1000 and d8 b10000); it fails at b40/b80 (d5 and d6). d6 rungs
+   spend exactly d5's units, so depth 6 adds nothing here. **AA 1544185 recovers nowhere** (d5 b40..b1000, d6 b40..b320, d7 b40; one
+   digest `56204f74…` throughout), consistent with the executor payment defect (item 5). Re-ladder AA after the fix.
+   **Lane now: `$L/d8b0-offcheck`** (2 slots, inner8, DONE `$L/d8b0-offcheck/DONE`): both deferred games at d8 b0 with A OFF. If the
+   original finishes where A ran ~30 h, A has a d8 b0 tractability blowup to find; if not, it is inherent d8 b0 cost.
 5. **Agents (background).** (a) AA 1544185 fd: the search's T6 line (Stroke X=2, Crab Umbra, Utopia Sprawl #57 blue on Forest #28,
    bp Forest) is only payable if Sprawl #57 is paid by the Alchemist so both Forest taps get #57's bonus; the executor cast Sprawl
    first but (apparently) paid it from the Forest and had no blue left for Umbra. Agent works in `.claude/worktrees/mana-proto-a-payfix`
    (branch `wip/mana-proto-a-payfix-20261219` from `d949dcdaa`), report `logs/mana-proto-a/payfix-1544185.md` there, binaries
    `$L/payfix/`. (b) Triage of the other A-only fds (NivMizzet 1541369, EDF 1550546, Snow 1551632), first re-checking each is A-only
-   against a CLEAN original on inner8: `$L/fdtriage/report.md`.
+   against a CLEAN original on inner8: `$L/fdtriage/report.md`. DONE: EDF 1550546 and Snow 1551632 are NOT A-only (A-off on inner8
+   is byte-identical, same fd; the earlier call came from the contaminated originals). Niv 1541369 IS A-only (A on T5, A off T4) and is
+   the same class as AA: a bp phase with recorded continuation; the search pays the resumed child under the certificate's safe script
+   (TurnSolver.cpp:80858) but the executor gets no certificate (PlanCertificateScript refuses records beyond a land tail,
+   manasolve/Play.cpp:470; the ordinary probe at Play.cpp:607/619 reports no repair), so replay_recorded pays the records greedily
+   (AIEngine.cpp:6447ff). Forwarded to the payfix agent; its after-fix check includes Niv 1541369 → T4.
 
 6. **S re-scored with the v2 checker (`$E/check-pooled-v2.py`, `$E/psplit_p100_pooled_v2check/`)**: 1542000 against the
    ARCHIVED original (the same-batch original is latch-contaminated); 1550000/1551000 still against the contaminated inner3 originals
