@@ -600,7 +600,9 @@ lines IDENTICAL between base and fix (avg 5.3125; wall 12:50 base vs 13:18 fix; 
 5c7ce935b + the two new cases at 915e9ee54): 5255/5255 with MTG_PREP_PLY on and off; the two new cases pass, and the
 silent-dredge case FAILS with `MTG_PB_LAZY_DREDGE=0` as intended. Windows CI (run 50527707501): green.
 
-Still running when this was written: the same 64 games with MTG_PREP_PLY=0 (both arms), chunk 2 of the 256-game A/B (seed 2216129, 24 threads) on the fix, an 8-game `MTG_PB_LAZY_CANDS_VERIFY=1` run, and Gods 32 games base vs fix plus 8 verify games.
+The same 64 games with MTG_PREP_PLY=0: per-game `[win]` lines IDENTICAL (base 13:59 / 16.5 GB, fix 14:16 / 16.9 GB). Chunk 2 of the 256-game A/B (seed 2216129, gi 128-191, 24 threads) on the fix: all 64 games completed, 38:02, peak RSS 9.17 GB for the whole process (before the fix both arms were killed near 18 GB after ~5 min); its tail is gi191 alone (2,220 s). Census: 115 dredge scans, all kept lazy (3,669,745 entries never materialised), 322 lazy idle-pass appends.
+
+Not yet run (stopped to give the push-queue landing the heavy lock): an 8-game `MTG_PB_LAZY_CANDS_VERIFY=1` run on the 64-game set, Gods 32 games (seed 4410001) base vs fix per-game, and 8 Gods verify games.
 
 ## (B) Tutor prunes (provider, for speed)
 
