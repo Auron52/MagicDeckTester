@@ -341,6 +341,62 @@ the transient during the axis (base + full twin copies, before the end-of-prepar
 next step is a heap profile of the new binary at its peak to see whether the twin copies are still the holder and in
 which frame; making EtbcFold work on the lazy view (no materialisation) would be the change if so.
 
+#### Follow-up: where the twin memory actually is (2026-12-19, same branch)
+
+**The 64-game peak is not a twin measurement.** The ETB-counter twins exist in ONE of the 64 games: gi10 (seed
+2215011), the only game with a Triad-stolen Emiel (EDF is the only pool deck holding Emiel). The single-game census and
+the whole 64-game VERIFY count the same 3.55M twins. A jemalloc heap profile of the 64-game run at its high-water mark
+(15.5 GB, `build/scratch/claude-etb-twin/prof/`) holds lists of every game: the bulk is base plans' action vectors and
+prepared-row prototypes under MainPreparationPlans / PrepPlyMerge, not twins. So no twin change can move that number much,
+and the table above shows exactly that.
+
+**gi10's own peak IS the twin step.** Heap profile of gi10 alone (`prof10a/`, --threads 1): 3,223 MB live at the high-water
+mark, of which 1,397 MB the base plans' action vectors, 988 MB the twin copies (`TurnSolver::Plan v = p` in the axis),
+224 MB the axis's side vector of twin shells (which exists only while the axis runs) and 224 MB the list's own buffer,
+all under PrepPlyMerge's nested search (a stub's endpoint list, which MainPreparationPlans never compacts). The side
+vector being live proves the high-water mark is taken inside the twin step on the biggest list.
+
+Three identity-preserving changes, all default ON:
+
+* **`MTG_ETBC_FOLD_VIEW`: EtbcFold over the lazy view.** Both hosts materialised the whole candidate list for the fold
+  whenever it held a twin. `EtbcFold::BuildView` builds the same index (same multimap, same insert order, same probe) by
+  reading entries through the `CandSeq`; the pin is read off the prototype, so non-twins are never synthesised. The
+  materialisation trace (`MTG_PB_LAZY_MAT_TRACE`) on the 64-game run now shows no large materialisation at all (the
+  largest is a ~6.7K-entry dig barrier).
+* **`MTG_PB_LAZY_ETBC_TWINS_EARLY`: twin rows at the twin step.** `PbAxesAndTwins` compacts the twin runs (only them,
+  each run's first twin kept real) once every axis has run, for every lazy Triad list, so the lists outside a main
+  preparation (the stub's nested lists, rollouts) stop holding full twins for their lifetime. A list MainPreparationPlans
+  later compacts carries the rows through.
+* **`MTG_ETBC_TWIN_INPLACE`: no side vector.** The twins are copied straight onto `all` after one reserve to exactly the
+  capacity the old insert gave (libstdc++: size + max(size, n)), which removes the side vector's shells and the moment the
+  insert held old buffer, new buffer and side vector at once.
+
+**gi10 single game** (seed 2215011 gi 10, PREP_PLY=1, d5 b20 T8, one thread, `MTG_RSS_CAP_GB=17`, same Release binary,
+glibc; every arm `[win] gi=0 wt=6`, identical fold stats `la_cand=140, read_pin=160, hit_bp=20`):
+
+| arm | peak RSS | wall |
+|---|---|---|
+| all three off (the (a)+(b) behaviour) | 3.92 GB | 9:43 |
+| `INPLACE` only | 3.50 GB | 9:42 |
+| all three on (defaults) | 3.55 GB | 9:56 |
+
+So INPLACE takes ~0.4 GB (~11%) off the game's peak; VIEW and EARLY leave the PEAK where it is (it is the twin step itself,
+before either acts) and cut what the lists hold afterwards. The 50 MB between the last two rows is within glibc's
+run-to-run spread for one peak sample. `MTG_PB_LAZY_CANDS_VERIFY=1` on gi10: 10,634 lists, 62.0M entries, MISMATCH 0.
+
+**64 games** (the recipe above, binary of 5c8e23346, defaults; each run alone under heavy.lock): PREP_PLY=1 828 s,
+15.49 GB; PREP_PLY=0 837 s, 15.33 GB. Both per-game identical to every earlier arm (avg 5.2969); `mtg-test` 5253/5253, and as expected (twins in
+one game of 64) within the spread of the table above.
+
+**What would take the rest (the 988 MB of twin actions).** The twins would have to be born as rows (or as a marker on the
+base) inside the axis. That is the tutor-fan shape (a lazy block at the list end) and it inherits that shape's audit:
+every axis that runs after the ETB-counter axis and does not skip `etbcounter_choice` (or edits entries in place: the
+wave-0 clear, the no-dig base mark) must either handle the block or materialise it first, or the lazy list stops being
+the eager list. Most later axes skip twins (`PlanIsAxisVariantExceptOrder` includes `etbcounter_choice`), but not all.
+"Resolve the pin at apply time" (a twin only when its base's apply reads the pin) would be smaller but changes the
+candidate ORDER, so it is a play change that needs the held-out A/B and the d8 b0 recovery bar. Both would buy at most
+~1 GB in a game that has a stolen Emiel (1 in 64 here) and nothing at the 64-game peak, so neither is started.
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
