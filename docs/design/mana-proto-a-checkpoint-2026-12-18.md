@@ -79,11 +79,16 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    base search's per-decision priced ceiling (`MTG_DECISION_PRICED_X=100`) trips mid rollout pass, the pass is rolled back and a worse
    line is committed. `MTG_DECISION_PRICED_X=0`, `MTG_AUG_ALLOWANCE=0` and `PCT=0` each give the original game exactly. This is an
    accounting bug (the allowance is meant to leave the base budget untouched), and likely behind many of A's later games.
-   **Fix in progress** (agent, payfix worktree, report `logs/mana-proto-a/pricedfix.md` there, binaries `$L/pricedfix/`): restore the
-   priced meter at the outermost AugAllowanceScope close and bill the delta to an A-side tally (like `augprice::t_obs`).
+   **FIXED: `d0fa9cb20`** (payfix branch, `HEAD:src 59f53dff`, report `12aa7c849` = `logs/mana-proto-a/pricedfix.md` there): the
+   outermost A region (AugAllowanceScope / delta walk / compound-sidecar probe) snapshots and restores `workctr::t_n/t_replayed/t_priced`;
+   the moved work goes to `augprice::t_aug` (billable by `MTG_AUG_ALLOWANCE_PRICED_NS`). The three games now equal the A-off digests;
+   AA 1544185 T7 and Niv 1541369 T4 kept; A-off byte-identical on 10 games. Cost: A-on wall 1.15-1.83x A-off at identical units on the
+   three games (the priced lever brings it back to ~1.0x by refusing most delta walks; quality cost unmeasured). Binary
+   `$L/inner/mtg.inner10` (sha `043d80b2…`).
    Consequence: the inner9 later list and its d8/b0 replays are superseded; I stopped the d8/b0 loop (`$L/s-later-d8b0-loop/STOPPED`;
-   it had finished AA 1541948 T4 and BloodSun 1545533 T4 at d8/b0 before). **The next screen is S10 = S on the priced-fix binary**
-   (update `$E/run-payfix-pooled.py` BINARY/SHA/TREE), chained after the clean originals; then d8/b0 replays of S10's later games.
+   it had finished AA 1541948 T4 and BloodSun 1545533 T4 at d8/b0 before). **S10 = S on inner10, PRICED off** (`$E/run-s10-pooled.py`,
+   dry-run passed) is chained after the clean originals: `$L/big-chain-1219d.sh` (pid `$L/big-chain-1219d.pid`), out `$L/s10-p100-pooled`,
+   DONE `$L/s10-p100-pooled.DONE`. Then d8/b0 replays of S10's later games. (`run-payfix-pooled.py` = S9 is superseded, never launched.)
 6. **S re-scored with the v2 checker (`$E/check-pooled-v2.py`, `$E/psplit_p100_pooled_v2check/`)**: 1542000 against the
    ARCHIVED original (the same-batch original is latch-contaminated); 1550000/1551000 still against the contaminated inner3 originals
    until the clean run lands. Pooled: 22 better / 43 tie / 4 worse: Hinata +6, Snow +4 (1542000 now +2), BloodSun +1 (1545000 +4),
