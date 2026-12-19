@@ -284,3 +284,20 @@ Next steps, in order:
   it ends, re-run `build/scratch/rm_orphan_builds.py`.
 * USER answers 12-19 recorded verbatim in `duel-heuristic-prunes.md` (Q1-Q3) and `ee-own-ring-combo-uses.md`.
 * Old scratch per-game logs deleted (USER OK): 16.2 GB, script `build/scratch/rm_old_scratch_logs.py`.
+
+## Checkpoint 17:30 UTC 12-19 (second landing of the day)
+
+* Landing `wip/duel-int-1219` on feature/control-mode: Drogskol Captain live hexproof (`4f0d34795`, Codex WIP of
+  12-14, reviewed + audited: `logs/duel/drogskol-int/findings.md`), the Force of Vigor spared-target fold CY2/CL3 + two
+  live-hexproof follow-ups (`624da94f6`, `logs/duel/forcefold/findings.md`), and the NC-K land tie / lone-proposal fix
+  (`646e1f3ae` = 737d700ad, `logs/duel/landtie/findings.md`; duel-nc.md 6.10).
+* Combined gate `build/scratch/duel/int1219/`: units pass, identity 23/23, smoke 255/255 0 changed, regression 409/409
+  0 changed, gt_logs 1483 consistent. Land-tie fix-arm duel A/B: EE 36 vs 35 (+1.67pp, CI [-1.60,+4.93]), flips 1/0,
+  CPU 0.88x; the one slower win (e026) diverges at the OPPONENT's move.
+* The land-drop "tie" was not a tie: the 3 misplays are strict K=8 picks where 1-2 clairvoyant samples time a land
+  hold. Open USER questions (defaults kept): K for EE duels (8), the aggregate rule when only 1-2 samples win
+  (unchanged), the drafted NoLandPlanDominated prune (not built).
+* Found, NOT fixed (pre-existing): no destroy effect reads Knight Exemplar's indestructible grant, so under Enchanted
+  Evening Force of Vigor would destroy a protected Knight. Next after this landing.
+* Next: Stompy tutor ST3 test (adjusts a USER-authored rule: test, then USER approval before landing); threat-tier
+  questions to the USER are in `docs/design/duel-threat-tiers-draft.md`.
