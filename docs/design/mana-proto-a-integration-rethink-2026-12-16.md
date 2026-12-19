@@ -984,5 +984,20 @@ It is a re-pricing of a finite budget: at an unlimited budget the allowance is n
   565 s over the 338 asks, the solver takes 8 ms, the audit 0.04 ms, the two SAFE replays 0 (never reached), and **the certificate
   replay (`CheckCertificate` → `CheckScript` → `ApplyPlan` under the oracle hook) 565 s, 1.67 s per replay**, where the ordinary
   apply of the same plan (the repair probe) costs ~1 ms. Every replay ends at the hook's frontier (a payment past the script's end),
-  whose verdict (ScriptShort, or a tap error) is already a failure the moment it is reached, yet the apply runs on to its end. A
-  full-stack profile of what the replay does after the frontier is running.
+  whose verdict (ScriptShort, or a tap error) is already a failure the moment it is reached, yet the apply runs on to its end.
+- **What the replay does:** a full-stack profile puts ~91% of the game in `BpDeriveContinuationList` (57% under
+  `BpCanonFront`/`BpUnbranchedCanon`), reached from `ApplyPlanDirectBody`: the replay re-derives breakpoint continuation lists cold
+  (the observer scope starts every replay with empty caches). A post-frontier timer: 252 s of the 590 s is after the frontier, so
+  stopping the replay at the frontier would save under half; the derivations before it are as costly.
+- **Fix (`b1eb7d349`, `HEAD:src 7e5d6e78`, binary `mtg.inner7`):** the certifications run inside an open A allowance scope, but
+  `ObserverIsolationScope` restores `workctr::t_priced` on exit, so the priced allowance never saw them. The scope now adds its priced
+  work to a running total read only by the priced allowance's meter. Off: unchanged (Goblins c0, Hinata c3 equal). On at 28,300:
+
+| Game | Original | A + priced (fd0f1d451) | A + priced, observer billed (b1eb7d349) |
+|---|---:|---:|---:|
+| EldraziDisplacerFlicker 1551110 | 7 s, 1,438 units | 271 s, 2,558 units, 342 certificate asks | **26.5 s, 1,440 units, 2 asks** |
+| Dragonstorm 1550838 | 12.5 s | 25 s | 40 s (same allowance counts; 5 runs at once on a loaded box) |
+| AccomplishedAlchemist 1551042 | 26 s | 30 s | 81 s (same allowance counts and units; load) |
+
+  Every game keeps the original's digest. Plan: once S finishes, screen S + priced allowance (`mtg.inner7`, PCT=100, P=1,
+  `MTG_AUG_ALLOWANCE_PRICED_NS=28300`) against the original in one batch on S's blocks, for outcomes and same-batch CPU.
