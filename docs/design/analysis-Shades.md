@@ -14,6 +14,13 @@ Exsanguinate; Nirkana's {B}: +1/+1 is a second mana sink; extort drains per spel
 
 ## Checkpoint (update after every milestone)
 
+- 2026-12-19 19:15 UTC (coordinator): KEEP TABLE ADOPTED on wip/shades-analysis (208748162; overnight FULL-set resize
+  accepted profile-absent in 4fd8d8788). With the table every Shades case is faster (d5 -0.2..-0.3 t, d0 -0.55 t);
+  keep_adoption_attribution 0 unexplained in all 3 tiers x {shades, shades2hg}; GT accepted, check_gt_logs 1798/0/0.
+  Table committed gzipped (.profile.json.gz, .raw.json.gz); uncompressed + journals backed up in
+  logs/shades/artifact-backup/run5-20261219T1440/. NEXT: push_queue join -> lease: rebase, Release build, scoped
+  smoke (MTG_PGO=0), land, CI watch; THEN valueleaf.sh run decks/Shades. WIPE_NEVER log replay dropped (needs an
+  instrument build; the USER's ruling already settles the rule) -- offered to the USER.
 - 2026-12-19 17:40 UTC (coordinator): MULLGEN RUN 5 DONE, VALIDATION PASSED 17:28 UTC (exit 0). Gen complete 12:42 UTC
   (K=15, 79,982 entries, bottoming_enabled, 86,070 sub-cells). Keep A/B (static vs exh, d5 b20, early stop at 4 pairs):
   -0.3053 t (se 0.0150, 4/4). Confounded bottoming A/B (lookahead vs table): -0.1288 t (se 0.0071, 4/4); table
