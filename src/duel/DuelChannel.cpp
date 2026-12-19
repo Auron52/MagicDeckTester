@@ -1817,7 +1817,7 @@ int FovResumeAfter(const GameState& s)
 }
 
 std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_permanent_enchantment,
-                                               const std::vector<int>& attackers)
+                                               const std::vector<int>& attackers, bool fold_spared)
 {
     const int me = s.active_player_index;
     std::vector<std::vector<int>> classes;
@@ -1829,6 +1829,11 @@ std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_pe
         if (p.controller_index != me || OpposingHexproof(s, p, 1 - me) || PermanentHasShroud(p, s)) { continue; }
         if (ProtectedFromSource(p, Card::Bit(Color::Green), /*is_spell=*/true)) { continue; }
         if (!(every_permanent_enchantment || p.card.HasType(CardType::Artifact) || p.card.IsEnchantment())) { continue; }
+        if (fold_spared && DestroyTargetSpared(s, p))   // CY2 (the header): a duplicate of the set without it
+        {
+            sparedfold::g_class_drops.fetch_add(1, std::memory_order_relaxed);
+            continue;
+        }
         std::uint64_t k = 0;
         bool foldable = CastTriggerTargetFoldKey(s, p, k, &linked) && k != 0;
         if (foldable && std::find(attackers.begin(), attackers.end(), p.card.m_number) != attackers.end())
@@ -1981,7 +1986,8 @@ FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled,
                                bool every_permanent_enchantment, bool unlimited, const FovScorer& score,
                                bool race_ties, int k_dets)
 {
-    const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, {});
+    const std::vector<std::vector<int>> classes
+        = FovTargetClasses(s, every_permanent_enchantment, {}, /*fold_spared=*/true);
     const int resume = FovResumeAfter(s);
     auto cont = [&](GameState& probe, std::size_t, int det) -> int
     {
@@ -2113,7 +2119,8 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
 {
     std::vector<int> nums;
     for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
-    const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, nums);
+    const std::vector<std::vector<int>> classes
+        = FovTargetClasses(s, every_permanent_enchantment, nums, /*fold_spared=*/true);
     auto cont = [&](GameState& probe, std::size_t, int) -> int
     {
         return ResolveRestOfCombat(probe, nums, declared_n, exalted_bonus, wave_left, mode, unlimited, prune, wave_payers,

@@ -31089,6 +31089,7 @@ inline constexpr int kBuckets = 6;
 inline std::atomic<long long> g_calls[kBuckets], g_fov_base[kBuckets], g_fov_out[kBuckets],
                               g_verse_base[kBuckets], g_verse_out[kBuckets];
 inline std::atomic<long long> g_noroot_in_roll{0};
+inline std::atomic<long long> g_fov_spared[kBuckets];   // CY2: Force of Vigor options the spared-target fold dropped
 struct Dumper
 {
     ~Dumper()
@@ -31097,11 +31098,14 @@ struct Dumper
         static const char* const kName[kBuckets] = { "EXEC", "GREEDY", "TAIL", "WIN-ROLL", "WIN-ROOT", "HUMAN" };
         for (int b = 0; b < kBuckets; ++b)
         {
-            std::fprintf(stderr, "[dv-census] %-8s calls=%lld fov_base=%lld fov_out=%lld verse_base=%lld verse_out=%lld\n",
+            std::fprintf(stderr, "[dv-census] %-8s calls=%lld fov_base=%lld fov_out=%lld verse_base=%lld verse_out=%lld"
+                                 " fov_spared=%lld\n",
                          kName[b], g_calls[b].load(), g_fov_base[b].load(), g_fov_out[b].load(),
-                         g_verse_base[b].load(), g_verse_out[b].load());
+                         g_verse_base[b].load(), g_verse_out[b].load(), g_fov_spared[b].load());
         }
         std::fprintf(stderr, "[dv-census] noroot_in_roll=%lld\n", g_noroot_in_roll.load());
+        std::fprintf(stderr, "[dv-census] spared_fold duel_menu_drops=%lld duel_fov_class_drops=%lld\n",
+                     sparedfold::g_menu_drops.load(), sparedfold::g_class_drops.load());
     }
 };
 inline Dumper g_dumper;
@@ -58807,6 +58811,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const std::vector<std::vector<int>> all
                     = DestroyUpToArtEnchOptions(state, me, pp.destroy_up_to_artifacts_enchantments);
                 std::vector<std::vector<int>> offered = all;
+                // CY2: the spared-target fold (FoldSparedDestroyTargets, SpellEffects.h) -- a sound identity fold, so
+                // it runs before the provider and for every deck; never in human play (every legal set is offered).
+                const bool fold_spared = !HumanPlayActive();
+                if (fold_spared)
+                {
+                    const int folded = FoldSparedDestroyTargets(state, offered);
+                    if (dv_bucket >= 0 && folded > 0)
+                    { dvcensus::g_fov_spared[dv_bucket].fetch_add(folded, std::memory_order_relaxed); }
+                }
                 ResolveProvider(state).DestroyUpToArtEnchTargetOptions(state, me, offered);
                 const int front = ResolveProvider(state).DestroyUpToArtEnchPick(state, me, all);
                 auto pin_of = [&](const std::vector<int>& opt)
@@ -58817,8 +58830,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 };
                 std::vector<std::string> legal_pins;
                 for (const auto& o : all) { legal_pins.push_back(pin_of(o)); }
-                const std::string front_pin = (front >= 0 && front < static_cast<int>(all.size()))
-                                            ? legal_pins[static_cast<std::size_t>(front)] : std::string();
+                // The provider's beyond-horizon pick leads the budgeted order; a folded pick leads as the option it
+                // is a duplicate of (its targets minus the spared ones).
+                std::string front_pin;
+                if (front >= 0 && front < static_cast<int>(all.size()))
+                {
+                    std::vector<int> f = all[static_cast<std::size_t>(front)];
+                    if (fold_spared)
+                    {
+                        auto spared = [&](int bi)
+                        { return DestroyTargetSpared(state, state.battlefield[static_cast<std::size_t>(bi)]); };
+                        f.erase(std::remove_if(f.begin(), f.end(), spared), f.end());
+                    }
+                    front_pin = pin_of(f);
+                }
                 for (const auto& o : offered)
                 {
                     const std::string pin = pin_of(o);

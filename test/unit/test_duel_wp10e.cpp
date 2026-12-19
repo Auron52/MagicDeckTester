@@ -578,3 +578,45 @@ TEST_CASE("Duel WP10e: the loop releases and re-exiles an opponent's creature th
         CHECK(At(s, 2)->fade_counters == 1);
     }
 }
+
+// Follow-up to the Drogskol Captain fix (4f0d34795): the enters-trigger option reads the entrant's hexproof LIVE, on the
+// board the sweep leaves (the after_resolve re-checks FadeExileTargetLegal there). Two Captains protect each other, so
+// the sweep exiles neither and an entering Spirit stays protected: no option (it was offered on the printed keyword
+// alone, and did nothing). A lone Captain is swept, so the entering Spirit loses the grant and is exiled after its
+// trigger.
+TEST_CASE("Duel WP10e: the enters-trigger option reads a Drogskol Captain's grant on the board the sweep leaves")
+{
+    REQUIRE(D("White Orchid Phantom").self_etb_trigger);
+    const StackEntry phantom = Spell("White Orchid Phantom", 61, {});
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::EtbTrigger;
+    site.spell = &phantom;
+
+    Board two = MakeBoard();
+    Put(two.act, "Drogskol Captain", 70, 0);
+    Put(two.act, "Drogskol Captain", 71, 0);
+    ProjectOwn(two);
+    {
+        const std::vector<duelresp::Option> m = Menu(two, site);
+        INFO(Labels(m));
+        CHECK(Loop(m) == nullptr);   // nothing the sweep can reach, and the entering Spirit is protected
+    }
+
+    Board one = MakeBoard();
+    Put(one.act, "Drogskol Captain", 70, 0);
+    ProjectOwn(one);
+    const std::vector<duelresp::Option> m = Menu(one, site);
+    INFO(Labels(m));
+    const duelresp::Option* o = Loop(m);
+    REQUIRE(o != nullptr);
+    REQUIRE(o->after_resolve);
+    CHECK(o->label.find("White Orchid Phantom after its enters trigger") != std::string::npos);
+    GameState a = one.act;
+    o->resolve(a);
+    CHECK(At(a, 70) == nullptr);      // the Captain swept
+    Put(a, "White Orchid Phantom", 61, 0);
+    RefreshTypeStatics(a);
+    o->after_resolve(a);
+    CHECK(At(a, 61) == nullptr);
+    CHECK(InExile(a, 61));
+}

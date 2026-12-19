@@ -1753,11 +1753,11 @@ TEST_CASE("Duel FoV windows: target classes fold identical permanents, keep atta
     Body(s, "Hexer", 40, 2, 2, { Keyword::Hexproof });
     Body(s, "Theirs", 50, 2, 2).controller_index = 1;     // the responder's own projection: never a target
     // Without Enchanted Evening: the Greaves is the only artifact / enchantment.
-    const auto plain = duel::FovTargetClasses(s, false, {});
+    const auto plain = duel::FovTargetClasses(s, false, {}, false);
     REQUIRE(plain.size() == 1);
     CHECK(plain[0] == std::vector<int>{ 30 });
     // Under it: every permanent of the active side, folded; the tapped Mountain and the attacking Guide stand apart.
-    const auto ee = duel::FovTargetClasses(s, true, { 20 });
+    const auto ee = duel::FovTargetClasses(s, true, { 20 }, false);
     int mountains_untapped = -1;
     for (std::size_t c = 0; c < ee.size(); ++c) { if (ee[c].front() == 10) { mountains_untapped = static_cast<int>(c); } }
     REQUIRE(mountains_untapped >= 0);
@@ -1783,7 +1783,7 @@ TEST_CASE("Duel FoV windows: pass is candidate 0, a cast must strictly beat it, 
     EnsureCardsLoaded();
     GameState s = Fresh();
     for (int n = 10; n < 16; ++n) { PutD(s, "Forest", n); }
-    const auto classes = duel::FovTargetClasses(s, true, {});
+    const auto classes = duel::FovTargetClasses(s, true, {}, false);
     REQUIRE(classes.size() == 1);                            // six identical untapped Forests: one class
     REQUIRE(classes[0].size() == 6);
     // Unfolded (as if six distinct lands) to exercise the pair staging.

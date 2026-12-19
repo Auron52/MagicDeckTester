@@ -7667,6 +7667,26 @@ inline bool OpposingUntargetable(const GameState& state, const Permanent& q, int
     return OpposingHexproof(state, q, controller) || PermanentHasShroud(q, state);
 }
 
+namespace ctrlperm
+{
+// The opponent of `controller` controls an artifact or enchantment `controller` can target (no hexproof / shroud: a
+// control replay writes Sterling Grove's shroud as hexproof). The LIVE test (OpposingUntargetable): a lord's hexproof
+// grant counts too, so a Captain-protected Metallic Mimic (an artifact creature Spirit) is not a target. False whenever
+// !Active() (every goldfish game).
+inline bool OppHasArtEnchTarget(const GameState& s, int controller)
+{
+    if (!Active(s)) { return false; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller) { continue; }
+        if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { continue; }
+        if (OpposingUntargetable(s, q, controller)) { continue; }
+        return true;
+    }
+    return false;
+}
+}   // namespace ctrlperm
+
 // PROTECTION FROM A SOURCE'S COLOURS (duel R2-4; CR 702.16b): can a spell (`is_spell`) or ability of colours
 // `src_colors` (a Card::Bit(Color) mask) NOT target `q`? Reads `q`'s own definition, so it sees a REAL permanent only (a
 // duel projection has none): the duel's two sites that target a side's own real permanents read it (SearchFov,
@@ -23815,6 +23835,12 @@ struct DestroyedTogether
     int  minus_counters;
     int  total_counters;
 };
+// THE destroy's indestructible test (CR 702.12b), read LIVE off the permanent: a printed keyword, one a counter
+// threshold set on the card (Voice of the Blessed at ten +1/+1 counters), or an until-end-of-turn grant
+// (temp_indestructible: Boros Charm, Loran's Escape). DestroyRemoveTogether keeps every permanent this holds for, and
+// the Force of Vigor target-set fold (DestroyTargetSpared) reads the SAME test, so the two cannot drift apart.
+// (Knight Exemplar's lord grant, Blocking.cpp IsIndestructible, is not read by any destroy today.)
+inline bool DestroyLeavesInPlace(const Permanent& q) { return q.HasKeyword(Keyword::Indestructible); }
 // `sba` (the duel channel's Dies message, R2-17): the permanents are PUT INTO THE GRAVEYARD by a state-based action
 // (CR 704.5f, toughness 0 or less), which is not destruction: indestructible does not keep them (CR 702.12b). Every
 // other caller destroys (false).
@@ -23830,7 +23856,7 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
         { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { bi = i; break; } }
         if (bi < 0) { continue; }
         const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        if (!sba && q.HasKeyword(Keyword::Indestructible))
+        if (!sba && DestroyLeavesInPlace(q))
         {
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -23979,6 +24005,75 @@ inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller
     if (PermanentHasShroud(q, state)) { return false; }
     if (OpposingHexproof(state, q, controller)) { return false; }
     return true;
+}
+// CY2 / CL3 (docs/design/duel-threat-tiers-draft.md): THE SPARED-TARGET FOLD, a SOUND identity fold (default ON, no
+// lever: CLAUDE.md "collapse wasted search"). A target the destroy leaves in place (DestroyLeavesInPlace: both Ulamogs,
+// Heliod and the other Theros gods, Voice of the Blessed at ten counters, an until-end-of-turn grant) changes nothing:
+// {spared, X} resolves to the board {X} reaches and {spared} to the board the empty set reaches, so every option that
+// holds a spared target is the duplicate of a smaller option the enumeration also lists (DestroyUpToArtEnchOptions
+// lists the empty set and every class representative alone; the duel's FovTargetClasses lists pass and every class).
+// Dropping it removes work and loses no line at any budget. Resolution is the same whether a target is spared or
+// absent: the spell still resolves while one target is legal (CR 608.2b), and nothing reads which targets it had.
+// EXCEPTION -- the target set itself is observable when being TARGETED does something, so such a permanent stays in
+// the sets (DestroyTargetSpared false):
+//   * a Phantasmal Image copy ("When this creature becomes the target of a spell or ability, sacrifice it":
+//     SacrificeTargetedImageCopy) -- an Image copying an Ulamog dies to the targeting, not to the destroy;
+//   * ward (Keyword::Ward; Kitesail Larcenist, Koma, Raubahn, Neverwinter Hydra, Summon: Leviathan, Moonrage Brute):
+//     the ward trigger can counter the whole spell;
+//   * a watcher on the target's side that triggers on its creatures being targeted (Wild Defiance:
+//     spell_target_watch_pump_*; Force of Vigor is an instant).
+//   cards.json also prints, with no engine model today: Tectonic Giant ("becomes the target of a spell an opponent
+//   controls"), Gargos ("Whenever a creature you control becomes the target of a spell"), and the ward GRANTS of
+//   Svyelun of Sea and Sky and Coppercoat Vanguard. None is modelled, so the engine resolves {spared, X} and {X} alike
+//   with them on the board; a change that models one must add its param here.
+// Search only: human play is offered every legal set (each caller skips the fold under HumanPlayActive / a human
+// responder), as the own-target prune does.
+inline bool DestroyTargetingObserved(const GameState& state, const Permanent& q)
+{
+    if (q.HasKeyword(Keyword::Ward)) { return true; }
+    if (!q.copy_printed_name.empty())
+    {
+        const CardDefinition* pd = CardDatabase::Instance().Lookup(q.copy_printed_name);
+        if (pd == nullptr || pd->params.enter_as_copy_of_creature) { return true; }
+    }
+    for (const Permanent& w : state.battlefield)
+    {
+        if (w.controller_index != q.controller_index || w.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
+        if (d != nullptr
+            && (d->params.spell_target_watch_pump_power != 0 || d->params.spell_target_watch_pump_tough != 0))
+        { return true; }
+    }
+    return false;
+}
+inline bool DestroyTargetSpared(const GameState& state, const Permanent& q)
+{
+    return DestroyLeavesInPlace(q) && !DestroyTargetingObserved(state, q);
+}
+// Firing counts of the duel sites (logging only; dumped with MTG_DV_CENSUS=1 by TurnSolver.cpp's dvcensus, which counts
+// the TurnSolver site itself): the after-cast Force menu's dropped options, FovTargetClasses' dropped targets.
+namespace sparedfold
+{
+inline std::atomic<long long> g_menu_drops{0}, g_class_drops{0};
+}
+// The fold over a list of options (battlefield indices into `state`): every option holding a spared target is dropped.
+// Returns how many were dropped.
+inline int FoldSparedDestroyTargets(const GameState& state, std::vector<std::vector<int>>& options)
+{
+    const std::size_t before = options.size();
+    options.erase(std::remove_if(options.begin(), options.end(),
+                                 [&](const std::vector<int>& o)
+                                 {
+                                     for (int bi : o)
+                                     {
+                                         if (bi < 0 || bi >= static_cast<int>(state.battlefield.size())) { continue; }
+                                         if (DestroyTargetSpared(state, state.battlefield[static_cast<std::size_t>(bi)]))
+                                         { return true; }
+                                     }
+                                     return false;
+                                 }),
+                  options.end());
+    return static_cast<int>(before - options.size());
 }
 // Every option (battlefield indices; option 0 = the empty set), at most `n_max` targets each.
 inline std::vector<std::vector<int>> DestroyUpToArtEnchOptions(const GameState& state, int controller, int n_max)

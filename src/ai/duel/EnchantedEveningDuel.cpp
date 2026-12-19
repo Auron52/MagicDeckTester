@@ -510,7 +510,14 @@ void ForceMenuOptions(const duelresp::MenuCtx& c, const DecisionProvider& prov, 
     const CardDefinition* force = CardDatabase::Instance().Lookup("Force of Vigor");
     if (force == nullptr) { return; }
     auto sets = DestroyUpToArtEnchOptions(act, /*controller=*/1, /*n_max=*/2);
-    if (!c.human) { prov.DestroyUpToArtEnchTargetOptions(act, /*controller=*/1, sets); }
+    if (!c.human)
+    {
+        prov.DestroyUpToArtEnchTargetOptions(act, /*controller=*/1, sets);
+        // CY2: the spared-target fold (FoldSparedDestroyTargets, SpellEffects.h; a sound identity fold): a set holding
+        // an indestructible target duplicates the smaller set without it. A human responder keeps every legal set.
+        const int folded = FoldSparedDestroyTargets(act, sets);
+        if (folded > 0) { sparedfold::g_menu_drops.fetch_add(folded, std::memory_order_relaxed); }
+    }
     sets.erase(std::remove_if(sets.begin(), sets.end(), [](const std::vector<int>& set) { return set.empty(); }),
                sets.end());   // pass dominates a Force that destroys nothing
     if (sets.empty()) { return; }
@@ -700,6 +707,30 @@ std::string LoopLabel(const GameState& act, const std::vector<int>& t)
          + (t.size() == 1 ? "" : "s") + (t.empty() ? std::string() : " (" + NamesOf(act, t) + ")");
 }
 
+// Follow-up to the Drogskol Captain fix (4f0d34795): would the loop's after_resolve exile the entering creature
+// `source`? It enters under the active side's control after the sweep, so the test is FadeExileTargetLegal on a probe
+// of the board the sweep leaves: every creature LoopTargets reaches is removed, repeatedly (a creature protected only by
+// a lord the sweep removes becomes a target of the next cycle, as in ActiveLoopSweep), then the entrant is placed. The
+// probe only erases permanents (no exile machinery, no play events); it decides the menu offer, never the resolution.
+bool EntrantExilableAfterSweep(const GameState& act, const Card& source)
+{
+    GameState probe = act;
+    for (int cycle = 0; cycle < 8; ++cycle)
+    {
+        const std::vector<int> t = LoopTargets(probe);
+        if (t.empty()) { break; }
+        probe.battlefield.erase(std::remove_if(probe.battlefield.begin(), probe.battlefield.end(),
+                                               [&t](const Permanent& p)
+                                               { return std::find(t.begin(), t.end(), p.card.m_number) != t.end(); }),
+                                probe.battlefield.end());
+    }
+    Permanent q;
+    q.card = source;
+    q.controller_index = probe.active_player_index;
+    q.owner_index = probe.active_player_index;
+    return CreatureNow(q) && FadeExileTargetLegal(probe, q, 1);
+}
+
 // WP10e: the loop sweep option at window `c` (none when the loop is not live or nothing would be exiled). Appended FIRST
 // to the menu (DuelResponseMenu).
 void LoopSweepOption(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out)
@@ -713,9 +744,13 @@ void LoopSweepOption(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& 
     if (!LoopLive(own, &act, ln)) { return; }
     const std::vector<int> t = LoopTargets(act);
     const StackEntry* e = (c.window == Window::AfterCast || c.window == Window::EtbTrigger) ? c.site->spell : nullptr;
-    // The entering creature (EtbTrigger): exiled after its trigger resolved, unless it has hexproof.
+    // The entering creature (EtbTrigger): exiled after its trigger resolved, unless it cannot be targeted THEN. The
+    // after_resolve below re-checks FadeExileTargetLegal on the post-sweep board, so the offer reads the same LIVE test
+    // on the board the sweep leaves (EntrantExilableAfterSweep): a printed hexproof, and a lord's grant from a
+    // Drogskol Captain the sweep cannot exile (two Captains protect each other; a lone one is exiled, and its Spirits
+    // lose the grant). Reading only the printed keyword offered an exile that then did nothing.
     int entrant = 0;
-    if (c.window == Window::EtbTrigger && e != nullptr && !e->source.HasKeyword(Keyword::Hexproof))
+    if (c.window == Window::EtbTrigger && e != nullptr && EntrantExilableAfterSweep(act, e->source))
     { entrant = e->source.m_number; }
     if (t.empty() && entrant == 0) { return; }
     Option o;

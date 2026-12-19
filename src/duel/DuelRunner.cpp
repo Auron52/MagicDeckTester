@@ -1481,7 +1481,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         std::vector<int> nums;
         for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
         HumanSide* const human = HumanResponder(r);
-        const std::vector<std::vector<int>> hclasses = human != nullptr ? FovTargetClasses(s, ee, nums)
+        const std::vector<std::vector<int>> hclasses = human != nullptr ? FovTargetClasses(s, ee, nums, false)
                                                                         : std::vector<std::vector<int>>{};
         if (human != nullptr && !hclasses.empty())
         {
@@ -1494,11 +1494,11 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
                 if (atk_idx.empty()) { return true; }
             }
         }
-        else if (human == nullptr && !FovTargetClasses(s, ee, nums).empty())
+        else if (human == nullptr && !FovTargetClasses(s, ee, nums, /*fold_spared=*/true).empty())
         {
             const FovCpuMark m(*r);
             r->win_seed = FovSeed(*r, s, 1, 0);
-            r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums), 2, b.unlimited);
+            r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums, /*fold_spared=*/true), 2, b.unlimited);
             const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, wave_left, b.mode,
                                                        b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r, true),
                                                        RaceTies(*r), FovK(*r), &live,
@@ -1765,9 +1765,11 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     bool pitched = false;
     if (!FovPayable(*r, pitched)) { return false; }
     const bool ee = EeOut(s, *r);
-    const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {});
+    HumanSide* const human = HumanResponder(r);
+    // CY2: the search's classes drop spared (indestructible) targets; a human responder is offered every legal one.
+    const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {}, /*fold_spared=*/human == nullptr);
     if (classes.empty()) { return false; }
-    if (HumanSide* const human = HumanResponder(r))
+    if (human != nullptr)
     {
         const std::vector<int> t = HumanFovTargets(*human, s, classes, 0, pitched);
         if (t.empty()) { return false; }
@@ -1806,9 +1808,11 @@ bool EndStepResponse(GameState& s)
     bool pitched = false;
     if (!FovPayable(*r, pitched)) { return false; }
     const bool ee = EeOut(s, *r);
-    const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {});
+    HumanSide* const human = HumanResponder(r);
+    // CY2: the search's classes drop spared (indestructible) targets; a human responder is offered every legal one.
+    const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {}, /*fold_spared=*/human == nullptr);
     if (classes.empty()) { return false; }
-    if (HumanSide* const human = HumanResponder(r))
+    if (human != nullptr)
     {
         const std::vector<int> t = HumanFovTargets(*human, s, classes, 2, pitched);
         if (t.empty()) { return false; }

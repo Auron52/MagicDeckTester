@@ -282,3 +282,19 @@ TEST_CASE("WP1 land targets: Spreading Seas, Tide Shaper, White Orchid, Fulminat
     CHECK_FALSE(OnField(s, 52));
     CHECK(OnField(s, 51));
 }
+
+// Follow-up B to the Drogskol Captain fix (4f0d34795): control mode's "the opponent has a targetable artifact or
+// enchantment" gate (ctrlperm::OppHasArtEnchTarget, which lifts two provider prunes) reads the LIVE test, so a
+// Captain-protected enchantment Spirit is not a target; without the Captain it is.
+TEST_CASE("Control OppHasArtEnchTarget: a Drogskol Captain-protected enchantment Spirit is not a target")
+{
+    GameState s = Base();
+    s.ctrl_perms = 1;
+    PutCard(s, "Spirit of the Labyrinth", 51, 1);
+    PutCard(s, "Drogskol Captain", 52, 1);
+    CHECK_FALSE(ctrlperm::OppHasArtEnchTarget(s, 0));
+    s.battlefield.erase(s.battlefield.begin() + Idx(s, 52));
+    CHECK(ctrlperm::OppHasArtEnchTarget(s, 0));
+    s.ctrl_perms = 0;
+    CHECK_FALSE(ctrlperm::OppHasArtEnchTarget(s, 0));   // inert outside control mode
+}

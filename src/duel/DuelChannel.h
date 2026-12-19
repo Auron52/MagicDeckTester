@@ -518,9 +518,12 @@ constexpr int kFovKMax = 16;
 // with non-attackers): each class lists the card numbers of interchangeable permanents. A target is an artifact or an
 // enchantment NOW (every permanent under the responder's Enchanted Evening, SearchFov's note) without hexproof or
 // shroud. Never the responder's own permanents (projections): destroying our own is never offered (the Enchanted
-// Evening provider's rule for the own-turn cast).
+// Evening provider's rule for the own-turn cast). `fold_spared` (every SEARCH caller; false for a human responder, who
+// is offered every legal target): CY2's spared-target fold (DestroyTargetSpared, SpellEffects.h) -- a target the
+// destroy leaves in place (indestructible) is dropped, since every set holding it duplicates the set without it
+// (pass, or the other class alone), unless being targeted is itself observable (a Phantasmal Image copy, ward).
 std::vector<std::vector<int>> FovTargetClasses(const GameState& s, bool every_permanent_enchantment,
-                                               const std::vector<int>& attackers);
+                                               const std::vector<int>& attackers, bool fold_spared);
 // The DEFAULT forecast length: the responder's turns played after the active side's current one (the active side's
 // turn between them is played too). The duel reads SideConfig::fov_turns (manifest "fov_window_turns"); the default is
 // SearchPitch's horizon (kPitchTurns). The searched pitch keeps its own horizon whatever the window's length.

@@ -708,3 +708,100 @@ TEST_CASE("EnchantedEveningProvider: Calming Verse no-op cast folded; SWEEP-SELF
     CHECK(L5Pins(TurnSolver::EnumerateMainPlans(e, true), kVerse) == std::set<std::string>{ "VK" });
     CHECK(idle_ok(e));
 }
+
+// CY2 / CL3 (docs/design/duel-threat-tiers-draft.md): THE SPARED-TARGET FOLD. Force of Vigor's destroy leaves an
+// indestructible target in place, so {indestructible, X} reaches the board {X} reaches and {indestructible} the board
+// the empty set reaches: TurnSolver's post-pass drops every set holding one (FoldSparedDestroyTargets), for every
+// provider, before the provider's own restriction. The indestructible test is LIVE (Voice of the Blessed at ten
+// counters). A permanent for which being TARGETED does something (a Phantasmal Image copy sacrifices itself; ward)
+// stays in the sets.
+TEST_CASE("CY2: Force of Vigor target sets drop indestructible targets (Ulamog, Heliod, Voice at 10); an Image copy stays")
+{
+    static const EnchantedEveningProvider ee_prov;
+    const int ulamog = 100010, heliod = 100011, voice = 100012, image = 100013, forest = 100001;
+    auto board = [&]
+    {
+        GameState f = L5Board();
+        f.m_provider = &ee_prov;
+        L5Put(f, kEE, 51);
+        for (int k = 0; k < 4; ++k) { L5Put(f, "Forest", 101 + k); }
+        f.players[0].hand.push_back(L5Card(kFoV, 30));
+        return f;
+    };
+    auto pins = [](GameState s) { RefreshTypeStatics(s); return L5Pins(TurnSolver::EnumerateMainPlans(s, true), kFoV); };
+    auto generic = [&](GameState s) { s.m_provider = nullptr; return pins(s); };
+    auto names = [](const std::set<std::string>& ps, int n)
+    {
+        for (const std::string& p : ps)
+        {
+            std::vector<int> t;
+            if (DestroyUpToArtEnchPinTargets(p, t) && std::find(t.begin(), t.end(), n) != t.end()) { return true; }
+        }
+        return false;
+    };
+
+    // Ulamog + an enchantment (under Enchanted Evening every opposing permanent is one): {Ulamog} and {Ulamog, Forest}
+    // fold away, {Forest} stays.
+    GameState u = board();
+    L5Put(u, "Ulamog, the Ceaseless Hunger", ulamog, 1);
+    L5Put(u, "Forest", forest, 1);
+    {
+        GameState r = u;
+        RefreshTypeStatics(r);
+        const Permanent* q = L5Find(r, ulamog);
+        REQUIRE(q != nullptr);
+        REQUIRE(DestroyUpToArtEnchTargetLegal(r, 0, *q));   // a legal target: only the fold drops it
+        CHECK(DestroyTargetSpared(r, *q));
+        std::vector<std::vector<int>> all = DestroyUpToArtEnchOptions(r, 0, 2);
+        CHECK(std::any_of(all.begin(), all.end(), [&](const std::vector<int>& o)
+                          { return o.size() == 2; }));       // the unfolded list holds the pair
+    }
+    CHECK(pins(u) == std::set<std::string>{ DestroyUpToArtEnchPin({ forest }) });
+    const std::set<std::string> ug = generic(u);           // the generic provider: own targets and the empty set stay
+    CHECK_FALSE(names(ug, ulamog));
+    CHECK(ug.count(DestroyUpToArtEnchPin({ forest })) == 1);
+    CHECK(ug.count("FV") == 1);                             // "up to": the empty set stays
+    CHECK(ug.count(DestroyUpToArtEnchPin({ 51 })) == 1);
+
+    // Two indestructibles (Ulamog + Heliod) and the Forest: still only {Forest}. Without the Forest the EE provider
+    // offers no cast at all (every set folded to the empty one, which it withdraws).
+    GameState h = u;
+    L5Put(h, "Heliod, Sun-Crowned", heliod, 1);
+    CHECK(pins(h) == std::set<std::string>{ DestroyUpToArtEnchPin({ forest }) });
+    GameState h2 = h;
+    h2.battlefield.erase(h2.battlefield.begin() + (L5Find(h2, forest) - h2.battlefield.data()));
+    CHECK(pins(h2).empty());
+    const std::set<std::string> h2g = generic(h2);
+    CHECK_FALSE(names(h2g, ulamog));
+    CHECK_FALSE(names(h2g, heliod));
+    CHECK(h2g.count("FV") == 1);
+
+    // LIVE: Voice of the Blessed is a target at nine +1/+1 counters, spared at ten.
+    GameState v = board();
+    L5Put(v, "Forest", forest, 1);
+    const int vi = L5Put(v, "Voice of the Blessed", voice, 1);
+    v.battlefield[static_cast<std::size_t>(vi)].counters.Add(Counter::Type::PlusOnePlusOne, 9);
+    RefreshCounterThresholdKeywords(v.battlefield[static_cast<std::size_t>(vi)]);
+    CHECK(pins(v).count(DestroyUpToArtEnchPin({ voice })) == 1);
+    v.battlefield[static_cast<std::size_t>(vi)].counters.Add(Counter::Type::PlusOnePlusOne, 1);
+    RefreshCounterThresholdKeywords(v.battlefield[static_cast<std::size_t>(vi)]);
+    REQUIRE(v.battlefield[static_cast<std::size_t>(vi)].HasKeyword(Keyword::Indestructible));
+    CHECK(pins(v) == std::set<std::string>{ DestroyUpToArtEnchPin({ forest }) });
+
+    // A PHANTASMAL IMAGE copy of Ulamog is indestructible, but targeting it sacrifices it: every set with it stays.
+    // So does an indestructible permanent with ward (the trigger can counter the spell).
+    GameState im = board();
+    L5Put(im, "Forest", forest, 1);
+    const int ii = L5Put(im, "Ulamog, the Ceaseless Hunger", image, 1);
+    im.battlefield[static_cast<std::size_t>(ii)].copy_printed_name = "Phantasmal Image";
+    const std::set<std::string> ip = pins(im);
+    CHECK(ip.count(DestroyUpToArtEnchPin({ image })) == 1);
+    CHECK(names(ip, image));
+    CHECK(ip.size() == 3);                                  // {Image}, {Forest}, the pair
+    GameState w = board();
+    L5Put(w, "Forest", forest, 1);
+    const int wi = L5Put(w, "Kitesail Larcenist", image, 1);
+    w.battlefield[static_cast<std::size_t>(wi)].temp_indestructible = true;
+    REQUIRE(w.battlefield[static_cast<std::size_t>(wi)].HasKeyword(Keyword::Ward));
+    CHECK(pins(w).count(DestroyUpToArtEnchPin({ image })) == 1);
+}

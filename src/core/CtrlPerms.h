@@ -44,20 +44,8 @@ inline bool ZtSourcesPresent(const GameState& s)
     return true;
 }
 
-// The opponent of `controller` controls an artifact or enchantment `controller` can target (no hexproof / shroud: a
-// control replay writes Sterling Grove's shroud as hexproof). False whenever !Active() (every goldfish game).
-inline bool OppHasArtEnchTarget(const GameState& s, int controller)
-{
-    if (!Active(s)) { return false; }
-    for (const Permanent& q : s.battlefield)
-    {
-        if (q.controller_index == controller) { continue; }
-        if (!(q.card.HasType(CardType::Artifact) || q.card.IsEnchantment())) { continue; }
-        if (q.HasKeyword(Keyword::Hexproof) || q.card.HasKeyword(Keyword::Hexproof)) { continue; }
-        return true;
-    }
-    return false;
-}
+// OppHasArtEnchTarget ("the opponent controls an artifact or enchantment we can target") lives in SpellEffects.h,
+// beside OpposingUntargetable, the live legality test it reads.
 
 // The index into `legal` (battlefield indices) of the opponent permanent `controller` values removing most, or -1 when
 // none of them is the opponent's. Only meaningful while Active().

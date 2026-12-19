@@ -914,3 +914,84 @@ TEST_CASE("Duel EE defence (b): Reverent Silence with NO Opalescence -- a threat
     CHECK(sac->counter == duelresp::Option::Counter::None);
     CHECK(Labelled(m, "Parallax Wave exiles", false) == nullptr);
 }
+
+// CY2 (docs/design/duel-threat-tiers-draft.md): the after-cast Force menu drops every set holding a target its destroy
+// leaves in place (FoldSparedDestroyTargets): Heliod and an Ulamog under our Enchanted Evening are indestructible, so
+// {Heliod, Remedy} is {Remedy}. A Phantasmal Image copy stays (targeting it sacrifices it). A human keeps every set.
+TEST_CASE("Duel CY2: the after-cast Force menu folds indestructible targets; an Image copy stays; a human keeps them")
+{
+    Board b{ Fresh10(), Fresh10() };
+    b.own.deck_has_type_statics = true;
+    for (int n = 10; n < 14; ++n) { Put(b.own, "Forest", n); }
+    Put(b.own, "Enchanted Evening", 17);
+    b.own.players[0].hand.push_back(C10("Force of Vigor", 30));
+    b.own.players[0].hand.push_back(C10("Wild Growth", 32));
+    RefreshTypeStatics(b.own);
+    Put(b.act, "Tainted Remedy", 50);
+    Put(b.act, "Heliod, Sun-Crowned", 51);
+    Put(b.act, "Ulamog, the Ceaseless Hunger", 52);
+    Put(b.act, "Kitchen Finks", 53);
+    b.act.battlefield[static_cast<std::size_t>(Idx(b.act, 53))].copy_printed_name = "Phantasmal Image";
+    b.act.battlefield[static_cast<std::size_t>(Idx(b.act, 53))].card.AddKeyword(Keyword::Indestructible);
+    b.act.deck_has_type_statics = true;
+    duel::ArmCrossSide(b.act, { C10("Enchanted Evening", 91) });
+    ProjectOwn(b);
+    for (int n : { 50, 51, 53 }) { REQUIRE(DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, n))); }
+    const bool ulamog_legal = DestroyUpToArtEnchTargetLegal(b.act, 1, *At(b.act, 52));   // only under EE
+    CHECK(DestroyTargetSpared(b.act, *At(b.act, 51)));
+    CHECK(DestroyTargetSpared(b.act, *At(b.act, 52)));
+    CHECK_FALSE(DestroyTargetSpared(b.act, *At(b.act, 53)));   // the Image copy: targeting is observable
+    const StackEntry cutter = Spell("Skyshroud Cutter", 60, {});
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::AfterCast;
+    site.spell = &cutter;
+    auto force_labels = [](const std::vector<duelresp::Option>& m)
+    {
+        std::vector<std::string> f;
+        for (const duelresp::Option& o : m) { if (o.spell_number == 30) { f.push_back(o.label); } }
+        return f;
+    };
+    auto any_has = [](const std::vector<std::string>& ls, const std::string& part)
+    { return std::any_of(ls.begin(), ls.end(), [&](const std::string& l) { return l.find(part) != std::string::npos; }); };
+
+    const std::vector<duelresp::Option> m = Menu(b, site);
+    INFO(Labels(m));
+    const std::vector<std::string> f = force_labels(m);
+    CHECK_FALSE(any_has(f, "Heliod"));
+    CHECK_FALSE(any_has(f, "Ulamog"));
+    CHECK(any_has(f, "Tainted Remedy"));
+    CHECK(any_has(f, "Kitchen Finks"));   // the Image copy (it keeps the copied card's name)
+    // Remedy, Finks, Remedy + Finks; each by mana and by the Wild Growth pitch.
+    CHECK(f.size() == 6);
+
+    const EnchantedEveningDuel prov{ duelprov::OpponentProfile{} };
+    std::vector<duelresp::Option> hm;
+    duelresp::MenuCtx mc;
+    mc.window = site.window;
+    mc.active = &b.act;
+    mc.owner = &b.own;
+    mc.site = &site;
+    mc.human = true;
+    prov.DuelResponseMenu(mc, hm);
+    const std::vector<std::string> hf = force_labels(hm);
+    CHECK(any_has(hf, "Heliod"));
+    CHECK(any_has(hf, "Ulamog") == ulamog_legal);
+    CHECK(hf.size() > f.size());
+
+    // The off-turn Force windows' classes (FovTargetClasses): the same fold for the search, every target for a human.
+    GameState a = b.act;
+    a.active_player_index = 0;
+    const auto folded = duel::FovTargetClasses(a, true, {}, /*fold_spared=*/true);
+    const auto every = duel::FovTargetClasses(a, true, {}, /*fold_spared=*/false);
+    auto holds = [](const std::vector<std::vector<int>>& cls, int n)
+    {
+        for (const auto& c : cls) { if (std::find(c.begin(), c.end(), n) != c.end()) { return true; } }
+        return false;
+    };
+    CHECK(holds(folded, 50));
+    CHECK(holds(folded, 53));
+    CHECK_FALSE(holds(folded, 51));
+    CHECK_FALSE(holds(folded, 52));
+    CHECK(holds(every, 51));
+    CHECK(holds(every, 52));
+}
