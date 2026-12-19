@@ -693,6 +693,59 @@ TEST_CASE("Triad permission: owned repeated script banks untaps and interleaves 
     CHECK(replay.battlefield.back().tapped);
 }
 
+// ApplyDrawnUpkeepResponse (the searchers' per-child apply, which skips the prefix runner's per-child menu
+// re-collection) must equal the one-choice prefix runner for EVERY choice of the menu it was drawn from, at
+// the root and one level down, under both controls: the same result and the same board.
+TEST_CASE("Triad permission: a drawn response applies exactly as its one-choice prefix")
+{
+    GameState initial;
+    initial.phase = Phase::Beginning;
+    initial.step = Step::Upkeep;
+    initial.battlefield.push_back(UpkeepPermanent("Forest", 30));
+    initial.battlefield.push_back(UpkeepPermanent("Arbor Elf", 31));
+    initial.players[0].hand.push_back(TriadCard("Worldly Tutor", 1));
+    initial.players[0].hand.push_back(TriadCard("Lightning Bolt", 2));
+    initial.players[0].library.push_back(TriadCard("Forest", 3));
+    initial.players[0].library.push_back(TriadCard("Emrakul, the Aeons Torn", 4));
+    initial.players[0].library.push_back(TriadCard("Platinum Emperion", 5));
+    initial.floating_mana.red = 1;
+    initial.stack.push_back(TriadTrigger());
+    initial.stack.push_back(TriadTrigger());
+    int compared = 0, deeper = 0;
+    for (const auto control : {UpkeepResponseScript::Control::Explicit, UpkeepResponseScript::Control::PaymentOwned})
+    {
+        std::vector<GameState> frontier{initial};
+        for (int level = 0; level != 2; ++level)
+        {
+            std::vector<GameState> next;
+            for (const GameState& board : frontier)
+            {
+                const auto menu = CollectUpkeepResponses(board, control);
+                for (const auto& choice : menu)
+                {
+                    GameState drawn = board, prefixed = board;
+                    AIEngine ai_a(MulliganProfile::DefaultProfile(), 0), ai_b(MulliganProfile::DefaultProfile(), 0);
+                    GameEngine game_a(ai_a), game_b(ai_b);
+                    UpkeepResponseScript one{{choice}}; one.control = control;
+                    const auto a = ApplyDrawnUpkeepResponse(drawn, game_a, choice, control);
+                    const auto b = ApplyUpkeepResponsePrefix(prefixed, game_b, one);
+                    CHECK(a == b);
+                    CHECK(TurnSolver::PriorityStateKeyForTest(drawn, true)
+                        == TurnSolver::PriorityStateKeyForTest(prefixed, true));
+                    CHECK(TurnSolver::PriorityStateKeyForTest(drawn, false)
+                        == TurnSolver::PriorityStateKeyForTest(prefixed, false));
+                    ++compared;
+                    if (level == 1) { ++deeper; }
+                    if (a == UpkeepResponseResult::NeedChoice) { next.push_back(std::move(drawn)); }
+                }
+            }
+            frontier = std::move(next);
+        }
+    }
+    CHECK(compared > 8);
+    CHECK(deeper > 0);
+}
+
 TEST_CASE("Triad permission: response announcement allows another spell before either resolves")
 {
     using Kind = UpkeepResponseChoice::Kind;
