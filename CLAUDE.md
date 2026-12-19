@@ -177,6 +177,15 @@ the CPU if possible."*), checking memory (`free -g`) first.
     held-out sample (*"+1 is not neutral. 0 is neutral."*; the goal is *"overall better"*, not better
     on the regression seeds).
 
+- **DO NOT BRANCH THE GAME SEARCH ON MANA ALLOCATION (USER 2026-12-16).**
+  "In general, my rule is that we should not be branching on mana. Handling any
+  complexity this brings is the mana solver's job." Tapping Forbidden Orchard
+  before a spell changes Spirit timing, not the plan's mana allocation method.
+  Assign its mana against the selected plays and available sources through the
+  mana solver. Preserve scarce colours across breakpoints when necessary (for
+  example, Soulfire Eruption while holding blue for Reality Spasm); do not add
+  game-search branches for those colours.
+
 - **AGENT FAN-OUT IS EXPECTED — do NOT stop to ask before it (user directive, 2026-08-26).**
   Where a skill in this repo says to fan work out across subagents — the analyze-deck Stage 5d
   claude-play sweep, the Stage 2 per-card research fan-out, the Stage 5 verification verdicts —

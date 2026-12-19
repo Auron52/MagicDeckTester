@@ -1,0 +1,43 @@
+{
+  "deck": "decks/Creature Giving/Creature Giving.cod",
+  "profile": "decks/Creature Giving/Creature Giving.profile.json",
+  "turn": 5,
+  "resume_at": "main2",
+  "max_turns": 5,
+  "depth": 0,
+  "budget_ms": 0,
+  "opponent_life": 1,
+  "active_life": 20,
+  "battlefield": [
+    {
+      "name": "Suture Priest",
+      "tapped": true,
+      "sick": false
+    },
+    {
+      "name": "Forbidden Orchard",
+      "tapped": false,
+      "sick": false
+    }
+  ],
+  "hand": [],
+  "library_top": [
+    "Forest",
+    "Forest",
+    "Forest",
+    "Forest",
+    "Forest",
+    "Forest",
+    "Forest",
+    "Forest",
+    "Forest",
+    "Forest"
+  ],
+  "library_size": 20,
+  "library_filler": "Forest",
+  "env": {
+    "MTG_CG_ORCHARD_HOLD_EVAL": "1"
+  },
+  "expect_win_turn": 5,
+  "_comment": "An untapped Orchard drains through Priest at the opponent end step after turn5, before our turn6. A game capped at5 must count this legal win."
+}

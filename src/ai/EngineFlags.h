@@ -8,6 +8,7 @@
 #include "HeuristicArm.h"
 #include "../core/GameLogger.h"   // HumanPlayActive / HumanKarooFloatRuleOn (the legacy Karoo replay gate)
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -3830,6 +3831,9 @@ struct Trunc
     // separately from the two narrowings above because it is the opposite operation -- it is
     // reported so a played-anyway line carries the fact that the ordinary menu did NOT contain it.
     int    pinned_groups  = 0;
+    // Removed hand-cast members are still evaluated individually. The missing
+    // groups then limit combinations, rather than making those casts disappear.
+    bool   standalone_casts = false;
     double full_positions = 0;   // odometer product before the shrink
     double kept_positions = 0;   //   ... and after
     // The card names of the groups that were DROPPED (comma-joined, capped). A COUNT alone is not
@@ -3882,6 +3886,60 @@ inline std::pair<double, double> Estimate(const std::vector<std::vector<int>>& g
     }
     double pay = 0.0;
     for (double v : dp) { pay += v; }
+    return { raw, pay * ind };
+}
+
+struct OrderCost
+{
+    int mana = 0;
+    bool reorderable = false;
+};
+
+// The human menu's full cast-order pass can materialise up to 120 plans for ONE
+// payable action set. Coin Flip seed8003/gi2 after Gambitx3 passed the old65536
+// set bound, then exceeded3GiB here. Count those orderings before spending the
+// existing valve's budget. This is an upper bound: equal card names and equal
+// resulting states can fold, but the valve must not depend on those folds.
+//
+// Seven cast-count buckets suffice:0..5 use k!, while6+ takes the canonical
+// order, matching the permutation pass's120-attempt cutoff. Keep the raw WALK
+// count separate; only materialised positions pay the ordering multiplier.
+// Call only for the full-permutation human-menu path. Provider-targeted orders
+// and autonomous search retain their existing estimates and decisions.
+inline std::pair<double, double> EstimateCastOrders(
+    const std::vector<std::vector<OrderCost>>& group_costs,
+    int num_independent, int mana_bound)
+{
+    const double ind = std::ldexp(1.0, std::min(num_independent, 60));
+    double raw = ind;
+    for (const std::vector<OrderCost>& g : group_costs)
+    { raw *= 1.0 + static_cast<double>(g.size()); }
+    const bool bounded = mana_bound >= 0 && mana_bound <= 256;
+    const int bound = bounded ? mana_bound : 0;
+    using Counts = std::array<double, 7>;
+    std::vector<Counts> dp(static_cast<std::size_t>(bound) + 1, Counts{}), nx;
+    dp[0][0] = 1.0;
+    for (const std::vector<OrderCost>& g : group_costs)
+    {
+        nx = dp;   // select none from this group
+        for (const OrderCost& choice : g)
+        {
+            const int cost = bounded ? std::max(0, choice.mana) : 0;
+            for (int m = cost; m <= bound; ++m)
+            {
+                for (int k = 0; k < 7; ++k)
+                {
+                    const int next = std::min(6, k + (choice.reorderable ? 1 : 0));
+                    nx[m][next] += dp[m - cost][k];
+                }
+            }
+        }
+        dp.swap(nx);
+    }
+    constexpr double orders[] = { 1, 1, 2, 6, 24, 120, 1 };
+    double pay = 0.0;
+    for (const Counts& row : dp)
+    { for (int k = 0; k < 7; ++k) { pay += row[k] * orders[k]; } }
     return { raw, pay * ind };
 }
 

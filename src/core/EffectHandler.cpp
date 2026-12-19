@@ -1,4 +1,5 @@
 #include "EffectHandler.h"
+#include "TriadPermissions.h"
 #include "SpellEffects.h"
 #include "RolloutTouch.h"
 #include "IndexCarry.h"
@@ -85,11 +86,12 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
                                       const CardDefinition& def)
 {
     rollout_touch::Record(entry.source.m_name.str());   // execution-trace: permanent's code runs on the battlefield
+    if (def.params.upkeep_triad_exile_free_play) { state.triad_rules_observable = true; }
     Permanent perm;
     perm.card              = def.card;
-    perm.card.m_number     = entry.source.m_number;  // preserve per-copy ID from cast
+    perm.card.PreservePhysicalIdentityFrom(entry.source);
     perm.controller_index  = entry.controller_index;
-    perm.owner_index       = entry.controller_index;
+    perm.owner_index       = CardOwnerPlayer(entry.source, entry.controller_index);
     perm.entered_this_turn = true;
     // Generator Servant: haste-tagged mana was spent on this creature spell -> "it gains haste until
     // end of turn" (the permanent it becomes; CR 611.2c). Lockstep twin: apply_one's creature-enter
@@ -111,7 +113,7 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
         if (src_bi >= 0)
         {
             perm.card          = state.battlefield[src_bi].card;
-            perm.card.m_number = entry.source.m_number;
+            perm.card.PreservePhysicalIdentityFrom(entry.source);
             if (def.params.enter_as_copy_of_creature)
             { perm.card.m_subtypes.push_back("Illusion"); }
             // Display provenance: the board now shows the COPIED card's name, so record the
@@ -290,7 +292,7 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // creature is staged under that same per-copy ID -- an adventure is one card, not two. LOCKSTEP
     // with the rollout's instant/sorcery line in TurnSolver's apply_one.
     if (d != nullptr
-        && StageAdventureParent(state, entry.controller_index, *d, entry.source.m_number))
+        && StageAdventureParent(state, entry.controller_index, *d, entry.source.m_number, &entry.source))
     { return; }
     // "Exile Living Wish": a self-exiling spell goes to EXILE instead.
     if (d != nullptr && d->params.exiles_self_on_resolve)
@@ -298,7 +300,7 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     if (d != nullptr && (IsWalkBuyback(*d, entry.tutor_target)
                       || IsManaBuyback(*d, entry.tutor_target)))
     {
-        EnterHand(state, entry.controller_index, entry.source, HandEntryReason::Recur);
+        EnterCardOwnersHand(state, entry.controller_index, entry.source, HandEntryReason::Recur);
         return;
     }
     // Green Sun's Zenith: "Shuffle Green Sun's Zenith into its owner's library." LOCKSTEP with the
@@ -317,7 +319,7 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // KICKER (CR 702.33): entry.source is the "(Kicked)" face the cast swapped in, but the card that
     // goes to the graveyard is the printed spell card (CR 608.2m). LOCKSTEP with the rollout's
     // instant/sorcery line in TurnSolver's apply_one. Identity for every non-kicked resolution.
-    state.players[entry.controller_index].graveyard.push_back(
+    EnterCardOwnersGraveyard(state, entry.controller_index,
         d != nullptr ? UnkickedSpellCard(*d, entry.source) : entry.source);
 }
 
@@ -345,6 +347,27 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
         && entry.trigger_kind != StackEntry::TriggerKind::None)
     {
         return ResolveTriggered(state, entry, def);
+    }
+
+    if (entry.type == StackEntry::EntryType::Activated)
+    {
+        if (entry.activation_kind == StackEntry::ActivationKind::UntapLand)
+        {
+            ResolveLiteralUntapLand(state, entry.controller_index, def, entry.activation_target_number);
+            return true; // the source need not remain on the battlefield
+        }
+        if (entry.activation_kind == StackEntry::ActivationKind::LandSearch)
+        {
+            if (entry.activation_search_pin == -1) { return false; } // no implicit searched choice
+            const LandEntryPinScope entry_pin(entry.activation_entry_pin);
+            const LandSearchShockChoiceScope shock(entry.activation_shock_choice);
+            const LandEntryNoFloatScope no_float;
+            PerformLandSearch(state, entry.controller_index, LandSearchSpecOf(def.params),
+                              entry.source.m_name.str(), entry.activation_search_pin, nullptr, nullptr,
+                              entry.activation_search_pin == -2);
+            return true;
+        }
+        return false;
     }
 
     const bool ok = ResolveImpl(state, entry, def);
@@ -547,6 +570,10 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 || def.card.HasType(CardType::Artifact) || def.card.IsLand()
                 || def.card.HasType(CardType::Planeswalker))
             {
+                // An Aura whose chosen target is now illegal does not enter;
+                // neither its own ETB nor Light-Paws can trigger (CR 608.2b).
+                if (def.params.is_aura && !def.params.aura_is_bestow_face && !AuraSpellCastLegal(state,entry.controller_index,def,entry.enchant_target))
+                { MoveToGraveyard(state,entry); return true; }
                 EnterBattlefield(state, entry, def);
                 // Aura (Bogles): attach to the searched creature (enchant_target), then fire
                 // Light-Paws' tutor-attach. Set aura_attached_to on the JUST-entered permanent
@@ -558,7 +585,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                         ResolveEnchantTarget(state, entry.controller_index, entry.enchant_target,
                                              def.params.is_land_aura,
                                              static_cast<int>(state.battlefield.size()) - 1,
-                                             &def.params);
+                                             &def.params, &def);
                     // Colossification's ETB tap, right after the attach (see ResolveAuraEnterTapHost
                     // for why it is not in FireOwnEtbTriggers). Main-phase cast -> respond window.
                     ResolveAuraEnterTapHost(state, static_cast<int>(state.battlefield.size()) - 1,
@@ -610,7 +637,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 {
                     // The awaken cast has one target. If it is illegal, the whole spell
                     // fails to resolve: no extra turn and no self-exile (CR 608.2b).
-                    state.players[entry.controller_index].graveyard.push_back(entry.source);
+                    EnterCardOwnersGraveyard(state, entry.controller_index, entry.source);
                     return true;
                 }
                 if (entry.awaken)
@@ -716,6 +743,9 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     {
                         PerformTutorCountFromGraveyard(state, entry.controller_index, def, entry.tutor_target);
                     }
+                    else if (def.params.tutor_top_count > 1)
+                    { PerformOrderedTutorToTop(state, entry.controller_index, def, entry.tutor_target,
+                                               !entry.tutor_resolution_selected); }
                     else if (def.params.tutor_up_to_x)
                     {
                         PerformTutorPackageToHand(state, entry.controller_index, def, entry.chosen_x.value_or(0),
@@ -723,7 +753,7 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     }
                     else
                     PerformTutor(state, entry.controller_index, def.params, entry.tutor_target,
-                                 def.card.m_name, /*human_repick=*/true);
+                                 def.card.m_name, /*human_repick=*/!entry.tutor_resolution_selected);
                     // Grim Tutor's "You lose 3 life" (Blood Sun step 5; lockstep with apply_one). Param-gated.
                     ApplyLoseLifeOnResolve(state, entry.controller_index, def);
                 }
@@ -877,9 +907,10 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     const int dmg = sN * def.params.modal_damage_per_choice;
                     if (dmg > 0)
                     {
-                        state.players[1 - entry.controller_index].life -= dmg;
-                        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - entry.controller_index, dmg);
-                        FireOppLifeLossWatchers(state, 1 - entry.controller_index, dmg);   // Exquisite Blood
+                        const int lost = -lifechange::ChangeNoEvents(state, 1 - entry.controller_index, -dmg);
+                        if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+                        state.MarkPlayerDealtDamage(1 - entry.controller_index, dmg);
+                        FireOppLifeLossWatchers(state, 1 - entry.controller_index, lost);   // Exquisite Blood
                     }
                     // The opponent's share of the draw picks (clamped like the rollout's twin).
                     const int opp_picks = std::clamp(entry.modal_opp_draw_picks, 0,
@@ -1082,7 +1113,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
                                             entry.soulfire_own_targets.value_or(0), &def, "exec",
                                             entry.soulfire_targets ? &*entry.soulfire_targets : nullptr);
             damage = sr.face_damage;
-            state.players[entry.controller_index].life -= sr.self_damage;
+            lifechange::ChangeNoEvents(state, entry.controller_index, -sr.self_damage);
             state.MarkPlayerDealtDamage(entry.controller_index, sr.self_damage);
         }
         if (def.params.damage_reveal_nonland_mv)
@@ -1163,14 +1194,14 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         if (t.type == Target::Type::Player)
         {
             chain_hit_controller = t.player_index;
-            state.players[t.player_index].life -= damage;
+            const int lost = -lifechange::ChangeNoEvents(state, t.player_index, -damage);
             RecordNoncombatDamageToPlayer(state, entry.controller_index, t.player_index, damage);
-            if (t.player_index != entry.controller_index && damage > 0)
+            if (t.player_index != entry.controller_index && lost > 0)
             {
                 state.opponent_lost_life_this_turn = true;
             }
             // Exquisite Blood: the hit player lost life (a self-target only ever triggers an opponent's Blood).
-            FireOppLifeLossWatchers(state, t.player_index, damage);
+            FireOppLifeLossWatchers(state, t.player_index, lost);
         }
         else if (t.type == Target::Type::Permanent)
         {
@@ -1192,7 +1223,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
                 // Delayed "when that creature dies" trigger (Searing Blood), accumulated so two copies
                 // on one creature both fire when it dies. See ApplyBurnToCreature (shared lockstep).
                 ApplyBurnToCreature(state, target, before, def.params.death_trigger_damage,
-                                    entry.controller_index);
+                                    entry.controller_index, &entry.source);
             }
         }
     }
@@ -1201,11 +1232,14 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     if (def.params.damage_each_opponent && damage > 0)
     {
         const int total = damage * gamesetup::OpponentHeads();
-        state.players[1 - entry.controller_index].life -= total;
+        const int lost = -lifechange::ChangeNoEvents(state, 1 - entry.controller_index, -total);
         RecordNoncombatDamageToPlayer(state, entry.controller_index,
                                       1 - entry.controller_index, total);
-        state.opponent_lost_life_this_turn = true;
-        FireOppLifeLossWatchersEachHead(state, 1 - entry.controller_index, damage);   // Exquisite Blood
+        if (lost > 0)
+        {
+            state.opponent_lost_life_this_turn = true;
+            FireOppLifeLossWatchersEachHead(state, 1 - entry.controller_index, damage);
+        }   // Exquisite Blood
     }
 
     // The life-gain rider resolves only when the target remains legal.
@@ -1831,6 +1865,28 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
 {
     switch (entry.trigger_kind)
     {
+        case StackEntry::TriggerKind::UpkeepTriad:
+            ResolveTriadUpkeepTrigger(state, entry);    return true;
+        case StackEntry::TriggerKind::GraveyardShuffle:
+            if (entry.player_target < 0 || entry.player_target > 2) { return false; }
+            PerformGraveyardShuffle(state, entry.player_target); return true;
+        case StackEntry::TriggerKind::DeclaredAnnihilator:
+        case StackEntry::TriggerKind::DeclaredExileTop:
+        {
+            const int count = entry.chosen_x.value_or(-1);
+            if (entry.controller_index != 0 || entry.source.m_number <= 0 || count <= 0) { return false; }
+            const bool annihilator = entry.trigger_kind == StackEntry::TriggerKind::DeclaredAnnihilator;
+            const DeclaredAttackTriggers captured{{entry.source,entry.player_target,
+                annihilator ? count : 0,annihilator ? 0 : count}};
+            if (!DeclaredAttackTriggerHeadsLegal(state,captured)) { return false; }
+            if (annihilator)
+            {
+                std::vector<int> no_borrowed_attackers;
+                ApplyAnnihilatorToDeclaredHeads(state,entry.controller_index,no_borrowed_attackers,captured);
+            }
+            else { ApplyDeclaredAttackExileDefenderTop(state,entry.controller_index,captured); }
+            return true;
+        }
         case StackEntry::TriggerKind::Cascade:
             ResolveCascadeTrigger(state, entry, def);   return true;
         case StackEntry::TriggerKind::Ripple:
@@ -1872,6 +1928,7 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
                 {
                     StackEntry copy = original;
                     copy.is_copy = true;
+                    copy.casting_announcement = false;
                     // Krark permits new targets for the copy. Fiery Gambit is the
                     // creature-targeted spell in this deck; offer the live board.
                     if (def.params.fiery_gambit && g_play_target_chooser)

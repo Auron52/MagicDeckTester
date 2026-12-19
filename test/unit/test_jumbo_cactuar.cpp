@@ -150,6 +150,27 @@ TEST_CASE("Jumbo Cactuar tutor uses Arbor Elf rather than Satyr on stacked Fores
     CHECK_FALSE(provider.PutTargetOk(policy, *satyr));
 }
 
+TEST_CASE("Jumbo Cactuar tutor policy counts the floating reserve once")
+{
+    // Four untapped Forests plus four banked green = 8 mana: Cactuar or Surrak (Surrak is the haste
+    // enabler one mana short of Cactuar). AvailableManaPool already credits the float, and the policy
+    // used to add it again (12 -> Cactuar only), refusing the Surrak line the 8 mana actually funds.
+    LoadJumboCards();
+    REQUIRE(FloatLeftoverManaEnabled());
+    JumboCactuarProvider provider;
+    GameState s;
+    for (int i = 0; i < 4; ++i) { PutOnBoard(s, "Forest", 231 + i); }
+    s.floating_mana.green = 4;
+    REQUIRE(AvailableManaPool(s).Total() == 8);
+    const auto policy = provider.PutTargetPolicy(s, 0);
+    const CardDefinition* cactuar = CardDatabase::Instance().Lookup("Jumbo Cactuar");
+    const CardDefinition* surrak = CardDatabase::Instance().Lookup("Surrak and Goreclaw");
+    REQUIRE(cactuar != nullptr);
+    REQUIRE(surrak != nullptr);
+    CHECK(provider.PutTargetOk(policy, *cactuar));
+    CHECK(provider.PutTargetOk(policy, *surrak));
+}
+
 TEST_CASE("Jumbo Cactuar has a unique cast rank for every mainboard card")
 {
     LoadJumboCards();
@@ -517,11 +538,11 @@ TEST_CASE("Arbor Elf and Voyaging Satyr choose the highest-yield enchanted Fores
     const int satyr = PutOnBoard(s, "Voyaging Satyr", 417);
 
     UntapLandHosts hosts;
-    REQUIRE(UntapLandHostsOf(s, s.battlefield[elf], hosts) == 1);
-    CHECK(hosts.host[0]->card.m_number == 412);
+    REQUIRE(UntapLandHostsOf(s, s.battlefield[elf], hosts) == 2);
+    CHECK(hosts.hosts[0].number == 412);
     CHECK(LandAuraBonus(s, s.battlefield[elf]) == 3);
-    REQUIRE(UntapLandHostsOf(s, s.battlefield[satyr], hosts) == 1);
-    CHECK(hosts.host[0]->card.m_number == 412);
+    REQUIRE(UntapLandHostsOf(s, s.battlefield[satyr], hosts) == 2);
+    CHECK(hosts.hosts[0].number == 412);
     CHECK(LandAuraBonus(s, s.battlefield[satyr]) == 3);
 }
 

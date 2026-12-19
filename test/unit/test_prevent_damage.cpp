@@ -495,6 +495,68 @@ TEST_CASE("Viewer plan-cap estimate: an unpayable tutor fan does not count again
     CHECK(viewerplancap::Estimate(g, 0, -1).second == doctest::Approx(e.first));
 }
 
+TEST_CASE("Viewer plan-cap estimate prices actual cast permutations and the canonical cutoff")
+{
+    std::vector<std::vector<viewerplancap::OrderCost>> g(5, { { 0, true } });
+    const auto five = viewerplancap::EstimateCastOrders(g, 0, 0);
+    CHECK(five.first == doctest::Approx(32.0));
+    CHECK(five.second == doctest::Approx(326.0));
+    // The full six-cast selection is canonical-only, but its five-cast
+    // subsets still expand. Applying6! to everything would be wrong too.
+    g.push_back({ { 0, true } });
+    const auto six = viewerplancap::EstimateCastOrders(g, 0, 0);
+    CHECK(six.first == doctest::Approx(64.0));
+    CHECK(six.second == doctest::Approx(1238.0));
+}
+
+TEST_CASE("Viewer ordered-plan estimate agrees with a brute-force legal-selection oracle")
+{
+    const std::vector<std::vector<viewerplancap::OrderCost>> groups = {
+        { { 1, true }, { 4, true } }, { { 2, true }, { 0, false } },
+        { { 0, false }, { 3, true } }, { { 1, true } }
+    };
+    // Independent non-casts retain the existing unconditional powerset
+    // credit. The oracle enumerates every selection and its permutations;
+    // it does not reproduce the estimate's mana/cast-count DP.
+    for (int bound = -1; bound <= 12; ++bound)
+    {
+        int positions = 0, materialised = 0;
+        std::vector<int> picks(groups.size(), -1);
+        while (true)
+        {
+            ++positions;
+            int mana = 0;
+            std::vector<int> casts;
+            for (std::size_t g = 0; g < groups.size(); ++g)
+            {
+                if (picks[g] < 0) { continue; }
+                const auto& choice = groups[g][picks[g]];
+                mana += choice.mana;
+                if (choice.reorderable) { casts.push_back(static_cast<int>(g)); }
+            }
+            if (bound < 0 || mana <= bound)
+            {
+                do { ++materialised; } while (std::next_permutation(casts.begin(), casts.end()));
+            }
+            std::size_t digit = 0;
+            for (; digit < picks.size(); ++digit)
+            {
+                ++picks[digit];
+                if (picks[digit] < static_cast<int>(groups[digit].size())) { break; }
+                picks[digit] = -1;
+            }
+            if (digit == picks.size()) { break; }
+        }
+        const auto estimate = viewerplancap::EstimateCastOrders(groups, 2, bound);
+        CHECK(estimate.first == doctest::Approx(positions * 4.0));
+        CHECK(estimate.second == doctest::Approx(materialised * 4.0));
+    }
+    // A bailed scalar bound must price every selection AND its orders,
+    // rather than fall back to the smaller raw action-set count.
+    CHECK(viewerplancap::EstimateCastOrders(groups, 2, 257).second
+          == doctest::Approx(viewerplancap::EstimateCastOrders(groups, 2, -1).second));
+}
+
 TEST_CASE("Prevent Damage pain-aware payment: the damage floor is EXACT on a simple board")
 {
     // The floor the payer's one-retry path trusts (PaymentDamageFloor's DP). gi2's {1}{W}: 1.

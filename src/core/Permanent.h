@@ -504,6 +504,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
     // summoning-sick) source, i.e. unbounded life off a single Wellwisher.
 }
 
+using DelayedDeathHead = std::size_t; // 0 = none; otherwise immutable GameState arena index + 1
+
 struct Permanent
 {
     Card card;
@@ -821,6 +823,17 @@ struct Permanent
     // second byte (sizeof unchanged). FLIPS MID-TURN: folded wherever unearthed is. Never set for any other
     // card -> byte-identical elsewhere.
     bool      temp_base_set        : 1 = false;
+    // One with the Multiverse: this OBJECT's alternative casting permission has
+    // been used this turn. Control changes and phasing retain it; a zone change
+    // constructs a new Permanent with it clear. Reset for ALL objects at each
+    // turn start, including phased-out objects, so a later control change does
+    // not inherit the previous turn's use. Exact-match in every key/fold.
+    bool      multiverse_free_cast_used : 1 = false;
+    // Current declared-attacker incarnation, owned only during the native
+    // declaration priority segment. A zone return constructs a fresh false bit;
+    // physical card number alone cannot establish continued combat membership.
+    bool      declared_attack_member : 1 = false;
+
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is
     // exactly why it cannot live on the CardDefinition like every other `produces`: four Coldsteel
@@ -899,10 +912,10 @@ struct Permanent
     int       islandize_target    = 0; // Tide Shaper: linked land id while this creature remains
     CounterList counters;   // was std::vector<Counter>; see CounterList above for why
     // ---- COLD: per-card resources and display state; never touched by a whole-board walk -----------
-    // Accumulated "when this creature dies this turn" damage owed to its controller from delayed
-    // triggers (Searing Blood: 3 per copy). Two Searing Bloods on one creature leave 6 pending; it
-    // all fires when the creature dies (CR 603.7). Reset each cleanup with damage.
-    int       pending_death_trigger = 0;
+    // One object incarnation's delayed death effects. Nodes (source LKI/controller/amount)
+    // are owned by GameState; zero has no allocation. New Permanent objects start at zero.
+    // Moves/control/type changes/phasing retain this head; cleanup expires it even phased out.
+    DelayedDeathHead delayed_death_head = 0;
     int       charge_counters      = 0;    // Aether Vial charge counter count
     int       verse_counters       = 0;    // Aria of Flame verse counter count
     // SAGA lore counters (CR 714). A Saga enters with one (CR 714.2a -- an as-enters replacement,
@@ -1018,6 +1031,11 @@ struct Permanent
     // (user-reported 2026-09-03). Never read by game logic: the copy IS the copied card, and
     // per-copy identity already rides card.m_number. Empty for every non-copy permanent.
     InternedName copy_printed_name;
+
+    // Actual life lost to pending armed mana damage, independent of the nominal
+    // damage in mana_tap_mark. Semantic undo replays this history even if a lock
+    // entered or left later. Payment snapshots restore it; flush clears it.
+    int mana_tap_life_loss = 0;
 
     int  EffectivePower()     const;
     int  EffectiveToughness() const;

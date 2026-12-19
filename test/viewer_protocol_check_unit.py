@@ -9,7 +9,9 @@
    an ordinal, instead of addressing frames by the recording's stale numbers.
 Run: python3 test/viewer_protocol_check_unit.py   (exit 1 on failure)
 """
-import os, sys
+import contextlib, copy, io, json, os, sys, tempfile, threading
+from types import SimpleNamespace
+from unittest.mock import patch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import viewer_protocol_check as v
 
@@ -156,6 +158,151 @@ chk(v.find_plan(rec, cur, recorded_index=0) == 1, "the recorded convoke count pi
 chk(v.find_plan(cur[0], cur, recorded_index=1) == 0, "a recorded 0-body cast keeps the 0-body arm")
 chk(bool(v._CONVOKE_BODY_SRC.search("Sprout Swarm (convoke green #1)"))
     and not v._CONVOKE_BODY_SRC.search("Brainstorm (put back: top)"), "the dead convoke-body frame is recognised")
+
+# 9. A small replay cap can hide a recorded action without changing game state.
+#    Exercise the real intent walker: observe the truncation before its early
+#    enum-gap return, and preserve it when the name-pin attempt is also missing.
+with tempfile.TemporaryDirectory() as scratch:
+    refpath = os.path.join(scratch, "claude_s1_gi0.json")
+    chosen_plan = plan(3, ["Lightning Bolt"], "land=none; cast: Lightning Bolt → opponent")
+    decision = {"decision_index": 0, "type": "main_phase", "turn": 3,
+                "phase": "pre_main", "main_ordinal": 2,
+                "me": {"life": 20, "battlefield": [], "hand": [{"num": 1, "name": "Lightning Bolt"}]},
+                "opponent": {"life": 3, "battlefield": []}, "plans": [chosen_plan]}
+    ref = {"seed": 1, "game_index": 0, "won": True, "win_turn": 3,
+           "decisions": [{"chosen": 3, "decision": decision}]}
+    with open(refpath, "w") as f:
+        json.dump(ref, f)
+    narrow = dict(decision, plans=[], plans_truncated={"dropped_names": "Lightning Bolt"})
+    pinned = dict(decision, plans=[])
+
+    class Session:
+        def __init__(self, dec):
+            self.dec = dec
+        def replay(self, *a, **kw):
+            return 70, "<<<CLAUDE_DECISION>>>\n" + json.dumps(self.dec) + "\n<<<END_DECISION>>>"
+        def close(self):
+            pass
+
+    deckkey = os.path.dirname(os.path.relpath(refpath, "references"))
+    with patch.dict(v.DECKS, {deckkey: ("unused.cod", "unused.profile.json")}), \
+            patch.object(v, "_ReplaySession", side_effect=[Session(narrow), Session(pinned)]):
+        evidence = {}
+        missing_result = v.check_reference(refpath, metadata=evidence)
+    chk(missing_result[:2] == (True, "unresolvable") and evidence.get("truncated"),
+        "a missing recorded action retains observed truncation across the failed name-pin retry")
+    chk("not the plan-space bound" not in missing_result[2],
+        "a failed name pin does not falsely certify an enumeration gap")
+
+    stream = {"valve": "65536", "resolved": [17, 0], "frames": [{"prefix_len": 0}],
+              "deck": "fixture.cod", "prof": "fixture.profile.json", "seed": 1, "gi": 0}
+    v.DECKS[deckkey] = ("fixture.cod", "fixture.profile.json")
+    def payload(path=refpath):
+        return {"path": path, "valve": "65536", "result": [True, "ok", "replay won=True win_turn=3"],
+                "terminal": {"won": True, "win_turn": 3}, "collect": copy.deepcopy(stream),
+                "stats": {"steps": 4, "fallbacks": 1}, "returncode": 0}
+
+    for kind in ("unresolvable", "play", "board-diverged"):
+        resolved = {"valve": "8192", "resolved": [3]}
+        with patch.object(v, "_normal_cap_retry", return_value=payload()) as retry:
+            r = v._retry_truncated_failure(refpath, (True, kind, "reduced failure"),
+                                           {"truncated": True}, resolved)
+        chk(r[:2] == (True, "repaired") and retry.call_count == 1 and resolved == stream,
+            f"truncated {kind} reproduces the exact outcome and returns the actual65536 stream")
+
+    for result, meta in [((True, "play", "real drift"), {}),
+                         ((False, "engine", "error"), {"truncated": True}),
+                         ((True, "shuffle-dead", "different draw"), {"truncated": True}),
+                         ((True, "ok", "already reproduced"), {"truncated": True})]:
+        with patch.object(v, "_normal_cap_retry") as retry:
+            r = v._retry_truncated_failure(refpath, result, meta)
+        chk(r == result and not retry.called, f"{result[1]} without eligible truncated failure is not retried")
+
+    for bad in (dict(payload(), terminal={"won": True, "win_turn": 4}),
+                dict(payload(), result=[True, "play", "later win"]),
+                dict(payload(), collect={"valve": "8192", "resolved": [3]}),
+                dict(payload(), path="different-reference.json")):
+        original = (True, "play", "must remain red")
+        with patch.object(v, "_normal_cap_retry", return_value=bad):
+            r = v._retry_truncated_failure(refpath, original, {"truncated": True})
+        chk(r[:2] == original[:2] and "still gating" in r[2],
+            "a changed outcome, drift, wrong stream cap or reference cannot be promoted")
+    for key, wrong in (("seed", 2), ("gi", 1), ("deck", "other.cod"), ("prof", "other.profile.json")):
+        bad = payload(); bad["collect"][key] = wrong
+        with patch.object(v, "_normal_cap_retry", return_value=bad):
+            r = v._retry_truncated_failure(refpath, (True, "play", "must remain red"), {"truncated": True})
+        chk(r[:2] == (True, "play"), f"a retry for a different {key} cannot be promoted")
+    with patch.object(v, "VALVE_POSITIONS", "8192.0"), \
+            patch.object(v, "_normal_cap_retry", return_value=payload()):
+        r = v._retry_truncated_failure(refpath, (True, "play", "reduced failure"), {"truncated": True})
+    chk(r[:2] == (True, "repaired"), "a decimal replay position bound remains supported")
+    before_stats = {key: v._replay_stats[key] for key in ("steps", "fallbacks")}
+    bad = dict(payload(), result=[True, "play", "later win"], returncode=1)
+    with patch.object(v, "_normal_cap_retry", return_value=bad):
+        r = v._retry_truncated_failure(refpath, (True, "play", "must remain red"), {"truncated": True})
+    chk(r[:2] == (True, "play") and all(v._replay_stats[key] == before_stats[key] + bad['stats'][key]
+                                      for key in before_stats),
+        "a failed retry remains red while its attempted steps and fallbacks are counted")
+    def completed_child(path, collect=None, metadata=None):
+        collect.update(stream); metadata['terminal'] = {'won': True, 'win_turn': 3}
+        return True, 'ok', 'same recorded line/outcome'
+    child_output = io.StringIO()
+    with patch.object(v, 'VALVE_POSITIONS', '65536'), patch.object(v, 'AS_CAP_MB', 4096), \
+            patch.object(v, 'check_reference', side_effect=completed_child), \
+            patch.object(v, '_replay_stats', v.collections.Counter(steps=4)), \
+            contextlib.redirect_stdout(child_output):
+        child_rc = v._emit_normal_cap_retry(refpath)
+    envelope = json.loads(child_output.getvalue())
+    chk(child_rc == 0 and envelope['stats'] == {'steps': 4, 'fallbacks': 0},
+        'the real child envelope publishes a zero fallback counter even when Counter omitted its key')
+    envelope['returncode'] = child_rc
+    with patch.object(v, '_normal_cap_retry', return_value=envelope):
+        r = v._retry_truncated_failure(refpath, (True, 'play', 'reduced failure'), {'truncated': True})
+    chk(r[:2] == (True, 'repaired'), 'an actual child envelope with zero fallbacks passes the parent boundary')
+    for process in (SimpleNamespace(returncode=-9, stdout="", stderr="memory limit"),
+                    SimpleNamespace(returncode=0, stdout="not json", stderr=""),
+                    SimpleNamespace(returncode=0, stdout="[]", stderr="")):
+        with patch.object(v.subprocess, "run", return_value=process), patch.object(v, "_jobserver_fd", return_value=None):
+            r = v._retry_truncated_failure(refpath, (True, "play", "must remain red"), {"truncated": True})
+        chk(r[:2] == (True, "play") and "still gating" in r[2],
+            "a killed, malformed or incomplete isolated parser remains a strict failure")
+
+    # The resolved-stream consumer must take the same successful fallback as
+    # strict CLI output, or /api/validate would replay indices at the wrong cap.
+    def reduced(path, collect=None, metadata=None):
+        collect.update(valve="8192", resolved=[3]); metadata["truncated"] = True
+        return True, "play", "reduced failure"
+    output = io.StringIO()
+    with patch.object(v, "check_reference", side_effect=reduced), \
+            patch.object(v, "_normal_cap_retry", return_value=payload()), contextlib.redirect_stdout(output):
+        v.emit_resolved([refpath])
+    emitted = json.loads(output.getvalue())
+    chk(emitted["kind"] == "repaired" and emitted["valve"] == "65536" and emitted["resolved"] == [17, 0],
+        "--emit-resolved shares the retry and publishes its successful stream/cap")
+
+    # Real pool scheduling, synthetic verdicts: no larger parser may start while
+    # even one ordinary worker is still active; fallbacks run one at a time.
+    paths = [refpath, os.path.join(scratch, "claude_s2_gi1.json")]
+    with open(paths[1], "w") as f:
+        json.dump(ref, f)
+    completed, retry_events, guard = set(), [], threading.Lock()
+    def timed(path):
+        with guard:
+            completed.add(path)
+        return (True, "play", "reduced failure"), .01, {"truncated": True}
+    def normal(path):
+        chk(completed == set(paths), "normal-cap retry begins after the whole ordinary pool drains")
+        retry_events.append(path)
+        return payload(path)
+    with patch.object(v.glob, "glob", return_value=paths), \
+            patch.object(v, "_superseded_suboptimal", return_value=False), \
+            patch.object(v, "_timed_check", side_effect=timed), \
+            patch.object(v, "_normal_cap_retry", side_effect=normal), \
+            patch.object(v, "_load_ref_times", return_value={}), patch.object(v, "_save_ref_times"), \
+            patch.object(sys, "argv", ["viewer_protocol_check.py", "--strict", "--threads", "2"]), \
+            contextlib.redirect_stdout(io.StringIO()):
+        rc = v.main()
+    chk(rc == 0 and retry_events == paths, "two truncated failures retry serially after pool completion")
 
 print("FAIL (%d)" % len(fails) if fails else "PASS")
 sys.exit(1 if fails else 0)

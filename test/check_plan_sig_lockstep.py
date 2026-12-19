@@ -58,7 +58,8 @@ def flag_readers(t):
 # ponder_keep left this set 2026-11-03: the Unpredictable Cyclone integration (e63afece6) reuses it for the cycling
 # free-cast choice, read by BOTH builders' main keys ("CYCLE#" and the tutor "c..k" pin), so exempting it from the
 # legacy side only made that shared read show as fast-only.
-HUMAN_PLAY_ONLY = {"crackle_targets", "splice_count"}
+# Top-source splice counts also belong to the autonomous signature.
+HUMAN_PLAY_ONLY = {"crackle_targets"}
 
 # A shared marker can hide a missing decision: Walk the Aeons and Browbeat
 # both use #BB. Compare parameter guards and flag readers as well as tokens.
