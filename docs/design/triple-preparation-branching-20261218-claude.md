@@ -175,6 +175,46 @@ A/B, both arms in one heavy.lock slot, same binary, 64 g, seed 2215001, d5 b20 T
   plan above), and on this sample it is outcome-identical with less memory and wall time. Flipping it is a
   play change: accept smoke/regression GT for Triple.
 
+### (A) memory: where the remaining ~14.8 GB peak goes (2026-12-19, flag ON)
+
+Instruments (scratch `build/scratch/prepply/mem/`): single-game repros at 1 thread with RSS sampled every 2 s;
+the 64-game batch with jemalloc preloaded (RSS sampled); the same batch on the Profile binary with a jemalloc heap
+profile dumped at every new peak (`prof_gdump`, 1 MB sampling), read with `jeprof`; `MTG_AXIS_TRACE=250000` on gi10
+and gi21.
+
+* **It is a concurrent spike, not the tail, not caches, not the allocator.** The batch peak comes at ~140-200 s, while
+  most of the 32 games are in flight. The rest of the run sits at 2-4 GB and the tail at 1.6 GB. jemalloc peaks at
+  15.0 GB against glibc's 14.8 GB, so retained free memory is not the cause.
+* **Single games:** gi21 peaks at 3.57 GB and gi10 at 3.91 GB (1 thread). Each peak is a spike of a few seconds over
+  a 0.4-1.3 GB baseline, and RSS drops back as soon as one candidate list is freed.
+* **Holders at the batch peak** (jemalloc live total 15.05 GB; inclusive bytes):
+
+  | holder | bytes | bounded? |
+  |---|---|---|
+  | `AppendSubdecisionAxes` axis clones (Plan member copies 4.29 GB + list growth/realloc 3.82 GB) | 8.16 GB | no: scales with the list |
+  | core enumeration lists (`EnumeratePlansWithLandUncachedBody` copies 1.85 GB, `EnumeratePlansCoreOnBoard` reserve 1.18 GB, emplace 0.62 GB) | ~3.7 GB | no |
+  | preparation prepared-action prototypes (`PbLazyCompactPreparedActions` / `PbPlanPrototypes::push_back`) | 2.04 GB | no |
+  | TT, FSL pool, plan cache, tier-1/2, memos, interning | < 0.5 GB | yes (MemBudget) |
+
+  86% of the peak sits under `MainPreparationPlans` -> base enumeration. That is mostly the stubs' cheap ORDER read,
+  which enumerates each endpoint's base list in turn, plus the nested stub roots. Each one is a single board's list.
+* **The big lists** (`MTG_AXIS_TRACE`) are 260K-475K plans at turn-6/8 boards with up to 9-10 actions per plan:
+  One with the Multiverse x2 plus three Triple Triads, or Triad-stolen permanents (Emiel the Blessed, Kitchen, a Clue).
+  On the turn-8 tutor boards 236K of 357K plans are tutor-axis clones (`tutor_choice`). The 475K turn-6 list has no
+  tutor clones: it is the core cast/activation enumeration itself.
+* **Ruled out:** the legend-keep turn twin. A fetchland plus an Ulamog paired as an "entry route", but that twin is
+  rarely live in Triple. Scoping land-only routes to legendary lands (`MTG_LEGEND_KEEP_LAND_ROUTE_SCOPE`, a sound
+  identity fold, committed separately) left the peak at 14.97 GB and every game's turn unchanged.
+
+**Proposed fix (not implemented; exact, budget-independent):** build axis clones as LAZY FANS when they are created,
+not as materialised plans. `PbLazyLayout` already holds a tutor run as one prototype plus a pin list
+(`kFanTutorRun`). But `PbLazyCompactTutorRuns` runs only after every axis has cloned the materialised list ("compress
+only FINAL tutor clones"), so the transient peak still holds every clone. Emitting the tutor axis (and the other
+pin-only axes) as fans at the source keeps the list identical through `CandSeq`, checked by
+`MTG_PB_LAZY_CANDS_VERIFY`, and cuts no line. Every later axis must then treat a fan prototype the way the legend
+twin and the soulbond twins already do. Second target: the core lists of 300-475K plans, by streaming the
+enumeration or interning action sequences instead of holding a vector of actions per plan.
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
