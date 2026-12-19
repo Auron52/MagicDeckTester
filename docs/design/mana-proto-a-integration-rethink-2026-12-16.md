@@ -1033,9 +1033,13 @@ Archive: `$E/psplit_p100_pooled/` (`table.md`, `result.json`).
 - **Against the bar:** the per-deck net ≤ 0 condition still fails on Hinata (+6), Snow (+2) and FiveColour (+1). Earlier games 295,
   later games 38 (25 of them Gods, a deck that is −20 overall).
 - **A-only forecast divergences:** four, the same set as RS: NivMizzetCombo 1541369, AA 1544185, EDF 1550546, Snow 1551632. AA
-  1544185 is traced: on T4 the search proves a 4-phase T7 kill (the original's turn). The executor carries out phases 1–3, but in
-  phase 4 the Crab Umbra untap loop on the Alchemist (K = 2^20) never runs after Staff, Staff and Nourish resolve. That is a
-  search/executor payment divergence in the loop phase. A game-log replay to pin the payment is queued.
+  1544185 is traced (`MTG_FD_TRACE` plus a game-log replay, `$L/fd1544185`). On T4 the search proves a 4-phase T7 kill (the
+  original's turn). The divergence is on **T6**: committed phase 3 is Stroke of Genius X=2 + Crab Umbra on the Alchemist + Utopia
+  Sprawl, with a breakpoint on the drawn Forest. The executor casts Sprawl ({G}) and Stroke ({4}{U}) and plays the Forest, but
+  **never casts Crab Umbra**: it is still in hand, and no blue source is left. So on T7 Staff, Staff and Nourish resolve (life 26)
+  with no Umbra on the Alchemist, the K = 2^20 untap loop cannot run, and the game is lost. Defect: the executor's payment
+  for the phase's casts spends the blue that the searched line kept for the post-breakpoint Crab Umbra. That is an A
+  payment/continuation divergence in the executor. A-only (the original arm plays the same T7 line through).
 - **The 34 fresh A-earlier gains:** 33 kept; BloodSun 1542373 lost (old T7, A T6, S T7).
 - **Cost:** same batch on 1542000, CPU +13.42% and units +7.62%. Units against the original by block: +7.5% to +9.9%.
 - **Original-arm drift: open.** This batch's original arm differs from the archived original (`b686d64`) on **90 of 69,000** games:
