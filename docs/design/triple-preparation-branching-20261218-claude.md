@@ -315,7 +315,31 @@ so a twin is compacted like any other plan: an interned shell plus a row of pool
 base's pool entries. The materialised list is unchanged at every index, and both hosts arm (and materialise for) the
 fold exactly when they did.
 
-RESULTS: pending (64-game arms queued behind heavy.lock; `build/scratch/claude-etb-twin/`).
+**Results** (64 games, seed 2215001, d5 b20 T8, 32 threads, `MTG_RSS_CAP_GB=17`, each run alone under heavy.lock;
+`build/scratch/claude-etb-twin/ab/`; base = binary of a2bb11964, new = ba0f286ab). All six arms are per-game identical
+(the same `[win] gi wt` lines; avg 5.2969 everywhere). `mtg-test` 5252/5252.
+
+| arm | PREP_PLY | avg | wall | peak RSS |
+|---|---|---|---|---|
+| base | 1 | 5.2969 | 826 s | 15.16 GB |
+| (b) only (`MTG_ETBC_TWIN_INERT=0`) | 1 | 5.2969 | 820 s | 15.01 GB |
+| (a)+(b) (defaults) | 1 | 5.2969 | 813 s | 15.29 GB |
+| base | 0 | 5.2969 | 837 s | 16.56 GB |
+| (b) only | 0 | 5.2969 | 836 s | 16.49 GB |
+| (a)+(b) | 0 | 5.2969 | 830 s | 15.70 GB |
+
+**VERIFY** (`MTG_ETBC_TWIN_INERT_VERIFY=1`, the same 64 games, PREP_PLY=1): 616 twins called inert and kept marked,
+**MISMATCH 0** (no marked pin was ever read); 3,342,291 kept. The kept reasons over the whole run: a Clue token on the
+board 841,814; a fetch land drop (Wooded Foothills) 732,458; Terastodon cast 697,440; casting Triple Triad from the top
+under One with the Multiverse 506,880; Emrakul cast 420,096; Arbor Elf 65,028. So (a) is sound and nearly idle here.
+
+**Reading.** Identity holds, but the peak barely moves (within the run-to-run spread of a single peak sample; the
+(a)+(b) PREP_PLY=0 arm's 0.86 GB drop is one sample, not established). So the twins held whole in the compacted lists
+were NOT what sets the peak. The likely reason: both hosts MATERIALISE the whole list whenever it holds an ETB-counter
+twin (the EtbcFold arming checks), so the list being searched is full-size, twins included, whatever its storage; and
+the transient during the axis (base + full twin copies, before the end-of-preparation compaction) is unchanged. The
+next step is a heap profile of the new binary at its peak to see whether the twin copies are still the holder and in
+which frame; making EtbcFold work on the lazy view (no materialisation) would be the change if so.
 
 ## (B) Tutor prunes (provider, for speed)
 
