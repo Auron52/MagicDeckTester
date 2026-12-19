@@ -526,6 +526,12 @@ with the collapse a deeper rung completes inside the budget (21,407 units commit
 pick (Temple Garden + Arbor Elf instead of the fetch for Jetmir's Garden) loses two turns here. The change re-prices
 (the same lines are findable at an unlimited budget), so its quality is a held-out A/B question.
 
+**gi15 recovery at d5 b0 (2026-12-19, binary e843f60fe):** `MTG_PREP_PLY=1` and `=0` both win **T4** (2:21:22 vs
+2:21:08 wall, 73 / 76 MB peak RSS, one thread each). So the T4 -> T6 slip is a budget re-pricing, recovered at an
+unlimited budget, as the no-greedy adoption bar requires. Held-out 256-game A/B (seed 2216001; chunks 0, 1, 3 =
+192 games, chunk 2 killed by the gi162 memory outlier in both arms): won 185 / 185, avg_won 5.3568 off vs 5.3459
+on, 9 games differ (on better in 5, worse in 4), wall equal or lower, peak RSS higher in 2 of 3 chunks.
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is
