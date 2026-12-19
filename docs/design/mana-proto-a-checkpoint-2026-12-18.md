@@ -59,6 +59,12 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    `$L/payfix/`. (b) Triage of the other A-only fds (NivMizzet 1541369, EDF 1550546, Snow 1551632), first re-checking each is A-only
    against a CLEAN original on inner8: `$L/fdtriage/report.md`.
 
+6. **S re-scored with the v2 checker (`$E/check-pooled-v2.py`, `$E/psplit_p100_pooled_v2check/`)**: 1542000 against the
+   ARCHIVED original (the same-batch original is latch-contaminated); 1550000/1551000 still against the contaminated inner3 originals
+   until the clean run lands. Pooled: 22 better / 43 tie / 4 worse: Hinata +6, Snow +4 (1542000 now +2), BloodSun +1 (1545000 +4),
+   FiveColour +1. Earlier 285, later 38. 33 of 34 gains kept (lost BloodSun 1542373). Re-run with `CLEAN_ORIG=$L/clean-orig-1550-1551`
+   once it lands; Q with `CHECK_OUT=$L/priced-p100-pooled LABEL=Q PREV=$E/psplit_p100_pooled/all-games.json.gz CLEAN_ORIG=...`.
+
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the
   allowance is inert at unlimited budget, so it does not depend on P or PCT), plus the 16 P-off later games of 1550000/1551000.
