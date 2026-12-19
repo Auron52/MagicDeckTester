@@ -1182,7 +1182,9 @@ Batch 1 (`build/scratch/flicker/p5/b1`, binary p5b, one pooled batch, 8 threads,
   2,040,660), job digests equal.
 
 PARKED (USER priority change to Venser): the gate re-measure (Flicker d5 b20 + d3 b10 vs Hinata d5 b30, off vs on),
-the fleet spot set (7 decks + Hinata, 100 games, held-out seed), and d8 b0 of gi 9 / gi 19 (below if run). Manifest
+and the fleet spot set (7 decks + Hinata, 100 games, held-out seed).
+**d8 b0 (single games, lever ON -- inert at b0; `build/scratch/flicker/p5/d8`): gi 9 T6 (323,312 units), gi 19 T5
+(94,690): both slower games recover to the off arm's budgeted turn.** Manifest
 generator `build/scratch/flicker/p5/mk.py fleet off,on <out>`. The default stays OFF: a fleet-wide budgeted-play change.
 
 **USER ruling 2026-12-19 (verbatim), priority:** "It seems like we need to start with Venser first. I don't quite get

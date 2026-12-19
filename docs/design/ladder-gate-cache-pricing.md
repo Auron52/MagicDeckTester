@@ -85,4 +85,4 @@ Measured (Flicker 40 games seed 9001, one pooled batch, `MTG_FD_ORACLE=1`; detai
 Slower under on: gi 9 (6 -> 7), gi 19 (5 -> 6); faster gi 1 (7 -> 6); same at both depths. d3 b0 per-game units and win
 turns identical in all three arms (inert at unlimited budget). The on arm exposes an end-step blink pin overflow (seed 9007
 T8, 12 ordinals; census overflow 30,720) that must be fixed before shipping. Still owed: the gate re-measure vs Hinata,
-the fleet spot set (7 decks + Hinata, held-out seed), and d8 b0 of gi 9 / 19.
+the fleet spot set (7 decks + Hinata, held-out seed). d8 b0: gi 9 T6, gi 19 T5 (both recover).
