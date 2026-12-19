@@ -4222,7 +4222,12 @@ TEST_CASE("ETB-counter twin: twins copied in place are the side-vector insert's 
             const auto inplace = run(1, inert);
             REQUIRE(EtbcTwins(side) > 0);
             REQUIRE(side.size() == inplace.size());
+#if defined(__GLIBCXX__)
+            // The in-place reserve reproduces libstdc++'s range-insert growth (size + max(size, n)); other standard
+            // libraries grow differently (MSVC: 1.5x), so the list capacity matches only there. Capacity is memory,
+            // never the list's contents or order, which the checks below pin on every platform.
             CHECK(side.capacity() == inplace.capacity());
+#endif
             for (std::size_t i = 0; i < side.size(); ++i)
             {
                 CAPTURE(i);
