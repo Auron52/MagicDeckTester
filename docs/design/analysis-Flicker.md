@@ -830,6 +830,33 @@ hand without being able to replay immediately) seems like a waste."* (amending t
   post-combat tail and Boars / Sea Creatures / Blood Sun set `deck_has_cast_target_trigger` (the split's new gate): no
   move. Outputs `build/scratch/flicker/i29/` (scen.log, d3, d5, spot); chain `logs/flicker/i29-chain.sh`.
 
+### Perf pass 2
+
+Profile (Profile build, seed 9012 gi 11, d3 b20, dwarf call graph): diffuse; ApplyPlanDirectBody 32.8% inclusive,
+SolveWithLookahead 18%, SolveUncachedBody 17%, SimulateToEnd 12%, CollectActions 10% (4.4% self), SimulateCombat 7.6%,
+and **`DeferVenserPlus2ToPostCombat` 4.74%** -- item 17's two probes, which are unmetered (they do not show in units).
+No Channeler cost is visible, so the Bird clock prune is not built (USER: only if there is a cost to cut).
+Turn census (same game, change 1 binary): 116 decisions, median 7,762 units, max 118,360 (T3 main 1, 6.6x budget,
+22,378 plans, 1.39M greedy walk enters); units rollout_step 35.2%, greedy_fallback 33.8%, la_cand 19.6%; no decision over
+10x budget.
+
+**Change 1 -- Venser +2 exile-probe short-circuit (exact).** New provider hook
+`DecisionProvider::VenserPlus2NeedsExileProbe(s, d_keep)` (default `d_keep > 0`), consulted in
+`DeferVenserPlus2ToPostCombat` right after the keep-probe: when keeping the flickered creature home costs no combat
+damage, `VenserPlus2PostCombat` cannot choose the post-combat route, so the exile probe (a state copy +
+`SimulateCombat`) is skipped. The decision stays in the provider (an override must stay consistent with
+`VenserPlus2PostCombat`).
+- Paired concurrent single games, d3 b20, units identical: 9012 gi 11 162.1 -> 152.3 user-s (**-6.0%**), 9033 gi 32
+  210.2 -> 198.4 (**-5.6%**).
+- Flicker 40 games vs item 29 (`i29/d3`, `i29/d5` -> `p1/d3`, `p1/d5`): d3 b20 6.2500 -> 6.2500, units 21,685,908
+  identical; d5 b40 6.1750 -> 6.1750, units 43,578,181 identical; full logs differ in 0 games; 0 `[fd-diverge]`;
+  census searched-frame 0, overflow 0, etb-choose overflow 0. (Batch wall 9:52 -> 5:27 and 28:26 -> 11:47 is mostly
+  host load from the other container; the paired single games are the wall measurement.)
+- Spot-check (100 games, seed 5101): Flicker 100/100 logs identical, 6.44.
+- Gate batch (one pooled batch, 8 threads, `build/scratch/flicker/gate/manifest.json`: Flicker d5 b20 60g + d3 b10
+  60g, Hinata d5 b30 150g, seed 2002), core-ms per game: Hinata 4,154; Flicker d5 b20 **40,489** (**9.75x** Hinata in
+  the same run; 8.36x the cached 4,842.7); Flicker d3 b10 18,685 (4.50x).
+
 ## Approved deferrals
 
 USER 2026-12-19, verbatim: "3A. Those look good" -- group A of the Stage 6 deferral walk-through ("card text that does

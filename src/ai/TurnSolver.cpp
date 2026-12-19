@@ -43642,6 +43642,9 @@ bool TurnSolver::DeferVenserPlus2ToPostCombat(GameState& s, const Action& a, boo
         TapSpeculationScope _spec;   // the probes emit no play events
         GameState keep = s;
         const int d_keep = VenserProbeCombatDamage(keep);
+        // The exile probe is skipped where the provider's rule cannot be decided by it (root: a combat that deals no
+        // damage with the target kept cannot deal less without it) -- exact, the same decision for one combat fewer.
+        if (!ResolveProvider(s).VenserPlus2NeedsExileProbe(s, d_keep)) { return false; }
         GameState ex = s;
         if (!ExileOwnPermanentUntilEndStep(ex, me, target, a.card_name.str())) { return false; }
         const int d_exile = VenserProbeCombatDamage(ex);

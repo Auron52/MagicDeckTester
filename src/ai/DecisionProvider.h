@@ -4280,6 +4280,11 @@ public:
     // target is offered in one main); MTG_UNPRUNE=vensertiming offers both. Never consulted in human play.
     virtual bool VenserPlus2PostCombat(const GameState& s, int d_keep, int d_exile) const
     { (void)s; return d_exile < d_keep; }
+    // VenserPlus2NeedsExileProbe -- may VenserPlus2PostCombat answer true for this `d_keep`? false = stay precombat
+    // without the second (exile) combat probe. ROOT: d_keep > 0 (the rule needs d_exile < d_keep, and a combat's damage
+    // is never negative). An override of VenserPlus2PostCombat must keep the two consistent.
+    virtual bool VenserPlus2NeedsExileProbe(const GameState& s, int d_keep) const
+    { (void)s; return d_keep > 0; }
 
     // ProliferateCollapse -- Bloated Contaminator's "Whenever this creature deals combat damage to a player, proliferate"
     // (CR 701.34a: choose ANY number of the permanents / players that have a counter; each gets one more of each kind
