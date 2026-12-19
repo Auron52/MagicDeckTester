@@ -6352,6 +6352,28 @@ struct CardDefinition
     //                       a GRAVEYARD, and nothing it does rewards mana spent, lands tapped or a smaller hand.
     bool dup_legend_inert = false;
     bool watch_free       = false;
+    // THE ETB-COUNTER TWIN's inertness bytes (EtbcTwinInert, TurnSolver.cpp, "SEARCHED OPTIONAL ETB COUNTER"). Derived
+    // at load from the JSON entry -- template, types, keywords and every `parameters` KEY -- against reviewed
+    // whitelists (EtbcInertBytesFromJson, CardDatabase.cpp). All FAIL CLOSED: the default is false, and an unknown key,
+    // template or keyword (a param invented tomorrow), or a definition registered without JSON, keeps the twin.
+    //   etbc_spell_inert -- a NONCREATURE card whose cast, land play, resolution and own entry never put a creature
+    //                       onto the battlefield and never draw, reveal or otherwise open a breakpoint continuation
+    //                       (whose casts would run under the plan's pin).
+    //   etbc_top_tutor   -- ...its only such route is a tutor to the library TOP, which arms a continuation exactly
+    //                       when TopResolveActive (the tutor-to-top reset); the reader tests that per state.
+    //   etbc_board_inert -- as a permanent on the battlefield or a card in a graveyard it never puts a creature onto
+    //                       the battlefield, nor opens a continuation, during a main phase except through an
+    //                       activation the plan carries as an Action (each of which the reader checks by kind).
+    //   etbc_top_play    -- ...board-inert, but it lets us cast or play from the library TOP (One with the
+    //                       Multiverse): a plan that changes the top can reveal a castable creature there, and the
+    //                       continuation that casts it runs under the pin. The reader then requires a top-blind plan.
+    //   etbc_moves_top   -- a spell-inert card that changes the library top when it resolves or is activated (a
+    //                       tutor to the top, a fetch's search and shuffle).
+    bool etbc_spell_inert = false;
+    bool etbc_top_tutor   = false;
+    bool etbc_board_inert = false;
+    bool etbc_top_play    = false;
+    bool etbc_moves_top   = false;
     // "This definition returns ITSELF FROM THE GRAVEYARD on a landfall" (Bloodghast;
     // CardParams::landfall_return_self_from_gy). Deliberately NOT part of DefHasLandfallTrigger /
     // landfall_watcher: a Bloodghast ON THE BATTLEFIELD watches nothing (CR 113.6k), and folding it in

@@ -4039,7 +4039,7 @@ TEST_CASE("Triad tutor runs: completed preparation with no ready untapper stays 
 
 TEST_CASE("Prepared action rows preserve contents, capacity prices, joins and ordering")
 {
-    for (int variant = 0; variant < 6; ++variant)
+    for (int variant = 0; variant < 7; ++variant)   // 6: ETB-counter twins (MTG_PB_LAZY_ETBC_TWINS)
     {
         CAPTURE(variant);
         REQUIRE(TurnSolver::LazyPreparedActionStorageMatchesForTest(variant));
@@ -4075,3 +4075,142 @@ TEST_CASE("Segmented lazy prototypes retain vector cache prices and exact plan p
 extern bool LazySharedPrototypeStorageMatchesForTest();
 TEST_CASE("Shared preparation prototypes retain every slot, price and independent mutation")
 { CHECK(LazySharedPrototypeStorageMatchesForTest()); }
+
+// ---- THE ETB-COUNTER TWIN'S INERTNESS TEST (MTG_ETBC_TWIN_INERT, TurnSolver.cpp EtbcTwinInertCtx) ----------------
+namespace
+{
+// Triple Triad's turn-6 shape: a Triad-stolen Emiel the Blessed on our battlefield, so the optional ETB counter axis
+// twins every base plan with an action.
+GameState EtbcTwinBoard()
+{
+    GameState s = LazyLandSearchBoard();
+    s.deck_has_land_search = false;
+    s.deck_has_etb_counter_payer = true;
+    s.active_player_index = 0;
+    Permanent emiel;
+    emiel.card = TriadCard("Emiel the Blessed", 400);
+    emiel.controller_index = 0;
+    emiel.owner_index = 0;
+    s.battlefield.push_back(emiel);
+    Permanent forest;
+    forest.card = TriadCard("Forest", 401);
+    forest.controller_index = 0;
+    forest.owner_index = 0;
+    s.battlefield.push_back(forest);
+    return s;
+}
+TurnSolver::Plan EtbcPlan(std::initializer_list<const char*> casts, const char* land = nullptr)
+{
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    if (land != nullptr) { p.land_to_play = land; }
+    for (const char* c : casts) { p.actions.push_back(LazySearchCast(c)); }
+    return p;
+}
+std::vector<TurnSolver::Plan> EtbcAxes(const GameState& s, const std::vector<TurnSolver::Plan>& plans, int mode)
+{
+    TurnSolver::SetEtbcTwinInertForTest(mode);
+    auto out = TurnSolver::SubdecisionAxesForTest(s, true, plans);
+    TurnSolver::SetEtbcTwinInertForTest(-1);
+    return out;
+}
+std::size_t EtbcTwins(const std::vector<TurnSolver::Plan>& plans)
+{
+    std::size_t n = 0;
+    for (const auto& q : plans) { n += q.etbcounter_choice >= 0; }
+    return n;
+}
+// The inert list must be the eager list with exactly the twins of `inert_bases` taken out, in the eager order.
+void CheckEtbcList(const GameState& s, const std::vector<TurnSolver::Plan>& plans,
+                   const std::vector<TurnSolver::Plan>& inert_bases)
+{
+    const auto eager = EtbcAxes(s, plans, 0);
+    const auto inert = EtbcAxes(s, plans, 1);
+    std::vector<TurnSolver::Plan> expect;
+    std::size_t dropped = 0;
+    for (const auto& q : eager)
+    {
+        if (q.etbcounter_choice >= 0)
+        {
+            TurnSolver::Plan base = q;
+            base.etbcounter_choice = -1;
+            if (std::find(inert_bases.begin(), inert_bases.end(), base) != inert_bases.end()) { ++dropped; continue; }
+        }
+        expect.push_back(q);
+    }
+    CHECK(dropped == inert_bases.size());
+    REQUIRE(inert.size() == expect.size());
+    for (std::size_t i = 0; i < expect.size(); ++i) { CAPTURE(i); CHECK(inert[i] == expect[i]); }
+}
+}
+TEST_CASE("ETB-counter twin: no twin for a plan inside which no creature can enter; the rest is the eager list")
+{
+    const GameState s = EtbcTwinBoard();
+    const auto aura = EtbcPlan({"Overgrowth"});
+    const auto land_aura = EtbcPlan({"Wild Growth"}, "Forest");
+    const auto top_tutor = EtbcPlan({"Enlightened Tutor"});
+    const auto creature = EtbcPlan({"Arbor Elf"});
+    const auto aura_then_creature = EtbcPlan({"Utopia Sprawl", "Voyaging Satyr"});
+    const auto draw = EtbcPlan({"Ponder"});
+    const std::vector<TurnSolver::Plan> plans{aura, creature, land_aura, draw, top_tutor, aura_then_creature};
+    const auto eager = EtbcAxes(s, plans, 0);
+    REQUIRE(EtbcTwins(eager) >= plans.size());   // the axis twins every base plan with an action
+    CheckEtbcList(s, plans, {aura, land_aura, top_tutor});
+    // A fetch target and a land drop are lands from the library: a creature land among them keeps the twin.
+    auto fetch = EtbcPlan({"Overgrowth"}, "Misty Rainforest");
+    fetch.fetch_target = "Forest";
+    CheckEtbcList(s, {fetch, creature}, {fetch});
+}
+TEST_CASE("ETB-counter twin: an unreviewed source on the board, in a graveyard or in the library keeps every twin")
+{
+    const auto aura = EtbcPlan({"Overgrowth"});
+    const auto creature = EtbcPlan({"Arbor Elf"});
+    {
+        GameState s = EtbcTwinBoard();   // Bloodghast returns itself from the graveyard on a landfall
+        s.players[0].graveyard.push_back(TriadCard("Bloodghast", 410));
+        CheckEtbcList(s, {aura, creature}, {});
+    }
+    {
+        GameState s = EtbcTwinBoard();   // a fetch could put Dryad Arbor, a creature land
+        s.players[0].library.push_back(TriadCard("Dryad Arbor", 411));
+        CheckEtbcList(s, {aura, creature}, {});
+    }
+    {
+        GameState s = EtbcTwinBoard();   // a permanent without a definition (a token) is not proven inert
+        Permanent tok;
+        tok.card = TriadCard("Forest", 412);
+        tok.card.Rename("Elephant Token Without Definition");
+        tok.controller_index = 0;
+        tok.owner_index = 0;
+        tok.is_token = true;
+        tok.def_absent = true;
+        s.battlefield.push_back(tok);
+        CheckEtbcList(s, {aura, creature}, {});
+    }
+    {
+        GameState s = EtbcTwinBoard();   // an inert board with the drop rule off (=0) keeps every twin
+        const auto eager = EtbcAxes(s, {aura, creature}, 0);
+        CHECK(EtbcTwins(eager) == 2);
+    }
+}
+TEST_CASE("ETB-counter twin: beside One with the Multiverse only a plan that leaves the library top alone is inert")
+{
+    GameState s = EtbcTwinBoard();
+    Permanent owm;
+    owm.card = TriadCard("One with the Multiverse", 420);
+    owm.controller_index = 0;
+    owm.owner_index = 0;
+    s.battlefield.push_back(owm);
+    const auto aura = EtbcPlan({"Overgrowth"});
+    const auto top_tutor = EtbcPlan({"Enlightened Tutor"});   // changes the top: a creature there becomes castable
+    const auto fetch_drop = EtbcPlan({"Wild Growth"}, "Misty Rainforest");
+    const auto creature = EtbcPlan({"Arbor Elf"});
+    CheckEtbcList(s, {aura, top_tutor, fetch_drop, creature}, {aura});
+    // ...and a fetch of ours on the battlefield (the payment may crack it) keeps every twin.
+    Permanent fetch;
+    fetch.card = TriadCard("Misty Rainforest", 421);
+    fetch.controller_index = 0;
+    fetch.owner_index = 0;
+    s.battlefield.push_back(fetch);
+    CheckEtbcList(s, {aura, creature}, {});
+}

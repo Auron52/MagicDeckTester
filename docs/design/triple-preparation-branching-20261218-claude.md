@@ -284,6 +284,39 @@ cards). (2) Independently, a lazy EDIT TWIN: an entry that is "base i with one f
 Plan copy. Per-base fans of n=1 (today's prototypes) save nothing, because the prototype is itself a full Plan. Either
 way it is exact through `CandSeq` and checked by VERIFY.
 
+### (A) memory: the ETB-counter twin (2026-12-19, branch `wip/triple-prep-ply-20261218`)
+
+**The doubling.** With a Triad-stolen Emiel the Blessed on our battlefield, the optional ETB counter axis gives every
+base plan with an action one twin (`etbcounter_choice` = the provider default's opposite): 237,840 -> 475,581 on the
+gi10 turn-6 list. Two changes, both default ON:
+
+**(a) The inertness test (`MTG_ETBC_TWIN_INERT`, a sound identity fold).** The pin's only reader is FireEtbWatchers'
+optional-counter loop, which runs only when a creature enters under the payer's controller. A plan inside whose apply
+no creature can enter gets no twin. The test is a proof that fails toward keeping the twin: reviewed per-definition
+bytes (`CardDefinition::etbc_*`, `EtbcInertBytesFromJson`, JSON key/template/type/keyword whitelists) for the board
+(battlefield, every graveyard, the library's lands), and per plan only casts and land plays of noncreature cards that
+neither draw nor put anything onto the battlefield; a preparation stub, an unknown Action kind, a creature, a draw or a
+definition-less permanent keeps the twin. A top-play permission (One with the Multiverse) is admitted only for a plan
+that leaves the library top alone, since a changed top can be a castable creature whose breakpoint continuation runs
+under the pin. `MTG_ETBC_TWIN_INERT_VERIFY=1` keeps each would-be-dropped twin marked (pin + 2) and counts any read of a
+marked pin as a MISMATCH.
+
+**Census (gi10, seed 2215011 gi 10, PREP_PLY=1).** The test is sound but finds almost nothing to drop where it
+matters. On the turn-6 lists it called 34 of 49,425 and 34 of 76,029 twins inert. The 237,741-twin list keeps every
+twin: a Clue token (no definition) is on the board, and even without it the plans cast creatures (the commonest
+reasons: Terastodon, Platinum Emperion). The turn-7 rollout lists play a land from the top under One with the
+Multiverse (genuinely live: the next top can be a creature). So (a) is not the peak fix.
+
+**(b) The twins as compacted action rows (`MTG_PB_LAZY_ETBC_TWINS`, identity-preserving).** The twins were held as
+full Plans for the whole life of the list, because `PbLazyCompactPreparedActions` refused any plan with
+`etbcounter_choice >= 0`. The refusal protected SolveWithLookahead's arming check for the ETB-counter fold, which looked
+for a twin in the real vector only (FSLineWin already read the prototypes). That check now reads the prototypes too,
+so a twin is compacted like any other plan: an interned shell plus a row of pooled action indices that shares its
+base's pool entries. The materialised list is unchanged at every index, and both hosts arm (and materialise for) the
+fold exactly when they did.
+
+RESULTS: pending (64-game arms queued behind heavy.lock; `build/scratch/claude-etb-twin/`).
+
 ## (B) Tutor prunes (provider, for speed)
 
 Tutor menus inside the preparation DFS come from `GameEngine::UpkeepTutorResolutionOptions`, which is

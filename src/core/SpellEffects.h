@@ -10967,6 +10967,11 @@ inline thread_local int g_etb_counter_pin = -1;
 // (the ETB-counter fold, TurnSolver.cpp EtbcFold). Counted only where the pin is actually asked --
 // a caller-owned payer scope (g_etb_optional_payer) bypasses it, and so does the presence gate.
 inline thread_local unsigned long long g_etb_counter_pin_reads = 0;
+// MTG_ETBC_TWIN_INERT_VERIFY (TurnSolver.cpp, EtbcTwinInert): a twin the inertness test calls inert is KEPT and
+// marked with pin + 2 (2 = decline, 3 = pay; the read below takes the low bit). Any read of a marked pin refutes the
+// test -- a creature entered under a plan it called creature-free -- and counts here (must stay 0).
+inline std::atomic<long long> g_etbc_inert_verify_marked{0};
+inline std::atomic<long long> g_etbc_inert_verify_bad{0};
 // Guild Summit's "tap any number of untapped Gates" resolution (etb_tap_subtype_draw), published for
 // the SUMMIT-TWIN FOLD (TurnSolver.cpp SummitTwinFold). `resolutions` is monotonic, read as a delta
 // around an apply; the other three describe the LAST resolution on this thread: the untapped Gates it
@@ -11572,8 +11577,17 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         if (g_etb_optional_payer == nullptr)
         {
             ++g_etb_counter_pin_reads;   // the ETB-counter fold's witness (see the declaration)
+            if (g_etb_counter_pin >= 2)   // a twin the inertness test called inert (verify only)
+            {
+                const long long n = g_etbc_inert_verify_bad.fetch_add(1, std::memory_order_relaxed);
+                if (n < 5)
+                {
+                    std::fprintf(stderr, "[etbc-twin-inert-verify] MISMATCH turn=%d entered=%s\n", state.turn_number,
+                                 state.battlefield[entered_index].card.m_name.str().c_str());
+                }
+            }
             if (!(g_etb_counter_pin >= 0
-                      ? g_etb_counter_pin == 1
+                      ? (g_etb_counter_pin & 1) == 1
                       : ResolveProvider(state).PaysOptionalEtbCounter(state, watcher_ctrl)))
             { continue; }
         }

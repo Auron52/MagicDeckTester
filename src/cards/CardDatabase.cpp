@@ -249,6 +249,147 @@ static void DupLegendBytesFromJson(const json& entry, bool& dup_legend_inert, bo
     dup_legend_inert = legendary && permanent && !land && kw_static && all_static && watch_free;
 }
 
+// THE ETB-COUNTER TWIN's inertness bytes (CardDefinition::etbc_spell_inert / etbc_top_tutor / etbc_board_inert; the
+// reader and its soundness argument are at EtbcTwinInert, TurnSolver.cpp). The question each answers: can this card
+// make a creature ENTER the battlefield inside a main-phase plan apply -- directly, through a trigger, or through a
+// breakpoint continuation (a draw / a card to hand / a newly playable top), whose casts run under the plan's pin?
+// Each whitelisted key was reviewed against its engine readers. FAILS CLOSED: a key, template, type or keyword not
+// listed makes the byte false, which only keeps a twin. Widening a list needs the same review per key.
+//   SPELL keys: what the card does when it is cast or played, when it resolves and when IT enters.
+//     mana / land bodies: their own mana ability and entry (a shock's life, a tapped entry). cycling_cost is an
+//       activation from hand, which a plan carries as its own Action kind (the reader admits only casts and land
+//       plays). The FETCH keys put a LAND from the library: the reader requires every land in the library to be
+//       spell-inert itself (no creature land, no land with an entry trigger), and any landfall watcher is a board key.
+//     land auras: static mana (Utopia Sprawl's colour choice is a resolution pick, not an entry).
+//     tutor to top: the card goes to the library top; it arms a continuation only under the tutor-to-top reset
+//       (TopResolveActive, TurnSolver.cpp's tutor_to_top arming) -- etbc_top_tutor makes the reader test that -- or
+//       when the new top is castable / playable from there, which needs a top-play permanent (a board key, not
+//       whitelisted).
+//     upkeep_triad_exile_free_play: Triple Triad's trigger is at the beginning of upkeep, never inside a main apply;
+//       the casts it permits are plan Actions, checked one by one.
+//   BOARD keys (additionally): a permanent or graveyard card whose keys fire only on its OWN cast or entry, in
+//     combat, as a static, or through an activation the plan carries as an Action:
+//     Arbor Elf / Voyaging Satyr's land untap (a mana activation: it untaps a land), annihilator and Ulamog's attack
+//     exile (combat), cant_be_countered / protection / controller_life_cant_change (static), the cast triggers
+//     (fire on the card's own cast only), put_into_graveyard_shuffles_graveyard (Emrakul: a shuffle, no entry, no
+//     draw), Terastodon's entry tokens (its own entry only: etb_created_token_* is read off a battlefield watcher
+//     only under etb_other_subtype_creates_tokens, which is not listed), Emiel the Blessed's blink (ActivateBlink)
+//     and its optional ETB counter (the watcher itself: counters, never an entry).
+static void EtbcInertBytesFromJson(const json& entry, bool& spell_inert, bool& top_tutor, bool& board_inert,
+                                   bool& top_play, bool& moves_top)
+{
+    spell_inert = false;
+    top_tutor   = false;
+    board_inert = false;
+    top_play    = false;
+    moves_top   = false;
+    // TOP-PLAY PERMISSIONS (board only): casting and playing from the library top, looking at it. Each acts through
+    // a plan Action (a cast or land play with cast_from_top / land_from_top) or through a breakpoint when the top
+    // CHANGES (TopSpellNewlyPlayable / TopLandNewlyPlayable after a cast); the reader admits such a board only for a
+    // plan that cannot change the top. The free once-per-turn cast is a cost rule of a plan's own cast.
+    static const std::unordered_set<std::string> kTopPlay = {
+        "cast_spells_from_library_top", "play_lands_from_library_top", "library_top_look",
+        "free_hand_or_top_cast_once_own_turn",
+    };
+    // Spell keys whose resolution or activation CHANGES the library top: a tutor to the top, a fetch's shuffle.
+    static const std::unordered_set<std::string> kMovesTop = {
+        "tutor_to_top", "tutor_top_count", "fetch_land_types", "land_search_count", "land_search_activation_cost",
+        "land_search_activation_taps", "land_search_activation_sacrifice_self", "land_search_activation_life_cost",
+        "land_search_basic_only",
+    };
+    static const std::unordered_set<std::string> kSpell = {
+        "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "cycling_cost",
+        "fetch_land_types", "fetch_hold_human_only", "land_search_count", "land_search_activation_cost",
+        "land_search_activation_taps", "land_search_activation_sacrifice_self", "land_search_activation_life_cost",
+        "land_search_basic_only",
+        "is_aura", "is_land_aura", "land_aura_extra_mana", "land_aura_produces", "land_aura_host_subtype",
+        "etb_choose_color",
+        "upkeep_triad_exile_free_play",
+        // lands' own costs and entries: a painland's self-damage, energy, an optional tapped entry for a rad counter
+        "tap_self_damage", "etb_energy", "energy_per_colored_tap", "etb_optional_tapped_rad",
+        // ACTIVATED abilities of a land: draw, Clue, damage. Each runs only as a plan Action of its own kind, which the
+        // reader does not admit -- a plan that activates one keeps its twin.
+        "tap_draw_cost", "tap_draw_cost_less_per_rad", "tap_investigate_cost", "tap_damage_cost",
+        "tap_damage_each_opponent",
+        // statics: an aura's shroud grant, Training Grounds' activation-cost reduction
+        "land_aura_grants_shroud", "reduces_creature_activation",
+    };
+    static const std::unordered_set<std::string> kTopTutor = { "tutor_to_top", "tutor_top_count", "tutor_types" };
+    static const std::unordered_set<std::string> kBoard = {
+        "mana_requires_land_subtype", "untap_target_land", "untap_target_land_subtype",
+        "annihilator", "attack_exile_defender_top", "cant_be_countered", "protection_from_colored_spells",
+        "controller_life_cant_change", "cast_trigger_extra_turns", "cast_trigger_draw",
+        "cast_trigger_exile_target_permanents", "put_into_graveyard_shuffles_graveyard",
+        "created_token_color", "etb_created_token_power", "etb_created_token_subtypes", "etb_created_token_toughness",
+        "etb_destroy_own_noncreature_max",
+        "blink_cost", "blink_own_only", "blink_returns_tapped",
+        "other_creature_etb_counter_cost", "other_creature_etb_counter_subtype", "other_creature_etb_counters",
+        "other_creature_etb_counters_subtype",
+        // Cloud of Faeries / Peregrine Drake: their own entry untaps lands
+        "etb_untap_lands",
+        // a tutor-to-hand sorcery (Living Wish, Eladamri's Call): resolution keys, inert in a graveyard (a permanent
+        // carrying one acts on its own entry only)
+        "tutor_to_hand", "tutor_shuffle_after", "exiles_self_on_resolve", "wish_from_sideboard",
+    };
+    // Evergreen static / combat keywords. Lowercased. (No persist / undying / encore / unearth: those return or
+    // make creatures.)
+    static const std::unordered_set<std::string> kKw = {
+        "flying", "indestructible", "trample", "vigilance", "reach", "haste", "hexproof", "shroud", "menace",
+        "deathtouch", "lifelink", "first strike", "double strike", "defender", "devoid", "enchant", "investigate",
+    };
+    // ...of which a NONCREATURE spell may carry only Enchant (an Aura's targeting restriction) and Investigate (the
+    // marker of a land's Clue activation, tap_investigate_cost).
+    static const std::unordered_set<std::string> kSpellKw = { "enchant", "investigate" };
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    const bool spell_tmpl = tmpl == "custom" || tmpl == "basic_land";
+    const bool board_tmpl = spell_tmpl || tmpl == "mana_dork" || tmpl == "vanilla_creature";
+    if (!board_tmpl) { return; }
+    const bool has_params = entry.contains("parameters") && entry["parameters"].is_object()
+                         && !entry["parameters"].empty();
+    if (tmpl == "custom" && !has_params) { return; }   // a custom card with no params acts through code we cannot see
+    if (entry.contains("parameters") && !entry["parameters"].is_object()) { return; }
+    bool kw_ok = true, kw_none = true;   // kw_none: no keyword outside kSpellKw
+    if (entry.contains("keywords"))
+    {
+        if (!entry["keywords"].is_array()) { return; }
+        for (const json& kw : entry["keywords"])
+        {
+            if (!kw.is_string()) { return; }
+            std::string k = kw.get<std::string>();
+            for (char& c : k) { c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); }
+            if (kSpellKw.count(k) == 0) { kw_none = false; }
+            if (kKw.count(k) == 0) { kw_ok = false; }
+        }
+    }
+    bool creature = false;
+    if (!entry.contains("types") || !entry["types"].is_array()) { return; }
+    for (const json& t : entry["types"])
+    {
+        if (!t.is_string()) { return; }
+        if (t.get<std::string>() == "Creature") { creature = true; }
+    }
+    bool all_spell = true, all_board = true, any_top = false, any_top_play = false, any_moves = false;
+    if (has_params)
+    {
+        const json& p = entry["parameters"];
+        for (auto it = p.begin(); it != p.end(); ++it)
+        {
+            const std::string& k = it.key();
+            if (kMovesTop.count(k) != 0) { any_moves = true; }
+            if (kTopPlay.count(k) != 0) { all_spell = false; any_top_play = true; continue; }
+            if (kSpell.count(k) != 0) { continue; }
+            if (kTopTutor.count(k) != 0) { any_top = true; continue; }
+            all_spell = false;
+            if (kBoard.count(k) == 0) { all_board = false; }
+        }
+    }
+    spell_inert = spell_tmpl && !creature && kw_none && all_spell;
+    top_tutor   = spell_inert && any_top;
+    board_inert = kw_ok && all_board;
+    top_play    = board_inert && any_top_play;
+    moves_top   = spell_inert && any_moves;
+}
+
 void CardDatabase::LoadFromJson(const std::filesystem::path& path)
 {
     // Parsing a card interns its subtypes; re-open the registry for this (single-threaded) load.
@@ -281,6 +422,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
+        EtbcInertBytesFromJson(entry, def.etbc_spell_inert, def.etbc_top_tutor, def.etbc_board_inert,
+                               def.etbc_top_play, def.etbc_moves_top);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
         // BEHAVIOURAL IDENTITY (see CardDefinition::behaviour_identity). Digest the WHOLE entry

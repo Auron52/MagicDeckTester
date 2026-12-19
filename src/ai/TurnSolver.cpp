@@ -520,6 +520,11 @@ static std::atomic<long long> g_nodrop_axis_vars[2]{{0}, {0}};
 // MTG_ROLLOUT_STATS firing counters for the 2026-09-30 plan axes (etb-counter, end-of-main-1 sweep):
 // variants emitted. A zero on a deck that should reach the axis means the step cannot have moved it.
 static std::atomic<long long> g_axis_etbcounter_vars{0};
+// ...and the twins the axis did NOT emit because EtbcTwinInert proved no creature can enter under the plan
+// (MTG_ETBC_TWIN_INERT), the twins it kept, and (MTG_ROLLOUT_STATS) the first reason each kept twin was kept.
+static std::atomic<long long> g_etbc_inert_dropped{0}, g_etbc_inert_kept{0};
+static std::mutex g_etbc_inert_why_mu;
+static std::map<std::string, long long> g_etbc_inert_why;
 // The ETB-counter fold (EtbcFold, MTG_ETBC_FOLD): variants declined before their apply, per host
 // ([0] = SolveWithLookahead's candidate loop, [1] = FSLineWin), and MTG_ETBC_FOLD_VERIFY's verdicts.
 static std::atomic<long long> g_etbc_folded[2]{{0}, {0}};
@@ -2551,6 +2556,19 @@ namespace
                                   << " variants=" << g_idle_pass_variants[h][c].load() << "\n";
                     }
                 }
+            }
+            {
+                std::cerr << "[rollout-stats] etbc_twin_inert dropped=" << g_etbc_inert_dropped.load()
+                          << " kept=" << g_etbc_inert_kept.load()
+                          << " verify_marked=" << g_etbc_inert_verify_marked.load()
+                          << " verify_MISMATCH=" << g_etbc_inert_verify_bad.load() << " | kept_by:";
+                std::lock_guard<std::mutex> lk(g_etbc_inert_why_mu);
+                std::vector<std::pair<long long, std::string>> why;
+                for (const auto& kv : g_etbc_inert_why) { why.emplace_back(kv.second, kv.first); }
+                std::sort(why.rbegin(), why.rend());
+                for (std::size_t i = 0; i < why.size() && i < 25; ++i)
+                { std::cerr << " " << why[i].second << "=" << why[i].first; }
+                std::cerr << "\n";
             }
             std::cerr << "[rollout-stats] plan_axes etbcounter_variants=" << g_axis_etbcounter_vars.load()
                       << " sweep_variants=" << g_axis_sweep_vars.load()
@@ -111854,6 +111872,159 @@ static bool RfxFanShouldStop()
     SearchBudget* const d = TurnSolver::DecisionBudget();
     return d != nullptr && d->Overrun();
 }
+// ---- THE ETB-COUNTER TWIN'S INERTNESS TEST (MTG_ETBC_TWIN_INERT, DEFAULT ON; 2026-12-19) --------------------------
+// The searched optional ETB counter axis (AppendSubdecisionAxes, "SEARCHED OPTIONAL ETB COUNTER") gives every base plan
+// with an action one twin carrying Plan::etbcounter_choice = the provider default's opposite, whenever an ETB-counter
+// payer (Emiel the Blessed) is on our battlefield. The pin's ONE reader is FireEtbWatchers' optional-counter loop,
+// which runs only when a creature ENTERS under the payer's controller. A plan inside whose apply no creature can enter
+// therefore never consults the pin: its twin's apply is its base's apply, the same state and the same channels, and
+// the twin is a pure duplicate (the post-apply dedup and EtbcFold already decline to score it, but only after the
+// twin has been copied into the list, kept there, and -- for EtbcFold -- charged its unit). Triple Triad with a
+// Triad-stolen Emiel: every turn-6 list doubles, 237,840 -> 475,581 plans. Not emitting the twin of such a plan is a
+// SOUND IDENTITY FOLD: the dropped twin is exactly its base plan, so no line is lost at any budget.
+//
+// THE TEST IS A PROOF, AND IT FAILS TOWARD KEEPING THE TWIN. A plan is inert only when EVERY source of an entry inside
+// its apply is ruled out by the reviewed per-definition bytes (CardDefinition::etbc_*, EtbcInertBytesFromJson):
+//   the BOARD -- every permanent on the battlefield (either side) and every card in either graveyard is board-inert:
+//     no trigger, static or replacement of it makes a creature enter or opens a breakpoint continuation (a draw, a
+//     card to hand, a newly playable top -- a continuation's casts run under the plan's pin) during a main phase;
+//     a permanent with no definition (a vanilla token) keeps the twin;
+//     a TOP-PLAY permission (One with the Multiverse: cast / play from the library top) is board-inert only for a
+//     plan that cannot change the top -- a changed top can be a castable creature, and the breakpoint that offers it
+//     (TopSpellNewlyPlayable / TopLandNewlyPlayable) runs its continuation under the pin. So beside one: no fetch of
+//     ours on the battlefield (the payment may crack it), and in the plan no cast or land play from the top, no
+//     tutor to the top, no fetch, no preparation land search or tutor resolution;
+//   the LIBRARY -- every land in the active player's library is spell-inert (a fetch puts one of them);
+//   the PLAN -- no preparation stub (prep_ply_depth: applying one SEARCHES the rest of the main), no combo-off rule;
+//     the land drop and the fetch target are spell-inert lands; every Action (and every breakpoint cast recorded
+//     inside one) is a cast or a land play of a spell-inert card, a tutor to the top only while the tutor-to-top
+//     reset is off (TopResolveActive); every main-preparation choice is a pass, a mana tap, a land search, a tutor
+//     resolution, or a spell / activation passing the same Action test.
+// Anything else -- another Action kind, an unreviewed key, a creature card, a miracle cast -- keeps the twin.
+//
+// MTG_ETBC_TWIN_INERT_VERIFY=1 drops nothing: each twin the test calls inert is kept with its pin marked (+2), and
+// FireEtbWatchers counts any read of a marked pin as a MISMATCH ([rollout-stats] etbc_twin_inert; must be 0).
+static thread_local int t_etbc_twin_inert_override = -1;   // TurnSolver::SetEtbcTwinInertForTest (-1 = env)
+static bool EtbcTwinInertOn()
+{
+    static const bool on = EnvOn("MTG_ETBC_TWIN_INERT", true);   // DEFAULT ON (sound identity fold); =0 keeps every twin
+    return t_etbc_twin_inert_override >= 0 ? t_etbc_twin_inert_override != 0 : on;
+}
+static bool EtbcTwinInertVerifyOn()
+{
+    static const bool on = EnvOn("MTG_ETBC_TWIN_INERT_VERIFY");   // diagnostic, default off
+    return on;
+}
+struct EtbcTwinInertCtx
+{
+    bool board_ok = false;   // battlefield, graveyards and library pass (the plan-independent half)
+    bool top_ok   = false;   // a tutor to the top arms no continuation here
+    bool top_play = false;   // a top-play permission is on the battlefield: the plan must leave the library top alone
+    std::string why;         // the board's failing reason (stats)
+    static bool StatsOn() { static const bool on = EnvOn("MTG_ROLLOUT_STATS"); return on; }
+    void Build(const GameState& state)
+    {
+        const bool stats = StatsOn();
+        board_ok = false;
+        top_ok = !TopResolveActive(state);
+        if (!state.stack.empty()) { if (stats) { why = "stack"; } return; }   // a pending object resolves in the apply
+        // Under MTG_ROLLOUT_STATS every failing card is named (the census); otherwise the first one decides.
+        bool ok = true;
+        auto fail = [&](const char* zone, const Card& c)
+        {
+            ok = false;
+            if (!stats) { return false; }
+            const std::string item = std::string(zone) + c.m_name.str();
+            if (why.find(item) == std::string::npos) { why += (why.empty() ? "" : ",") + item; }
+            return true;   // keep scanning
+        };
+        const Card* top_mover = nullptr;   // a permanent of ours that can change the top in the apply (a fetch)
+        top_play = false;
+        for (const Permanent& pm : state.battlefield)
+        {
+            const CardDefinition* d = pm.def_absent ? nullptr : CardDatabase::Instance().LookupCached(pm.card);
+            if ((d == nullptr || !d->etbc_board_inert) && !fail("bf:", pm.card)) { return; }
+            if (d == nullptr) { continue; }
+            top_play = top_play || d->etbc_top_play;
+            if (d->etbc_moves_top && pm.controller_index == state.active_player_index) { top_mover = &pm.card; }
+        }
+        // A top-play permission beside a fetch we control: the payment may crack it mid-apply (an on-demand crack),
+        // and the shuffle changes the top.
+        if (top_play && top_mover != nullptr && !fail("top+bf:", *top_mover)) { return; }
+        std::vector<const std::vector<Card>*> gys{ &state.opponent2_graveyard };
+        for (const Player& pl : state.players) { gys.push_back(&pl.graveyard); }
+        for (const std::vector<Card>* gy : gys)
+        {
+            for (const Card& c : *gy)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if ((d == nullptr || !d->etbc_board_inert) && !fail("gy:", c)) { return; }
+            }
+        }
+        for (const Card& c : state.ActivePlayer().library)
+        {
+            if (!c.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if ((d == nullptr || !d->etbc_spell_inert) && !fail("lib:", c)) { return; }
+        }
+        board_ok = ok;
+    }
+    // A spell-inert card by name (a land drop, a fetch target).
+    static const CardDefinition* SpellDef(const std::string& name)
+    { return name.empty() ? nullptr : CardDatabase::Instance().Lookup(name); }
+    bool ActionInert(const Action& a, std::string* why_out) const
+    {
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::PlayLand)
+        { if (why_out) { *why_out = "kind:" + std::to_string(static_cast<int>(a.kind)); } return false; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr || !d->etbc_spell_inert || (d->etbc_top_tutor && !top_ok))
+        { if (why_out) { *why_out = "card:" + a.card_name.str(); } return false; }
+        // Under a top-play permission the plan must not change the library top: no cast or play FROM the top (the
+        // next card is revealed), no tutor to the top, no fetch.
+        if (top_play && (a.cast_from_top || a.land_from_top || d->etbc_moves_top))
+        { if (why_out) { *why_out = "top:" + a.card_name.str(); } return false; }
+        for (const Action& b : a.breakpoint_casts) { if (!ActionInert(b, why_out)) { return false; } }
+        return true;
+    }
+    bool PlanInert(const TurnSolver::Plan& p, std::string* why_out) const
+    {
+        if (!board_ok) { if (why_out) { *why_out = why; } return false; }
+        if (p.prep_ply_depth > 0) { if (why_out) { *why_out = "prep_stub"; } return false; }
+        if (!p.combo_off_rule.empty()) { if (why_out) { *why_out = "combo"; } return false; }
+        if (top_play && p.land_from_top) { if (why_out) { *why_out = "top:land"; } return false; }
+        for (const std::string* nm : { &p.land_to_play, &p.fetch_target })
+        {
+            if (nm->empty()) { continue; }
+            const CardDefinition* d = SpellDef(*nm);
+            if (d == nullptr || !d->etbc_spell_inert || (top_play && d->etbc_moves_top))
+            { if (why_out) { *why_out = "land:" + *nm; } return false; }
+        }
+        if (p.main_preparation)
+        {
+            using K = UpkeepResponseChoice::Kind;
+            for (const UpkeepResponseChoice& c : p.main_preparation->choices)
+            {
+                if (c.kind == K::Pass || c.kind == K::Mana || c.kind == K::MiracleDecline) { continue; }
+                if (c.kind == K::LandSearch && !top_play) { continue; }   // a fetch's search: a library land enters
+                if (c.kind == K::TutorResolve && !top_play)   // the resolving tutor (the stack top's source) must be inert
+                {
+                    const CardDefinition* d = CardDatabase::Instance().LookupInterned(c.action.card_name);
+                    if (d != nullptr && d->etbc_spell_inert && (!d->etbc_top_tutor || top_ok)) { continue; }
+                    if (why_out) { *why_out = "prep/tutor:" + c.action.card_name.str(); }
+                    return false;
+                }
+                if ((c.kind == K::Spell || c.kind == K::Activation) && ActionInert(c.action, why_out)) { continue; }
+                if (why_out && (c.kind != K::Spell && c.kind != K::Activation))
+                { *why_out = "prep_choice:" + std::to_string(static_cast<int>(c.kind)); }
+                if (why_out) { *why_out = "prep/" + *why_out; }
+                return false;
+            }
+        }
+        for (const Action& a : p.actions) { if (!ActionInert(a, why_out)) { return false; } }
+        return true;
+    }
+};
+
 static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, bool idle_pass = false,
                                   PbLazyLayout* pb_lazy = nullptr)
@@ -115204,6 +115375,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         const int opposite =
             ResolveProvider(state).PaysOptionalEtbCounter(state, state.active_player_index) ? 0 : 1;
+        // THE INERTNESS TEST (EtbcTwinInert above): with the payer already on the battlefield, a plan inside whose
+        // apply no creature can enter gets no twin -- the twin would be its base plan exactly. (A plan that CASTS the
+        // payer casts a creature, so the test never drops one of those.)
+        const bool inert_test = watcher && (EtbcTwinInertOn() || EtbcTwinInertVerifyOn());
+        const bool inert_verify = inert_test && EtbcTwinInertVerifyOn();
+        const bool inert_stats = inert_test && EtbcTwinInertCtx::StatsOn();
+        EtbcTwinInertCtx inert;
+        if (inert_test) { inert.Build(state); }
+        std::map<std::string, long long> why_local;
+        long long dropped_local = 0, kept_local = 0;
         std::vector<TurnSolver::Plan> extra;
         for (const TurnSolver::Plan& p : all)
         {
@@ -115219,9 +115400,41 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     && pays_param(CardDatabase::Instance().LookupInterned(a.card_name))) { live = true; }
             }
             if (!live) { continue; }
+            int pin = opposite;
+            if (inert_test)
+            {
+                std::string why;
+                if (inert.PlanInert(p, inert_stats ? &why : nullptr))
+                {
+                    ++dropped_local;
+                    if (!inert_verify) { continue; }
+                    pin = opposite + 2;   // kept and marked: any read of this pin is a MISMATCH (FireEtbWatchers)
+                    g_etbc_inert_verify_marked.fetch_add(1, std::memory_order_relaxed);
+                }
+                else
+                {
+                    ++kept_local;
+                    if (inert_stats) { ++why_local[why]; }
+                }
+            }
             TurnSolver::Plan v = p;
-            v.etbcounter_choice = opposite;
+            v.etbcounter_choice = pin;
             extra.push_back(std::move(v));
+        }
+        if (inert_test)
+        {
+            g_etbc_inert_dropped.fetch_add(dropped_local, std::memory_order_relaxed);
+            g_etbc_inert_kept.fetch_add(kept_local, std::memory_order_relaxed);
+            std::string top_why;   // the commonest reason a twin was kept here (MTG_ROLLOUT_STATS only)
+            long long top_n = 0;
+            for (const auto& kv : why_local) { if (kv.second > top_n) { top_n = kv.second; top_why = kv.first; } }
+            TRACE("etbcounter", "T%d etb-counter inert twins %lld (%s), kept %lld (most: %s x%lld)", state.turn_number,
+                  dropped_local, inert_verify ? "marked" : "dropped", kept_local, top_why.c_str(), top_n);
+            if (inert_stats && !why_local.empty())
+            {
+                std::lock_guard<std::mutex> lk(g_etbc_inert_why_mu);
+                for (const auto& kv : why_local) { g_etbc_inert_why[kv.first] += kv.second; }
+            }
         }
         TRACE("etbcounter", "T%d etb-counter axis -> %zu variants", state.turn_number, extra.size());
         g_axis_etbcounter_vars.fetch_add(static_cast<long long>(extra.size()), std::memory_order_relaxed);
@@ -126516,6 +126729,21 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         if ((++s_ok & 0x3FF) == 1) { std::fprintf(stderr, "[pb-lazy-append] verified %lld appends\n", s_ok.load()); }
     }
 }
+// THE ETB-COUNTER TWINS AS ACTION ROWS (MTG_PB_LAZY_ETBC_TWINS, DEFAULT ON; =0 keeps every twin a full Plan; 2026-12-19).
+// With an ETB-counter payer on the battlefield (Triple Triad's Triad-stolen Emiel) the optional ETB counter axis copies
+// every base plan once (AppendSubdecisionAxes, "SEARCHED OPTIONAL ETB COUNTER"): Triple's turn-6 lists double,
+// 237,840 -> 475,581 plans, and the copies used to be held whole to the end of the list's life, because this
+// compaction refused them. The refusal guarded the two hosts' arming checks for the ETB-counter fold (EtbcFold), which
+// looked for a twin in the REAL vector only (SolveWithLookahead; FSLineWin already read the prototypes). That host now
+// reads the prototypes too, so a twin is compacted like any other plan: its shell (the plan without actions, the pin
+// included) interned with its run's, its actions one pooled row that shares the pool entries of its base's actions.
+// EXACTNESS: the materialised entry is the same Plan at the same full-list index (copy_price_exact, as for every other
+// compacted plan), and both hosts arm the fold, and materialise for it, exactly when they did before.
+static bool PbLazyEtbcTwinsOn()
+{
+    static const bool v = EnvOn("MTG_PB_LAZY_ETBC_TWINS", true);
+    return v;
+}
 // Native96 collected millions of full Plan+Action objects. Hold final adjacent
 // tails with identical non-action fields as exact action-index rows. dig_group
 // is an entry's sibling identity, so it is stored too, never normalised away.
@@ -126537,7 +126765,8 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
         if (IsApplyEmptyPlan(p)
             || p.attack_land_search_choice >= 0 || p.combat_crack_choice >= 0
             || p.combat_landfall_target_choice >= 0
-            || p.etbcounter_choice >= 0 || SummitTwinFold::SummitAction(p) >= 0) { return false; }
+            || (p.etbcounter_choice >= 0 && !PbLazyEtbcTwinsOn())
+            || SummitTwinFold::SummitAction(p) >= 0) { return false; }
         if (p.actions.capacity() > static_cast<std::size_t>(INT_MAX)
             || p.actions.size() > static_cast<std::size_t>(INT_MAX - 2)) { return false; }
         TurnSolver::Plan clone = p;
@@ -126825,6 +127054,18 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
         }
     }
     if (variant == 5) { real[17] = real[18]; } // duplicate exact bases retain their existing tie order
+    if (variant == 6)
+    {
+        // The optional ETB counter axis's twins (MTG_PB_LAZY_ETBC_TWINS): each base copied once with the pin, the
+        // copies appended after every base, exactly as AppendSubdecisionAxes appends them.
+        const std::size_t n_base = real.size();
+        for (std::size_t i = 0; i < n_base; i += 2)
+        {
+            Plan twin = real[i];
+            twin.etbcounter_choice = 0;
+            real.push_back(std::move(twin));
+        }
+    }
     PbLazyLayout lz;
     if (variant & 1)
     {
@@ -126857,6 +127098,10 @@ bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
     const auto before = real.size();
     PbLazyCompactPreparedActions(real, lz);
     PREP_ACTION_CHECK(real.size() < before);
+    if (variant == 6 && PbLazyEtbcTwinsOn())   // every twin went into an action row
+    {
+        for (const Plan& p : real) { PREP_ACTION_CHECK(p.etbcounter_choice < 0); }
+    }
     PREP_ACTION_CHECK(BpLazyFullBytes(real, lz, CandOrder{}) == full_bytes);
     if (s_prep_test_landsearch_compact)
     {
@@ -152347,8 +152592,10 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // axis, so no clone carries one and the lazy list answers for the full one. Armed: it indexes the
         // whole list, so it gets the full one (MTG_PB_LAZY_CANDS).
         if (cands.Lazy() && bp_variants_here && EtbcFoldOn() && !HumanPlayActive()
-            && std::any_of(candidates.begin(), candidates.end(),
-                           [](const Plan& q) { return q.etbcounter_choice >= 0; }))
+            && (std::any_of(candidates.begin(), candidates.end(),
+                            [](const Plan& q) { return q.etbcounter_choice >= 0; })
+                || std::any_of(pb_lazy.protos.begin(), pb_lazy.protos.end(),   // compacted twins (PbLazyEtbcTwinsOn)
+                               [](const Plan& q) { return q.etbcounter_choice >= 0; })))
         { PbLazyMaterialize(candidates, pb_lazy); }
         etbc_fold.Build(candidates, bp_variants_here && EtbcFoldOn() && !HumanPlayActive(),
                         [&](std::size_t i)
@@ -165728,6 +165975,7 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationForTest(
 }
 
 void TurnSolver::SetPrepPlyForTest(int value) { t_prep_ply_override = value; }
+void TurnSolver::SetEtbcTwinInertForTest(int value) { t_etbc_twin_inert_override = value; }
 
 std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPreparationPlyForTest(const GameState& state, bool pre, int depth)
 {
