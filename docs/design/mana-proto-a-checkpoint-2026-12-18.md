@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 12:20 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 16:30 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -73,6 +73,17 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    different paths even with A off; moved no checked game; fixing it moves default play (USER-facing, not done).
    **Next big run: S9 = S on inner9** (`$E/run-payfix-pooled.py`, dry-run passed both ways; `PRICED=1` = Q9 with the priced allowance),
    chained after the clean originals. Pick S9 vs Q9 from Q's result.
+5b. **A's outright play-setting losses: ROOT CAUSE FOUND (`$L/losses/report.md`).** Hinata 1543458 (orig T5), BloodSun 1545533
+   (orig T5), Hinata 1544019 (orig T8) are unwon under A at play settings. All three: A's delta walk inside `AugAllowanceScope` charges no
+   units but its work lands in `workctr::t_priced`; the scope does not restore the priced meter (ObserverIsolationScope does), so the
+   base search's per-decision priced ceiling (`MTG_DECISION_PRICED_X=100`) trips mid rollout pass, the pass is rolled back and a worse
+   line is committed. `MTG_DECISION_PRICED_X=0`, `MTG_AUG_ALLOWANCE=0` and `PCT=0` each give the original game exactly. This is an
+   accounting bug (the allowance is meant to leave the base budget untouched), and likely behind many of A's later games.
+   **Fix in progress** (agent, payfix worktree, report `logs/mana-proto-a/pricedfix.md` there, binaries `$L/pricedfix/`): restore the
+   priced meter at the outermost AugAllowanceScope close and bill the delta to an A-side tally (like `augprice::t_obs`).
+   Consequence: the inner9 later list and its d8/b0 replays are superseded; I stopped the d8/b0 loop (`$L/s-later-d8b0-loop/STOPPED`;
+   it had finished AA 1541948 T4 and BloodSun 1545533 T4 at d8/b0 before). **The next screen is S10 = S on the priced-fix binary**
+   (update `$E/run-payfix-pooled.py` BINARY/SHA/TREE), chained after the clean originals; then d8/b0 replays of S10's later games.
 6. **S re-scored with the v2 checker (`$E/check-pooled-v2.py`, `$E/psplit_p100_pooled_v2check/`)**: 1542000 against the
    ARCHIVED original (the same-batch original is latch-contaminated); 1550000/1551000 still against the contaminated inner3 originals
    until the clean run lands. Pooled: 22 better / 43 tie / 4 worse: Hinata +6, Snow +4 (1542000 now +2), BloodSun +1 (1545000 +4),
