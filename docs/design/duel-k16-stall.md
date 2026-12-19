@@ -51,7 +51,7 @@ goldfish unmoved); `check_gt_logs` consistent; A/B 60/60 games byte-identical (E
 hit the stale entry; only K16's extra samples did. The fixed-build repro of the stalled game passed round 2 (where the
 old code hangs) but did NOT finish: see the memory blowup below.
 
-## Second defect in the same game: a memory blowup (OPEN, 2026-12-19)
+## Second defect in the same game: a memory blowup (FIXED, landed 2026-12-19)
 
 The fixed-build repro (`build/scratch/duel/k16_stuck/repro/fix/batch.err`) ran rounds 1-5 at 0.2-1.0 GB RSS for ~40 min,
 then in round 5 (side A's turn search) went 0.7 GB -> 10 GB in under 10 minutes and its own `MTG_RSS_CAP_GB=10` guard
@@ -59,8 +59,35 @@ aborted it. The engine's tracked pools stayed small (plan cache 78 MB, fsl/t2 em
 structure. Reached only via K16's extra opponent samples (the K8 A/B was identical). A root-cause agent is on it;
 findings go to `logs/duel/k16-stuck/mem-findings.md`, any fix to `wip/duel-k16-mem`.
 
+
+**Root cause** (`logs/duel/k16-stuck/mem-findings.md`): one plan list built in a single step of the tail rollout
+(beyond the horizon). On round 5's board it reached 3.4M plans / >10 GB; the budget is checked only between nodes. The
+fan was Force of Vigor's target sets (~465 per Force under Enchanted Evening, side A held two), plus a duplicate
+held-fetch crack-first pass (61% of plans).
+
+**Fixes (landed together with the GT rebaseline):**
+* `88d65f5a3` deletes the held-fetch crack-first pass: the crack-first roots already emit every line it added (identity
+  fold; root option counts unchanged in every A/B divergence).
+* `dcc2f7581` gates the target-set fan (`dv_space`) off in the tail rollout, so past the horizon Force of Vigor /
+  Calming Verse cast unpinned, as the code's own design comment intended (a permitted beyond-horizon playout policy).
+* `60bb703b9` rebaselines regression GT: candidate and control (`8d329e15f`) produced byte-identical regression output
+  on all 413 `.wins` files, so the 39 changed configs were stale GT from earlier smoke-only landings (0 slower, 0 faster).
+
+**Validation:** build, unit, identity, smoke (0 changed), regression (as above), `check_gt_logs` (1483 consistent).
+60-game paired EE-vs-Prevent Damage duel A/B (`build/scratch/duel/dvfix/ab/result.txt`): EE wins 35 vs 36, delta
+-1.67pp, paired 95% CI [-7.36, +4.02]pp, flips 1 to EE / 2 to the opponent, duel CPU 0.90x.
+
+**The 8 changed games** (`logs/duel/dvspace-ab-flips/findings.md`): each first diverges at EE's own main-1 land/fetch/aura
+decision in the K=8 root aggregate. Both commits make sampled searches cheaper, so a sample finishes one more depth pass
+in the same budget (same root option count). Attribution: dv_space 5, dedup 2, both 1. Verdicts: the 2 flips to the
+opponent are chaos (at 4x budget both binaries choose the candidate's line or neither keeps control's); the 3 real
+misplays (control twice, candidate once) are all the known open land-drop tie defect (`duel-nc.md` 6.4: the aggregate
+can prefer "do nothing" over a free land drop), which neither commit touches. `--depth 8 --budget-ms 0` was impractical
+(round 1 unfinished after ~22 CPU-min), so the recovery check used 4x budget.
+
 ## Still open for future performance work
 
 * Any other retry loop in payment that can repeat without progress and without a budget check. This one was found only
   because it never ended; a loop that ends after many identical attempts would just look slow.
+* The land-drop tie in the K=8 root aggregate (`duel-nc.md` 6.4), seen in 3 of the 8 changed A/B games.
 * The K8 twin's 87 min: profile it once the fix lands, to see whether the same payment path dominates.
