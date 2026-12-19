@@ -1,15 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/knight-exemplar-indestructible",
-   "head_since": "2026-12-19T21:11:10Z",
-   "host": "67d5329561c0",
-   "id": "67d5329561c0:wip/knight-exemplar-indestructible",
-   "joined": "2026-12-19T19:26:21Z",
-   "note": ""
-  },
-  {
    "branch": "wip/triple-integrate-20261219",
+   "head_since": "2026-12-19T21:17:57Z",
    "host": "550a08fdc1f3",
    "id": "550a08fdc1f3:wip/triple-integrate-20261219",
    "joined": "2026-12-19T19:51:09Z",
