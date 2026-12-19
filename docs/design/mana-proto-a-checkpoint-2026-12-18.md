@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 11:30 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 11:45 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -15,6 +15,16 @@ worktree's src until Q has launched** (its runner asserts a clean `HEAD:src 7e5d
 measurement): `mtg.spsctx`, `mtg.pcx`, `mtg.pcpost` (patches in `$L/wallunits-repro/*.patch`).
 
 ## Running
+0. **CROSS-JOB LEAK FOUND AND FIXED (11:40 UTC).** `augview::Split()` (TurnSolver.cpp) latched the per-job
+   `MTG_MANA_SOLVER_AUGMENT` in a process-wide `static const`, so in a MIXED batch every original game after an A game took
+   the split enumeration. Shown by: S's 1542000 original arm drifted on 90/69,000 games (`$L/drift1542000`: all 90 reproduce the
+   archive alone); a 1-thread repro (`$L/leak1542000`, 4/4 leak); a flag bisection (`$L/leakbisect`: leak needs AUGMENT + AUG_ALLOWANCE;
+   one preceding A game is enough). Introduced in `3ba6348d8`, so **inner3 has it**: the original arms of the full-suite blocks
+   1550000/1551000 (`inner3_paired_full`) are contaminated, and so are S's/Q's same-batch 1542000 original arm (use the archived
+   original there). m2 does not have it. Fix `d949dcdaa` (`HEAD:src 9e21ce99`, pushed); build → `$L/inner/mtg.inner8`
+   (`$L/inner/build8.log`). NEXT: (a) fill BINARY_SHA in `$E/run-clean-orig.py` (old-only arms of 1550000/1551000 on inner8, ~2 h)
+   and chain it after Q in the big slot; (b) re-run `$L/leakbisect` m_full on inner8 (expect old == archive `ea6225f3…`);
+   (c) recompute RS and S for 1550000/1551000 against the clean originals; Q's checker uses the archived 1542000 original.
 USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidate is both split components on, p100.
 1. **S: DONE (10:52 UTC), archived `$E/psplit_p100_pooled`.** S equals RS (S−O −219 vs RS−O −216 over six blocks), so R is not
    triggered. Doc: "Rollouts-split screen S: result". Open: the original-arm drift on 1542000 (90 games), being tested by
