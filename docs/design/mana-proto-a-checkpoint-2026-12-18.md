@@ -1,4 +1,4 @@
-# Mana prototype A: running-work checkpoint (December 19, 20:20 UTC)
+# Mana prototype A: running-work checkpoint (December 19, 22:15 UTC)
 
 Owner: the mana-redesign Claude session. Evidence worktree `.claude/worktrees/mana-proto-a` (branch `wip/mana-proto-a-20261210`).
 Scratch `/workspaces/MagicDeckTester/build/scratch/mana-proto-a` (`$L`). Evidence dir
@@ -112,6 +112,17 @@ USER ruling 18 Dec: split the rollouts (`MTG_AUG_SPLIT_PLAYOUT=1`); the candidat
    most delta walks avoids the priced-meter leak (Hinata) but gives back A's gains (AA, Gods). Superseded by inner10, which removes
    the leak and keeps the walks; S10 measures that. **Clean originals launched 20:15 UTC** (engine pid 2423371, `$L/clean-orig-1550-1551`),
    S10 chained after.
+
+9. **Clean originals DONE (22:07 UTC, 1.9 h; `$E/clean_orig_1550_1551/`).** S and Q re-scored against them
+   (`$E/psplit_p100_pooled_clean/`, `$E/priced_p100_pooled_clean/`). The contaminated originals had flattered A a lot:
+   - **S (inner5, split rollouts):** pooled **10 better / 53 tie / 6 worse**; total -193 turns over 69,000 games.
+     Gains: Elves -119, AA -44, EDF -21, Gods -13, Bruna -4, Niv -4, Beasts -3, Fungus/StorageLands/TreasureHunt -1.
+     **Worse: Hinata +9, Snow +5, BloodSun/FiveColour/Landfall/LandfallElementals +1.** Earlier 223, later 31; 33 of 34 gains kept;
+     units +9.4-9.9% per block, same-batch CPU +13.4%.
+   - **Q (inner7, priced allowance):** **10 better / 57 tie / 2 worse (Gods +1, Hinata +1)**; total -179; later 11; 31 of 34 kept.
+   - Most of S's later games (Hinata, Snow, BloodSun) are among the 20 that recover on inner10 (item 7), so **S10 is the decisive
+     run**: it started 22:07 UTC (`$L/s10-p100-pooled`, DONE `$L/s10-p100-pooled.DONE`), ETA ~08:00 UTC Dec 20. Score with
+     `CHECK_OUT=$L/s10-p100-pooled LABEL=S10 PREV=$E/psplit_p100_pooled/all-games.json.gz CLEAN_ORIG=$L/clean-orig-1550-1551`.
 
 ## Then
 - After S: archive, doc, push; d8/b0-recover S's later games not already replayed (≤6 workers; d8/b0 runs no rollouts and the

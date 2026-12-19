@@ -1,0 +1,58 @@
+{
+  "status": "ENGINE_COMPLETE",
+  "started_utc": "2026-12-19T20:15:20.003439+00:00",
+  "source_commit": "d949dcdaa8c843df0214b75cf123e0a03cee60a9",
+  "source_tree": "9e21ce99b3666de360ff3157307405579546c8ff",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/inner/mtg.inner8",
+  "binary_sha256": "13bc5d5d19982fe2d7930226d62136b8fa04991c1048a92c6d0a39a39133c16b",
+  "cohort_manifest_sha256": {
+    "1550000": "e268991def052571a33bdb1c0b448ecbdd918c6c86ee2b568a3f3b83d22e62bc",
+    "1551000": "e268991def052571a33bdb1c0b448ecbdd918c6c86ee2b568a3f3b83d22e62bc"
+  },
+  "manifest_sha256": "9c23dcc11b64dcaf393ad19327050e0f1aaf749fcb146fa89a3d32ec663dc718",
+  "runner_sha256": "66e3c05b792cd5b98317ceafd83dff767dc9859a49f0b235cdaa94ea12d766e6",
+  "cohorts": [
+    "1550000",
+    "1551000"
+  ],
+  "old_arms": [
+    "1550000",
+    "1551000"
+  ],
+  "jobs": 13800,
+  "games": 138000,
+  "workers": 32,
+  "flags": {
+    "MTG_BP_DEV_SEQ_ALL": "1",
+    "MTG_DVS_DEFER_DEPTH_GUARD": "1",
+    "MTG_AUGMENT_HASTE_SPLIT": "1",
+    "MTG_EDF_EMPTY_M2_MIRROR": "1",
+    "MTG_DRAGONSTORM_T1_BLOOM_FRONT": "1",
+    "MTG_LA_START_ALPHA_PCT": "126",
+    "MTG_FD_ORACLE": "1",
+    "MTG_DUMP_UNITS": "1",
+    "MTG_RSS_CAP_GB": "30",
+    "MTG_AUGMENT_WALK_CUT": "0",
+    "MTG_BP_WAVE_RESERVE_PCT": "10",
+    "MTG_BP_DEPTH": "1",
+    "MTG_BP_DEPTH_ONLY_TURN": "0",
+    "MTG_MANA_WAVE_TAIL": "0",
+    "MTG_MANA_WAVE_CADENCE": "0",
+    "MTG_MANA_COMPOUND_EARLY": "1",
+    "MTG_MANA_COMPOUND_SIDECAR": "1",
+    "MTG_MANA_COMPOUND_NOW_ONLY": "1",
+    "MTG_MANA_WAVE_BURST": "16",
+    "MTG_MANA_WAVE_EARLY_PCT": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_TURN": "0",
+    "MTG_BP_WAVE_RESERVE_MAX_UNSCANNED": "1",
+    "MTG_BP_WAVE_RESERVE_MAX_SLOTS": "4",
+    "MTG_AUG_ALLOWANCE": "1",
+    "MTG_AUG_ALLOWANCE_PCT": "100",
+    "MTG_AUG_ALLOWANCE_LOG": "1",
+    "MTG_AUG_SPLIT_LISTS": "1",
+    "MTG_AUG_SPLIT_PLAYOUT": "1"
+  },
+  "engine_pid": 2423371,
+  "engine_exit": 0,
+  "finished_utc": "2026-12-19T22:06:20.746816+00:00"
+}
