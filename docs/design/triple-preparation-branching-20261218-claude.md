@@ -252,8 +252,10 @@ list had 398 entries and the lazy list 208. It reproduces with tutor fans off. T
 filter does not read `cast_trigger_target_choice`, so the EAGER list gives every cast-trigger target clone its own
 no-dig twin, while the lazily held cast-trigger fan (`MTG_TRIPLE_LAZY_CTT`) was invisible to it. Shipped play was
 therefore missing the no-dig world of every target clone whenever a dig source met an Ulamog fan. The fix materialises
-before the dig axis when a fan's prototype is covered, with a unit fixture (Ulamog board plus Horizon Canopy). It moves
-Triple Triad play where that happens. Blood Sun has no dig source and is unaffected.
+before the dig axis when a fan's prototype is covered, with a unit fixture (Ulamog board plus Horizon Canopy). It can
+move Triple Triad play where that happens. In the 64-game arm it materialised 246 times and moved no game: avg
+5.2969, the same per-game turns, 14.91 GB peak, 864 s contended. Blood Sun has no dig source and is unaffected. With the fix, VERIFY over Triple Triad's 8 games (seed 2215001) reads MISMATCH=0 (169,478 lists, 37.3M entries). The
+other 16 decks were already at 0 before it (6 games each, seed 4410001).
 
 **Where the peak goes now** (jemalloc heap profile at the run's last new peak, `prof_gdump`, 15.16 GB live, binary
 9c3e91390 without the dig fix; `build/scratch/claude-lazy-fans/peak_{flat,cum}.txt`):
